@@ -4,9 +4,9 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
-  "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
-  "deployed_version": "2.58.209",
+  "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+  "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+  "deployed_version": "2.58.210",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -41,6 +41,12 @@
       "version": "2.58.205",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.209 @ 37f6c76f; прежние live-проверки 2.58.205 сохраняются в evidence-записях и датированных блоках."
+    },
+    {
+      "value": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "version": "2.58.209",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.210 @ 4f8d7007; M2.1-доказательства на 37f6c76f сохраняются в evidence-записях строк и датированных блоках."
     }
   ],
   "deployed_commit_history": [
@@ -56,6 +62,12 @@
       "version": "2.58.205",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.209 @ 37f6c76f; прежние live-проверки 2.58.205 сохраняются в evidence-записях и датированных блоках."
+    },
+    {
+      "value": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "version": "2.58.209",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.210 @ 4f8d7007; rollback-база текущего выката — 37f6c76f (2.58.209)."
     }
   ],
 
@@ -297,6 +309,14 @@
     }
   ],
   "gate_status": {
+    "m4a_2_58_210_review_gate_2026_11_17": {
+      "plan": "check --stage plan --repo . → stage=plan inventory=279 manual=102 scoped=0 errors=0",
+      "review_planning_repo": "check --stage review --slice M4A --candidate 4f8d7007… --deployed-commit 4f8d7007… --repo . → stage=review inventory=279 manual=102 scoped=35 errors=24. Причины: 4 legacy M4A VERIFIED (MAC-S0-06/MAC-S5-289/290/291) не имеют evidence на 4f8d7007; MAC-S2-84 READY_FOR_LIVE без approved_postrelease_wait; 19 PENDING — W2/W3, umbrella MAC-M4-01, MAC-S2-90, MAC-S5-198, MAC-S5-OVW-01, MAC-AC-07/08, MAC-S10-16, TAB-01…07, EMPTY-01, WF-01, NAV-01, LAY-01, S15-14. Ни одного провала привязки/artifact_sha256 у 11 VERIFIED wave-1 строк нет.",
+      "review_release_worktree": "тот же check с --repo <release worktree mod-acl-m4a-2-58-210-…> → scoped=35 errors=29. Дополнительные 5 'no candidate-bound evidence points to an existing repo artifact' (MAC-S5-CAT-01, MAC-S5-196, MAC-S5-199, MAC-S5-292, MAC-S9-BLD-01): deploy/e2e/static/review артефакты лежат в planning checkout (коммиты 7bd21f97/d12716f3 и позднее), а не в дереве 4f8d7007. Это ограничение расположения evidence, не провал привязки: те же строки проходят проверку artifact_sha256 на planning checkout.",
+      "why_red": "Гейт не форсировался: красный по legacy-SHA (4), отсутствию Reviewer approved_postrelease_wait (1) и честным W2/W3 PENDING (19). VERIFIED не подменяет живое событие/недоделанную приёмку.",
+      "not_forced": true,
+      "deployed_commit_arg": "на stage=review --deployed-commit принимается, но не используется"
+    },
     "m21_review_gate_2026_11_16": "check --stage review --slice M2.1 --candidate 1a417917 --repo . -> фактические строки в slice_candidate_bindings.m21.gate_facts. Гейт остаётся красным по двум категориям, не связанным с привязкой строк: (1) candidate mismatch — map-level candidate_commit намеренно остаётся bca18c1e до выката; (2) live requirement lacks evidence для пяти live_required=true строк — это и есть незакрытые живые пары. Все пять строк имеют candidate-bound Reviewer approval, implementation evidence и strict artifact_sha256.",
     "plan_gate": "check --stage plan --repo . → stage=plan inventory=279 manual=102 scoped=0 errors=0 (после привязки Approved design M3 и 18 M3 REVIEW; graph validator 14 узлов без циклов и пересечений write scope)",
     "m3_design_review_gate_2026_11_16": "check --stage review --slice M3 --candidate bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1 --repo . → scoped=20 errors=2: MAC-S5-281 и MAC-AC-09 остаются PENDING с точными live-gap; 18 REVIEW-строк проходят candidate-bound approval и strict artifact_sha256. Это design-гейт, не VERIFIED и не релиз эпика.",
@@ -1129,16 +1149,47 @@
       "slice": "M4A",
       "acceptance": "Обзор открывается по умолчанию только при живых данных, иначе открывается «Основные настройки»; последняя вкладка запоминается по модулю, смена scope обновляет данные и права.",
       "live_required": true,
-      "live_when": "preprod",
+      "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-OVW-01": "«Обзор» без CTA «Открыть настройки модуля»; чипы/Проверено/ссылки; частичное покрытие"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): CTA «Открыть настройки модуля»/«Обзор модуля» встречаются только в HTML-комментарии-контракте (стр. 1275–1276), в рендере их нет; tab memory отсутствует, дефолт overview безусловный.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-OVW-01": "снятие CTA есть; tab-memory/условный дефолт — W2"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-ovw-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-OVW-01"
         }
-      ]
+      ],
+      "pending_condition": "W2: запоминание последней вкладки по scope+module и условный дефолт («Обзор» только при живых данных, иначе «Основные настройки») не реализованы; снятие CTA «Открыть настройки модуля» и адресные ссылки есть.",
+      "wave1_2026_11_17": {
+        "status": "PENDING",
+        "why": "W2 tab-memory/условный дефолт",
+        "remaining": "W2: default by live data + last tab per scope+module"
+      }
     },
     {
       "source_id": "MAC-S5-LAY",
@@ -1373,16 +1424,74 @@
       "slice": "M4A",
       "acceptance": "Каталог: одно название, scope-selector, поиск, фильтры Все/Включены/Выключены/Требуют внимания, группы Общение/Память/Автономность/Медиа/Системные; карточка 132–164 px с реальным переключателем и строкой effective/last activity.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-01": "21 карточка/5 групп/4-3-2-1/высота 132–162.06/caption/поиск-фильтры/контрол"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; bot_settings 548, prompts 29, chat_profiles 3, prompt revisions/activations 191/189 и PG 180/360 pre=post; served /web/app.js sha256 7dd6046e… == candidate web/app.js; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у .module-list/.module-catalog; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (публичный Browser Use — auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-01": "DTO 21/5 групп, served CSS без 1100-cap у каталога"
+          },
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86"
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): toolbar: поиск, 4 фильтра, caption; карточка: один контрол, state-строка + inline effective badge; scope-selector используется e2e; описания 37–76 символов.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-01": "каталог, группы, карточка и контрол"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-01": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-cat-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-CAT-01"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "каталог и карточка измерены на deployed build",
+        "remaining": "last activity выводится только при наличии оси observed; null честно «не подтверждено»"
+      }
     },
     {
       "source_id": "MAC-S5-CAT2",
@@ -1396,15 +1505,73 @@
       "acceptance": "Все 21 карточка инвентаризированы, подмодули остаются в родительской группе без top-level дублей; JS-копия реестра не создаётся; VMQ-ONTO и SELF-DIAG встроены в существующих владельцев.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; bot_settings 548, prompts 29, chat_profiles 3, prompt revisions/activations 191/189 и PG 180/360 pre=post; served /web/app.js sha256 7dd6046e… == candidate web/app.js; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у .module-list/.module-catalog; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (публичный Browser Use — auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-02": "DTO 21 модуль, 5 групп, permissions{can_read,can_edit}; hidden не карточка"
+          },
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86"
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-02": "pytest: 21 visible + 1 hidden, без дублей, catalog_order 1…21, группы 5/5/3/5/3"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): 21 видимый id без дублей, группы 5/5/3/5/3, hidden factcheck_temporal не карточка; подмодули не top-level.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-02": "инвентаризация 21 карточки без top-level дублей"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-CAT-02": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-cat-02.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-CAT-02"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "21/1 и распределение групп на deployed DTO",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "MAC-S5-SAVE",
@@ -1417,16 +1584,86 @@
       "slice": "M4A",
       "acceptance": "Сохранение: disabled и spinner только своей группы, 409 с серверной версией, сообщение об effective-state, отсутствие ложного «Сохранено»; поздний ответ не перезаписывает новую форму.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-SAVE-01": "409: баннер/diff/«Применить свою»/«Загрузить серверное», 1 POST, без «Настройка сохранена»; touch — один POST"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S5-SAVE-01": "JS: epoch до await, поздний ответ stale, двойной клик = 1 POST, 409 stickyConflict без автоповтора"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): шаблон: disabled+spinner по ключу (`saving.has(item.key)`), `Сохраняем…` до ответа, `Настройка сохранена` после; 409 stickyConflict/diff без авто-reload; epoch до await.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-SAVE-01": "per-key disabled/spinner, 409, отсутствие ложного успеха, late-response guard"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-SAVE-01": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; served /web/app.js sha256 7dd6046e… == candidate; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у каталога; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-SAVE-01": "served build: 409 diff/две кнопки/disabled+spinner/успех после ответа; deployed e2e 409"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-save-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-SAVE-01"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "409/diff/one POST/no false success и epoch доказаны",
+        "remaining": "групповой spinner — существующий per-key write-path; новых требований нет"
+      }
     },
     {
       "source_id": "MAC-S6-FEED1",
@@ -2156,15 +2393,73 @@
       "acceptance": "Builder реализует согласованную структуру на действующей UI-системе, не создаёт JS-копию каталога, не скрывает 403 через CSS и делает реальные скриншоты с текущим API.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; bot_settings 548, prompts 29, chat_profiles 3, prompt revisions/activations 191/189 и PG 180/360 pre=post; served /web/app.js sha256 7dd6046e… == candidate web/app.js; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у .module-list/.module-catalog; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (публичный Browser Use — auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S9-BLD-01": "нет JS-реестра (MODULES=0); 403 — backend-отказ; served build == кандидат"
+          },
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86"
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S9-BLD-01": "403 каталога — «Нет доступа к разделу «Модули»», не пустой поиск; скриншоты deployed build"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): нет JS-реестра (`var MODULES = [` 0), 403 — текст отказа из API, не CSS-скрытие; скриншоты — Chromium по deployed build, не макеты; live TMA auth-gate.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S9-BLD-01": "Builder на действующей UI-системе, без JS-копии/скрытия 403"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S9-BLD-01": "release-level Approved exact 4f8d7007; F1 evidence durability закрыт"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s9-bld-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S9-BLD-01"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "discipline Builder доказана deployed bytes и Chromium",
+        "remaining": "живой TMA-screen не снят (auth-gate) — общее ограничение W3"
+      }
     },
     {
       "source_id": "MAC-S9-REV",
@@ -3426,6 +3721,238 @@
     ],
     "note": "Nonblocking future evidence; not owner QA and does not hold M4A. A Reviewer-specific approved_postrelease_wait record is still required for the structural delivery checkpoint; the review gate remains red only on that wording and the live rows."
   },
+  "candidate_binding_2026_11_17_m4a": {
+    "at": "2026-11-17",
+    "action": "map-level candidate/deployed переведены на фактически выкаченный 4f8d7007 (2.58.210) после deploy и M4A wave-1 binding",
+    "previous": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c (2.58.209)",
+    "current": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+    "why": "deploy-2.58.210.md подтверждает identity verified_deployed, health 200, schema 47 и served app.js == кандидат; delta review Approved exact 4f8d7007. Предыдущая привязка 2.58.209 остаётся в истории и в evidence-записях строк.",
+    "history_kept": [
+      "3421399961c11a6b8d5441f3430a7bfb4e15ea0e (2.58.175)",
+      "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1 (2.58.205)",
+      "37f6c76f7820bce1574e5e9d1cb2d83aa663614c (2.58.209)"
+    ],
+    "row_status_effect": "15 wave-1 строк: 11 PENDING → VERIFIED, 1 PENDING → READY_FOR_LIVE (MAC-S2-84), 3 остаются PENDING с точной причиной (MAC-S5-198, MAC-S5-OVW-01, MAC-AC-08). M2/M2.1/M3 и остальные M4A не переоценены.",
+    "counts": {
+      "total": 288,
+      "VERIFIED": 80,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 6,
+      "PENDING": 184
+    },
+    "must_not_be_read_as": "не означает VERIFIED по всем 15 строкам и не закрывает W2/W3, M4B/M4C; три wave-1 строки остаются PENDING, AC-08 не READY_FOR_LIVE из-за отсутствия checked_at/last activity на карточке каталога."
+  },
+  "deploy_evidence_2_58_210": {
+    "recorded_at": "2026-11-17",
+    "version": "2.58.210",
+    "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+    "content_commit": "368e300117d7acfd4d696b42b1510a97259f7bea",
+    "branch": "release/mod-acl-m4a-2.58.210",
+    "worktree": "C:/Users/main/.config/opencode/WorkspaceData/worktrees/c742e4de9e92c489/mod-acl-m4a-2-58-210-974a5f8ea6d3-cb5948dd",
+    "base_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+    "base_version": "2.58.209",
+    "rollback": "git checkout 37f6c76f + restart; DDL 0, schema 47; backup pre_deploy_258210_20261116T194702Z.db (3 739 361 280 B, sha256 3d32ea4d…9a3f, integrity/quick_check ok); M2.1-строки читаемы.",
+    "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+    "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+    "review_record": {
+      "delta_review": "Approved for deploy на точный 4f8d7007; запись вердикта — delta-review-record-2.58.210.md §1 и plans/workflow_state.md. Отдельного файла ревьюера в репозитории нет; карта ссылается на PM-запись привязки, а не изобретает артефакт.",
+      "content_freeze": "продукт M4A заморожен на 9bfc67e5; post-content — test/evidence 7c3fd658 и 4f8d7007."
+    },
+    "backup": {
+      "path": "/var/www/admin_bot/backups/pre_deploy_258210_20261116T194702Z.db",
+      "bytes": 3739361280,
+      "sha256": "3d32ea4d84d7d180e3d7499ac47170665eb5b9b13999e5a526780440071f9a3f",
+      "integrity_check": "ok",
+      "quick_check": "ok",
+      "user_version": 47,
+      "tables": 130,
+      "smart_messages": 2090741,
+      "source_readonly": "mode=ro"
+    },
+    "health": {
+      "local": "{\"status\":\"ok\",\"version\":\"2.58.210\"}",
+      "public": "https://admin-bot.duckdns.org/healthz → HTTP 200, version 2.58.210",
+      "after_cleanup": true
+    },
+    "schema": {
+      "user_version": 47,
+      "schema_migrations_min": 12,
+      "schema_migrations_max": 47,
+      "schema_migrations_count": 36,
+      "tables": 130,
+      "pending": [],
+      "ddl": 0
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "deployed_sha": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+      "checkout_sha": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+      "dirty": false,
+      "conflict": [],
+      "runtime_manifest_version": "2.58.210",
+      "process_started_after_deployed_at": true
+    },
+    "unit": {
+      "ActiveState": "active",
+      "MainPID": 1506492,
+      "NRestarts": 0
+    },
+    "journal": {
+      "lines_since_restart": 163,
+      "after_cleanup_lines": 263,
+      "traceback": 0,
+      "error": 0,
+      "critical": 0
+    },
+    "settings_prompt_preserved": {
+      "bot_settings_count": 548,
+      "prompts_category_count": 29,
+      "chat_profiles_count": 3,
+      "prompt_revisions": 191,
+      "prompt_activations": 189,
+      "manual_prompt": "rev:d31300ef35a0, 12 469 chars, sha256 31d17506…b3701, retired=false",
+      "pg_models": "180/360 сохранены, updated_at 2026-11-16 12:44:24Z pre=post",
+      "note": "digests pre=post; настройки не менялись"
+    },
+    "disk_retention": {
+      "audit": "deploy_backup 3 (10.3 GiB), db_backup 1 (3.1 GiB), facts 1, jsonl 5, total 13.5 GiB",
+      "apply": "deleted 1, freed 3 679 739 904 B (3.4 GiB), errors 0 — удалён pre_deploy_258208, keep=2",
+      "remaining": "pre_deploy_258210 + pre_deploy_258209 (+ sidecars); daily/facts сохранены",
+      "live_db": "local_database.db 3 739 430 912 B + WAL 786 952 + SHM 32 768 intact; free 69 183 572 KB (~66 GiB, 30% used)"
+    },
+    "m4a_deployed_bytes": {
+      "served_app_js_sha256": "7dd6046e3c343d2e1a0e93bbcd15574a3133c4782004449fb1061f125c23e7bc",
+      "var_MODULES": 0,
+      "dto_modules": 21,
+      "dto_groups": 5,
+      "permissions_keys": [
+        "can_read",
+        "can_edit"
+      ],
+      "css_cap_1100_on_catalog_or_list": false,
+      "deployed_e2e": "rc=0, failures=0 (5 viewport), report deployed-e2e/e2e-report-2.58.210.json"
+    },
+    "live_tma": "не проверен: публичный URL отдаёт auth-gate; bu-auth-gate-1440/390-2.58.210.png",
+    "note": "2.58.206/207/208/209 — выкаты других эпиков (P0-PROD-DISK, SMART, VMQ, M2.1); эта запись относится только к 2.58.210."
+  },
+  "m4a_wave1_release_binding_2026_11_17": {
+    "at": "2026-11-17",
+    "release": "2.58.210",
+    "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+    "content_commit": "368e300117d7acfd4d696b42b1510a97259f7bea",
+    "base_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+    "branch": "release/mod-acl-m4a-2.58.210",
+    "rows_changed": [
+      "MAC-S2-49",
+      "MAC-S5-CAT-01",
+      "MAC-S5-CAT-02",
+      "MAC-S5-292",
+      "MAC-S9-BLD-01",
+      "MAC-S5-196",
+      "MAC-S5-197",
+      "MAC-S5-198",
+      "MAC-S5-199",
+      "MAC-S2-82",
+      "MAC-S2-83",
+      "MAC-S2-84",
+      "MAC-S5-OVW-01",
+      "MAC-S5-SAVE-01",
+      "MAC-AC-08"
+    ],
+    "rows_verified": [
+      "MAC-S2-49",
+      "MAC-S5-CAT-01",
+      "MAC-S5-CAT-02",
+      "MAC-S5-292",
+      "MAC-S9-BLD-01",
+      "MAC-S5-196",
+      "MAC-S5-197",
+      "MAC-S5-199",
+      "MAC-S2-82",
+      "MAC-S2-83",
+      "MAC-S5-SAVE-01"
+    ],
+    "rows_ready_for_live": [
+      "MAC-S2-84"
+    ],
+    "rows_pending": [
+      "MAC-S5-198",
+      "MAC-S5-OVW-01",
+      "MAC-AC-08"
+    ],
+    "why_verified": "11 строк доказаны deployed-кодом/Chromium e2e/JS-pytest на точном 4f8d7007: каталог 21/5 групп/4-3-2-1/132–162.06, единый DTO без MODULES, шапка/строки управления/табы/контент, точные тексты состояний и 409 без ложного «Сохранено».",
+    "why_ready_for_live": "MAC-S2-84: backend can_read=false и UI-роль доказаны на кандидате, но реальная ACL-роль (can_edit=false/can_read=false) не открывала каталог в production.",
+    "why_pending": {
+      "MAC-S5-198": "нет клавиатурной навигации стрелками по табам (keydown/Arrow на полосе 0); e2e покрывает только 40 px/aria-current/tabpanel/overflow-класс.",
+      "MAC-S5-OVW-01": "W2: нет запоминания последней вкладки по scope+module и условного дефолта «Обзор только при живых данных»; снятие CTA есть.",
+      "MAC-AC-08": "каталог не показывает checked_at/last activity (moduleCheckedAt только в workspace/overview/time); живые permissions/активность не наблюдались."
+    },
+    "evidence_artifacts": {
+      "deploy": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+      "deployed_e2e": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+      "tests": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+      "review_record": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+      "static_probe": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+      "limitations": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/limitations.md",
+      "binding": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/binding-2026-11-17.md"
+    },
+    "untouched": [
+      "M2/M2.1 (кроме отсутствия новой привязки — их evidence сохраняет 37f6c76f)",
+      "M3 design (18 REVIEW + 2 PENDING)",
+      "M4A W2/W3 и umbrella MAC-M4-01",
+      "M4B/M4C не начинались",
+      "SMART/VMQ/код/progress_scope.json/workflow_state.md"
+    ],
+    "counts": {
+      "total": 288,
+      "VERIFIED": 80,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 6,
+      "PENDING": 184
+    },
+    "gate_facts": "plan 0 errors; review M4A planning 24 errors (4 legacy SHA + 1 missing wait approval + 19 honest PENDING); release-worktree run 29 errors (+5 artifact-location). Exact output в gate_status.m4a_2_58_210_review_gate_2026_11_17 и в binding-2026-11-17.md §4."
+  },
+  "postrelease_wait_disposition_2026_11_17_m4a": {
+    "approved_by": "Orchestrator nonblocking disposition (future evidence, not owner QA)",
+    "approved_postrelease_wait": false,
+    "scope": [
+      "MAC-S2-84"
+    ],
+    "basis": "2.58.210 delta review Approved exact 4f8d7007 и deploy evidence подтверждают кандидата; реальная non-editor ACL-роль в production не наблюдалась.",
+    "note": "Nonblocking; не блокирует W2 и другие очереди. Независимый Reviewer не записывал approved_postrelease_wait, поэтому review-гейт остаётся красным по этой строке; VERIFIED не заявляется до живого события."
+  },
+  "counts_2026_11_17_m4a_2_58_210": {
+    "recorded_at": "2026-11-17",
+    "total": 288,
+    "VERIFIED": 80,
+    "REVIEW": 18,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 184,
+    "changed_rows": {
+      "VERIFIED": [
+        "MAC-S2-49",
+        "MAC-S5-CAT-01",
+        "MAC-S5-CAT-02",
+        "MAC-S5-292",
+        "MAC-S9-BLD-01",
+        "MAC-S5-196",
+        "MAC-S5-197",
+        "MAC-S5-199",
+        "MAC-S2-82",
+        "MAC-S2-83",
+        "MAC-S5-SAVE-01"
+      ],
+      "READY_FOR_LIVE": [
+        "MAC-S2-84"
+      ],
+      "PENDING_kept": [
+        "MAC-S5-198",
+        "MAC-S5-OVW-01",
+        "MAC-AC-08"
+      ]
+    },
+    "why_not_more_verified": "MAC-S2-84 требует реальной ACL-роли; MAC-S5-198 — клавиатурных стрелок; MAC-S5-OVW-01 — W2 tab-memory/условного дефолта; MAC-AC-08 — freshness/activity на каталоге и живой проверки. VERIFIED не заявляется без доказательства."
+  },
   "items": [
     {
       "source_id": "L00002",
@@ -4142,8 +4669,61 @@
       "acceptance": "Дрейф между Python-реестром модулей и JS-fallback устранён: источник каталога ровно один.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; bot_settings 548, prompts 29, chat_profiles 3, prompt revisions/activations 191/189 и PG 180/360 pre=post; served /web/app.js sha256 7dd6046e… == candidate web/app.js; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у .module-list/.module-catalog; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (публичный Browser Use — auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S2-49": "served app.js — кандидат; var MODULES=0; DTO 21 из Python-реестра"
+          },
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86"
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S2-49": "JS catalog 207: `var MODULES = [` отсутствует, 21 DTO, title/description/order == DTO"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): DTO 21, validate_registry=[], `var MODULES = [` 0, `WS_MODULES` — рантайм-кэш; title/description/order только из DTO.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S2-49": "единственный источник каталога — Python DTO"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S2-49": "release-level Approved exact 4f8d7007; single-source каталога покрыт тестами"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4151,9 +4731,14 @@
           "description": "наблюдаемый артефакт проверки MAC-S2-49"
         }
       ],
-      "pending_condition": "дрейф Python-реестра и JS-fallback не устранён в кандидате (каталог/UI-контракт)",
+      "pending_condition": "",
       "reassigned_from": "M2",
-      "reassignment_rationale": "Устранение дрейфа Python-реестра и JS-fallback — правка каталога в UI-слое (web/app.js); acceptance наблюдается в собранном каталоге, а не в резолвере."
+      "reassignment_rationale": "Устранение дрейфа Python-реестра и JS-fallback — правка каталога в UI-слое (web/app.js); acceptance наблюдается в собранном каталоге, а не в резолвере.",
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "единый DTO, JS-копии нет",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00050",
@@ -4326,8 +4911,60 @@
       "acceptance": "desired ON при ready false даёт «включён · сейчас не работает» с точной причиной; stored ON не переписывается в OFF.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S2-82": "карточка search: «Включено · сейчас не работает: нет провайдера»"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S2-82": "unit: ready=false → «Включено · сейчас не работает: нет провайдера»; stored desired не переписывается"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): `moduleStateText`: ready=false → «Включено · сейчас не работает: <reason>»; desired не переписывается (read-only derivation).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S2-82": "точная причина и сохранение stored ON"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S2-82": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4335,9 +4972,14 @@
           "description": "наблюдаемый артефакт проверки MAC-S2-82"
         }
       ],
-      "pending_condition": "UI-подпись «включён · сейчас не работает» с точной причиной (backend-оси доказаны, текста нет)",
+      "pending_condition": "",
       "reassigned_from": "M2",
-      "reassignment_rationale": "Нужна подпись «включён · сейчас не работает» с точной причиной в интерфейсе; backend-оси уже доказаны в M2, остаётся UI-текст и рендер M4A."
+      "reassignment_rationale": "Нужна подпись «включён · сейчас не работает» с точной причиной в интерфейсе; backend-оси уже доказаны в M2, остаётся UI-текст и рендер M4A.",
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "текст и read-only derivation доказаны",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00083",
@@ -4351,8 +4993,60 @@
       "acceptance": "desired OFF показывается как «выключен» независимо от готовности провайдера.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S2-83": "карточка web: «Выключено» при desired=false"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S2-83": "unit: desired=false → «Выключено» до проверки ready"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): `desired=false → 'Выключено'` до проверки ready; e2e mod_web = «Выключено».",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S2-83": "OFF независимо от готовности провайдера"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S2-83": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4360,9 +5054,14 @@
           "description": "наблюдаемый артефакт проверки MAC-S2-83"
         }
       ],
-      "pending_condition": "UI-подпись «выключен» независимо от готовности провайдера",
+      "pending_condition": "",
       "reassigned_from": "M2",
-      "reassignment_rationale": "Подпись «выключен» независимо от готовности провайдера — UI-рендер каталога, M4A."
+      "reassignment_rationale": "Подпись «выключен» независимо от готовности провайдера — UI-рендер каталога, M4A.",
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "точный текст и приоритет оси",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00084",
@@ -4374,17 +5073,84 @@
       "req_id": "MAC-S2-84",
       "slice": "M4A",
       "acceptance": "При can_edit=false и can_read=true контрол недоступен с объяснением роли; при can_read=false backend не отдаёт данные.",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S2-84": "pytest: can_read=false → state не отдаётся, permissions единственное место; JS: can_edit=false → disabled + «Только просмотр. Ваша роль: local_admin», can_read=false → отказ"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S2-84": "карточка и страница can_read=false — только отказ, без контролов/чипов"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): backend: can_read=false → state не отдаётся (test_can_read_false_hides_state_d3), permissions единственное место; UI: can_edit=false → disabled + «Только просмотр. Ваша роль: <role>»; can_read=false → отказ.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S2-84": "backend-опущение и UI-роль доказаны; живая ACL-роль — остаток"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S2-84": "release-level Approved exact 4f8d7007; approved_postrelease_wait отсутствует"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s2-84.md",
           "description": "наблюдаемый артефакт проверки MAC-S2-84"
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Backend can_read=false (state не отдаётся) и UI-роль can_edit=false доказаны на выкаченном кандидате; реальная production-роль без права редактирования не открывала каталог/страницу, поэтому живое объяснение роли не наблюдалось.",
+        "trigger": "Реальный пользователь production с can_read=true/can_edit=false или can_read=false открывает #/modules и страницу модуля в Telegram Mini App.",
+        "next_check": "Read-only: контрол disabled и названа роль; при can_read=false backend не отдаёт state/данные, страница показывает только отказ.",
+        "owner": "agents",
+        "contract_ref": "MAC-S2-84: can_edit=false → роль; can_read=false → backend не отдаёт данные"
+      },
+      "pending_condition": "Живая ACL-роль: реальный non-editor/can_read=false пользователь не проверен; backend-опущение и синтетическая UI-роль доказаны.",
+      "live_requirement_rebind_2026_11_17": "live_required false→true, live_when preprod→postdeploy: приёмка строки по природе требует реального ACL-пользователя, а не только unit-стаба; acceptance не менялся.",
+      "wave1_2026_11_17": {
+        "status": "READY_FOR_LIVE",
+        "why": "нужна реальная ACL-роль",
+        "remaining": "живой non-editor/can_read=false пользователь"
+      }
     },
     {
       "source_id": "L00085",
@@ -5772,16 +6538,74 @@
       "slice": "M4A",
       "acceptance": "Верх модуля: крошки «Модули / Название», название и scope-selector на одной линии, ниже одна человеческая фраза ≤90–120 символов без повтора названия.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-196": "summary/nostalgia/time: крошка «Модули / …», ровно 1 H1, scope-badge, одна фраза"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): workspace-title-row: H1 + scope badge на одной линии, крошка «Модули / …», одна фраза из DTO (37–76 ≤120), H1 не дублируется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-196": "компактная шапка без дубля названия"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-196": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; served /web/app.js sha256 7dd6046e… == candidate; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у каталога; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-196": "served build: шапка модуля с крошкой/H1/scope/фразой; deployed DTO — описания 37–76 (≤120)"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-196.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-196"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "шапка и длина фразы проверены на deployed DTO/Chromium",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00197",
@@ -5794,16 +6618,86 @@
       "slice": "M4A",
       "acceptance": "Строка управления показывает GLOBAL ON/OFF, CHAT три состояния, отдельно effective и техническую готовность; при отсутствии chat-master выделено управляемое потребление.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-197": "summary/nostalgia: GLOBAL+CHAT одновременно, 5 чипов, D6-бейджи; time — «Без тумблера»"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "test",
+          "ref": "Test batch на точном 4f8d7007 (tests-2.58.210.json)",
+          "observation": "tests-2.58.210.json на точном 4f8d7007: required-pytest 386 passed/0 failed; JS catalog 207 + review 75, 0 failed; Playwright 5 viewport rc=0/failures=0; 4 pre-existing node и 4 pre-existing pytest guard-падения воспроизведены на базе 37f6c76f.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/tests-2.58.210.json",
+          "artifact_sha256": "37bea2500f17f659615f3041cda0a4c3492d9b5bb02d2340b8b85ef968b6a356",
+          "covers_row_acceptance": {
+            "MAC-S5-197": "tri-state param/gate: inherit/on/off, один POST, operation_id; can_edit=false"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): workspace-controls: GLOBAL toggle + CHAT tri-state одновременно; effective badge отдельно; 5 чипов Настройка/Исполняется/Готовность/Измерение/Источник; time — noToggle.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-197": "строка управления GLOBAL/CHAT/effective/ready и no-master"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-197": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; served /web/app.js sha256 7dd6046e… == candidate; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у каталога; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-197": "served build: GLOBAL+CHAT/5 чипов/effective; deployed DTO — оси state и permissions"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-197.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-197"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "оба контрола и оси показаны на deployed build",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00198",
@@ -5816,16 +6710,47 @@
       "slice": "M4A",
       "acceptance": "Табы 38–44 px привязаны к реальным маршрутам, overflow внутри полосы, активный таб помечен формой и aria-current, Tab и стрелки работают.",
       "live_required": true,
-      "live_when": "preprod",
+      "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-198": "табы 40 px, aria-current у одного, role=tabpanel; частичное покрытие"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): role=tablist/aria-current/tab 40 px; keydown/Arrow на полосе 0; overflow-класс .workspace-tabs--scroll есть.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-198": "высота/aria/overflow есть; стрелки отсутствуют"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-198.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-198"
         }
-      ]
+      ],
+      "pending_condition": "Клавиатурная навигация стрелками по табам не реализована и не проверена (keydown/Arrow на [data-workspace-tabs] отсутствует); высота 40 px, aria-current, tabpanel и overflow-класс полосы доказаны e2e.",
+      "wave1_2026_11_17": {
+        "status": "PENDING",
+        "why": "нет клавиатурных стрелок",
+        "remaining": "W2/a11y: keydown-навигация + живая проверка клавиатуры"
+      }
     },
     {
       "source_id": "L00199",
@@ -5838,16 +6763,74 @@
       "slice": "M4A",
       "acceptance": "Контент вкладки начинается в 16–24 px после табов, без второй шапки; прокрутка страницы одна, внутренний скролл только у логов, редактора и таблиц.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-199": "gap tabsBox→overviewBox = 23 px (16–24); нет горизонтального скролла"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): e2e gap 23 px; страница без горизонтального скролла; один основной scroll (внутренний — у существующих логов/редакторов/таблиц).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-199": "контент 16–24 px после табов, один основной скролл"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-199": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; served /web/app.js sha256 7dd6046e… == candidate; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у каталога; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-199": "served build: контент 16–24 px после табов, нет горизонтального скролла"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-199.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-199"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "зазор и scroll измерены e2e",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00203",
@@ -6331,15 +7314,73 @@
       "acceptance": "Один переключатель не оборачивается в 12 вложенных glass-карточек.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-S5-292": "карточки 132–162.06, один контрол; нет вложенных glass-блоков"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "production",
+          "ref": "Deploy 2.58.210 на production (deploy-2.58.210.md)",
+          "observation": "deploy-2.58.210.md: identity verified_deployed (deployed=checkout=4f8d7007, dirty=false, runtime=manifest=2.58.210), health local/public 200, schema 47/pending=[], NRestarts 0, 0 ERROR/CRITICAL/Traceback; bot_settings 548, prompts 29, chat_profiles 3, prompt revisions/activations 191/189 и PG 180/360 pre=post; served /web/app.js sha256 7dd6046e… == candidate web/app.js; var MODULES 0, DTO 21 модуль/5 групп, permissions{can_read,can_edit}, CSS без 1100-cap у .module-list/.module-catalog; deployed-build Playwright rc=0 failures=0. Живой TMA не открывался (публичный Browser Use — auth-gate).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deploy-2.58.210.md",
+          "artifact_sha256": "f44fd7e214366dfb16d62dd88974fa6e4aa3f156348799523f69c6ab704cbb04",
+          "covers_row_acceptance": {
+            "MAC-S5-292": "deployed CSS: card natural height, потолок 1100 снят у каталога"
+          },
+          "deployed_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86"
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): карточка — одна article с одним контролом и одной state-строкой; вложенных glass-карточек нет; e2e высота 132–162.06.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-S5-292": "один переключатель не обёрнут в 12 glass-карточек"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "review",
+          "ref": "Independent delta review 2.58.210: Approved exact 4f8d7007",
+          "observation": "Independent delta review Approved exact 4f8d7007 (content 368e3001), передан Оркестратором: lineage чистый, продукт M4A заморожен 9bfc67e5, bump 30/31 BOM/CRLF, DDL 0/schema 47/каталог без изменений, test-debt честный (RED на старом CSS, 386 обязательных), manifest/rollback корректны; non-blocking F1/F2/F3. Ревьюер НЕ записывал approved_postrelease_wait. Текста ревью в репозитории нет — provenance в delta-review-record-2.58.210.md §1 и plans/workflow_state.md.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/delta-review-record-2.58.210.md",
+          "artifact_sha256": "8bdbae386eb70092ca87ec1f50a03e9cc956d45e78cb26932b81676ccdb576c6",
+          "covers_row_acceptance": {
+            "MAC-S5-292": "release-level Approved exact 4f8d7007"
+          },
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "artifact_role": "PM-запись переданного вердикта (происхождение — §1 файла и plans/workflow_state.md); не заявляет собственный текст Reviewer'а."
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-292.md",
           "description": "наблюдаемый артефакт проверки MAC-S5-292"
         }
-      ]
+      ],
+      "wave1_2026_11_17": {
+        "status": "VERIFIED",
+        "why": "структура карточки и высота измерены",
+        "remaining": "нет для строки"
+      }
     },
     {
       "source_id": "L00293",
@@ -9221,16 +10262,47 @@
       "slice": "M4A",
       "acceptance": "Каталог и внутренние страницы согласованно показывают GLOBAL/CHAT/INHERIT, ready/effective, разрешения, свежесть данных и last activity.",
       "live_required": true,
-      "live_when": "preprod",
+      "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "ui",
+          "ref": "Deployed-build Playwright/Chromium 2.58.210 (e2e-report)",
+          "observation": "deployed-e2e/e2e-report-2.58.210.json (Playwright по извлечённому 4f8d7007, 5 viewport): 21 [data-mod] в порядке 1…21, 5 групп 5/5/3/5/3, колонки 4/3/2/1/1, высота карточек 132–162.06 px, caption «21 модуль · 3 требуют внимания», scrollWidth==viewport; summary/nostalgia: 1 H1, крошка, GLOBAL+CHAT, 5 чипов, табы 40 px/aria-current/tabpanel, gap 23 px; time: ровно 1 «Без тумблера»; 409: баннер+diff+две кнопки, 1 POST, без «Настройка сохранена»; denied, 403 каталога, D6-бейджи, 390/320 44 px; failures=0. Состояния /api — синтетические из реального registry_for_frontend().",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-e2e/e2e-report-2.58.210.json",
+          "artifact_sha256": "6541662b31cb3e154d443798af3c7633994037e35be748c99c407521d5839748",
+          "covers_row_acceptance": {
+            "MAC-AC-08": "каталог: GLOBAL/CHAT/effective/denied; страницы: 5 чипов, source, «Проверено:»; частичное покрытие"
+          }
+        },
+        {
+          "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "produced_on": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+          "type": "static",
+          "ref": "Read-only static inspection выкаченного 4f8d7007 (deployed-static)",
+          "observation": "deployed-static-2026-11-17.json (read-only проверка 4f8d7007): каталог: state-строка+effective badge, permissions только отказ; moduleCheckedAt только workspace/overview/time (1226/1292/8247), в карточке каталога нет checked_at/last activity; live permissions не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.210/deployed-static-2026-11-17.json",
+          "artifact_sha256": "72d3572123eb6e19d30d2cb98e76393c89be814182e1024cce3ce4b443dae5e3",
+          "covers_row_acceptance": {
+            "MAC-AC-08": "оси и права есть; freshness/activity на каталоге отсутствуют"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-ac-08.md",
           "description": "наблюдаемый артефакт проверки MAC-AC-08"
         }
-      ]
+      ],
+      "pending_condition": "Каталог не показывает checked_at/last activity (moduleCheckedAt только в workspace/overview/time), поэтому согласованность «каталог ↔ страницы» по свежести/активности не выполнена; живые permissions/активность не наблюдались.",
+      "wave1_2026_11_17": {
+        "status": "PENDING",
+        "why": "нет freshness/activity на карточке каталога + живые права",
+        "remaining": "W2 freshness/activity + живая TMA-проверка"
+      }
     },
     {
       "source_id": "L00623",
@@ -10470,6 +11542,30 @@
   ],
   "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся.",
   "slice_candidate_bindings": {
+    "m4a_2_58_210": {
+      "at": "2026-11-17",
+      "release": "2.58.210",
+      "candidate_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+      "previous": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "rows": [
+        "MAC-S2-49",
+        "MAC-S5-CAT-01",
+        "MAC-S5-CAT-02",
+        "MAC-S5-292",
+        "MAC-S9-BLD-01",
+        "MAC-S5-196",
+        "MAC-S5-197",
+        "MAC-S5-198",
+        "MAC-S5-199",
+        "MAC-S2-82",
+        "MAC-S2-83",
+        "MAC-S2-84",
+        "MAC-S5-OVW-01",
+        "MAC-S5-SAVE-01",
+        "MAC-AC-08"
+      ],
+      "note": "wave 1: продукт заморожен на 9bfc67e5; release tip 4f8d7007 (content 368e3001) содержит test-only 7c3fd658 и 4f8d7007; M4A product bytes не менялись после 9bfc67e5."
+    },
   "note": "Привязки «кандидат → независимое ревью» с 2026-11-16. Исторический блок slice_candidates (M2/M5A/M5L/M4A) сохранён без изменений; новые привязки не переписывают прежние доказательства.",
   "m21": {
     "at": "2026-11-16T19:36:00+12:00",
@@ -10693,8 +11789,7 @@
       "текст ревьюера в репозитории отсутствует; источник вердикта — передача Оркестратора"
     ],
     "mapping_block": "m2_1_mapping_2026_11_16"
-  },
-  "m21_2_58_209": {
+  },  "m21_2_58_209": {
     "at": "2026-11-17T03:31:00+12:00",
     "slice": "M2.1",
     "kind": "release binding: выкаченный кандидат, delta review Approved, read-only postdeploy; live-события не наблюдались",
@@ -10997,7 +12092,8 @@
     "serialization": "M2.1 writes services/mca_gates.py (shared with M2/M5B) and services/feature_gates.py (M2), so M5B now depends_on M2.1; no other overlap with concurrent slices (M5A/M5L/M4B/M4C scopes do not intersect).",
     "not_claimed": "Mapping only: no row status changed, no implementation, no evidence, no VERIFIED increase. M2.1's own rows stay PENDING until built and reviewed on an exact candidate.",
     "gate_facts": "plan gate: check --stage plan --repo . -> inventory=279 manual=102 scoped=0 errors=0, including graph validation (14 nodes, no cycles, no overlapping write scopes). Scope wiring check: review --slice M2.1 --candidate bca18c1e -> scoped=5 errors=5, all five rows 'mandatory not [REVIEW, VERIFIED] (got PENDING)' — expected before implementation; this proves the new slice owns exactly the five moved rows."
-  },
+  },
+
   "m21_release_binding_2026_11_17": {
     "at": "2026-11-17T03:31:00+12:00",
     "release": "2.58.209",

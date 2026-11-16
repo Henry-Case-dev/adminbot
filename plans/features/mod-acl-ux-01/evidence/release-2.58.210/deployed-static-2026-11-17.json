@@ -1,0 +1,219 @@
+{
+  "recorded_at": "2026-11-17",
+  "performed_by": "PM (read-only static inspection of the deployed checkout)",
+  "source": "release worktree mod-acl-m4a-2-58-210-974a5f8ea6d3-cb5948dd (HEAD 4f8d7007, clean tracked tree)",
+  "release_commit": "4f8d7007efc4e6546f390f5fef147e8fbd2e8f86",
+  "content_commit": "368e300117d7acfd4d696b42b1510a97259f7bea",
+  "version": "2.58.210",
+  "commands": [
+    "git -C <release worktree> status --porcelain ; git rev-parse --short=8 HEAD",
+    "python -c \"from services import module_registry as mr; mr.registry_for_frontend({}); mr.validate_registry()\"",
+    "python -c \"import hashlib; hashlib.sha256(open('web/app.js','rb').read()).hexdigest()\" (same for web/index.html, web/static/app.css)",
+    "python read-only line scan of web/index.html / web/app.js / web/static/app.css for data-workspace-tabs, moduleCheckedAt, max-width:1100, ArrowLeft/ArrowRight, localStorage"
+  ],
+  "dto": {
+    "visible": 21,
+    "ids": [
+      "summary",
+      "direct",
+      "factcheck",
+      "search",
+      "web",
+      "stories",
+      "experience",
+      "embeddings",
+      "character",
+      "random",
+      "initiative",
+      "sleep",
+      "nostalgia",
+      "transcribe",
+      "video_summary",
+      "media_download",
+      "images",
+      "vision",
+      "checkup",
+      "budgets",
+      "time"
+    ],
+    "catalog_orders": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "catalog_groups": [
+      "communication",
+      "communication",
+      "communication",
+      "communication",
+      "communication",
+      "memory",
+      "memory",
+      "memory",
+      "memory",
+      "memory",
+      "autonomy",
+      "autonomy",
+      "autonomy",
+      "media",
+      "media",
+      "media",
+      "media",
+      "media",
+      "system",
+      "system",
+      "system"
+    ],
+    "group_counts": {
+      "communication": 5,
+      "memory": 5,
+      "autonomy": 3,
+      "media": 5,
+      "system": 3
+    },
+    "max_title_len": 28,
+    "max_description_len": 76,
+    "description_len": {
+      "summary": 64,
+      "direct": 63,
+      "factcheck": 68,
+      "search": 59,
+      "web": 63,
+      "stories": 65,
+      "experience": 72,
+      "embeddings": 45,
+      "character": 72,
+      "random": 61,
+      "initiative": 56,
+      "sleep": 76,
+      "nostalgia": 60,
+      "transcribe": 68,
+      "video_summary": 49,
+      "media_download": 40,
+      "images": 37,
+      "vision": 61,
+      "checkup": 65,
+      "budgets": 76,
+      "time": 49
+    },
+    "permissions_keys": [
+      "can_edit",
+      "can_read"
+    ],
+    "validate_registry": []
+  },
+  "web_app_js": {
+    "sha256": "7dd6046e3c343d2e1a0e93bbcd15574a3133c4782004449fb1061f125c23e7bc",
+    "bytes": 2336943,
+    "var_MODULES_array_count": 0,
+    "WS_MODULES_runtime_cache": 1,
+    "ArrowLeft_count": 0,
+    "ArrowRight_count": 0,
+    "workspace_tab_memory": false,
+    "moduleStateText_ready_reason": true,
+    "moduleStateText_desired_off": true,
+    "can_edit_role_text": true,
+    "can_read_denied_text": true,
+    "sticky_conflict_text": true,
+    "success_toast_after_await": true,
+    "saving_per_key": true
+  },
+  "web_index_html": {
+    "sha256": "d5af227b022eb27b18e2e9a405eb976f18d7560fc3c22992ad2bedb1c55bb32b",
+    "bytes": 1370411,
+    "workspace_tabs_role_tablist": true,
+    "workspace_tab_aria_current": true,
+    "workspace_tab_keydown_handlers": false,
+    "moduleCheckedAt_lines": [
+      1226,
+      1228,
+      1292,
+      1294,
+      8247,
+      8249
+    ],
+    "catalog_card_checked_at": false,
+    "catalog_caption_line": [
+      7701
+    ],
+    "catalog_search_line": [
+      7693
+    ],
+    "catalog_filter_line": [
+      7696
+    ],
+    "workspace_saving_line": [
+      1231
+    ],
+    "module_saving_line": [
+      7844
+    ],
+    "forbidden_overview_cta_occurrences": 1,
+    "forbidden_overview_cta_lines": [
+      1276
+    ],
+    "forbidden_overview_cta_in_comment": true,
+    "forbidden_overview_cta_rendered": false,
+    "duplicate_overview_h2_occurrences": 1,
+    "duplicate_overview_h2_lines": [
+      1275
+    ],
+    "duplicate_overview_h2_in_comment": true,
+    "duplicate_overview_h2_rendered": false
+  },
+  "web_static_app_css": {
+    "sha256": "2097fd5e44fc9920d6d7348cda628ad9a680470f90d198cb29fdb26824c51794",
+    "bytes": 507871,
+    "max_width_1100_count": 2,
+    "max_width_1100_contexts": [
+      "`max-width:1100` снят — он и был причиной «островка» из 2 колонок. */",
+      "grid-column: 1 / -1; width: 100%; max-width: 1100px;"
+    ],
+    "grid_4_3_2_1_markers": [
+      "grid-template-columns: repeat(2, minmax(0, 1fr));",
+      ".cognition-ribbons { grid-template-columns: repeat(4, minmax(0, 1fr)); }",
+      "grid-template-columns: repeat(4, minmax(0, 1fr));",
+      "grid-template-columns: repeat(3, minmax(0, 1fr));",
+      "grid-template-columns: repeat(2, minmax(0, 1fr));",
+      "grid-template-columns: repeat(4, minmax(0, 1fr));",
+      ".module-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }",
+      "grid-template-columns: repeat(3, minmax(0, 1fr));",
+      ".pipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }",
+      "grid-template-columns: repeat(4, minmax(0, 1fr));",
+      "@media (max-width: 991px) { .funnel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }",
+      "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));"
+    ],
+    "tabs_min_height_40_44": [
+      "[data-workspace-tabs] button { min-height: 44px; }",
+      "[data-workspace-tabs] button { min-height: 40px; max-height: 44px; }"
+    ],
+    "module_list_or_catalog_1100_cap": false,
+    "module_quick_wrap_1100_cap": true,
+    "cap_owner": ".module-quick-wrap (line 3818), not .module-list/.module-catalog"
+  },
+  "gaps_observed_readonly": {
+    "workspace_tab_arrow_keys": "No ArrowLeft/ArrowRight handler and no keydown binding on [data-workspace-tabs]; only native button focus and click.",
+    "workspace_tab_memory": "No per-module/per-scope tab persistence; route with no tab always opens the default overview.",
+    "catalog_card_checked_at": "moduleCheckedAt is rendered only in the workspace header, the overview and the time page; catalog cards have no 'Проверено:' line.",
+    "catalog_card_last_activity": "Last activity appears only through moduleStateText when the observed axis supplies it; no dedicated freshness/activity line on the card.",
+    "ovw_conditional_default": "No code path choosing 'Основные настройки' instead of 'Обзор' when live data is absent."
+  }
+}
