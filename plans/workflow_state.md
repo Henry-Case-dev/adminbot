@@ -1,21 +1,21 @@
 # Workflow State
 
-Task: vmq-onto-01 (queue 5, P0) Slice D delivered; next dependency-ready queue step is mod-acl-ux-01 (queue 6, P0) readiness assessment
-Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner continuity/recovery instruction 2026-11-15
+Task: smart-corrective-01 (queue 2, P0) release 2.58.207 under independent delta review; next releases vmq-onto-01 (approved `5c29f377`) and mod-acl-ux-01 M2.1 after arbitration
+Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: P0 production disk incident (audit + cleanup); 2.58.206 release blocked by an M2/M2.1 mid-flight contract conflict (branch tip f9d914aa, not deployed)
-Active feature: P0-PROD-DISK-01 + mod-acl-ux-01
-Active lanes: P0 disk audit/cleanup (DevOps); 2.58.206 blocked; M2.1/M3 bound at REVIEW
+Primary phase: SMART-CORRECTIVE-01 P0 release train 2.58.207 on the deployed 2.58.206 base; disk P0 prevention deployed; M2.1 contract arbitration
+Active feature: SMART-CORRECTIVE-01 + P0-PROD-DISK-01 (deployed) + mod-acl-ux-01 (M2.1) + vmq-onto-01 (recent-window approved, release pending)
+Active lanes: delta review 2.58.207 (Reviewer); M2.1 arbitration (Architect); deploy after approval (DevOps)
 Join barriers: none
 Last verified: **2.58.206 deployed at `6a878fec`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, journal 0 ERROR/traceback, settings/prompt preserved); rollback `bca18c1e`/2.58.205.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
 Next unlocks: M0 VERIFIED after targeted re-review; M3 design approval; then **M2.1** (per-chat adapters for 12 modules) as a separate backend slice before M4A — an inert tri-state is a blocking UX defect, so M4A cannot be accepted as complete without M2.1. PM maps M2.1 from the existing owner GLOBAL+CHAT requirement after the M0 rebind. The read-only prod effective-state report (2.58.205) is in: 48 capability/profile pairs, 0 changed pairs, 11 explicit chat values, global rows 9/10, exactly one GLOBAL OFF + CHAT ON (`gate:permsoc` G32); config digests pre=post; gzip JSON config snapshot saved (92,356 B, sha256 `1cae602d…9a4d`) because `pg_dump` is absent on the host. Open lineage note: `scripts/mod_acl_effective_state_report.py` exists only on `bca18c1e`/release, not on master. VMQ L1 observation opens MEM-04/TIME-01/02 later without blocking independent work.
 Next execution: runnable
-Review: 2.58.205 delta review Approved for deploy; Slice D final predeploy approval preserved; REVIEW RECOVERY PASS 2026-11-15 Approved with no blocking defects.
+Review: 2.58.206 delta review Approved and deployed; 2.58.207 delta review running on exact `8e68e48b` (content `1519ec04`); SMART components S7, S7 R1, checkup and transport Approved; VMQ `5c29f377` Approved; Slice D approval preserved; REVIEW RECOVERY PASS Approved.
 Deployment: **2.58.206 @ `6a878fec`**, branch `release/p0-prod-disk-2.58.206`, base/rollback `bca18c1e` (2.58.205); backup `pre_deploy_258206_20261116T103759Z.db` sha256 `66a27baa…b6f9`, integrity ok; postdeploy retention cleanup deleted the obsolete 258204 copy and kept two newest deploy backups.
 Human gate: none
 Progress scope: plans/progress_scope.json | vmq-onto-01 active (13 VERIFIED / 8 REVIEW / 1 READY_FOR_LIVE / 48 PENDING, deployed bca18c1e); corrective parked delivered_awaiting_evidence; mod-acl assessment starting.
-Updated: 2026-11-16T23:35:00+12:00
+Updated: 2026-11-17T00:36:00+12:00
 
 ## Facts
 
