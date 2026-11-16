@@ -10,7 +10,7 @@
 > asap7_direct_chat_architecture, asap7_help_canon, asap7_module_contract, asap7_release_workflow,
 > asap7_test_infra_settings_reload, mca_round_1027, incident_summary_01, soul_1_status,
 > release_isolation_and_gate_semantics, deploy_baseline_pointers, pet_project_standing_rule,
-> fullscreen_direction и др.).
+> fullscreen_direction, m21_arbitration, m4a_wave1_2_58_210 и др.).
 
 ## 1. Действующие правила (нарушать нельзя)
 
