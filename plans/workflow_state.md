@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) W2a approved at `db7c16b5`; 2.58.211 assembly; M4A wave 1 deployed/bound at 2.58.210
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: 2.58.211 assembly (bump/test-gap/evidence); independent delta review next
+Primary phase: 2.58.211 independent delta review at `9de44231`; deploy after approval
 Active feature: mod-acl-ux-01 (M4A wave 1 deployed at 2.58.210; W2a approved, 2.58.211 assembling) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: 2.58.211 assembly (Builder); delta review next; deploy after approval
+Active lanes: 2.58.211 delta review (Reviewer); deploy after approval; live TMA/W3 parked
 Join barriers: none
 Last verified: **2.58.210 deployed at `4f8d7007`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M4A deployed-byte e2e 0 failures); rollback `37f6c76f`/2.58.209.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.210 delta reviews Approved and deployed; SMART component
 Deployment: **2.58.210 @ `4f8d7007`**, branch `release/mod-acl-m4a-2.58.210`, base/rollback `37f6c76f` (2.58.209); backup `pre_deploy_258210_20261116T194702Z.db` sha256 `3d32ea4d…9a3f`, integrity ok; disk cleanup deleted 258208 and kept 258210+258209; live TMA remains a W3 limitation.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.210 (80 VERIFIED / 18 REVIEW / 6 live / 184 PENDING; wave-1 11 VERIFIED, 1 live, 3 residuals).
-Updated: 2026-11-17T10:35:00+12:00
+Updated: 2026-11-17T11:00:00+12:00
 
 ## Facts
 
@@ -349,3 +349,5 @@ The W2a brief is persisted at `plans/features/mod-acl-ux-01/evidence/m4a/w2a-bri
 W2a is implemented at `db7c16b5` (one commit, base `4f8d7007`, 7 files +1379/−27): a single `localStorage['adminbot.module_tab']` map keyed by scope+module with a 60-entry limit and read validation; the default order explicit hash > memory > static live Overview set > settings > first content; ARIA roving-tabindex keyboard navigation with no wrap, Home/End, handled-key-only `preventDefault` and focus restore; and one `moduleFreshness` helper where `checked_at` is "Проверено", `last_activity_at` appears only when present, `observed` drives confirmation and `observed_at` is never shown as activity. Backend/ACL/prompt registry/M2.1 are untouched. Tests: 138 new JS checks, four node files failing on the base too, Playwright zero failures, real-Chrome Browser Use for defaults/keyboard/memory/scope/freshness, RED on `4f8d7007` and all six mutations killed. Independent review of `db7c16b5` is running; release 2.58.211 follows only after approval.
 
 The W2a review **Approved** `db7c16b5` for 2.58.211 release preparation with no blocking defects: defaults, scoped memory, keyboard and freshness all pass in a real Chromium, card/page freshness matches, `observed_at` is never rendered, and no backend/ACL/M2.1 files changed. Non-blocking notes: the `applyRoute` memory write had only a manual check (a direct assert is being added in the release assembly), the documented K-5 cold-scope fallback does not leak, production JS is above the size estimate mostly due to comments/guards (not W2b scope), and the duplicate "Измерение: …" copy plus a pre-existing tab-strip scrollbar are backlog. The release assembly is bumping 2.58.210→2.58.211 and producing evidence with rollback `4f8d7007`; delta review follows.
+
+2.58.211 is assembled at final tip `9de44231` (content `1e41afd5`) from `4f8d7007`: the chain is W2a `db7c16b5`, test-gap `f5168def`, bump `1e41afd5`, evidence `9de44231`; content diff is 37 files +1482/−58 with no backend/ACL/prompt changes. Bump is 2.58.211 with BOM/CRLF and escaped JS pins, DDL 0/schema 47/MigrationStep 47/catalog 645/121/119/22, and `deploy_v2.9.2.py` untouched. The test-gap adds a discriminating b4 assertion that a valid `/limits` deep link writes exactly one scoped memory key, while invalid/empty/unknown links write nothing and global has its own key. Tests: 386 mandatory pytest, 138 W2a / route / 64 params / 207 catalog JS, four pre-existing node failures, Playwright five viewports with zero failures; manifest dry-run is 2.58.211 with dirty=false and previous `4f8d7007`; rollback keeps schema 47/DDL 0 and merely stops reading the client-side tab memory. Independent delta review of `9de44231` is running; deploy follows only after approval.
