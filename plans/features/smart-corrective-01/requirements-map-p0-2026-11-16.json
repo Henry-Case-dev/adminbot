@@ -3,7 +3,7 @@
   "source_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/obligations-derived-2026-11-16.md",
   "source_sha256": "a40be2ce864225d775a31becbf4d37fc3b7b2186542ecce699383cef6d82c3ef",
   "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
-  "deployed_commit": "",
+  "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
   "strict_evidence": false,
   "slice_graph_path": "",
   "additional_requirements": [],
@@ -110,7 +110,7 @@
       "acceptance": "Адресованный reply на доставленный отчёт проходит pre-L1 гейт: в телеметрии решения action != silent и reason != recent_reply при addressed=True (или эквивалентная запись о допуске к L1).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -143,7 +143,7 @@
       "acceptance": "При пустом или непригодном ответе планировщика пользователь получает содержательный текст из доступных данных; терминальный исход не равен silent без текста (нет ответа-только-🗿).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -176,7 +176,7 @@
       "acceptance": "read_source_code разрешён и выполняется при reply на доставленный отчёт без plan grant; в trace есть вызов инструмента, а grant привязан к message id отвеченного отчёта.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -209,7 +209,7 @@
       "acceptance": "Для явного запроса итоговое действие не SILENT, в том числе при low-confidence детерминированном плане; в телеметрии нет исхода l1_silent для явной просьбы.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -242,7 +242,7 @@
       "acceptance": "Пользовательский partial-текст не содержит <Chat_Time_Context> и raw-кодов, имеет человекочитаемую причину остановки; при пустом/0/status=empty результате внешний partial не отправляется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -275,7 +275,7 @@
       "acceptance": "Degraded finalize с пустыми tool results не заявляет подтверждённые данные; inventory отбрасывает пустой вывод, nested status=empty и blank output (проверяется тестом и мутацией).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -323,7 +323,7 @@
       "acceptance": "Для каждого запуска чекапа research_verdict попадает в перечисление; unknown не маппится в complete (проверяется на синтетической телеметрии).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -356,7 +356,7 @@
       "acceptance": "Статус доставки в событии/БД соответствует verdict: complete→report_sent, partial/premature_stop→report_sent_partial, not_executed→report_sent_unresearched.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -389,7 +389,7 @@
       "acceptance": "build_event/emit_mca_event реально пишет терминальное событие чекапа; невалидный outcome отвергается тестом, outcome=delivery не используется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -422,7 +422,7 @@
       "acceptance": "Self-diag покрытие считает report_sent + report_sent_partial + report_sent_unresearched, а статистика относит два последних к частичным.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -455,7 +455,7 @@
       "acceptance": "При research_requested и tool_runtime=None/loop_ready=False отчёт содержит нейтральную пометку, телеметрия — cause=diagnostic_runtime_unavailable; legacy-вызов без маркера пометки не получает.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -488,7 +488,7 @@
       "acceptance": "Round-0 transient без evidence даёт research_state=not_executed/llm_error; с plan evidence — финализацию по данным; доступное продолжение приводит к continuation, а не к молчаливой деградации.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -521,7 +521,7 @@
       "acceptance": "Пустой final при непустых tool_results даёт degraded empty_final с текстом по данным; без evidence сохраняется прежняя ошибка bad response.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -554,7 +554,7 @@
       "acceptance": "Телеметрия и терминальное событие содержат обе оси независимо: успешная доставка при partial исследовании даёт status=report_sent_partial, а не complete.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -568,7 +568,7 @@
           "type": "inspection",
           "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
           "ref": "Checkup Run A trace: delivered, research partial",
-          "observation": "Trace: delivery_status=delivered, research_status=partial, research_degraded=true — исходный конфликт осей зафиксирован.",
+          "observation": "Trace 2.58.205: delivery_status=delivered, research_status=partial, research_degraded=true — исходный конфликт осей зафиксирован. Это до-фикс baseline, а не доказательство исправления; исправление подтверждают S5-код и smart-core тесты (см. HON-02/HON-03).",
           "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/README.md",
           "artifact_presence": "present in this planning checkout"
         }
@@ -621,7 +621,8 @@
           "artifact_presence": "present in this planning checkout"
         }
       ],
-      "verification_tier": "engineering"
+      "verification_tier": "engineering",
+      "status_reason": "Остаётся REVIEW: candidate-bound код и wrapper-тесты подтверждают вызов send_rich_message(content_format=markdown) с ReplyParameters, но acceptance включает «в Telegram разметка рендерится, а не приходит сырым текстом», а реальной доставки/renders на 8e68e48b не наблюдалось (deploy.md: реального checkup_triggered/rich-render не было). Живая проверка остаётся за SC-P0-LIVE-03; VERIFIED не заявляется."
     },
     {
       "source_id": "L00047",
@@ -635,7 +636,7 @@
       "acceptance": "Отсутствие message id, детерминированная ошибка rich или длина >32000 символов переводят доставку в plain_raw без обрезки текста; MarkdownV2 не используется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -668,7 +669,7 @@
       "acceptance": "Сохранённый отчёт в mca_bot_outputs/ledger и bot_replies равен исходному Markdown-тексту; sanitize применяется только к исходящему rich-вызову.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -701,7 +702,7 @@
       "acceptance": "Неоднозначная ошибка после rich-попытки даёт status=delivery_unknown/outcome=failed без второй полной отправки; детерминированная ошибка даёт ровно один plain-фолбэк.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -734,7 +735,7 @@
       "acceptance": "Addendum разрешает лёгкий Markdown и запрещает таблицы/HTML; сохранённый owner prompt и ревизия реестра не изменены.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -751,6 +752,15 @@
           "observation": "Проверка prompt-контракта входит в smart-core 185 passed; отдельный prompt-audit остаётся pre-existing вне среза.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "C5 owner prompt не переписан в production",
+          "observation": "deploy.md: manual prompt rev:d31300ef35a0, sha256 31d175065461…3701, 12 469 chars, retired=false, revisions 5 / activations 8 pre=post; bot_settings digest изменён только по двум мигрированным ключам.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -782,7 +792,7 @@
       "acceptance": "В каталоге, настройках и подписях действуют 180 с (один HTTP-ответ) и 360 с (одна основная попытка), с явным текстом, что это не дедлайн исследования.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -799,6 +809,15 @@
           "observation": "29 transport-тестов passed; RED на базе: defaults=[30.0, 60.0].",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-01 defaults effective in production",
+          "observation": "deploy.md: PG models.llm_timeout/llm_total_budget 30.0→180.0 и 60.0→360.0 (migrated_default); deployed LLMClient несёт timeout 180 / budget 360 — дефолты действуют на развёрнутом SHA.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -815,7 +834,7 @@
       "acceptance": "После миграции 30→180 и 60→360 применяются только к точному старому дефолту; кастом сохраняется, отсутствующий ключ сидируется, повторный запуск идемпотентен, миграция вызывается до создания клиента.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -832,6 +851,15 @@
           "observation": "7 тестов миграции и test_bot_calls_migration_before_startup; RED: ImportError на базе.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-02 миграция в production",
+          "observation": "deploy.md: journal [llm_guard_migration] обновил models.llm_timeout→180.0 и models.llm_total_budget→360.0 (migrated_default); кастом модели/base/fallback сохранён, persisted settings не тронуты (hot apply только in-memory).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -848,7 +876,7 @@
       "acceptance": "Смена настроек применяется к следующему вызову без рестарта; timeout передаётся per-request; id(httpx client) не меняется; текущая in-flight попытка не меняет параметры.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -865,6 +893,15 @@
           "observation": "5 тестов, id(client._client) стабилен, mid-flight смена не меняет текущую попытку; RED: payload_model=m-init.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-03 hot apply на deployed build",
+          "observation": "deploy.md: hot-apply proven in-memory на развёрнутой сборке (model/timeout/budget менялись и возвращались); persisted settings untouched — смена применяется к работающему клиенту без рестарта.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -881,7 +918,7 @@
       "acceptance": "Первый вызов с явным constructor model/base не подменяется hot-конфигом; POST /api/speech/try с chat_model доходит до провайдера (регрессионный тест).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -895,9 +932,18 @@
           "type": "test",
           "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
           "ref": "регрессия TryRequest.chat_model",
-          "observation": "32 transport-теста, 163/244 focused; реальный POST /api/speech/try chat_model доходит до провайдера.",
+          "observation": "Транспортный focused-набор (8 файлов, включая tests/test_p0_llm_transport_258206.py) — 243 passed / 0 failed; регрессия TryRequest.chat_model входит в него. Компонент 411f8686 одобрен по F1 (см. release_binding.component_approvals). Прежняя формулировка «163/244 focused» не подтверждалась артефактом и заменена на числа tests-2.58.207.json.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F1 на deployed build: явный model/base жив",
+          "observation": "deploy.md: deployed LLMClient — model google/gemini-4-hydrogen, base https://nano-gpt.com/api/v1, fallback deepseek-flash; кастом владельца сохранён миграцией.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -914,7 +960,7 @@
       "acceptance": "Fallback вызывается с LLM_FALLBACK_TIMEOUT_SECONDS и fallback-клиентом на нём; явный supervised timeout сохраняется; embed-таймаут не больше 60 с.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -947,7 +993,7 @@
       "acceptance": "Ошибка таймаута несёт cause_class=budget; статистика содержит budget_exhausted/read_timeouts; лог содержит provider/model/channel/module/step/attempts/elapsed/effective timeout+budget/reason/request_chars/tools_count и не содержит промпт/ключи.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -980,7 +1026,7 @@
       "acceptance": "В Mini App группа prov_policy первая, llm_guard видим при закрытом advanced, три поля и note видны на 1280×800 и 390×844, overflow=false.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -997,6 +1043,15 @@
           "observation": "llm-guard-ui-e2e.json: ok=true, failures=[], advancedOpen=false, 3 подписи, 3 видимых поля, groupOrder=[prov_policy,...], 1280×800 и 390×844.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-guard-ui-e2e.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-06 served assets на deployed SHA",
+          "observation": "deploy.md: served /web/app.js?v=2.58.207 содержит prov_policy и llm_guard без zone:'advanced'; /web/ содержит status-disk. Визуальный live TMA-сеанс не выполнялся — вывод по отданным ассетам плюс Playwright на том же кандидате.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -1013,7 +1068,7 @@
       "acceptance": "Политика читает только объявленные transport-ключи, адаптивных per-model/provider веток нет, PG-значение перекрывает env-дефолт.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "code",
@@ -1046,7 +1101,7 @@
       "acceptance": "Rollback-процедура фиксирует, что после отката кода 180/360 остаются hot config, а полный возврат требует явной установки 30/60; DDL=0, потери данных нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -1060,9 +1115,18 @@
           "type": "inspection",
           "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
           "ref": "tests-2.58.207.json rollback/not_verified",
-          "observation": "verdict REVIEW, deployment не выполнялся, production effective-state не проверялся.",
+          "observation": "tests-2.58.207.json фиксирует rollback target 6a878fec, schema 47, DDL 0 и data_caveat; его поля not_verified («deployment не выполнялся») написаны до деплоя и перекрыты deploy.md.",
           "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
           "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "D9 rollback facts в production",
+          "observation": "deploy.md §Rollback: откат кода на 6a878fec (2.58.206) оставляет PG hot 180/360; возврат к 30/60 — только явной установкой ключей; backup pre_deploy_258207 integrity/quick_check ok, данные не потеряны, DDL 0.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+          "artifact_presence": "present in this planning checkout"
         }
       ],
       "verification_tier": "engineering"
@@ -1094,11 +1158,11 @@
       "acceptance": "В production на развёрнутом 2.58.207 реальный reply владельца на только что доставленный отчёт чекапа получает содержательный ответ (не голый silent-ack), с записью о структурном grant'е и вызовом диагностического инструмента, если он нужен.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
+      "status": "READY_FOR_LIVE",
       "evidence": [],
       "verification_tier": "engineering",
-      "pending_live_evidence": "Нужен реальный Telegram-reply владельца на новый доставленный отчёт после деплоя 2.58.207; до деплоя наблюдение невозможно.",
-      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+      "pending_live_evidence": "Нужен реальный Telegram-reply владельца на доставленный отчёт на deployed 8e68e48b. Деплой выполнен, но агентского Telegram-пользователя нет, поэтому reply не воспроизводился и не имитировался.",
+      "unblock_event": "реальный Telegram-reply владельца на доставленный после 2.58.207 отчёт (деплой и дельта-ревью уже выполнены)"
     },
     {
       "source_id": "L00067",
@@ -1112,11 +1176,11 @@
       "acceptance": "В production реальный чекап, завершившийся partial или unresearched, доставлен с WARN-статусом report_sent_partial/report_sent_unresearched и видимой пометкой в отчёте; событие checkup_triggered записано.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
+      "status": "READY_FOR_LIVE",
       "evidence": [],
       "verification_tier": "engineering",
-      "pending_live_evidence": "Нужен реальный чекап с partial/unresearched исходом на развёрнутом кандидате; искусственно не провоцируется.",
-      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+      "pending_live_evidence": "Нужен реальный чекап, завершившийся partial или unresearched, на deployed 8e68e48b. Реальный прогон CheckupService дал complete/evidence_sufficient, поэтому partial/unresearched исход не наблюдался; искусственно не провоцировался.",
+      "unblock_event": "реальный чекап с исходом partial/unresearched на deployed 2.58.207"
     },
     {
       "source_id": "L00068",
@@ -1130,11 +1194,11 @@
       "acceptance": "В production реальный отчёт чекапа отрендерен как Markdown в Telegram, а принудительно недоступный rich-путь (или отчёт >32000 символов) доставляет полный plain-отчёт без обрезки.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
+      "status": "READY_FOR_LIVE",
       "evidence": [],
       "verification_tier": "engineering",
-      "pending_live_evidence": "Нужна реальная доставка в Telegram на развёрнутом кандидате; plain-ветка проверяется только при реальном сбое/лимите, поэтому фиксируется отдельно.",
-      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+      "pending_live_evidence": "Нужна реальная доставка отчёта в Telegram на deployed 8e68e48b (rich-render, либо вынужденный plain при сбое/лимите). Реального checkup_triggered не было: счётчик остался 4, отчёт формировался прямым вызовом сервиса в обход handler'а.",
+      "unblock_event": "реальная доставка отчёта в Telegram на deployed 2.58.207 (rich-render или вынужденный plain)"
     },
     {
       "source_id": "L00069",
@@ -1148,11 +1212,11 @@
       "acceptance": "В production effective policy на развёрнутом кандидате читается как 180/360 (или сохранённый кастом), исход миграции есть в журнале, реальный LLM-вызов укладывается в новый бюджет, а поля политики видны в Mini App.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
+      "status": "READY_FOR_LIVE",
       "evidence": [],
       "verification_tier": "engineering",
-      "pending_live_evidence": "Нужен деплой 2.58.207 + read-only чтение effective-state/журнала и реальный LLM-вызов; Playwright-стенд с route-stub не заменяет live TMA.",
-      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+      "pending_live_evidence": "Effective policy 180/360 и исход миграции уже подтверждены production-фактами deploy.md (PG 30→180/60→360, journal [llm_guard_migration], hot apply in-memory). Не хватает реального LLM-вызова владельца с измерением укладывания в бюджет и чтения полей политики в живой Mini App (Playwright-стенд с route-stub live TMA не заменяет).",
+      "unblock_event": "реальный LLM-вызов в production в новом бюджете + чтение полей политики в живой Mini App"
     }
   ],
   "epic": "smart-corrective-01",
@@ -1174,9 +1238,10 @@
     "not_claiming": "Ни одна строка не объявляет owner-формулировку, приоритет владельца или его приёмку."
   },
   "status_semantics": {
-    "REVIEW": "Код реализован и независимо одобрен на уровне компонента (S7/S7 R1 bfa66930, checkup d47a0cda, transport 411f8686); сборка 2.58.207 на дельта-ревью; деплой не выполнялся; VERIFIED не заявляется.",
-    "PENDING_live": "Живое наблюдение невозможно до деплоя 2.58.207 и реального Telegram/LLM-события; статус станет READY_FOR_LIVE после вердикта дельта-ревью, затем VERIFIED только по живому evidence.",
-    "VERIFIED": "0 строк: ни один пункт не подтверждён в production."
+    "VERIFIED": "27 строк: инженерное поведение подтверждено candidate-bound артефактами на 8e68e48b (implementation/assembly/tests/rollback), дельта-ревью одобрило точный 8e68e48b, и этот SHA развёрнут; для 7 строк добавлено production-evidence из deploy.md. Живых Telegram-событий эти строки не требовали.",
+    "REVIEW": "1 строка (SC-P0-MD-01): код и wrapper-тесты candidate-bound, но заявленный в acceptance рендер в Telegram не наблюдался; живая проверка — SC-P0-LIVE-03.",
+    "READY_FOR_LIVE": "4 строки E1-E4: live_required=true, postdeploy, реальных Telegram/LLM-событий на 8e68e48b не было; VERIFIED не заявляется.",
+    "not_claimed": "Полный VERIFIED эпика не заявляется: release-гейт красный именно на E1-E4 и SC-P0-MD-01."
   },
   "release_binding": {
     "release": "2.58.207",
@@ -1186,13 +1251,31 @@
     "base_deployed": "6a878fec2a3d8cc47c618772f3686e3df39d1de4",
     "base_version": "2.58.206",
     "rollback": "6a878fec2a3d8cc47c618772f3686e3df39d1de4",
-    "delta_review": "running at mapping time (exact tip 8e68e48b; no verdict recorded)",
-    "deployment": "not performed",
+    "delta_review": "Approved for deploy on exact 8e68e48b (content 1519ec04); вердикт зафиксирован в plans/workflow_state.md (раздел «2.58.207 approval and M2.1 arbitration», 2026-11-17). Отдельного файла дельта-ревью в репозитории нет.",
+    "deployment": "deployed 2026-11-16T12:44:18Z at 8e68e48b (2.58.207); evidence release-2.58.207/deploy.md",
     "ddl": 0,
     "schema": 47,
     "tests": "smart-core 185/0; transport 243/0 + affected 306/0; disk 112/0; status 411/0; JS 11/11; pin-guard 856/4 pre-existing; broad 781/0; Playwright disk 8/0, transport ok",
     "evidence_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
-    "evidence_paths_note": "implementation.md, assembly.md, tests-2.58.207.json, rollback.json, llm-transport-slice и llm-guard-ui-e2e.json лежат на ветке релиза, а не в planning checkout."
+    "evidence_paths_note": "implementation.md, p0-checkup/implementation.md, assembly.md, tests-2.58.207.json, rollback.json, llm-transport-slice-2.58.206.md и llm-guard-ui-e2e.json лежат на ветке релиза (worktree …-b4585c29), а не в planning checkout; deploy.md лежит в planning checkout. Артефакты не переписывались.",
+    "component_approvals": {
+      "S7": "bfa66930",
+      "S7 R1": "bfa66930",
+      "checkup": "d47a0cda",
+      "transport": "411f8686"
+    },
+    "postdeploy": {
+      "health": "local и public /healthz HTTP 200, version 2.58.207",
+      "schema": "user_version=47, schema_migrations max=47, pending=[]",
+      "identity": "verified_deployed, deployed=checkout=8e68e48b, dirty=false",
+      "unit": "active, NRestarts=0",
+      "settings_prompt": "bot_settings digest pre=post кроме двух мигрированных ключей; manual prompt 12 469 chars, rev:d31300ef35a0, revisions 5 / activations 8 pre=post",
+      "backup": "pre_deploy_258207_20261116T124016Z.db, quick_check/integrity ok, sha256 b40b25ac…70ab6",
+      "llm_policy": "PG 30→180 / 60→360 (migrated_default), custom preserved; hot apply proven in-memory",
+      "disk": "disk cleanup --apply удалил 1 устаревший deploy-backup, keep=2, 0 errors",
+      "functional": "real CheckupService: research_status=complete, evidence_sufficient, 9 раундов / 27 tool-calls, read_source_code verified на 8e68e48b, отчёт 2 956 chars без HTML",
+      "not_observed": "реальный Telegram checkup_triggered/rich-render и S7 owner-reply не наблюдались (нет агентского Telegram-пользователя)"
+    }
   },
   "reuse_assessment": {
     "method": "Полнотекстовое чтение обязательных строк основной карты + keyword-скан по всему JSON (prov_policy=0, report_sent=0, research_verdict=0, send_rich=0, llm_timeout=0, llm_total_budget=0, hot apply=0, recent_reply=0, 180.0=0, 360.0=0; 'silent'=2 — оба про 'no silent loss').",
@@ -1209,14 +1292,84 @@
     },
     "genuinely_new": "A1-A6 (reply/SILENT/partial/evidence), B1-B8 (research_verdict, delivery statuses, event contract, runtime-None, continuation, empty_final), C1-C5 (rich Markdown/plain fallback/ledger/delivery_unknown/addendum), D1-D9 (180/360, миграция, hot apply, F1, fallback/embed, observability, prov_policy, no-adaptive, rollback), E1-E4 (живые наблюдения)."
   },
-  "live_evidence_gap": "Живых наблюдений после исправления нет: 2.58.207 не задеплоен, реальных Telegram-ответов/чекапов/Markdown-доставок и LLM-вызовов на кандидате не было. Trace 2.58.205 фиксирует дефект ДО исправления и не является live-evidence фикса.",
+  "live_evidence_gap": "2.58.207 развёрнут на 8e68e48b 2026-11-16, но реальных Telegram-событий на нём не было: checkup_triggered не порождался (счётчик остался 4), доставка/rich-render отчёта и owner-reply не наблюдались (агентского Telegram-пользователя нет). Trace 2.58.205 фиксирует дефект ДО исправления и не является live-evidence фикса. E1-E4 остаются READY_FOR_LIVE и частично прикрыты только production-фактами (real CheckupService run, read_source_code verified на deployed SHA, PG 180/360, hot apply in-memory).",
   "gate": {
-    "tool": "requirements_gate.py check --stage plan",
-    "command": "python requirements_gate.py check --map plans/features/smart-corrective-01/requirements-map-p0-2026-11-16.json --stage plan",
-    "executed_at": "2026-11-17T00:36:30+12:00",
-    "result": "stage=plan inventory=42 manual=0 scoped=0 errors=0",
-    "what_it_proves": "целостность инвентаря производного перечня: все 42 строки классифицированы, source_id/hash совпадают с source_path, обязательные строки имеют req_id/slice/observable acceptance/live-флаги/статус",
-    "what_it_does_not_prove": "полноту против неподтверждённого owner-сообщения, семантическую корректность acceptance, runtime-поведение и live-identity; review/release стадии этим гейтом не запускались и не могут быть зелёными без кандидата в planning checkout"
+    "tool": "requirements_gate.py (installed: <OPENCODE_CONFIG>/tools/requirements_gate.py)",
+    "plan": {
+      "command": "check --map plans/features/smart-corrective-01/requirements-map-p0-2026-11-16.json --stage plan",
+      "executed_at": "2026-11-17T01:13:07+12:00",
+      "output": "stage=plan inventory=42 manual=0 scoped=0 errors=0",
+      "result": "green: целостность инвентаря производного перечня сохранена"
+    },
+    "release_attempt": {
+      "command": "check --map plans/features/smart-corrective-01/requirements-map-p0-2026-11-16.json --stage release --candidate 8e68e48b8b13022e1361903701d3f1508ae2a911 --deployed-commit 8e68e48b8b13022e1361903701d3f1508ae2a911 --repo <repo root>",
+      "executed_at": "2026-11-17T01:13:07+12:00",
+      "candidate": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+      "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+      "output": "FAIL: SC-P0-MD-01: mandatory not ['VERIFIED'] (got REVIEW)\nFAIL: SC-P0-LIVE-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nstage=release inventory=42 manual=0 scoped=32 errors=5",
+      "result": "RED (5 errors), намеренно не форсировался",
+      "error_classes": {
+        "live_evidence_absent": [
+          "SC-P0-LIVE-01",
+          "SC-P0-LIVE-02",
+          "SC-P0-LIVE-03",
+          "SC-P0-LIVE-04"
+        ],
+        "acceptance_requires_unobserved_live_render": [
+          "SC-P0-MD-01"
+        ],
+        "binding_or_inventory_errors": []
+      },
+      "interpretation": "Все 5 ошибок содержательные: деплой и привязка корректны (candidate=deployed, evidence candidate-bound, inventory цел), красный цвет даёт отсутствие реальных Telegram/LLM-событий и ненаблюдённый rich-render из acceptance SC-P0-MD-01."
+    },
+    "scoped_attempt": {
+      "command": "check --stage release --slice S8-REVIEW-RELEASE --candidate 8e68e48b… --deployed-commit 8e68e48b… --graph plans/features/smart-corrective-01/slice-graph.json",
+      "output": "FAIL: scoped release dependency S0-INVESTIGATE: no mandatory rows\nFAIL: scoped release dependency S0-PRODDATA: no mandatory rows\nFAIL: scoped release dependency S1-CONTRACT: no mandatory rows\nFAIL: scoped release dependency S2-SOURCEREADER: no mandatory rows\nFAIL: scoped release dependency S3B-INPUT: no mandatory rows\nFAIL: SC-P0-MD-01: required dependency S4-COMPLETION is not evidenced VERIFIED\nFAIL: scoped release dependency S5-WATCHDOG: no mandatory rows\nFAIL: scoped release dependency S5A-LIFECYCLE: no mandatory rows\nFAIL: scoped release dependency S5B-RECOVERY: no mandatory rows\nFAIL: scoped release dependency S5C-EVENTS: no mandatory rows\nFAIL: scoped release dependency S5D-OBSERVABILITY: no mandatory rows\nFAIL: SC-P0-LIVE-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nFAIL: SC-P0-LIVE-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)\nstage=release inventory=42 manual=0 scoped=5 errors=15",
+      "result": "RED (15 errors)",
+      "error_classes": {
+        "dependency_closure_slices_absent_from_amendment_map": [
+          "S0-INVESTIGATE",
+          "S0-PRODDATA",
+          "S1-CONTRACT",
+          "S2-SOURCEREADER",
+          "S3B-INPUT",
+          "S5-WATCHDOG",
+          "S5A-LIFECYCLE",
+          "S5B-RECOVERY",
+          "S5C-EVENTS",
+          "S5D-OBSERVABILITY"
+        ],
+        "consequence_of_the_single_review_row": [
+          "SC-P0-MD-01 (dependency S4-COMPLETION not evidenced VERIFIED)"
+        ],
+        "live_evidence_absent": [
+          "SC-P0-LIVE-01",
+          "SC-P0-LIVE-02",
+          "SC-P0-LIVE-03",
+          "SC-P0-LIVE-04"
+        ]
+      },
+      "interpretation": "Scoped release по этой карте неприменим как parent DONE: amendment покрывает 4 слайса из 14 в графе, поэтому 10 ошибок — структурные «no mandatory rows» по чужим слайсам, а не пробелы доказательств 2.58.207."
+    },
+    "tool_note": "В корне репозитория есть untracked-копия requirements_gate.py старее установленной (нет стадий deploy/delivery); её вывод на --stage release совпадает (те же 5 ошибок). Использована установленная версия.",
+    "what_it_proves": "инвентарь цел (42 строки, source_id/hashes совпадают), candidate=deployed, evidence каждой обязательной строки привязано к 8e68e48b; красный цвет объясняется отсутствием живых событий",
+    "what_it_does_not_prove": "полноту против неподтверждённого owner-сообщения, семантическую корректность acceptance и то, что rich-render/reply/частичный чекап действительно работают в Telegram"
   },
-  "mapped_at": "2026-11-17T00:36:30+12:00"
+  "mapped_at": "2026-11-17T00:36:30+12:00",
+  "deployed_version": "2.58.207",
+  "candidate_content_tip": "1519ec04c17e8778ae4d5867b09713a7b0947f58",
+  "candidate_note": "candidate_commit оставлен на точном tip 8e68e48b: на нём дельта-ревью дало «Approved for deploy» и на нём работает production. Продуктовый контент равен content tip 1519ec04 — git diff --stat 1519ec04..8e68e48b = 5 файлов, только plans/features/smart-corrective-01/evidence/release-2.58.207/* (assembly, manifest-dry-run, retention, rollback, tests). Перепривязка candidate на 1519ec04 сделала бы все evidence-записи неcandidate-bound и дала бы ложную ошибку deployed!=candidate, поэтому content tip зафиксирован отдельным полем.",
+  "evidence_binding": {
+    "artifact_scope": "Инженерные артефакты существуют только на ветке релиза (worktree …-b4585c29) и не переписывались; deploy.md — в planning checkout.",
+    "review_provenance": "Отдельных файлов компонентных ревью (S7/S7 R1/checkup/transport) и дельта-ревью в репозитории не найдено: вердикты зафиксированы строками plans/workflow_state.md (16-17.11.2026) и прежним status_semantics. Review-записи в карту не добавлялись, чтобы не выдавать state-файл за ревьюерский артефакт.",
+    "counts": {
+      "VERIFIED": 27,
+      "REVIEW": 1,
+      "READY_FOR_LIVE": 4
+    },
+    "deployment_evidence": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+    "binding_doc": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/binding-2026-11-17.md",
+    "not_changed": "requirements-map.json (224 строки), progress_scope.json, workflow_state.md и продуктовый код не изменялись."
+  },
+  "bound_at": "2026-11-17T01:13:07+12:00"
 }
