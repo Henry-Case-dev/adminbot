@@ -1,11 +1,11 @@
 # Workflow State
 
-Task: mod-acl-ux-01 (queue 6, P0) M4A wave 1 deployed at 2.58.210; M4A map binding and W2 scope assessment; VMQ/SMART live evidence parked
+Task: mod-acl-ux-01 (queue 6, P0) M4A wave 1 deployed/bound at 2.58.210; W2a (three wave-1 residuals) planning; W2/W3 remain
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A wave 1 deployed at 2.58.210; map binding and W2 scope assessment
+Primary phase: M4A wave 1 bound at 2.58.210; W2a planning for keyboard tabs, catalog freshness/activity and tab-memory/default
 Active feature: mod-acl-ux-01 (M4A wave 1, release 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A map binding (PM); W2 scope assessment (Orchestrator); live TMA/W3 parked
+Active lanes: W2a brief (Architect); binding done; live TMA/W3 parked
 Join barriers: none
 Last verified: **2.58.210 deployed at `4f8d7007`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M4A deployed-byte e2e 0 failures); rollback `37f6c76f`/2.58.209.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -14,8 +14,8 @@ Next execution: runnable
 Review: 2.58.206–2.58.210 delta reviews Approved and deployed; SMART components S7, S7 R1, checkup and transport Approved; VMQ `5c29f377` Approved; M2.1 correction `aa130334` Approved; M4A wave 1 Approved; Slice D approval preserved; REVIEW RECOVERY PASS Approved.
 Deployment: **2.58.210 @ `4f8d7007`**, branch `release/mod-acl-m4a-2.58.210`, base/rollback `37f6c76f` (2.58.209); backup `pre_deploy_258210_20261116T194702Z.db` sha256 `3d32ea4d…9a3f`, integrity ok; disk cleanup deleted 258208 and kept 258210+258209; live TMA remains a W3 limitation.
 Human gate: none
-Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl M2.1+M4A deployed at 2.58.210 (binding running); W2/W3 remain.
-Updated: 2026-11-17T09:05:00+12:00
+Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.210 (80 VERIFIED / 18 REVIEW / 6 live / 184 PENDING; wave-1 11 VERIFIED, 1 live, 3 residuals).
+Updated: 2026-11-17T09:20:00+12:00
 
 ## Facts
 
@@ -339,3 +339,5 @@ The focused re-review **Approved** M4A for 2.58.210 release preparation at `9bfc
 The 2.58.210 delta review **Approved** exact `4f8d7007` (content `368e3001`): lineage is clean, the M4A product is frozen at `9bfc67e5`, the bump is 30/31 with BOM/CRLF and byte-identical `deploy_v2.9.2.py`, DDL 0/schema 47/catalog unchanged, the test-debt update is honest (RED on the old CSS, 386 mandatory, four pre-existing guard failures), and the manifest/rollback are correct. Non-blocking notes: F1 evidence durability (the M4A reports/screenshots were untracked; now committed at `7bd21f97`), F2 the 700–767 px band yields 2 columns while the brief wording says `<768:1` (the five target viewports meet 4/3/2/1 and `minmax(280px)` explains the band), F3 three legacy 1100-cap asserts were replaced without weakening the catalog contract. DevOps is deploying the exact tip with backup, health/schema/identity, disk cleanup, served-build Playwright and Browser Use checks; live TMA auth remains a W3 limitation.
 
 2.58.210 is deployed at `4f8d7007` (content `368e3001`) with rollback `37f6c76f`: backup `pre_deploy_258210_20261116T194702Z.db` (3.74 GB, integrity/quick_check ok, sha256 `3d32ea4d…9a3f`), health local/public 200, schema 47/pending=[], identity `verified_deployed`, NRestarts 0, 163/263 journal lines with 0 ERROR/CRITICAL/Traceback, settings/prompts/profiles digests pre=post, PG 180/360 intact, M2.1 rows readable. Disk cleanup removed the obsolete `pre_deploy_258208` copy and kept 258210+258209; live DB/WAL/SHM intact, free 66 GiB. The served `app.js` is byte-identical to the approved candidate, `MODULES` is absent, the DTO returns 21 modules, the catalog CSS has no 1100 cap, and the deployed-byte Playwright run reports 21 cards, 4/3/2/1/1, card heights 132–162.06, zero overflow, a 409 with diff/two choices, 44 px mobile targets and zero failures. Public Browser Use hits the TMA auth gate and shows 0 cards; this is recorded honestly as a W3/live-TMA limitation, not a pass. The commit `7bd21f97` preserves the M4A implementation evidence, and `d12716f3` preserves the deploy evidence, deployed-build e2e and auth-gate screenshots; F2 (700–767 px band) and F3 (legacy 1100 asserts) remain backlog.
+
+PM bound M4A wave 1 to `4f8d7007`/2.58.210: **80 VERIFIED / 18 REVIEW / 6 READY_FOR_LIVE / 184 PENDING**. Of the 15 wave-1 rows, 11 are VERIFIED with candidate-bound evidence; `MAC-S2-84` is READY_FOR_LIVE because no real non-editor/can_read=false user has opened the catalog; `MAC-S5-198` (keyboard arrow navigation on tabs), `MAC-S5-OVW-01` (tab-memory and the live-data default) and `MAC-AC-08` (catalog freshness/activity) remain PENDING because they are not just live observations. The review gate is red only on four legacy MFA rows bound to older SHAs, the missing Reviewer-specific wait approval for `MAC-S2-84`, and the honest W2/W3 PENDING rows; none of the 11 VERIFIED wave-1 rows has a binding or artifact failure. W2a now covers the three wave-1 residuals; W2b/W2c remain the remaining pages/tabs and live W3 matrix.
