@@ -4,8 +4,9 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
-  "deployed_commit": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+  "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+  "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+  "deployed_version": "2.58.209",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -26,8 +27,180 @@
     "row_status_effect": "M0 only: MAC-M0-01 REVIEW -> VERIFIED on 2026-11-16 after the independent Reviewer approval (evidence entry type=review, candidate bca18c1e). No other row was raised, downgraded or edited.",
     "historical_bindings_kept": "evidence-записи сохраняют собственные candidate_commit: 49 на 34213999, 36 на dd52cbf9, 9 на 4e07817e, 6 на c51933d0, 3 на 92070d0e, 2 на 721bab10, 5 на bca18c1e (M0: 4 доказательства + 1 review-запись). Перенос map-level поля их не покрывает и не аннулирует.",
     "must_not_be_read_as": "Не означает, что обязательные строки доказаны на 2.58.205, и не закрывает релиз MOD-ACL-UX-01: 288 обязательных = 68 VERIFIED / 1 REVIEW / 219 PENDING. Epic-wide release на bca18c1e потребует собственной привязки строк, доказанных на других SHA."
-  },
-  "strict_evidence": true,
+  },
+  "candidate_commit_history": [
+    {
+      "value": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e",
+      "version": "2.58.175",
+      "role": "историческая точка сверки леджера (M2/M4A)",
+      "until": "2026-11-16",
+      "why_replaced": "candidate_binding_2026_11_16 перевёл map-level поля на фактически выкаченный bca18c1e; доказательства строк сохранили собственные candidate_commit (dd52cbf9/34213999 и др.)."
+    },
+    {
+      "value": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+      "version": "2.58.205",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.209 @ 37f6c76f; прежние live-проверки 2.58.205 сохраняются в evidence-записях и датированных блоках."
+    }
+  ],
+  "deployed_commit_history": [
+    {
+      "value": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e",
+      "version": "2.58.175",
+      "role": "историческая точка сверки леджера (M2/M4A)",
+      "until": "2026-11-16",
+      "why_replaced": "candidate_binding_2026_11_16 перевёл map-level поля на фактически выкаченный bca18c1e; доказательства строк сохранили собственные candidate_commit (dd52cbf9/34213999 и др.)."
+    },
+    {
+      "value": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+      "version": "2.58.205",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.209 @ 37f6c76f; прежние live-проверки 2.58.205 сохраняются в evidence-записях и датированных блоках."
+    }
+  ],
+
+  "candidate_binding_2026_11_17": {
+    "at": "2026-11-17T03:31:00+12:00",
+    "action": "map-level candidate_commit/deployed_commit приведены к фактически выкаченному 37f6c76f (2.58.209, content e45335c2); добавлен deployed_version. Это binding-факт: строки не переоценивались этим полем.",
+    "previous": {
+      "candidate_commit": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+      "deployed_commit": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+      "version": "2.58.205",
+      "note": "История 2.58.205/2.58.175 сохранена в candidate_commit_history/deployed_commit_history, deployment_evidence, candidate_binding_2026_11_16 и evidence-записях строк; ничего не переписано."
+    },
+    "current": {
+      "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "content_commit": "e45335c2e3508c598b863d7d616dba6c1a374344",
+      "version": "2.58.209",
+      "branch": "release/mod-acl-m21-2.58.209",
+      "base_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
+      "base_version": "2.58.208",
+      "rollback": "a3262403 (2.58.208), DDL 0, schema 47, backup pre_deploy_258209_20261116T152015Z.db проверен"
+    },
+    "why": "2.58.209 фактически выкачен и identity verified_deployed; map-level кандидат больше не может указывать на устаревший 2.58.205. Литеральная привязка evidence означает, что доказательства прежних ступеней не матчатся на 37f6c76f; новое candidate-bound evidence добавлено только там, где выкаченный факт/тесты действительно покрывают строку.",
+    "history_kept": "34213999 (2.58.175) и bca18c1e (2.58.205) перенесены в candidate_commit_history/deployed_commit_history; deployment_evidence (2.58.175), slice_releases[0] (M1 2.58.181), candidate_binding_2026_11_16, m2_1_mapping_2026_11_16, slice_candidate_bindings.m21 и все evidence-записи сохраняют собственные candidate_commit/produced_on. Ни одна историческая запись не переписана. 2.58.206/2.58.207/2.58.208 — выкаты других эпиков (P0-PROD-DISK-01, SMART-CORRECTIVE-01, VMQ-ONTO-01), не история этой карты; M2.1 на 2.58.206 никогда не выкатывался (ветка была заблокирована и заменена), поэтому base 2.58.208 зафиксирован в current, а не отдельным ACL-выкатом.",
+    "row_status_effect": {
+      "M2_1_rows": "MAC-S2-TT-5, MAC-AC-04, MAC-S10-01, MAC-S15-12, MAC-S2-SHARED-01: REVIEW → READY_FOR_LIVE, live_when=postdeploy, добавлен postrelease_wait; VERIFIED не заявляется.",
+      "M2_rows_rebound": "MAC-S2-113, MAC-S2-114, MAC-S2-115, MAC-S10-07, MAC-S2-116, MAC-S2-91, MAC-S0-01, MAC-S2-TT-4, MAC-AC-03: статус VERIFIED сохранён, добавлено candidate-bound evidence 37f6c76f (test/production, для 113/114/115/S10-07 также review). VERIFIED не добавлен и не понижен ни по одной строке.",
+      "live_when_correction": "MAC-AC-03 и MAC-S2-TT-4: live_when preprod → postdeploy. Их приёмка — фактическое состояние после выката (сохранность после деплоя; production-проба), поэтому production является единственным live-таймингом; прежнее preprod было таймингом без площадки, а не отдельным требованием. Статус VERIFIED и evidence сохранены, добавлено 2.58.209-доказательство.",
+      "consumer_proof": "MAC-S0-01/MAC-S2-TT-4/MAC-S2-91/MAC-S2-116 получили consumer-level покрытие 12 модулей на 2.58.209; частичное покрытие их универсальной формулировки, зафиксированное в m2_1_mapping_2026_11_16.consumer_proof_note, этим дополнено (не скрыто).",
+      "M3_M4A_untouched": "M3 (18 REVIEW design) и M4A/M4B/M4C/PENDING не повышались: реализации нет, статусы сохранены."
+    },
+    "counts": {
+      "total": 288,
+      "VERIFIED": 69,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 196,
+      "before": {
+        "total": 288,
+        "VERIFIED": 69,
+        "REVIEW": 23,
+        "READY_FOR_LIVE": 0,
+        "PENDING": 196
+      },
+      "changed": "5 строк REVIEW → READY_FOR_LIVE; 9 VERIFIED-строк получили candidate-bound evidence; новых VERIFIED нет."
+    },
+    "must_not_be_read_as": "Не означает, что M2/M2.1 закрыты: 5 строк ждут реального события (READY_FOR_LIVE, nonblocking), 18 M3 design REVIEW и 196 PENDING остаются; epic-wide release-гейт остаётся красным. Отсрочка live-доказательств независимым Reviewer ещё не одобрена (approved_postrelease_wait не записан)."
+  }, 
+  "deploy_evidence_2_58_209": {
+    "recorded_at": "2026-11-17",
+    "version": "2.58.209",
+    "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+    "content_commit": "e45335c2e3508c598b863d7d616dba6c1a374344",
+    "branch": "release/mod-acl-m21-2.58.209",
+    "worktree": "C:/Users/main/.config/opencode/WorkspaceData/worktrees/c742e4de9e92c489/mod-acl-m21-2-58-209-a85c7e98549b-50581165",
+    "base_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
+    "base_version": "2.58.208",
+    "rollback": "git checkout a3262403 + restart; DDL 0, schema 47; backup pre_deploy_258209_20261116T152015Z.db (3 691 937 792 B, sha256 b1ddc396…abc8b, integrity/quick_check ok)",
+    "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+    "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+    "review_record": {
+      "delta_review": "Approved for deploy на точный 37f6c76f; запись вердикта — plans/workflow_state.md (17.11.2026) и delta-review-record-2026-11-17.md §1. Отдельного файла ревьюера в репозитории нет; карта ссылается на PM-запись привязки, а не изобретает артефакт.",
+      "correction": "aa130334 Approved для подготовки релиза (2 файла: observer +16, in-flight tests +97/−13); в релизной линии — 68c82c80, patch-id идентичен."
+    },
+    "backup": {
+      "path": "/var/www/admin_bot/backups/pre_deploy_258209_20261116T152015Z.db",
+      "bytes": 3691937792,
+      "sha256": "b1ddc39672a06a08843e842271b0e928f095e2e651758940747b7b64d06abc8b",
+      "integrity_check": "ok",
+      "quick_check": "ok",
+      "user_version": 47,
+      "tables": 130,
+      "smart_messages": 2090439,
+      "source_readonly": "mode=ro"
+    },
+    "health": {
+      "local": "{\"status\":\"ok\",\"version\":\"2.58.209\"}",
+      "public": "https://admin-bot.duckdns.org/healthz → HTTP 200, version 2.58.209",
+      "after_cleanup": true
+    },
+    "schema": {
+      "user_version": 47,
+      "schema_migrations_max": 47,
+      "tables": 130,
+      "pending": [],
+      "ddl": 0
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "deployed_sha": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "checkout_sha": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+      "dirty": false,
+      "conflict": [],
+      "runtime_manifest_version": "2.58.209"
+    },
+    "unit": {
+      "ActiveState": "active",
+      "MainPID": 1451127,
+      "NRestarts": 0
+    },
+    "journal": {
+      "lines_since_restart": 208,
+      "traceback": 0,
+      "error": 0,
+      "critical": 0
+    },
+    "settings_prompt_preserved": {
+      "bot_settings_count": 548,
+      "chat_profiles_count": 3,
+      "manual_prompt": "rev:d31300ef35a0, 12 469 chars, sha256 31d17506…b3701, retired=false",
+      "global_prompt_sha": "3cef66ec…",
+      "prompt_revisions_activations": "5 / 8 без изменений",
+      "pg_models": "180/360 сохранены, updated_at 12:44:24Z не перезаписан",
+      "note": "digests pre=post, включая excluding migrated keys"
+    },
+    "disk_retention": {
+      "audit": "deploy_backup 3 (10.3 GiB), db_backup 1 (3.1 GiB), facts 1, jsonl 5, total 13.4 GiB",
+      "apply": "deleted 1, freed 3 655 180 288 B, errors 0 — удалён obsolete pre_deploy_258207, keep=2",
+      "remaining": "pre_deploy_258209 + pre_deploy_258208 (+ sidecars), daily local_database_20261116.db и facts сохранены",
+      "live_db": "local_database.db 3 691 974 656 B + WAL 947 632 + SHM 32 768 intact; free 69 225 220 KB (30% used)"
+    },
+    "m21_postdeploy_readonly": {
+      "live_effective_state": "GLOBAL flags.initiative_enabled=true (source global), env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT initiative.enabled override → chat_state=inherit, source=global, effective ON",
+      "conditions_absent": "в production нет чата с явным CHAT OFF и нет пары GLOBAL OFF + CHAT ON; настройки не менялись, live-данные не фабриковались",
+      "resolver_synthetic": "GLOBAL OFF+CHAT ON → source=chat/on/true; GLOBAL ON+CHAT OFF → chat/off/false; inherit OFF → false; emergency → false (без записи в БД)",
+      "dry_run_chat_off": "status=disabled; writer generate/plan 0/0; mock_send.attempted=false; published=false; chunks 0; publish_block_reason=capability_off; гейты blocked chat_disabled → decision skipped → mock_send skipped; temp DB mca_events/task_jobs/claims 0 до и после; гейт до claim",
+      "deployed_midflight_test": "ровно одно initiative_publication_cancelled (stage=capability:entry, reason_code=capability_off, capability_blocked=1), 0 генераций",
+      "deployed_tests": "8 passed (temp DB, без сети): entry OFF, GLOBAL OFF+CHAT ON, per-chat intent/due-scan, emergency, no second resolver",
+      "markers": "APP_VERSION=2.58.209; initiative_chat_enabled в observer/dcs/mca_intents; capability:entry присутствует; services/mca_events.py байт-идентичен базе; resolve_capability/publish_guard AST без изменений; ACL не расширен",
+      "production_claims": "0 открытых claim (2 released + 1 cancelled); 0 исторических initiative_publication_cancelled"
+    },
+    "honest_gaps": [
+      "Реальная Telegram OFF-публикация не наблюдалась и не выполнялась: фоновое наблюдение, не owner QA.",
+      "Живая смена GLOBAL при сохранённом explicit CHAT ON / CHAT OFF не наблюдалась (в проде все чаты inherit при GLOBAL ON).",
+      "summary/sleep/memory на 2.58.209 не перепроверялись (их адаптация — M2).",
+      "Помощник pre/post prompt digest в деплое имел tuple-баг; равенство промптов подтверждено отдельной read-only проверкой."
+    ],
+    "rollback_note": "Откат не требовался. Промежуточный авто-rollback на 2.58.208 (ложная проверка «180.0» != «180») прошёл здоровым и является репетицией пути отката, не дефектом продукта.",
+    "not_claimed": [
+      "live-пары и реальная OFF-публикация",
+      "summary/sleep/memory live",
+      "одобрение отсрочки (approved_postrelease_wait)",
+      "закрытие epic-wide release"
+    ]
+  }, "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "baseline_artifact": "plans/features/mod-acl-ux-01/m0-baseline.md",
   "baseline_sha256": "EAD79303D21312093933C86410BDC5C4DB52F852FF113DB63B28F2710B432351",
@@ -135,7 +308,33 @@
       "scoped release --slice M1 тоже красный: в M1 остаются PENDING MAC-M1-01, MAC-S4-157, MAC-S4-161, MAC-S4-171, MAC-S4-172, MAC-S4-173, MAC-S4-174, MAC-S10-11, MAC-S10-12, MAC-S10-13, MAC-AC-06, MAC-S15-10, MAC-S4-RPT-01, MAC-DEF-02"
     ],
     "basis_for_two_fixes": "MAC-AVATAR-01 и MAC-DEF-01 доказаны не гейтом, а тремя независимыми основаниями: (1) вердикт независимого Reviewer'а с воспроизведением дефекта на базе 721bab10 и проверкой кандидатов c2255690/30cd8564, включая доказательство отсутствия расширения прав; (2) живые проверки на выкаченном SHA 92070d0e (см. slice_releases[0].live_facts); (3) байт-идентичность продуктовых файлов и контрактных тестов между одобренными кандидатами и выкатом, проверенная по git-блобам.",
-    "must_not_be_read_as": "Эта карта не закрывает эпик MOD-ACL-UX-01: 288 обязательных = 69 VERIFIED / 23 REVIEW / 196 PENDING, релиз эпика не заявлен; 23 REVIEW = 18 design-приёмка M3 + 5 M2.1 candidate-level, ни одна не VERIFIED."
+    "must_not_be_read_as": "Эта карта не закрывает эпик MOD-ACL-UX-01: 288 обязательных = 69 VERIFIED / 23 REVIEW / 196 PENDING, релиз эпика не заявлен; 23 REVIEW = 18 design-приёмка M3 + 5 M2.1 candidate-level, ни одна не VERIFIED.",
+    "current_counts_2026_11_17": {
+      "total": 288,
+      "VERIFIED": 69,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 196
+    },
+    "state_2026_11_17": "После выката 2.58.209: M2.1 (5 строк) переведена в READY_FOR_LIVE с postrelease_wait; 9 M2 VERIFIED-строк получили candidate-bound evidence 37f6c76f. Числа в release_gate_reasons/must_not_be_read_as выше — историческое состояние 2026-11-16 до этой привязки, не текущее.",
+    "m21_2_58_209_review_gate_2026_11_17": "check --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0. check --stage review --slice M2.1 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=5 errors=5: FAIL у MAC-S10-01, MAC-AC-04, MAC-S15-12, MAC-S2-TT-5, MAC-S2-SHARED-01 — 'missing candidate-bound independent Reviewer approval'. Причина ровно одна: delta review Approved не записывал approved_postrelease_wait, поэтому отсрочка live-пар не одобрена; candidate-bound evidence и strict artifact_sha256 проходят, ошибок 'no evidence bound' и 'live requirement lacks evidence' нет. check --stage review --slice M2 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=49 errors=40: 23 'no evidence bound to reviewed candidate' (исторические M2-строки, чьи доказательства остаются на dd52cbf9/34213999 и не перепривязывались без собственного доказательства на 37f6c76f) + 17 'mandatory not [REVIEW, VERIFIED] (got PENDING)' (существующие PENDING, не повышались). Все 9 перепривязанных M2-строк проходят."
+  },
+  "counts_2026_11_17": {
+    "recorded_at": "2026-11-17",
+    "total": 288,
+    "VERIFIED": 69,
+    "REVIEW": 18,
+    "READY_FOR_LIVE": 5,
+    "PENDING": 196,
+    "changed_rows": {
+      "MAC-S2-TT-5": "REVIEW → READY_FOR_LIVE (deployed 2.58.209, живая пара GLOBAL ON + CHAT OFF)",
+      "MAC-AC-04": "REVIEW → READY_FOR_LIVE (реальное выключение по чату)",
+      "MAC-S10-01": "REVIEW → READY_FOR_LIVE (реальная смена GLOBAL при explicit CHAT ON)",
+      "MAC-S15-12": "REVIEW → READY_FOR_LIVE (живая смена GLOBAL OFF→ON)",
+      "MAC-S2-SHARED-01": "REVIEW → READY_FOR_LIVE (реальный фоновый тик при GLOBAL OFF)",
+      "MAC-S2-113/114/115/S10-07/MAC-S2-116/MAC-S2-91/MAC-S0-01/MAC-S2-TT-4/MAC-AC-03": "VERIFIED сохранён; добавлено candidate-bound evidence 37f6c76f"
+    },
+    "why_not_more_verified": "Ни одна M2.1-строка не закрыта без живого события; M2-строки, доказанные на dd52cbf9/34213999, не перепривязаны «на веру» — их evidence сохраняет собственный SHA, а scoped review на 37f6c76f для них остаётся красным по литеральной привязке. M3/M4A не повышались: реализации нет."
   },
   "queue_position": "MOD-ACL-UX-01 стоит в конце действующей очереди после SELF-DIAG-01 и VMQ-ONTO-01; полный Builder стартует после освобождения шести файлов MEMORY-08 S3. Две независимые критические правки (M1 ACL false-403 и M5A EXP-FIX correctives) допускаются раньше остального эпика при доступности своих файлов.",
   "binding_note": "Единственный владелец строки = req_id; owning stage ровно один (M0…M6, включая под-срезы M4A/M4B/M4C и M5A/M5B/M5C, потому что один M4 и один M5 — слишком крупные неделимые outcomes). Строки L*-AC-* §12 и M0…M6 §11 — нормативный источник; manual-строки MAC-S2-TT-*, MAC-S2-AX-*, MAC-EXP-* и MAC-AMD-* ссылаются на нормативные строки таблиц/prose, потому что gate инвентаризует только заголовки и списки. Наблюдения §1 и адреса файлов §14 классифицированы как context с указанием несущей нормы; §16 дублирует §5–§8 и AC-*. Статусы PENDING до фактических доказательств; live/ui-строки требуют живого интерфейса, а не отчёта Builder. Поправка уроков 09.11.2026 добавлена двумя срезами: M5L (MAC-LSN-01…06 — реализация и выкат 2.58.172, доказано) и M5L-OBS (MAC-LSN-07…11 — живые наблюдения после дренажа свежего бэклога, первого противоречия, повторного подтверждения, применения в ответе и оставшихся событий аналитики). Источник поправки — plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md и замороженный план plans/features/mod-acl-ux-01/lesson-strategy-contract.md. Поправка 09.11.2026 (M2, clerical): MAC-S2-106, MAC-S10-10, MAC-S2-105 привязаны к production impact report plans/features/mod-acl-ux-01/reports/m2-impact-production-17c3a05e.md (sha256 f18dc7dc…, коммит 74f8f342 на release/2.58.173; read-only прогон кандидата 97cfdef1 по реальной базе 2.58.173 @ 17c3a05e: 3 профиля x 16 capability, 0 изменённых пар). Одиннадцать строк каталога/UI (MAC-S0-04, MAC-S2-49, MAC-S2-89, MAC-S2-90, MAC-S2-82, MAC-S2-83, MAC-S3-CAT-01, MAC-S3-TYPES-01, MAC-S3-SHARED-01, MAC-AC-01, MAC-AC-05) переназначены из M2 в M3/M4A по решению координатора 2026-11-09 (поле reassignment_rationale у каждой строки; acceptance не менялся). Пятнадцать live-строк M2 остаются PENDING с условием «живое наблюдение на задеплоенном SHA после выката M2» — это postdeploy-обязательства, а не блокеры ревью. | 2026-11-16 (M2.1): owning stages дополнены срезом M2.1 — per-chat adapters 12 потребителей и precedence nostalgia; пять строк (MAC-S2-TT-5, MAC-AC-04, MAC-S10-01, MAC-S15-12, MAC-S2-SHARED-01) перенесены из M2 без изменения acceptance и статуса; два VERIFIED-наблюдения (MAC-S0-01, MAC-S2-TT-4) остаются у M2 с consumer-level дополнением от M2.1, без понижения.",
@@ -228,7 +427,7 @@
       "slice": "M2",
       "acceptance": "GLOBAL OFF + CHAT ON → ON: глобальное OFF не блокирует явное включение в чате.",
       "live_required": true,
-      "live_when": "preprod",
+      "live_when": "postdeploy",
       "status": "VERIFIED",
       "evidence": [
         {
@@ -238,6 +437,31 @@
           "observation": "Чат -1002661910336: у permsoc есть явная запись chat_params.gates['permsoc']=true, глобальное значение flags.permsoc_enabled=false, и ответ даёт chat_state=on, desired=true, source=chat, global_value=false, effective_runtime=true. Глобальный OFF не блокирует явное включение в чате; path через резолвер, не через UI-флаг.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: consumer-level truth table GLOBAL OFF + CHAT ON (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_module_adapter_truth_table для 8 static-ключей (ожидание (False, True, True)), test_initiative_global_off_chat_on_is_on / test_initiative_publishes_when_global_off_chat_on, test_character_global_off_chat_on_is_on, test_random_global_off_chat_on_is_on, test_stories_global_off_chat_on_and_emergency: глобальное OFF не блокирует явное включение в чате.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-TT-4": "covered: consumer-level для 12 модулей на выкаченном кандидате; живая пара остаётся на 2.58.175-пробе и production-состоянии."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: synthetic resolver всех четырёх пар",
+          "observation": "deploy.md: synthetic resolver на выкаченном коде — GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; INHERIT OFF → false; emergency → false (без записи в БД).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-TT-4": "covered at deployment level: все четыре пары на выкаченном коде."
+          }
         }
       ],
       "expected_evidence": [
@@ -260,8 +484,8 @@
       "m21_ownership": "Перенесено M2 -> M2.1 2026-11-16: при GLOBAL ON чатовый OFF должен останавливать вызов, а 12 потребителей читают глобальный слой (design §12.2). Текст acceptance и статус не менялись. 2026-11-16: статус PENDING -> REVIEW на кандидате 1a417917 (Approved predeploy); текст acceptance не менялся.",
       "acceptance": "GLOBAL ON + CHAT OFF → OFF по явному выключению чата.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "candidate_commit": "1a417917f128521f988fca9845f45ed3a6c6a7a5",
@@ -288,6 +512,45 @@
           "covers_row_acceptance": {
             "MAC-S2-TT-5": "covered: независимый Reviewer Approved кандидат 1a417917; live-пара остаётся открытой"
           }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: per-chat adapters 12 потребителей — 118 passed / 0 failed (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). Новые D1–D4 кейсы (truth table 8 static-ключей, handler/tool/API-ветки, shared-модель/пул/DI, due-scan per chat, stories ACL до per-chat гейта) и mid-flight тесты входят в batch. 9 пре-существующих падений вне M2.1 воспроизведены на базе a3262403.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-TT-5": "covered: GLOBAL ON + CHAT OFF → OFF на 12 потребителях выкаченного кандидата; живая пара не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209 read-only M2.1 postdeploy (deploy.md)",
+          "observation": "deploy.md: identity verified_deployed (deployed=checkout=37f6c76f, dirty=false), health 200, schema 47; live effective-state: GLOBAL flags.initiative_enabled=true, env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT override → inherit/ON. Synthetic resolver (без записи в БД): GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; inherit OFF → false; emergency → false. Dry-run CHAT OFF: status=disabled, 0 генераций/отправок, capability_off, гейт до claim. Production: 0 открытых claim, 0 исторических initiative_publication_cancelled, настройки не менялись. Реальная Telegram OFF-публикация и живая смена GLOBAL не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-TT-5": "covered: GLOBAL ON + CHAT OFF → OFF на 12 потребителях выкаченного кандидата; живая пара не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. Строка переведена в READY_FOR_LIVE: инженерия доставлена и проверена на выкаченном кандидате, остаётся живое событие; объект postrelease_wait приложен, но approved_postrelease_wait отсутствует.",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S2-TT-5": "covered: независимый Reviewer Approved точный релиз 37f6c76f (per-chat гейт, disabled terminal outcome) и correction aa130334; живое событие не наблюдалось, отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -297,7 +560,15 @@
           "description": "наблюдаемый артефакт проверки MAC-S2-TT-5"
         }
       ],
-      "pending_condition": "На кандидате 1a417917 доказано (REVIEW): GLOBAL ON + CHAT OFF блокирует вызов 12 модулей на реальных ветках. Осталось живое: пара GLOBAL ON + CHAT OFF на задеплоенном SHA — чат не исполняет и не публикует, другие чаты не затронуты."
+      "pending_condition": "Инженерия выложена в 2.58.209 @ 37f6c76f: GLOBAL ON + CHAT OFF → OFF на 12 реальных ветках (118 M2/M2.1 тестов). Остаётся живая пара GLOBAL ON + CHAT OFF в production; nonblocking postrelease_wait ниже; VERIFIED не заявляется до события. Независимое одобрение отсрочки (approved_postrelease_wait) ещё не записано.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "GLOBAL ON + CHAT OFF → OFF доказан на 12 реальных ветках 118 тестами выкаченного кандидата; в production нет чата с явным CHAT OFF, поэтому живая пара не наблюдалась.",
+        "trigger": "Появление чата с явным CHAT OFF при GLOBAL ON и первое реальное событие в нём.",
+        "next_check": "Read-only: чат не исполняет и не публикует, соседние чаты не затронуты (counters/ledger по chat_id); затем закрыть строку.",
+        "owner": "agents",
+        "contract_ref": "MAC-S2-TT-5 truth table ON+OFF→OFF"
+      }
     },
     {
       "source_id": "MAC-TT-6",
@@ -517,8 +788,8 @@
       "m21_ownership": "Перенесено M2 -> M2.1 2026-11-16: acceptance проходит только после per-chat adapters 12 потребителей (design §12.2). Текст acceptance и статус не менялись. 2026-11-16: статус PENDING -> REVIEW на кандидате 1a417917 (Approved predeploy); текст acceptance не менялся.",
       "acceptance": "GLOBAL OFF не останавливает shared scheduler и регистрацию при наличии chat ON; тик выбирает только разрешённые чаты и повторяет проверку перед дорогим действием, финальным side effect и отправкой.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "candidate_commit": "1a417917f128521f988fca9845f45ed3a6c6a7a5",
@@ -545,6 +816,45 @@
           "covers_row_acceptance": {
             "MAC-S2-SHARED-01": "covered: независимый Reviewer Approved кандидат 1a417917; реальный фоновый тик остаётся открытым"
           }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: per-chat adapters 12 потребителей — 118 passed / 0 failed (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). Новые D1–D4 кейсы (truth table 8 static-ключей, handler/tool/API-ветки, shared-модель/пул/DI, due-scan per chat, stories ACL до per-chat гейта) и mid-flight тесты входят в batch. 9 пре-существующих падений вне M2.1 воспроизведены на базе a3262403.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-SHARED-01": "covered: shared-тик/регистрация живы при GLOBAL OFF, выбор только чатов с ON, повторная проверка перед side effect; реальный тик не наблюдался."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209 read-only M2.1 postdeploy (deploy.md)",
+          "observation": "deploy.md: identity verified_deployed (deployed=checkout=37f6c76f, dirty=false), health 200, schema 47; live effective-state: GLOBAL flags.initiative_enabled=true, env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT override → inherit/ON. Synthetic resolver (без записи в БД): GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; inherit OFF → false; emergency → false. Dry-run CHAT OFF: status=disabled, 0 генераций/отправок, capability_off, гейт до claim. Production: 0 открытых claim, 0 исторических initiative_publication_cancelled, настройки не менялись. Реальная Telegram OFF-публикация и живая смена GLOBAL не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-SHARED-01": "covered: shared-тик/регистрация живы при GLOBAL OFF, выбор только чатов с ON, повторная проверка перед side effect; реальный тик не наблюдался."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. Строка переведена в READY_FOR_LIVE: инженерия доставлена и проверена на выкаченном кандидате, остаётся живое событие; объект postrelease_wait приложен, но approved_postrelease_wait отсутствует.",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S2-SHARED-01": "covered: независимый Reviewer Approved точный релиз 37f6c76f (per-chat гейт, disabled terminal outcome) и correction aa130334; живое событие не наблюдалось, отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -554,7 +864,15 @@
           "description": "наблюдаемый артефакт проверки MAC-S2-SHARED-01"
         }
       ],
-      "pending_condition": "На кандидате 1a417917 доказано (REVIEW): GLOBAL OFF не останавливает shared-тик/регистрацию, тик выбирает только чаты с ON, повторная проверка перед side effect. Осталось живое: реальный фоновый тик на проде при GLOBAL OFF и одном чате с ON."
+      "pending_condition": "Инженерия выложена в 2.58.209 @ 37f6c76f: shared-тик/регистрация не останавливаются при GLOBAL OFF, тик выбирает только чаты с ON, повторная проверка перед side effect (118 M2/M2.1 тестов). Остаётся реальный фоновый тик при GLOBAL OFF; nonblocking postrelease_wait ниже; VERIFIED не заявляется до события. Независимое одобрение отсрочки (approved_postrelease_wait) ещё не записано.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Shared-тик/регистрация и выбор только чатов с ON доказаны тестами выкаченного кандидата; реальный фоновый тик при GLOBAL OFF и хотя бы одном чате с ON не наблюдался (в проде GLOBAL ON).",
+        "trigger": "Реальный фоновый тик планировщика в production при GLOBAL OFF и хотя бы одном чате с явным ON.",
+        "next_check": "Read-only: тик выполняется, выбирает только чаты с ON, повторная проверка перед дорогим действием/финальным side effect/отправкой; затем закрыть строку.",
+        "owner": "agents",
+        "contract_ref": "MAC-S2-SHARED-01 acceptance (shared scheduler не останавливается при GLOBAL OFF, если есть chat ON)"
+      }
     },
     {
       "source_id": "MAC-GATE",
@@ -3157,6 +3475,31 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: consumer-level GLOBAL OFF + CHAT ON исполняется (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_module_adapter_truth_table[flags.*-False-True] = True для 8 static-ключей; test_character_global_off_chat_on_is_on, test_random_global_off_chat_on_is_on, test_stories_global_off_chat_on_and_emergency, test_initiative_global_off_chat_on_is_on, test_initiative_publishes_when_global_off_chat_on, test_character_frame_renders_when_global_off_chat_on: GLOBAL OFF + явный CHAT ON исполняется в этом чате у 12 потребителей.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S0-01": "covered: consumer-level подтверждение для 12 модулей (ранее строка была доказана на resolver/worker-уровне 2.58.175, когда 12 модулей ещё не читали per-chat значение)."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: synthetic resolver GLOBAL OFF+CHAT ON → on",
+          "observation": "deploy.md: на выкаченном коде synthetic resolver (без записи в БД) даёт GLOBAL OFF+CHAT ON → source=chat, desired/effective=true. В production GLOBAL ON и все 3 чата inherit; пары OFF+ON в проде нет, поэтому живая пара не наблюдалась и не фабриковалась.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S0-01": "covered at deployment/candidate level: resolver и 12 consumer-веток на 37f6c76f; живая пара OFF+ON в production не наблюдалась."
+          }
         }
       ],
       "expected_evidence": [
@@ -4194,6 +4537,31 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: чатовый OFF локален, shared-модель/пул/тик живы (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_character_chat_off_does_not_stop_global_model, test_random_chat_off_keeps_global_pool, test_voice_transcription_di_is_not_conditional, test_initiative_scheduler_ticks_when_chat_is_on, test_initiative_due_scan_is_per_chat: shared-модель, пул, DI и тик остаются живыми; выключенный чат не потребляет и не инициирует (entry-гейт + due-скан).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-91": "covered: чатовый OFF запрещает потребление/инициацию этого чата, не останавливая общий worker (тесты выкаченного кандидата)."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: OFF-чат ничего не вызывает и не создаёт claim",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. В production нет чата с явным OFF, поэтому живая изоляция shared-сервиса не наблюдалась; shared-liveness остаётся на тестах выкаченного дерева.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-91": "covered at deployment level только для половины «OFF-чат не вызывает»; shared-liveness — тестами."
+          }
         }
       ],
       "expected_evidence": [
@@ -4621,6 +4989,45 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: OFF до/после генерации не публикует (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_text_initiative_off_mid_flight_single_outcome: OFF известен до Writer — generate_calls=0, plan_calls=0, bot.sent=[], counters.sent=0, capability_blocked=1, ровно одно initiative_publication_cancelled (reason_code=capability_off, stage=capability:entry), COUNT smart_messages и сохранённая настройка не переписаны. test_text_initiative_off_after_generation_cancels_publication: OFF после генерации — generate_calls=1, 0 отправок, одно событие stage=capability:off. test_publish_block_reason_reads_fresh_profile: прогретый TTL-кэш с ON не мешает финальной проверке вернуть capability_off.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-113": "covered: настройка проверяется на входе (до Writer) и перед публикацией (publish guard); OFF из устаревшего snapshot не публикует; доказательство — тесты точного выкаченного кандидата."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: входной гейт до claim и dry-run CHAT OFF",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. Проверка «при создании» и «перед первым пользовательским side effect» выполняется до создания claim и до отправки.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-113": "covered at deployment level: гейт на входе (до claim) и финальная проверка; 0 генераций/отправок; настройки не менялись."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. ",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S2-113": "covered: независимый Reviewer Approved точный релиз 37f6c76f и correction aa130334; живая пара не наблюдалась и отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -4661,6 +5068,31 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: OFF прекращает обработку/публикацию, данные и настройка сохранены (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_text_initiative_off_mid_flight_single_outcome и test_text_initiative_off_after_generation_cancels_publication: COUNT(*) smart_messages по чату до/после тика совпадает, сохранённый initiative.enabled остаётся False, публикаций ноль. test_meme_off_mid_flight_cancels_publication: изображение сгенерировано (generated=True), published=False, sent=[], ровно одна терминальная строка журнала попытки (stage=PUBLISH, outcome=skipped) — история попытки сохранена, доставки нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-114": "covered: выключение прекращает новую обработку и публикацию; сохранённые сообщения, журнал попытки и настройка не переписываются (тесты на реальной SQLite точного выкаченного кандидата)."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: dry-run не пишет события/задачи/claim, настройки сохранены",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. bot_settings (548) и chat_profiles (3) digests pre=post, промпты/ревизии/активации не изменились; путь disabled не удаляет историю и не пишет индекс.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-114": "covered at deployment level для половины «прекращает новую обработку/публикацию» и сохранности настроек; сохранность истории/журнала попытки — тестами выкаченного кандидата."
+          }
         }
       ],
       "expected_evidence": [
@@ -4701,6 +5133,31 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: повторное включение не даёт replay/backfill (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_text_initiative_no_replay_after_reenable: первый тик при OFF отменяет публикацию и НЕ сохраняет «отложенный» результат, второй тик после ON без новых сообщений не переоценивает окно (llm.calls=1) и ничего не отправляет. test_meme_off_mid_flight_cancels_publication: deferred_active_row is None. test_deferred_meme_not_published_after_chat_off: уже отложенная строка закрывается терминально без отправки, байты результата удалены.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-115": "covered: неконтролируемого replay/backfill нет; тесты точного выкаченного кандидата. Догрузка истории как отдельное действие с preview/правами в продукте не реализована (граница прежняя), поэтому replay невозможен."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: на disabled-пути claim освобождается, отложенных артефактов не создаётся",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. claim освобождается, событие одно и терминальное; в temp DB 0 отложенных задач/событий. Повторное включение в production не выполнялось.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-115": "covered at deployment level: на выключенном пути не остаётся claim/отложенных артефактов; re-enable половина — тестами выкаченного кандидата."
+          }
         }
       ],
       "expected_evidence": [
@@ -4741,6 +5198,31 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: worker выбирает только eligible-чаты; у OFF-чата нет новых затратных задач (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_initiative_due_scan_is_per_chat (due-скан возвращает [] для чата с OFF при живом намерении), test_initiative_create_intent_is_per_chat, test_initiative_scheduler_ticks_when_chat_is_on; entry-гейт mid-flight: у выключенного чата 0 генераций и 0 вызовов планировщика-писателя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S2-116": "covered: глобальный worker фильтрует eligible-чаты; у выключенного чата не возникает новых затратных задач (тесты выкаченного кандидата)."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: CHAT OFF не создаёт затратной генерации и claim",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. production: 0 открытых claim.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S2-116": "covered at deployment level: 0 генераций и отсутствие claim у выключенного чата в dry-run."
+          }
         }
       ],
       "expected_evidence": [
@@ -7601,8 +8083,8 @@
       "m21_ownership": "Перенесено M2 -> M2.1 2026-11-16: оба явных override и смена GLOBAL проверяются на runtime 12 потребителей (design §12.2). Текст acceptance и статус не менялись. 2026-11-16: статус PENDING -> REVIEW на кандидате 1a417917 (Approved predeploy); текст acceptance не менялся.",
       "acceptance": "GLOBAL ON/OFF с CHAT inherit и оба явных override дают ожидаемое состояние; после смены GLOBAL явный chat ON продолжает работать.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "candidate_commit": "1a417917f128521f988fca9845f45ed3a6c6a7a5",
@@ -7629,6 +8111,45 @@
           "covers_row_acceptance": {
             "MAC-S10-01": "covered: независимый Reviewer Approved кандидат 1a417917; live-смена GLOBAL остаётся открытой"
           }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: per-chat adapters 12 потребителей — 118 passed / 0 failed (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). Новые D1–D4 кейсы (truth table 8 static-ключей, handler/tool/API-ветки, shared-модель/пул/DI, due-scan per chat, stories ACL до per-chat гейта) и mid-flight тесты входят в batch. 9 пре-существующих падений вне M2.1 воспроизведены на базе a3262403.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S10-01": "covered: все четыре пары GLOBAL/CHAT, INHERIT и оба явных override на выкаченном кандидате; реальная смена GLOBAL не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209 read-only M2.1 postdeploy (deploy.md)",
+          "observation": "deploy.md: identity verified_deployed (deployed=checkout=37f6c76f, dirty=false), health 200, schema 47; live effective-state: GLOBAL flags.initiative_enabled=true, env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT override → inherit/ON. Synthetic resolver (без записи в БД): GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; inherit OFF → false; emergency → false. Dry-run CHAT OFF: status=disabled, 0 генераций/отправок, capability_off, гейт до claim. Production: 0 открытых claim, 0 исторических initiative_publication_cancelled, настройки не менялись. Реальная Telegram OFF-публикация и живая смена GLOBAL не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S10-01": "covered: все четыре пары GLOBAL/CHAT, INHERIT и оба явных override на выкаченном кандидате; реальная смена GLOBAL не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. Строка переведена в READY_FOR_LIVE: инженерия доставлена и проверена на выкаченном кандидате, остаётся живое событие; объект postrelease_wait приложен, но approved_postrelease_wait отсутствует.",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S10-01": "covered: независимый Reviewer Approved точный релиз 37f6c76f (per-chat гейт, disabled terminal outcome) и correction aa130334; живое событие не наблюдалось, отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -7638,7 +8159,15 @@
           "description": "наблюдаемый артефакт проверки MAC-S10-01"
         }
       ],
-      "pending_condition": "На кандидате 1a417917 доказано (REVIEW): все четыре пары GLOBAL/CHAT, INHERIT и оба явных override; stored values не переписаны. Осталось живое: реальная смена GLOBAL при сохранённом явном chat ON — чат продолжает работать."
+      "pending_condition": "Инженерия выложена в 2.58.209 @ 37f6c76f: все четыре пары GLOBAL/CHAT и оба явных override доказаны на выкаченном коде и 118 M2/M2.1 тестах. Остаётся живое событие — реальная смена GLOBAL при сохранённом explicit CHAT ON; nonblocking postrelease_wait ниже; VERIFIED не заявляется до события. Независимое одобрение самой отсрочки (approved_postrelease_wait) ещё не записано.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Все четыре пары GLOBAL/CHAT и оба явных override доказаны на выкаченном коде (synthetic resolver в deploy.md + 118 M2/M2.1 тестов), но реальная смена GLOBAL при сохранённом явном CHAT ON требует живого события в production; настройки не менялись и пара не фабриковалась.",
+        "trigger": "Первая реальная смена GLOBAL-значения владельцем при сохранённом явном CHAT override в production (или появление чата со значением, отличным от INHERIT).",
+        "next_check": "Read-only effective-state до/после смены GLOBAL: source=chat, desired/effective совпадают с сохранённым; чат с explicit ON продолжает работать, чат с OFF остаётся выключенным; затем закрыть строку.",
+        "owner": "agents",
+        "contract_ref": "MAC-S10-01 acceptance; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md §S10 п.1 (GLOBAL ON/OFF × CHAT inherit/ON/OFF; после смены GLOBAL chat ON продолжает работать)"
+      }
     },
     {
       "source_id": "L00571",
@@ -7853,6 +8382,45 @@
           "observation": "Привязка к выкаченному коммиту: M2-код и M2-тесты в 34213999 байт-идентичны проверенному кандидату dd52cbf9 (git rev-parse <sha>:<path> совпадает: services/chat_params.py 02bc7bed, services/feature_gates.py 2c4fe6dd, services/permsoc.py 2272038c, web/api/gates.py 11e801af, tests/test_mod_acl_ux_m2_resolver/capability_state/consumers/inflight/runtime_edges/tristate_write — те же блобы), дельта релиза 34213999 к df7b6351 — только version-пины (26 файлов), D2-файлы в выкате отсутствуют, а существующие файлы, которые правил D2 (services/access.py, services/tool_router.py, handlers/checkup.py, web/api/access.py), равны 2.58.174 по блобу. Продуктовое поведение строки на выкаченном SHA то же, что на проверенном кандидате.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: in-flight при CHAT OFF завершается без публикаций и дублей (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). test_text_initiative_off_after_generation_cancels_publication: OFF пришёл внутри генерации — generate_calls=1, bot.sent=[], initiative_sent=[], ровно одно initiative_publication_cancelled (stage=capability:off). test_text_initiative_off_mid_flight_single_outcome: OFF до генерации — 0 генераций, один терминальный исход. test_meme_off_mid_flight_cancels_publication: provider.calls=[-100] (ровно одна генерация), публикации нет. Дублированной доставки нет ни в одной ветке.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S10-07": "covered: уже вычисленное завершается терминально без новых публикаций и дублированных доставок; проверены обе точки — вход и publish guard."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: входной гейт до claim, одно терминальное событие, 0 отправок",
+          "observation": "deploy.md (2.58.209, identity verified_deployed: deployed=checkout=37f6c76f, dirty=false): входной per-chat гейт initiative_chat_enabled выполняется до claim; deployed dry-run с CHAT OFF (temp SQLite, без сети) даёт status=disabled, 0 генераций и 0 отправок, publish_block_reason=capability_off, 0 событий/задач/claim до и после; настройки и промпты не менялись. publish_guard AST байт-идентичен базе (после-генерационная ветка сохранена); production: 0 открытых claim (2 released + 1 cancelled), 0 исторических initiative_publication_cancelled.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S10-07": "covered at deployment level: 0 отправок и один терминальный исход; обе стадии (entry/off) подтверждены тестами выкаченного кандидата."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. ",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S10-07": "covered: независимый Reviewer Approved точный релиз 37f6c76f и correction aa130334; живая пара не наблюдалась и отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -8390,7 +8958,7 @@
       "slice": "M2",
       "acceptance": "Сохранённые global/chat значения, промпты, ключи, custom roles и история версий не изменены и пережили деплой; migration diff подтверждён.",
       "live_required": true,
-      "live_when": "preprod",
+      "live_when": "postdeploy",
       "status": "VERIFIED",
       "evidence": [
         {
@@ -8400,6 +8968,19 @@
           "observation": "После выката 2.58.175: PRAGMA user_version=46 (46 до и после), schema_migrations=35, DDL не выполнялся; chat_profiles.updated_at для чата -1002661910336 = 2026-11-09 09:54:11.484800+00:00 не изменился; chat_lore_history 234 -> 234 строк; gates-записи (permsoc=true) на месте, opt_in=true совпадает с chat_profiles.gates_opt_in.",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/m2-deploy-2.58.175.md",
           "artifact_sha256": "777827c231effd8a3129d2652dec1999c365578e9ccfe2cc0dc98e45d949ac40"
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209: сохранённые значения, промпты и история пережили выкат",
+          "observation": "deploy.md: bot_settings count 548 и digests pre=post (включая excluding migrated keys); chat_profiles count 3 digest pre=post; initiative.enabled override отсутствует в PG; manual prompt rev:d31300ef35a0 (12 469 chars, sha256 31d17506…b3701, retired=false), global prompt sha 3cef66ec…, 5 revisions / 8 activations без изменений; PG 180/360 сохранены (updated_at 12:44:24Z не перезаписан); schema 47, pending=[]. Настройки не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-AC-03": "covered at deployment level: значения, профили, промпты, ревизии/активации и PG-настройки пережили 2.58.209 без изменений."
+          }
         }
       ],
       "expected_evidence": [
@@ -8422,8 +9003,8 @@
       "m21_ownership": "Перенесено M2 -> M2.1 2026-11-16: чатовое выключение останавливает вызов только при per-chat adapters 12 потребителей (design §12.2). Текст acceptance и статус не менялись. 2026-11-16: статус PENDING -> REVIEW на кандидате 1a417917 (Approved predeploy); текст acceptance не менялся.",
       "acceptance": "Чатовое выключение прекращает вызов и публикацию функции в этом чате и не затрагивает другие чаты.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "candidate_commit": "1a417917f128521f988fca9845f45ed3a6c6a7a5",
@@ -8450,6 +9031,45 @@
           "covers_row_acceptance": {
             "MAC-AC-04": "covered: независимый Reviewer Approved кандидат 1a417917; live-событие остаётся открытым"
           }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: per-chat adapters 12 потребителей — 118 passed / 0 failed (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). Новые D1–D4 кейсы (truth table 8 static-ключей, handler/tool/API-ветки, shared-модель/пул/DI, due-scan per chat, stories ACL до per-chat гейта) и mid-flight тесты входят в batch. 9 пре-существующих падений вне M2.1 воспроизведены на базе a3262403.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-AC-04": "covered: чатовый OFF блокирует вызов/публикацию этого чата, shared-пул/модель/тик живы на выкаченном кандидате; реальное событие чата не наблюдалось."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209 read-only M2.1 postdeploy (deploy.md)",
+          "observation": "deploy.md: identity verified_deployed (deployed=checkout=37f6c76f, dirty=false), health 200, schema 47; live effective-state: GLOBAL flags.initiative_enabled=true, env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT override → inherit/ON. Synthetic resolver (без записи в БД): GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; inherit OFF → false; emergency → false. Dry-run CHAT OFF: status=disabled, 0 генераций/отправок, capability_off, гейт до claim. Production: 0 открытых claim, 0 исторических initiative_publication_cancelled, настройки не менялись. Реальная Telegram OFF-публикация и живая смена GLOBAL не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-AC-04": "covered: чатовый OFF блокирует вызов/публикацию этого чата, shared-пул/модель/тик живы на выкаченном кандидате; реальное событие чата не наблюдалось."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. Строка переведена в READY_FOR_LIVE: инженерия доставлена и проверена на выкаченном кандидате, остаётся живое событие; объект postrelease_wait приложен, но approved_postrelease_wait отсутствует.",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-AC-04": "covered: независимый Reviewer Approved точный релиз 37f6c76f (per-chat гейт, disabled terminal outcome) и correction aa130334; живое событие не наблюдалось, отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -8459,7 +9079,15 @@
           "description": "наблюдаемый артефакт проверки MAC-AC-04"
         }
       ],
-      "pending_condition": "На кандидате 1a417917 доказано (REVIEW): чатовый OFF блокирует вызов/публикацию этого чата, пул/модель/тик живы. Осталось живое: реальное событие чата после выката — выключение по чату не прекращает функцию у других чатов."
+      "pending_condition": "Инженерия выложена в 2.58.209 @ 37f6c76f: чатовый OFF блокирует вызов/публикацию только этого чата, shared worker/модель/тик живы (118 M2/M2.1 тестов). Остаётся живое событие — реальное выключение по чату в production; nonblocking postrelease_wait ниже; VERIFIED не заявляется до события. Независимое одобрение отсрочки (approved_postrelease_wait) ещё не записано.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Чатовый OFF останавливает вызов и публикацию только этого чата на уровне кода и 118 тестов выкаченного кандидата, но реальное событие чата (выключение функции в production) не наблюдалось: в проде нет чата с явным CHAT OFF.",
+        "trigger": "Первое реальное выключение функции по чату в production (явный CHAT OFF) при живом общем worker/пуле/тике.",
+        "next_check": "Read-only: counters и ledger по chat_id — ноль вызовов и отправок у выключенного чата, соседние чаты не затронуты; отсутствие duplicate delivery; затем закрыть строку.",
+        "owner": "agents",
+        "contract_ref": "MAC-AC-04 acceptance; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md AC-04 (выключение по чату не выключает функцию у других)"
+      }
     },
     {
       "source_id": "L00619",
@@ -9300,8 +9928,8 @@
       "m21_ownership": "Перенесено M2 -> M2.1 2026-11-16: инициатива и multimodal явно проверяются на per-chat effective-state (design §12.2). Текст acceptance и статус не менялись. 2026-11-16: статус PENDING -> REVIEW на кандидате 1a417917 (Approved predeploy); текст acceptance не менялся.",
       "acceptance": "После GLOBAL OFF→ON чат со своим OFF остаётся OFF, а с explicit ON — ON; проверены саммари, сон, память, инициатива и multimodal.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "candidate_commit": "1a417917f128521f988fca9845f45ed3a6c6a7a5",
@@ -9328,6 +9956,45 @@
           "covers_row_acceptance": {
             "MAC-S15-12": "covered: независимый Reviewer Approved кандидат 1a417917; живая смена GLOBAL и summary/sleep/memory остаются открытыми"
           }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "test",
+          "ref": "M2.1 deployed candidate: per-chat adapters 12 потребителей — 118 passed / 0 failed (37f6c76f)",
+          "observation": "Batch m2-m21-suites на точном 37f6c76f (8 файлов: test_mod_acl_ux_m2_capability_state, m2_consumers, m2_inflight, m2_resolver, m2_runtime_edges, m2_tristate_write, test_mod_acl_ux_01_m21_gates, test_mod_acl_ux_01_m21_adapters): 118 passed / 0 failed (tests-2.58.209.json). Новые D1–D4 кейсы (truth table 8 static-ключей, handler/tool/API-ветки, shared-модель/пул/DI, due-scan per chat, stories ACL до per-chat гейта) и mid-flight тесты входят в batch. 9 пре-существующих падений вне M2.1 воспроизведены на базе a3262403.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/tests-2.58.209.json",
+          "artifact_sha256": "cf4f91f6f45baee5f61918bc145c7532403f6da04a04bb9860cc288b7f26e319",
+          "covers_row_acceptance": {
+            "MAC-S15-12": "covered: GLOBAL OFF→ON не отменяет chat OFF и не гасит chat ON для initiative/multimodal/character на выкаченном кандидате; summary/sleep/memory — M2; живая смена GLOBAL не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "produced_on": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "production",
+          "ref": "Deploy 2.58.209 read-only M2.1 postdeploy (deploy.md)",
+          "observation": "deploy.md: identity verified_deployed (deployed=checkout=37f6c76f, dirty=false), health 200, schema 47; live effective-state: GLOBAL flags.initiative_enabled=true, env MCA_INTENTS_ENABLED=true, 3 чата, 0 явных CHAT override → inherit/ON. Synthetic resolver (без записи в БД): GLOBAL OFF+CHAT ON → true; GLOBAL ON+CHAT OFF → false; inherit OFF → false; emergency → false. Dry-run CHAT OFF: status=disabled, 0 генераций/отправок, capability_off, гейт до claim. Production: 0 открытых claim, 0 исторических initiative_publication_cancelled, настройки не менялись. Реальная Telegram OFF-публикация и живая смена GLOBAL не наблюдались.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/deploy.md",
+          "artifact_sha256": "65fc0c713a42d99155524630635805d8ca180200856c8e7f926dc8890c7f1f4e",
+          "covers_row_acceptance": {
+            "MAC-S15-12": "covered: GLOBAL OFF→ON не отменяет chat OFF и не гасит chat ON для initiative/multimodal/character на выкаченном кандидате; summary/sleep/memory — M2; живая смена GLOBAL не наблюдалась."
+          }
+        },
+        {
+          "candidate_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent delta review 2.58.209: Approved for deploy на точный 37f6c76f (content e45335c2); correction aa130334 Approved",
+          "observation": "Delta review 37f6c76f Approved for deploy: per-chat гейт и терминальный disabled-исход проверены mid-flight тестами, publish_guard/resolve_capability/mca_events байт-идентичны базе, ACL не ослаблен. Correction aa130334 Approved: disabled даёт capability_blocked += 1 и ровно одно initiative_publication_cancelled (capability:entry, capability_off), claim освобождается. Ревьюер НЕ записывал approved_postrelease_wait: отсрочка live-пар этим вердиктом не одобрена. Строка переведена в READY_FOR_LIVE: инженерия доставлена и проверена на выкаченном кандидате, остаётся живое событие; объект postrelease_wait приложен, но approved_postrelease_wait отсутствует.",
+          "artifact_role": "PM-запись привязки переданных вердиктов (происхождение — §1 файла); не заявляет, что содержит собственный текст Reviewer'а.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md",
+          "artifact_sha256": "ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b",
+          "covers_row_acceptance": {
+            "MAC-S15-12": "covered: независимый Reviewer Approved точный релиз 37f6c76f (per-chat гейт, disabled terminal outcome) и correction aa130334; живое событие не наблюдалось, отсрочка не одобрена."
+          }
         }
       ],
       "expected_evidence": [
@@ -9337,7 +10004,15 @@
           "description": "наблюдаемый артефакт проверки MAC-S15-12"
         }
       ],
-      "pending_condition": "На кандидате 1a417917 доказано (REVIEW) для initiative/multimodal/character: GLOBAL OFF→ON не отменяет chat OFF и не гасит chat ON. Осталось живое: смена GLOBAL OFF→ON на выкате, включая summary/sleep/memory (в M2.1 не перепроверялись) и сохранённый явный chat ON."
+      "pending_condition": "Инженерия выложена в 2.58.209 @ 37f6c76f: GLOBAL OFF→ON не отменяет chat OFF и не гасит chat ON для initiative/multimodal/character; summary/sleep/memory покрыты M2 (не M2.1). Остаётся живая смена GLOBAL OFF→ON; nonblocking postrelease_wait ниже; VERIFIED не заявляется до события. Независимое одобрение отсрочки (approved_postrelease_wait) ещё не записано.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "GLOBAL OFF→ON для initiative/multimodal/character доказан тестами выкаченного кандидата; summary/sleep/memory перепроверялись в M2, не в M2.1; живая смена GLOBAL не наблюдалась.",
+        "trigger": "Первая реальная смена GLOBAL OFF→ON в production при сохранённых chat OFF и explicit chat ON (включая summary, sleep, memory).",
+        "next_check": "Read-only: после смены GLOBAL чат с OFF остаётся OFF, чат с explicit ON работает; effective-state по каждому из пяти потребителей; затем закрыть строку.",
+        "owner": "agents",
+        "contract_ref": "MAC-S15-12 acceptance; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md §S15 п.12"
+      }
     },
     {
       "source_id": "L00679",
@@ -10006,6 +10681,78 @@
       "текст ревьюера в репозитории отсутствует; источник вердикта — передача Оркестратора"
     ],
     "mapping_block": "m2_1_mapping_2026_11_16"
+  },
+  "m21_2_58_209": {
+    "at": "2026-11-17T03:31:00+12:00",
+    "slice": "M2.1",
+    "kind": "release binding: выкаченный кандидат, delta review Approved, read-only postdeploy; live-события не наблюдались",
+    "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+    "content_commit": "e45335c2e3508c598b863d7d616dba6c1a374344",
+    "base_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
+    "base_version": "2.58.208",
+    "branch": "release/mod-acl-m21-2.58.209",
+    "previous_candidate_binding": "m21 (1a417917 / evidence tip 0585f238) сохранён без изменений; перенос на релизную линию подтверждён patch-id, а не названиями коммитов",
+    "lineage": {
+      "commits": 9,
+      "merges": 0,
+      "range": "a3262403..37f6c76f",
+      "cherry_picks": {
+        "be8e8ecf": "0a47f16a",
+        "def84275": "eb556b51",
+        "b278a547": "1e068dcc",
+        "9b78b6ab": "991caf12",
+        "1a417917": "64cd6f5f",
+        "bd92838d": "79a03b3a",
+        "aa130334": "68c82c80"
+      },
+      "patch_id_equal": "6/7; 9b78b6ab→991caf12 отличается только удалёнными устаревшими evidence/m21/pytest-green.{txt,xml}",
+      "diff_vs_base": "69 файлов +2271/−296: 39 product/test + 30 version-pin (31 строка) + 5 evidence-файлов",
+      "bump": "e45335c2: 30 файлов +31/−31; APP_VERSION=2.58.209"
+    },
+    "source_proofs": {
+      "mca_events": "services/mca_events.py байт-идентичен a3262403 (git diff пуст)",
+      "resolve_capability": "services/chat_params.py: изменена только resolve_param_capability (global_value/global_source); resolve_capability в диффе отсутствует",
+      "publish_guard": "services/initiative_observer.py: publish_guard AST sha256 1d8a854c0af7… равен базе; disabled-ветка добавлена отдельно",
+      "acl": "ACL проверяется до per-chat гейта (web/api/stories.py); права не расширены",
+      "ui": "UI-ассеты не менялись (web/ diff — только web/api/stories.py)"
+    },
+    "checks": "tests-2.58.209.json: m2-m21-suites 118 passed/0 failed; changed seams 196; nostalgia 217; pins 856/4 pre-existing; VMQ 30; SMART 368; disk 277/1 pre-existing; webapp 260; JS 4; ACL 44; coordination 56/4 pre-existing. Все 9 падений воспроизведены на a3262403.",
+    "configuration": "DDL 0, MigrationStep 47, schema 47; новых флагов/миграций/промптов/моделей 0; catalog 645/121/119/22; PG 180/360 не тронуты",
+    "review_record": "plans/features/mod-acl-ux-01/evidence/release-2.58.209/delta-review-record-2026-11-17.md (sha256 ed7c7b077be867e9d446bd3b3f318175643f4b63b833763144181a964aab429b); происхождение — передача Оркестратора; текста ревьюера в репозитории нет",
+    "covered_rows": {
+      "MAC-S2-TT-5": {
+        "status": "READY_FOR_LIVE",
+        "remainder": "живая пара GLOBAL ON + CHAT OFF"
+      },
+      "MAC-AC-04": {
+        "status": "READY_FOR_LIVE",
+        "remainder": "реальное выключение по чату в production"
+      },
+      "MAC-S10-01": {
+        "status": "READY_FOR_LIVE",
+        "remainder": "реальная смена GLOBAL при explicit CHAT ON"
+      },
+      "MAC-S15-12": {
+        "status": "READY_FOR_LIVE",
+        "remainder": "живая смена GLOBAL OFF→ON, включая summary/sleep/memory"
+      },
+      "MAC-S2-SHARED-01": {
+        "status": "READY_FOR_LIVE",
+        "remainder": "реальный фоновый тик при GLOBAL OFF + chat ON"
+      }
+    },
+    "consumer_proof": [
+      "MAC-S0-01",
+      "MAC-S2-TT-4",
+      "MAC-S2-91",
+      "MAC-S2-116"
+    ],
+    "not_claimed": [
+      "live-события и реальная OFF-публикация",
+      "summary/sleep/memory live",
+      "одобрение отсрочки Reviewer'ом",
+      "VERIFIED по M2.1"
+    ]
   }
   },
   "slice_candidates": {
@@ -10238,6 +10985,34 @@
     "serialization": "M2.1 writes services/mca_gates.py (shared with M2/M5B) and services/feature_gates.py (M2), so M5B now depends_on M2.1; no other overlap with concurrent slices (M5A/M5L/M4B/M4C scopes do not intersect).",
     "not_claimed": "Mapping only: no row status changed, no implementation, no evidence, no VERIFIED increase. M2.1's own rows stay PENDING until built and reviewed on an exact candidate.",
     "gate_facts": "plan gate: check --stage plan --repo . -> inventory=279 manual=102 scoped=0 errors=0, including graph validation (14 nodes, no cycles, no overlapping write scopes). Scope wiring check: review --slice M2.1 --candidate bca18c1e -> scoped=5 errors=5, all five rows 'mandatory not [REVIEW, VERIFIED] (got PENDING)' — expected before implementation; this proves the new slice owns exactly the five moved rows."
+  },
+  "m21_release_binding_2026_11_17": {
+    "at": "2026-11-17T03:31:00+12:00",
+    "release": "2.58.209",
+    "deployed_commit": "37f6c76f7820bce1574e5e9d1cb2d83aa663614c",
+    "base_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
+    "rows_changed": [
+      "MAC-S10-01",
+      "MAC-AC-04",
+      "MAC-S15-12",
+      "MAC-S2-TT-5",
+      "MAC-S2-SHARED-01"
+    ],
+    "rows_rebound_verified": [
+      "MAC-S2-113",
+      "MAC-S2-114",
+      "MAC-S2-115",
+      "MAC-S10-07",
+      "MAC-S2-116",
+      "MAC-S2-91",
+      "MAC-S0-01",
+      "MAC-S2-TT-4",
+      "MAC-AC-03"
+    ],
+    "why_ready_for_live": "Инженерия доставлена и выкачена; оставшееся доказательство существует только как реальное событие/смена в production (см. postrelease_wait каждой строки). Nonblocking: строки не блокируют M4A и другие очереди; polling и новые релизы ради natural event не выполняются.",
+    "approval_gap": "postrelease_wait объекты приложены, но approved_postrelease_wait в candidate-bound review evidence отсутствует: независимый Reviewer должен одобрить точную отсрочку для delivery-чекпоинта. До этого READY_FOR_LIVE = «инженерия доставлена, postdeploy-доказательство ожидается», не acceptance.",
+    "untouched": "M3 (18 REVIEW design) и M4A/M4B/M4C/PENDING не повышались; M2-строки, чьи доказательства привязаны к dd52cbf9/34213999, не перепривязаны без собственного доказательства на 37f6c76f.",
+    "gate_facts": "check --stage plan --repo . -> scoped=0 errors=0. check --stage review --slice M2.1 --candidate/--deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> scoped=5 errors=5, все пять — 'missing candidate-bound independent Reviewer approval' из-за отсутствия approved_postrelease_wait (отсрочка не одобрена); evidence/artifact проверки проходят. check --stage review --slice M2 -> scoped=49 errors=40 (23 no-evidence-bound на исторических SHA + 17 PENDING); 9 перепривязанных M2-строк проходят."
   },
   "m3_design_2026_11_16": {
     "at": "2026-11-16T17:45:00+12:00",
