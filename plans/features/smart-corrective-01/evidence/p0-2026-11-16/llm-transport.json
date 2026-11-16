@@ -1,0 +1,197 @@
+{
+  "meta": {
+    "captured_at_utc": "2026-11-16T08:37:01Z",
+    "host": "192.255.209.205",
+    "workdir": "/var/www/admin_bot",
+    "release": "2.58.205",
+    "head": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
+    "branch": "release/vmq-slice-d-2.58.205",
+    "service": "admin_bot active",
+    "main_pid": 1075058,
+    "process_start_utc": "2026-11-15T09:47:17Z",
+    "nrestarts": 0,
+    "connections": {"recon": 1, "main_readonly": 1},
+    "method": "read-only: journalctl, /proc/<MainPID>/environ, deployed venv python for param_catalog/access and PostgreSQL SELECTs; no DB copy, no writes, no restart",
+    "secrets": "redacted: no DSN/API keys/tokens/request bodies in this file",
+    "related_evidence": [
+      "plans/features/smart-corrective-01/evidence/p0-2026-11-16/README.md",
+      "plans/features/smart-corrective-01/evidence/p0-2026-11-16/traces.json",
+      "plans/features/smart-corrective-01/evidence/p0-2026-11-16/journal.txt"
+    ]
+  },
+
+  "trace": {
+    "log_line": "2026-11-16T08:00:12.188803Z | ERROR | services.llm_client | LLM timeout | url=https://nano-gpt.com/api/v1/chat/completions | reason=total_budget_exceeded | provider=nano-gpt.com",
+    "exception": "LLMTimeoutError('LLM request timed out after 3 attempts: https://nano-gpt.com/api/v1/chat/completions')",
+    "mechanism": "outer asyncio.timeout(call_budget) around the whole retry loop in LLMClient._post (bca18c1e services/llm_client.py:1158); cancel raises asyncio.TimeoutError -> except branch at :1319 logs total_budget_exceeded (non-summary consumers)",
+    "correlation_id": "checkup:ca5f2ae99c2649728f7b34273d4d6300",
+    "module": "checkup",
+    "stage_step": "tool (round 3: final answer after two inspect_runtime rounds)",
+    "chat_id": -1002661910336,
+    "chat_label": "PERMsoc",
+    "actor": {"user_id": 5885953495, "role_diag": "project_owner", "authority": "allowed_project_owner / implicit_owner (same run, prior verified trace)"},
+    "run_linkage": {
+      "checkup_trigger": "2026-11-16T07:58:24Z (smart_messages.id=2412169, tg_message_id=1219883)",
+      "same_run": true,
+      "run_evidence": [
+        "service start 07:58:25.189 [checkup] triggered",
+        "07:58:50.235 generate_chat OK step=stage1 (2 tool_calls)",
+        "07:59:12.172 generate_chat OK step=tool round=2 (2 tool_calls)",
+        "07:59:42.190 retry attempt=1/3 ReadTimeout (started ~07:59:12.190)",
+        "08:00:12.189 total_budget_exceeded",
+        "08:00:12.201-08:00:12.779 fallback deepseek-flash -> HTTP 400",
+        "08:00:12.849 finalize call starts (step=finalize)",
+        "08:00:42.849 retry attempt=1/3 ReadTimeout",
+        "08:01:12.785 total_budget_exceeded (finalize)",
+        "08:01:30.105 fallback OK deepseek-flash (17.3 s)",
+        "08:01:30.119 [tools] degraded reason=llm_error rounds_used=2 calls=4 budgets_on=False",
+        "08:01:30.119 checkup LLM OK latency_ms=183813"
+      ],
+      "prior_turn_08_03_47": {
+        "relation": "separate direct turn, not causally linked to the timeout",
+        "trace": "9231e2bb7ecf4995a5a353c8485dbe5a",
+        "observed": "two L1 completions returned HTTP 200 with empty content (08:03:57, 08:04:08) -> LLMBadResponseError -> deterministic L1 fallback -> silent; no timeout/400 in that turn",
+        "joinability": "direct-turn llm_usage rows are module=llm step=single chat_id=NULL with random correlations; not joinable to the direct trace"
+      }
+    },
+    "attempts": [
+      {
+        "call": "A",
+        "step": "tool",
+        "start_utc_est": "2026-11-16T07:59:12.190Z",
+        "budget_s": 60.0,
+        "per_attempt_timeout_s": 30.0,
+        "attempts_actual": 2,
+        "attempts_configured": 3,
+        "timeline": [
+          {"attempt": 1, "window_s": 30.0, "outcome": "httpx.ReadTimeout", "log": "07:59:42.190 attempt=1/3 sleep=2.8s reason=ReadTimeout"},
+          {"sleep_s": 2.8},
+          {"attempt": 2, "window_s": 27.2, "outcome": "cancelled in-flight by outer asyncio.timeout", "log": "08:00:12.189 total_budget_exceeded"}
+        ],
+        "provider_response_before_cancel": false,
+        "http_statuses": [],
+        "budget_left_at_cancel_s": 0.0,
+        "why_no_retry_3": "attempt 3 never started: the 60 s outer fuse expired during attempt 2; no attempt=2/3 log exists"
+      },
+      {
+        "call": "B",
+        "step": "finalize",
+        "start_utc_est": "2026-11-16T08:00:12.849Z",
+        "budget_s": 60.0,
+        "per_attempt_timeout_s": 30.0,
+        "attempts_actual": 2,
+        "attempts_configured": 3,
+        "timeline": [
+          {"attempt": 1, "window_s": 30.0, "outcome": "httpx.ReadTimeout", "log": "08:00:42.849 attempt=1/3 sleep=2.9s reason=ReadTimeout"},
+          {"sleep_s": 2.9},
+          {"attempt": 2, "window_s": 27.0, "outcome": "cancelled in-flight by outer asyncio.timeout", "log": "08:01:12.785 total_budget_exceeded"}
+        ],
+        "provider_response_before_cancel": false,
+        "http_statuses": [],
+        "budget_left_at_cancel_s": 0.0,
+        "why_no_retry_3": "same outer-fuse cause; fallback became the only recovery path"
+      }
+    ],
+    "fallback": {
+      "primary_error": "LLMTimeoutError",
+      "fallback_provider": "api.deepseek.com",
+      "fallback_model_log": "deepseek-flash",
+      "call_A": {"result": "HTTP 400", "elapsed_ms": 578, "retryable": false, "note": "tools/tool_choice were kept in the fallback payload on the tool round"},
+      "call_B": {"result": "HTTP 200", "elapsed_ms": 17308, "note": "plain finalize payload; no tools"},
+      "fallback_policy": {"timeout_configured_s": 120.0, "attempts_configured": 3, "effective_per_attempt_transport_timeout_s": 30.0, "why": "shared fallback httpx client is built with self._timeout (bca18c1e services/llm_client.py:1020-1023); the 120 s value only bounds the per-attempt asyncio wrapper"}
+    },
+    "caller": {
+      "handler": "handlers/checkup.py::checkup_handler -> services/checkup_service.py::checkup -> services/tool_loop.py::chat_with_tools",
+      "module_arg": "checkup",
+      "call_site": "services/tool_loop.py:2040 llm.generate_chat(...); no budget= / max_retries= override",
+      "finalize": "tool_loop finalize step (finalize=llm) -> LLMClient.generate(), also without per-call overrides",
+      "tool_loop": "2 rounds, 4 tool calls, all inspect_runtime; SourceReader/read_source_code not used (0 source ops; inherited from the same-run verified trace, no contradicting evidence)",
+      "source_reader_fallback": "not reached/used"
+    },
+    "other_llm_events_07_40_08_20": {
+      "llm_timeout_errors": 2,
+      "llm_timeout_timestamps": ["2026-11-16T08:00:12.188803Z", "2026-11-16T08:01:12.784917Z"],
+      "other_http_4xx_primary": 0,
+      "fallback_failures": 1,
+      "fallback_successes": 1,
+      "journal_error_lines_total": 2,
+      "note": "no other chat/actor timeouts or 4xx in the window"
+    },
+    "usage_persistence_gap": {
+      "llm_usage_rows_in_window": 6,
+      "rows_for_failed_calls": 0,
+      "failed_call_timestamps_absent": ["2026-11-16T08:00:12Z", "2026-11-16T08:01:12Z"],
+      "reason": "llm_usage_events has no status/error column and is written only on completed calls; failed attempts appear only in journal/provider trace"
+    }
+  },
+
+  "effective_policy_before_fix": {
+    "models.llm_timeout": {"effective": 30.0, "source": "saved bot_settings (seed 2026-08-29T17:04:33.759414Z; equals code default)", "env": "absent", "chat": "n/a (per_chat=false)"},
+    "models.llm_max_retries": {"effective": 2, "source": "saved bot_settings (seed 2026-08-29T17:04:33.760585Z; equals code default)", "env": "absent"},
+    "models.llm_retry_backoff_base": {"effective": 1.0, "source": "saved bot_settings (seed)", "env": "absent"},
+    "models.llm_retry_backoff_cap": {"effective": 8.0, "source": "saved bot_settings (seed)", "env": "absent"},
+    "models.llm_retry_jitter_max": {"effective": 2.0, "source": "saved bot_settings (seed)", "env": "absent"},
+    "models.llm_total_budget": {"effective": 60.0, "source": "saved bot_settings (seed 2026-08-29T17:04:33.764421Z; equals code default)", "env": "absent", "semantics": "outer asyncio.timeout over ALL attempts, not per request"},
+    "models.llm_fallback_timeout_seconds": {"effective": 120.0, "source": "env + saved bot_settings (2026-08-29T17:04:33.768002Z); code default is 60.0", "semantics": "asyncio wrapper; effective transport read timeout remains 30 s"},
+    "models.llm_fallback_max_retries": {"effective": 2, "source": "env + saved bot_settings (2026-08-29T17:04:33.767125Z)"},
+    "flags.budgets_enabled": {"effective": false, "source": "saved bot_settings updated_at 2026-10-25T06:13:07.439995Z (explicit admin change, code default true)", "chat_override": "none", "effect": "tool-chain caps/fuse and checkup input budget OFF; the LLM call-level 60 s fuse remains active"},
+    "per_call_overrides": "none for checkup/tool_loop/finalize; budget/max_retries overrides exist only for background/supervised channels (not used here)",
+    "apply_snapshot": {
+      "client_created": "once at bot startup (bot.py:465), process start 2026-11-15T09:47:17Z",
+      "settings_read_at": "LLMClient.__init__ only: llm_client.py:618 (timeout), :619 (retries), :643 (budget); cached httpx client embeds timeout at :988",
+      "hot_apply_to_running_client": false,
+      "restart_required_for_changes": true,
+      "proof": "no SIGHUP/reload or client-recreate path in deployed code; NRestarts=0; all persisted rows predate process start, so the running snapshot equals the persisted values above"
+    }
+  },
+
+  "settings_persisted": [
+    {"key": "models.llm_timeout", "value": 30.0, "updated_at": "2026-08-29T17:04:33.759414Z", "interpretation": "bulk seed timestamp together with the other llm_* keys, not an individual owner save"},
+    {"key": "models.llm_max_retries", "value": 2, "updated_at": "2026-08-29T17:04:33.760585Z", "interpretation": "seed"},
+    {"key": "models.llm_total_budget", "value": 60.0, "updated_at": "2026-08-29T17:04:33.764421Z", "interpretation": "seed"},
+    {"key": "models.llm_fallback_timeout_seconds", "value": 120.0, "updated_at": "2026-08-29T17:04:33.768002Z", "interpretation": "seed from env"},
+    {"key": "flags.budgets_enabled", "value": false, "updated_at": "2026-10-25T06:13:07.439995Z", "interpretation": "explicit later admin change"},
+    {"chat_profile": {"chat_id": -1002661910336, "updated_at": "2026-11-15T11:26:38.794991Z", "overrides_for_these_keys": {}, "gates_for_these_keys": {}}}
+  ],
+
+  "params_meta_and_ui": {
+    "endpoint": "GET /api/config/params-meta (web/api/routes.py:728); returns every non-hidden registry spec; requires Telegram initData (not called without auth in this run)",
+    "catalog_check": "executed the deployed route filter logic over bca18c1e param_catalog in venv",
+    "items": {
+      "models.llm_timeout": {"present": true, "group": "models_llm_timeouts", "group_title": "Таймауты и повторы", "category": "models", "per_chat": false, "hidden": false, "secret": false, "progressive_level": "basic(default)", "view_roles": ["moderator", "local_admin"], "edit_roles": ["local_admin"]},
+      "models.llm_total_budget": {"present": true, "group": "models_llm_guard", "group_title": "Бюджет и защита от сбоев", "category": "models", "per_chat": false, "hidden": false, "secret": false, "view_roles": ["moderator", "local_admin"], "edit_roles": ["local_admin"]},
+      "flags.budgets_enabled": {"present": true, "group": "flags_module_budgets", "category": "flags", "per_chat": true}
+    },
+    "actual_ui": {
+      "tab": "llm_providers ('LLM Провайдеры'); there is no separate 'Модели' tab",
+      "served_assets": "GET /web/app.js contains 3 'llm_guard' hits; GET /web/ contains 'prov-advanced' (evidence of the deployed bundle, not a stale build)",
+      "block": "web/app.js:1156 { id: 'llm_guard', title: 'Таймауты и защита', zone: 'advanced' } with fields models.llm_timeout / models.llm_max_retries / models.llm_total_budget (app.js:1162-1164)",
+      "why_not_obvious": [
+        "the block is zone='advanced' and rendered only inside the collapsed <details> 'Расширенные настройки' (providerAdvancedBlocks, app.js:8389; details closed by default)",
+        "the generic groups models_llm_timeouts/models_llm_guard are deliberately suppressed on this tab by providerCoveredKeys (app.js:27895), so no separate 'Таймауты и повторы' group appears",
+        "in chat scope a non-global/non-local viewer is additionally filtered by can_view_param(view_roles=[moderator, local_admin]) and cannot edit (edit_roles=[local_admin]); the owner's exact bot_admins row was not re-queried in this 2-connection run"
+      ],
+      "not_the_cause": "catalog visibility (hidden), missing spec, wrong group, or unbuilt assets — all checked negative"
+    }
+  },
+
+  "findings": [
+    {"id": "LLM-TR-1", "class": "blocking_policy_inconsistency", "text": "Retry budget is nominal: 30 s per attempt x up to 3 attempts + backoff cannot fit into the 60 s outer fuse. On any ReadTimeout the third attempt is unreachable, and the exception text 'after 3 attempts' reports configured, not actual, attempts."},
+    {"id": "LLM-TR-2", "class": "blocking_policy_inconsistency", "text": "The 60 s fuse is per LLM call, not per chain. A checkup can spend 60 s on the tool round and another 60 s on finalize, while a single slow round is killed without a useful result."},
+    {"id": "LLM-TR-3", "class": "blocking_recovery_gap", "text": "Fallback keeps tools/tool_choice in the payload; deepseek returns HTTP 400 on tool rounds, so fallback cannot recover the tool stage. It worked only for the plain finalize payload."},
+    {"id": "LLM-TR-4", "class": "hidden_constraint", "text": "models.llm_fallback_timeout_seconds=120 is misleading: the shared fallback httpx client is built with self._timeout=30 s, so the real per-attempt transport window is 30 s; the log prints 120."},
+    {"id": "LLM-TR-5", "class": "observability_gap", "text": "Failed attempts produce no llm_usage_events rows (no status/error column). Admin analytics under-report timeouts; only journal ERROR lines expose them."},
+    {"id": "LLM-TR-6", "class": "operability", "text": "models.llm_timeout/llm_total_budget/llm_max_retries are read only in LLMClient.__init__; the cached httpx client embeds the timeout. Admin saves do not affect the running process and there is no reload path, yet the UI gives no 'restart required / runtime value' indication."},
+    {"id": "LLM-TR-7", "class": "hidden_cross_layer", "text": "flags.budgets_enabled=false (admin change 2026-10-25) disables tool-chain caps/input budgets but not the LLM call-level 60 s fuse; the degraded log prints budgets_on=False next to a total_budget_exceeded failure, which invites the wrong conclusion that budgets were the cause."},
+    {"id": "LLM-TR-8", "class": "provider_quality_unproven", "text": "nano-gpt/GLM answered the two earlier rounds in 23.9 s and 21.9 s, then exceeded 30 s twice. No response body/status was received before cancellation; provider-side slowness is plausible but not proven by this trace."}
+  ],
+
+  "fixes_needed": [
+    "Make the deadline arithmetic explicit and validated: llm_total_budget >= llm_timeout * (llm_max_retries + 1) + max_backoff (or reduce retries/timeout accordingly); reject/warn on impossible combinations in the catalog and UI.",
+    "Decide the budget scope per consumer: grant checkup/tool-loop an explicit per-call budget (or chain budget) instead of inheriting the direct-chat 60 s fuse; document it.",
+    "Fallback: strip tools/tool_choice (or use a tool-capable fallback model) so tool rounds can recover; record the fallback HTTP status and a sanitized error class.",
+    "Record failed LLM attempts in usage/telemetry with status/error class and elapsed ms; otherwise this class of failure stays invisible in the admin analytics.",
+    "Apply config to the live client or show the actual runtime snapshot plus 'restart required'; today an admin save is a no-op for the running process.",
+    "Surface timeout/budget fields outside the collapsed advanced section (or add a cross-field hint), and show that budgets OFF does not disable the LLM time fuse."
+  ]
+}
