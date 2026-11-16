@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 corrective after Needs Fixes on 44d3b6f6; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A wave-1 targeted re-review of corrective `a6348f8f`; release 2.58.210 after approval
+Primary phase: M4A second corrective (R1-R4) and targeted re-review; release 2.58.210 after approval
 Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A corrective re-review (Reviewer); release assembly after approval; background live observations parked
+Active lanes: M4A R1-R4 corrective (Builder); targeted re-review next; background live observations parked
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and dep
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
-Updated: 2026-11-17T06:05:00+12:00
+Updated: 2026-11-17T06:30:00+12:00
 
 ## Facts
 
@@ -321,3 +321,5 @@ M4A wave 1 is implemented at `44d3b6f6` (one commit, base `37f6c76f`, 37 files +
 The M4A review returned **Needs Fixes** on `44d3b6f6`: D1 touch hit-area overlaps the neighboring tri-state button and can write the wrong boolean at 390/320; D2 CHAT labels collapse to 1–3 characters because of nowrap/ellipsis (visible even in the candidate's own Browser Use screenshot); D3 `can_read=false` still renders state/activity chips and the backend returns `state`; D4 the 409 banner has no diff and no "apply mine / load server" choice, and auto-reloads; D5 the `routes.py` freeze test is red because the baseline was not re-pinned; D6 the global OFF + chat ON notice disappeared. D7 (false global switch on no-master time/embeddings), D8 (403 shown as empty search), D9 (truncated ready reason) and D10 (tabpanel only on Overview) are S3 and are included where cheap. The Builder corrective is running on the same branch with touch/ACL/409/freeze/pin tests and regenerated screenshots; no bump or deploy until re-review.
 
 The M4A corrective is complete at `a6348f8f` (`44d3b6f6..a6348f8f`, 10 files +1103/−158): D1 hit-area is vertical-only and cannot overlap the neighboring button; D2 labels are on a separate wrapping line with full text at all five viewports; D3 the backend omits `state` when `can_read=false` and the UI shows only a role refusal; D4 409 shows a server/user diff with "apply mine / load server" and no auto-reload; D5 the routes freeze hash is consciously re-pinned to `5a169fd4…` in both pins; D6 the global-OFF/chat-ON and chat-OFF badges are restored; D7 no-master time/embeddings no longer show a fake global switch; D8 403 has its own catalog refusal text; D9 exposes the full reason via title+aria; D10 marks every tab panel. Tests: 386 pytest, 207 catalog + 57 fix assertions, Playwright five viewports with zero failures, real Chrome 21/21 with `labelsBad=0`, RED on `44d3b6f6` and three discriminating mutations. Targeted re-review of `a6348f8f` is running; release 2.58.210 follows only after approval.
+
+The targeted re-review closed D1–D5 and D8–D10 but found four residual defects: **R1** (blocker) the D6 badge raises the card and the whole row to 189.1 px at all viewports, violating 132–164; **R2** the in-card 409 block raises the row to 295 px; **R3** the global "Время" card still shows "Без тумблера" twice; **R4** the workspace tri-state lost its 44 px touch height because the D1 hit-area selector only covers `.module-card`. A second narrow Builder corrective is running with badge/conflict height checks, a single time label, and a workspace touch-target test; no bump or deploy until the re-review passes.
