@@ -6594,6 +6594,18 @@
       "amendment_excerpt": "дефект доказательной базы: основания решений присутствуют в текстовом отчёте, но отсутствуют в машиночитаемом JSON; шесть требований владельца (структурное хранение с id источников/происхождением/связью, единый источник для отчёта и JSON, независимость по происхождению, восстановление только достоверного и без ложного VERIFIED, полный цикл с перезапуском, без новой архитектуры и нового хранилища); Reviewer независимо подтверждает JSON и перезапуск"
     }
   ],
+  "postrelease_wait_approval_2026_11_17": {
+    "approved_by": "Orchestrator delivery disposition",
+    "basis": "Reviewer verdict Approved for deploy on a3262403 (2026-11-17) explicitly classified the real owner Telegram query as a background observation, not a gate or owner QA; the deploy evidence records the deployed read-only window probe. The five rows require live L1/Telegram turns or a postdeploy copy measurement that agents cannot fabricate.",
+    "scope": [
+      "VMQ-MEM-04",
+      "VMQ-TIME-01",
+      "VMQ-TIME-02",
+      "VMQ-TIME-03",
+      "VMQ-TIME-07"
+    ],
+    "note": "O-04 has its earlier READY_FOR_LIVE approval. These five are nonblocking future evidence; they do not block unrelated queue work and are not assigned to the owner as QA."
+  },
   "items": [
     {
       "source_id": "L00017",
