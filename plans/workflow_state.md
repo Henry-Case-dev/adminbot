@@ -1,11 +1,11 @@
 # Workflow State
 
-Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 implementation on base 2.58.209; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
+Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 review on base 2.58.209; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A wave 1 (15 rows) implementation and independent review; release 2.58.210 follows
+Primary phase: M4A wave-1 independent review; release 2.58.210 after approval
 Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A wave 1 (Builder); M2.1 binding done; background live observations parked
+Active lanes: M4A wave-1 review (Reviewer); M2.1 binding done; background live observations parked
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and dep
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
-Updated: 2026-11-17T03:55:00+12:00
+Updated: 2026-11-17T04:20:00+12:00
 
 ## Facts
 
@@ -315,3 +315,5 @@ The 2.58.209 delta review returned **Approved for deploy** on exact `37f6c76f` (
 Queue scan after 2.58.209: `smart-execution-reliability-01` (66+45) and `self-diag-01` (41) are acceptance-parked on live evidence; the only non-live self-diag row is the closeout report that depends on production smoke. VMQ's own next actions are live observations and specific missing sources (TIME-04 Летописец/dig, TIME-05/08/09), with no new deploy requested. The next ready engineering slice is **M4A** on the frozen M3 design; Architect is producing a compact wave-1 brief (catalog plus one module page with GLOBAL/CHAT/INHERIT, effective/ready, ACL matrix, 409 save), deferring the rest to waves 2/3. M2.1 map binding is running in parallel.
 
 PM bound M2/M2.1 to `37f6c76f`/2.58.209: **69 VERIFIED / 18 REVIEW / 5 READY_FOR_LIVE / 196 PENDING**. Nine M2 rows keep VERIFIED with candidate-bound evidence, five M2.1 rows are READY_FOR_LIVE with full `postrelease_wait` plus an Orchestrator nonblocking approval, and M3/M4A are not promoted without code. The scoped review gate is red only on the Reviewer-specific `approved_postrelease_wait` wording for those five rows; all five require a live Telegram OFF-publication or a per-chat pair that does not exist in production, so they remain honest future evidence and do not hold M4A. The M4A wave-1 brief is persisted at `plans/features/mod-acl-ux-01/evidence/m4a/wave1-brief.md` (commit `a649b093`), and the Builder is implementing wave 1 (15 rows, catalog DTO + module shell + tri-state + 409/a11y) on the deployed `37f6c76f` base under branch `release/mod-acl-m4a-2.58.210`, without bump. Independent review and release 2.58.210 follow.
+
+M4A wave 1 is implemented at `44d3b6f6` (one commit, base `37f6c76f`, 37 files +5051/−1813; no bump). The DTO exposes 21 visible + 1 hidden module with `catalog_order` 1..21 and groups 5/5/3/5/3; the 11 new `settings_groups` equal `tab_group_ids`; `permissions{can_read,can_edit}` is the only permission place; global state carries honest null `ready/observed`. The frontend removed `MODULES` (single DTO source), renders the catalog in DTO order, keeps card-body navigation with `@click.stop` controls, shows GLOBAL and CHAT tri-state on the module page, handles inherit/on/off with one POST and a 409 banner without a false success, and distinguishes `unknown`/`desired=false`/`ready=false`/`can_read=false`. CSS is 4/3/2/1 with card heights 132–164, 40 px tabs and a 23 px content gap. Tests: 332 pytest, 206 JS assertions, four node files failing on the base too, Playwright five viewports with zero failures and 8 cards at 1280×800, and real-Chrome Browser Use 21/21 with no overflow. Limitations: local stand without owner `initData`; live TMA/403/503/stale remain W3 after deploy. Independent delta review of `44d3b6f6` is running; bump/deploy follow only after approval.
