@@ -1,0 +1,67 @@
+MOD-ACL-UX-01 M4A W2a — RED на базе (ARCH_DECISION §4)
+дата: 2026-11-17 (local)
+base: 4f8d7007efc4e6546f390f5fef147e8fbd2e8f86 (2.58.210, content 368e3001)
+candidate: db7c16b5 (release/mod-acl-w2a-2.58.211)
+метод: новые/изменённые тестовые файлы скопированы в чистый detached checkout 4f8d7007 (web/* не менялись), затем прогон.
+
+== 1) node tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js на 4f8d7007 ==
+C:\Users\main\AppData\Local\Temp\opencode\w2a-red\tests\js\mod_acl_ux_m4a_w2a_tabs_freshness_test.js:147
+      return methods.workspaceTabKeyTarget.call(mkCtx(), cur, key, tabs);
+                                           ^
+
+TypeError: Cannot read properties of undefined (reading 'call')
+    at target (C:\Users\main\AppData\Local\Temp\opencode\w2a-red\tests\js\mod_acl_ux_m4a_w2a_tabs_freshness_test.js:147:44)
+    at run (C:\Users\main\AppData\Local\Temp\opencode\w2a-red\tests\js\mod_acl_ux_m4a_w2a_tabs_freshness_test.js:149:8)
+    at Object.<anonymous> (C:\Users\main\AppData\Local\Temp\opencode\w2a-red\tests\js\mod_acl_ux_m4a_w2a_tabs_freshness_test.js:606:3)
+    at Module._compile (node:internal/modules/cjs/loader:1854:14)
+    at Object..js (node:internal/modules/cjs/loader:1985:10)
+    at Module.load (node:internal/modules/cjs/loader:1577:32)
+    at Module._load (node:internal/modules/cjs/loader:1379:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v24.16.0
+exit=1
+
+== 2) RED-проба отсутствующих контрактов (base) ==
+RED-PROBE-JSON {"sha":"4f8d7007","modules":21,"missing_methods":["workspaceTabKeyTarget","onWorkspaceTabsKeydown","_wsTabMemoryLoad","_wsTabMemorySet","_wsTabMemoryGet","workspaceDefaultTab","moduleFreshness","moduleActivityText","_moduleHasLiveOverview","_wsFocusWorkspaceTab"],"keydown_attr":false,"roving_tabindex":false,"card_checked_attr":false,"css_marker":false,"memory_key_in_js":false,"workspace_search":"overview","workspace_direct":"overview"}
+exit=0
+
+== 3) Playwright e2e (изменённый tools/ui_mod_acl_m4_catalog_e2e.py) на 4f8d7007 ==
+итог: M4A-CATALOG-E2E FAIL | failures=50 (уникальных 25; check() дублирует в общий список)
+  - W2a #/modules/search: вкладка overview вместо settings (aria-current=1)
+  - W2a 320: футер без свежести
+  - W2a 390: футер без свежести
+  - W2a End: overview/overview
+  - W2a ←: overview вместо limits
+  - W2a →: активный/фокус overview/overview вместо settings
+  - W2a: ArrowLeft не помечен preventDefault ({'ArrowRight': False, 'End': False, 'ArrowLeft': False, 'Home': False, 'Tab': False})
+  - W2a: ArrowRight не помечен preventDefault ({'ArrowRight': False, 'End': False, 'ArrowLeft': False, 'Home': False, 'Tab': False})
+  - W2a: End не помечен preventDefault ({'ArrowRight': False, 'End': False, 'ArrowLeft': False, 'Home': False, 'Tab': False})
+  - W2a: Home не помечен preventDefault ({'ArrowRight': False, 'End': False, 'ArrowLeft': False, 'Home': False, 'Tab': False})
+  - W2a: Tab остался внутри полосы вкладок
+  - W2a: pin в чат A не записан (limits)
+  - W2a: roving tabindex не у одного таба (6/6)
+  - W2a: title не равен тексту свежести
+  - W2a: wrap на последнем табе (overview)
+  - W2a: активный таб без tabindex=0
+  - W2a: возврат в чат A прыгнул в overview
+  - W2a: ключ нового scope chat:-1001234567891|mod_search=None вместо overview
+  - W2a: память чата A None вместо limits
+  - W2a: память чата A перезаписана (None)
+  - W2a: повторное открытие «Поиска» → overview (ожидалось limits)
+  - W2a: после reload → overview (ожидалось limits)
+  - W2a: свежесть каталога «None» != страницы «Проверено: 17.11.2026, 22:00:00»
+  - W2a: футер карточки без «Проверено:» (None)
+  - W2a: чат B показал overview вместо своей models
+
+== 4) Базовая линия: те же 4 JS-файла падают и на 4f8d7007 (не регресс W2a) ==
+  asap6_wave2_ux_tabs_test.js exit=1  AssertionError [ERR_ASSERTION]: в шаблоне Аналитики: dossier-ticker-wrap
+  evol_cog_scene_test.js exit=1  TypeError: this._cogBlitLabel is not a function
+  round1025_ia_routing_test.js exit=1  throw new AssertionError(obj);
+  ur_ui_settings_test.js exit=1  throw new AssertionError(obj);
+
+== 5) Вывод ==
+RED по правильным причинам: на 4f8d7007 отсутствуют workspaceTabKeyTarget/onWorkspaceTabsKeydown/_wsTabMemory*/workspaceDefaultTab/moduleFreshness/moduleActivityText;
+нет @keydown/:tabindex/[data-module-checked]/.module-card-checked/adminbot.module_tab, а bare '#/modules/search' открывает overview (требование W2a: settings).
