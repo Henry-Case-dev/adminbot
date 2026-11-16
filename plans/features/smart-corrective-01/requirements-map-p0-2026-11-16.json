@@ -1,0 +1,1222 @@
+{
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/obligations-derived-2026-11-16.md",
+  "source_sha256": "a40be2ce864225d775a31becbf4d37fc3b7b2186542ecce699383cef6d82c3ef",
+  "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+  "deployed_commit": "",
+  "strict_evidence": false,
+  "slice_graph_path": "",
+  "additional_requirements": [],
+  "items": [
+    {
+      "source_id": "L00008",
+      "source_line": 8,
+      "source_text_sha256": "6773ddd64bb354207b6967b81bbb0ba29f9f602d7cdd7c7dfc047f92bd63d381",
+      "source_excerpt": "- production trace 2.58.205 `bca18c1e`: `evidence/p0-2026-11-16/README.md`",
+      "disposition": "context",
+      "reason": "Строка provenance-блока: ссылка на артефакт-источник, обязательства несёт не она.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00011",
+      "source_line": 11,
+      "source_text_sha256": "f9a2df0bee6f00033203eb8a7d58923002e2e5ad336c83398c4d8d17163ab2bb",
+      "source_excerpt": "- checkup implementation `evidence/p0-checkup/implementation.md` (S1-S6, S8,",
+      "disposition": "context",
+      "reason": "Строка provenance-блока: ссылка на артефакт-источник, обязательства несёт не она.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00013",
+      "source_line": 13,
+      "source_text_sha256": "885d64b5b8694583504db8dc82050b7be0cd1d833f7f02edeb85b6e1e49635a5",
+      "source_excerpt": "- release assembly `evidence/release-2.58.207/assembly.md`,",
+      "disposition": "context",
+      "reason": "Строка provenance-блока: ссылка на артефакт-источник, обязательства несёт не она.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00015",
+      "source_line": 15,
+      "source_text_sha256": "ef1996175c568971936de1b9f8200759bb78c27d88b1145c0804713aaa05739f",
+      "source_excerpt": "- transport slice `evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md`",
+      "disposition": "context",
+      "reason": "Строка provenance-блока: ссылка на артефакт-источник, обязательства несёт не она.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00017",
+      "source_line": 17,
+      "source_text_sha256": "b84788c3774d31f76566919cabcdd59e2e7ec4257e379ce40f8c6a4c3459cab6",
+      "source_excerpt": "- код-коммиты `612e6518`, `b9f5ec88`, `98338292`, `a9a32b8b`, `6c2ba4a4`,",
+      "disposition": "context",
+      "reason": "Строка provenance-блока: ссылка на артефакт-источник, обязательства несёт не она.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00024",
+      "source_line": 24,
+      "source_text_sha256": "bf233ea20b29c78bb7b5f22e0c5935261ab9bccdd070a89686493b0017e93a86",
+      "source_excerpt": "## A. Ответ на доставленный отчёт чекапа (trace Run B; S7 и S7 R1)",
+      "disposition": "context",
+      "reason": "Заголовок раздела: обязательства несут пункты ниже, сам заголовок требованием не является.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00026",
+      "source_line": 26,
+      "source_text_sha256": "2f54c2c2db75f982f1cb3aecc8d70d9e8d23311e13a0537d01c2f73c62269206",
+      "source_excerpt": "- A1. Явный reply владельца на доставленный отчёт чекапа не глушится до L1 детерминированным шорт-катом `recent_reply` (в trace 2.5 мин < 600 с и `action=silent`), адресованный ответ доходит до планировщика.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-01",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Адресованный reply на доставленный отчёт проходит pre-L1 гейт: в телеметрии решения action != silent и reason != recent_reply при addressed=True (или эквивалентная запись о допуске к L1).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7: pre-L1 обход recent_reply для адресованного reply",
+          "observation": "В trace Run B pre-decision дал silent/recent_reply через 2.5 мин после отчёта; в кандидате reply на доставленный отчёт не глушится до L1 (коммиты 67828dec=612e6518, 13b248c7=b9f5ec88 поезда 2.58.207).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "tests/test_smart_corrective_s7_reply.py в smart-core",
+          "observation": "smart-core 6 файлов: 185 passed / 0 failed; сценарий адресованного reply покрыт S7-сьютом.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00027",
+      "source_line": 27,
+      "source_text_sha256": "e7ab9b9d559549c0c067f560e0854f1916e90a91b9c3eaefba60f1471e16242e",
+      "source_excerpt": "- A2. Если планировщик вернул пустой или непригодный контент, ход всё равно даёт содержательный ответ из доступных данных, а не заканчивается голым silent-ack (в trace — 🗿 после двух пустых ответов 200).",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-02",
+      "slice": "S4-COMPLETION",
+      "acceptance": "При пустом или непригодном ответе планировщика пользователь получает содержательный текст из доступных данных; терминальный исход не равен silent без текста (нет ответа-только-🗿).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7: детерминированный ответ на пустой L1 / partial из evidence",
+          "observation": "В trace два пустых 200 подряд дали LLMBadResponseError и итоговый l1_silent + 🗿; кандидат формирует детерминированный reply и structured_partial_from_result при пустом L2 с evidence.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7-сьют: пустой L1, partial-шов",
+          "observation": "S7-тесты покрывают пустой L1 и structured partial; входят в smart-core 185 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00028",
+      "source_line": 28,
+      "source_text_sha256": "5ef5a0dd1d7b92f245a87615b4a71675a93e6b7a3118f4caaad8867154d90840",
+      "source_excerpt": "- A3. Для диагностического вопроса reply-путь может вызвать `read_source_code` по структурному grant'у, привязанному к message id доставленного отчёта чекапа, без plan grant, и это использование видно в trace.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-03",
+      "slice": "S4-COMPLETION",
+      "acceptance": "read_source_code разрешён и выполняется при reply на доставленный отчёт без plan grant; в trace есть вызов инструмента, а grant привязан к message id отвеченного отчёта.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7: structural_diagnostic_research, привязка к checkup_report message id",
+          "observation": "direct_chat_service.py на 8e68e48b содержит structural_diagnostic_research и привязку grant к id отчёта из ledger; в trace Run A read_source_code не вызывался (SourceReader 0 ops).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7-сьют: read_source_code с deployed SHA",
+          "observation": "Тест фиксирует вызов read_source_code с deployed SHA по структурному grant'у (smart-core 185 passed).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00029",
+      "source_line": 29,
+      "source_text_sha256": "f7b5192a70bb258bd94a9a44c055366d8e76c91ed2c4099092518b708e4050ab",
+      "source_excerpt": "- A4. Явная просьба владельца не может завершиться SILENT: SILENT исключён или демотируется для явных запросов, в том числе когда low-confidence детерминированный план скатывается в `l1_silent`.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-04",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Для явного запроса итоговое действие не SILENT, в том числе при low-confidence детерминированном плане; в телеметрии нет исхода l1_silent для явной просьбы.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7: SILENT исключён/демотирован для явных запросов",
+          "observation": "В trace детерминированный L1 fallback (confidence=0.0) был демотирован обратно в pre_action=silent; кандидат исключает/демотирует SILENT для явных запросов и не публикует l1_silent.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7-сьют: no-SILENT и low-confidence fallback",
+          "observation": "Сценарии no-SILENT входят в smart-core 185 passed; RED фиксировался на lane parent до правки.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00030",
+      "source_line": 30,
+      "source_text_sha256": "dfb866ad2f98c6ce3738b123b2d262862e3d95c2eb20332771828140550260c5",
+      "source_excerpt": "- A5. Частичный ответ честен: без внутренних маркеров (`<Chat_Time_Context>`, raw-коды) в тексте пользователю, с человекочитаемой причиной остановки, а внешний partial требует непустого пригодного результата инструмента (пустой/0/`status=em",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-05",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Пользовательский partial-текст не содержит <Chat_Time_Context> и raw-кодов, имеет человекочитаемую причину остановки; при пустом/0/status=empty результате внешний partial не отправляется.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7 corrective: sanitize shared extractor, usable result requirement",
+          "observation": "S7-корректива b9f5ec88 убирает <Chat_Time_Context> из пользовательского partial, делает stop reasons человекочитаемыми и требует непустой пригодный tool result для внешнего partial.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7-сьют: sanitize и пустой результат",
+          "observation": "Тесты partial/sanitize/empty-result входят в smart-core 185 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00031",
+      "source_line": 31,
+      "source_text_sha256": "cbec34a1d49b14cc07967b1910e950fce1b830029cd9217dce9fd4ede4ba4d1e",
+      "source_excerpt": "- A6. Пустые результаты инструментов никогда не считаются «подтверждёнными данными»: evidence inventory требует реального контента (включая вложенный `status=empty` и пустой вывод) до того, как деградировавший finalize заявит подтверждённые",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-REP-06",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Degraded finalize с пустыми tool results не заявляет подтверждённые данные; inventory отбрасывает пустой вывод, nested status=empty и blank output (проверяется тестом и мутацией).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7 R1 bfa66930: _evidence_inventory + require_content",
+          "observation": "R1 несёт data, _item_payload/_item_has_content отклоняют status=empty (включая nested) и blank output; _finish_degraded использует require_content=True. В поезде — 38b56cd5 (cherry-pick bfa66930).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S7 R1: 30 тестов, две независимые мутации",
+          "observation": "R1: 30 S7-тестов, RED 3/1 на b9f5ec88, две мутации убивают свои случаи; focused tool_loop/checkup/factcheck 18/178/854.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00033",
+      "source_line": 33,
+      "source_text_sha256": "249524dc0cc3014bccbfeaa949c876e485cf29256f4e1a2796d6d00a73ef9e0f",
+      "source_excerpt": "## B. Честность исследования и доставки чекапа (S1-S6, контракт события)",
+      "disposition": "context",
+      "reason": "Заголовок раздела: обязательства несут пункты ниже, сам заголовок требованием не является.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00035",
+      "source_line": 35,
+      "source_text_sha256": "0d2bb241dc3dccc11080ae1062e5b030ccac72c5f75b36374ec732a0ce31272f",
+      "source_excerpt": "- B1. Чекап отдаёт `research_verdict` из {complete, partial, premature_stop, not_executed, unknown}, и `unknown` никогда не отчитывается как complete.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-01",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Для каждого запуска чекапа research_verdict попадает в перечисление; unknown не маппится в complete (проверяется на синтетической телеметрии).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "handlers/checkup.py: RESEARCH_VERDICT_* и research_verdict()",
+          "observation": "Пять значений verdict; unknown возвращается при отсутствии/неполной телеметрии и не равен complete (2.58.207).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "checkup S5 verdict",
+          "observation": "Тесты verdict и event-уровней входят в smart-core 185 passed; RED на lane parent.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00036",
+      "source_line": 36,
+      "source_text_sha256": "ef49e62b3abbddf62d98f1af30313ed3eb16d8d0849c16fb934e2074d4d16fb1",
+      "source_excerpt": "- B2. Статус доставки следует за полнотой исследования: `report_sent` только для complete, `report_sent_partial` для partial/premature_stop, `report_sent_unresearched` для not_executed, последние два — WARN.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-02",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Статус доставки в событии/БД соответствует verdict: complete→report_sent, partial/premature_stop→report_sent_partial, not_executed→report_sent_unresearched.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "handlers/checkup.py: checkup_delivery_status mapping",
+          "observation": "Маппинг verdict→status реализован; report_sent только для complete, два других статуса WARN.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S5 delivery-axis mapping + мутация",
+          "observation": "Мутация RESEARCH_VERDICT_PARTIAL→report_sent валит тест отображения оси доставки.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00037",
+      "source_line": 37,
+      "source_text_sha256": "8b066bb0476417350fc273629562a765a35cb3b4b2a94844b9d72aa6b002f895",
+      "source_excerpt": "- B3. Доставленный отчёт порождает валидное терминальное событие `mca_events` (`outcome=success`, полнота в `status`), и событие не пропадает молча из-за outcome вне закрытого контракта (отвергнутый `outcome=delivery`).",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-03",
+      "slice": "S4-COMPLETION",
+      "acceptance": "build_event/emit_mca_event реально пишет терминальное событие чекапа; невалидный outcome отвергается тестом, outcome=delivery не используется.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "event contract: outcome=success + status",
+          "observation": "Прежний outcome=delivery отсутствовал в закрытом ALL_OUTCOMES и событие молча отбрасывалось; кандидат использует success и несёт полноту в status, тест наблюдает реальный build_event.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "event-contract correction",
+          "observation": "Smart-core 185 passed включает тест реального build_event/emit_mca_event, не мок эмиттера.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00038",
+      "source_line": 38,
+      "source_text_sha256": "a48f80f68d4adc5a6f4cdac4363ee4f0918a90997d68d938ea72b7d5423bf651",
+      "source_excerpt": "- B4. Покрытие и статистика self-diagnosis учитывают все три статуса доставки, причём partial и unresearched считаются частичными.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-04",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Self-diag покрытие считает report_sent + report_sent_partial + report_sent_unresearched, а статистика относит два последних к частичным.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "web/api/routes.py: coverage {report_sent, ..partial, ..unresearched}",
+          "observation": "Покрытие self-diag расширено на три статуса; partial/unresearched считаются частичными в stats.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "routes/self-diag contract",
+          "observation": "Поведение проверено на синтетических строках и существующих контрактных тестах; live-строки не наблюдались.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00039",
+      "source_line": 39,
+      "source_text_sha256": "7bbdf63b9efc585e4b54fbec9e8d1fcba1f6d0097a1e0601ba9addc2cadcf55a",
+      "source_excerpt": "- B5. Handler-requested чекап с `tool_runtime=None` или `loop_ready=False` несёт нейтральную пометку в отчёте, что инструментальное исследование не выполнялось, и телеметрическую причину `diagnostic_runtime_unavailable` (не `tools_unavailab",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-05",
+      "slice": "S4-COMPLETION",
+      "acceptance": "При research_requested и tool_runtime=None/loop_ready=False отчёт содержит нейтральную пометку, телеметрия — cause=diagnostic_runtime_unavailable; legacy-вызов без маркера пометки не получает.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F1/F1b d47a0cda: research_requested + diagnostic_runtime_unavailable",
+          "observation": "Handler всегда передаёт маркер; запрошенный чекап без runtime получает нейтральную пометку, legacy-вызов остаётся чистым, причина отделена от tools_unavailable.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F1/F1b 7 целевых тестов + фокус 562",
+          "observation": "Целевые 7 passed; фокусный набор 26 файлов 562 passed / 0 failed; RED на a9a32b8b — 5 failed/1 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00040",
+      "source_line": 40,
+      "source_text_sha256": "1e45321d56f0f9c1b8a9cfb2836bf5f92b65751b3ed4d58eaa434afbae4b1630",
+      "source_excerpt": "- B6. Round-0 transient LLM-ошибка без evidence фиксирует `research_state=not_executed` с причиной `llm_error`, а не выглядит завершённой; при plan evidence — финализация по данным; поздний или round-1 transient при структурно доступном про",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-06",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Round-0 transient без evidence даёт research_state=not_executed/llm_error; с plan evidence — финализацию по данным; доступное продолжение приводит к continuation, а не к молчаливой деградации.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S1 tool_loop: classification, continuation, not_executed",
+          "observation": "В trace round-0 LLMError был прочитан как «провайдер не умеет tools» с plain-ответом и degraded=False; кандидат различает transient/детерминированный 4xx, фиксирует not_executed и продолжает при доступном continuation.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S1 classification/continuation + мутация",
+          "observation": "Мутация _is_transient_llm_error→False валит round-1 recovery и round-0 plan-evidence finalization.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00041",
+      "source_line": 41,
+      "source_text_sha256": "b6894295aca6d3e9bd5a966fa02c6f25cfd58fa2c9e4fed488079dce906d120a",
+      "source_excerpt": "- B7. Пустой финальный ответ при непустых результатах инструментов деградирует в `empty_final` по собранным данным; без evidence сохраняется прежняя ошибка bad response.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-07",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Пустой final при непустых tool_results даёт degraded empty_final с текстом по данным; без evidence сохраняется прежняя ошибка bad response.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S1: empty_final degradation",
+          "observation": "Пустой final с непустыми tool_results деградирует в empty_final по данным, без evidence остаётся LLMBadResponseError.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S1 empty final",
+          "observation": "RED на b9f5ec88: empty final с evidence ожидал деградацию; тест в smart-core 185 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00042",
+      "source_line": 42,
+      "source_text_sha256": "f2751828d004bf2d4b2e5aec2685bfc5c9671237906d9e44def79fc00a17e37e",
+      "source_excerpt": "- B8. Успешная доставка не подменяет полноту исследования: доставка и исследование — разные оси в телеметрии и в терминальном событии.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-HON-08",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Телеметрия и терминальное событие содержат обе оси независимо: успешная доставка при partial исследовании даёт status=report_sent_partial, а не complete.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S5: delivery и completeness — разные оси",
+          "observation": "Прежний report_sent смешивал доставку с завершённостью исследования; кандидат несёт обе оси (verdict + delivery status) в событии.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "Checkup Run A trace: delivered, research partial",
+          "observation": "Trace: delivery_status=delivered, research_status=partial, research_degraded=true — исходный конфликт осей зафиксирован.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/README.md",
+          "artifact_presence": "present in this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00044",
+      "source_line": 44,
+      "source_text_sha256": "4f8a1674e2e0c688bb01c06b5188d7354429fd715aa6e6ece8fb84ed681e249f",
+      "source_excerpt": "## C. Rich Markdown доставка отчёта чекапа (S6/S8)",
+      "disposition": "context",
+      "reason": "Заголовок раздела: обязательства несут пункты ниже, сам заголовок требованием не является.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00046",
+      "source_line": 46,
+      "source_text_sha256": "a5bdad7adf9fcbd6956e9b4f4610588c58786de9fb9f70e939a7533fb77e5bf1",
+      "source_excerpt": "- C1. Отчёт доставляется существующим rich-каналом (`send_rich_message` с `content_format=markdown`) с сохранением reply на исходное сообщение, поэтому разметка рендерится, а не приходит сырыми `**`/бэктиками.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-MD-01",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Отчёт уходит через send_rich_message с content_format=markdown и ReplyParameters(message_id исходного); в Telegram разметка рендерится, а не приходит сырым текстом.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "handlers/checkup.py _send_checkup_report",
+          "observation": "Используется существующий rich-канал с content_format=markdown и ReplyParameters; прежний вызов send_chunked_reply(parse_mode=None) доставлял сырой Markdown (trace Run A).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "Trace Run A: parse_mode=None",
+          "observation": "Отчёт 3837 chars содержал ** и бэктики; parse_mode не задавался — исходный дефект зафиксирован.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/README.md",
+          "artifact_presence": "present in this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00047",
+      "source_line": 47,
+      "source_text_sha256": "4fc9a27b83d63e762b66eea911cceed72e6d629d6421a7d70f394933a989527e",
+      "source_excerpt": "- C2. Детерминированная недоступность rich или отсутствие message id откатываются на прежний чанковый plain-путь без обрезки текста; отчёт длиннее 32000 символов идёт plain-путём; без MarkdownV2 и без второго Markdown-движка.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-MD-02",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Отсутствие message id, детерминированная ошибка rich или длина >32000 символов переводят доставку в plain_raw без обрезки текста; MarkdownV2 не используется.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "C2: CHECKUP_RICH_MARKDOWN_MAX_CHARS=32000, plain_raw",
+          "observation": "Лимит 32000 и plain-фолбэк реализованы в том же хендлере; деградация возвращает delivery_channel=plain_raw без обрезки.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S6 rich/plain/limit/ledger",
+          "observation": "Тесты rich, plain, лимита и ledger входят в smart-core 185 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00048",
+      "source_line": 48,
+      "source_text_sha256": "92f1a9d95aadee2ad9a2bcb9d9d0836c1c557222cb8da80e23b0a64b4a3e22ce",
+      "source_excerpt": "- C3. Исходный Markdown-отчёт сохраняется без изменений в ledger/`mca_bot_outputs` и `bot_replies`; санитизация выполняется только на исходящем rich-вызове.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-MD-03",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Сохранённый отчёт в mca_bot_outputs/ledger и bot_replies равен исходному Markdown-тексту; sanitize применяется только к исходящему rich-вызову.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "C3: ledger сохраняет оригинал",
+          "observation": "Ledger/mca_bot_outputs и bot_replies получают исходный отчёт; sanitize не переписывает сохранённый текст.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S6 ledger",
+          "observation": "Проверка сохранения оригинала входит в smart-core 185 passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00049",
+      "source_line": 49,
+      "source_text_sha256": "ed98682e714e5ee801c9bd9298e7e496137e2531b3b92f209fdc6f599a3aa182",
+      "source_excerpt": "- C4. Неоднозначный timeout/сеть/5xx после rich-попытки даёт `delivery_unknown` (WARN, `outcome=failed`) без слепой повторной полной отправки; детерминированные rich-ошибки откатываются ровно один раз.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-MD-04",
+      "slice": "S4-COMPLETION",
+      "acceptance": "Неоднозначная ошибка после rich-попытки даёт status=delivery_unknown/outcome=failed без второй полной отправки; детерминированная ошибка даёт ровно один plain-фолбэк.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F2: delivery_unknown без слепого повтора",
+          "observation": "CHECKUP_DELIVERY_UNKNOWN: неоднозначный timeout/сеть/5xx → delivery_unknown, outcome=failed WARN, без второй полной отправки; детерминированные ошибки → один plain-фолбэк.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F2 deterministic/ambiguous/handler",
+          "observation": "Три целевых теста F2 passed; мутация отключения ambiguous-ветки валит blind-retry тест.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00050",
+      "source_line": 50,
+      "source_text_sha256": "8d06aefe4bb67d598d11d236e3ae15205e42bed81564abe89c378479a28fb02c",
+      "source_excerpt": "- C5. Prompt-addendum чекапа разрешает лёгкий Markdown и запрещает таблицы/HTML; owner canon и ревизия prompt registry не переписываются.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-MD-05",
+      "slice": "S6-PROMPT",
+      "acceptance": "Addendum разрешает лёгкий Markdown и запрещает таблицы/HTML; сохранённый owner prompt и ревизия реестра не изменены.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "S8 checkup_prompts addendum",
+          "observation": "Addendum допускает лёгкий Markdown и запрещает таблицы/HTML; owner canon и prompt registry не переписаны.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-checkup/implementation.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "prompt/registry contract",
+          "observation": "Проверка prompt-контракта входит в smart-core 185 passed; отдельный prompt-audit остаётся pre-existing вне среза.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00052",
+      "source_line": 52,
+      "source_text_sha256": "3b18b562d2dcfc53d1df313ea468f81a0eb7d58c7a89070f7ef6b073ddc66c99",
+      "source_excerpt": "## D. LLM-транспорт: 180/360, hot apply, видимая политика, миграция",
+      "disposition": "context",
+      "reason": "Заголовок раздела: обязательства несут пункты ниже, сам заголовок требованием не является.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00054",
+      "source_line": 54,
+      "source_text_sha256": "38d6e7c670a70d3773249defca124f2bb3d8e23bb809283686dcffb79896c654",
+      "source_excerpt": "- D1. Code-дефолты — 180 с на один HTTP-ответ и 360 с на одну основную попытку, с явной семантикой «это не дедлайн исследования», отражённой в каталоге/README/подписях.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-01",
+      "slice": "S3-BUDGET",
+      "acceptance": "В каталоге, настройках и подписях действуют 180 с (один HTTP-ответ) и 360 с (одна основная попытка), с явным текстом, что это не дедлайн исследования.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-01: settings defaults 180/360",
+          "observation": "config/settings.py LLM_TIMEOUT=180.0, LLM_TOTAL_BUDGET=360.0; семантика «один HTTP-ответ» / «одна основная попытка, не дедлайн исследования» в комментариях, каталоге, README, .env.example.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestDefaults",
+          "observation": "29 transport-тестов passed; RED на базе: defaults=[30.0, 60.0].",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00055",
+      "source_line": 55,
+      "source_text_sha256": "ea6ce445e32240c86062f9f4e533037d5dfc54b28cae90c54cf503a32144e32a",
+      "source_excerpt": "- D2. Идемпотентная PG-миграция переводит `models.llm_timeout` 30 → 180 и `models.llm_total_budget` 60 → 360 только когда сохранённое значение точно равно старому дефолту; отсутствующий ключ сидируется, кастом владельца сохраняется с INFO, ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-02",
+      "slice": "S3-BUDGET",
+      "acceptance": "После миграции 30→180 и 60→360 применяются только к точному старому дефолту; кастом сохраняется, отсутствующий ключ сидируется, повторный запуск идемпотентен, миграция вызывается до создания клиента.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-02: LLM_GUARD_MIGRATIONS + migrate_llm_guard_defaults",
+          "observation": "Маппинг (30→180, 60→360), seeded/updated/preserved/skip, вызов из bot.main() до создания LLMClient (bot.py:1432-1433; клиент создаётся позже).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestMigration (7) + порядок вызова",
+          "observation": "7 тестов миграции и test_bot_calls_migration_before_startup; RED: ImportError на базе.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00056",
+      "source_line": 56,
+      "source_text_sha256": "6aa3f7e1bcdc778499c4a812341479f185440e5a1fad47ac40d9cd5ad74b31c2",
+      "source_excerpt": "- D3. Таймаут, бюджет и модель применяются к работающему клиенту без рестарта: следующий вызов видит новое значение, кэшированный httpx-клиент не пересоздаётся, текущая in-flight попытка сохраняет свой снимок.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-03",
+      "slice": "S3-BUDGET",
+      "acceptance": "Смена настроек применяется к следующему вызову без рестарта; timeout передаётся per-request; id(httpx client) не меняется; текущая in-flight попытка не меняет параметры.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-03: refresh на входе + per-request httpx.Timeout",
+          "observation": "Дефект: значения читались только в __init__, httpx-клиент кэшировал 30 с (trace: apply_snapshot.hot_apply_to_running_client=false). Кандидат обновляет политику на входе, timeout — per-request, клиент не пересоздаётся.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestHotApply (5)",
+          "observation": "5 тестов, id(client._client) стабилен, mid-flight смена не меняет текущую попытку; RED: payload_model=m-init.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00057",
+      "source_line": 57,
+      "source_text_sha256": "3f1f3fdfb93c7aeb9f7dfa65704b561408c153c44de83fcb2598e2107ec055cb",
+      "source_excerpt": "- D4. Явные constructor model/base и ручные override не перетираются hot-конфигом на первом вызове (review F1), включая `chat_model` у speech-try endpoint.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-04",
+      "slice": "S3-BUDGET",
+      "acceptance": "Первый вызов с явным constructor model/base не подменяется hot-конфигом; POST /api/speech/try с chat_model доходит до провайдера (регрессионный тест).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "F1 411f8686: _policy_chat_model/_policy_base_url",
+          "observation": "F1: трекеры «последнего значения конфига» отделены от constructor; hot применяется только при реальном изменении конфига; явный model/base и ручные override живут.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/assembly.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "регрессия TryRequest.chat_model",
+          "observation": "32 transport-теста, 163/244 focused; реальный POST /api/speech/try chat_model доходит до провайдера.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00058",
+      "source_line": 58,
+      "source_text_sha256": "8456b09af651f6e628f86e37ba54f53fa1a7a47b969270419b57aa03d15f82a2",
+      "source_excerpt": "- D5. У fallback своё окно (`LLM_FALLBACK_TIMEOUT_SECONDS`, fallback-клиент строится с ним, явный supervised timeout сохраняется), а embedding-канал ограничен 60 с.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-05",
+      "slice": "S3-BUDGET",
+      "acceptance": "Fallback вызывается с LLM_FALLBACK_TIMEOUT_SECONDS и fallback-клиентом на нём; явный supervised timeout сохраняется; embed-таймаут не больше 60 с.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-04: fallback/embed окна",
+          "observation": "В trace 120 с были лишь внешней обёрткой, а транспортный read timeout оставался 30 с; кандидат строит fallback-клиент с fallback-таймаутом и ограничивает embed 60 с (_EMBED_TIMEOUT_CAP).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestTimeouts (5)",
+          "observation": "primary 180, fallback 60, explicit 0.7/0.9, embed 60/5.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00059",
+      "source_line": 59,
+      "source_text_sha256": "28d72d9e2057786ebbb9bcb3e506b47df8996eeef1ecc481c5228588f318f21b",
+      "source_excerpt": "- D6. Причины таймаута и наблюдаемость явные: `cause_class=budget` у ошибки таймаута, статистика `budget_exhausted`/`read_timeouts`, а логи таймаута/OK несут provider, model, channel, module, step, attempts, elapsed, effective timeout и bud",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-06",
+      "slice": "S3-BUDGET",
+      "acceptance": "Ошибка таймаута несёт cause_class=budget; статистика содержит budget_exhausted/read_timeouts; лог содержит provider/model/channel/module/step/attempts/elapsed/effective timeout+budget/reason/request_chars/tools_count и не содержит промпт/ключи.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-05: cause_class и structured log",
+          "observation": "LLMTimeoutError(cause_class='budget'), stats budget_exhausted/read_timeouts, расширенный llm_stats(); в trace причиной был total_budget_exceeded без cause_class. Failed attempts по-прежнему не пишутся в llm_usage_events (вне среза).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestObservability (5)",
+          "observation": "5 тестов через caplog; RED: старые stats keys и отсутствие cause_class='budget'.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00060",
+      "source_line": 60,
+      "source_text_sha256": "b5c10fab34e06c28c1c0a041132d055f860f5cc59cca254656888bcd2ad1f86e",
+      "source_excerpt": "- D7. Админ-политика видима: группа `prov_policy` «Время ответа и защита» идёт первой, `llm_guard` находится вне свёрнутого advanced-блока, три его поля и пояснение видны на desktop и mobile; backoff и circuit breaker остаются advanced.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-07",
+      "slice": "S3-BUDGET",
+      "acceptance": "В Mini App группа prov_policy первая, llm_guard видим при закрытом advanced, три поля и note видны на 1280×800 и 390×844, overflow=false.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-06: prov_policy / llm_guard",
+          "observation": "Прежний блок был в zone=advanced внутри свёрнутого details (trace: app.js:1156, providerAdvancedBlocks); кандидат выносит llm_guard в первую группу prov_policy и убирает advanced-зону у блока.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "ui",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "Playwright llm-guard, 2 размера",
+          "observation": "llm-guard-ui-e2e.json: ok=true, failures=[], advancedOpen=false, 3 подписи, 3 видимых поля, groupOrder=[prov_policy,...], 1280×800 и 390×844.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-guard-ui-e2e.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00061",
+      "source_line": 61,
+      "source_text_sha256": "7f9eedd1dcb5bcdeecf7910fdeb49f58ca57a20b1383e054f496c7a523c36574",
+      "source_excerpt": "- D8. Адаптивные per-model/provider таймауты не вводятся; политика читает только объявленные transport-ключи, а PG-значения имеют приоритет над env-дефолтами.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-08",
+      "slice": "S3-BUDGET",
+      "acceptance": "Политика читает только объявленные transport-ключи, адаптивных per-model/provider веток нет, PG-значение перекрывает env-дефолт.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "code",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "AC-09 + precedence",
+          "observation": "Адаптивность не вводилась (отложена до p95); структурный тест читает только объявленные ключи; PG приоритетнее env (тест env 30/60 + PG 180/360 → 180/360).",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/llm-transport-slice-2.58.206.md",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "TestAdminContract::test_transport_policy_reads_only_declared_keys",
+          "observation": "Тест входит в 29 transport-тестов passed.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00062",
+      "source_line": 62,
+      "source_text_sha256": "974086ba8664a7ad0558e56d4bc9f5e4a349dac7972ddd46f68efe2f4357cbe2",
+      "source_excerpt": "- D9. Откат кода не возвращает молча 30/60: сохранённые 180/360 остаются действующим hot config, а документированный путь полного возврата — явная установка обоих ключей обратно в 30/60 (без DDL и без потери данных).",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-TR-09",
+      "slice": "S8-REVIEW-RELEASE",
+      "acceptance": "Rollback-процедура фиксирует, что после отката кода 180/360 остаются hot config, а полный возврат требует явной установки 30/60; DDL=0, потери данных нет.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "assembly §9 + rollback.json data_caveat",
+          "observation": "Откат на 6a878fec (2.58.206), schema 47, DDL 0; миграция может заменить только точные 30/60; после отката сохранённые 180/360 остаются действующим hot config; full_revert — явная установка 30/60.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/rollback.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+          "ref": "tests-2.58.207.json rollback/not_verified",
+          "observation": "verdict REVIEW, deployment не выполнялся, production effective-state не проверялся.",
+          "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/tests-2.58.207.json",
+          "artifact_presence": "release branch release/smart-corrective-2.58.207 only; absent from this planning checkout"
+        }
+      ],
+      "verification_tier": "engineering"
+    },
+    {
+      "source_id": "L00064",
+      "source_line": 64,
+      "source_text_sha256": "af8af87fdb3685a0e0176562411e05e9d78feff128b1378edf0a799599ec12f7",
+      "source_excerpt": "## E. Живые наблюдения, которым нужно реальное Telegram/LLM-событие",
+      "disposition": "context",
+      "reason": "Заголовок раздела: обязательства несут пункты ниже, сам заголовок требованием не является.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00066",
+      "source_line": 66,
+      "source_text_sha256": "c0e2cc9e6d779d9fd0204b77794203d2ae2cfe48b221fe2d24fada67e806782e",
+      "source_excerpt": "- E1. Реальный reply владельца на только что доставленный отчёт чекапа в production получает содержательный ответ на развёрнутом кандидате 2.58.207, со структурным grant'ом и без голого silent-ack.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-LIVE-01",
+      "slice": "S8-REVIEW-RELEASE",
+      "acceptance": "В production на развёрнутом 2.58.207 реальный reply владельца на только что доставленный отчёт чекапа получает содержательный ответ (не голый silent-ack), с записью о структурном grant'е и вызовом диагностического инструмента, если он нужен.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "evidence": [],
+      "verification_tier": "engineering",
+      "pending_live_evidence": "Нужен реальный Telegram-reply владельца на новый доставленный отчёт после деплоя 2.58.207; до деплоя наблюдение невозможно.",
+      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+    },
+    {
+      "source_id": "L00067",
+      "source_line": 67,
+      "source_text_sha256": "669133f184ee87458785daf992c4064808521445fcf0fd38cf4df28817189e68",
+      "source_excerpt": "- E2. Реальный чекап, закончившийся partial или unresearched, доставляется с соответствующим WARN-статусом и видимой пометкой в отчёте на развёрнутом кандидате.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-LIVE-02",
+      "slice": "S8-REVIEW-RELEASE",
+      "acceptance": "В production реальный чекап, завершившийся partial или unresearched, доставлен с WARN-статусом report_sent_partial/report_sent_unresearched и видимой пометкой в отчёте; событие checkup_triggered записано.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "evidence": [],
+      "verification_tier": "engineering",
+      "pending_live_evidence": "Нужен реальный чекап с partial/unresearched исходом на развёрнутом кандидате; искусственно не провоцируется.",
+      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+    },
+    {
+      "source_id": "L00068",
+      "source_line": 68,
+      "source_text_sha256": "9b99ce9083954d9e3efced31daab92f64672962b884259ef38d0fbcb6fc2ea3b",
+      "source_excerpt": "- E3. Реальный доставленный отчёт чекапа рендерит Markdown в Telegram на развёрнутом кандидате, а принудительно недоступный rich-путь всё равно доставляет полный plain-отчёт.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-LIVE-03",
+      "slice": "S8-REVIEW-RELEASE",
+      "acceptance": "В production реальный отчёт чекапа отрендерен как Markdown в Telegram, а принудительно недоступный rich-путь (или отчёт >32000 символов) доставляет полный plain-отчёт без обрезки.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "evidence": [],
+      "verification_tier": "engineering",
+      "pending_live_evidence": "Нужна реальная доставка в Telegram на развёрнутом кандидате; plain-ветка проверяется только при реальном сбое/лимите, поэтому фиксируется отдельно.",
+      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+    },
+    {
+      "source_id": "L00069",
+      "source_line": 69,
+      "source_text_sha256": "d41a89a48e546cb3b1bbfe3cc163a58ca3046b830ec8baaa287a5fdfe5e1a34f",
+      "source_excerpt": "- E4. Effective policy в production на развёрнутом кандидате читается как 180/360 (или сохранённый кастом владельца), исход миграции залогирован, реальный LLM-вызов укладывается в новый бюджет, а поля политики видны в Mini App.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "SC-P0-LIVE-04",
+      "slice": "S8-REVIEW-RELEASE",
+      "acceptance": "В production effective policy на развёрнутом кандидате читается как 180/360 (или сохранённый кастом), исход миграции есть в журнале, реальный LLM-вызов укладывается в новый бюджет, а поля политики видны в Mini App.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "evidence": [],
+      "verification_tier": "engineering",
+      "pending_live_evidence": "Нужен деплой 2.58.207 + read-only чтение effective-state/журнала и реальный LLM-вызов; Playwright-стенд с route-stub не заменяет live TMA.",
+      "unblock_event": "2.58.207 delta review verdict on 8e68e48b + production deploy + real Telegram/LLM event"
+    }
+  ],
+  "epic": "smart-corrective-01",
+  "parent_epic": "smart-execution-reliability-01",
+  "amendment": {
+    "id": "SMART-CORRECTIVE-01-P0-2026-11-16",
+    "amends": "plans/features/smart-corrective-01/requirements-map.json",
+    "kind": "delta",
+    "why_not_main_map": "Основная карта (224 строки) инвентаризует owner-отчёт 2026-11-14 из plans/owner_inputs; дефекты 2026-11-16 — отдельный production-отчёт, и его строки нельзя выдать за строки старого источника.",
+    "does_not_reopen": "156 VERIFIED строк основной карты; их статусы и evidence не меняются",
+    "no_new_slices": true,
+    "no_new_epic": true
+  },
+  "source_origin": "owner chat report 2026-11-16; verbatim not persisted; obligations derived from production trace + implementation evidence",
+  "provenance_gap": {
+    "missing": "plans/owner_inputs/2026-11-16-*",
+    "detail": "Дословное сообщение владельца от 16.11.2026 не сохранено ни в чате, ни в репозитории. Перечень обязательств выведен из production trace 2.58.205, implementation/assembly/tests артефактов и кода; он не является цитатой и не восстанавливает owner-текст.",
+    "impact": "Нельзя доказать полноту относительно исходного сообщения; возможны невыделенные пункты. Gate проверяет целостность инвентаря производного перечня, а не полноту против owner-сообщения.",
+    "not_claiming": "Ни одна строка не объявляет owner-формулировку, приоритет владельца или его приёмку."
+  },
+  "status_semantics": {
+    "REVIEW": "Код реализован и независимо одобрен на уровне компонента (S7/S7 R1 bfa66930, checkup d47a0cda, transport 411f8686); сборка 2.58.207 на дельта-ревью; деплой не выполнялся; VERIFIED не заявляется.",
+    "PENDING_live": "Живое наблюдение невозможно до деплоя 2.58.207 и реального Telegram/LLM-события; статус станет READY_FOR_LIVE после вердикта дельта-ревью, затем VERIFIED только по живому evidence.",
+    "VERIFIED": "0 строк: ни один пункт не подтверждён в production."
+  },
+  "release_binding": {
+    "release": "2.58.207",
+    "branch": "release/smart-corrective-2.58.207",
+    "review_tip": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+    "content_tip": "1519ec04c17e8778ae4d5867b09713a7b0947f58",
+    "base_deployed": "6a878fec2a3d8cc47c618772f3686e3df39d1de4",
+    "base_version": "2.58.206",
+    "rollback": "6a878fec2a3d8cc47c618772f3686e3df39d1de4",
+    "delta_review": "running at mapping time (exact tip 8e68e48b; no verdict recorded)",
+    "deployment": "not performed",
+    "ddl": 0,
+    "schema": 47,
+    "tests": "smart-core 185/0; transport 243/0 + affected 306/0; disk 112/0; status 411/0; JS 11/11; pin-guard 856/4 pre-existing; broad 781/0; Playwright disk 8/0, transport ok",
+    "evidence_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+    "evidence_paths_note": "implementation.md, assembly.md, tests-2.58.207.json, rollback.json, llm-transport-slice и llm-guard-ui-e2e.json лежат на ветке релиза, а не в planning checkout."
+  },
+  "reuse_assessment": {
+    "method": "Полнотекстовое чтение обязательных строк основной карты + keyword-скан по всему JSON (prov_policy=0, report_sent=0, research_verdict=0, send_rich=0, llm_timeout=0, llm_total_budget=0, hot apply=0, recent_reply=0, 180.0=0, 360.0=0; 'silent'=2 — оба про 'no silent loss').",
+    "reused_as_constraint_only": {
+      "SC-COR-REJ-02": "запрет подменять исправление переписыванием отчётов и статусов — все строки amendment его соблюдают",
+      "SC-COR-REJ-05": "запрет отключать возможность как способ закрыть дефект — соблюдается (нет новых флагов/off-switch)",
+      "SC-INP-TAX-07": "технические ограничения канала доставки — отдельный класс; частично переиспользуется C2/C4, новых дублей нет"
+    },
+    "related_but_not_duplicated": {
+      "SC-CMP-DONE-01..04": "условия содержательной завершённости чекапа — поведение описано, но delivery-ось, verdict и exception-пути не покрыты",
+      "SC-CMP-CONT-01..06": "перечень способов продолжения — amendment добавляет только continuation на exception-путях и не повторяет перечень",
+      "SC-PRM-SEM-01..07": "prompt-различение состояний — amendment требует машинно-читаемый verdict и уровни доставки, а не prompt-формулировки",
+      "SC-ART-10": "production-evidence строки релиза — привязана к 2.58.203 и не может нести evidence 2.58.207"
+    },
+    "genuinely_new": "A1-A6 (reply/SILENT/partial/evidence), B1-B8 (research_verdict, delivery statuses, event contract, runtime-None, continuation, empty_final), C1-C5 (rich Markdown/plain fallback/ledger/delivery_unknown/addendum), D1-D9 (180/360, миграция, hot apply, F1, fallback/embed, observability, prov_policy, no-adaptive, rollback), E1-E4 (живые наблюдения)."
+  },
+  "live_evidence_gap": "Живых наблюдений после исправления нет: 2.58.207 не задеплоен, реальных Telegram-ответов/чекапов/Markdown-доставок и LLM-вызовов на кандидате не было. Trace 2.58.205 фиксирует дефект ДО исправления и не является live-evidence фикса.",
+  "gate": {
+    "tool": "requirements_gate.py check --stage plan",
+    "command": "python requirements_gate.py check --map plans/features/smart-corrective-01/requirements-map-p0-2026-11-16.json --stage plan",
+    "executed_at": "2026-11-17T00:36:30+12:00",
+    "result": "stage=plan inventory=42 manual=0 scoped=0 errors=0",
+    "what_it_proves": "целостность инвентаря производного перечня: все 42 строки классифицированы, source_id/hash совпадают с source_path, обязательные строки имеют req_id/slice/observable acceptance/live-флаги/статус",
+    "what_it_does_not_prove": "полноту против неподтверждённого owner-сообщения, семантическую корректность acceptance, runtime-поведение и live-identity; review/release стадии этим гейтом не запускались и не могут быть зелёными без кандидата в planning checkout"
+  },
+  "mapped_at": "2026-11-17T00:36:30+12:00"
+}
