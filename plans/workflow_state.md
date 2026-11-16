@@ -1,11 +1,11 @@
 # Workflow State
 
-Task: mod-acl-ux-01 (queue 6, P0) W2a deployed at 2.58.211; map binding and W2b/W2c planning; M4A wave 1 remains bound at 2.58.210
+Task: mod-acl-ux-01 (queue 6, P0) W2a bound at 2.58.211 (82/18/7/181); W2b/W2c planning; M4A wave 1 bound at 2.58.210
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: W2a deployed at 2.58.211; map binding and W2b/W2c scope
+Primary phase: W2a bound; W2b/W2c brief (remaining tabs, history sources, advanced zone, empty/wireframe/layout)
 Active feature: mod-acl-ux-01 (W2a deployed at 2.58.211; M4A wave 1 bound at 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: W2a map binding (PM); W2b/W2c brief next; live TMA/W3 parked
+Active lanes: W2b/W2c brief (Architect); binding done; live TMA/W3 parked
 Join barriers: none
 Last verified: **2.58.211 deployed at `9de44231`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, settings/profiles/prompts/overrides preserved, PG 180/360 intact, disk cleanup keep=2, W2a deployed-byte e2e 0 failures); rollback `4f8d7007`/2.58.210.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -14,8 +14,8 @@ Next execution: runnable
 Review: 2.58.206–2.58.211 delta reviews Approved and deployed; SMART components S7, S7 R1, checkup and transport Approved; VMQ `5c29f377` Approved; M2.1 correction `aa130334` Approved; M4A wave 1 and W2a Approved; Slice D approval preserved; REVIEW RECOVERY PASS Approved.
 Deployment: **2.58.211 @ `9de44231`**, branch `release/mod-acl-w2a-2.58.211`, base/rollback `4f8d7007` (2.58.210); backup `pre_deploy_258211_20261116T215757Z.db` sha256 `5c8064d3…c145`, integrity ok; disk cleanup deleted 258209 and kept 258211+258210; live TMA/Browser Use remains a W3 limitation.
 Human gate: none
-Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.210 (80 VERIFIED / 18 REVIEW / 6 live / 184 PENDING; wave-1 11 VERIFIED, 1 live, 3 residuals).
-Updated: 2026-11-17T12:10:00+12:00
+Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.211 (82 VERIFIED / 18 REVIEW / 7 live / 181 PENDING; W2a 2 new VERIFIED, 1 live).
+Updated: 2026-11-17T12:45:00+12:00
 
 ## Facts
 
@@ -355,3 +355,5 @@ The W2a review **Approved** `db7c16b5` for 2.58.211 release preparation with no 
 The 2.58.211 delta review **Approved for deploy** exact `9de44231` (content `1e41afd5`): W2a blobs are unchanged after approval, the test-gap is discriminating and the bump/invariants/manifest/rollback are correct. Non-blocking notes: F1 the W2a RED/verification/screenshots were untracked (now committed at `6754abe3`), F2 a test-count wording nit, F3 the 390 tab-strip scrollbar is pre-existing, F4 the historical `deploy_v2.9.2.py` still targets the decommissioned host and must not be used. DevOps is deploying the exact tip with backup, health/schema/identity, disk cleanup and deployed-build W2a e2e (defaults/keyboard/memory/freshness); live TMA remains W3.
 
 2.58.211 is deployed at `9de44231` (content `1e41afd5`) with rollback `4f8d7007`: backup `pre_deploy_258211_20261116T215757Z.db` (3.76 GB, integrity/quick_check ok, sha256 `5c8064d3…c145`), health local/public 200, schema 47, identity `verified_deployed`, NRestarts 0. The two AntiCliche `sources_unavailable` ERRORs repeat a template seen 12 times before the deploy (pre-existing source failure, not a regression); no CRITICAL/Traceback. Settings, profiles, prompt revisions/activations, per-chat overrides/gates and PG 180/360 are unchanged; the manual prompt is intact. Disk cleanup removed the obsolete `pre_deploy_258209` copy and kept 258211+258210; live DB/WAL/SHM are intact, free 65.9 GiB. The served `app.js` is byte-identical to the checkout, all W2a markers are present, and the deployed-byte e2e reports 43 flows with zero failures: search→settings/direct→overview defaults, keyboard with no wrap/no scroll/Tab exit, tab memory after reload and scope switch, card/page freshness equality, and 132–162.06 cards without overflow at 320/390. Browser Use could not be independently obtained: the CDP daemon and in-app browser were disconnected, and public Chromium got ECONNRESET for web assets while curl downloaded them byte-identically; this is recorded as a limitation, not a pass. W3 live permissions/403/503/stale remain open; `deploy_v2.9.2.py` still targets the decommissioned host and must not be used.
+
+W2a is bound to `9de44231`/2.58.211: **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING**. `MAC-S5-198` (keyboard) and `MAC-S5-OVW-01` (tab memory/default) are VERIFIED with candidate-bound evidence; `MAC-AC-08` is READY_FOR_LIVE because its acceptance also covers live permissions, and `MAC-S2-84` remains live until a real non-editor ACL user opens the catalog. The review gate is red on 16 legacy/live rows without candidate-bound proof, 16 honest W2b/W2c/W3 PENDING rows, and the Reviewer wait wording for `MAC-AC-08`; the two new VERIFIED rows have no binding or artifact error. W2b/W2c (remaining tabs, history sources, advanced zone, empty states, wireframes/layout and the W3 matrix) is the next planning slice.
