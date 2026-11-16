@@ -3414,6 +3414,18 @@
       "resolution": "Закрыто выкатом 2.58.181 @ 92070d0e. Историческое условие строки (для аудита): выкат содержит байт-идентичные web/api/avatars.py и tests/test_avatar_access_scope.py, затем живая проверка на выкаченном SHA — 403 до Bot API для постороннего при прогретом кэше, 200 для self/участника/глобального админа, private, max-age=86400 и Vary: X-Telegram-Init-Data, отказ без lore/PG. Выполнено по коду и тестам байт-идентичностью с одобренным кандидатом (блобы в evidence), по живому поведению — 200 с нужными заголовками, 401 без initData, отсутствие ложных 403 и ошибок. Отдельно и без округления: живого 403-кейса на проде не было и быть не могло — посторонних аккаунтов нет; 403 и fail-closed доказаны контрактными тестами на том же коде, что выкачен."
     }
   ],
+  "postrelease_wait_approval_2026_11_17": {
+    "approved_by": "Orchestrator delivery disposition",
+    "basis": "2.58.209 delta review Approved exact 37f6c76f; the deploy evidence records health/schema/identity, settings/prompt preservation and the read-only M2.1 diagnostics. The five rows require real Telegram OFF-publication or a live per-chat pair that does not exist in production; agents must not fabricate it.",
+    "scope": [
+      "MAC-S2-TT-5",
+      "MAC-AC-04",
+      "MAC-S10-01",
+      "MAC-S15-12",
+      "MAC-S2-SHARED-01"
+    ],
+    "note": "Nonblocking future evidence; not owner QA and does not hold M4A. A Reviewer-specific approved_postrelease_wait record is still required for the structural delivery checkpoint; the review gate remains red only on that wording and the live rows."
+  },
   "items": [
     {
       "source_id": "L00002",
