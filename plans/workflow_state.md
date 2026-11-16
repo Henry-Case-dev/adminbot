@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) M4A wave 1 deployed/bound at 2.58.210; W2a (three wave-1 residuals) planning; W2/W3 remain
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: W2a brief persisted; Builder implementation of keyboard tabs, tab-memory/default and freshness on base `4f8d7007`
+Primary phase: W2a implementation on base `4f8d7007` (keyboard tabs, tab-memory/default, freshness); 2.58.211 after review
 Active feature: mod-acl-ux-01 (M4A wave 1, release 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: W2a brief persistence (Architect); W2a implementation next; live TMA/W3 parked
+Active lanes: W2a implementation (Builder); independent review next; live TMA/W3 parked
 Join barriers: none
 Last verified: **2.58.210 deployed at `4f8d7007`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M4A deployed-byte e2e 0 failures); rollback `37f6c76f`/2.58.209.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.210 delta reviews Approved and deployed; SMART component
 Deployment: **2.58.210 @ `4f8d7007`**, branch `release/mod-acl-m4a-2.58.210`, base/rollback `37f6c76f` (2.58.209); backup `pre_deploy_258210_20261116T194702Z.db` sha256 `3d32ea4d…9a3f`, integrity ok; disk cleanup deleted 258208 and kept 258210+258209; live TMA remains a W3 limitation.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.210 (80 VERIFIED / 18 REVIEW / 6 live / 184 PENDING; wave-1 11 VERIFIED, 1 live, 3 residuals).
-Updated: 2026-11-17T09:45:00+12:00
+Updated: 2026-11-17T09:50:00+12:00
 
 ## Facts
 
@@ -343,3 +343,5 @@ The 2.58.210 delta review **Approved** exact `4f8d7007` (content `368e3001`): li
 PM bound M4A wave 1 to `4f8d7007`/2.58.210: **80 VERIFIED / 18 REVIEW / 6 READY_FOR_LIVE / 184 PENDING**. Of the 15 wave-1 rows, 11 are VERIFIED with candidate-bound evidence; `MAC-S2-84` is READY_FOR_LIVE because no real non-editor/can_read=false user has opened the catalog; `MAC-S5-198` (keyboard arrow navigation on tabs), `MAC-S5-OVW-01` (tab-memory and the live-data default) and `MAC-AC-08` (catalog freshness/activity) remain PENDING because they are not just live observations. The review gate is red only on four legacy MFA rows bound to older SHAs, the missing Reviewer-specific wait approval for `MAC-S2-84`, and the honest W2/W3 PENDING rows; none of the 11 VERIFIED wave-1 rows has a binding or artifact failure. W2a now covers the three wave-1 residuals; W2b/W2c remain the remaining pages/tabs and live W3 matrix.
 
 The W2a ARCH_DECISION is in: **`MAC-S5-198`** adds ARIA roving-tabindex keyboard navigation (Arrow/Home/End, no wrap, `preventDefault` only for handled keys, focus restore, 40 px unchanged); **`MAC-S5-OVW-01`** adds a single `localStorage['adminbot.module_tab']` map keyed by `scopeKey|moduleId` (ids only, limit 60, try/catch, validated on read) and a static default order — explicit hash tab > memory > live Overview for a fixed presentation set > settings > first content; **`MAC-AC-08`** introduces one `moduleFreshness(m)` helper so `checked_at` is labelled "Проверено", `last_activity_at` appears only when present, `observed` drives confirmation text, and `observed_at` is never shown as activity. Backend is untouched; the brief is being persisted as `evidence/m4a/w2a-brief.md`. Tests cover node arithmetic/storage/default/freshness, an updated workspace route test, a new Playwright W2a section, Browser Use, RED on `4f8d7007` and six mutations; diff budget is ~+650/−25. Builder W2a follows the persisted brief.
+
+The W2a brief is persisted at `plans/features/mod-acl-ux-01/evidence/m4a/w2a-brief.md` (commit `9b00aaac`, 223 lines) and the Builder is implementing K-1..K-8 on base `4f8d7007` under branch `release/mod-acl-w2a-2.58.211`: keyboard tabs, scoped tab memory/default and the single freshness helper, with node/Playwright/Browser Use tests, RED on the base, six mutations and a ~+650/−25 budget. Backend and the M4A wave-1 CSS/grid are explicitly out of scope. Independent review and release 2.58.211 follow.
