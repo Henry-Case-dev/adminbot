@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 corrective after Needs Fixes on 44d3b6f6; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A final targeted re-review of R1-R4 (`7e60e09d`); release 2.58.210 after approval
+Primary phase: M4A third narrow corrective (390 workspace control + 44 px conflict link); focused re-review next
 Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A R1-R4 re-review (Reviewer); release assembly after approval; background live observations parked
+Active lanes: M4A D1-D2 mobile corrective (Builder); focused re-review next; release 2.58.210 after
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and dep
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
-Updated: 2026-11-17T06:55:00+12:00
+Updated: 2026-11-17T07:05:00+12:00
 
 ## Facts
 
@@ -325,3 +325,5 @@ The M4A corrective is complete at `a6348f8f` (`44d3b6f6..a6348f8f`, 10 files +11
 The targeted re-review closed D1–D5 and D8–D10 but found four residual defects: **R1** (blocker) the D6 badge raises the card and the whole row to 189.1 px at all viewports, violating 132–164; **R2** the in-card 409 block raises the row to 295 px; **R3** the global "Время" card still shows "Без тумблера" twice; **R4** the workspace tri-state lost its 44 px touch height because the D1 hit-area selector only covers `.module-card`. A second narrow Builder corrective is running with badge/conflict height checks, a single time label, and a workspace touch-target test; no bump or deploy until the re-review passes.
 
 The R1–R4 corrective is complete at `7e60e09d` (`a6348f8f..7e60e09d`, 6 files +291/−41): the effective-state badge is inline and the badge-state card/row measures 162.06 px at all four viewports; the in-card 409 is a compact indicator plus "Разрешить" that opens the workspace diff and both choices; the no-master time card renders a single "Без тумблера"; and the workspace tri-state is a real 44 px target with `overlapX=0`. Tests: 386 pytest, 71 review assertions plus 207 catalog assertions, four node files failing on the base too, Playwright five viewports with zero failures, Browser Use measurements and regenerated badge/conflict/workspace screenshots, RED on `a6348f8f` and four discriminating mutations. Final targeted re-review of `7e60e09d` is running; bump and deploy 2.58.210 follow only after approval.
+
+The re-review of `7e60e09d` closed R1 and R3 but left two focused mobile defects: **D1** the workspace CHAT tri-state is clipped at 390 (`clientWidth=185`, `scrollWidth=235`; "Выключить" shows as "Вык…"), and **D2** the in-card "Разрешить" link has only a 16 px visible/clickable band because its parent is 16 px with overflow hidden. A third narrow Builder corrective is running to wrap the workspace control and restore the 44 px link target without raising the card above 164 px; no bump or deploy until the focused re-review passes.
