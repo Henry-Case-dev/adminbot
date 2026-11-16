@@ -7,15 +7,15 @@ Primary phase: P0 production disk incident (audit + cleanup); 2.58.206 release b
 Active feature: P0-PROD-DISK-01 + mod-acl-ux-01
 Active lanes: P0 disk audit/cleanup (DevOps); 2.58.206 blocked; M2.1/M3 bound at REVIEW
 Join barriers: none
-Last verified: **2.58.205 deployed at `bca18c1e`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, journal 159 lines with 0 ERROR/Traceback/CRITICAL, settings and manual prompt preserved); rollback `2b419aa2`/2.58.204.
+Last verified: **2.58.206 deployed at `6a878fec`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, journal 0 ERROR/traceback, settings/prompt preserved); rollback `bca18c1e`/2.58.205.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
 Next unlocks: M0 VERIFIED after targeted re-review; M3 design approval; then **M2.1** (per-chat adapters for 12 modules) as a separate backend slice before M4A — an inert tri-state is a blocking UX defect, so M4A cannot be accepted as complete without M2.1. PM maps M2.1 from the existing owner GLOBAL+CHAT requirement after the M0 rebind. The read-only prod effective-state report (2.58.205) is in: 48 capability/profile pairs, 0 changed pairs, 11 explicit chat values, global rows 9/10, exactly one GLOBAL OFF + CHAT ON (`gate:permsoc` G32); config digests pre=post; gzip JSON config snapshot saved (92,356 B, sha256 `1cae602d…9a4d`) because `pg_dump` is absent on the host. Open lineage note: `scripts/mod_acl_effective_state_report.py` exists only on `bca18c1e`/release, not on master. VMQ L1 observation opens MEM-04/TIME-01/02 later without blocking independent work.
 Next execution: runnable
 Review: 2.58.205 delta review Approved for deploy; Slice D final predeploy approval preserved; REVIEW RECOVERY PASS 2026-11-15 Approved with no blocking defects.
-Deployment: **2.58.205 @ `bca18c1e`**, branch `release/vmq-slice-d-2.58.205`, base/rollback `2b419aa2` (2.58.204); backup `pre_deploy_258205_20261115T094514Z.db` sha256 `b388f068…02a7`, integrity ok.
+Deployment: **2.58.206 @ `6a878fec`**, branch `release/p0-prod-disk-2.58.206`, base/rollback `bca18c1e` (2.58.205); backup `pre_deploy_258206_20261116T103759Z.db` sha256 `66a27baa…b6f9`, integrity ok; postdeploy retention cleanup deleted the obsolete 258204 copy and kept two newest deploy backups.
 Human gate: none
 Progress scope: plans/progress_scope.json | vmq-onto-01 active (13 VERIFIED / 8 REVIEW / 1 READY_FOR_LIVE / 48 PENDING, deployed bca18c1e); corrective parked delivered_awaiting_evidence; mod-acl assessment starting.
-Updated: 2026-11-16T15:32:00+12:00
+Updated: 2026-11-16T23:35:00+12:00
 
 ## Facts
 
