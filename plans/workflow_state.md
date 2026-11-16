@@ -1,11 +1,11 @@
 # Workflow State
 
-Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 planning on the frozen M3 design after M2.1 2.58.209; VMQ/SMART live evidence parked
+Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 implementation on base 2.58.209; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A UI wave 1 (catalog + one module page) on the frozen M3 design; base 2.58.209; M2.1 map binding
+Primary phase: M4A wave 1 (15 rows) implementation and independent review; release 2.58.210 follows
 Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A wave-1 brief (Architect); M2.1 map binding (PM); background live observations parked
+Active lanes: M4A wave 1 (Builder); M2.1 binding done; background live observations parked
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -14,8 +14,8 @@ Next execution: runnable
 Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and deployed; SMART components S7, S7 R1, checkup and transport Approved; VMQ `5c29f377` Approved; M2.1 correction `aa130334` Approved; Slice D approval preserved; REVIEW RECOVERY PASS Approved.
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
-Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl M2.1 deployed at 2.58.209 (map binding running).
-Updated: 2026-11-17T03:26:00+12:00
+Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
+Updated: 2026-11-17T03:55:00+12:00
 
 ## Facts
 
@@ -313,3 +313,5 @@ The 2.58.209 delta review returned **Approved for deploy** on exact `37f6c76f` (
 2.58.209 is deployed at `37f6c76f` (2.58.209) with rollback `a3262403`: backup `pre_deploy_258209_20261116T152015Z.db` (3.69 GB, integrity/quick_check ok, sha256 `b1ddc396…abc8b`), health local/public 200, schema 47/pending=[], identity `verified_deployed`, NRestarts 0, journal 208 lines with 0 ERROR/CRITICAL/Traceback, settings/profiles/prompt digests pre=post, PG 180/360 untouched. Disk cleanup removed the obsolete `pre_deploy_258207` copy and kept 258209+258208; live DB/WAL/SHM intact, free 69.2 GB. M2.1 postdeploy was read-only: live state has no explicit CHAT OFF or GLOBAL OFF+CHAT ON chat, so the requested conditions were not fabricated; resolver-level synthetic checks returned the correct per-chat outcomes; the deployed dry-run with CHAT OFF gave `status=disabled`, 0 generations/sends, `capability_off`, gate blocked before claim, no events/claims in the temp DB; the deployed mid-flight tests prove exactly one `initiative_publication_cancelled` at `capability:entry`. A live Telegram OFF publication remains a background observation, not owner QA. Operationally, an intermediate auto-rollback to 2.58.208 was triggered by a false `"180.0" != "180"` preservation check and left production healthy; the final deploy succeeded and this is recorded as a rollback rehearsal, not a product defect.
 
 Queue scan after 2.58.209: `smart-execution-reliability-01` (66+45) and `self-diag-01` (41) are acceptance-parked on live evidence; the only non-live self-diag row is the closeout report that depends on production smoke. VMQ's own next actions are live observations and specific missing sources (TIME-04 Летописец/dig, TIME-05/08/09), with no new deploy requested. The next ready engineering slice is **M4A** on the frozen M3 design; Architect is producing a compact wave-1 brief (catalog plus one module page with GLOBAL/CHAT/INHERIT, effective/ready, ACL matrix, 409 save), deferring the rest to waves 2/3. M2.1 map binding is running in parallel.
+
+PM bound M2/M2.1 to `37f6c76f`/2.58.209: **69 VERIFIED / 18 REVIEW / 5 READY_FOR_LIVE / 196 PENDING**. Nine M2 rows keep VERIFIED with candidate-bound evidence, five M2.1 rows are READY_FOR_LIVE with full `postrelease_wait` plus an Orchestrator nonblocking approval, and M3/M4A are not promoted without code. The scoped review gate is red only on the Reviewer-specific `approved_postrelease_wait` wording for those five rows; all five require a live Telegram OFF-publication or a per-chat pair that does not exist in production, so they remain honest future evidence and do not hold M4A. The M4A wave-1 brief is persisted at `plans/features/mod-acl-ux-01/evidence/m4a/wave1-brief.md` (commit `a649b093`), and the Builder is implementing wave 1 (15 rows, catalog DTO + module shell + tri-state + 409/a11y) on the deployed `37f6c76f` base under branch `release/mod-acl-m4a-2.58.210`, without bump. Independent review and release 2.58.210 follow.
