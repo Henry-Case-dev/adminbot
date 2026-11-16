@@ -1,0 +1,11 @@
+{
+  "cleanup_retained": [
+    {
+      "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\mod-acl-m4a-2-58-210-974a5f8ea6d3-cb5948dd",
+      "owner": "MOD-ACL-UX-01 M4A wave 1 (Builder handoff)",
+      "reason": "release candidate worktree release/mod-acl-m4a-2.58.210: approved M4A candidate 9bfc67e5 + release bump 368e3001; нужен для деплоя, финальной проверки и возможного отката; удалять только после deploy/VERIFIED или закрытия",
+      "evidence": "commit 4f8d7007efc4e6546f390f5fef147e8fbd2e8f86 (tier note) on 7c3fd65877c945da799ed0db9e1470c36604c35f (test-debt closure) on 05c95106 (release evidence) on 368e300117d7acfd4d696b42b1510a97259f7bea (bump 2.58.210) on 9bfc67e5 (approved M4A candidate); base/rollback 37f6c76f (2.58.209); hotfix10 27 passed; required pytest 386 passed; JS review 75/catalog 207; Playwright rc=0; manifest dry-run version=2.58.210 previous_sha=37f6c76f",
+      "next_event": "после деплоя/VERIFIED (или закрытия релиза) — unit-close оркестратора; tip запушен в origin"
+    }
+  ]
+}
