@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 corrective after Needs Fixes on 44d3b6f6; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: M4A focused re-review of D1/D2 (`9bfc67e5`); release 2.58.210 after approval
+Primary phase: M4A release 2.58.210 assembly (bump/manifest/evidence); independent delta review next
 Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: M4A D1/D2 re-review (Reviewer); release assembly after approval; background live observations parked
+Active lanes: 2.58.210 release assembly (Builder); delta review next; deploy after approval
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and dep
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
-Updated: 2026-11-17T07:20:00+12:00
+Updated: 2026-11-17T07:40:00+12:00
 
 ## Facts
 
@@ -329,3 +329,5 @@ The R1–R4 corrective is complete at `7e60e09d` (`a6348f8f..7e60e09d`, 6 files 
 The re-review of `7e60e09d` closed R1 and R3 but left two focused mobile defects: **D1** the workspace CHAT tri-state is clipped at 390 (`clientWidth=185`, `scrollWidth=235`; "Выключить" shows as "Вык…"), and **D2** the in-card "Разрешить" link has only a 16 px visible/clickable band because its parent is 16 px with overflow hidden. A third narrow Builder corrective is running to wrap the workspace control and restore the 44 px link target without raising the card above 164 px; no bump or deploy until the focused re-review passes.
 
 The D1/D2 fix is complete at `9bfc67e5` (`7e60e09d..9bfc67e5`, 4 files +162/−47): the workspace CHAT control wraps on 390/320 with `clientWidth==scrollWidth`, full labels, 44/44 heights and `overlapX=0`; the in-card 409 is a real 44 px row with a visible hit target, card/row 162.06, one POST, and "Разрешить" opens the workspace diff and both choices. Tests: 386 pytest, 75 review + 207 catalog assertions, four node files failing on the base too, Playwright five viewports with zero failures, Browser Use measurements and regenerated screenshots, RED on `7e60e09d`, two discriminating mutations. Focused re-review of `9bfc67e5` is running; release 2.58.210 follows only after approval.
+
+The focused re-review **Approved** M4A for 2.58.210 release preparation at `9bfc67e5`: D1 workspace control is 338/338 at 390 and 268/268 at 320 with full labels, 44/44 and no overlap; D2 the in-card 409 is a 44 px visible row with card/row 162.06 and one POST, opening the workspace diff and both choices; D1–D10/R1/R3 regressions are clear. The release assembler is bumping 2.58.209→2.58.210, re-running focused tests and producing manifest/evidence with rollback `37f6c76f`. No product changes beyond the bump/evidence; deploy follows an independent delta review.
