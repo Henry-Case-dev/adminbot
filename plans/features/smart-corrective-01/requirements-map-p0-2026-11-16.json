@@ -600,9 +600,9 @@
       "req_id": "SC-P0-MD-01",
       "slice": "S4-COMPLETION",
       "acceptance": "Отчёт уходит через send_rich_message с content_format=markdown и ReplyParameters(message_id исходного); в Telegram разметка рендерится, а не приходит сырым текстом.",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "REVIEW",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "type": "code",
@@ -622,7 +622,17 @@
         }
       ],
       "verification_tier": "engineering",
-      "status_reason": "Остаётся REVIEW: candidate-bound код и wrapper-тесты подтверждают вызов send_rich_message(content_format=markdown) с ReplyParameters, но acceptance включает «в Telegram разметка рендерится, а не приходит сырым текстом», а реальной доставки/renders на 8e68e48b не наблюдалось (deploy.md: реального checkup_triggered/rich-render не было). Живая проверка остаётся за SC-P0-LIVE-03; VERIFIED не заявляется."
+      "status_reason": "Код и wrapper-тесты подтверждают send_rich_message(content_format=markdown) + ReplyParameters; остаётся только живое Telegram-рендеринг-доказательство. На стадии delivery строка классифицирована как READY_FOR_LIVE с postrelease_wait, без заявления VERIFIED.",
+      "pending_live_evidence": "Нужна реальная доставка отчёта чекапа в Telegram на deployed 8e68e48b и визуальное подтверждение рендеринга Markdown; прямого вызова сервиса недостаточно.",
+      "unblock_event": "реальная доставка отчёта чекапа в Telegram после 2.58.207",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Rich Markdown rendering in Telegram cannot be observed before a real delivered checkup report on the deployed release; code and wrapper tests are already reviewed.",
+        "trigger": "First real checkup report delivered to Telegram after 2.58.207.",
+        "next_check": "Agent inspects the delivered message for rendered bold/code/fence and absence of raw ** or backticks; records delivery_channel and message id.",
+        "owner": "Builder/Reviewer/DevOps",
+        "contract_ref": "SC-P0-MD-01"
+      }
     },
     {
       "source_id": "L00047",
@@ -1162,7 +1172,15 @@
       "evidence": [],
       "verification_tier": "engineering",
       "pending_live_evidence": "Нужен реальный Telegram-reply владельца на доставленный отчёт на deployed 8e68e48b. Деплой выполнен, но агентского Telegram-пользователя нет, поэтому reply не воспроизводился и не имитировался.",
-      "unblock_event": "реальный Telegram-reply владельца на доставленный после 2.58.207 отчёт (деплой и дельта-ревью уже выполнены)"
+      "unblock_event": "реальный Telegram-reply владельца на доставленный после 2.58.207 отчёт (деплой и дельта-ревью уже выполнены)",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Requires a real owner Telegram reply to a delivered checkup report; no agent Telegram user exists.",
+        "trigger": "Owner replies to a checkup report delivered after 2.58.207.",
+        "next_check": "Agent reads the trace for structural grant, diagnostic tool call and a substantive answer without silence or a bare ack.",
+        "owner": "Builder/Reviewer/DevOps",
+        "contract_ref": "SC-P0-LIVE-01"
+      }
     },
     {
       "source_id": "L00067",
@@ -1180,7 +1198,15 @@
       "evidence": [],
       "verification_tier": "engineering",
       "pending_live_evidence": "Нужен реальный чекап, завершившийся partial или unresearched, на deployed 8e68e48b. Реальный прогон CheckupService дал complete/evidence_sufficient, поэтому partial/unresearched исход не наблюдался; искусственно не провоцировался.",
-      "unblock_event": "реальный чекап с исходом partial/unresearched на deployed 2.58.207"
+      "unblock_event": "реальный чекап с исходом partial/unresearched на deployed 2.58.207",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Requires a real checkup that actually ends partial or unresearched; the deployed run completed with evidence_sufficient and the outcome was not artificially provoked.",
+        "trigger": "A real checkup ends partial or unresearched after 2.58.207.",
+        "next_check": "Agent verifies the checkup_triggered event with outcome success and WARN status report_sent_partial/report_sent_unresearched plus a visible caveat.",
+        "owner": "Builder/Reviewer/DevOps",
+        "contract_ref": "SC-P0-LIVE-02"
+      }
     },
     {
       "source_id": "L00068",
@@ -1198,7 +1224,15 @@
       "evidence": [],
       "verification_tier": "engineering",
       "pending_live_evidence": "Нужна реальная доставка отчёта в Telegram на deployed 8e68e48b (rich-render, либо вынужденный plain при сбое/лимите). Реального checkup_triggered не было: счётчик остался 4, отчёт формировался прямым вызовом сервиса в обход handler'а.",
-      "unblock_event": "реальная доставка отчёта в Telegram на deployed 2.58.207 (rich-render или вынужденный plain)"
+      "unblock_event": "реальная доставка отчёта в Telegram на deployed 2.58.207 (rich-render или вынужденный plain)",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Requires a real Telegram delivery of a checkup report; the deployed checkup was produced by a direct service call that bypasses the handler.",
+        "trigger": "A real checkup report is delivered to Telegram after 2.58.207, rich or forced plain.",
+        "next_check": "Agent verifies rendered Markdown or the full plain fallback without truncation or duplicate delivery.",
+        "owner": "Builder/Reviewer/DevOps",
+        "contract_ref": "SC-P0-LIVE-03"
+      }
     },
     {
       "source_id": "L00069",
@@ -1216,7 +1250,15 @@
       "evidence": [],
       "verification_tier": "engineering",
       "pending_live_evidence": "Effective policy 180/360 и исход миграции уже подтверждены production-фактами deploy.md (PG 30→180/60→360, journal [llm_guard_migration], hot apply in-memory). Не хватает реального LLM-вызова владельца с измерением укладывания в бюджет и чтения полей политики в живой Mini App (Playwright-стенд с route-stub live TMA не заменяет).",
-      "unblock_event": "реальный LLM-вызов в production в новом бюджете + чтение полей политики в живой Mini App"
+      "unblock_event": "реальный LLM-вызов в production в новом бюджете + чтение полей политики в живой Mini App",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Effective 180/360 and the migration log are already deployed facts; a real owner LLM call within the budget and the live Mini App policy view are still unobserved.",
+        "trigger": "A real owner LLM call after 2.58.207 plus the live Mini App policy view.",
+        "next_check": "Agent verifies the call fits the budget, the effective 180/360 or custom value, and visible policy fields in the live Mini App.",
+        "owner": "Builder/Reviewer/DevOps",
+        "contract_ref": "SC-P0-LIVE-04"
+      }
     }
   ],
   "epic": "smart-corrective-01",
@@ -1371,5 +1413,12 @@
     "binding_doc": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/binding-2026-11-17.md",
     "not_changed": "requirements-map.json (224 строки), progress_scope.json, workflow_state.md и продуктовый код не изменялись."
   },
-  "bound_at": "2026-11-17T01:13:07+12:00"
+  "bound_at": "2026-11-17T01:13:07+12:00",
+  "delivery_disposition_2026_11_17": {
+    "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+    "deployed_version": "2.58.207",
+    "engineering": "PASS",
+    "acceptance": "PENDING_FUTURE_EVIDENCE",
+    "note": "27 engineering rows VERIFIED from component and deploy evidence; SC-P0-MD-01 reclassified from REVIEW to READY_FOR_LIVE by the Orchestrator for delivery-stage parking because only live Telegram rendering remains; E1-E4 remain READY_FOR_LIVE. No row is marked VERIFIED without candidate-bound proof."
+  }
 }

@@ -1,0 +1,7 @@
+engineering_delivery=PASS
+acceptance=PENDING_FUTURE_EVIDENCE
+deferred_req_ids=["AC-01", "AC-02", "AC-03", "AC-04", "AC-05", "AC-06", "AC-07", "AC-08", "AC-09", "AC-10", "AC-11", "AC-12", "AC-13", "AC-14", "AC-15", "AC-16", "AC-17", "AC-18", "AC-21", "AC-22", "AC-23", "AC-24", "SC-P0-MD-01", "SC-P0-LIVE-01", "SC-P0-LIVE-02", "SC-P0-LIVE-03", "SC-P0-LIVE-04"]
+stage=delivery inventory=42 manual=0 scoped=32 errors=5
+deployed_commit=8e68e48b8b13022e1361903701d3f1508ae2a911
+deployed_version=2.58.207
+note=Engineering deployed on 2.58.207. The five outstanding rows are future Telegram rendering/reply/checkup events and the live Mini App policy view. Release-gate errors are exactly those rows plus dependency closure; no binding error, no fake VERIFIED.

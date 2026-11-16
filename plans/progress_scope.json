@@ -86,9 +86,14 @@
         "AC-21",
         "AC-22",
         "AC-23",
-        "AC-24"
+        "AC-24",
+        "SC-P0-MD-01",
+        "SC-P0-LIVE-01",
+        "SC-P0-LIVE-02",
+        "SC-P0-LIVE-03",
+        "SC-P0-LIVE-04"
       ],
-      "delivery_gate_ref": "plans/features/smart-corrective-01/evidence/gates/delivery-corrective-c97c06e4.txt",
+      "delivery_gate_ref": "plans/features/smart-corrective-01/evidence/gates/delivery-2.58.207-8e68e48b.txt",
       "queue_note": "Registered 2026-11-14 from the owner's SMART-CORRECTIVE-01 task: fix the live checkup self-research defect (SourceReader fallback/content search, effective budget propagation, checkup completion semantics, input completeness, prompt delivery) and the watchdog incidents. Mandatory read-only investigation of the two production runs before implementation; PM map vs SMART/SELF-DIAG and Architect plan required; 2.58.200 delivery evidence stays valid. | 2026-11-14: PM map accepted (384 required rows, 24 AC, 14 slices, plan gate errors=0); Architect S5 contract extended. | 2026-11-15 FINALIZATION: 2.58.203 deployed at c97c06e4; 355 REVIEW->VERIFIED + 4 live rows verified (SC-ART-09/10, AC-19/20); 362/384 VERIFIED, 22 live observations deferred with approved waits; deploy gate 0, delivery gate PASS (engineering delivered, acceptance pending future evidence); corrective engineering cycle stopped per owner finalization. | 2026-11-15 recovery pass: independent DeepSeek V4 Pro reviewer Approved predeploy-level factcheck/watchdog/prompts/input on 2b419aa2 (101 tests, tests not weakened); live postdeploy observations and W-12 remain postrelease waits; no status change.",
       "queue_note_2026_11_16": "Owner production-defect report 2026-11-16 (checkup self-research, owner reply, Markdown, LLM transport 30/60 and hidden admin): reopened as a P0 delta inside SMART-CORRECTIVE-01, not a new epic. S7, S7-R1, checkup and transport components independently Approved; 2.58.207 assembled from the deployed 2.58.206 base (8e68e48b, Approved for deploy) with the disk fix preserved. Amendment map requirements-map-p0-2026-11-16.json: 42 rows (28 REVIEW, 4 live PENDING), plan gate errors=0; provenance gap recorded honestly (verbatim owner message not persisted).",
       "release_binding_2026_11_17": "2.58.207 deployed at 8e68e48b (base/rollback 6a878fec). Amendment map requirements-map-p0-2026-11-16.json: 32 required rows -> 27 VERIFIED, 1 REVIEW (SC-P0-MD-01, real Telegram rich render not observed), 4 READY_FOR_LIVE (E1-E4). Release gate stage=release errors=5: only those live/render rows plus dependency closure; zero binding errors. Engineering is deployed; remaining proof is future Telegram events, parked, not blocking unrelated work.",
