@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) W2a bound at 2.58.211 (82/18/7/181); W2b/W2c planning; M4A wave 1 bound at 2.58.210
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: W2b B1 implementation on base `9de44231` (sleep/nostalgia history); 2.58.212 after review
+Primary phase: W2b B1 independent review at `fae3eab2`; 2.58.212 after approval
 Active feature: mod-acl-ux-01 (W2a deployed at 2.58.211; M4A wave 1 bound at 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: W2b B1 implementation (Builder); review next; Browser Use/W3 blocked
+Active lanes: W2b B1 review (Reviewer); release 2.58.212 after approval; Browser Use/W3 blocked
 Join barriers: none
 Last verified: **2.58.211 deployed at `9de44231`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, settings/profiles/prompts/overrides preserved, PG 180/360 intact, disk cleanup keep=2, W2a deployed-byte e2e 0 failures); rollback `4f8d7007`/2.58.210.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.211 delta reviews Approved and deployed; SMART component
 Deployment: **2.58.211 @ `9de44231`**, branch `release/mod-acl-w2a-2.58.211`, base/rollback `4f8d7007` (2.58.210); backup `pre_deploy_258211_20261116T215757Z.db` sha256 `5c8064d3…c145`, integrity ok; disk cleanup deleted 258209 and kept 258211+258210; live TMA/Browser Use remains a W3 limitation.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.211 (82 VERIFIED / 18 REVIEW / 7 live / 181 PENDING; W2a 2 new VERIFIED, 1 live).
-Updated: 2026-11-17T13:45:00+12:00
+Updated: 2026-11-17T14:10:00+12:00
 
 ## Facts
 
@@ -361,3 +361,5 @@ W2a is bound to `9de44231`/2.58.211: **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIV
 The W2b/W2c ARCH_DECISION splits the remainder: **W2b B1** adds the history tab for `sleep`/`nostalgia` from the existing `memory.dream.log` and `memory.nostalgia.log` endpoints (no new API), with one state per scope+module (`idle/loading/ready/empty/denied/off/error`), visibility only on non-empty rows, `history` never a default and never clearing pending memory, a single-use bare fallback for empty deep links, removal of the duplicate Overview chips, and last-3–5 events from the journal. B2 covers factcheck/experience, B3 summary/random via `oversight/runs`; W2c covers NAV/LAY/WF; W3, `S2-90` and the umbrella stay out. Tests cover state transitions, unknown sources with zero requests, default/pending memory regressions, Playwright 1280/390 and seven mutations; Browser Use is blocked and recorded as a limitation. B1 is the first safe increment (diff ~+380).
 
 The W2b brief is persisted at `plans/features/mod-acl-ux-01/evidence/m4a/w2b-brief.md` (commit `da296b68`, 188 lines), including the measured UI facts, H-1…H-7, B1/B2/B3, W2c boundaries and the Browser Use block. The Builder is implementing B1 on base `9de44231` under branch `release/mod-acl-w2b-2.58.212`: history for sleep/nostalgia from the existing logs, one state per scope+module, history only on non-empty rows, never a default, pending memory preserved, deep-link fallback, duplicate Overview chips removed and last events from the journal. Independent review and release 2.58.212 follow.
+
+W2b B1 is implemented at `fae3eab2` (one commit from `9de44231`, 7 files +1502/−41): history for sleep/nostalgia from the existing logs, one state per scope+module, visibility only on ready+rows, never a default, pending memory preserved, one-shot bare fallback for empty deep links, duplicate Overview chips removed, and last events from the journal. Product changes stay in `app.js`/`index.html`/`app.css`; tests dominate the diff. Checks: 111 new node assertions, 141 W2a assertions, routing OK, Playwright 1280/390 with zero failures (5 events, one chips row, history rows/filter, loading, empty fallback, 403/503, no overflow), 386 mandatory pytest, four pre-existing node failures, RED on `9de44231` and M1–M7 killed. Browser Use/CDP remains blocked and is recorded. Independent review of `fae3eab2` is running; `MAC-S5-TAB-01/06`, `EMPTY-01` and `AC-07` stay open until B3.
