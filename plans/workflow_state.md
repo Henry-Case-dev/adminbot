@@ -1,11 +1,11 @@
 # Workflow State
 
-Task: mod-acl-ux-01 (queue 6, P0) M4A wave-1 corrective after Needs Fixes on 44d3b6f6; M2.1 2.58.209 deployed and bound; VMQ/SMART live evidence parked
+Task: mod-acl-ux-01 (queue 6, P0) 2.58.210 M4A wave-1 release under independent delta review; deploy after approval
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: 2.58.210 assembly complete; stale card-cap test update, then independent delta review
-Active feature: mod-acl-ux-01 (M2.1) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: stale test update (Builder); independent 2.58.210 delta review next; deploy after approval
+Primary phase: 2.58.210 independent delta review at `4f8d7007`; deploy after approval
+Active feature: mod-acl-ux-01 (M4A wave 1, release 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
+Active lanes: 2.58.210 delta review (Reviewer); deploy after approval; background live observations parked
 Join barriers: none
 Last verified: **2.58.209 deployed at `37f6c76f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompt preserved, PG 180/360 intact, disk cleanup keep=2, M2.1 dry-run read-only); rollback `a3262403`/2.58.208.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206, 2.58.207, 2.58.208 and 2.58.209 delta reviews Approved and dep
 Deployment: **2.58.209 @ `37f6c76f`**, branch `release/mod-acl-m21-2.58.209`, base/rollback `a3262403` (2.58.208); backup `pre_deploy_258209_20261116T152015Z.db` sha256 `b1ddc396…abc8b`, integrity ok; disk cleanup deleted 258207 and kept 258209+258208; the intermediate auto-rollback to 2.58.208 (false 180.0/180 check) was healthy and is recorded in the deploy evidence.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 future-only live rows); vmq-onto-01 bound to 2.58.208 (12 VERIFIED / 7 REVIEW / 6 live / 44 PENDING); mod-acl bound to 2.58.209 (69 VERIFIED / 18 REVIEW / 5 live / 196 PENDING), M4A wave 1 implementing.
-Updated: 2026-11-17T07:55:00+12:00
+Updated: 2026-11-17T08:10:00+12:00
 
 ## Facts
 
@@ -333,3 +333,5 @@ The D1/D2 fix is complete at `9bfc67e5` (`7e60e09d..9bfc67e5`, 4 files +162/−4
 The focused re-review **Approved** M4A for 2.58.210 release preparation at `9bfc67e5`: D1 workspace control is 338/338 at 390 and 268/268 at 320 with full labels, 44/44 and no overlap; D2 the in-card 409 is a 44 px visible row with card/row 162.06 and one POST, opening the workspace diff and both choices; D1–D10/R1/R3 regressions are clear. The release assembler is bumping 2.58.209→2.58.210, re-running focused tests and producing manifest/evidence with rollback `37f6c76f`. No product changes beyond the bump/evidence; deploy follows an independent delta review.
 
 2.58.210 is assembled at `05c95106` (content `368e3001`) from `37f6c76f`: 68 content files +6388/−1849, bump 30 files/31 lines, DDL 0, schema 47, MigrationStep 47, catalog 645/121/119/22, no new flags/migrations/prompts/models, `deploy_v2.9.2.py` untouched. Tests: 386 mandatory pytest, JS 75+207, four node files failing on the base too, a fresh Playwright run with zero failures across five viewports, `node --check` and bump `git diff --check` clean. Manifest dry-run is 2.58.210 with dirty=false and previous `37f6c76f`; rollback keeps schema 47/DDL 0 and the M2.1 rows readable. One stale test (`test_webapp_hotfix10_round1025::test_card_limit_kept`) still asserts the removed 1100 px cap; the Builder is updating it consciously to the accepted 4/3/2/1/no-cap contract, while the four epic-scope guard failures remain pre-existing. Independent delta review follows the test-only commit.
+
+2.58.210 is at final tip `4f8d7007` (content `368e3001`). The only post-content commits are test/evidence: `test_card_limit_kept` became `test_catalog_width_contract` (no 1100 cap, max-width 1440, 4/3/2/1, min-height 132) with a RED on the old CSS and 27 passing tests; the 386 mandatory set and 75+207 JS assertions stay green, and the four epic-scope guard failures reproduce on `37f6c76f`. Independent delta review of the exact release is running; deploy follows only after approval.
