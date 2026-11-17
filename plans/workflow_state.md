@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) W2a bound at 2.58.211 (82/18/7/181); W2b/W2c planning; M4A wave 1 bound at 2.58.210
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: W2b F1-B focused re-review (`71d055fc`); 2.58.212 after approval
+Primary phase: 2.58.212 assembly (bump/manifest/evidence); delta review next
 Active feature: mod-acl-ux-01 (W2a deployed at 2.58.211; M4A wave 1 bound at 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: W2b F1-B re-review (Reviewer); release 2.58.212 after approval; Browser Use/W3 blocked
+Active lanes: 2.58.212 assembly (Builder); delta review next; Browser Use/W3 blocked
 Join barriers: none
 Last verified: **2.58.211 deployed at `9de44231`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, settings/profiles/prompts/overrides preserved, PG 180/360 intact, disk cleanup keep=2, W2a deployed-byte e2e 0 failures); rollback `4f8d7007`/2.58.210.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.211 delta reviews Approved and deployed; SMART component
 Deployment: **2.58.211 @ `9de44231`**, branch `release/mod-acl-w2a-2.58.211`, base/rollback `4f8d7007` (2.58.210); backup `pre_deploy_258211_20261116T215757Z.db` sha256 `5c8064d3…c145`, integrity ok; disk cleanup deleted 258209 and kept 258211+258210; live TMA/Browser Use remains a W3 limitation.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.211 (82 VERIFIED / 18 REVIEW / 7 live / 181 PENDING; W2a 2 new VERIFIED, 1 live).
-Updated: 2026-11-17T16:10:00+12:00
+Updated: 2026-11-17T16:40:00+12:00
 
 ## Facts
 
@@ -371,3 +371,5 @@ The B1 corrective is complete at `18ced316` (`fae3eab2..18ced316`, 6 files +352/
 The focused re-review accepted F2/F3/F4 but found one **F1-B** blocker: `font-size: 0.91em` computes to 10.92 px in the Overview (inside `.text-xs`) and 14.56 px in the History panel, inverting the hierarchy and breaking the one-role-one-component guard intent. The fix is a single CSS token (`var(--tx-tiny)` = 12 px) applied so both surfaces compute to 12 px, with a computed-size assertion at 1280/390. The Builder is applying it; the two guards, 126 B1 + 141 W2a node, routing, W2b e2e and the webapp batch are re-run before another focused re-review.
 
 F1-B is fixed at `71d055fc` (`18ced316..71d055fc`, 3 files +81/−1): `.module-history__row` uses `var(--tx-tiny)` (0.75rem = 12 px); computed sizes are 12 px in both Overview and History, title 14 px and filter 12 px at 1280 and 390, with no inversion or sub-11 px text. W11/W12 guards are green, 126 B1 + 141 W2a node pass, routing OK, W2b e2e has zero failures with the computed assertions, the webapp batch stays at 33 pre-existing/1455, full JS is 117/4 and the mandatory pytest batch is 386. Focused re-review of `71d055fc` is running; release 2.58.212 follows only after approval.
+
+W2b B1 is **Approved for 2.58.212 release preparation** at `71d055fc`: computed font sizes are 12/12/14/12 px in both Overview and History at 1280/390, the two W11/W12 guards are green, RED on `18ced316` reproduces 10.92/14.56, and F2/F3/F4 remain accepted. The webapp batch stays at 33 pre-existing/1455, full JS is 118 passed/4 pre-existing, and the W2b e2e has zero failures with the chat-switch, single-row and filter flows. Non-blocking: the computed-size e2e asserts on Sleep only (same shared class), a long status still wraps on 390 (layout, not size), and the exact 386-file composition is not published. The release assembly is bumping 2.58.211→2.58.212 with manifest/evidence and rollback `9de44231`; delta review follows.
