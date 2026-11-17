@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P2 LfDR review and P3 next
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P2 F1 re-review at `84abc2e5`; P3 selector/fallback next
+Primary phase: QRNG P3 selector/fallback/normalization implementation; P4/P5 after
 Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1 approved, P2 review) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P2 F1 re-review (Reviewer); P3 next; mod-acl W2c/W3 parked
+Active lanes: QRNG P3 implementation (Builder); P4 UI next; P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); S
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1 approved, P2 review; W2c/W3 remain.
-Updated: 2026-11-18T09:00:00+12:00
+Updated: 2026-11-18T09:40:00+12:00
 
 ## Facts
 
@@ -433,6 +433,8 @@ QRNG **P2 — LfDR adapter** is implemented at `ba1619bc` (base P1 `2e4c11cf`, p
 The P2 review returned **Needs Fixes** on `ba1619bc`: F1 a response `length` string longer than 4300 digits raises `ValueError` from `int(text)` outside the `LfdrError` contract, so the breaker does not count the failure (ANU handles the same body as `validation_failed`). The corrective bounds/guards the conversion, adds a 4301-digit regression test with `validation_failed` and breaker fails=1, and updates a stale `status_snapshot` comment. The review also recorded N1 for P3: the registry entry currently creates a one-off client, so P3 must pass a shared `LfdrClient` to preserve breaker/min-interval state. The LfDR guard, response validation, independent breaker, no-key rule and adapter-only scope otherwise passed, including a live 200/2-byte probe and 62 tests. P3 remains next after the focused re-review.
 
 The P2 F1 fix is complete at `84abc2e5` (`ba1619bc..84abc2e5`, product +19/−3 + test/evidence): `_validate_payload` now requires an ASCII-digit length string of at most 12 characters and keeps a defensive `try/except` around `int()`, so a 4301-digit `length` becomes `validation_failed` with `sent=True` and breaker `fails=1` instead of a raw `ValueError`; a 4301-digit regression test covers `fetch()` and `check()`. The stale `status_snapshot` comment is corrected, and P3’s shared-`LfdrClient` requirement is recorded as acceptance. Tests: 63 P2, 29 P1, 196 random/QND, 386 mandatory, webapp 1455/33, JS 117/4; RED on `ba1619bc` shows the raw ValueError and M8 kills the guard. Focused re-review of `84abc2e5` is running; P3 selector/fallback follows after approval.
+
+P2 is **Approved for P2 release preparation** at `84abc2e5`: the 4301-digit length is now `validation_failed` with `sent=True` and breaker `fails=1`, valid short lengths still parse, the status comment is correct, and P3’s shared-`LfdrClient` acceptance is recorded. **P3 — selector/fallback/normalization** — is now implementing from `84abc2e5`: global-only `random.primary_provider` (`ibm_quantum` default), `random.fallback_enabled`, `random.fallback_order`, hidden legacy `keys.random_quantum_provider`, deterministic primary→fallback resolution with per-provider consumable reserve and `deferred` when none is available, no per-chat provider override (422), no hidden PRNG, retired-value normalization (`requires_resolution`, effective IBM→ANU→LfDR, raw/history preserved, new unknown IDs rejected), and a shared LfDR client across resolve/refill. UI, IBM jobs and the selector page remain P4/P5.
 
 W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING** and **zero status changes**: `TAB-01/06`, `EMPTY-01` and `AC-07` now carry B1+B2 partial evidence covering four of six sources, with B3 (summary/random) remaining; `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence, and W2c/W3/S2-90/umbrella stay out. The review gate remains 35 red (19 unbound legacy/live + 16 PENDING) with no binding or artifact errors; the partial rows were separately checked read-only (`bound=True`, no artifact issues). B3 is implementing summary/random via `oversight/runs` on base `34c25d09` under `release/mod-acl-w2b3-2.58.214`, with scope-aware cache/epoch guards and a non-admin denied path; release 2.58.214 follows review.
 
