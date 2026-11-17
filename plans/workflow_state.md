@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (P0) W2b B3 review + P0 QRNG recovery (QAN-01 delta) mapping/audit; Lizaonair excluded by owner
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: 2.58.214 F1 re-review; QRNG P1 corrective F1-F4
+Primary phase: 2.58.214 deployed pending DevOps verification; QRNG P1 corrective continues
 Active feature: mod-acl-ux-01 (W2b B3 review; M4A/W2a/B1/B2 deployed) + vmq-onto-01 QRNG recovery (QAN-01) + SMART/VMQ live evidence parked + P0-PROD-DISK-01 deployed
-Active lanes: 2.58.214 F1 re-review (Reviewer); QRNG P1 corrective (Builder); deploy after approvals
+Active lanes: 2.58.214 deploy/postdeploy (DevOps); QRNG P1 corrective (Builder); PM binding after deploy
 Join barriers: none
 Last verified: **2.58.213 deployed at `34c25d09`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompts/params and PG 180/360 preserved, disk cleanup keep=2, B2 deployed-byte e2e 93 flows/0 failures with A→B→A); rollback `e070c229`/2.58.212.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.213 Approved and deployed; W2b B3 Approved at `283fc89a`
 Deployment: **2.58.213 @ `34c25d09`**, branch `release/mod-acl-w2b2-2.58.213`, base/rollback `e070c229` (2.58.212); backup `pre_deploy_258213_20261117T040548Z.db` sha256 `e6274731…b9544e`, integrity ok; disk cleanup deleted 258211 and kept 258213+258212; the harness auto-rollback incident is recorded in the deploy evidence and is not a product defect.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked; vmq-onto-01 active with QAN-01 QRNG recovery delta (owner inputs 2026-11-17; Lizaonair excluded); mod-acl W2b B3 under review; 2.58.213 live.
-Updated: 2026-11-18T04:20:00+12:00
+Updated: 2026-11-18T04:45:00+12:00
 
 ## Facts
 
@@ -417,6 +417,8 @@ QRNG **P1** is implemented at `438046d6` (22 files +2141/−88, base `34c25d09`)
 The 2.58.214 F1 fix is complete at `ea9f760f` (content `885b43e1`, `089cc636..885b43e1` 7 files +241/−52): `module_registry` now declares `history_source="oversight:summary"`, `app.js` requests `pipeline_type='summary'`, `summary.window` is absent from the map/code, Random `random.uses` is unchanged, and the e2e stubs are explicitly synthetic with exact type comparison (`types_seen=['random.uses','summary']`). Tests: 356 B3 node, 141 W2a, 386 mandatory, webapp 1455/33, full JS 117/4, e2e 114 flows with zero failures and A→B→A at 1280/390; RED on `089cc636` reproduces the empty `summary.window` source and three mutations are killed. Version stays 2.58.214 with regenerated evidence/manifest and rollback `34c25d09`. Focused re-review of `ea9f760f` is running; deploy follows after approval.
 
 The QRNG P1 review returned **Needs Fixes** on `438046d6`: F1 there are 13 new failures in seven unchanged test files because the schema pin moved 47→48; F2 `/api/status` exposes `last_batch.config_fingerprint`, which equals the ANU key fingerprint (security/R17); F3 `provider_reserve` is not fingerprint-scoped, so an old configuration still looks consumable after rotation; F4 deleting the key removes the filter and re-exposes old batches. The corrective updates the schema pins without weakening assertions, replaces the public fingerprint with `config_matches`, scopes `provider_reserve`/status and chooses the strict empty-current filter (only NULL legacy batches remain consumable), and fixes the evidence wording. P1 will not be released separately before P4, so the draft-key UI hint is corrected with the UI phase rather than shipped false.
+
+2.58.214 is **Approved for deploy** at `ea9f760f` (content `885b43e1`): Summary now uses the real `pipeline_type=summary` with `pipeline_run_id`, `summary.window` creates no tab, Random is unchanged, and the focused re-review reproduced the old failure. Non-blocking notes: the planning brief/map still mention `summary.window` and must be synced before binding; some comments/`status_source` and evidence wording are stale; the full webapp batch rewrites evol evidence, so postdeploy should run only the M4A e2e with a temp shots dir. DevOps is deploying the exact SHA with backup, health/schema/identity, disk cleanup and B3 e2e (`types_seen` summary+random.uses). After deploy, PM can bind the six history sources and close `TAB-01/06`, `EMPTY-01`, `AC-07` with the real evidence.
 
 W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING** and **zero status changes**: `TAB-01/06`, `EMPTY-01` and `AC-07` now carry B1+B2 partial evidence covering four of six sources, with B3 (summary/random) remaining; `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence, and W2c/W3/S2-90/umbrella stay out. The review gate remains 35 red (19 unbound legacy/live + 16 PENDING) with no binding or artifact errors; the partial rows were separately checked read-only (`bound=True`, no artifact issues). B3 is implementing summary/random via `oversight/runs` on base `34c25d09` under `release/mod-acl-w2b3-2.58.214`, with scope-aware cache/epoch guards and a non-admin denied path; release 2.58.214 follows review.
 
