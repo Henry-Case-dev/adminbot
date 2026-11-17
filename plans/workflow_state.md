@@ -3,19 +3,19 @@
 Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P3 focused re-review and P4 UI implementation
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P3 F2/F3/F1 focused re-review; P4 UI implementing on the P3 candidate base; release train merges onto deployed 2.58.214
+Primary phase: QRNG P3 approved for release preparation (`6cf4c32c`); P4 UI implementing; E1 evidence fix running; train merges onto deployed 2.58.214
 Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1/P2 approved, P3 re-review, P4 implementing) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P3 F2/F3/F1 re-review (Reviewer); QRNG P4 UI (Builder); Memory durable sync; P5 IBM external_wait
+Active lanes: P3 E1 evidence fix (Builder); QRNG P4 UI (Builder); Memory synced; P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
 Next unlocks: P3 approval -> P4 review -> QRNG release train (P1+P2+P3+P4) rebased on 2.58.214 -> single deploy -> postdeploy live checks; then P5 IBM external_wait; mod-acl W2c/W3 after.
 Next execution: runnable
-Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; M2.1/M4A/W2a/B1/B2 Approved.
+Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; P2 Approved `84abc2e5`; P3 Approved `6cf4c32c` (code `835b2433`, E1 evidence fix pending); M2.1/M4A/W2a/B1/B2 Approved.
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1/P2 approved, P3 focused re-review, P4 implementing; W2c/W3 remain.
-Updated: 2026-11-18T11:30:00+12:00
+Updated: 2026-11-18T12:05:00+12:00
 
 ## Facts
 
@@ -455,3 +455,11 @@ P4 (UI «Модули → Случайность») is implementing in parallel 
 Integration constraint: the QRNG release train (P1+P2+P3+P4) is based on `34c25d09` (2.58.213) and must be merged onto deployed `ea9f760f` (2.58.214, W2b B3) before bump/deploy, because P4 and B3 both edit `web/app.js`/`web/index.html`/`module_registry.py`. The merged candidate needs full re-verification plus an independent delta review; deploying a `34c25d09`-based branch would silently drop B3.
 
 A targeted Memory sync covers the durable decisions: the binding Lizaonair exclusion, the accepted QRNG `ARCH_DECISION`/D1–D9/P1–P5, the W2b B3 real `pipeline_type=summary` source with the cross-chat limitation, and reusable pitfalls (full webapp batch rewrites W10–W12 evidence blobs; schema-pin ripple at 47→48; `/api/status` must not expose fingerprints; `int()` digit guard; shared LfDR client for breaker state).
+
+## P3 approved; E1 evidence fix; N1 parked (2026-11-18, 12:05 +12:00)
+
+Focused re-review of `6cf4c32c` (code `835b2433`) is **Approved for P3 release preparation**. All three findings are closed and were reproduced independently: bounded failover advances from ANU 401/429/500 to LfDR (refill `completed` with a real batch, draw `quantum`/`provider_id=lfdr`, `prng_active=false`), an all-fail run reports `failed` with attempts and zero batches, a breaker-open provider is skipped on the next call, fallback-off never calls LfDR, factory PRNG default is false while a saved `true` stays in force via `INSERT … ON CONFLICT DO NOTHING`, and chat-scope `GET /api/config` hides exactly the three selector keys from a member while admin/global still see them. `NS_EXCEPTIONS` is back to `initiative.` only and `NS_KEY_EXCEPTIONS` holds exactly three keys. Verified numbers: 51 P3, 29 P1, 63 P2, 310 random/QND, 386 mandatory, webapp 1455/33, JS 117/4, catalog 45/1; 12 mutations killed and module sha256 matches the restored values.
+
+Required before binding/release: **E1 docs-only evidence correction** — `implementation.md` still says 37/296/1892 while the actual runs are 51/310/1949 (plus consumer 443/5), the broad/consumer commands are placeholders rather than reproducible file lists, and `parity-failures-p3.json` lacks the five pre-existing consumer failures (four `initiative_coordination`, one `mca16` deep sleep) that reproduce on the accepted base `84abc2e5`. Only evidence changes; no product code and no new code review.
+
+**N1 parked, not fixed in P3:** `_provider_skip_reason()` drops ANU until a manual `activate()` after `auth_failed`/`quota_exhausted`, and a transient HTTP 429 maps to `quota_exhausted`, so the skip is neither key- nor period-aware. Randomness stays quantum via LfDR and there is no hidden PRNG, so this is a follow-up rather than a P3 blocker; P3 scope is not reopened. P4 must show the skipped/blocked provider state honestly from status, and the follow-up is recorded for a later release (reset on key-fingerprint change or quota-period rollover).
