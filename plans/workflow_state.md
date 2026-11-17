@@ -1,21 +1,21 @@
 # Workflow State
 
-Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P2 LfDR review and P3 next
+Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P3 focused re-review and P4 UI implementation
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P3 F2/F3/F1 corrective; P4 UI next
-Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1 approved, P2 review) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P3 corrective (Builder); P4 UI next; P5 IBM external_wait
+Primary phase: QRNG P3 F2/F3/F1 focused re-review; P4 UI implementing on the P3 candidate base; release train merges onto deployed 2.58.214
+Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1/P2 approved, P3 re-review, P4 implementing) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
+Active lanes: QRNG P3 F2/F3/F1 re-review (Reviewer); QRNG P4 UI (Builder); Memory durable sync; P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
-Next unlocks: QRNG P2 review -> P3 selector/fallback -> P4 UI -> P5 IBM external_wait; mod-acl W2c/W3 after; M4B/M4C later.
+Next unlocks: P3 approval -> P4 review -> QRNG release train (P1+P2+P3+P4) rebased on 2.58.214 -> single deploy -> postdeploy live checks; then P5 IBM external_wait; mod-acl W2c/W3 after.
 Next execution: runnable
 Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; M2.1/M4A/W2a/B1/B2 Approved.
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
-Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1 approved, P2 review; W2c/W3 remain.
-Updated: 2026-11-18T10:45:00+12:00
+Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1/P2 approved, P3 focused re-review, P4 implementing; W2c/W3 remain.
+Updated: 2026-11-18T11:30:00+12:00
 
 ## Facts
 
@@ -445,3 +445,13 @@ W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_
 2.58.213 is **Approved for deploy** at exact `34c25d09` (content `a2f92b7d`): F1 cache/in-flight isolation and F2 row-level detail are closed, the bump `86d39a48` is unchanged, product/config diff after `a2f92b7d` is empty, and the evidence now states 93/30 flows with 390 A→B→A. Non-blocking notes: the syntax-diff command in evidence still names the old content SHA, the production manifest will record `34c25d09` while evidence names `a2f92b7d`, and a full webapp batch rewrites tracked evol evidence, so postdeploy should run only the M4A e2e with a temp `MOD_ACL_M4A_SHOTS`. DevOps is deploying the exact SHA with backup, health/schema/identity, disk cleanup and deployed-build B2 e2e; Browser Use remains blocked and W3 open.
 
 2.58.212 is **Approved for deploy** at exact `e070c229` (content `f7e61eb0`): the W2b product blobs are unchanged after approval, the bump is version/pins/metadata only, the evidence commit adds five files, and the mandatory gates were independently reproduced (386 pytest, 126+141 node, 117/4 full JS with the four failures on base, two guards, nine version pins, e2e 63 flows/5 viewports with computed 12/12/14/12). Non-blocking notes: the inventory meta still has a historical `HEAD (short)`, the README version assert is stale, the deploy note should require the standard disk/backup hygiene, `release_branch` is optional on a detached checkout, the e2e should write shots to a temp dir on production, stdout is truncated while the report is complete, and the TAB/EMPTY/AC rows stay PENDING until B3. DevOps is deploying the exact SHA with backup, health/schema/identity, disk cleanup and deployed-build W2b e2e; Browser Use remains blocked and W3 open.
+
+## QRNG P3 re-review and P4 UI (2026-11-18, 11:30 +12:00)
+
+The P3 corrective `6cf4c32c` (code `835b2433`, base P2 `84abc2e5`) is under focused re-review for three findings: F2 bounded failover across the effective order (primary 401/429/5xx must advance to the next configured provider instead of falling into pseudorandom), F3 factory PRNG default false for new installs while the owner's saved `true` is preserved, and F1 chat-scope `GET /api/config` hiding the three global-only selector keys from non-global-admin. The corrective also narrows the `NS_EXCEPTIONS` test guard to the exact three keys. P1 `2e4c11cf` and P2 `84abc2e5` are approved for release preparation with no deployment; P1 must not ship before P4 because the draft-key UI hint is still false.
+
+P4 (UI «Модули → Случайность») is implementing in parallel on the P3 candidate base `6cf4c32c`, touching only `web/app.js`, `web/index.html`, `services/module_registry.py`, tests and evidence. Scope: one new config tab (`TAB_RULES` 22→23, sanctioned by owner §9) with the moved `keys_random` block, a real primary selector writing `random.primary_provider` (no dummy), fallback toggle and ordered list, exactly three provider cards (IBM Quantum / ANU / LfDR), the applications block, an activity block fed by `/api/status` with per-provider consumable/quarantined and explicit PRNG state, a collapsed advanced block, the corrected draft-key hint (`deposited=false`), the LLM timeouts section moved last, and the Sleep card pointing to the new page. Lizaonair must have zero occurrences; no non-working IBM credential fields are shown before P5. Backend P3 files (`mca_random_source.py`, `param_catalog.py`, `config_cache.py`, `status_service.py`, `routes.py`) are frozen for P4.
+
+Integration constraint: the QRNG release train (P1+P2+P3+P4) is based on `34c25d09` (2.58.213) and must be merged onto deployed `ea9f760f` (2.58.214, W2b B3) before bump/deploy, because P4 and B3 both edit `web/app.js`/`web/index.html`/`module_registry.py`. The merged candidate needs full re-verification plus an independent delta review; deploying a `34c25d09`-based branch would silently drop B3.
+
+A targeted Memory sync covers the durable decisions: the binding Lizaonair exclusion, the accepted QRNG `ARCH_DECISION`/D1–D9/P1–P5, the W2b B3 real `pipeline_type=summary` source with the cross-chat limitation, and reusable pitfalls (full webapp batch rewrites W10–W12 evidence blobs; schema-pin ripple at 47→48; `/api/status` must not expose fingerprints; `int()` digit guard; shared LfDR client for breaker state).
