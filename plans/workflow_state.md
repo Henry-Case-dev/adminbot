@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (P0) W2b B3 review + P0 QRNG recovery (QAN-01 delta) mapping/audit; Lizaonair excluded by owner
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: 2.58.214 corrective (Summary real pipeline_type=summary) and focused re-review
+Primary phase: 2.58.214 F1 focused re-review; QRNG P1 review at `438046d6`
 Active feature: mod-acl-ux-01 (W2b B3 review; M4A/W2a/B1/B2 deployed) + vmq-onto-01 QRNG recovery (QAN-01) + SMART/VMQ live evidence parked + P0-PROD-DISK-01 deployed
-Active lanes: 2.58.214 F1 corrective (Builder); QRNG P1 implementation (Builder); focused re-review next
+Active lanes: 2.58.214 F1 fix/re-review (Builder/Reviewer); QRNG P1 review (Reviewer)
 Join barriers: none
 Last verified: **2.58.213 deployed at `34c25d09`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompts/params and PG 180/360 preserved, disk cleanup keep=2, B2 deployed-byte e2e 93 flows/0 failures with A→B→A); rollback `e070c229`/2.58.212.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.213 Approved and deployed; W2b B3 Approved at `283fc89a`
 Deployment: **2.58.213 @ `34c25d09`**, branch `release/mod-acl-w2b2-2.58.213`, base/rollback `e070c229` (2.58.212); backup `pre_deploy_258213_20261117T040548Z.db` sha256 `e6274731…b9544e`, integrity ok; disk cleanup deleted 258211 and kept 258213+258212; the harness auto-rollback incident is recorded in the deploy evidence and is not a product defect.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked; vmq-onto-01 active with QAN-01 QRNG recovery delta (owner inputs 2026-11-17; Lizaonair excluded); mod-acl W2b B3 under review; 2.58.213 live.
-Updated: 2026-11-18T02:45:00+12:00
+Updated: 2026-11-18T03:10:00+12:00
 
 ## Facts
 
@@ -411,6 +411,8 @@ PM added the dated `qrng_supersession_2026_11_17` block to the parent VMQ map, a
 The canonical ID is fixed in `da231bc7`: QAN-REC uses `ibm_quantum`, `ibm_qiskit` remains only as a legacy label, no alias, and both plan gates stay `errors=0`. W2b B3 is assembled at `089cc636` (content `2b57443a`, base `34c25d09`): 41 files +1881/−64, bump 2.58.214 with DDL 0/schema 47/catalog unchanged, manifest dirty=false with previous `34c25d09`, 386 mandatory pytest, 348 B3 + 141 W2a node, webapp 1455/33, full JS 117/4 and e2e five viewports/113 flows with zero failures. The release limitations record the cross-chat oversight behavior (global runs, chat-labelled, global-admin API; chat filter is W2c/W3). Independent delta review of `089cc636` is running; deploy follows only after approval.
 
 The 2.58.214 delta review returned **Needs Fixes** on `089cc636`: F1 shows the B3 Summary history points at `pipeline_type='summary.window'`, but `summary_memory` emits `SUMMARY_WINDOW_BUILD` without `pipeline_run_id`, `oversight_router` requires a non-null run id and exact type, and real Summary runs are recorded as `pipeline_type='summary'`. The Summary tab therefore cannot receive real rows, while the e2e stubs a synthetic `summary.window`; the Random `random.uses` source is real and works. The corrective remaps Summary to the actual `summary` pipeline type, updates fixtures/labels/limitations/evidence so stubs are named, adds a guard that `summary.window` creates no tab, and keeps the version 2.58.214 with regenerated evidence and a focused re-review.
+
+QRNG **P1** is implemented at `438046d6` (22 files +2141/−88, base `34c25d09`): a provider registry limited to `ibm_quantum`/`anu`/`lfdr` (all hardware_quantum, canonical ID, legacy ANU mapping, no Lizaonair), fingerprint-scoped reserve so key rotation cannot consume old batches, draft-key checks that make zero inserts (`deposited=false`), `activate()` deposits exactly one fingerprinted batch, canonical provider/entropy_class/per-provider status, a manual-check cooldown, and global-admin-only `/api/random/test` plus nine key writes. DDL v48 adds two nullable columns to `mca_random_batches` with an idempotent migration, PG no-op and v47 untouched; migration was exercised only on a copy. The P1 tests (25), 386 mandatory, affected 192/197, webapp 1455/33 and the RED/mutations are recorded. Independent review of `438046d6` is running; P2–P5, UI and external adapters remain out.
 
 W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING** and **zero status changes**: `TAB-01/06`, `EMPTY-01` and `AC-07` now carry B1+B2 partial evidence covering four of six sources, with B3 (summary/random) remaining; `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence, and W2c/W3/S2-90/umbrella stay out. The review gate remains 35 red (19 unbound legacy/live + 16 PENDING) with no binding or artifact errors; the partial rows were separately checked read-only (`bound=True`, no artifact issues). B3 is implementing summary/random via `oversight/runs` on base `34c25d09` under `release/mod-acl-w2b3-2.58.214`, with scope-aware cache/epoch guards and a non-admin denied path; release 2.58.214 follows review.
 
