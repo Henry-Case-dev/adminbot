@@ -22,6 +22,18 @@
 
 ---
 
+## Erratum N1 (2026-11-17) — источник истории Summary
+
+Документ остаётся историческим планом: §0–§7 не переписаны. Единственная фактическая поправка контракта:
+
+- **LEGACY:** `oversight:summary.window` и `pipeline_type=summary.window` (H-1 §2, B3 §3, а также design-m3) — **не источник истории**. Такая метка не создаёт ни запроса, ни вкладки (fail-closed).
+- **Канон B3 (выкачен 2.58.214 @ `ea9f760f`):** DTO `history_source = 'oversight:summary'` → `GET /api/oversight/runs?pipeline_type=summary&limit=20`; строки несут `pipeline_run_id`, деталь — `#/oversight?view=runs&run_id=`.
+- **Причина:** компонентные события окна (`services/summary_memory.py` → `_emit_mca("SUMMARY_WINDOW_BUILD")`) пишутся без `pipeline_run_id`; `/api/oversight/runs` группирует только `pipeline_run_id IS NOT NULL` и фильтрует точный `pipeline_type`, поэтому `summary.window` не может вернуть ни одной строки. Реальные прогоны Summary идут через `services/pipeline_events.py` → `mca_trace.span_fields(run_id, pipeline_type="summary")`.
+- **Доказательство:** `evidence/release-2.58.214/limitations.md` §2, `tests-2.58.214.json` `summary_source`, `evidence/m4a/deploy-2.58.214.md` (маркер `'oversight:summary.window'` = 0; `types_seen=["random.uses","summary"]`).
+- `random.uses` не менялся. Поправка не создаёт новых требований, строк или гейтов.
+
+---
+
 ## 0. Фактическая проверка UI (обязательная по политике)
 
 Playwright на реальных ассетах `9de44231`: локальный стенд `tools/ui_mod_acl_m4_catalog_serve.py` (стабы `/api/config` строятся из **реального** `registry_for_frontend()` и `param_catalog`), 21 модуль × viewports 1440×900 и 390×844, все декларированные вкладки + bare-URL. Скриншоты (локальные, не коммитятся): `nostalgia-overview-1440.png`, `nostalgia-settings-1440.png`, `checkup-settings-1440.png`, `summary-settings-1440.png`, `nostalgia-overview-390.png`.
@@ -72,6 +84,8 @@ factcheck.temporal.runs   → GET /api/factcheck/temporal/runs?limit=20         
 
 Неизвестная строка источника → **ни запроса, ни вкладки** (fail-closed). Новых эндпоинтов/полей/таблиц нет; все отдаваемые поля уже R17-safe.
 
+> **LEGACY (Erratum N1):** строки `oversight:summary.window` / `pipeline_type=summary.window` в таблице H-1 выше — историческая запись плана; реализованный и выкаченный контракт B3 — `oversight:summary` → `pipeline_type=summary` (см. Erratum N1 в начале документа).
+
 **H-2 (видимость вкладки).** `history` объявляется в `WORKSPACE_TABS` только для `mod_summary, mod_factcheck, mod_sleep, mod_nostalgia, mod_experience, mod_random`; подпись `history: 'История'` — в `WORKSPACE_TAB_LABELS`. Вкладка рендерится **только** при `status === 'ready' && rows > 0` (design §2.4). `403 / 503 / available:false / enabled:false / пусто` → вкладки нет, её роль играет компактный блок «Последние события» в «Обзоре» (`TAB-06`, `TAB-01`).
 
 Прочтение `EMPTY-01` согласовано осознанно: «функциональной вкладки нет → не показывать» применяется к журналу без источника/без данных; вторая часть («функционал есть, но записей нет → компактное состояние») применяется к уже существующим вкладкам (`publications`, `inspector`, `testing`), не к `history`. Reviewer сверяет это как design-решение, а не как ослабление.
@@ -110,6 +124,8 @@ factcheck.temporal.runs   → GET /api/factcheck/temporal/runs?limit=20         
 
 **B2** — `factcheck.temporal.runs` (переиспользовать `temporalRuns` + `openTemporalDetail(run_id)`) и `memory.lessons` (`lessonsData`: `enabled/state/count` + строки урока), плюс `mod_experience → loadLessons()` в `_ensureModuleData`.
 **B3** — `oversight:summary.window` и `oversight:random.uses` (`loadModuleRuns`, ссылка на `#/oversight?view=runs&run_id=`, парсер уже есть — `app.js` 21286).
+
+> **LEGACY (Erratum N1):** `oversight:summary.window` в этой строке — историческая запись. Выкаченный B3 (2.58.214 @ `ea9f760f`) использует `oversight:summary` → `pipeline_type=summary`; `summary.window` вкладки не создаёт (fail-closed).
 
 `MAC-S5-TAB-01`, `MAC-S5-TAB-06`, `MAC-S5-EMPTY-01`, `MAC-AC-07` закрываются **только после B3** (нужны все 6 модулей и все состояния).
 

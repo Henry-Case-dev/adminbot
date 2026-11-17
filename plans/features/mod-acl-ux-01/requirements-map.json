@@ -4,9 +4,9 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
-  "deployed_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
-  "deployed_version": "2.58.213",
+  "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+  "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+  "deployed_version": "2.58.214",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -65,6 +65,12 @@
       "version": "2.58.212",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.213 @ 34c25d09 (W2b B2 + fix F1 cross-scope + bump); evidence 2.58.212 (partial B1 у MAC-S5-TAB-01/06, MAC-S5-EMPTY-01, MAC-AC-07) сохраняет собственный e070c229 и на 34c25d09 не перепривязывается — дельта не metadata-only (web/app.js, web/index.html, tests/js, tools/ui_mod_acl_m4_catalog_e2e.py, version-пины)."
+    },
+    {
+      "value": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "version": "2.58.213",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.214 @ ea9f760f (W2b B3 + F1 fix, content 885b43e1); доказательства B3 четырёх строк привязаны к ea9f760f, прежние B1/B2-записи сохраняют e070c229/34c25d09."
     }
   ],
   "deployed_commit_history": [
@@ -104,6 +110,12 @@
       "version": "2.58.212",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.213 @ 34c25d09; rollback-база 2.58.213 — e070c229 (2.58.212), DDL 0, schema 47, backups pre_deploy_258213 + pre_deploy_258212 сохранены (disk keep=2)."
+    },
+    {
+      "value": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "version": "2.58.213",
+      "until": "2026-11-17",
+      "why_replaced": "фактически выкачен 2.58.214 @ ea9f760f (W2b B3 + F1 summary source); evidence B1/B2 четырёх строк сохраняет e070c229/34c25d09 и на ea9f760f не перепривязывается — дельта не metadata-only (web/app.js, web/index.html, services/module_registry.py, tests/js, tools/ui_mod_acl_m4_catalog_e2e.py, version-пины)."
     }
   ],
 
@@ -391,6 +403,50 @@
       "deployed_commit_arg": "на stage=review --deployed-commit принимается, но не используется",
       "why_red": "Гейт не форсировался и не может быть зелёным: B1 — 2 из 6 источников истории, поэтому TAB-01/06, EMPTY-01 и AC-07 остаются PENDING до B3; прочие W2b-строки требуют собственного deployed-evidence; W2c/W3/S2-90/M4-01 вне релиза; VERIFIED-строки прежних выкатов не перепривязываются «на веру».",
       "delta_vs_2_58_211_run": "На 9de44231 тот же check давал scoped=35 errors=33 (16 no-evidence + 16 PENDING + AC-08 approval). На e070c229 errors=35, потому что 198/OVW-01/AC-08 добавляются к no-evidence (их evidence осталось на 9de44231); новых PENDING не появилось."
+    },
+    "w2b3_2_58_214_review_gate_2026_11_17": {
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . → stage=plan inventory=279 manual=102 scoped=0 errors=0",
+      "review_planning_repo": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage review --slice M4A --candidate ea9f760f398a5859c5e8b981c1710b1c8bf9e787 --deployed-commit ea9f760f398a5859c5e8b981c1710b1c8bf9e787 --repo . → stage=review inventory=279 manual=102 scoped=35 errors=31",
+      "output_review_lines": [
+        "FAIL: MAC-S0-06: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S2-49: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S2-82: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S2-83: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S2-84: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S2-90: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-196: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-197: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-198: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-199: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-289: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-290: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-291: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-292: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S10-16: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-AC-08: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S15-14: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-NAV-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-OVW-01: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-LAY-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-TAB-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-TAB-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-TAB-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-TAB-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-TAB-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-WF-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+        "FAIL: MAC-S5-CAT-01: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-CAT-02: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S5-SAVE-01: no evidence bound to reviewed candidate",
+        "FAIL: MAC-S9-BLD-01: no evidence bound to reviewed candidate",
+        "FAIL: MAC-M4-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)"
+      ],
+      "errors_breakdown": "19 × 'no evidence bound to reviewed candidate': 11 wave-1 VERIFIED (S2-49, S5-CAT-01/02, S5-292, S9-BLD-01, S5-196/197/199, S2-82/83, S5-SAVE-01) + 4 legacy (S0-06, S5-289/290/291) + MAC-S2-84 — доказательства осознанно остаются на 4f8d7007; MAC-S5-198, MAC-S5-OVW-01, MAC-AC-08 доказаны на 9de44231 (2.58.211) и на ea9f760f не перепривязаны. 12 × 'mandatory not [REVIEW, VERIFIED] (got PENDING)': TAB-02/03/04/05/07, S15-14, NAV-01/LAY-01/WF-01, S10-16, S2-90, M4-01.",
+      "what_passes": "Четыре B3-строки (TAB-01, TAB-06, EMPTY-01, AC-07) проходят: candidate-binding к ea9f760f, strict artifact_sha256 deploy-2.58.214.md и 'ui'-доказательство preprod live-требования. Ошибок candidate mismatch, invalid postrelease_wait, duplicate req_id, схемы/disposition/source-hash, graph-валидатора и artifact_sha256 нет.",
+      "delta_vs_2_58_213_run": "На 34c25d09 тот же check давал scoped=35 errors=35; сняты ровно 4 FAIL-строки закрытых W2b-строк, новых ошибок нет. 19 no-evidence и 16→12 PENDING сохраняют прежние причины.",
+      "review_release_worktree_note": "Прогон с --repo <release worktree mod-acl-w2b3-2-58-214 @ ea9f760f> даёт scoped=35 errors=39: четыре закрытые строки падают только на 'no candidate-bound evidence points to an existing repo artifact' и 'live requirement lacks evidence', потому что deploy-2.58.214.md закоммичен в planning checkout, а в дереве релиза его нет. Канонический прогон — planning repo (--repo .), где артефакт существует; это ограничение расположения артефактов, а не отсутствие доказательств.",
+      "not_forced": true,
+      "deployed_commit_arg": "на stage=review --deployed-commit принимается, но не используется",
+      "why_red": "Гейт не форсировался и не может быть зелёным: доказательство-строки W2b не имеют собственного deployed-evidence, W2c/W3/S2-90/M4-01 вне релиза, а VERIFIED-строки прежних выкатов не перепривязываются «на веру»."
     },
     "w2b2_2_58_213_review_gate_2026_11_17": {
       "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . → stage=plan inventory=279 manual=102 scoped=0 errors=0",
@@ -1374,7 +1430,7 @@
       "acceptance": "Обзор: 3–6 реальных индикаторов, 3–5 последних событий, краткое состояние и адресные ссылки на настройки; без повтора заголовка и единственного CTA.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "e070c229bfdafcc9b07115ad55fba8dde2e8cffb",
@@ -1405,8 +1461,42 @@
             "MAC-S5-TAB-01": "частично: индикаторы/события/состояние/ссылки для 4 из 6 модулей (sleep, nostalgia — B1; factcheck, experience — B2); остались summary и random"
           },
           "remaining": "B3 (oversight summary.window, random.uses) добавляет 2 оставшихся источника; только после этого строка закрывается отдельным evidence на все 6 модулей."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "ui",
+          "ref": "Deployed-byte e2e 2.58.214 (W2b B3: summary + random.uses; все 6 источников)",
+          "observation": "Deploy 2.58.214 (ea9f760f, served app.js байт-идентичен checkout): deployed-byte e2e на точном кандидате — rc 0, failures=[], 5 viewport (1440/1280/768/390/320), 114 flow, 0 page errors. «Обзор» Summary: 5 реальных событий, 1 блок событий, 1 ряд чипов (0 дублей), 5 адресных run-ссылок (первая — srun-2); Random: 2 события, 1 блок, 1 адресная ссылка. В том же прогоне B1/B2-секции (sleep, nostalgia, factcheck, experience) прошли без падений: реальные события/строки журнала и «уроков: N» без дубля чипов. Итог — 3–5 реальных событий, краткое состояние и адресные ссылки на всех 6 источниках; повтор заголовка и единственный CTA «Открыть настройки модуля» отсутствуют (в разметке только комментарий об удалении).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3",
+          "sources_covered": [
+            "oversight:summary",
+            "oversight:random.uses",
+            "memory.dream.log",
+            "memory.nostalgia.log",
+            "memory.lessons",
+            "factcheck.temporal.runs"
+          ],
+          "covers_row_acceptance": {
+            "MAC-S5-TAB-01": "закрыто: 3–5 реальных событий, краткое состояние и адресные ссылки для всех 6 источников (summary/random — B3; factcheck/experience — B2; sleep/nostalgia — B1) на одном выкаченном SHA ea9f760f; повтора заголовка и единственного CTA нет"
+          },
+          "known_limitation": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance этой строки chat-scoped выборку не требует: нужны реальные индикаторы/события и адресные ссылки."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "production",
+          "ref": "Deploy 2.58.214: deployed identity + served bytes (B3-маркеры, summary source)",
+          "observation": "Deploy 2.58.214: release ea9f760f (content 885b43e1), база/откат 34c25d09 (2.58.213); identity verified_deployed (deployed=checkout=ea9f760f, dirty=false, conflict=[]), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.214\"}, schema user_version 47/pending=[], NRestarts 0, journal 199 строк/0 ERROR/CRITICAL/Traceback. Served app.js?v=2.58.214 — 2 411 198 B, sha256 a791ec08cc4c36bf58aa90b1a3ab8ed1ad8d503adfe8d646473ba59162595835, байт-идентичен checkout и public URL; маркеры oversight:summary ×3, 'oversight:random.uses' ×2, pipeline_type= ×7, data-summary-runs/data-random-runs ×1/×1; ключ источника 'oversight:summary.window' отсутствует (0); web/api/* релизом не менялся, services/module_registry.py — только presentation-поле history_source.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3"
         }
       ],
+      "known_limitation_2026_11_17": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance этой строки chat-scoped выборку не требует: нужны реальные индикаторы/события и адресные ссылки.",
+      "resolution_2026_11_17": "Закрыто на выкаченном ea9f760f (2.58.214, B3): покрыты все 6 источников истории; B1/B2-записи на e070c229/34c25d09 сохранены как исторические.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -1516,7 +1606,7 @@
       "acceptance": "История и события: события с датой, причиной и источником, фильтр, переход в детали и трасса по run_id.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "e070c229bfdafcc9b07115ad55fba8dde2e8cffb",
@@ -1547,8 +1637,42 @@
             "MAC-S5-TAB-06": "частично: дата/причина/источник, фильтр и трасса по run_id на 4 из 6 источников (sleep, nostalgia — B1; factcheck, experience — B2); summary/random — B3"
           },
           "remaining": "B3 (oversight summary.window/random.uses со ссылкой на run) добавляет 2 оставшихся источника; только после этого строка закрывается отдельным evidence."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "ui",
+          "ref": "Deployed-byte e2e 2.58.214 (W2b B3: history summary/random, фильтр и трасса run_id)",
+          "observation": "Deploy 2.58.214 (ea9f760f): Summary History 6 строк (srun-1…srun-6) со статусами succeeded/failed/partial/failed/succeeded/degraded, дата из started_ts, тип/источник подписан; клиентский фильтр failed → 2 строки (srun-2, srun-4); «Детали» ведёт на существующий deep link #/oversight?view=runs&run_id=srun-1 (detail_gets=2 — прежнее поведение applyRoute, не B3), 6 run-ссылок; один loader (idle=1 при повторной загрузке, поллера нет). Random History 3 строки (rrun-1…rrun-3), 3 run-ссылки; denied → честный denied без вкладки и запроса. В том же прогоне B1/B2: sleep/nostalgia — строки с датой/типом/статусом/чатом и фильтр, factcheck — деталь по run_id (1 запрос), фильтр refuted → 2, experience — фильтр candidate → 1. types_seen = [\"random.uses\",\"summary\"]; summary.window не запрашивался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3",
+          "sources_covered": [
+            "oversight:summary",
+            "oversight:random.uses",
+            "memory.dream.log",
+            "memory.nostalgia.log",
+            "memory.lessons",
+            "factcheck.temporal.runs"
+          ],
+          "covers_row_acceptance": {
+            "MAC-S5-TAB-06": "закрыто: дата, причина/статус, источник, фильтр, переход в детали и трасса по run_id на всех 6 источниках (summary/random — deep link #/oversight?view=runs&run_id=; factcheck — openTemporalDetail; sleep/nostalgia/experience — строки журнала)"
+          },
+          "known_limitation": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance требует источник/фильтр/детали/run_id, а не выборку по чату; принадлежность строки видна по подписи «чат <id>»."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "production",
+          "ref": "Deploy 2.58.214: deployed identity + served bytes (B3-маркеры, summary source)",
+          "observation": "Deploy 2.58.214: release ea9f760f (content 885b43e1), база/откат 34c25d09 (2.58.213); identity verified_deployed (deployed=checkout=ea9f760f, dirty=false, conflict=[]), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.214\"}, schema user_version 47/pending=[], NRestarts 0, journal 199 строк/0 ERROR/CRITICAL/Traceback. Served app.js?v=2.58.214 — 2 411 198 B, sha256 a791ec08cc4c36bf58aa90b1a3ab8ed1ad8d503adfe8d646473ba59162595835, байт-идентичен checkout и public URL; маркеры oversight:summary ×3, 'oversight:random.uses' ×2, pipeline_type= ×7, data-summary-runs/data-random-runs ×1/×1; ключ источника 'oversight:summary.window' отсутствует (0); web/api/* релизом не менялся, services/module_registry.py — только presentation-поле history_source.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3"
         }
       ],
+      "known_limitation_2026_11_17": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance требует источник/фильтр/детали/run_id, а не выборку по чату; принадлежность строки видна по подписи «чат <id>».",
+      "resolution_2026_11_17": "Закрыто на выкаченном ea9f760f (2.58.214, B3): покрыты все 6 источников истории; B1/B2-записи на e070c229/34c25d09 сохранены как исторические.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -1591,7 +1715,7 @@
       "acceptance": "Пустая функциональная вкладка не показывается; при отсутствии записей показано компактное состояние с моментом проверки, причиной или «неизвестно» и доступным действием; роли без read вкладку не видят.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "e070c229bfdafcc9b07115ad55fba8dde2e8cffb",
@@ -1622,8 +1746,42 @@
             "MAC-S5-EMPTY-01": "частично: пусто/denied/off/unavailable для 4 из 6 источников (sleep, nostalgia — B1; factcheck, experience — B2); summary/random — B3, роли без read — W3"
           },
           "remaining": "B3 добавляет summary/random; живая проверка роли без read/can_read=false остаётся W3 (MAC-S10-16, MAC-S2-84)."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "ui",
+          "ref": "Deployed-byte e2e 2.58.214 + node-юнит: пусто/denied/off/deep link/не-админ",
+          "observation": "Deploy 2.58.214 (ea9f760f): при empty, denied (403), off (503) и available:false вкладки history нет и «0 событий» не печатается; в «Обзоре» — компактное честное состояние (empty «Записей пока нет», denied «нет доступа (403)», off «функция выключена») рядом с «Проверено: <checked_at>»; deep link #/modules/summary/history на пустом ответе однократно уводит на bare #/modules/summary без пустой панели и цикла; history никогда не дефолтная вкладка (bare → settings); loading удерживается. Node-юнит W2b (356 проверок): не-админ получает honest denied, 0 запросов к oversight API, вкладки нет, deep link → bare. can_read=false: страница модуля показывает только отказ, чипов и контролов 0 (D3 e2e). Живая роль без read в production не наблюдалась — это W3/MAC-S10-16.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3",
+          "sources_covered": [
+            "oversight:summary",
+            "oversight:random.uses",
+            "memory.dream.log",
+            "memory.nostalgia.log",
+            "memory.lessons",
+            "factcheck.temporal.runs"
+          ],
+          "covers_row_acceptance": {
+            "MAC-S5-EMPTY-01": "закрыто: пустая функциональная вкладка не показывается; при отсутствии записей/отказе — компактное честное состояние с причиной и «Проверено:», без выдуманных нулей; роли без read вкладку не видят (denied/403 для не-админа и can_read=false)"
+          },
+          "known_limitation": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Живая матрица ролей на production остаётся W3/MAC-S10-16; acceptance этой строки chat-scoped историю не требует."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "production",
+          "ref": "Deploy 2.58.214: deployed identity + served bytes (B3-маркеры, summary source)",
+          "observation": "Deploy 2.58.214: release ea9f760f (content 885b43e1), база/откат 34c25d09 (2.58.213); identity verified_deployed (deployed=checkout=ea9f760f, dirty=false, conflict=[]), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.214\"}, schema user_version 47/pending=[], NRestarts 0, journal 199 строк/0 ERROR/CRITICAL/Traceback. Served app.js?v=2.58.214 — 2 411 198 B, sha256 a791ec08cc4c36bf58aa90b1a3ab8ed1ad8d503adfe8d646473ba59162595835, байт-идентичен checkout и public URL; маркеры oversight:summary ×3, 'oversight:random.uses' ×2, pipeline_type= ×7, data-summary-runs/data-random-runs ×1/×1; ключ источника 'oversight:summary.window' отсутствует (0); web/api/* релизом не менялся, services/module_registry.py — только presentation-поле history_source.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3"
         }
       ],
+      "known_limitation_2026_11_17": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Живая матрица ролей на production остаётся W3/MAC-S10-16; acceptance этой строки chat-scoped историю не требует.",
+      "resolution_2026_11_17": "Закрыто на выкаченном ea9f760f (2.58.214, B3): покрыты все 6 источников истории; B1/B2-записи на e070c229/34c25d09 сохранены как исторические.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -4845,6 +5003,287 @@
       "MAC-AC-07": "PENDING (без изменения статуса); partial evidence B1 на e070c229 + B2 на 34c25d09 = 4 из 6 модулей"
     },
     "why_not_more_verified": "B1+B2 покрывают 4 из 6 источников истории; строки TAB-01/06, EMPTY-01 и AC-07 по брифу закрываются только после B3 (summary.window, random.uses). У TAB-02/03/04/05/07 и S15-14 нет собственного deployed-evidence на 34c25d09; W2c/W3/S2-90/M4-01 остаются вне этого релиза. Ни одна строка не повышена и не понижена."
+  },
+  "candidate_binding_2026_11_17_w2b3": {
+    "at": "2026-11-17",
+    "action": "map-level candidate_commit/deployed_commit приведены к фактически выкаченному ea9f760f (2.58.214, content 885b43e1) и deployed_version = 2.58.214. Это binding-факт: статусы переоценены только там, где acceptance закрыт deployed-evidence B3 (четыре строки), остальные сохраняют собственные SHA.",
+    "previous": {
+      "candidate_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "deployed_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "version": "2.58.213",
+      "branch": "release/mod-acl-w2b2-2.58.213",
+      "note": "История 2.58.213/2.58.212/2.58.211/2.58.210/2.58.209/2.58.205/2.58.175 сохранена в candidate_commit_history/deployed_commit_history, deploy_evidence_2_58_209/210/211/212/213, candidate_binding_2026_11_16/_2026_11_17/_m4a/_w2a/_w2b/_w2b2 и в evidence-записях строк."
+    },
+    "current": {
+      "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "content_commit": "885b43e1c167f4efa30fdd5f86a22ea1ebb40efe",
+      "version": "2.58.214",
+      "branch": "release/mod-acl-w2b3-2.58.214",
+      "base_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "base_version": "2.58.213",
+      "rollback": "34c25d09 (2.58.213), DDL 0, schema 47; backups pre_deploy_258214_20261117T063627Z.db и pre_deploy_258213 проверены, disk keep=2"
+    },
+    "why": "2.58.214 фактически выкачен, identity verified_deployed; B3 реализует последние 2 из 6 источников (oversight:summary → pipeline_type=summary и oversight:random.uses). Evidence 2.58.212/2.58.213 сохраняет собственные SHA и на ea9f760f не перепривязывается — дельта не metadata-only (web/app.js, web/index.html, services/module_registry.py, tests/js, tools/ui_mod_acl_m4_catalog_e2e.py, version-пины).",
+    "row_status_effect": {
+      "w2b_closed": "MAC-S5-TAB-01, MAC-S5-TAB-06, MAC-S5-EMPTY-01, MAC-AC-07 → VERIFIED на ea9f760f: B3 добавил summary/random.uses, deployed-byte e2e прогоняет все 6 источников на одном SHA.",
+      "w2b_not_raised": "MAC-S5-TAB-02/03/04/05/07 и MAC-S15-14 требуют собственного deployed-evidence/регресс-теста; MAC-S5-NAV-01/LAY-01/WF-01 — W2c; MAC-S10-16 — W3; MAC-S2-90 — live-сверка заводского ON; MAC-M4-01 — umbrella после M4B+M4C. Строки 2.58.210/211/212 не перепривязаны.",
+      "n1": "summary.window помечен LEGACY; канон — oversight:summary/pipeline_type=summary (n1_summary_source_correction_2026_11_17)."
+    },
+    "counts": {
+      "total": 288,
+      "VERIFIED": 86,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 177,
+      "changed": "4 строки PENDING→VERIFIED; понижений нет."
+    },
+    "must_not_be_read_as": "Не означает завершения эпика: W2c (NAV-01/LAY-01/WF-01), W3 (S10-16 + живые permissions), TAB-02/03/04/05/07 и S15-14, MAC-S2-90 и umbrella MAC-M4-01 остаются открытыми; epic-wide release-гейт остаётся красным. Cross-chat содержимое журнала — design-ограничение H-1 (global API, строки подписаны «чат <id>»), chat-filter — W2c/W3."
+  },
+  "deploy_evidence_2_58_214": {
+    "recorded_at": "2026-11-17",
+    "version": "2.58.214",
+    "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+    "content_commit": "885b43e1c167f4efa30fdd5f86a22ea1ebb40efe",
+    "branch": "release/mod-acl-w2b3-2.58.214",
+    "worktree": "C:/Users/main/.config/opencode/WorkspaceData/worktrees/c742e4de9e92c489/mod-acl-w2b3-2-58-214-acdc49deac18-06d3bf25",
+    "base_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
+    "base_version": "2.58.213",
+    "approved_candidate": "283fc89ae1cc9f9bb7327c38323c9359d2286ccf",
+    "fix_commit": "885b43e1c167f4efa30fdd5f86a22ea1ebb40efe",
+    "bump_commit": "2b57443ad0b08195c07822a0c2c5b7eb13ee5d71",
+    "rollback": "git checkout 34c25d09 + restart; DDL 0, schema 47; backup pre_deploy_258214_20261117T063627Z.db (3 834 957 824 B, sha256 01235b2ef077a9eefc5ccedd2ac857d92421e32fd06461e01fc7ef5a2fab3cd2, integrity/quick_check ok)",
+    "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+    "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+    "artifact_location_note": "deploy-2.58.214.md закоммичен в planning checkout (035d3001) уже после выката; в дереве ea9f760f его нет. Release-артефакты release-2.58.214/* и m4a/w2b3/* существуют только в ветке release/mod-acl-w2b3-2.58.214 на ea9f760f (sha256 сверены с файлами чистого worktree этой ветки).",
+    "release_artifacts_sha256": {
+      "plans/features/mod-acl-ux-01/evidence/release-2.58.214/assembly.md": "20641e50bb8245644101a80e804c537ed1ae16d847744139794e884a0a2e933d",
+      "plans/features/mod-acl-ux-01/evidence/release-2.58.214/limitations.md": "2deaee9f9cebcaaf9f1c87f345d5e72d17e1b0b8a83a4df57bad190ec07e8c52",
+      "plans/features/mod-acl-ux-01/evidence/release-2.58.214/tests-2.58.214.json": "01449909b4476c9d8f5f509a95a9bd1737105302a3eb5e4e30ba25c05e715661",
+      "plans/features/mod-acl-ux-01/evidence/release-2.58.214/manifest-dry-run.json": "37144a678dd90b0e9da6d9026454a7eb5ea0e06f9e54a25a1e2bdbf0d849adb0",
+      "plans/features/mod-acl-ux-01/evidence/release-2.58.214/rollback.json": "45180576d1655a6cae2cbe6e203a8e82e777710e12c13ecff59fa311574af03b",
+      "plans/features/mod-acl-ux-01/evidence/m4a/w2b3/red-34c25d09.txt": "4077c70711793f17d949f8de73da2949d032ae188cc7f679363e38e227da7d8d",
+      "plans/features/mod-acl-ux-01/evidence/m4a/w2b3/fix-f1-red-089cc636.txt": "0f84e6b5ffa0449a19d55a6162745ff68c6d3e6dd7c3167443fca78dee4619db"
+    },
+    "backup": {
+      "path": "/var/www/admin_bot/backups/pre_deploy_258214_20261117T063627Z.db",
+      "bytes": 3834957824,
+      "sha256": "01235b2ef077a9eefc5ccedd2ac857d92421e32fd06461e01fc7ef5a2fab3cd2",
+      "integrity_check": "ok",
+      "quick_check": "ok",
+      "user_version": 47,
+      "tables": 130,
+      "smart_messages": 2091228,
+      "smart_messages_max_id": 2413456,
+      "source_readonly": "mode=ro .backup(); копия сделана до checkout и переиспользована, второй 3.8 GB не создавался"
+    },
+    "health": {
+      "local": "127.0.0.1:8000/healthz → HTTP 200, {\"status\":\"ok\",\"version\":\"2.58.214\"}",
+      "public": "https://admin-bot.duckdns.org/healthz → HTTP 200, version 2.58.214 (повторно с машины оператора)"
+    },
+    "schema": {
+      "user_version": 47,
+      "schema_migrations": "12..47 (36, без пропусков)",
+      "tables": 130,
+      "pending": [],
+      "ddl": 0
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "deployed_sha": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "checkout_sha": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "dirty": false,
+      "conflict": [],
+      "runtime_manifest_version": "2.58.214",
+      "note": "process_started_at 06:39:55.346Z > deployed_at 06:39:48.527Z; previous_sha 34c25d09; backend diff над 34c25d09 — 0 файлов"
+    },
+    "unit": {
+      "ActiveState": "active",
+      "MainPID": 1644510,
+      "NRestarts": 0
+    },
+    "journal": {
+      "lines_since_restart": 199,
+      "traceback": 0,
+      "error": 0,
+      "critical": 0
+    },
+    "settings_prompt_preserved": {
+      "pg_pre_post": "bot_settings 548, bot_settings_bak_20260903 244, chat_profiles 3, param_permissions 1, chat_lore_history 303, cover_style_profiles 1, prompt_revisions 191, prompt_activations 189 — counts и md5 идентичны; CHANGED_TABLES []",
+      "hot_values": "models.llm_timeout=180.0 (updated 2026-11-16 12:44:24) без изменений; ни один %timeout%-ключ не держит 360; manual prompt rev:d31300ef35a0 без изменений; полный digest таблицы идентичен",
+      "coverage_honest_note": "digest-покрытие — 8 template-таблиц из 30 публичных, не вся база"
+    },
+    "disk_retention": {
+      "before": "db_backup 1 / 3 571 834 880 B; deploy_backup 3 / 11 443 171 328 B; facts_export 1 / 6 416 831 B; total 15 021 618 157 B",
+      "apply": "cleanup --apply: deleted=1, bytes_freed=3 794 022 400 (3.5 GiB), skipped=0, errors=0 — obsolete pre_deploy_258212 с sidecars; keep=2",
+      "remaining": "pre_deploy_258213 3 814 191 104 + pre_deploy_258214 3 834 957 824 with sidecars; daily local_database_20261117.db и facts (sha256 f6f91c86…e457) не тронуты; live DB 3 834 966 016 + WAL 1 936 432 + SHM 32 768 целы; free 70 252 851 200 B (65.4 GiB, 30%)"
+    },
+    "w2b3_deployed_bytes": {
+      "served_app_js": "/web/app.js?v=2.58.214 — 2 411 198 B, sha256 a791ec08cc4c36bf58aa90b1a3ab8ed1ad8d503adfe8d646473ba59162595835, байт-идентичен checkout и public URL; no-cache, no-store, must-revalidate",
+      "version_substitution": "/web/ 1 379 956 B и /static/app.css 509 717 B отличаются от checkout только подстановкой __APP_VERSION__→2.58.214 (17 и 2 замены); та же подстановка воспроизводит served-хеши",
+      "markers": "oversight:summary ×3, 'oversight:random.uses' ×2, pipeline_type= ×7, random.uses ×13, moduleRuns ×20, loadModuleRuns ×9, data-summary-runs ×1 / data-random-runs ×1, version-пины ×17; ключ 'oversight:summary.window' отсутствует (0); 10 plain summary.window — комментарии",
+      "backend_untouched": "web/api/* релизом не менялся; services/module_registry.py — только существующая presentation-метка history_source и docstring",
+      "e2e": "Chromium на хосте отсутствует, host-e2e не фабриковался; прогон шёл на точном ea9f760f с deployed-байтами: rc 0, failures [], 5 viewport (1440/1280/768/390/320), 114 flow, 58 screenshots, 0 page errors",
+      "b3_summary": "Overview 5 событий/1 блок/1 ряд чипов/5 адресных run-ссылок (первая — srun-2); History 6 строк (srun-1..6) со статусами succeeded/failed/partial/failed/succeeded/degraded; фильтр failed → 2 (srun-2, srun-4); деталь #/oversight?view=runs&run_id=srun-1 (detail_gets=2 — прежнее поведение applyRoute); один существующий loader (idle=1, без поллера)",
+      "b3_random": "Overview 2 события/1 блок; History 3 строки (rrun-1..3), 3 run-ссылки; denied → честный denied, без вкладки и запроса",
+      "states": "denied/off/empty честные, available:false → off; deep link #/modules/<slug>/history на пустом → bare #/modules/summary один раз; history никогда не дефолт (bare → settings)",
+      "ab_a": "1280 и 390: srun-1 → srun-B → srun-1, один fetch на область, без чужих строк; 390 scrollWidth=390, 12 px rows",
+      "types_seen": "[\"random.uses\", \"summary\"] — summary.window не запрашивался",
+      "cleanup": "временные каталоги скриншотов удалены; production /tmp/deploy258214.* = 0; нет ppid=1 агентских процессов"
+    },
+    "incident": "Первый прогон harness прервался в блоке preconditions (exit 2): парсер APP_VERSION срезал кавычечный фрагмент из строки changelog. Ни backup, ни checkout, ни restart не выполнялись — production остался на 2.58.213; документирован исправленный прогон.",
+    "honest_gaps": [
+      "Host-side Playwright e2e не выполнялся (Chromium отсутствует); эквивалентность deployed-байтов доказана sha256.",
+      "Browser Use не использовался: BU_CDP_URL не задан, 127.0.0.1:9222 и :19988 закрыты.",
+      "E2E-строки /api/oversight/runs синтетические (форма реального контракта); живые строки не читались — API cross-chat by design (W2c/W3).",
+      "Живые 403/503/TMA/permissions не проверялись — W3.",
+      "Настройки/флаги не менялись, публикации не выполнялись."
+    ],
+    "rollback_note": "Откат не требовался: health/version/schema/identity/served bytes зелёные, PG без изменений. Target 34c25d09 (2.58.213), schema 47, DDL 0; pre_deploy_258214 и pre_deploy_258213 сохранены; history-состояние клиентское/в памяти, на сервере откатывать нечего.",
+    "not_claimed": [
+      "VERIFIED строк TAB-02/03/04/05/07 и S15-14",
+      "W2c, W3, живые permissions/403/503/TMA",
+      "epic-wide release MOD-ACL-UX-01",
+      "данные summary.window в проде"
+    ]
+  },
+  "w2b_b3_release_binding_2026_11_17": {
+    "at": "2026-11-17",
+    "release": "2.58.214",
+    "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+    "content_commit": "885b43e1c167f4efa30fdd5f86a22ea1ebb40efe",
+    "base_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
+    "branch": "release/mod-acl-w2b3-2.58.214",
+    "increment": "B3 = oversight:summary (pipeline_type=summary) + oversight:random.uses через существующий loadModuleRuns (30-с кэш scope+epoch, один полёт, без поллера); F1 corrective источника Summary; B1/B2 сохранены",
+    "rows_changed_status": [
+      "MAC-S5-TAB-01",
+      "MAC-S5-TAB-06",
+      "MAC-S5-EMPTY-01",
+      "MAC-AC-07"
+    ],
+    "rows_verified": [
+      "MAC-S5-TAB-01",
+      "MAC-S5-TAB-06",
+      "MAC-S5-EMPTY-01",
+      "MAC-AC-07"
+    ],
+    "why_verified": "Deployed-byte e2e на точном ea9f760f покрывает все 6 источников (114 flow, 5 viewport, 0 failures) и production identity/served bytes подтверждают выкат; acceptance четырёх строк по тексту не требует chat-scoped выборки и выполнен (см. §4 binding-документа).",
+    "rows_not_raised": [
+      "MAC-S5-TAB-02",
+      "MAC-S5-TAB-03",
+      "MAC-S5-TAB-04",
+      "MAC-S5-TAB-05",
+      "MAC-S5-TAB-07",
+      "MAC-S15-14",
+      "MAC-S5-NAV-01",
+      "MAC-S5-LAY-01",
+      "MAC-S5-WF-01",
+      "MAC-S10-16",
+      "MAC-S2-90",
+      "MAC-M4-01",
+      "MAC-S5-198",
+      "MAC-S5-OVW-01",
+      "MAC-AC-08",
+      "MAC-S2-84"
+    ],
+    "why_not_raised": "TAB-02/03/04/05/07 требуют собственного deployed-evidence на выкаченном SHA; MAC-S15-14 — регресс-теста плюс evidence; NAV-01/LAY-01/WF-01 — W2c (отдельный релиз), S10-16 — W3 (live 403/503/stale/disabled), MAC-S2-90 — read-only live-сверка заводского ON, MAC-M4-01 — umbrella после M4B+M4C. Строки 2.58.211/2.58.212 доказаны на 9de44231/e070c229 и на ea9f760f не перепривязываются.",
+    "cross_chat_limitation": {
+      "fact": "loadModuleRuns не передаёт chat_id: global-admin GET /api/oversight/runs?pipeline_type=…&limit=20 показывает до 20 последних прогонов ВСЕХ чатов; каждая строка подписана реальным «чат <id>».",
+      "status": "design-решение H-1 (w2b-brief), не скрытый дефект и не регресс",
+      "acceptance_reading": "тексты TAB-01/TAB-06/EMPTY-01/AC-07 chat-scoped выборку не требуют; chat-filter — W2c/W3",
+      "if_owner_requires_chat_scope": "это новое требование (normal intake), а не блокер этой привязки",
+      "client_isolation": "moduleRuns/temporalRuns кэш помечен scope+epoch; поздний ответ чужой области не применяется; A→B→A 1280/390 без чужих строк"
+    },
+    "n1": "summary.window → LEGACY; канон oversight:summary/pipeline_type=summary (n1_summary_source_correction_2026_11_17)",
+    "review_verdict": "2.58.214 Approved for deploy at ea9f760f (Reviewer), зафиксировано в plans/workflow_state.md (2026-11-17) и в deploy-2.58.214.md; отдельного файла delta review в planning checkout нет — карта не изобретает артефакт.",
+    "browser_use": "Недоступен: BU_CDP_URL не задан, 127.0.0.1:9222 и :19988 закрыты; живая TMA-проверка не заявляется.",
+    "evidence_artifacts": {
+      "deploy": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+      "assembly": "plans/features/mod-acl-ux-01/evidence/release-2.58.214/assembly.md",
+      "limitations": "plans/features/mod-acl-ux-01/evidence/release-2.58.214/limitations.md",
+      "tests": "plans/features/mod-acl-ux-01/evidence/release-2.58.214/tests-2.58.214.json",
+      "test_report": "plans/features/mod-acl-ux-01/evidence/m4a/w2b3/red-34c25d09.txt",
+      "brief": "plans/features/mod-acl-ux-01/evidence/m4a/w2b-brief.md",
+      "binding": "plans/features/mod-acl-ux-01/evidence/release-2.58.214/binding-2026-11-17.md"
+    },
+    "artifact_sha256": {
+      "deploy": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+      "assembly": "20641e50bb8245644101a80e804c537ed1ae16d847744139794e884a0a2e933d",
+      "limitations": "2deaee9f9cebcaaf9f1c87f345d5e72d17e1b0b8a83a4df57bad190ec07e8c52",
+      "tests": "01449909b4476c9d8f5f509a95a9bd1737105302a3eb5e4e30ba25c05e715661",
+      "test_report": "4077c70711793f17d949f8de73da2949d032ae188cc7f679363e38e227da7d8d"
+    },
+    "untouched": [
+      "W2c: MAC-S5-NAV-01, MAC-S5-LAY-01, MAC-S5-WF-01",
+      "W3: MAC-S10-16 (+ живые permissions MAC-S2-84)",
+      "MAC-S2-90 (заводское ON) и umbrella MAC-M4-01",
+      "M4B/M4C не начинались",
+      "M2/M2.1/M3/wave-1/2.58.211/2.58.212-строки — собственные привязки",
+      "SMART/VMQ/продуктовый код вне W2b/progress_scope.json/workflow_state.md"
+    ],
+    "counts": {
+      "total": 288,
+      "VERIFIED": 86,
+      "REVIEW": 18,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 177
+    },
+    "gate_facts": "Точный вывод — gate_status.w2b3_2_58_214_review_gate_2026_11_17 и evidence/release-2.58.214/binding-2026-11-17.md §6. Гейт не форсировался."
+  },
+  "counts_2026_11_17_w2b3_2_58_214": {
+    "recorded_at": "2026-11-17",
+    "total": 288,
+    "VERIFIED": 86,
+    "REVIEW": 18,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 177,
+    "changed_rows": {
+      "MAC-S5-TAB-01": "PENDING→VERIFIED (B3: summary/random + все 6 источников на ea9f760f)",
+      "MAC-S5-TAB-06": "PENDING→VERIFIED (B3: history summary/random, фильтр, run_id-трасса)",
+      "MAC-S5-EMPTY-01": "PENDING→VERIFIED (B3: empty/denied/off + не-админ/can_read=false)",
+      "MAC-AC-07": "PENDING→VERIFIED (B3: вкладки/Обзор без дублей и CTA на 6 модулях)"
+    },
+    "why_closed": "B3 выкачен на ea9f760f; deployed-byte e2e (114 flow, 0 failures) прогоняет B1+B2+B3 на одном SHA, production identity/served bytes подтверждают байты. Acceptance четырёх строк chat-scoped историю не требует.",
+    "why_not_more": "TAB-02/03/04/05/07 и S15-14 требуют собственного deployed-evidence/регресс-теста; W2c/W3/S2-90/M4-01 вне B3; строки 2.58.211/2.58.212 не перепривязаны. Ни одна строка не понижена.",
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 21,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 12
+    }
+  },
+  "n1_summary_source_correction_2026_11_17": {
+    "at": "2026-11-17",
+    "id": "N1",
+    "kind": "source-contract correction; не новое требование и не новая строка",
+    "canonical": {
+      "dto_history_source": "oversight:summary",
+      "api": "GET /api/oversight/runs?pipeline_type=summary&limit=20",
+      "row_key": "pipeline_run_id",
+      "detail": "#/oversight?view=runs&run_id="
+    },
+    "legacy": {
+      "labels": [
+        "oversight:summary.window",
+        "pipeline_type=summary.window"
+      ],
+      "status": "LEGACY: не источник истории — ни запроса, ни вкладки (fail-closed)",
+      "why": "Компонентные события окна (services/summary_memory.py → _emit_mca('SUMMARY_WINDOW_BUILD')) пишутся без pipeline_run_id; /api/oversight/runs группирует только pipeline_run_id IS NOT NULL и фильтрует точный pipeline_type, поэтому summary.window не может вернуть ни одной строки. Реальные прогоны Summary идут через services/pipeline_events.py → mca_trace.span_fields(run_id, pipeline_type='summary')."
+    },
+    "where_synced": {
+      "brief": "plans/features/mod-acl-ux-01/evidence/m4a/w2b-brief.md — добавлен Erratum N1; строки H-1/§3 помечены LEGACY, исходный текст плана не переписан",
+      "map": "этот блок; исторические evidence-наблюдения и датированные блоки сохраняют свои формулировки (они верны для своих дат)",
+      "release_evidence": [
+        "plans/features/mod-acl-ux-01/evidence/release-2.58.214/limitations.md §2",
+        "plans/features/mod-acl-ux-01/evidence/release-2.58.214/tests-2.58.214.json summary_source"
+      ]
+    },
+    "proof": {
+      "deploy": "deploy-2.58.214.md: маркер 'oversight:summary.window' = 0; types_seen=['random.uses','summary']",
+      "code": "web/app.js HISTORY_SOURCES['oversight:summary'].pipelineType='summary'; services/module_registry.py history_source='oversight:summary'"
+    },
+    "row_effect": "Статусы этим блоком не меняются; четыре B3-строки закрыты отдельным deployed-evidence на ea9f760f.",
+    "not_rewritten": "История не переписана: старые mention'ы summary.window остаются как исторические; поправка живёт в erratum + этом блоке."
   },
   "items": [
     {
@@ -11185,7 +11624,7 @@
       "acceptance": "Отдельные вкладки сохранены; Обзор наполнен реальной информацией или не показывается; нет перехода «Обзор → Открыть настройки», буферов, дублей и свалки настроек.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "e070c229bfdafcc9b07115ad55fba8dde2e8cffb",
@@ -11216,8 +11655,42 @@
             "MAC-AC-07": "частично: вкладки сохранены и «Обзор» наполнен фактами для 4 из 6 модулей (sleep, nostalgia — B1; factcheck, experience — B2); summary/random — B3"
           },
           "remaining": "B3 закрывает оставшиеся 2 модуля; после этого строка закрывается отдельным evidence-файлом на выкаченном SHA."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "ui",
+          "ref": "Deployed-byte e2e 2.58.214 (вкладки модулей, «Обзор», дубли/CTA, 320–1440)",
+          "observation": "Deploy 2.58.214 (ea9f760f): 21 карточка каталога и вкладки модулей сохранены; «Обзор» Summary/Random наполнен реальными фактами (5 событий/1 блок и 2/1) и ровно одним рядом чипов; дублирующего ряда чипов [data-overview-chips] в разметке нет (0 вхождений), CTA «Открыть настройки модуля» отсутствует (текст встречается только в комментариях об удалении); на 320–1440 нет горизонтального overflow (390 → scrollWidth=390), интервалы 12 px; deep link history на пустом → bare. В том же прогоне B1/B2: factcheck и experience — вкладки и «Обзор» с фактами, sleep/nostalgia — без дублей; 5 viewport, 114 flow, 0 failures.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3",
+          "sources_covered": [
+            "oversight:summary",
+            "oversight:random.uses",
+            "memory.dream.log",
+            "memory.nostalgia.log",
+            "memory.lessons",
+            "factcheck.temporal.runs"
+          ],
+          "covers_row_acceptance": {
+            "MAC-AC-07": "закрыто: отдельные вкладки сохранены, «Обзор» наполнен реальной информацией для всех 6 источников, перехода «Обзор → Открыть настройки», дублей и свалки настроек нет"
+          },
+          "known_limitation": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance этой строки не требует chat-scoped истории."
+        },
+        {
+          "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "produced_on": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+          "type": "production",
+          "ref": "Deploy 2.58.214: deployed identity + served bytes (B3-маркеры, summary source)",
+          "observation": "Deploy 2.58.214: release ea9f760f (content 885b43e1), база/откат 34c25d09 (2.58.213); identity verified_deployed (deployed=checkout=ea9f760f, dirty=false, conflict=[]), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.214\"}, schema user_version 47/pending=[], NRestarts 0, journal 199 строк/0 ERROR/CRITICAL/Traceback. Served app.js?v=2.58.214 — 2 411 198 B, sha256 a791ec08cc4c36bf58aa90b1a3ab8ed1ad8d503adfe8d646473ba59162595835, байт-идентичен checkout и public URL; маркеры oversight:summary ×3, 'oversight:random.uses' ×2, pipeline_type= ×7, data-summary-runs/data-random-runs ×1/×1; ключ источника 'oversight:summary.window' отсутствует (0); web/api/* релизом не менялся, services/module_registry.py — только presentation-поле history_source.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+          "artifact_sha256": "17de7d1e6137bcf92f94ce32ab1a429750640eba62faa7d8e07d0104b91cdce2",
+          "increment": "B3"
         }
       ],
+      "known_limitation_2026_11_17": "История/события Summary и Random читаются существующим global-admin GET /api/oversight/runs без chat_id: до 20 последних прогонов всех чатов, каждая строка подписана «чат <id>». Это design-решение H-1 (evidence/m4a/w2b-brief.md), не скрытый дефект; выборка по чату — W2c/W3. Acceptance этой строки не требует chat-scoped истории.",
+      "resolution_2026_11_17": "Закрыто на выкаченном ea9f760f (2.58.214, B3): покрыты все 6 источников истории; B1/B2-записи на e070c229/34c25d09 сохранены как исторические.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -12571,6 +13044,27 @@
   ],
   "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся.",
   "slice_candidate_bindings": {
+    "m4a_w2b3_2_58_214": {
+      "at": "2026-11-17",
+      "release": "2.58.214",
+      "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "previous": "34c25d0949f3d29edd6f8230fa27913608719526",
+      "increment": "W2b B3: oversight:summary (pipeline_type=summary) + oversight:random.uses через существующий loadModuleRuns; F1 corrective источника Summary",
+      "rows": [
+        "MAC-S5-TAB-01",
+        "MAC-S5-TAB-06",
+        "MAC-S5-EMPTY-01",
+        "MAC-AC-07"
+      ],
+      "rows_status_raised": [
+        "MAC-S5-TAB-01",
+        "MAC-S5-TAB-06",
+        "MAC-S5-EMPTY-01",
+        "MAC-AC-07"
+      ],
+      "rows_status_raised_to": "VERIFIED",
+      "note": "Закрыты на выкаченном ea9f760f: deployed-byte e2e на 6 источниках (114 flow, 0 failures) + production identity/served bytes. Cross-chat выборка журнала — design-ограничение H-1 (global API, строки подписаны «чат <id>»); acceptance этих строк chat-scoped историю не требует, фильтр по чату — W2c/W3."
+    },
     "m4a_w2b_2_58_213": {
       "at": "2026-11-17",
       "release": "2.58.213",
