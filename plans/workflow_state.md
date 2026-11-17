@@ -3,19 +3,19 @@
 Task: llm-vision-scheduler-p0 (new owner P0, queue 1) recon/audit/map; QRNG P4 review; W2b complete at 2.58.214
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: P0 L1/model-switch + Vision download + APScheduler (production recon, code audit, requirements map); QRNG P4 review in parallel
+Primary phase: P0 L1/Vision/scheduler builders (3 disjoint); QRNG P4 corrective F1–F5 in parallel
 Active feature: llm-vision-scheduler-p0 (new P0) + vmq-onto-01 QRNG recovery (P1/P2/P3 approved, P4 review) + mod-acl-ux-01 (W2b complete; W2c/W3 next) + SMART/VMQ live parked
-Active lanes: P0 production recon (DevOps, read-only); P0 code audit (Architect); P0 requirements map (PM); QRNG P4 review (Reviewer); P5 IBM external_wait
+Active lanes: P0 L1 builder; P0 Vision builder; P0 scheduler builder; QRNG P4 corrective (F1–F5); P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: P0 `llm-vision-scheduler-p0` 0/67 (L1 52 / VIS 9 / SCH 6, all PENDING); VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
 Next unlocks: P0 audit/map -> Builder L1 fix -> Vision -> scheduler -> independent review -> deploy on 2.58.214 base; QRNG train (P1+P2+P3+P4) rebases onto the resulting SHA; then W2c/W3 and the parked queue.
 Next execution: runnable
-Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; P2 Approved `84abc2e5`; P3 Approved `6cf4c32c` (code `835b2433`, E1 evidence fix pending); M2.1/M4A/W2a/B1/B2 Approved.
+Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 `2e4c11cf`, P2 `84abc2e5`, P3 `6cf4c32c` approved; P4 Needs Fixes `0fe92544` (F1 Sleep card, F2 invalid CSS evidence); M2.1/M4A/W2a/B1/B2 Approved.
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | owner P0 `llm-vision-scheduler-p0` at queue 1 (67 rows PENDING: L1 52 / VIS 9 / SCH 6; plan gate 0; input reconciled, measurable); mod-acl W2b 86 VERIFIED; QRNG P1/P2/P3 approved, P4 in review.
-Updated: 2026-11-18T16:30:00+12:00
+Updated: 2026-11-18T01:00:00+12:00
 
 ## Facts
 
@@ -512,3 +512,14 @@ Architect deep-dive `ef5caf7a` (section 13 of the same audit) located the 5-seco
 Therefore the scheduler slice no longer waits for L1. A third builder now runs on `fix/p0-scheduler-loop`: **B1** wrap `try_claim` in `asyncio.to_thread` (schema/CAS/timeout unchanged), **A** explicit `misfire_grace_time` per job where the factory 1 s is objectively too small (summary/goodmorning/nostalgia/uptime/lore/dream/memory-maintenance/backup; vision and anticliche untouched; grace never substitutes for B1), **B2** claim-first summary so a long first chat does not consume the second chat's 120 s due window, and **B3** the same sync-wait in `publication_coordination` only if reproduced. Acceptance includes a deterministic `BEGIN IMMEDIATE` lock probe (RED gap ≈ lock time, GREEN <100 ms), controlled misfire with one run, claim-first slot assertions, one uptime insert per run, and a static contract that every interval job has explicit grace.
 
 Active writers are now three disjoint branches from `ea9f760f`: L1 (`llm_client`/`direct_l1`/`direct_chat_service`/`model_capacity`), Vision (`mca_vision`/`media_download`), Scheduler (`slot_claims`/schedulers/`publication_coordination`). QRNG P4 stays under independent review. The P0 map exists (67 rows: L1 52 / VIS 9 / SCH 6, plan gate 0) and PM owns its binding.
+
+## QRNG P4 review: Needs Fixes, corrective running (2026-11-18, 01:00 +12:00)
+
+Independent review of `0fe92544` (code `cbb3f9f7`) accepted the product core — the three cards, the real selector with POST/422 handling, honest status states, the move-not-copy relocation, the timeout ordering and zero requests on card expansion — and confirmed the `param_catalog.py` deviation is limited to tab/group registration. But it blocks the candidate on two majors:
+
+- **F1 (product):** the Sleep entry card is invisible in the working UI. `web/index.html:8531` guards it with `activeModule`, which is only set by the legacy `openModuleWindow`; the workspace route uses `openModuleWorkspace`, so `[data-random-entry]` is absent on `#/modules/sleep`. The card exists only in an unreachable legacy modal.
+- **F2 (evidence invalid):** the Playwright harness served `/static/*.css` as `application/octet-stream`, so Chrome rejected the stylesheet (`cssRules.length=0`, computed font 16 px) and the “one column / 12 px” checks ran on unstyled DOM. The status stub also echoed `primary` as effective and painted IBM green although `configured=false`, which the real P3 resolver would not do.
+
+Also required: F3 mobile fallback arrows wrap away from their provider row at 390 px; F4 shows a false “factory value” when `random.enabled=false`; F5 the `mod_random` coverage invariant is marker-only and should compare the page key set against its groups. F6 is an assembly action, not a branch change: merging with B3 produces a duplicate `WORKSPACE_TABS.mod_random` entry and conflicts in `param-registry-round1025.meta.md` and the history test — resolve in favour of B3 at train assembly, then re-run parity/F8/history/P4/P1–P3.
+
+The P4 builder is fixing F1–F5 in `fix/qrng-p4` and must regenerate `playwright-e2e.json` with a real CSS-applied assertion and an honest resolver stub, plus a fresh Browser Use attempt (or an honest unavailability note). This runs in parallel with the three P0 builders; it is the fourth disjoint writer (web assets only) and does not touch the P0 slices.
