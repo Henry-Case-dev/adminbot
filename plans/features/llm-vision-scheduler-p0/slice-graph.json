@@ -1,0 +1,59 @@
+{
+  "schema": "openworkflow-slices-v1",
+  "note": "L1, VIS and SCH have disjoint write scopes and may run in parallel. L1 internally follows foundation -> integration; Scheduler-B (blocking cause) waits for the measured lag/blocker result, which is a within-slice gate, not a cross-slice dependency.",
+  "slices": [
+    {
+      "id": "L1",
+      "depends_on": [],
+      "write_scope": [
+        "services/model_capacity.py",
+        "services/auto_budget.py",
+        "services/llm_client.py",
+        "services/agentic_events.py",
+        "services/response_extent.py",
+        "services/direct_l1.py",
+        "services/direct_chat_service.py",
+        "services/param_catalog.py",
+        "config/settings.py",
+        "web/app.js",
+        "tests/test_llm_client.py",
+        "tests/test_asap7_direct_l1.py",
+        "tests/test_direct_l1_corrective_r1.py",
+        "tests/test_direct_l1_l1d_contract.py",
+        "tests/test_asap7_direct_settings.py",
+        "tests/js/asap7_f2_direct_ui_test.js"
+      ],
+      "acceptance": "L1 main and dedicated run on the selected model's real transport/capability snapshot; 15 s/512 are not universal fallbacks; one shared response normalizer classifies empty/reasoning/length/tool-call/HTTP-200-error cases; success and fallback outcomes are distinct; the real GLM route is accepted without deterministic substitution."
+    },
+    {
+      "id": "VIS",
+      "depends_on": [],
+      "write_scope": [
+        "services/mca_vision.py",
+        "services/media_download.py",
+        "tests/test_media_download.py",
+        "tests/test_media_local_path_round1025.py",
+        "tests/test_vision_dl_fix.py",
+        "tests/test_vision_adapt.py"
+      ],
+      "acceptance": "Vision download uses the single existing local/cloud transport, reports R17-safe error classes instead of a generic vision_unavailable, retries/requeue/CAS/backfill and breaker semantics are correct, and the ready result reaches the existing consumer context without an extra user request."
+    },
+    {
+      "id": "SCH",
+      "depends_on": [],
+      "write_scope": [
+        "services/summary_scheduler.py",
+        "services/goodmorning_scheduler.py",
+        "services/memory_maintenance.py",
+        "services/memory_backup.py",
+        "services/lore_worker.py",
+        "services/dream_worker.py",
+        "services/nostalgia_worker.py",
+        "services/uptime_heartbeat.py",
+        "tests/test_scheduler.py",
+        "tests/test_summary_scheduler.py"
+      ],
+      "acceptance": "The three APScheduler WARNs are identified and classified by measured job facts and event-loop lag; the real blocking/lifecycle/configuration cause is fixed with bounded backpressure, not grace inflation or warning hiding; controlled recovery loses no job and executes none twice."
+    }
+  ]
+}

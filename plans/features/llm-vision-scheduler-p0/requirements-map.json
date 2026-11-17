@@ -1,0 +1,2130 @@
+{
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md",
+  "source_sha256": "51d321c03b7345b74fce96d3524bac583fb38f1d44f32df16931898251b8e0f2",
+  "candidate_commit": "",
+  "deployed_commit": "",
+  "strict_evidence": true,
+  "slice_graph_path": "slice-graph.json",
+  "task_id": "llm-vision-scheduler-p0",
+  "owner_input_id": "OI-2026-11-17-LLM-VISION-SCHED-P0",
+  "queue_position": 1,
+  "priority": "P0",
+  "blocked_by": [],
+  "created": "2026-11-17",
+  "baseline": {
+    "production_verified": "2.58.214 @ ea9f760f (release/mod-acl-w2b3-2.58.214)",
+    "owner_snapshot": "34c25d09 (2.58.213) — orientation only, historical",
+    "rule": "The 34c25d09 snapshot and its evidence are not rewritten. Production identity is re-verified at task start; already-fixed work is not redone from the stale snapshot.",
+    "source": "plans/workflow_state.md (2026-11-18), plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md, plans/features/llm-vision-scheduler-p0/evidence/recon-2026-11-17.md, plans/features/llm-vision-scheduler-p0/evidence/arch-audit-2026-11-17.md",
+    "recon_artifact": "plans/features/llm-vision-scheduler-p0/evidence/recon-2026-11-17.md",
+    "arch_audit": "plans/features/llm-vision-scheduler-p0/evidence/arch-audit-2026-11-17.md"
+  },
+  "row_semantics": {
+    "slice": "Owning slice used by the gate and slice graph: L1, VIS or SCH.",
+    "slices": "All slices whose acceptance includes this row; the owning slice is always first.",
+    "live_required": "true means the row needs real provider/production/live evidence at review or release; test-only proof is insufficient.",
+    "live_when": "preprod for pre-deploy live/provider checks; postdeploy for behavior only provable on the deployed candidate.",
+    "status": "All rows start PENDING. PM did not raise any status."
+  },
+  "dedup": {
+    "old_snapshots": "plans/features/mod-acl-ux-01 evidence for 34c25d09 (2.58.213) remains historical and is not edited; this map only references it.",
+    "smart_capacity": "SMART-EXECUTION-RELIABILITY-01 SXR-D1-01 (VERIFIED) owns the unknown-window=1_000_000 implementation, and deployed 2.58.214 already returns it as estimated_unknown. LVS-L1-08 is the L1-visible confidence/proven-limit behavior, not a second capacity implementation or a duplicate of SXR-D1-01.",
+    "writer_length_contracts": "remove-legacy-rephrasing R-FAIL.2/R-EXC.LENGTH and unified-reply UR-RES-05/UR-18.2 own the Writer continuation-on-length contract. LVS-L1-20/L1-25/L1-39 cover the L1 planner path only and must not change those Writer rows.",
+    "vision_universal": "P0-VISION-UNIVERSAL remains a historical VERIFIED contract (P0V-PIPE-E2E and related rows). New VIS rows cover the 2026-11-17 regression/gap (single transport, classification, breaker, retry/CAS) and do not silently reopen or rewrite those rows.",
+    "vision_context_unify": "VISION-CONTEXT-UNIFY-01 is a planned epic. LVS-VIS-06 references its planned downstream delivery contract; it does not duplicate the epic's rows.",
+    "existing_tests": "tests/test_llm_client.py, test_asap7_direct_l1.py, test_direct_l1_l1d_contract.py, test_media_download.py, test_media_local_path_round1025.py, test_vision_dl_fix.py, test_scheduler.py and test_summary_scheduler.py are reused as existing contracts; new rows add the missing cases.",
+    "no_new_epic": "The task already exists at queue position 1; this map does not create an epic or a second queue."
+  },
+  "items": [
+    {
+      "source_id": "L00007",
+      "source_line": 7,
+      "source_text_sha256": "e9682f221baef91e69caed8b4fb1d35dbe7b91ef42792b88988053662c649461",
+      "source_excerpt": "## 0. Что от вас требуется",
+      "disposition": "context",
+      "reason": "Заголовок раздела: постановка задачи и замена прежнего задания; нормативные обязательства разложены в LVS-BASE/L1/VIS/SCH/EXEC/OUT.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00017",
+      "source_line": 17,
+      "source_text_sha256": "25a0544f7de970681fbea0e25570f48d0007055c788967f51c568a247850abef",
+      "source_excerpt": "- 09:27:43 UTC, services.direct_chat_service: l1 planner attempt failed, source=main, LLMBadResponseError: chat/completions: empty content, затем l1 planner outage — deterministic fallback для trigger=direct.",
+      "disposition": "duplicate",
+      "reason": "Сигнал 09:27:43Z — RED-факт для LVS-L1-31 и LVS-L1-01; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00018",
+      "source_line": 18,
+      "source_text_sha256": "541665037b97f589b77f81c2c7172268362f3854f608ce49402e12b41612eada",
+      "source_excerpt": "- Около 09:11–09:22 UTC: девять событий vision.media, stage=download, outcome=failed, reason_code=vision_unavailable в нескольких операциях/чатах. Число событий не приравнивать без проверки к числу независимых аварий.",
+      "disposition": "duplicate",
+      "reason": "Сигнал девяти vision.media download failed — предмет сверки LVS-VIS-01; число событий не приравнивается к числу аварий; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00019",
+      "source_line": 19,
+      "source_text_sha256": "9e98fc0da0272c0f541ec3690b44ea4d7ad28eef048cbaef0ab21a1e01634100",
+      "source_excerpt": "- Три предупреждения APScheduler о пропущенных запусках, задержка порядка 4–5 секунд. Пока не доказано, что они связаны с L1 или Vision.",
+      "disposition": "duplicate",
+      "reason": "Сигнал трёх APScheduler WARN — предмет LVS-SCH-01; причинная связь с L1/Vision не предполагается; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00023",
+      "source_line": 23,
+      "source_text_sha256": "bb24e2e47bc5795f8dd2923062e47542ede5bc7a5f72e963fc40c04cca6a7b92",
+      "source_excerpt": "## 1. P0 — прекратить ломать L1 при смене модели",
+      "disposition": "context",
+      "reason": "Заголовок раздела 1; его пункты инвентаризованы атомарными строками LVS-L1-*.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00025",
+      "source_line": 25,
+      "source_text_sha256": "16c6bcf9a75e3bb5d87d3f6f9079dee674a4b275561e1137cd42e599edab2cfe",
+      "source_excerpt": "### 1.1. Восстановить реальную цепочку выбора модели",
+      "disposition": "context",
+      "reason": "Заголовок 1.1; нормативные пункты — LVS-L1-01…LVS-L1-11.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00031",
+      "source_line": 31,
+      "source_text_sha256": "7ab87c0c6d84fb4cff88e629f64ac4da3c61e1c697f5d291b54cd53e0df8be22",
+      "source_excerpt": "- точный model ID (включая namespace, flash, uncensored, routing-суффиксы), класс провайдера, endpoint/тип API, источник каждого параметра (owner override, hot config, каталог, runtime, точный реестр, estimated fallback);",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-02",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Для фактически выбранного маршрута записаны без секретов точный model ID (namespace, flash, uncensored, routing-суффиксы), класс провайдера, endpoint/тип API и источник каждого параметра (owner override, hot config, каталог, runtime, точный реестр, estimated fallback). Каждое значение имеет provenance и confidence; ключи/токены отсутствуют.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: exact selected route is z-ai/glm-5.3-uncensored on nanogpt (https://nano-gpt.com/api/v1); the stale display name is 'NanoGPT Deepseek'; key is present (no value printed).",
+      "reuses": [
+        "services/llm_client.py",
+        "services/model_slots.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00032",
+      "source_line": 32,
+      "source_text_sha256": "b68cb81520a5e716fb9fdbe8d00a09db3085b2f31239f4e4b6cb405e0e9b95f2",
+      "source_excerpt": "- effective контекстное окно, максимальный размер ответа, поддержку reasoning/thinking, structured output/JSON, function calling, способ задания output limit (max_tokens, max_completion_tokens или иной контракт), особенности temperature и в",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-03",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Записаны effective контекстное окно, максимальный размер ответа, поддержка reasoning/thinking, structured output/JSON, function calling, способ задания output limit (max_tokens, max_completion_tokens или иной контракт), особенности temperature и возвращаемой формы ответа. Подтверждённое провайдером отделено от estimated/unknown; молчаливая подстановка чужого default не считается значением модели.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: runtime context=1,048,576 source=provider_catalog; output reserve direct.primary=104,857 (10%); fallback deepseek-flash 131,072 verified_registry; no reasoning flags; L1 output uses max_tokens. L1 metadata does not carry a full capability object.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/llm_probe.py",
+        "services/auto_budget.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00033",
+      "source_line": 33,
+      "source_text_sha256": "445874f43585e267ee7e1d7bad1db4bc4cf22089bf34e922630ff441f8305ca8",
+      "source_excerpt": "- применённые именно к L1 timeout, общее transport-deadline, input/output budget, резерв под reasoning, количество реальных попыток и причина перехода на любой fallback;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-04",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Записаны применённые именно к L1 timeout, общий transport-deadline, input/output budget, резерв под reasoning, количество реальных попыток и причина перехода на любой fallback. Значения совпадают с фактически отправленным payload/дедлайном попытки, а не только с отображением админки.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: L1 uses 15 s / 512 output / 1600 context code defaults; temperature absent; dedicated=False means exactly one main attempt; fallback flag is ON but the ladder has no second attempt for a non-dedicated slot.",
+      "reuses": [
+        "services/direct_chat_service.py",
+        "services/direct_l1.py",
+        "services/llm_client.py",
+        "config/settings.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00034",
+      "source_line": 34,
+      "source_text_sha256": "f48e453c8dea80e003e3985c646ca97322789365c5e53ead857db737dbeb062f",
+      "source_excerpt": "- результат проверки актуальных возможностей модели через существующие catalog/runtime/metadata/probe механизмы — с указанием, что подтверждено провайдером, а что лишь оценено.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-05",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Результат проверки возможностей модели получен через существующие catalog/runtime/metadata/probe механизмы и явно разделяет подтверждённое провайдером и оценённое; для каждого спорного поля указан источник и уверенность. Проба не подменяется списком известных имён.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon/audit: provider_catalog confirms the window; catalog does not expose the model output limit; L1 metadata lacks confidence, proven_limit and max_output, so estimated and verified are not visible per field.",
+      "reuses": [
+        "services/llm_probe.py",
+        "services/model_capacity.py",
+        "services/auto_budget.py"
+      ],
+      "expected_evidence": [
+        "provider",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00040",
+      "source_line": 40,
+      "source_text_sha256": "242b85ea8d116a32d142e8d497eae37e8cc6360523a254096e3081a5d4e41714",
+      "source_excerpt": "### 1.2. Устранить дефект 15 секунд / 512 токенов системно",
+      "disposition": "context",
+      "reason": "Заголовок 1.2; нормативные пункты — LVS-L1-12…LVS-L1-17.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00044",
+      "source_line": 44,
+      "source_text_sha256": "de55cae99520dd91b66d49952cc778a2cfbf501859a11bb53f179a16e40a3cfa",
+      "source_excerpt": "- l1_timeout_seconds() → limits.direct_l1_timeout_seconds / DIRECT_L1_TIMEOUT_SECONDS, default 15 s;",
+      "disposition": "duplicate",
+      "reason": "Дефект-факт для LVS-L1-12: 15 s default в l1_timeout_seconds; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00045",
+      "source_line": 45,
+      "source_text_sha256": "79d6c4ae5c865425010b5564aa445076721891aafcaf12a9fdb73a1b7c11fc7a",
+      "source_excerpt": "- l1_max_output_tokens() → limits.direct_l1_max_output_tokens / DIRECT_L1_MAX_OUTPUT_TOKENS, default 512.",
+      "disposition": "duplicate",
+      "reason": "Дефект-факт для LVS-L1-12: 512 default в l1_max_output_tokens; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00051",
+      "source_line": 51,
+      "source_text_sha256": "6c68a2f52a71750ffaba8114d4d6d7b1f09ed6b6e846ded45c8971fd6c15ff37",
+      "source_excerpt": "1. В обычном режиме L1 наследует актуальные параметры выбранного model/provider transport и общую политику исполнения, а не автоматически получает 15 s / 512 tokens. Убрать эти числа как универсальный аварийный fallback из всех веток: main,",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-12",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "В обычном режиме L1 наследует актуальные параметры выбранного model/provider transport и общую политику исполнения, а не получает автоматически 15 s / 512 tokens; эти числа удалены как универсальный аварийный fallback из всех веток: main, dedicated, retry, repair и после неизвестной модели. Тест: каждая ветка на медленной/reasoning-модели не обрезается 15 s/512; значения приходят из transport/capability, а не из локального default.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Deployed audit: direct_l1.l1_timeout_seconds/l1_max_output_tokens default 15/512; settings env defaults are 15/512; main L1 wraps llm.generate in wait_for(15) and sends max_tokens; dedicated passes 512/15. These override the 180/360 transport policy.",
+      "reuses": [
+        "config/settings.py",
+        "services/direct_l1.py",
+        "services/direct_chat_service.py",
+        "services/llm_client.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00052",
+      "source_line": 52,
+      "source_text_sha256": "e8acbf7c67bea053292204b54d929e2529c71cc1bdb076ffae7d3c099c197201",
+      "source_excerpt": "2. Явно сохранённое владельцем значение именно для L1 имеет приоритет, если оно валидно и совместимо с доказанным провайдерским пределом. Автоматический default и ручной override — разные вещи. Не сбрасывать и не переписывать существующие с",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-13",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Явно сохранённое владельцем значение именно для L1 имеет приоритет, если оно валидно и совместимо с доказанным провайдерским пределом; автоматический default и ручной override различаются, существующие сохранённые настройки не сбрасываются и не перезаписываются даже если малы, показываются их происхождение и последствия. Тест: сохранённый малый override читается обратно без изменений и отражается как override с предупреждением о последствиях.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: _hot_int returns the saved value if >0 but does not distinguish 'not set' from an explicit 15/512; L1 metadata does not expose owner_override vs inherited transport.",
+      "reuses": [
+        "services/direct_l1.py",
+        "services/hot_config.py",
+        "services/param_catalog.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00053",
+      "source_line": 53,
+      "source_text_sha256": "a3d9108e811f84f6aae7e477167fd5aa0dd8ec7b8517897f73de19c14e0ee96a",
+      "source_excerpt": "3. Input context и output budget разделить. Миллион токенов контекстного окна не означает миллион токенов в max_tokens для JSON-плана. Размер ответа L1 выбирать по его реальному контракту/схеме и параметрам модели, с запасом на reasoning та",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-14",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Input context и output budget разделены: 1M контекста не означает 1M max_tokens для JSON-плана; размер ответа L1 выбирается по реальному контракту/схеме и параметрам модели с запасом на reasoning там, где он входит в completion budget. 512 не заменяется другим произвольным скрытым потолком; необоснованно гигантский max_completion_tokens не отправляется, если шлюз резервирует под него деньги или отказывает по бюджету.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: resolve_l1_context_budget() uses l1_max_output_tokens() (512) as the output reserve, so the small completion value also shrinks the input budget; L1 has no schema/reasoning-aware output budget.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/model_capacity.py",
+        "services/auto_budget.py",
+        "services/response_extent.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00054",
+      "source_line": 54,
+      "source_text_sha256": "53806a33bafd319074e4668e2ec122a946b92a15bb900c3deaf3f0934baf02f6",
+      "source_excerpt": "4. Дедлайн L1 должен учитывать фактическую модель, latencies и общую действующую transport-политику; нельзя превращать наследование в вечное зависание. Развести per-attempt timeout, общий deadline, retry/backoff и пользовательскую отзывчиво",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-15",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Дедлайн L1 учитывает фактическую модель, latencies и общую transport-политику и не превращает наследование в вечное зависание; per-attempt timeout, общий deadline, retry/backoff и пользовательская отзывчивость разведены и не конфликтуют, reasoning не обрывается до формирования финального ответа. Медленная модель получает управляемую корректную стратегию, а не молчаливый deterministic fallback через 15 s.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "2.58.214 transport is 180 s per request and 360 s total; the external L1 wait_for(15) cuts it. Recon 09:44:03 shows TimeoutError at latency 15,007 ms - the 15 s deadline, not provider latency.",
+      "reuses": [
+        "services/llm_client.py",
+        "config/settings.py",
+        "services/direct_chat_service.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00055",
+      "source_line": 55,
+      "source_text_sha256": "6f7c8aaea7519fec84f70c797d795804115f19f7f774732535849e5583cacca7",
+      "source_excerpt": "5. Если capability metadata недоступны, использовать единый документированный безопасный путь без микролимита; источник/уверенность/эффективное значение должны быть наблюдаемы. Автоматически корректировать несовместимые request-параметры по",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-16",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "При недоступных capability metadata используется единый документированный безопасный путь без микролимита; источник/уверенность/эффективное значение наблюдаемы, несовместимые request-параметры автоматически корректируются по реальным сигналам, а основная модель не меняется без согласия владельца. Тест: неизвестная metadata + 4xx incompatible parameter -> compat repair на том же маршруте, модель не подменена.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "model_capacity._resolve_uncached has a documented estimated_unknown fallback; the unresolved part is L1's policy for partial metadata and confidence/proven_limit propagation, not another resolver.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/llm_client.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00056",
+      "source_line": 56,
+      "source_text_sha256": "0e567d80cbf869b30884713ce88bab0d757b55349ec836e5ff30aa8176cff603",
+      "source_excerpt": "6. Согласовать расчёты и применение output budget между direct_l1, llm_client, model_capacity, общими бюджетами и отдельным dedicated маршрутом. Единственный верный effective для конкретной попытки должен соответствовать реально отправленно",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-17",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Расчёты и применение output budget согласованы между direct_l1, llm_client, model_capacity, общими бюджетами и dedicated маршрутом; единственный effective для конкретной попытки совпадает с реально отправленным payload и реальным deadline, а не только со значением в админке. Тест: трасса попытки показывает computed=effective=sent для main и dedicated.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: auto_budget.resolve_stage_budget() is the single budget engine, but BudgetResult lacks max_output, confidence, proven_limit, capability and output_token_field; L1 payload/deadline and the displayed value are not proven equal.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/llm_client.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00060",
+      "source_line": 60,
+      "source_text_sha256": "4478b11b49626403bd803fe1ce7b81df9c6ff07a01aa25a61ff358463d325943",
+      "source_excerpt": "### 1.3. Привести обработку reasoning/OpenAI-compatible ответов к одному контракту",
+      "disposition": "context",
+      "reason": "Заголовок 1.3; нормативные пункты — LVS-L1-18…LVS-L1-25.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00066",
+      "source_line": 66,
+      "source_text_sha256": "2fcc984db148e20c349544db26b25539a641524f0050d452f62387e78d093db4",
+      "source_excerpt": "- content — обычная строка, null, пустая строка, content-parts;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-19",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Корректно классифицируются content: обычная строка, null, пустая строка, content-parts; каждый случай имеет определённый исход (валидный ответ, совместимый ремонт, retry или честный отказ), без падения и без «чёрной дыры».",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: generate_with_metadata reads only string content; generate_chat tolerates content=None with tool_calls/reasoning; dedicated rejects empty. null/empty/content-parts are not one classified contract.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_l1.py",
+        "tests/test_llm_client.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00067",
+      "source_line": 67,
+      "source_text_sha256": "c7e1c78c8045ce5495df4675390b487ce1603e1bf8243f68448857df052d84fc",
+      "source_excerpt": "- reasoning_content/`thinking` без готового финального ответа; finish_reason=length/обрыв именно на reasoning;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-20",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Reasoning-only (reasoning_content/reasoning/thinking без финального ответа) и finish_reason=length/обрыв именно на reasoning классифицируются как незавершённый вывод или несовместимый формат, а не как готовый L1-план; внутренний reasoning не публикуется как ответ и не складывается в prompt в обход контракта. Тест: reasoning-only не даёт success/plan и не утекает в пользовательский текст/логи.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon 09:27:43.916: HTTP 200, finish_reason=length, usage in=6157 out=512, latency 6661 ms, empty content -> LLMBadResponseError. generate_chat handles reasoning-only; generate/dedicated do not.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00068",
+      "source_line": 68,
+      "source_text_sha256": "1bc3b42dbb8e7e0d2f3fb97c264c884c021676b0063b0ca64ccff856f1f03c6c",
+      "source_excerpt": "- tool_calls/finish_reason=tool_calls без text content; некорректный JSON, отсутствие choices, provider error inside HTTP 200;",
+      "disposition": "duplicate",
+      "reason": "Строка содержит два атомарных требования: LVS-L1-21 (tool_calls) и LVS-L1-22 (JSON/choices/HTTP 200 error); обе записи additional_requirements с этой же source_line.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00069",
+      "source_line": 69,
+      "source_text_sha256": "28bed5a3c2f8f98d02bed9fa056ddf283d3356be242fa81b1b96b582b32827e2",
+      "source_excerpt": "- usage по output/reasoning, окончание по stop/length, rate limit, 4xx incompatible parameter, 5xx, timeout/отмена;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-23",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Классифицируются usage по output/reasoning, finish_reason=stop/length, rate limit, 4xx incompatible parameter, 5xx, timeout и отмена; для каждого класса определён владелец повтора и допустимый исход, без сворачивания в один общий except.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: LLMBadResponseError is excluded from provider fallback; 4xx/5xx/timeout/empty/reasoning-only are not one retry-owner matrix; the outer 15 s can preempt transport retries.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_chat_service.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00070",
+      "source_line": 70,
+      "source_text_sha256": "1fdfc9cd6a454c03feb953b9a90ec826170ba19100786594526648fc348d22b6",
+      "source_excerpt": "- расхождение между OpenAI-compatible API и конкретным шлюзом: max_tokens vs max_completion_tokens, поддержка response_format, optional temperature, control reasoning, stream/non-stream.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-24",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Расхождения OpenAI-compatible API и конкретного шлюза обрабатываются по фактическим возможностям: max_tokens vs max_completion_tokens, поддержка response_format, optional temperature, control reasoning, stream/non-stream. Выбранное поле/форма запроса соответствуют маршруту; несовместимость даёт compat repair/retry, а не слепой повтор того же payload.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: payload always uses max_tokens; there is no max_tokens vs max_completion_tokens choice, no rejected-field memo, no capability check for output field, and _sent_max_output_tokens reads only max_tokens.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "provider",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00076",
+      "source_line": 76,
+      "source_text_sha256": "12b41d05e472f1dfd9ed4cd30c226e02cebfa4a77557220bd6712d5c988260fa",
+      "source_excerpt": "### 1.4. Разделить восстановление и деградацию",
+      "disposition": "context",
+      "reason": "Заголовок 1.4; нормативные пункты — LVS-L1-26…LVS-L1-29.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00080",
+      "source_line": 80,
+      "source_text_sha256": "9686335f99618cec002e5779141e43bcce28a966f8434882acc1e530aa39c1d7",
+      "source_excerpt": "- Проверить repair, повтор, provider-fallback и deterministic-fallback: что на самом деле разрешено, кто владеет retry, нет ли удвоения попыток/двойной оплаты, не отправляется ли старый payload с несовместимыми параметрами в резервную модел",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-26",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Проверены repair, повтор, provider-fallback и deterministic-fallback: что реально разрешено, кто владеет retry, нет удвоения попыток/двойной оплаты, старый payload с несовместимыми параметрами не отправляется в резервную модель. Артефакт содержит карту владения попытками и фактическое число оплаченных вызовов на сценарий.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: retry ownership is split across LLMClient transport, the L1 ladder, a dedicated-only temperature retry and the external 15 s; LLMBadResponseError is excluded from provider fallback, and double payment is not proven absent.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_chat_service.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00081",
+      "source_line": 81,
+      "source_text_sha256": "017819dfcdfcec13c4b6978b002459737df3a37527bf32b13d7dc6248cff9339",
+      "source_excerpt": "- Сохранить честное поведение silent, react, reply, force/gates и выбор capability; отказ планера не должен заставлять бота отвечать на всё или ломать командную маршрутизацию.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-27",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Сохранено честное поведение silent, react, reply, force/gates и выбора capability; отказ планера не заставляет бота отвечать на всё и не ломает командную маршрутизацию. Тест: planner outage/пустой ответ не превращает silent в reply и не теряет доступные инструменты.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "direct_chat_service already has silent/react/reply/force gates; acceptance protects them while L1 changes.",
+      "reuses": [
+        "services/direct_chat_service.py",
+        "tests/test_asap7_direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00082",
+      "source_line": 82,
+      "source_text_sha256": "47da54927d26a08788c19cae01c480c67c906bcac952337dff42f06510254ffa",
+      "source_excerpt": "- Развести failure modes в метриках: success, compatibility_repaired, retry_success, provider_fallback, deterministic_fallback, failed; дополнительно причины, provider/model/slot и реальные effective values. Использовать существующие событи",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-28",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Failure modes разведены в существующих событиях/метриках: success, compatibility_repaired, retry_success, provider_fallback, deterministic_fallback, failed, с причинами, provider/model/slot и реальными effective values; вторая система наблюдаемости не создаётся. Тест: каждый исход даёт ровно одну категорию, deterministic fallback не считается success.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Audit: L1_PLAN whitelist has fallback/source but lacks failure_mode, finish_reason, output_limit, attempt and reasoning_tokens; there is no six-way success/degradation taxonomy.",
+      "reuses": [
+        "services/agentic_events.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00083",
+      "source_line": 83,
+      "source_text_sha256": "045afb12b2239fb2024779648f31a38b1f72e144d4f07eb644a8e76dbd8626c5",
+      "source_excerpt": "- Логировать без секрета и содержимого личной переписки: model ID, provider class/host (без токенов), route, payload parameter names, finish_reason, ненулевые/пустые поля по типам, usage, timeout, output limit, source конфигурации, attempt ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-29",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Логи R17-safe: model ID, provider class/host без токенов, route, payload parameter names, finish_reason, ненулевые/пустые поля по типам, usage, timeout, output limit, source конфигурации, attempt и correlation ID; сырой prompt, API-key, полный ответ и reasoning не пишутся. Негативный тест с секретоподобным значением не находит его в логах/артефактах.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Audit: L1_PLAN and record_l1_diagnostics are R17 whitelists; the required fields can be added without raw prompt/content/key. No second observability is needed.",
+      "reuses": [
+        "services/direct_l1.py",
+        "services/agentic_events.py"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00085",
+      "source_line": 85,
+      "source_text_sha256": "b2da828fb2e7ff9082e8ddef6d5560c7f1be9b23e87743be0acc419fd8ef4fd3",
+      "source_excerpt": "### 1.5. Приёмка L1 — обязательная, не декларативная",
+      "disposition": "context",
+      "reason": "Заголовок 1.5; нормативные пункты — LVS-L1-30…LVS-L1-38.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00089",
+      "source_line": 89,
+      "source_text_sha256": "3e18795b28f4200a6709e72588375d97e4f602231842d90d287744a0aa7d0852",
+      "source_excerpt": "- выбранная GLM 5.3 Uncensored на фактическом production-провайдере: верный ID, endpoint, параметры payload, структурированный итоговый план, без незаметного перехода на другой model slot;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-31",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "На фактическом production-провайдере выполнен контролируемый вызов выбранной GLM 5.3 Uncensored: верный ID, endpoint, параметры payload, структурированный итоговый план, без незаметного перехода на другой model slot. Артефакт содержит request-метаданные без секретов, plan JSON и признак отсутствия fallback.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon 09:27:43.923: HTTP 200 with finish_reason=length, usage in=6157 out=512, latency 6661 ms, empty content -> LLMBadResponseError; one main attempt; deterministic fallback. 09:44:03: TimeoutError at 15,007 ms. Both are RED facts.",
+      "reuses": [
+        "services/direct_l1.py",
+        "services/llm_client.py",
+        "services/direct_chat_service.py"
+      ],
+      "expected_evidence": [
+        "provider",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00090",
+      "source_line": 90,
+      "source_text_sha256": "ded3584db35168a2773ae4771e44d0c8dea967f84dcd94889711fa4cd451c40e",
+      "source_excerpt": "- смена main-модели GLM → другая → GLM: без рестарта, старых capability/cache и ручной правки дефолтов;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-32",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Смена main-модели GLM -> другая -> GLM выполнена без рестарта, без старых capability/cache и без ручной правки дефолтов; в каждом исходящем payload виден соответствующий model ID, а старые значения не применяются.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "No live model-switch test exists. 2.58.206 transport hot-apply is present, but per-turn route snapshot, cache invalidation and in-flight consistency are not proven.",
+      "reuses": [
+        "bot.py",
+        "services/llm_client.py",
+        "services/model_capacity.py"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00091",
+      "source_line": 91,
+      "source_text_sha256": "907c9f013a6fbab6d22c6258c6083d757b90272065cdd198a25c67bc6d94adfb",
+      "source_excerpt": "- неизвестный ID с metadata; неизвестный ID без metadata; проверенный физический предел меньше оценочного 1M; сохранённый ручной override;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-33",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Проверены неизвестный ID с metadata, неизвестный ID без metadata, проверенный физический предел меньше оценочного 1M и сохранённый ручной override; для каждого случая виден источник/уверенность/effective, 1M не становится жёстким лимитом, а override не перезаписан.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Deployed 2.58.214 already returns 1M for unknown as estimated_unknown; record_proven_limit and the precedence chain exist. This row proves the L1-visible confidence/override/proven-limit behavior.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/auto_budget.py",
+        "services/llm_probe.py",
+        "plans/features/smart-execution-reliability-01/architecture-contract-part2.md"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00092",
+      "source_line": 92,
+      "source_text_sha256": "4a6c7c6a727ccbd9bfa6fac4acc7f028add2342da9a8883ac55f141307eb6228",
+      "source_excerpt": "- L1 main и dedicated: normal JSON, null/empty content, reasoning-only, finish_reason=length, tool calls, JSON mode refused, output field incompatibility, timeout/429/5xx, отмена и корректный retry;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-34",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "L1 main и dedicated проверены на: normal JSON, null/empty content, reasoning-only, finish_reason=length, tool calls, JSON mode refused, output field incompatibility, timeout/429/5xx, отмену и корректный retry; для каждого случая зафиксирован ожидаемый класс/исход и отсутствие необработанного исключения.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Existing tests cover some generate cases; the full main+dedicated matrix (reasoning-only, length, tool calls, JSON mode refused, output field incompatibility, 429/5xx/cancel) is missing.",
+      "reuses": [
+        "tests/test_llm_client.py",
+        "tests/test_asap7_direct_l1.py",
+        "tests/test_direct_l1_l1d_contract.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00093",
+      "source_line": 93,
+      "source_text_sha256": "34d9d3a89b3be4d16ff2538c86b56004c6d95ae2d9a238e792c79eb51172b708",
+      "source_excerpt": "- сложный L1-план с reasoning: достаточный output budget без обрезания финального JSON; не чрезмерный preflight reservation/расход;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-35",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Сложный L1-план с reasoning получает достаточный output budget без обрезания финального JSON и без чрезмерного preflight reservation/расхода; usage и фактический output подтверждают, что бюджет достаточен и не завышен необоснованно.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "No complex reasoning plan budget measurement exists; 09:27 out=512 with finish_reason=length is a truncation fact, not proof of a sufficient budget.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00094",
+      "source_line": 94,
+      "source_text_sha256": "1da44b73466fd51896a7a398bae4f2a18d3f11cbaeb5aef9f2999169fca611ac",
+      "source_excerpt": "- reply/react/silent и forced triggers: без постоянных ответов и без утраты инструментов; отсутствие provider-fallback при обычном валидном ответе;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-36",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "reply/react/silent и forced triggers работают без постоянных ответов и без утраты инструментов; при обычном валидном ответе provider-fallback отсутствует, а выбранное действие соответствует плану/гейтам.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Existing direct L1 behavior gates are covered by tests; the no-provider-fallback-on-valid-response and forced-trigger live check is missing.",
+      "reuses": [
+        "services/direct_chat_service.py",
+        "tests/test_asap7_direct_l1.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00095",
+      "source_line": 95,
+      "source_text_sha256": "5dbab5f7fd3ceae79a0bc2b1ce0b4aff625681893781225a5c1b3fd6a95a1a1f",
+      "source_excerpt": "- системная метрика различает исходный успех и fallback, а в телеметрии виден реальный payload/deadline без секретов.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-37",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Системная метрика различает исходный успех и fallback, а телеметрия показывает реальный payload/deadline без секретов; выборочная сверка метрики с трассой попытки совпадает.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "L1_PLAN currently has fallback/source but no compatibility_repaired/retry_success/provider_fallback/deterministic_fallback taxonomy; telemetry cannot distinguish original success from fallback.",
+      "reuses": [
+        "services/agentic_events.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00099",
+      "source_line": 99,
+      "source_text_sha256": "77efefed3f593465640b5994fc994602e931bbd79a252d6a7b6c4d102db8d96f",
+      "source_excerpt": "## 2. Vision — девять отказов vision_unavailable на download",
+      "disposition": "context",
+      "reason": "Заголовок раздела 2; нормативные пункты — LVS-VIS-01…LVS-VIS-07.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00111",
+      "source_line": 111,
+      "source_text_sha256": "94f99dafc5324b3ea8ceee3b5b5adc046bba348905e6866fcf34ac3b857d72c0",
+      "source_excerpt": "## 3. APScheduler — пропущенные запуски",
+      "disposition": "context",
+      "reason": "Заголовок раздела 3; нормативные пункты — LVS-SCH-01…LVS-SCH-05.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00119",
+      "source_line": 119,
+      "source_text_sha256": "deb0e2c7d56ee5d1d8217ba0c43b810a2e8f1c5c4eff38e041fc9e4889db9efb",
+      "source_excerpt": "## 4. Общие правила исполнения",
+      "disposition": "context",
+      "reason": "Заголовок раздела 4; нормативные пункты — LVS-EXEC-01…LVS-EXEC-09.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00121",
+      "source_line": 121,
+      "source_text_sha256": "19bb7a27c01ca00d3808ad7692d4d365dacdbb5750d41ef3e2e90f073c467707",
+      "source_excerpt": "1. Существующая архитектура первична. Нельзя создавать параллельный «model detector», второй download-сервис, новую observability или переписывать большой модуль ради локальной проблемы. Реиспользовать реальные контракты. Если ревизия выяви",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-01",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Существующая архитектура первична: не создан параллельный model detector, второй download-сервис, новая observability и не переписан большой модуль ради локальной проблемы; использованы реальные контракты. Если ревизия выявила системный дефект нескольких модулей, исправлено общее место и покрыты потребители тестами.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Project policy: existing architecture first; no second resolver/download/observability.",
+      "reuses": [
+        "AGENTS.md",
+        "plans/workflow_state.md"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00122",
+      "source_line": 122,
+      "source_text_sha256": "57a88b91161fa8baf4aacaa9da214c4bd40ff0e148fe2f09cbcc7f95cebc828e",
+      "source_excerpt": "2. Не менять выбор владельца. Модель GLM 5.3 Uncensored, endpoint, сохранённые параметры, промпты, речевые настройки и флаги не подменять ради зелёного теста. Не добавлять отдельные запреты для uncensored-вариантов. Если часть настроек несо",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-02",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Выбор владельца не изменён: GLM 5.3 Uncensored, endpoint, сохранённые параметры, промпты, речевые настройки и флаги не подменены ради зелёного теста; отдельных запретов для uncensored-вариантов нет. Несовместимость показана причиной и исправлена в интеграции; ручное решение запрошено только при реальной необходимости чужих секретов/прав или изменения явно установленной политики.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Owner choice GLM 5.3 Uncensored; do not alter saved settings/prompts/flags.",
+      "reuses": [
+        "config/settings.py",
+        "services/hot_config.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00123",
+      "source_line": 123,
+      "source_text_sha256": "1617d987ddf58326312d415142102d9110bc9cff5b3e8158a4decdd21bce7702",
+      "source_excerpt": "3. Никаких спрятанных микробюджетов. Проверить не только числа 15/512, но и layered timeouts, token/window caps, retry counts, fallback clamps, schema repairs и transport budgets, которые могут повторно обрезать модель после смены. Не вводи",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-03",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Проведён аудит не только 15/512, но и layered timeouts, token/window caps, retry counts, fallback clamps, schema repairs и transport budgets, способных повторно обрезать модель после смены; каждый cap имеет источник/обоснование, новые произвольные «универсальные» цифры (особенно для reasoning) не введены, реальные лимиты провайдера/безопасность/контроль затрат/отмена зависших запросов сохранены.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Known hidden caps in the deployed line: L1 15 s / 512 output / 1600 context; transport 180 s per request and 360 s total; L1 output reserve reuses 512; unknown window is 1_000_000 estimated. The source requires a broader audit.",
+      "reuses": [
+        "config/settings.py",
+        "services/direct_l1.py",
+        "services/llm_client.py",
+        "services/model_capacity.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00124",
+      "source_line": 124,
+      "source_text_sha256": "095c5ef37b24db766ee0d8f6d026b15a53b207af40637078dbd23fe1122c12da",
+      "source_excerpt": "4. Не путать виды успеха. HTTP 200 с пустым ответом, scheduled retry, deterministic fallback, отсутствие ERROR и clean healthz — не доказательство исправленного L1/Vision/scheduler. Должен работать именно требуемый пользовательский сценарий",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-04",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Виды успеха не перепутаны: HTTP 200 с пустым ответом, scheduled retry, deterministic fallback, отсутствие ERROR и clean healthz не считаются доказательством исправления; приёмка подтверждает именно требуемый пользовательский сценарий, а каждый исход помечен своим видом.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Project rule: empty HTTP 200/retry/fallback/clean healthz are not proof.",
+      "reuses": [
+        "plans/workflow_state.md"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00125",
+      "source_line": 125,
+      "source_text_sha256": "552720b3764fd702e936e0c22a565cac8425b54c683ca973f97e5487c96d6f7d",
+      "source_excerpt": "5. Не ломать безопасность и данные. BYOK/ключи по endpoint, privacy, запрет хранения reasoning/приватных промптов в логах, SSRF, Telegram token paths, CAS, idempotency и delivery обязательны. Retry и recovery не должны дублировать оплаченны",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-05",
+      "slice": "VIS",
+      "slices": [
+        "VIS",
+        "L1",
+        "SCH"
+      ],
+      "acceptance": "Безопасность и данные не нарушены: BYOK/ключи по endpoint, privacy, запрет хранения reasoning/приватных промптов в логах, SSRF, Telegram token paths, CAS, idempotency и delivery обязательны; retry/recovery не дублируют оплаченные действия/сообщения. Проверки фиксируют отсутствие утечек и дублей.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Project rule: BYOK per endpoint, R17, CAS/idempotency, no duplicate paid actions.",
+      "reuses": [
+        "AGENTS.md",
+        "services/media_download.py",
+        "services/mca_vision.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00126",
+      "source_line": 126,
+      "source_text_sha256": "bfb6c0058eeeb57fa8b2e9ab7d9c733db57c43c96730bbc2861ce5d2fa63ac19",
+      "source_excerpt": "6. Деплой по действующим правилам проекта. Готовые исправления включены по умолчанию при первом production-деплое; пользовательские сохранённые настройки не перезаписываются. Не оставлять функционал в OFF/SHADOW и не выдавать проблему качес",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-06",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Деплой выполнен по действующим правилам: готовые исправления включены по умолчанию при первом production-деплое, сохранённые пользовательские настройки не перезаписаны, функционал не оставлен в OFF/SHADOW, данные не сброшены, инциденты не закрыты искусственно. Effective-state после выката проверен.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "PET_PROJECT standing rule: ready features on by default at first production deploy; saved settings preserved.",
+      "reuses": [
+        "AGENTS.md",
+        "plans/workflow_state.md"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00127",
+      "source_line": 127,
+      "source_text_sha256": "82bcb19be504259242a06073c06fa547204bac7c93b3fd2f1129c64bc9baddfb",
+      "source_excerpt": "7. Не перекладывать QA на владельца. Builder реализует и доказывает; Reviewer проверяет root cause, реальный негативный сценарий, полноту тестов и регрессии; DevOps исполняет разрешённый controlled deploy, smoke и доступные live-checks. Не ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-07",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "QA не переложен на владельца: Builder реализует и доказывает, Reviewer проверяет root cause/негативный сценарий/полноту тестов/регрессии, DevOps исполняет разрешённый controlled deploy/smoke/live-checks; случайный трафик не ожидается, а объективно недоступная внешняя проверка честно помечена непроверенной без остановки остальных частей.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Owner is not mandatory QA; agents own verification.",
+      "reuses": [
+        "AGENTS.md"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00128",
+      "source_line": 128,
+      "source_text_sha256": "04aa5734ba870610fc02f46a4f5144d9519968fa54aec24605a073702570eb56",
+      "source_excerpt": "8. Соблюдать очередь и текущие эпики. Это оперативный P0: внесите в существующий durable workflow без дублей, с видимым blocked_by/priority/queue_position. Не перекраивать FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY эпики и не возвращать",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-08",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "P0 внесён в существующий durable workflow без дублей, с видимыми blocked_by/priority/queue_position; FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY эпики не перекроены, ранее отменённые хардкоды не возвращены, точечные общие изменения проходят их контрактные регрессии.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Queue already has llm-vision-scheduler-p0 at position 1, P0; do not renumber/duplicate.",
+      "reuses": [
+        "plans/progress_scope.json",
+        "plans/workflow_state.md"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00129",
+      "source_line": 129,
+      "source_text_sha256": "92c5fafc6d5e0fdcd29f6f434dc38891283826587a4bbca92f18af70d97a1869",
+      "source_excerpt": "9. Чистота после работы. Удалять собственные временные worktree, scratch, run-файлы и тестовые остатки по принятому проектному правилу, не затрагивая чужие материалы.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-EXEC-09",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Собственные временные worktree, scratch, run-файлы и тестовые остатки удалены по принятому проектному правилу; чужие материалы, активные recovery-данные и полезные evidence не затронуты.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Project housekeeping rule: remove own temp artifacts, keep foreign/active data.",
+      "reuses": [
+        "AGENTS.md",
+        "plans/workflow_state.md"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00131",
+      "source_line": 131,
+      "source_text_sha256": "f7fa31e78b6138c730c00720d27eeeb8de7b97e9a5b435eec38e75d78106a4c2",
+      "source_excerpt": "## 5. Что считать результатом",
+      "disposition": "context",
+      "reason": "Заголовок раздела 5; нормативные пункты — LVS-OUT-01…LVS-OUT-05.",
+      "req_id": "",
+      "slice": "",
+      "slices": [],
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00135",
+      "source_line": 135,
+      "source_text_sha256": "c1b8cb859ae33b462d0ff5fd6b1dc9c72a72b75a0b3f48c763a5fac0fe551af4",
+      "source_excerpt": "- L1: точный выбранный GLM route и его effective capabilities; что происходило до фикса; какие скрытые ограничения/несовместимости устранены; корректный результат реального вызова, исход без детерминированной подмены и честные метрики.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-OUT-01",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Итог L1: точный выбранный GLM route и его effective capabilities; что происходило до фикса; какие скрытые ограничения/несовместимости устранены; корректный результат реального вызова, исход без детерминированной подмены и честные метрики. Артефакт короткий и проверяемый, без отчёта о «раундах».",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00136",
+      "source_line": 136,
+      "source_text_sha256": "e74bac70f595c80582dc40bc665da718c03a4adefdb6ac332464e5ff769a3996",
+      "source_excerpt": "- Vision: доказанная причина каждого класса отказа, единый работающий local/cloud download, реальные retries и доставленный в контекст результат.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-OUT-02",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Итог Vision: доказанная причина каждого класса отказа, единый работающий local/cloud download, реальные retries и доставленный в контекст результат.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00137",
+      "source_line": 137,
+      "source_text_sha256": "bfd88fca264d6a8b26f808bb8c751ef986ecf13d7a5023e7a48aa24198166a28",
+      "source_excerpt": "- APScheduler: источник задержек или доказанная безопасная классификация; судьба каждой задачи, измеренные lag/recovery, отсутствие дублей.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-OUT-03",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "Итог APScheduler: источник задержек или доказанная безопасная классификация; судьба каждой задачи, измеренные lag/recovery, отсутствие дублей.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "L00138",
+      "source_line": 138,
+      "source_text_sha256": "c1ae8c4df5a6895b395d6eac9bcbdc245f581065c22855e4ff7c118d6122827b",
+      "source_excerpt": "- Для каждого: затронутые файлы, тест который падал до фикса, результаты Reviewer и интеграции, commit SHA, фактический deployed SHA/version, сопоставление production до/после, остаточные риски и статус VERIFIED только там, где это подтверж",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-OUT-04",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Для каждого изменения указаны затронутые файлы, тест, падавший до фикса, результаты Reviewer и интеграции, commit SHA, фактический deployed SHA/version, сопоставление production до/после, остаточные риски; VERIFIED присвоен только там, где это подтверждено.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Recon and architecture audit now exist; the per-change table (files, RED test, review, commit, deployed SHA, before/after) does not exist yet.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    }
+  ],
+  "additional_requirements": [
+    {
+      "source_id": "MAN-BASE-01",
+      "source_line": 21,
+      "source_text_sha256": "cffc7d54a62a5c1612963a9925184f990cd119112eb816f461fa617dc6f80500",
+      "source_excerpt": "Ориентир по репозиторию при первичной проверке: Henry-Case-dev/adminbot, 34c25d0949f3d29edd6f8230fa27913608719526 (2.58.213). Перед изменениями обязательно определить реальный production/deployed SHA, активную ветку, историю последующих исп",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-BASE-01",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "До любых изменений зафиксирован read-only recon: реальный deployed SHA, ветка/HEAD, история последующих исправлений, effective hot-config и rollback; артефакт содержит источник каждого значения и время. Ориентир 34c25d09 (2.58.213) помечен историческим, production 2.58.214/ea9f760f перепроверен на старте; ни одна уже исправленная работа не переделывается по старому снимку.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon 2026-11-17 11:23-11:33Z confirms deployed ea9f760f / 2.58.214, branch release/mod-acl-w2b3-2.58.214, previous 34c25d09 / 2.58.213, tracked-dirty 0; the 34c25d09 snapshot is historical. No P0 product change existed at recon time.",
+      "reuses": [
+        "plans/workflow_state.md",
+        "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
+        "plans/features/llm-vision-scheduler-p0/evidence/recon-2026-11-17.md"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-BASE-02",
+      "source_line": 21,
+      "source_text_sha256": "cffc7d54a62a5c1612963a9925184f990cd119112eb816f461fa617dc6f80500",
+      "source_excerpt": "Ориентир по репозиторию при первичной проверке: Henry-Case-dev/adminbot, 34c25d0949f3d29edd6f8230fa27913608719526 (2.58.213). Перед изменениями обязательно определить реальный production/deployed SHA, активную ветку, историю последующих исп",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-BASE-02",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Исторические артефакты и карты релиза 34c25d09 (2.58.213) не переписываются: изменения только аддитивные, старые evidence и commit-привязки сохраняются, Git diff не содержит правок этих файлов; новая карта ссылается на них как на исторические.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "mod-acl-ux-01 keeps deploy-2.58.213 and binding-2026-11-17 as immutable historical records; 2.58.214 is a later release, not a rewrite of 2.58.213.",
+      "reuses": [
+        "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.213.md",
+        "plans/features/mod-acl-ux-01/evidence/release-2.58.213/binding-2026-11-17.md"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-01",
+      "source_line": 27,
+      "source_text_sha256": "3f9e92ca91388db0a899a4574edff335d295841891cfee4515002d210e0ab00f",
+      "source_excerpt": "Проследить путь от сохранённого выбора в админке до каждого исходящего HTTP-вызова: models.llm_model_name/endpoint/key → main slot → direct_chat_service → direct_l1 → llm_client → ответ провайдера → нормализация плана. Отдельно проследить d",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-01",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Прослежен и записан без секретов реальный маршрут от сохранённого выбора в админке до каждого исходящего HTTP-вызова: models.llm_model_name/endpoint/key → main slot → direct_chat_service → direct_l1 → llm_client → ответ провайдера → нормализация плана; отдельно dedicated L1 slot и два fallback (provider/model и deterministic). В артефакте видно, что source=main означает выбранный слот, а не доказательство ошибки распознавания модели или использования резерва.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: models.llm_model_name=z-ai/glm-5.3-uncensored (PG, 05:00), base=https://nano-gpt.com/api/v1, provider=nanogpt; L1 dedicated=False source=main, no direct_l1 PG keys. source=main is the selected-slot label, not evidence of misdetection or fallback.",
+      "reuses": [
+        "services/model_slots.py",
+        "services/direct_l1.py",
+        "services/direct_chat_service.py",
+        "services/llm_client.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-06",
+      "source_line": 36,
+      "source_text_sha256": "1cf7f221df0f20d4896c72357adb92c8e2dbc4a1ce95e295eaab21827eed0438",
+      "source_excerpt": "Не заводить жёсткий if model contains glm, список «особенных» коммерческих имён или новый параллельный реестр. Использовать и при необходимости расширить уже существующий services/model_capacity.py и текущую provider-adapter инфраструктуру.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-06",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Использован и при необходимости расширен существующий services/model_capacity.py и текущая provider-adapter инфраструктура; в коде нет жёсткого if model contains glm, списка «особенных» коммерческих имён, нового параллельного реестра/детектора или второго resolver. Проверка: поиск по коду и тест на новом имени без специальной ветки.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "model_capacity.py already has provider adapters and a model registry; the L1 path has no GLM-name branch. The risk is adding one instead of extending the resolver.",
+      "reuses": [
+        "services/model_capacity.py",
+        "services/llm_probe.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-07",
+      "source_line": 36,
+      "source_text_sha256": "1cf7f221df0f20d4896c72357adb92c8e2dbc4a1ce95e295eaab21827eed0438",
+      "source_excerpt": "Не заводить жёсткий if model contains glm, список «особенных» коммерческих имён или новый параллельный реестр. Использовать и при необходимости расширить уже существующий services/model_capacity.py и текущую provider-adapter инфраструктуру.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-07",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "При неизвестном/новом ID система получает реальную доступную информацию, корректно переживает частичные/отсутствующие metadata и продолжает работу без деградации до чужих маленьких дефолтов. Тест: unknown ID с частичной карточкой и без неё даёт документированный результат с provenance, а не 15 s/512-подобный микролимит и не выдача 1M за физический предел.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Deployed 2.58.214 uses UNKNOWN_WINDOW_DEFAULT=1_000_000 as estimated_unknown (not 16384); the NanoGPT catalog adapter can lose output capability when context_length is absent (partial metadata not tolerated).",
+      "reuses": [
+        "services/model_capacity.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-08",
+      "source_line": 36,
+      "source_text_sha256": "1cf7f221df0f20d4896c72357adb92c8e2dbc4a1ce95e295eaab21827eed0438",
+      "source_excerpt": "Не заводить жёсткий if model contains glm, список «особенных» коммерческих имён или новый параллельный реестр. Использовать и при необходимости расширить уже существующий services/model_capacity.py и текущую provider-adapter инфраструктуру.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-08",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "1_000_000 для unknown трактуется как оценочное планировочное значение, а не подтверждённый физический предел; установленный и проверенный лимит провайдера сильнее оценки, а публично известный контекст модели не подменяется выдуманным гарантированным лимитом шлюза. Тест: verified-лимит меньше 1M возвращается как effective, а 1M остаётся estimated с явной пометкой.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Deployed 2.58.214 already returns 1_000_000 for unknown as estimated_unknown; the requirement is to keep it estimated, expose confidence, and let a proven provider limit override it. No second resolver is needed.",
+      "reuses": [
+        "plans/features/smart-execution-reliability-01/architecture-contract-part2.md",
+        "services/model_capacity.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-09",
+      "source_line": 38,
+      "source_text_sha256": "acb8296a6d9fab245ab2201f9b5b329b37ea8356f9a0cec7c82d5336a7e733bc",
+      "source_excerpt": "Переключение модели в админке должно автоматически обновлять зависимые модели, transport-параметры, capability/cache keys, бюджеты и формы запросов без рестарта, ручного дописывания имени в Python и старых значений из предыдущего model slot",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-09",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Переключение main-модели в админке автоматически обновляет зависимые модели, transport-параметры, capability/cache keys, бюджеты и формы запросов без рестарта, ручной правки Python и старых значений предыдущего model slot; уже начатые запросы используют согласованный снимок конфигурации, новые — новую. Live-тест: GLM → другая → GLM без рестарта, в исходящем payload новый ID, старые capability/cache не применяются.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "2.58.206 transport hot-apply is already in 2.58.214 (model/address/policy per the audit), but no single immutable per-turn route snapshot was found: slot, fallback model and budget are resolved separately. The switch test must prove new payload/cache and consistent in-flight behavior.",
+      "reuses": [
+        "bot.py",
+        "services/hot_config.py",
+        "services/llm_client.py",
+        "web/app.js"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-10",
+      "source_line": 38,
+      "source_text_sha256": "acb8296a6d9fab245ab2201f9b5b329b37ea8356f9a0cec7c82d5336a7e733bc",
+      "source_excerpt": "Переключение модели в админке должно автоматически обновлять зависимые модели, transport-параметры, capability/cache keys, бюджеты и формы запросов без рестарта, ручного дописывания имени в Python и старых значений из предыдущего model slot",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-10",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Отсутствие машиночитаемой карточки модели в каталоге не трактуется как «модель устарела/без возможностей»: применяется существующий прозрачный discovery/compatibility path с видимым источником и уверенностью. Тест: модель без card проходит discovery, а не отключается и не подменяется.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "model_capacity has precedence proven_limit -> override -> runtime -> catalog -> registry -> estimated_unknown and route-metadata adapters; the NanoGPT partial-metadata gap and L1's missing discovery verdict are the actual gaps.",
+      "reuses": [
+        "services/model_capacity.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-11",
+      "source_line": 58,
+      "source_text_sha256": "d5a27bfa70ccac76bda2ad7c23d1a5d5d8a5b7db77d43bec2032a1c3a5ae502a",
+      "source_excerpt": "Смена GLM ↔ другой основной модели должна работать без ручной регулировки L1. Если L1 явно настроен на отдельную модель, она проверяется по своему endpoint/ключу/лимитам и не наследует несоответствующую политику чужого провайдера. Не допуск",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-11",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Dedicated L1 проверяется по своему endpoint/ключу/лимитам и не наследует несоответствующую политику чужого провайдера; частичная конфигурация не смешивает base_url одного endpoint с ключом другого и не передаёт ключ одного endpoint другому под видом fallback. Тест-матрица частичных конфигураций: base only, model only, key only, полный набор; в payload только согласованные значения.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit confirms direct_l1.resolve_l1_model independently substitutes base or main_base, model or main_model, key or main_key: a dedicated base with an empty key can receive the main key of another endpoint.",
+      "reuses": [
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-18",
+      "source_line": 62,
+      "source_text_sha256": "ebf136684fbece6684a908abf17bbcd847ad39e8836dfbf196aa00a2823052b9",
+      "source_excerpt": "В проверенном снимке LLMClient.generate_with_metadata() отвергает пустой message.content через LLMBadResponseError; в generate_chat() уже отдельно обрабатываются reasoning_content/`reasoning`/`thinking`, tool_calls, finish_reason. В direct_",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-18",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Интерпретация ответов и совместимость запроса приведены к одному общему нормализатору/существующему сервису; третья копия парсера не создаётся, контракты Chat/Direct/Initiative/Factcheck/Summary не ухудшаются, адаптация выполняется в правильном слое, а не разбрасывается по режимам чата. Тест: все перечисленные потребители проходят свои contract-наборы на кандидате.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit confirms three independent unpackers: generate_with_metadata (string content only), generate_chat (reasoning/tool_calls but different semantics), dedicated_generate (content only). One shared normalizer is required.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_l1.py",
+        "tests/test_llm_client.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-21",
+      "source_line": 68,
+      "source_text_sha256": "1bc3b42dbb8e7e0d2f3fb97c264c884c021676b0063b0ca64ccff856f1f03c6c",
+      "source_excerpt": "- tool_calls/finish_reason=tool_calls без text content; некорректный JSON, отсутствие choices, provider error inside HTTP 200;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-21",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "tool_calls/finish_reason=tool_calls без text content классифицируются отдельно; content=null при корректных tool_calls не маскируется как «провайдер сломан»; для L1, ожидающего JSON-план, tool calls обрабатываются в рамках разрешённого контракта, не исполняются бездумно и не считаются валидным планом. Тест: tool-call ответ даёт явный исход, а не пустой content/исключение.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: generate_chat parses tool_calls; generate ignores them and raises on empty content; dedicated_generate rejects empty. content=null with tool_calls is not one classified outcome for L1.",
+      "reuses": [
+        "services/llm_client.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-22",
+      "source_line": 68,
+      "source_text_sha256": "1bc3b42dbb8e7e0d2f3fb97c264c884c021676b0063b0ca64ccff856f1f03c6c",
+      "source_excerpt": "- tool_calls/finish_reason=tool_calls без text content; некорректный JSON, отсутствие choices, provider error inside HTTP 200;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-22",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Некорректный JSON, отсутствие choices и provider error внутри HTTP 200 классифицируются как отдельные классы; HTTP 200 с error-body никогда не считается успехом, а каждый класс имеет определённый retry/repair/fail-исход.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: invalid JSON/missing choices/empty raise LLMBadResponseError; a provider error inside HTTP 200 and no-choices are not distinct machine classes; L1 sees only the exception class name.",
+      "reuses": [
+        "services/llm_client.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-25",
+      "source_line": 72,
+      "source_text_sha256": "93057aea32084a905f18db93b548bb3bea7f99414148ad0faa922293114dd1a7",
+      "source_excerpt": "Reasoning-only — не готовый L1-план, а признак незавершённого вывода или несовместимого формата, который надо обработать/исправить/разумно повторить. Не публиковать внутренний reasoning как ответ, не складывать его в prompt в обход контракт",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-25",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Восстановление после reasoning-only или finish_reason=length учитывает первопричину (формат payload/поле output/reasoning budget/окончание), а не слепо повторяет идентичный запрос много раз; число попыток ограничено, и каждая следующая попытка отличается обоснованным изменением либо честно завершается отказом.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: bounded repair runs only for invalid JSON and repeats the same 512/payload; there is no cause-specific truncation/reasoning recovery, so a length failure can repeat an identical request.",
+      "reuses": [
+        "services/direct_chat_service.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-30",
+      "source_line": 87,
+      "source_text_sha256": "045417957e478384a40f0ebe7782127b372315717accf9e063c525b6b8b5e1e9",
+      "source_excerpt": "Reviewer требует RED→GREEN или эквивалентное доказательство до/после для следующих сценариев:",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-30",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Для перечисленных ниже сценариев приложено RED→GREEN или эквивалентное доказательство до/после на одном и том же маршруте/конфигурации; «до» воспроизводит исходный дефект, «после» показывает требуемое поведение. Зелёный healthz или отсутствие ERROR не заменяет это доказательство.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "The source requires this method; no before/after artifact exists yet.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-38",
+      "source_line": 97,
+      "source_text_sha256": "2d326d337f3d5cae3e460284b0df384d1976ff98646c227715e23dec38baeb1d",
+      "source_excerpt": "Нужен контролируемый реальный вызов выбранного маршрута, если у агентов есть разрешённый доступ. Заглушки не заменяют интеграционный прогон; успешный текст от детерминированного fallback не является приёмкой L1. Если реальный provider route",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-38",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "Выполнен контролируемый реальный вызов выбранного маршрута, если у агентов есть разрешённый доступ; заглушки не заменяют интеграционный прогон, успешный текст deterministic fallback не считается приёмкой L1. Если реальный provider route объективно недоступен, это явно зафиксировано, часть не помечена VERIFIED, а все доступные локальные/интеграционные/contract-проверки выполнены.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "No controlled real call for the new GLM route has been recorded yet; real provider access is not proven. The source explicitly says stubs do not replace it.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "live",
+        "provider"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-01",
+      "source_line": 101,
+      "source_text_sha256": "dc3234cb1715c6f262e59fb2ad4d951ef0910a81e3f2ba32121fc25d6a56ef82",
+      "source_excerpt": "Разобрать цепочку asset → job → getFile → local/cloud download → bytes → validate → analysis. Сопоставить события с asset_id, job_id, повторными попытками и фактическими финальными состояниями. Узнать, что произошло: локальный Bot API, непр",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-01",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Разобрана цепочка asset → job → getFile → local/cloud download → bytes → validate → analysis и сопоставлены девять событий vision.media stage=download outcome=failed с asset_id, job_id, повторными попытками и фактическими финальными состояниями. Для каждого события установлен класс причины (локальный Bot API, путь, отсутствующий/отставший файл, права, token-safe path, сеть, недействительный file_id, размер, формат, иное); число событий не приравнено к числу независимых аварий без проверки.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: 9 WARN events = 9 different assets, each with 2 skipped (breaker open) and 1 failed at attempt 3/4; 27 download events, all vision_unavailable, empty error_json; no analyses for these assets. Since 11-16 15:11 there are no successful analyses at all; this is one common cause, not nine.",
+      "reuses": [
+        "services/mca_vision.py",
+        "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-02",
+      "source_line": 103,
+      "source_text_sha256": "d6b559feb6a5417e4f59e0e61452c75c3ba506fced56ebc3ab910e5c146d7382",
+      "source_excerpt": "В проверенном коде services/mca_vision.py::download_telegram_file() напрямую использует bot.get_file() и bot.download(), в то время как services/media_download.py уже умеет безопасно читать файлы локального Telegram Bot API (read_local_file",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-02",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Vision использует единый существующий local/cloud download-транспорт services/media_download.py (read_local_file_bytes/local_file_path, container/relative paths, cloud fallback), а не третью реализацию; дублирование bot.get_file()+bot.download() в mca_vision устранено или делегировано. Голосовые, видео и остальные потребители общего скачивания не сломаны.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "mca_vision.download_telegram_file bypasses media_download (bot.get_file/bot.download). Local Bot API is up, token dir matches, files-dir is readable, but 0 new files appear after 11-16 15:11; bot.download reads the local file directly and a missing file raises OSError/FileNotFoundError.",
+      "reuses": [
+        "services/media_download.py",
+        "services/mca_vision.py",
+        "tests/test_media_download.py",
+        "tests/test_media_local_path_round1025.py",
+        "tests/test_vision_dl_fix.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-03",
+      "source_line": 105,
+      "source_text_sha256": "8f6e7c5c767a18420da57899ea9d48bacbd8c4573cd4459451d1477c82025a60",
+      "source_excerpt": "Отдельный дефект: общий except Exception в Vision на стадии download сворачивает неизвестные исключения в vision_unavailable без подробностей. Вместо одной чёрной дыры сделать R17-safe классификацию: get_file, local_read, cloud_download, va",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-03",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Общий except Exception на стадии download заменён R17-safe классификацией: get_file, local_read, cloud_download, validate, класс ошибки, краткая обезличенная причина, попытка, correlation/job/asset; причина доходит до событий, очереди и чекапа, а приватные байты, пути с токеном и URL Bot API не логируются. Тест: permission denied, отсутствующий файл, недействительный file_id и timeout дают разные классы.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: 183 failed download events have empty error_json; no traceback or Bot API HTTP request is visible. The generic except Exception collapses get_file/local_read/OSError into vision_unavailable without class or detail.",
+      "reuses": [
+        "services/mca_vision.py",
+        "services/mca_events.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-04",
+      "source_line": 107,
+      "source_text_sha256": "8865d98b58ce7b98af4ef31fffdc4da1115bf0b22679f102c7ddc10ced40dfe0",
+      "source_excerpt": "Проверить реальную работу retries/requeue, circuit breaker, queued/running/failed, CAS/idempotency, backfill и пробуждение ожидающих потребителей. В частности, сверить фактическую семантику _note_breaker: не считать ошибку скачивания успешн",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-04",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Семантика _note_breaker исправлена: ошибка скачивания не считается успешным состоянием из-за неверного булева аргумента; временное отсутствие файла и постоянная несовместимость формата различаются и не маркируются одинаково; временный отказ не теряет задание навсегда. Тест: download-исключение не сбрасывает streak, а success/transient/permanent дают ожидаемые состояния breaker.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: transient download callers pass _note_breaker(True), which resets the breaker instead of counting a failure; the generic path also passes True. Recon nevertheless sees 2 skipped events before each failed asset, so the current breaker behavior is internally inconsistent and must be made coherent.",
+      "reuses": [
+        "services/mca_vision.py",
+        "tests/test_vision_adapt.py"
+      ],
+      "expected_evidence": [
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-05",
+      "source_line": 107,
+      "source_text_sha256": "8865d98b58ce7b98af4ef31fffdc4da1115bf0b22679f102c7ddc10ced40dfe0",
+      "source_excerpt": "Проверить реальную работу retries/requeue, circuit breaker, queued/running/failed, CAS/idempotency, backfill и пробуждение ожидающих потребителей. В частности, сверить фактическую семантику _note_breaker: не считать ошибку скачивания успешн",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-05",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Проверены и работают retries/requeue, circuit breaker, queued/running/failed, CAS/idempotency, backfill и пробуждение ожидающих потребителей; временный отказ не становится терминальным, stale job не перезаписывает результат, повтор/конкурентное выполнение не дублирует оплаченные действия/сообщения.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Audit: retry budget is 4 attempts, jobs ended failed at 3/4; _finish_analysis_or_job retries only vision_unavailable/vision_rate_limited; backfill re-arm already includes vision_unavailable; the missing piece is a real error class, not a new job store.",
+      "reuses": [
+        "services/mca_vision.py",
+        "services/task_supervisor.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-06",
+      "source_line": 107,
+      "source_text_sha256": "8865d98b58ce7b98af4ef31fffdc4da1115bf0b22679f102c7ddc10ced40dfe0",
+      "source_excerpt": "Проверить реальную работу retries/requeue, circuit breaker, queued/running/failed, CAS/idempotency, backfill и пробуждение ожидающих потребителей. В частности, сверить фактическую семантику _note_breaker: не считать ошибку скачивания успешн",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-06",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Готовый Vision-результат попадает в соответствующий контекст без дополнительного пользовательского запроса, как предписано существующим Vision-контрактом; downstream использует реальный анализ, а не только внутреннюю запись. E2E: фото/альбом → анализ → контекст потребителя без follow-up запроса.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "postgen_vision and Direct context consume analyses and notify_analysis_ready wakes waiters; recon shows no analyses since 11-16 15:11, so downstream delivery is blocked by the download failure, not by a missing consumer contract.",
+      "reuses": [
+        "services/postgen_vision.py",
+        "plans/features/p0-vision-universal/requirements-map.json",
+        "plans/features/vision-context-unify-01/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-VIS-07",
+      "source_line": 109,
+      "source_text_sha256": "0c805da939e11c4d0ac18fd12269778b8b77c2a18aff2508f9eec28e76fb55ee",
+      "source_excerpt": "Приёмка: локальный Bot API с относительным/container-путём, облачный API, задержка появления файла, getFile failure, permission denied, несуществующий file_id, timeout, oversized/unreadable raster, альбом из двух снимков, повтор/конкурентно",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-VIS-07",
+      "slice": "VIS",
+      "slices": [
+        "VIS"
+      ],
+      "acceptance": "Приёмка выполнена на матрице: локальный Bot API с относительным/container-путём, облачный API, задержка появления файла, getFile failure, permission denied, несуществующий file_id, timeout, oversized/unreadable raster, альбом из двух снимков, повтор/конкурентное выполнение и корректное downstream-использование. Проверены реальные классы ошибок и отсутствие утечек секретов, а не только зелёный mocked вызов.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Existing tests cover local/cloud transport and token-free logs; the acceptance matrix adds real error classes and concurrent/album cases.",
+      "reuses": [
+        "tests/test_media_download.py",
+        "tests/test_media_local_path_round1025.py",
+        "tests/test_vision_dl_fix.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-SCH-01",
+      "source_line": 113,
+      "source_text_sha256": "16eb512b33b760807ca03dbf256b158971c6078a236fa0d9bcdf49f9f69c4585",
+      "source_excerpt": "По трём WARN установить точные задачи, scheduled_run_time, фактическое время исполнения, длительность задержки, misfire_grace_time, coalesce/max_instances, restart/deploy и исход каждой работы. Проверить event-loop lag, блокирующий sync I/O",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-SCH-01",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "По трём WARN установлены точные job id, scheduled_run_time, фактическое время исполнения, длительность задержки, misfire_grace_time, coalesce/max_instances, restart/deploy и исход каждой работы. Причинная связь с L1/Vision не предполагается без отдельной трассы; число WARN не приравнено к числу потерянных работ.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon 09:21:58: nostalgia_tick 4.826 s, goodmorning_job 4.655 s, uptime_heartbeat 4.562 s, all with default 1 s grace, coalesce=True, max_instances=1; summary_job blocked the loop 09:21:53.785-09:21:58.833 (5.05 s). A second triplet occurred at 09:43:58. Vision tick (30 s) and anticliche (3600 s) are not candidates.",
+      "reuses": [
+        "services/summary_scheduler.py",
+        "services/anticliche_worker.py",
+        "services/mca_vision.py",
+        "services/memory_backup.py",
+        "services/memory_maintenance.py",
+        "services/uptime_heartbeat.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-SCH-02",
+      "source_line": 113,
+      "source_text_sha256": "16eb512b33b760807ca03dbf256b158971c6078a236fa0d9bcdf49f9f69c4585",
+      "source_excerpt": "По трём WARN установить точные задачи, scheduled_run_time, фактическое время исполнения, длительность задержки, misfire_grace_time, coalesce/max_instances, restart/deploy и исход каждой работы. Проверить event-loop lag, блокирующий sync I/O",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-SCH-02",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "Измерен фактический event-loop lag и проверены блокирующий sync I/O, загрузки медиа, CPU, database locks и давление на пул; измерение имеет метод, интервалы и достаточное окно, а не выводится из времени WARN. Определены главные вклады или они исключены данными.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon measures a 5.05 s summary block and heartbeat gaps of exactly 120 s (09:22:54, 09:44:54); 88 rows instead of 90 in 08:30-10:00. No standalone event-loop lag metric was found; the audit requires a measured lag, not inference from WARN time.",
+      "reuses": [
+        "services/uptime_heartbeat.py",
+        "services/mca_vision.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-SCH-03",
+      "source_line": 115,
+      "source_text_sha256": "00b7e47c491d55ead39b5697c37cd16ade3c3e07b2463292891dd1cd8f1a3199",
+      "source_excerpt": "Если найдена блокировка loop — исправить её и ограничить конкурентную нагрузку корректным backpressure. Если проблема в lifecycle/restart/конфигурации job — починить этот механизм. Если конкретный WARN не соответствует потере полезной работ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-SCH-03",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "Если найдена блокировка loop — исправлена причина и введён корректный backpressure; если проблема в lifecycle/restart/конфигурации job — исправлен этот механизм. Не допускается лечение только увеличением grace, скрытием WARN или выключением задач; конкурентная нагрузка ограничена.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Audit: summary tick runs a long synchronous section inside the job; the exact blocking operation is not yet proven (candidate: synchronous SQLite in chat processing). Vision tick (30 s grace) is not a candidate; Scheduler-B must wait for measurement.",
+      "reuses": [
+        "services/mca_vision.py",
+        "services/summary_scheduler.py"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-SCH-04",
+      "source_line": 115,
+      "source_text_sha256": "00b7e47c491d55ead39b5697c37cd16ade3c3e07b2463292891dd1cd8f1a3199",
+      "source_excerpt": "Если найдена блокировка loop — исправить её и ограничить конкурентную нагрузку корректным backpressure. Если проблема в lifecycle/restart/конфигурации job — починить этот механизм. Если конкретный WARN не соответствует потере полезной работ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-SCH-04",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "Если конкретный WARN не соответствует потере полезной работы, это доказано реальными статусами job/durable-состоянием; если потеря есть — она признана и исправлена. Классификация не подменяется предположением.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "Recon: uptime_heartbeat has no row for the missed minute (real lost observation); nostalgia_tick and goodmorning_job were skipped. Summary max_instances skips at 01:01/07:01 are a separate expected overlap, not the three WARNs.",
+      "reuses": [
+        "services/task_supervisor.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-SCH-05",
+      "source_line": 117,
+      "source_text_sha256": "5065fbf0067224c9b763792bf72c4c38cc9eb85f1955830a9049cf4bbddc3544",
+      "source_excerpt": "Приёмка: нагрузочный/интеграционный прогон соответствующей работы, фактический замер event-loop lag, управляемый misfire/recovery, проверка «не пропало и не выполнилось дважды».",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-SCH-05",
+      "slice": "SCH",
+      "slices": [
+        "SCH"
+      ],
+      "acceptance": "Выполнены нагрузочный/интеграционный прогон соответствующей работы, фактический замер lag, управляемый misfire/recovery и проверка «не пропало и не выполнилось дважды»; durable-состояние сохранено, исход задания корректен, дублей нет.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "TaskJobStore has durable claim/finish/fencing; no controlled misfire/recovery measurement exists for the three jobs. Summary/intent long runs also need a claim-vs-processing check, not only grace.",
+      "reuses": [
+        "services/task_supervisor.py",
+        "tests/test_scheduler.py",
+        "tests/test_summary_scheduler.py"
+      ],
+      "expected_evidence": [
+        "live",
+        "test"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-OUT-05",
+      "source_line": 140,
+      "source_text_sha256": "9b7fbb2460c637bff679a671ffb9bf80c0dc185c6d78c9fcc8b2618a15d0f5d9",
+      "source_excerpt": "Задача закрыта не тогда, когда бот «всё-таки что-то ответил», а когда выбранная владельцем модель действительно управляет L1 на своих корректно определённых параметрах, Vision получает файлы, а планировщик не теряет работу.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-OUT-05",
+      "slice": "L1",
+      "slices": [
+        "L1",
+        "VIS",
+        "SCH"
+      ],
+      "acceptance": "Задача закрыта только когда выбранная владельцем модель действительно управляет L1 на своих корректно определённых параметрах, Vision получает файлы, а планировщик не теряет работу; ответ бота «всё-таки что-то ответил» закрытием не является.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "PENDING",
+      "current_state": "Recon/audit confirm three independent defect classes and no common cause; the closing criterion is not met and all rows remain PENDING.",
+      "reuses": [
+        "plans/features/llm-vision-scheduler-p0/requirements-map.json"
+      ],
+      "expected_evidence": [
+        "production",
+        "live"
+      ],
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-L1-39",
+      "source_line": 78,
+      "source_text_sha256": "8e0d1a3a74dd5aad921b4714cd76a138ec170adc9c88d01348492a9d71a0b041",
+      "source_excerpt": "При валидном ответе основной модели L1 обязан возвращать свой нормальный reply/react/silent-план. Временный сбой провайдера может привести к корректному, наблюдаемому retry или к разрешённому fallback, но детерминированная подмена L1 — отде",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "LVS-L1-39",
+      "slice": "L1",
+      "slices": [
+        "L1"
+      ],
+      "acceptance": "При валидном ответе основной модели L1 возвращает нормальный reply/react/silent-план, а временный сбой провайдера даёт корректный наблюдаемый retry или разрешённый fallback; детерминированная подмена L1 помечается отдельным состоянием деградации и не считается успехом планировщика. Тест/live: все три действия на валидном ответе; сбой не превращает деградацию в success.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "current_state": "direct_chat_service returns reply/react/silent; 09:27 produced deterministic fallback. L1_PLAN has fallback=deterministic but no separate degradation state, so fallback can look like an ordinary plan outcome.",
+      "reuses": [
+        "services/direct_chat_service.py",
+        "services/direct_l1.py"
+      ],
+      "expected_evidence": [
+        "live"
+      ],
+      "evidence": []
+    }
+  ]
+}
