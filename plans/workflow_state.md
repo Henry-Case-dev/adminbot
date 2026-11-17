@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P2 LfDR review and P3 next
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P3 independent review at `79b1e6ba`; P4 UI next
+Primary phase: QRNG P3 F2/F3/F1 corrective; P4 UI next
 Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1 approved, P2 review) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P3 review (Reviewer); P4 UI next; P5 IBM external_wait
+Active lanes: QRNG P3 corrective (Builder); P4 UI next; P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); S
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1 approved, P2 review; W2c/W3 remain.
-Updated: 2026-11-18T10:10:00+12:00
+Updated: 2026-11-18T10:45:00+12:00
 
 ## Facts
 
@@ -437,6 +437,8 @@ The P2 F1 fix is complete at `84abc2e5` (`ba1619bc..84abc2e5`, product +19/−3 
 P2 is **Approved for P2 release preparation** at `84abc2e5`: the 4301-digit length is now `validation_failed` with `sent=True` and breaker `fails=1`, valid short lengths still parse, the status comment is correct, and P3’s shared-`LfdrClient` acceptance is recorded. **P3 — selector/fallback/normalization** — is now implementing from `84abc2e5`: global-only `random.primary_provider` (`ibm_quantum` default), `random.fallback_enabled`, `random.fallback_order`, hidden legacy `keys.random_quantum_provider`, deterministic primary→fallback resolution with per-provider consumable reserve and `deferred` when none is available, no per-chat provider override (422), no hidden PRNG, retired-value normalization (`requires_resolution`, effective IBM→ANU→LfDR, raw/history preserved, new unknown IDs rejected), and a shared LfDR client across resolve/refill. UI, IBM jobs and the selector page remain P4/P5.
 
 QRNG **P3** is implemented at `79b1e6ba` (code `d2ce1907`, base P2 `84abc2e5`): global-only `random.primary_provider` (`ibm_quantum` default), `random.fallback_enabled`, `random.fallback_order`, hidden legacy `keys.random_quantum_provider`; deterministic primary→fallback resolution with per-provider consumable reserve and `deferred` when none is available; no per-chat provider override (422); no hidden PRNG; retired values surface `requires_resolution` with the effective IBM→ANU→LfDR order while raw/history stay unchanged and new unknown IDs are rejected; LfDR resolve/refill uses one shared client (breaker/min-interval); status/DTO expose the selector, effective provider, entropy class and per-provider configured/consumable/quarantined. Tests: 37 P3, 296 random/QND, 386 mandatory, webapp 1455/33 (same set), JS 117/4, catalog 45/1 pre-existing; RED on `84abc2e5` shows the selector ignored and nine mutations are killed. Independent review of `79b1e6ba` is running; P4 UI and P5 IBM remain.
+
+The P3 review returned **Needs Fixes** on `79b1e6ba`: F2 the fallback order is not exercised on acquisition — `_refill_target` locks onto the first fetchable provider and `refill_if_needed` never tries the next when the primary returns 401/429/500, so an available LfDR is never filled and the draw falls to pseudorandom; F3 the factory PRNG default is still true although D6 requires false for new installs while preserving the owner’s saved true; F1 the three global-only selector keys are still returned by chat-scope `GET /api/config` to a member, contradicting the D4/evidence claim, though writes are 422. The corrective adds bounded failover across the effective order with health/breaker awareness, honest refill status, factory PRNG false without overwriting saved values, a narrow chat-scope hide for the three keys, and narrows the `NS_EXCEPTIONS` test guard. P4/P5 remain untouched.
 
 W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING** and **zero status changes**: `TAB-01/06`, `EMPTY-01` and `AC-07` now carry B1+B2 partial evidence covering four of six sources, with B3 (summary/random) remaining; `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence, and W2c/W3/S2-90/umbrella stay out. The review gate remains 35 red (19 unbound legacy/live + 16 PENDING) with no binding or artifact errors; the partial rows were separately checked read-only (`bound=True`, no artifact issues). B3 is implementing summary/random via `oversight/runs` on base `34c25d09` under `release/mod-acl-w2b3-2.58.214`, with scope-aware cache/epoch guards and a non-admin denied path; release 2.58.214 follows review.
 
