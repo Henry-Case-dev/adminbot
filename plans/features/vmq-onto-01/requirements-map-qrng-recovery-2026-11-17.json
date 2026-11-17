@@ -14,10 +14,11 @@
  "purpose": "Компактная дельта-карта нового P0 QRNG recovery к существующей карте QAN-01 (VMQ-ONTO-01). Не заменяет и не переписывает plans/features/vmq-onto-01/requirements-map.json (449 строк инвентаря и нормативных строк); каждый QAN-REC-ID владеет только новой/уточнённой обязанностью.",
  "parent_map": {
   "path": "plans/features/vmq-onto-01/requirements-map.json",
-  "sha256": "f4d9a4ad293e363eab8bbe609326c05ea0da54275e3e6cb411c8fba33f92b193",
+  "sha256": "93c93d4aa096dc85b05488767d2a781b74258c044dec4adc6ec3bc9b52af7d88",
   "inventory_rows": 380,
   "normative_rows": 69,
-  "note": "Существующие Q-01..Q-09, QM-01..QM-09, S-01..S-03, U-01..U-02, R-01..R-04, I-01..I-06 сохраняют свои ID и статусы; ни одна из них этой картой не закрыта и не повышена."
+  "note": "Существующие Q-01..Q-09, QM-01..QM-09, S-01..S-03, U-01..U-02, R-01..R-04, I-01..I-06 сохраняют свои ID и статусы; ни одна из них этой картой не закрыта и не повышена. Датированный блок qrng_supersession_2026_11_17 помечает устаревшие части QAN-PROV-01 и ссылается на эту карту.",
+  "supersession_block": "qrng_supersession_2026_11_17"
  },
  "additional_sources": [
   {

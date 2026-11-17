@@ -6606,6 +6606,52 @@
     ],
     "note": "O-04 has its earlier READY_FOR_LIVE approval. These five are nonblocking future evidence; they do not block unrelated queue work and are not assigned to the owner as QA."
   },
+  "qrng_supersession_2026_11_17": {
+    "recorded_at": "2026-11-17",
+    "author_role": "PM",
+    "class": "docs-only supersession note; строки и статусы не меняются",
+    "authority": [
+      "plans/owner_inputs/2026-11-17-qrng-recovery.md §3.5, §4.1, §4.2 (три провайдера, IBM основным, порядок IBM→ANU→LfDR)",
+      "plans/owner_inputs/2026-11-17-qrng-recovery-lizaonair-exclusion.md §1, §5 (Lizaonair исключён)"
+    ],
+    "supersedes": {
+      "scope": "QAN-PROV-01 (§6.2.1 источника plans/owner_inputs/2026-11-09-vmq-onto-01.md, строки 516-539)",
+      "superseded": [
+        "набор из четырёх провайдеров с Lizaonair (anu, lfdr, lizaonair, ibm_qiskit)",
+        "рекомендация заводского default `lfdr`",
+        "Lizaonair как quantum-seeded резервная ступень"
+      ],
+      "still_in_force": [
+        "один RandomSourceService и реестр адаптеров под ним",
+        "реальный provider ID вместо свободного текста",
+        "миграция memory.random_source / keys.random_quantum_* без потери значений",
+        "fallback_order и запрет произвольного endpoint"
+      ],
+      "row_status_effect": "нет: QAN-PROV-01 и все строки карты остаются PENDING; старый текст не переписан, у инвентарных строк §6.2.1 добавлена только ссылка qrng_supersession_ref"
+    },
+    "current_contract": {
+      "providers": ["IBM Quantum", "ANU Quantum Numbers", "LfDR QRNG"],
+      "provider_ids": ["ibm_qiskit", "anu", "lfdr"],
+      "primary": "IBM Quantum",
+      "primary_id_note": "Поручение Orchestrator называет основной источник `ibm_quantum`; в картах зарегистрирован `ibm_qiskit`. До реализации зафиксировать один ID — второй провайдер/алиас в реестре не создаётся.",
+      "factory_order": ["IBM Quantum", "ANU Quantum Numbers", "LfDR QRNG"],
+      "excluded": ["lizaonair"],
+      "entropy_classes": ["hardware_quantum", "unavailable", "quantum_seeded (только исторические записи)"]
+    },
+    "operative_spec": {
+      "path": "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+      "rows": [
+        "QAN-REC-REG-01", "QAN-REC-SEL-01", "QAN-REC-SEL-02",
+        "QAN-REC-FALL-01", "QAN-REC-FALL-02",
+        "QAN-REC-EXC-01", "QAN-REC-EXC-02", "QAN-REC-EXC-03", "QAN-REC-EXC-04", "QAN-REC-EXC-05"
+      ],
+      "note": "Дельта-карта — действующая спецификация перечисленных пунктов; parent map остаётся историей QAN-01 и не переписывается."
+    },
+    "not_changed": [
+      "статусы и acceptance старых строк (включая Q-01/QM-01: историческая формулировка сохранена)",
+      "код, настройки production и текущая очередь"
+    ]
+  },
   "items": [
     {
       "source_id": "L00017",
@@ -8664,6 +8710,7 @@
     },
     {
       "source_id": "L00516",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 516,
       "source_text_sha256": "182f3e8b48515b52264f57035e60c6a30281a17d61b7f3bc26129301f0a851bc",
       "source_excerpt": "### 6.2.1. QAN-PROV-01 — набор провайдеров и селектор (обязательно)",
@@ -8679,6 +8726,7 @@
     },
     {
       "source_id": "L00531",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 531,
       "source_text_sha256": "b644c21b4c5d9cddf6eb590087b226457611c50522b6871a725a05dd3cebc533",
       "source_excerpt": "- `primary_provider` — селектор (`anu`, `lfdr`, `lizaonair`, `ibm_qiskit`), с сохранением существующего значения при обновлении и осмысленным заводским значением для новой установки; по умолчанию рекомендован `lfdr` как прямой public QRNG, ",
@@ -8694,6 +8742,7 @@
     },
     {
       "source_id": "L00532",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 532,
       "source_text_sha256": "242881a18bec6894a36bba1b640af3f8b5ffc5e89a7d9ab589a6b7a20c3ee7d2",
       "source_excerpt": "- `fallback_order` — упорядоченный список остальных доверенных provider IDs, без дублей/самого primary, автоматически дополненный только разрешёнными провайдерами; редактируемый приоритет через UI, безопасный default; **локальный PRNG всегд",
@@ -8709,6 +8758,7 @@
     },
     {
       "source_id": "L00533",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 533,
       "source_text_sha256": "c84f877e67a711734ee597323cf471009b7f827b6619db2351713971ea8f03cc",
       "source_excerpt": "- `credentials` — per-provider на сервере, замаскированы в UI; ANU ключ и IBM token/instance раздельны, отсутствие credentials = `unconfigured`, а не `down`; LfDR и Lizaonair их не требуют.",
@@ -8724,6 +8774,7 @@
     },
     {
       "source_id": "L00534",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 534,
       "source_text_sha256": "c0b7737a8540cfb812ec7ab048aea91e3b6ea6d332862f5524a937502d3fbfef",
       "source_excerpt": "- `provider_timeout`, `freshness_window`, `cooldown`, `max_batch`, `request_budget` — разумные лимиты с валидацией; ресурсные и квотные ограничения динамически; не внедрять произвольные внешние URL/хосты.",
@@ -8739,6 +8790,7 @@
     },
     {
       "source_id": "L00535",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 535,
       "source_text_sha256": "65175c214cf36b9a27b9d2b2a75da3fd2a393d54ed7f9ba51fa51f5ebf162063",
       "source_excerpt": "- **Автополитика по выбранному провайдеру:** `primary=ibm_qiskit` без дополнительного переключателя **автоматически означает on-demand first** для каждой операции, которой необходим новый draw: новая QPU-работа (если квота/ограничители позв",
@@ -8754,6 +8806,7 @@
     },
     {
       "source_id": "L00536",
+      "qrng_supersession_ref": "qrng_supersession_2026_11_17 (частично: набор провайдеров 4→3, default lfdr→IBM, Lizaonair исключён)",
       "source_line": 536,
       "source_text_sha256": "5ec16cea925b6656530971e9c9ac83292f1514ae37962f41d0a7dda5ed4de8c3",
       "source_excerpt": "- `adaptive_wait_policy` (общая настройка + параметры по purpose): `min_wait_budget`, `max_wait_budget`, `fraction_of_operation_latency_budget`, `queue_prediction_window`, `poll_backoff`, `job_max_inflight`, `pool_low_watermark`, `pool_high",

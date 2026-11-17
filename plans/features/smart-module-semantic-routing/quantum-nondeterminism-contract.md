@@ -73,12 +73,18 @@ Only `services/mca_random_source.RandomSourceService` (+ VMQ-ONTO-01 adapters). 
 Forbidden inside these paths: `random.Random`, `random.randint/choice`, `numpy.random`, `secrets`, `worker_budget.jitter_safe`. Allowed deterministic transforms only:
 `map_value_to_index` (rejection sampling, no modulo bias), `value/value_range` → uniform `[0,1)`, `u**shape`, inverse-CDF weighted pick (one `u`, cumulative weights) — no
 pseudo-randomness and no distribution bias added.
-Provider policy untouched: `selected_mode`, `resolve_effective`, `fallback_enabled`, `mca_gates.random_source_enabled()`, ANU/LfDR/Lizaonair registry, IBM direct demand-first pool,
+Provider policy untouched: `selected_mode`, `resolve_effective`, `fallback_enabled`, `mca_gates.random_source_enabled()`, ANU/LfDR/Lizaonair registry[^liza-2026-11-17], IBM direct demand-first pool,
 timeouts, quota, `AnuClient`. `deferred`/`disabled` → schedule: no execution, retry at the next heartbeat keeping the reason; publication: `outcome=blocked_random_unavailable`,
 nothing published. Local PRNG only when `memory.random_fallback_to_pseudorandom=true`, then `source=pseudorandom` + `fallback_reason` recorded and displayed; every draw reaches
 `mca_random_draws` + the decision event with its actual source.
 No temporary independent QRNG circuit: the cross-epic dependency is explicit — these consumers sit on `VMQ-Q0` (one service, adapters, journal) and `VMQ-Q0-IBM`; a missing provider
 yields honest `random_unavailable`, never a local generator. `QND-NONDET` extends `VMQ-Q1` rows `I-02`, `I-05`, `Q-09`.
+
+[^liza-2026-11-17]: **2026-11-17, решение владельца:** Lizaonair исключён из проекта как источник
+случайности; действующий реестр — IBM Quantum / ANU Quantum Numbers / LfDR QRNG, основной источник — IBM.
+Историческая формулировка §4 не изменена; актуальный контракт —
+`plans/features/vmq-onto-01/requirements-map.json` → `qrng_supersession_2026_11_17` и
+`plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json` (`QAN-REC-EXC-01..05`).
 
 ## 5. Metrics and admin views
 Durable events (`emit_mca_event`, component `qnd`): `quantum_schedule_draw{mechanism, chat_id, lo, hi, shape, u, delay_seconds, next_due_ts, source, provider, draw_id,
