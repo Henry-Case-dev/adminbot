@@ -1,20 +1,20 @@
 # Workflow State
 
-Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P3 focused re-review and P4 UI implementation
+Task: llm-vision-scheduler-p0 (new owner P0, queue 1) recon/audit/map; QRNG P4 review; W2b complete at 2.58.214
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P3 approved and evidence complete (`81372732`); P4 UI implementing; then train assembly on 2.58.214
-Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1/P2 approved, P3 re-review, P4 implementing) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P4 UI (Builder); P3 evidence closed (`81372732`); Memory synced; P5 IBM external_wait
+Primary phase: P0 L1/model-switch + Vision download + APScheduler (production recon, code audit, requirements map); QRNG P4 review in parallel
+Active feature: llm-vision-scheduler-p0 (new P0) + vmq-onto-01 QRNG recovery (P1/P2/P3 approved, P4 review) + mod-acl-ux-01 (W2b complete; W2c/W3 next) + SMART/VMQ live parked
+Active lanes: P0 production recon (DevOps, read-only); P0 code audit (Architect); P0 requirements map (PM); QRNG P4 review (Reviewer); P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
-Next unlocks: P3 approval -> P4 review -> QRNG release train (P1+P2+P3+P4) rebased on 2.58.214 -> single deploy -> postdeploy live checks; then P5 IBM external_wait; mod-acl W2c/W3 after.
+Next unlocks: P0 audit/map -> Builder L1 fix -> Vision -> scheduler -> independent review -> deploy on 2.58.214 base; QRNG train (P1+P2+P3+P4) rebases onto the resulting SHA; then W2c/W3 and the parked queue.
 Next execution: runnable
 Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; P2 Approved `84abc2e5`; P3 Approved `6cf4c32c` (code `835b2433`, E1 evidence fix pending); M2.1/M4A/W2a/B1/B2 Approved.
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
-Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1/P2 approved, P3 focused re-review, P4 implementing; W2c/W3 remain.
+Progress scope: plans/progress_scope.json | new owner P0 `llm-vision-scheduler-p0` at queue 1 (L1/model switch, Vision download, APScheduler; map pending); mod-acl W2b 86 VERIFIED; QRNG P1/P2/P3 approved, P4 in review.
 Updated: 2026-11-18T12:05:00+12:00
 
 ## Facts
@@ -463,3 +463,13 @@ Focused re-review of `6cf4c32c` (code `835b2433`) is **Approved for P3 release p
 Required before binding/release: **E1 docs-only evidence correction** — `implementation.md` still says 37/296/1892 while the actual runs are 51/310/1949 (plus consumer 443/5), the broad/consumer commands are placeholders rather than reproducible file lists, and `parity-failures-p3.json` lacks the five pre-existing consumer failures (four `initiative_coordination`, one `mca16` deep sleep) that reproduce on the accepted base `84abc2e5`. Only evidence changes; no product code and no new code review. **Done at `81372732`** (docs-only: `implementation.md`, `tests-p3.json`, `parity-failures-p3.json`, new `repro-commands.txt`; verified 51 P3 / 310 random-QND / 386 mandatory / broad 1932-28 / consumer 443-5 with empty set-diff against base `84abc2e5`).
 
 **N1 parked, not fixed in P3:** `_provider_skip_reason()` drops ANU until a manual `activate()` after `auth_failed`/`quota_exhausted`, and a transient HTTP 429 maps to `quota_exhausted`, so the skip is neither key- nor period-aware. Randomness stays quantum via LfDR and there is no hidden PRNG, so this is a follow-up rather than a P3 blocker; P3 scope is not reopened. P4 must show the skipped/blocked provider state honestly from status, and the follow-up is recorded for a later release (reset on key-fingerprint change or quota-period rollover).
+
+## New owner P0: LLM/L1, Vision, scheduler (2026-11-18, 13:00 +12:00)
+
+The owner replaced the earlier instruction on the 2026-11-17 production logs with a full P0 task, captured verbatim at `plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md` (sha256 `51D321C0…E0F2`) and registered as task `llm-vision-scheduler-p0` at **queue_position 1**, priority P0, no blockers. Existing queue positions 1–42 shifted by one so the ordering stays unique; no other task status was changed. No prior captured artifact for those logs existed, so nothing else had to be superseded.
+
+Scope of the three slices: **L1** — the selected model must drive L1 on its real transport/capability snapshot instead of independent 15 s / 512-token fallbacks, with one shared response normalizer for empty/reasoning-only/length/tool-call/HTTP-200-error cases, honest success-vs-fallback metrics, and no per-model-name hardcodes; **Vision** — `mca_vision` must reuse the existing local/cloud download transport with R17-safe error classes instead of `except → vision_unavailable`, with working retry/requeue/CAS/backfill and downstream delivery; **APScheduler** — a measured root cause for the three misfires (job ids, grace/coalesce/max_instances, event-loop lag, blocking I/O), fixing the mechanism rather than raising grace or hiding warnings.
+
+Sequencing decision: this P0 outranks the QRNG train for dispatch, but the in-flight QRNG P4 candidate is preserved and reviewed rather than discarded. P0 fixes will be built and reviewed against the currently deployed `ea9f760f` (2.58.214) and can deploy as an independent approved increment; the QRNG train then rebases onto the resulting SHA. The owner's repository reference `34c25d09` (2.58.213) is stale — production is 2.58.214, and no already-fixed work is to be re-done from that snapshot.
+
+Dispatched (all read-only first, no product changes before the audit): DevOps production recon (identity, effective model/L1 hot-config without secrets, the three log signals, scheduler job facts), Architect code audit and minimal plan (model resolution, `model_capacity`, L1 defaults and neighbouring micro-constants, three response parsers, Vision download duplication, `_note_breaker`, scheduler config), and PM requirements map with L1/VIS/SCH slices and a plan gate. QRNG P4 is under independent review in parallel (`0fe92544`, code `cbb3f9f7`), including its declared `param_catalog.py` deviation and the pre-B3 merge risk.
