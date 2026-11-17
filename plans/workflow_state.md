@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 (queue 6, P0) W2b B2 (factcheck/experience history) implementing on base 2.58.212; B3 and W2c/W3 remain
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: 2.58.213 F1 focused re-review at `cfab028f`; exact-tip delta review next; deploy after
+Primary phase: 2.58.213 evidence wording fix (93/30, 390 A→B); exact-tip delta review next
 Active feature: mod-acl-ux-01 (W2a deployed at 2.58.211; M4A wave 1 bound at 2.58.210) + vmq-onto-01 (deployed 2.58.208) + SMART-CORRECTIVE-01 (deployed 2.58.207, parked) + P0-PROD-DISK-01 (deployed)
-Active lanes: F1 re-review (Reviewer); exact-tip delta review next; Browser Use/W3 blocked
+Active lanes: evidence wording fix (Builder); exact-tip delta review next; Browser Use/W3 blocked
 Join barriers: none
 Last verified: **2.58.212 deployed at `e070c229`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/profiles/prompts/overrides and PG 180/360 preserved, disk cleanup keep=2, W2b deployed-byte e2e 63 flows/0 failures); rollback `9de44231`/2.58.211.
 Acceptance: VMQ map 70 required rows: 48 PENDING, 8 REVIEW, 13 VERIFIED, 1 READY_FOR_LIVE. Slice D released in 2.58.205: **TIME-06 VERIFIED** on `bca18c1e` with candidate-bound inventory/review/deploy evidence; **TIME-04 REVIEW**; MEM-04, TIME-01, TIME-02 reply and TIME-07 remain open pending real L1 turns (postdeploy observation, no polling) and independent labels. M-04/M-05/O-01/O-02/O-03/VMQ-A-01 VERIFIED; O-04 READY_FOR_LIVE; V-01..V-04 REVIEW. Full VMQ epic not DONE.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.212 delta reviews Approved and deployed; SMART component
 Deployment: **2.58.212 @ `e070c229`**, branch `release/mod-acl-w2b-2.58.212`, base/rollback `9de44231` (2.58.211); backup `pre_deploy_258212_20261117T013443Z.db` sha256 `811a085f…32e518`, integrity ok; disk cleanup deleted 258210 and kept 258212+258211; Browser Use/W3 remain blocked.
 Human gate: none
 Progress scope: plans/progress_scope.json | smart-corrective-01 parked (27 VERIFIED, 5 live); vmq-onto-01 bound to 2.58.208 (12/7/6/44); mod-acl bound to 2.58.211 (82 VERIFIED / 18 REVIEW / 7 live / 181 PENDING; W2a 2 new VERIFIED, 1 live).
-Updated: 2026-11-17T21:15:00+12:00
+Updated: 2026-11-17T21:45:00+12:00
 
 ## Facts
 
@@ -389,5 +389,7 @@ W2b B2 is **Approved for 2.58.213 release preparation** at `7441fd8f`: factcheck
 The 2.58.213 delta review returned **Needs Fixes** on `fc4e9a7c`: F1 is a real cross-scope defect in `loadTemporalRuns`/`loadLessons` — the 30 s cache seeds the current scope with another scope's rows (or a false empty) and a late in-flight response overwrites the new scope, both without a `scopeEpoch` guard. The fix adds epoch guards after await/catch and makes the cache scope-aware, with JS tests for the cache-switch and in-flight cases and e2e chat-switch for factcheck/experience; F2/F3 evidence wording and the F4 temp-shots note are also corrected. Version stays 2.58.213; evidence/manifest are regenerated on the new tip and a focused B2 re-review plus a new exact-tip delta review follow before deploy.
 
 F1 is fixed at `cfab028f` (content `a2f92b7d`, `fc4e9a7c..a2f92b7d` 5 files +369/−14, version still 2.58.213): `loadTemporalRuns`/`loadLessons` capture `scopeEpoch` before the request and drop late responses/errors, the 30 s cache is scope-aware (`scopeKey/epoch/at/rows`) and an empty cache A no longer gives B a false empty, row-level `historyRowCanDetail` prevents the no-op Details button, and F3/F4 wording is corrected. Tests: 237 node, 141 W2a, routing, guards, 386 mandatory, 856/4, webapp 33/1455, full JS 117/4, e2e five viewports/93 flows with zero failures and A→B→A on 1280/390; RED on `fc4e9a7c` and three killed mutations. Focused re-review of `cfab028f` is running; an exact-tip delta review follows before deploy.
+
+F1 and F2 are **Approved** at `cfab028f` (content `a2f92b7d`): cache A→B now makes B's own request with B rows, an empty A cache no longer gives B a false empty, late factcheck/lessons responses are dropped, reverse A returns A, and Details is row-level. Two LOW evidence inaccuracies remain in `limitations.md` (83/20 flows vs the actual 93/30, and "A→B→A on 390" vs the actual 390 A→B). The Builder is correcting the docs/e2e only; the product content `a2f92b7d` and version 2.58.213 stay unchanged. An exact-tip delta review follows the docs commit, then deploy.
 
 2.58.212 is **Approved for deploy** at exact `e070c229` (content `f7e61eb0`): the W2b product blobs are unchanged after approval, the bump is version/pins/metadata only, the evidence commit adds five files, and the mandatory gates were independently reproduced (386 pytest, 126+141 node, 117/4 full JS with the four failures on base, two guards, nine version pins, e2e 63 flows/5 viewports with computed 12/12/14/12). Non-blocking notes: the inventory meta still has a historical `HEAD (short)`, the README version assert is stale, the deploy note should require the standard disk/backup hygiene, `release_branch` is optional on a detached checkout, the e2e should write shots to a temp dir on production, stdout is truncated while the report is complete, and the TAB/EMPTY/AC rows stay PENDING until B3. DevOps is deploying the exact SHA with backup, health/schema/identity, disk cleanup and deployed-build W2b e2e; Browser Use remains blocked and W3 open.
