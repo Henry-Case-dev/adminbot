@@ -344,3 +344,236 @@ Retry/requeue/CAS/backfill/wakeup: не менять существующие `_
 5. Интеграционный прогон, Reviewer, controlled deploy; обязательные postdeploy events; residual risks/backlog отдельно.
 
 **Не VERIFIED** до фактического deployed SHA, реального provider-прогона (или честной фиксации недоступности) и postdeploy-событий.
+
+---
+
+## 13. Scheduler deep-dive (post-recon `d6888161`, 2026-11-17)
+
+Read-only доработка по scheduler-слайсу. Recon `d6888161` дал последовательность
+логов, но не назвал синхронную операцию. Ниже — статическая трасса. Runtime
+stack sample не снимался (recon был read-only), поэтому формулировка точная:
+найден **единственный** sync-вызов с 5-секундным пределом на пути тика; его
+5.05 s совпадает с наблюдаемым блоком.
+
+### 13.1 Точное место блока
+
+Путь `summary_job` до первого `await`-а, который может ждать 5 s:
+
+```text
+services/summary_scheduler.py:232-236
+  await claim_slot_if_due(kind="summary", db=..., chat_id=..., ...)
+
+services/slot_claims.py:410-449  (async def, но внутри sync store)
+  :427  store = slot_claim_store_of(db)          # sync, только путь
+  :443  granted = store.try_claim(...)           # ← БЕЗ await, sync
+  :469  marked  = store.try_claim(...)           # ← тот же sync-вызов
+
+services/slot_claims.py:269-303  (def try_claim, обычная sync-функция)
+  :282  conn = _connect(self.path)
+  :284  cursor = conn.execute(_INSERT_CLAIM_SQL, ...)   # write
+  :293  cursor = conn.execute("UPDATE slot_claims ...") # write (CAS)
+
+services/slot_claims.py:210-215
+  sqlite3.connect(path, timeout=5, isolation_level=None,
+                  check_same_thread=False)
+  PRAGMA busy_timeout = 5000
+```
+
+Почему это и есть блок:
+
+- `INSERT OR IGNORE`/`UPDATE` — **write** к общей SQLite-БД (`local_database.db`,
+  3.88 GB по recon). Если в этот момент другой писатель держит write-lock,
+  `sqlite3` ждёт до `busy_timeout=5000` мс **в вызывающем потоке**.
+- Вызывающий поток — event loop: `try_claim` вызывается из `async def
+  claim_slot_if_due` без `asyncio.to_thread`. Поэтому ждёт не только claim, а
+  весь процесс: не выполняются другие APScheduler-тики.
+- 5.05 s = 5 s busy timeout + ~50 ms на открытие/закрытие/планировщик. Это
+  точное совпадение с 09:21:53.785 → 09:21:58.833.
+- Блок находится **до** `generate_and_send` (`summary_scheduler.py:244-249`),
+  поэтому 5 s — не LLM/L1/сеть. Summary-генерация в этом тике могла вообще не
+  начаться (вердикт claim мог быть `skip_busy`/`skip_expired`).
+- Второй такой же sync-вызов — `slot_claims.py:469` (ветка «окно прошло»,
+  `fired=0`); он также может ждать 5 s.
+- `goodmorning_scheduler.py:161` вызывает тот же `claim_slot_if_due`; поэтому
+  goodmorning может быть как жертвой, так и первым заблокировавшим тиком, если
+  его claim стартует раньше. В наблюдаемом окне первым был summary.
+
+**Чем доказано статически:** на пути `_tick` до генерации нет другого
+sync-вызова с 5-секундным пределом: `hot.get` — in-memory; `summary_effective_enabled`
+— async PG/chat_params; `claim_slot_if_due` — async-обёртка, но её store-sync
+операция не обёрнута; `asyncio.timeout` относится только к последующей
+генерации. `slot_claims._connect` — единственное место с явным `timeout=5` и
+`busy_timeout=5000`, а `try_claim` — единственная запись в этом пути. Runtime
+stack sample (py-spy/faulthandler) подтвердил бы конкретного держателя lock, но
+для фикса он не обязателен: синхронное ожидание в loop доказано по управляющему потоку.
+
+**Тот же класс, не доказанный в 09:21:** `services/publication_coordination.py:280-285`
+использует такой же `sqlite3.connect(timeout=5)` + `busy_timeout=5000`;
+`PublicationCoordinator.precheck/acquire/begin_sending/release/claim_manual_priority`
+вызывают sync `SqliteClaimStore` из async-методов (`:782`, `:874`, `:906`,
+`:917`, `:930`). Это может дать такие же 5-секундные блоки в
+инициативе/nostalgia/meme, но в summary-тике эта ветка не является первым
+шагом. Включить в тот же аудит/фикс, если тест воспроизводит блок.
+
+### 13.2 LLM внутри тика?
+
+Да, `summary_scheduler._tick` после claim вызывает
+`await self._generator.generate_and_send(chat_id)` (`:244-249`) — полный
+summary-пайплайн (L1/L2, память, публикация). Recon показывает, что такой
+прогон может длиться 12–13 минут и даёт серию `maximum number of running
+instances reached` (01:01–01:13, 07:01–07:13). Это **отдельный lifecycle-дефект**
+(долгий job), не объяснение 5-секундного блока: блок заканчивается до
+LLM-вызова и не содержит LLM-латентности. Ждать L1-фикс для scheduler-слайса
+не нужно; L1 и scheduler — разные причины (recon §6).
+
+### 13.3 Джобы с заводским `misfire_grace_time=1 s`
+
+APScheduler 3.10/3.11: если `misfire_grace_time` не задан, действует 1 s.
+`coalesce=True`/`max_instances=1` уже стоят у перечисленных джоб, но grace
+остаётся 1 s.
+
+| job / файл | интервал | grace сейчас | безопасный явный grace | почему |
+|---|---|---|---|---|
+| `summary_job` — `summary_scheduler.py:163-170` | 60 s | 1 s default | 30 s | claim/due window 120 s; late tick либо claim текущего слота, либо честный `skip_expired`; дубля нет. Не заменяет B1. |
+| `goodmorning_job` — `goodmorning_scheduler.py:106-113` | 60 s | 1 s | 30 s | тот же `claim_slot_if_due`, due 120 s; late tick не дублирует утро. |
+| `nostalgia_tick` — `nostalgia_worker.py:926-932` | `qnd_heartbeat_seconds` (default ~60 s) | 1 s | 30 s | semantic lease/stale + `nostalgia_log`; late tick исполняет наступившее событие или честно `missed`; дубля нет. |
+| `uptime_heartbeat` — `uptime_heartbeat.py:56-58` | 60 s | 1 s | 30 s | один INSERT на прогон (`:26,67-80`); late sample не восстанавливает пропущенную минуту, но не создаёт дубль того же запуска. Это не замена B1. |
+| `uptime_cleanup` — `uptime_heartbeat.py:59-61` | 1 h | 1 s | 300 s | идемпотентный DELETE по retention. |
+| `lore_tick` — `lore_worker.py:432-439` | `lore_tick_minutes` (30) | 1 s | 60 s | PG advisory lock + period/cooldown; late tick безопасен. |
+| `dream_tick` / `deep_sleep_tick` — `dream_worker.py:648-660` | ~60 min | 1 s | 300 s | `_run_lock`/`_deep_lock`, durable watermark/log; late tick безопасен. |
+| memory maintenance: experience/initiative/embed/communities/traits — `memory_maintenance.py:385-456` | 5–15 min | 1 s | 60 s | durable/claim-состояние; late tick безопасен. Intent/initiative внутри job запускают полный L1+L2 — grace не лечит долгий runtime; нужен B2. |
+| memory merge/review/WAL — `memory_maintenance.py:351-375` | 1 h–дни | 1 s | 300–3600 s | редкие обслуживающие проходы; late run безопасен; WAL checkpoint короткий. |
+| `memory_backup_job` — `memory_backup.py:70-78` | daily cron | 1 s | 3600 s | late backup лучше пропуска; проверить отсутствие дубля файла и disk retention. Не маскировать сбой backup. |
+| `vision_media_tick` — `mca_vision.py:4314-4319` | 5 s | **30 s** | не менять | 4–5 s lag покрыт; менять только по отдельному измерению. |
+| `anticliche` — `anticliche_worker.py:443-452` | weekly | **3600 s** | не менять | не кандидат. |
+
+**Где grace — маскировка:**
+
+1. Если ставить grace на `summary_job`/`goodmorning_job`, не устранив
+   sync-wait в `slot_claims`, WARN исчезнет, но 5-секундные задержки останутся
+   и будут бить по другим джобам/HTTP/Telegram. Это запрещено.
+2. `summary_job` с 12–13-минутным прогоном: grace не спасает от
+   `max_instances=1` и от пропуска due-окон других чатов; нужен claim-first/
+   spawn/backpressure (B2), а не grace.
+3. `uptime_heartbeat`: grace сохраняет поздний sample, но **не заполняет**
+   пропущенную минуту; нельзя отчитываться «разрывов нет» после grace.
+4. `memory_backup`: большой grace может увести backup в активные часы; нужен
+   bounded grace и проверка disk/retention, а не «лишь бы не пропустило».
+5. `vision`/`anticliche`: grace уже адекватен; менять нельзя без данных.
+
+### 13.4 Scheduler-A (config/lifecycle) и Scheduler-B (blocker)
+
+**Scheduler-A — явный grace/lifecycle, без изменения логики работ:**
+
+- `services/summary_scheduler.py:163-170` — `misfire_grace_time=30`.
+- `services/goodmorning_scheduler.py:106-113` — `misfire_grace_time=30`.
+- `services/nostalgia_worker.py:926-932` — `misfire_grace_time=30`.
+- `services/uptime_heartbeat.py:56-61` — heartbeat 30 s, cleanup 300 s.
+- `services/lore_worker.py:432-439` — 60 s.
+- `services/dream_worker.py:648-660` — 300 s.
+- `services/memory_maintenance.py:385-456` — 60 s для 5–15-минутных;
+  `:351-375` — 300–3600 s для часовых/суточных.
+- `services/memory_backup.py:70-78` — 3600 s.
+- Не менять `mca_vision.py:4314-4319` (30 s уже есть) и
+  `anticliche_worker.py:443-452` (3600 s уже есть).
+
+Значения не универсальные: каждое ≤ интервала и ≤ собственного due/lease
+окна джобы. Для `summary`/`goodmorning` 30 s < due 120 s; late tick либо
+возьмёт текущий слот, либо честно зафиксирует `missed_slot_expired`.
+
+**Scheduler-B1 — убрать sync SQLite из event loop (primary):**
+
+- `services/slot_claims.py:443` и `:469`: заменить
+  `store.try_claim(...)` на
+  `await asyncio.to_thread(store.try_claim, ...)`.
+- `SqliteSlotClaimStore` остаётся sync и атомарным (отдельное соединение,
+  `INSERT OR IGNORE`/CAS), меняется только поток ожидания. `timeout=5` можно
+  сохранить: ожидание теперь в worker-thread, не в loop.
+- `claim_slot_if_due` уже async; добавить `import asyncio`.
+- Это минимальный фикс: не менять схему `slot_claims`, не переводить весь
+  DatabaseService, не создавать второй claim-store.
+
+**Scheduler-B2 — backpressure summary (после B1):**
+
+Сейчас `_tick` переплетает claim и генерацию по чатам: если первый чат
+генерируется 12–13 мин, claim следующего чата откладывается и его due-окно
+120 s может истечь (`skip_expired`) — работа теряется. Минимальный фикс:
+разделить фазы в `summary_scheduler.py:203-249`:
+
+1. первый проход: для всех target-чатов сделать `summary_effective_enabled` +
+   `claim_slot_if_due`, собрать `due_chats` (порядок сохранить);
+2. второй проход: `generate_and_send` только для `due_chats` (последовательно,
+   с существующим `chat_timeout`).
+
+Это не добавляет конкурентности и не меняет per-chat permit pool; все слоты
+бронируются до долгого прогона, поэтому late-claim не теряет due-окно.
+`max_instances=1` и `coalesce` остаются; `maximum instances` при 12-мин
+прогоне — ожидаемая семантика, не потеря работы (recon). Если после замера
+нужна параллельность, только тогда — bounded semaphore/spawn, не «на всякий
+случай».
+
+**Scheduler-B3 — same-class sync claim stores (audit):**
+
+`services/publication_coordination.py` (`_connect:280-285`; вызовы store в
+`precheck:782`, `acquire:874`, `begin_sending:906`, `release:917`,
+`claim_manual_priority:930`) имеет тот же 5-секундный sync-wait. Если
+контролируемый тест воспроизводит блок в initiative/nostalgia/meme, обернуть
+эти store-вызовы в `asyncio.to_thread` (или дать им async-адаптер) в том же
+слайсе. Не менять publish-контракт/таблицу; отправители и release-event
+сохраняются.
+
+**Scheduler-B4 — остальные sync SQLite вне тика:**
+
+`services/meme_initiative.py:1488-1495,1708-1716` (sync `sqlite3`/`time.sleep`
+в fallback-пути), `services/memory_backup.py:260-284` (`sqlite3` read-back
+только в migration-backup, не daily). Это не доказано в 09:21; аудит/backlog
+или тот же `to_thread`, если появляется в loop-профиле. Не трогать
+`memory_backup._tick`/`VACUUM INTO` без отдельного замера.
+
+### 13.5 Тесты/приёмка
+
+1. **Deterministic loop-block test (B1):** temp SQLite DB; соединение A
+   держит `BEGIN IMMEDIATE` 0.5–1 s; задача `claim_slot_if_due` ждёт; параллельный
+   probe `await asyncio.sleep(0.01)` считает итерации. RED: max gap ≈ lock
+   time; GREEN: max gap < 100 ms, claim завершается после release/таймаута,
+   ровно один claim. Тест не должен занимать 5 s: timeout можно уменьшить
+   monkeypatch-ем `_connect`/`busy_timeout` или держать lock 0.5 s.
+2. **APScheduler misfire:** AsyncIOScheduler с blocker-джобой, синхронно
+   блокирующей loop 0.5 s; victim с grace 0.1 s → skip; victim с grace 5 s →
+   один запуск; `coalesce=True`; после fix blocker не блокирует loop.
+3. **Claim-first summary:** два чата due; первый `generate_and_send` блокирует;
+   проверить, что `slot_claims` для второго чата создана до завершения первого,
+   второй не получил `missed_slot_expired`, ровно один `fire` на слот.
+4. **Uptime no duplicate:** fake PG pool считает INSERT; один запуск
+   `_heartbeat` → ровно один INSERT; controlled late/misfire → ровно один
+   INSERT на запланированный запуск; два разных запуска — две строки (это не
+   дубль).
+5. **Static job contract:** старт каждого сервиса с fake deps; инспекция
+   `scheduler.get_jobs()`: у interval/cron-джоб `misfire_grace_time` задан
+   явно и ≥ ожидаемого; whitelist только vision/anticliche. Это ловит
+   регрессию «снова default 1 s».
+6. **Same-class publication:** если B3 включён — writer-lock + probe для
+   `PublicationCoordinator.acquire/release`; RED/GREEN как B1; отправители/
+   release-event не меняются.
+7. **Postdeploy:** `summary_job` больше не даёт 5-секундных пауз; три WARN
+   09:21-типа отсутствуют; `uptime_events` не имеет разрывов 120 s, вызванных
+   этим блоком; `slot_claims`/`nostalgia_log`/`summary_runs` — без дублей;
+   event-loop lag измерен до/после.
+
+### 13.6 Риски
+
+- `asyncio.to_thread` переносит ожидание в default executor: при массовых
+  claim-ах возможна очередь потоков; claim-и короткие, но нужен bounded
+  параллелизм (существующий tick/лимит чатов) и тест.
+- Grace может сдвинуть запуск к следующему интервалу; `coalesce=True` и
+  due/lease-окна обязательны; для `uptime` late sample не восстанавливает
+  пропущенную минуту — не выдавать это за отсутствие разрыва.
+- Claim-first summary меняет порядок «claim→generate» на «claim all→generate»;
+  порядок чатов и per-chat timeout сохранить; при ошибке claim одного чата
+  остальные не теряются.
+- `publication_coordination` — критичный publish-контракт; менять только
+  перенос ожидания, не CAS/таблицу/release-event; тесты всех sender'ов.
+- Не менять `vision`/`anticliche` grace, не увеличивать grace вместо B1, не
+  вводить новый scheduler/очередь/схему БД.
+- Runtime stack sample всё ещё полезен для имени держателя lock, но фикс
+  (перенос sync-wait из loop) не зависит от того, кто именно держал lock.
