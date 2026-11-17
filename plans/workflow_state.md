@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); S
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | new owner P0 `llm-vision-scheduler-p0` at queue 1 (L1/model switch, Vision download, APScheduler; map pending); mod-acl W2b 86 VERIFIED; QRNG P1/P2/P3 approved, P4 in review.
-Updated: 2026-11-18T12:05:00+12:00
+Updated: 2026-11-18T13:00:00+12:00
 
 ## Facts
 
