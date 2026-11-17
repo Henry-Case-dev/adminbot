@@ -5155,6 +5155,50 @@
     "base_commit": "34c25d0949f3d29edd6f8230fa27913608719526",
     "branch": "release/mod-acl-w2b3-2.58.214",
     "increment": "B3 = oversight:summary (pipeline_type=summary) + oversight:random.uses через существующий loadModuleRuns (30-с кэш scope+epoch, один полёт, без поллера); F1 corrective источника Summary; B1/B2 сохранены",
+    "history_sources": {
+      "oversight:summary": {
+        "module": "mod_summary («Сводки»)",
+        "api": "GET /api/oversight/runs?pipeline_type=summary&limit=20",
+        "rows": "pipeline_run_id, detail #/oversight?view=runs&run_id=",
+        "increment": "B3 (F1 corrective)",
+        "state": "bound on ea9f760f (History 6 rows, Overview 5 events, 1 chip row)"
+      },
+      "oversight:random.uses": {
+        "module": "mod_random («Источник случайности»)",
+        "api": "GET /api/oversight/runs?pipeline_type=random.uses&limit=20",
+        "rows": "pipeline_run_id, detail #/oversight?view=runs&run_id=",
+        "increment": "B3",
+        "state": "bound on ea9f760f (History 3 rows, Overview 2 events)"
+      },
+      "factcheck.temporal.runs": {
+        "module": "mod_factcheck («Фактчек»)",
+        "api": "GET /api/factcheck/temporal/runs?limit=20",
+        "rows": "run_id, openTemporalDetail(run_id)",
+        "increment": "B2",
+        "state": "bound on 34c25d09, re-run in the 2.58.214 e2e"
+      },
+      "memory.lessons": {
+        "module": "mod_experience («Опыт»)",
+        "api": "GET /api/memory/lessons?limit=50",
+        "rows": "envelope {enabled,state,count,lessons}",
+        "increment": "B2",
+        "state": "bound on 34c25d09, re-run in the 2.58.214 e2e"
+      },
+      "memory.dream.log": {
+        "module": "mod_sleep («Сон»)",
+        "api": "GET /api/memory/dream/log?limit=20",
+        "rows": "run_at, плоские строки",
+        "increment": "B1",
+        "state": "bound on e070c229, re-run in the 2.58.214 e2e"
+      },
+      "memory.nostalgia.log": {
+        "module": "mod_nostalgia («Ностальгия»)",
+        "api": "GET /api/memory/nostalgia/log?limit=20",
+        "rows": "ts, плоские строки",
+        "increment": "B1",
+        "state": "bound on e070c229, re-run in the 2.58.214 e2e"
+      }
+    },
     "rows_changed_status": [
       "MAC-S5-TAB-01",
       "MAC-S5-TAB-06",
