@@ -8,14 +8,14 @@ Active feature: llm-vision-scheduler-p0 (new P0) + vmq-onto-01 QRNG recovery (P1
 Active lanes: P0 production recon (DevOps, read-only); P0 code audit (Architect); P0 requirements map (PM); QRNG P4 review (Reviewer); P5 IBM external_wait
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
-Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
+Acceptance: P0 `llm-vision-scheduler-p0` 0/67 (L1 52 / VIS 9 / SCH 6, all PENDING); VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
 Next unlocks: P0 audit/map -> Builder L1 fix -> Vision -> scheduler -> independent review -> deploy on 2.58.214 base; QRNG train (P1+P2+P3+P4) rebases onto the resulting SHA; then W2c/W3 and the parked queue.
 Next execution: runnable
 Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); SMART components Approved; VMQ QAN-REC plan-gate 0; P1 Approved `2e4c11cf`; P2 Approved `84abc2e5`; P3 Approved `6cf4c32c` (code `835b2433`, E1 evidence fix pending); M2.1/M4A/W2a/B1/B2 Approved.
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
-Progress scope: plans/progress_scope.json | new owner P0 `llm-vision-scheduler-p0` at queue 1 (L1/model switch, Vision download, APScheduler; map pending); mod-acl W2b 86 VERIFIED; QRNG P1/P2/P3 approved, P4 in review.
-Updated: 2026-11-18T13:00:00+12:00
+Progress scope: plans/progress_scope.json | owner P0 `llm-vision-scheduler-p0` at queue 1 (67 rows PENDING: L1 52 / VIS 9 / SCH 6; plan gate 0; input reconciled, measurable); mod-acl W2b 86 VERIFIED; QRNG P1/P2/P3 approved, P4 in review.
+Updated: 2026-11-18T16:30:00+12:00
 
 ## Facts
 
