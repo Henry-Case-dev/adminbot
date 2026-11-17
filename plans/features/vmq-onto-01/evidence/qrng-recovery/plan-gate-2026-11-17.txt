@@ -1,4 +1,4 @@
-﻿P0 QRNG RECOVERY - plan gate output (2026-11-17T17:11:25+12:00 local; card sha256 9d8537fb...)
+﻿P0 QRNG RECOVERY - plan gate output (2026-11-17T17:14:07+12:00 local; card sha256 fcec4d44...)
 CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage plan
 stage=plan inventory=310 manual=34 scoped=0 errors=0
 CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --stage plan

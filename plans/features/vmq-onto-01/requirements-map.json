@@ -6617,7 +6617,7 @@
     "supersedes": {
       "scope": "QAN-PROV-01 (§6.2.1 источника plans/owner_inputs/2026-11-09-vmq-onto-01.md, строки 516-539)",
       "superseded": [
-        "набор из четырёх провайдеров с Lizaonair (anu, lfdr, lizaonair, ibm_qiskit)",
+        "набор из четырёх провайдеров с Lizaonair (anu, lfdr, lizaonair, ibm_qiskit — legacy-обозначение того периода, не допустимое значение)",
         "рекомендация заводского default `lfdr`",
         "Lizaonair как quantum-seeded резервная ступень"
       ],
@@ -6631,9 +6631,12 @@
     },
     "current_contract": {
       "providers": ["IBM Quantum", "ANU Quantum Numbers", "LfDR QRNG"],
-      "provider_ids": ["ibm_qiskit", "anu", "lfdr"],
+      "provider_ids": ["ibm_quantum", "anu", "lfdr"],
       "primary": "IBM Quantum",
-      "primary_id_note": "Поручение Orchestrator называет основной источник `ibm_quantum`; в картах зарегистрирован `ibm_qiskit`. До реализации зафиксировать один ID — второй провайдер/алиас в реестре не создаётся.",
+      "primary_id_note": "Канонический provider ID — `ibm_quantum` (поручение Orchestrator, ARCH_DECISION D1). Alias и второй провайдер не создаются; `ibm_qiskit` — только историческое обозначение старой QAN-PROV-01 и не является допустимым значением.",
+      "legacy_ids": {
+        "ibm_qiskit": "историческое обозначение в QAN-PROV-01 §6.2.1 и старых строках Q-03/Q-06/QM-01; не допустимое значение, alias не создаётся"
+      },
       "factory_order": ["IBM Quantum", "ANU Quantum Numbers", "LfDR QRNG"],
       "excluded": ["lizaonair"],
       "entropy_classes": ["hardware_quantum", "unavailable", "quantum_seeded (только исторические записи)"]

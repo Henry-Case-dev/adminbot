@@ -14,7 +14,7 @@
  "purpose": "Компактная дельта-карта нового P0 QRNG recovery к существующей карте QAN-01 (VMQ-ONTO-01). Не заменяет и не переписывает plans/features/vmq-onto-01/requirements-map.json (449 строк инвентаря и нормативных строк); каждый QAN-REC-ID владеет только новой/уточнённой обязанностью.",
  "parent_map": {
   "path": "plans/features/vmq-onto-01/requirements-map.json",
-  "sha256": "93c93d4aa096dc85b05488767d2a781b74258c044dec4adc6ec3bc9b52af7d88",
+  "sha256": "ef2b833c61b2c59c7e843de3a984b8fccea02b1a143686613904aa74e3f9c1e5",
   "inventory_rows": 380,
   "normative_rows": 69,
   "note": "Существующие Q-01..Q-09, QM-01..QM-09, S-01..S-03, U-01..U-02, R-01..R-04, I-01..I-06 сохраняют свои ID и статусы; ни одна из них этой картой не закрыта и не повышена. Датированный блок qrng_supersession_2026_11_17 помечает устаревшие части QAN-PROV-01 и ссылается на эту карту.",
@@ -30,7 +30,7 @@
  ],
  "provider_set_2026_11_17": {
   "authorized": [
-   "ibm_qiskit",
+   "ibm_quantum",
    "anu",
    "lfdr"
   ],
@@ -39,11 +39,12 @@
   ],
   "exclusion_authority": "plans/owner_inputs/2026-11-17-qrng-recovery-lizaonair-exclusion.md §1",
   "factory_order": [
-   "ibm_qiskit",
+   "ibm_quantum",
    "anu",
    "lfdr"
   ],
-  "note": "IBM — предпочтительный основной источник; ANU первый резерв; LfDR второй резерв. Заводское значение — приоритет, а не утверждение о подключении."
+  "note": "IBM — предпочтительный основной источник; ANU первый резерв; LfDR второй резерв. Заводское значение — приоритет, а не утверждение о подключении.",
+  "canonical_note": "Канонический ID — `ibm_quantum` (ARCH_DECISION D1). `ibm_qiskit` остаётся только историческим обозначением старой QAN-PROV-01 (§6.2.1) и не является допустимым значением; alias/второй провайдер не создаётся."
  },
  "abbreviations": {
   "QAN-REC-*": "Новые строки этой дельта-карты (не существуют в parent map).",
@@ -52,8 +53,12 @@
  "supersessions_2026_11_17": [
   {
    "scope": "Список провайдеров",
-   "superseded": "Четыре провайдера, включая Lizaonair: acceptance Q-01 («реестр содержит четыре провайдера (anu, lfdr, lizaonair, ibm_qiskit)»), acceptance QM-01 («ANU/Lizaonair/LfDR/IBM»), а также Lizaonair-строки источника 2026-11-09-vmq-onto-01.md §6.2.1.",
-   "replacement": "Три зарегистрированных провайдера: ibm_qiskit, anu, lfdr.",
+   "superseded": [
+    "Четыре провайдера, включая Lizaonair: acceptance Q-01 («реестр содержит четыре провайдера (anu, lfdr, lizaonair, ibm_qiskit)»), acceptance QM-01 («ANU/Lizaonair/LfDR/IBM»), а также Lizaonair-строки источника 2026-11-09-vmq-onto-01.md §6.2.1. `ibm_qiskit` — историческое обозначение того периода, не допустимое значение.",
+    "е",
+    "т"
+   ],
+   "replacement": "Три зарегистрированных провайдера: ibm_quantum, anu, lfdr.",
    "authority": "plans/owner_inputs/2026-11-17-qrng-recovery-lizaonair-exclusion.md §1, §5",
    "effect": "Формулировки Q-01 и QM-01 в parent map нужно обновить при следующей разрешённой амендменте карты (владелец строки — Orchestrator/PM). Эта карта их не переписывает и статусы не меняет; нормативная замена зафиксирована в QAN-REC-REG-01, QAN-REC-EXC-01..05.",
    "parent_source_lines_with_lizaonair": [
@@ -6300,7 +6305,7 @@
    "reason": "",
    "req_id": "QAN-REC-REG-01",
    "slice": "VMQ-Q0",
-   "acceptance": "Один реестр содержит ровно три зарегистрированных провайдера (ibm_qiskit, anu, lfdr) с backend-адаптерами под существующим RandomSourceService; выбор и порядок хранят реальный provider ID; свободное текстовое имя провайдера не принимается; Lizaonair отсутствует в реестре и фабриках.",
+   "acceptance": "Один реестр содержит ровно три зарегистрированных провайдера (ibm_quantum, anu, lfdr) с backend-адаптерами под существующим RandomSourceService; выбор и порядок хранят реальный provider ID; свободное текстовое имя провайдера не принимается; Lizaonair отсутствует в реестре и фабриках. `ibm_qiskit` не принимается как provider ID (legacy-обозначение старой QAN-PROV-01).",
    "live_required": false,
    "live_when": "preprod",
    "status": "PENDING",
