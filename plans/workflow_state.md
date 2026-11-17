@@ -3,9 +3,9 @@
 Task: mod-acl-ux-01 W2b complete/bound at 2.58.214 (86 VERIFIED); QRNG P2 LfDR review and P3 next
 Task source: plans/owner_inputs/2026-11-09-vmq-onto-01.md + amendments; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-14-smart-corrective-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: active
-Primary phase: QRNG P2 LfDR review; P3 selector/fallback next; mod-acl W2c/W3 parked after QRNG
+Primary phase: QRNG P2 F1 corrective; P3 selector/fallback next; mod-acl W2c/W3 parked
 Active feature: mod-acl-ux-01 (W2b complete; W2c/W3 next) + vmq-onto-01 QRNG recovery (P1 approved, P2 review) + SMART/VMQ live parked + P0-PROD-DISK-01 deployed
-Active lanes: QRNG P2 LfDR review (Reviewer); P3 next; mod-acl W2c/W3 parked
+Active lanes: QRNG P2 F1 corrective (Builder); focused re-review next; P3 after
 Join barriers: none
 Last verified: **2.58.214 deployed at `ea9f760f`** (health local/public 200, schema 47/pending=[], identity verified_deployed, NRestarts 0, 0 journal errors, settings/prompts/PG preserved, disk cleanup keep=2, B3 deployed-byte e2e 114 flows/0 with summary+random.uses); rollback `34c25d09`/2.58.213.
 Acceptance: VMQ base map 69 required rows (12 VERIFIED / 7 REVIEW / 6 READY_FOR_LIVE / 44 PENDING) + QAN-REC 34 PENDING; mod-acl 86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; SMART 27 VERIFIED / 5 future live rows.
@@ -15,7 +15,7 @@ Review: 2.58.206–2.58.214 Approved and deployed; W2b B3 bound (six sources); S
 Deployment: **2.58.214 @ `ea9f760f`**, branch `release/mod-acl-w2b3-2.58.214`, base/rollback `34c25d09` (2.58.213); backup `pre_deploy_258214_20261117T063627Z.db` sha256 `01235b2e…3cd2`, integrity ok; disk cleanup deleted 258212 and kept 258214+258213; summary source is the real `pipeline_type=summary`.
 Human gate: none
 Progress scope: plans/progress_scope.json | mod-acl W2b complete/bound at 2.58.214 (86 VERIFIED / 18 REVIEW / 7 live / 177 PENDING; six history sources); VMQ QRNG P1 approved, P2 review; W2c/W3 remain.
-Updated: 2026-11-18T08:00:00+12:00
+Updated: 2026-11-18T08:30:00+12:00
 
 ## Facts
 
@@ -429,6 +429,8 @@ P1 is **Approved for P1 release preparation** at `2e4c11cf`: F1–F5 are closed,
 B3 is bound to `ea9f760f`/2.58.214: **86 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 177 PENDING** (M4A 21/0/2/12). `MAC-S5-TAB-01`, `TAB-06`, `EMPTY-01` and `AC-07` are VERIFIED on the deployed six-source evidence; the acceptance text does not require chat-scoped server history, so the global `oversight/runs` behavior (chat-labelled, global-admin only) is recorded as a design limitation with a chat filter deferred to W2c/W3. The planning brief/map received an N1 erratum (`oversight:summary` → `pipeline_type=summary`, `summary.window` marked legacy). The review gate is 31 red (19 unbound legacy/live + 12 PENDING); no binding error was forced. `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence; W2c, W3, `S2-90` and the M4B/M4C umbrella remain.
 
 QRNG **P2 — LfDR adapter** is implemented at `ba1619bc` (base P1 `2e4c11cf`, product +296/−8): `LfdrClient` calls only `https://lfdr.de/qrng_api/qrng` with `length`/`format=HEX`, no key/header; a strict endpoint guard rejects other schemes/hosts/ports/paths/userinfo/query; the response is validated for exact length, even hex and 1..1024 bytes, then converted to uint8 in the existing batch carrier; redirects, 429/4xx/5xx/timeout/JSON/hex errors map to explicit reasons; the circuit breaker is independent from ANU. `PROVIDERS[lfdr]` is `hardware_quantum` with `requires_key=false`, and runtime draw/refill is still P3, so no fake configured status is emitted. Tests: 62 P2, 29 P1, 196 random/QND, 386 mandatory, webapp 1455/33, JS 117/4; one live `length=2` GET returned 200/4 hex/2 uint8 in 1078 ms; RED on `2e4c11cf` is 60/2 and M1–M7 are killed. Independent review of `ba1619bc` is running; P3 selector/fallback follows.
+
+The P2 review returned **Needs Fixes** on `ba1619bc`: F1 a response `length` string longer than 4300 digits raises `ValueError` from `int(text)` outside the `LfdrError` contract, so the breaker does not count the failure (ANU handles the same body as `validation_failed`). The corrective bounds/guards the conversion, adds a 4301-digit regression test with `validation_failed` and breaker fails=1, and updates a stale `status_snapshot` comment. The review also recorded N1 for P3: the registry entry currently creates a one-off client, so P3 must pass a shared `LfdrClient` to preserve breaker/min-interval state. The LfDR guard, response validation, independent breaker, no-key rule and adapter-only scope otherwise passed, including a live 200/2-byte probe and 62 tests. P3 remains next after the focused re-review.
 
 W2b B2 is bound to `34c25d09`/2.58.213 with **82 VERIFIED / 18 REVIEW / 7 READY_FOR_LIVE / 181 PENDING** and **zero status changes**: `TAB-01/06`, `EMPTY-01` and `AC-07` now carry B1+B2 partial evidence covering four of six sources, with B3 (summary/random) remaining; `TAB-02/03/04/05/07` and `S15-14` still need their own deployed evidence, and W2c/W3/S2-90/umbrella stay out. The review gate remains 35 red (19 unbound legacy/live + 16 PENDING) with no binding or artifact errors; the partial rows were separately checked read-only (`bound=True`, no artifact issues). B3 is implementing summary/random via `oversight/runs` on base `34c25d09` under `release/mod-acl-w2b3-2.58.214`, with scope-aware cache/epoch guards and a non-admin denied path; release 2.58.214 follows review.
 
