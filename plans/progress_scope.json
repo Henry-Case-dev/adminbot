@@ -5735,12 +5735,53 @@
       "target_task_ids": [
         "vmq-onto-01"
       ],
-      "reconciled": false,
-      "note": "P0 QRNG recovery: existing RandomSource contour to IBM/ANU/LfDR providers, selector/fallback, Modules -> Randomness UI, key delivery/RBAC audit, move from Models, LLM timeout order. PM mapping running; no new epic.",
-      "recorded_in": "",
+      "reconciled": true,
+      "note": "P0 QRNG recovery: existing RandomSource contour to IBM/ANU/LfDR, selector/fallback, Modules -> Randomness UI, key path/RBAC, move from Models, LLM timeout order. Mapped as QAN-REC delta; no new epic.",
+      "recorded_in": "plans/features/vmq-onto-01/evidence/qrng-recovery/mapping-note.md",
       "origin": "owner chat 2026-11-17",
       "received": "2026-11-17",
-      "coverage_refs": []
+      "coverage_refs": [
+        {
+          "task_id": "vmq-onto-01",
+          "map": "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+          "req_ids": [
+            "QAN-REC-REG-01",
+            "QAN-REC-SEL-01",
+            "QAN-REC-SEL-02",
+            "QAN-REC-FALL-01",
+            "QAN-REC-FALL-02",
+            "QAN-REC-IBM-01",
+            "QAN-REC-IBM-02",
+            "QAN-REC-IBM-03",
+            "QAN-REC-ANU-01",
+            "QAN-REC-LFDR-01",
+            "QAN-REC-PROV-02",
+            "QAN-REC-UI-01",
+            "QAN-REC-UI-02",
+            "QAN-REC-UI-03",
+            "QAN-REC-UI-04",
+            "QAN-REC-UI-05",
+            "QAN-REC-ACT-01",
+            "QAN-REC-KEY-01",
+            "QAN-REC-KEY-02",
+            "QAN-REC-KEY-03",
+            "QAN-REC-KEY-04",
+            "QAN-REC-RBAC-01",
+            "QAN-REC-RBAC-02",
+            "QAN-REC-SEC-01",
+            "QAN-REC-CFG-01",
+            "QAN-REC-ARCH-01",
+            "QAN-REC-DEPLOY-01",
+            "QAN-REC-LLM-01",
+            "QAN-REC-REPORT-01",
+            "QAN-REC-EXC-01",
+            "QAN-REC-EXC-02",
+            "QAN-REC-EXC-03",
+            "QAN-REC-EXC-04",
+            "QAN-REC-EXC-05"
+          ]
+        }
+      ]
     },
     {
       "id": "OI-2026-11-17-QRNG-LIZAONAIR-EXCLUSION",
@@ -5750,12 +5791,24 @@
       "target_task_ids": [
         "vmq-onto-01"
       ],
-      "reconciled": false,
-      "note": "Owner supersedes the Lizaonair/quantum-seeded clauses: final providers are IBM Quantum, ANU, LfDR only; Lizaonair must be removed from runtime/UI/fallback and saved Lizaonair values normalized without a hidden PRNG; history preserved.",
-      "recorded_in": "",
+      "reconciled": true,
+      "note": "Owner supersedes Lizaonair/quantum-seeded: final providers IBM/ANU/LfDR only; no Lizaonair in runtime/UI/fallback; saved values normalized without a hidden PRNG; history preserved. Mapped as QAN-REC-EXC rows.",
+      "recorded_in": "plans/features/vmq-onto-01/evidence/qrng-recovery/mapping-note.md",
       "origin": "owner chat 2026-11-17",
       "received": "2026-11-17",
-      "coverage_refs": []
+      "coverage_refs": [
+        {
+          "task_id": "vmq-onto-01",
+          "map": "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+          "req_ids": [
+            "QAN-REC-EXC-01",
+            "QAN-REC-EXC-02",
+            "QAN-REC-EXC-03",
+            "QAN-REC-EXC-04",
+            "QAN-REC-EXC-05"
+          ]
+        }
+      ]
     }
   ],
   "source_inventory": {
