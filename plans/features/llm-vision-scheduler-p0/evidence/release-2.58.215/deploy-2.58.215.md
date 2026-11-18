@@ -55,3 +55,22 @@ Target `ea9f760f` (2.58.214), schema 47, DDL 0, data not reset. Backup `predeplo
 - Scheduler production lag/reconciliation: not measured postdeploy.
 - `MEDIA_DOWNLOAD_CLOUD_FALLBACK` effective state: default ON in code; not independently re-dumped after deploy.
 - The deploy was executed by the Orchestrator over SSH in emergency mode; no DevOps subagent completed the run.
+
+
+## Vision recovery after the local Bot API ACL fix (same window)
+
+The production root cause was confirmed and repaired as a separate infrastructure action: the local `telegram-bot-api` container runs as uid 101 (`messagebus`), while the bind-mounted files tree was owned by `999:987` with mode `2775` and no ACL entry for uid 101, so the local server could not materialise files and returned 400 for every id. The original owner/mode and the full recursive ACL were recorded first (5 445 lines, `/tmp/tgapi-acl-before-20261118T053540Z.txt`); then a minimal ACL was added recursively (`u:101:rwx` plus the default entry) without changing ownership or mode. Before/after checks under uid 101: `DIR_WRITABLE`, `FILE_WRITABLE`.
+
+Immediately after the ACL fix, seven new files were materialised by the local Bot API within five minutes, and the nine-asset Vision re-drive produced real results:
+
+| Outcome | Count | Detail |
+|---|---|---|
+| `ready` analyses | **5** | real `visual_description` 146–332 chars, `ocr_blocks` 0–1 589 chars, model `nvidia/nemotron-3.5-super-vl:free`, completed_at current |
+| completed jobs | 3 | `reason_code=null`, `error_code=null` |
+| downstream | success | `vision_media` `stage=consumers` = success for completed assets |
+| still failed | 4 × `deadline_exceeded` (attempt 4/4) | analysis-stage deadline, not download |
+| still failed | 2 × `vision_missing_source` / `invalid_file_id` (attempt 4/4) | ids rejected as invalid |
+
+The journal shows a successful `vision_adapt` with `transport_success=true`, `schema_valid=true`, `analysis_ready=true`, output 1 612 tokens (1 209 reasoning) and a following `outcome=success stage=consumers`. This proves the end-to-end path **download → analysis → store → consumers** works again for the five recovered assets; it does not prove all nine, and the four `deadline_exceeded` plus two `invalid_file_id` remain open classes to diagnose. No success was fabricated.
+
+The ACL change is reversible: the recorded `getfacl -R` snapshot is the rollback input (`setfacl --restore=/tmp/tgapi-acl-before-…`), and the owner/mode were not modified.
