@@ -1,10 +1,13 @@
-# Postdeploy runbook — 2.58.215 (P0 train: L1 + Vision + Scheduler)
+﻿# Postdeploy runbook — 2.58.215 (P0 train: L1 + Vision + Scheduler)
 
 **Тип:** docs-only артефакт. Сам файл не меняет продуктовый код и не запускает миграции;
 приведённые команды выполняет дежурный DevOps отдельно. Платные вызовы (L1 ×1, Vision ×9 download
 + до 9 анализов) и записи `task_jobs` выполняются только на шагах D/E по явной команде дежурного.
 **База:** production `ea9f760f398a5859c5e8b981c1710b1c8bf9e787` / `2.58.214`, rollback-цель — он же.
-**Кандидат:** поезд из трёх независимых веток от `ea9f760f`, bump `APP_VERSION = 2.58.215`.
+**Кандидат:** поезд из трёх независимых веток от `ea9f760f`, bump `APP_VERSION = 2.58.215`;
+release-ветка `release/p0-2.58.215`, content tip
+`2b00ad035f4c19cb32f718383c429611172c0709` (3 merge + bump; evidence-коммит
+следует за ним и продукт не меняет).
 **Продуктовые строки:** `LVS-L1-31/32/34/37`, `LVS-EXEC-02/04/05/06`, `LVS-OUT-01/02/03`,
 `LVS-VIS-02/03/05/06/07`, `LVS-SCH-01/02/03`.
 **Δ DDL = 0** (ожидаемая схема — `user_version = 47`, без изменения набора таблиц).
@@ -21,7 +24,8 @@ ROLLBACK=$BASE
 DOMAIN=admin-bot.duckdns.org
 CHAT=-1002661910336
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-NEW_SHA=<release commit, заполняется манифестом деплоя и сверяется с git rev-parse HEAD>
+NEW_SHA=2b00ad035f4c19cb32f718383c429611172c0709   # content tip; deploy-time HEAD обязан совпасть (или быть evidence-коммитом этой же ветки — сверка git rev-parse HEAD)
+RELEASE_BRANCH=release/p0-2.58.215
 ```
 
 * Секреты: печатать только `present/absent`, `len`, `last4`. Ни одного значения
@@ -342,7 +346,7 @@ PY
 
 | Критерий | PASS | FAIL-сигнал |
 |---|---|---|
-| model/endpoint | `route.model = z-ai/glm-5.3-uncensored`, провайдер `nano-gpt.com`, `key_slot=main`, `dedicated=false` | другой model/host ⇒ конфиг перетёрт |
+| model/endpoint | `route.model = z-ai/glm-5.3-uncensored`, `route.provider = nanogpt`, `route.endpoint = nano-gpt.com`, `key_slot=main`, `dedicated=false` | другой model/host ⇒ конфиг перетёрт |
 | payload | `completion.max_output_tokens_sent == route.max_output_tokens` (> 512, ожидаемо 4608); `route.output_field` — имя поля, которое клиент обязан отправить (`max_tokens` для GLM по capability); фактическое применение подтверждают HTTP 200 и совпадение отправленного бюджета | `max_output_tokens_sent` пуст/512 ⇒ старый дефолт жив; 400/422 ⇒ несовместимое поле |
 | дедлайн | `route.timeout_seconds = 180`, `route.deadline_seconds = 360`, `timeout_source=transport` | 15/360 или `owner` без owner-override |
 | ответ | `finish_reason` ≠ `length`; `plan` не `null`; `failure_mode = success` | `length`+`plan=null` ⇒ бюджет снова мал; `plan=null` при `stop` ⇒ валидатор/формат |
@@ -367,6 +371,20 @@ rm -f /tmp/l1-probe-258215.err
 
 `failure_mode = success` из harness — это факт транспорта и парсера, **не** полный ход. Реальный
 `event=L1_PLAN` (с полями хода) появится только после живого сообщения — см. §7.
+
+Поля `L1_PLAN`, которые теперь есть в событии (N1/N4 закрыты коррективами L1), проверяются
+по журналу после первого живого хода — без второго вызова и без записи настроек:
+
+```bash
+journalctl -u admin_bot --since "$DEPLOY_TS" -o cat | grep 'event=L1_PLAN' | tail -5
+```
+
+Ожидание в строке события: `finish_reason` = `stop` (не пусто и не `length` при
+`failure_mode=success`), `provider=nanogpt`, `endpoint_host=nano-gpt.com`,
+`key_slot=main`, `model=z-ai/glm-5.3-uncensored`; `output_field=max_tokens`,
+`output_limit` > 512, `attempts` = 1 при `success`. `provider`/`endpoint_host`/`key_slot`
+называют **primary** маршрут хода; при `failure_mode=provider_fallback` это первая нога,
+а не та, что дала план (N4 residual — `limitations.md`, не FAIL деплоя).
 
 ## E. Vision — re-drive девяти asset'ов
 
@@ -521,7 +539,7 @@ asyncio.run(main())
 | Исход | PASS | FAIL |
 |---|---|---|
 | download | в `events` есть `stage=download/outcome=success` или `get_file`/`local_read`+`cloud_download` успех; `error_json` больше не пуст ни на одном отказе | повторный пустой `error_json` |
-| cloud fallback | при недоступном локальном файле — `outcome=cloud_fallback` в `diagnostics` и строка `[media] cloud fallback used`; `error_json.stage=cloud_download` при отказе | cloud-путь не сработал при `MEDIA_DOWNLOAD_CLOUD_FALLBACK=True` |
+| cloud fallback | при недоступном локальном файле — `outcome=cloud_fallback` в `diagnostics` и ровно одна строка `[vision] cloud fallback used \| file_id=<id> \| local=<class>` (site для Vision-пути — `vision`; формат из `services/media_download.py`); `error_json.stage=cloud_download` при отказе | cloud-путь не сработал при `MEDIA_DOWNLOAD_CLOUD_FALLBACK=True` |
 | analysis | `status` ∈ {`ready`,`no_text`} для asset'а, либо типизированный `error_reason` с непустым `error_json.class` | `status` отсутствует/`pending` после 5 мин без ошибки |
 | durable | job терминален (`completed`/`failed`) с `reason_code`/`error_code` | job остался `queued`/`running` > 10 мин |
 | snapshot | если остались failed-job'ы — `last_error.error_code` содержит класс; если все job'ы завершились успешно, `last_error = null` допустим | `last_error.error_code = NULL` при наличии failed-job'ов |
@@ -547,6 +565,9 @@ cloud fallback — это штатный путь после фикса, но к
 
 ```bash
 journalctl -u admin_bot --since "-10 min" -o cat | grep -E '\[vision\]|cloud fallback' | tail -40 || true
+# точные формы (site='vision', класс в конце строки):
+#   [vision] cloud fallback used | file_id=<id> | local=<error_class>
+#   [vision] cloud fallback failed | class=<error_class>
 ```
 
 ## F. Scheduler
@@ -688,43 +709,33 @@ GROUP BY 1 HAVING count(*) > 1 ORDER BY 1;"
 
 ### F3. Сверка `slot_claims` ↔ `summary_runs` и дубли
 
-**СТАТУС: provisional SQL.** Канонический запрос принадлежит корректирующему Builder'у (F2
-scheduler-ревью). Приведённый ниже вариант построен по фактическим схемам `slot_claims`
-(v42: `kind, chat_id, local_date, local_slot, slot_utc_instant, config_version, claimed_at,
-fired, reason_code`) и `summary_runs` (`run_id, chat_id, state, manual, created_at, …`) и
-исполним как есть; если корректирующий SQL отличается по семантике — заменить, не смешивать.
+**КАН��НИЧЕСКИЙ SQL** — `plans/features/llm-vision-scheduler-p0/evidence/sch/sch_reconcile.sql`
+(корректирующий коммит `491066378`, файл в этой же ветке; provisional-запрос
+заменён, второй копии в runbook нет). Окно слота — `[slot_utc_instant,
+следующий слот чата)`, последний слот — `+86400` с. Запросы read-only:
+Q1 — прогоны по каждому `fired=1` слоту, Q2 — сводка, Q3 — обратная сторона.
 
 ```bash
 cd /var/www/admin_bot
-venv/bin/python - <<'PY'
-import sqlite3, json
-c = sqlite3.connect("file:local_database.db?mode=ro", uri=True)
-c.row_factory = sqlite3.Row
-since = int(__import__("time").time()) - 24 * 3600
-q = """
-SELECT cl.chat_id, cl.local_date, cl.local_slot, cl.slot_utc_instant, cl.claimed_at,
-       (SELECT count(*) FROM summary_runs r
-         WHERE r.chat_id = cl.chat_id AND r.manual = 0
-           AND r.created_at >= cl.slot_utc_instant
-           AND r.created_at <  cl.slot_utc_instant + 6*3600) AS runs
-FROM slot_claims cl
-WHERE cl.kind = 'summary' AND cl.fired = 1 AND cl.claimed_at >= ?
-ORDER BY cl.claimed_at DESC;
-"""
-rows = [dict(r) for r in c.execute(q, (since,))]
-print(json.dumps(rows, ensure_ascii=False, indent=2))
-print("claims:", len(rows))
-print("no_run:", sum(1 for r in rows if r["runs"] == 0))
-print("duplicated:", sum(1 for r in rows if r["runs"] > 1))
-PY
+sqlite3 -readonly -header -column local_database.db \
+        < plans/features/llm-vision-scheduler-p0/evidence/sch/sch_reconcile.sql
 ```
+
+Для окна «с даты деплоя» добавить в CTE `summary_slots` условие
+`AND local_date >= '<YYYY-MM-DD>'` (комментарий в самом файле); фильтр по
+`claimed_at >= since` не использовать — канонический запрос считает окна по
+слотам, а не по времени записи.
+
+Ожидание 2.58.215: Q2 `gaps_no_run = 0`, `dups_multi_run = 0`,
+`ok_one_run` = число отработанных слотов; Q3 — **0 строк**.
 
 | Результат | Вывод |
 |---|---|
-| `runs = 1` у каждого claim | PASS: слот отработан ровно один раз |
-| `runs = 0` при рестарте ровно в окне `claimed_at … +2 мин` | допустимое crash-window (claim до падения процесса, прогон не начался), фиксируется как известное ограничение; повторный слот не досоздаётся |
-| `runs = 0` без рестарта рядом | FAIL: слот потерян |
-| `runs > 1` | FAIL: дубль прогона на слот |
+| `runs_in_window = 1` у каждого claim | PASS: слот отработан ровно один раз |
+| `runs_in_window = 0` при рестарте ровно в окне `claimed_at … +2 мин` | допустимое crash-window (claim до падения процесса, прогон не начался), фиксируется как известное ограничение; повторный слот не досоздаётся |
+| `runs_in_window = 0` без рестарта рядом | FAIL: слот потерян |
+| `runs_in_window > 1` | FAIL: дубль прогона на слот |
+| Q3 вернул строки | FAIL: auto-прогон без покрывающего `fired=1` слота |
 
 Дополнительно — отсутствие дублей за сутки по каждому чату:
 
@@ -738,6 +749,31 @@ FROM uptime_events WHERE ts > now() - interval '24 hours' ORDER BY ts DESC LIMIT
 30 с). Если после деплоя до ближайшего слота далеко, F3 по `slot_claims` выполняется на **первом
 слоте после деплоя**; до этого пункт остаётся `pending (bounded observation)` и не мешает
 остальным шагам — но и не помечается PASS.
+
+### F4. Grace-инвариант (явный `misfire_grace_time`)
+
+Поезд заменил заводской 1 s APScheduler на явные значения; для hot/конструктор-параметризуемых
+интервалов действует инвариант `grace = max(1, min(константа, фактический интервал))`
+(`_job_grace` в `memory_maintenance.py`, те же клампы в `nostalgia_worker`,
+`uptime_heartbeat`, `dream_worker`, `lore_worker`). Фиксированные интервалы:
+summary/goodmorning/nostalgia/uptime 30, uptime-cleanup 300, lore 60, dream 300,
+maintenance 60/300/3600, backup 3600.
+
+Проверка на задеплоенном коде (тесты контракта, без записи в БД):
+
+```bash
+cd /var/www/admin_bot
+venv/bin/python -m pytest tests/test_p0_scheduler_loop.py::TestSchedulerJobContract -q
+```
+
+Ожидание: **3 passed** — все запущенные джобы объявляют ожидаемый grace, `coalesce=True`,
+`max_instances=1`, `grace <= interval` для `IntervalTrigger`, и grace клампится к
+эффективному (hot) интервалу, а не к заводскому. Если интервал в PG/env меньше константы
+(например `limits.qnd_heartbeat_seconds=10`, `heartbeat_seconds=10`,
+`limits.lore_tick_minutes=1`, `limits.db_wal_checkpoint_hours=0.05`), джоба обязана получить
+`grace = max(1, min(константа, интервал))` — это и проверяет второй тест. Журнальный признак
+нарушения — `Run time of job … was missed by …` серией после старта (F2). Grace **не**
+воссоздаёт пропущенную минуту uptime: поздний sample пишется, разрыв в истории остаётся честным.
 
 ## G. Rollback
 
@@ -801,16 +837,16 @@ systemctl restart admin_bot
 
 Ни один пункт §7 не блокирует деплой; ни один не закрывает строки как VERIFIED.
 
-## 8. Placeholder'ы до корректирующих коммитов
+## 8. Placeholder'ы: статус на сборке 2.58.215
 
-| # | Что | Что делать |
+| # | Что | Статус |
 |---|---|---|
-| 1 | **SCH F2**: канонический SQL сверки `slot_claims(fired=1)` ↔ `summary_runs` | F3 содержит рабочий provisional-запрос; при появлении корректива заменить на канонический и перепроверить `runs=0/1/>1` |
-| 2 | **L1 N1**: реальный `finish_reason` в `L1_PLAN` для main-ноги | если корректива ещё нет, `l1_finish_reason` в журнале может быть `unknown`; PASS по D ставится по `completion.finish_reason` из harness, журнальное поле — информативно |
-| 3 | **L1 N4**: `provider`/`endpoint`/`key_slot` в `L1_PLAN` | ожидаемые поля журнала появятся после корректива; до него сверять только `failure_mode`/`output_limit`/`attempts` |
-| 4 | **SCH F3** (`grace <= interval` для env-интервалов) | если корректива нет, grace из env-интервала не проверять; фактические значения из `workflow_state` (summary/goodmorning/nostalgia 30 с, uptime 30/300, lore 60, dream 300, maintenance 60/300/3600, backup 3600) фиксировать как факт кода |
-| 5 | **VIS**: точная формулировка warning'а cloud fallback | стабильная проверка — `diagnostics.outcome=cloud_fallback`/`error_json.stage=cloud_download`; `grep 'cloud fallback'` — вспомогательный |
-| 6 | **Релизный манифест**: `NEW_SHA` и имя release-ветки | заполняются после сборки поезда; сверка `git rev-parse HEAD` = `NEW_SHA` обязательна |
+| 1 | **SCH F2**: канонический SQL сверки `slot_claims(fired=1)` ↔ `summary_runs` | **ЗАКРЫТО** — `evidence/sch/sch_reconcile.sql` (r2 `491066378`); §F3 запускает именно этот файл, второй копии в runbook нет |
+| 2 | **L1 N1**: реальный `finish_reason` в `L1_PLAN` для main-ноги | **ЗАКРЫТО** — поле `l1_finish_reason` есть в `L1_PLAN`/plan_meta (`b733e29e`); проверка в §D по журналу |
+| 3 | **L1 N4**: `provider`/`endpoint_host`/`key_slot` в `L1_PLAN` | **ЗАКРЫТО для primary маршрута** — поля в whitelist события и durable plan_meta; residual при `provider_fallback` описан в §D/`limitations.md` и не блокирует деплой |
+| 4 | **SCH F3** (`grace <= interval` для env-интервалов) | **ЗАКРЫТО** — кламп `max(1, min(константа, интервал))` в r2 (`491066378`); проверка — §F4 (`TestSchedulerJobContract`, 3 passed) |
+| 5 | **VIS**: точная формулировка warning'а cloud fallback | **ЗАКРЫТО** — `[vision] cloud fallback used \| file_id=<id> \| local=<error_class>` (`services/media_download.py`); проверка в §E |
+| 6 | **Релизный манифест**: `NEW_SHA` и имя release-ветки | **ЗАКРЫТО на сборке** — `release/p0-2.58.215`, content tip `2b00ad03…` (`manifest-dry-run.json`); deploy-time сверка `git rev-parse HEAD` = `NEW_SHA` обязательна |
 
 ## 9. Evidence (заполняется по ходу)
 
@@ -819,7 +855,8 @@ Markdown/JSON), поля:
 
 ```text
 release_version=2.58.215
-release_sha=<NEW_SHA>
+release_branch=release/p0-2.58.215
+release_sha=2b00ad035f4c19cb32f718383c429611172c0709
 previous_sha=ea9f760f398a5859c5e8b981c1710b1c8bf9e787
 predeploy_snapshot=<backups/predeploy-258215-...db>
 predeploy_snapshot_sha256=<sha256>
