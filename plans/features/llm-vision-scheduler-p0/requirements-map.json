@@ -4525,7 +4525,7 @@
   "deployed_version": "",
   "history": [
     {
-      "at": "2026-11-18T18:00:00+12:00",
+      "at": "2026-11-18T16:40:00+12:00",
       "event": "PM binding (lane p0-map-bind)",
       "candidate_commit": "642fa3cd",
       "content_commit": "2b00ad03",
