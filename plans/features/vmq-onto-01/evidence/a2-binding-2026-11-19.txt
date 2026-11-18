@@ -1,0 +1,147 @@
+VMQ-ONTO-01 — привязка A2 read-only измерения (deployed 2.58.217) к родительской карте
+Дата: 2026-11-19T03:06:23 +1200
+Инструмент: C:\Users\main\.config\opencode\tools\requirements_gate.py (sha256 5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d)
+Python: 3.12.0
+Repo: C:\Code\Python\adminbot (git 0f5a553b6d3c52ed6c19c1053b60143b9cac4981, branch master)
+Карта: plans/features/vmq-onto-01/requirements-map.json (sha256 475e9f4a8e8f9acfe3690db8cbbdd8e21b4c982999d55233c67be52397501a8c)
+Привязка карты: candidate_commit=5046090c7c3a9cdc59a37a0082a5effbdda9f1c7, deployed_commit=5046090c7c3a9cdc59a37a0082a5effbdda9f1c7, candidate_version=2.58.216, deployed_version=2.58.216
+A2-поколение: f68e7631dede326995b985bf8c3849d62def1bcb / 2.58.217, schema 48, копия БД sha256 ef57278120032915c8ea3c5cef4e7bd3d6b8f8205d009cbd760885204b45bc3d
+Строки (69): {"VERIFIED": 12, "REVIEW": 8, "READY_FOR_LIVE": 6, "PENDING": 43, "total": 69}
+Блок привязки: a2_measurement_2026_11_19; advanced_rows=VMQ-MEM-01/02/03, VMQ-TIME-07, VMQ-NEXT-04; status_changes={}
+
+ОГОВОРКА ОБ ИНСТРУМЕНТЕ: в корне репозитория лежит НЕотслеживаемый requirements_gate.py (старая копия без --stage deploy/delivery); прогоны ниже сделаны установленным глобальным инструментом, копию в корне не редактировал и не удалял.
+A2 — Builder/DevOps evidence на f68e7631d, а не candidate-bound независимое ревью на 5046090c7; красные строки ниже не переопределены в карте.
+
+==============================================================================
+STAGE: plan
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage plan
+STDOUT:
+stage=plan inventory=380 manual=69 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-MEM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage review --slice VMQ-MEM --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-MEM-01: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-MEM-01: live requirement lacks evidence for stage review
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=380 manual=69 scoped=8 errors=9
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-MEM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage deploy --slice VMQ-MEM --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-MEM-01: live requirement lacks evidence for stage deploy
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=380 manual=69 scoped=8 errors=10
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-MEM-TIME
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage review --slice VMQ-MEM-TIME --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=380 manual=69 scoped=9 errors=9
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-MEM-TIME
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage deploy --slice VMQ-MEM-TIME --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-05: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-08: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=380 manual=69 scoped=9 errors=18
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-MEM-NEXT
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage review --slice VMQ-MEM-NEXT --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-NEXT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-02: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-03: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-05: no evidence bound to reviewed candidate
+stage=review inventory=380 manual=69 scoped=5 errors=5
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-MEM-NEXT
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --stage deploy --slice VMQ-MEM-NEXT --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-05: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-08: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-TIME-01: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-02: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-03: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-04: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-05: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-07: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-08: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-09: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-NEXT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-02: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-03: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-05: no evidence bound to reviewed candidate
+stage=deploy inventory=380 manual=69 scoped=5 errors=22
+EXIT=1
+
+==============================================================================
+ИНТЕРПРЕТАЦИЯ (как есть, без подгонки):
+- plan: 0 ошибок — инвентарь 380 строк и 69 нормативных строк сходятся с источником, граф срезов валиден; блок A2 не меняет состав инвентаря.
+- Статусы не менялись: 12 VERIFIED / 8 REVIEW / 6 READY_FOR_LIVE / 43 PENDING. A2 не является независимым Reviewer approval и не закрывает оставшиеся клаузы строк.
+- review/deploy VMQ-MEM: MEM-01/03 остаются REVIEW без candidate-bound Reviewer close-out (MEM-01: нет live-доказательства; MEM-03: evidence на 5046090c7 отсутствует); MEM-02 остаётся PENDING (нет episode refs/авторов на строку и типа/направления связи); MEM-04 READY_FOR_LIVE без evidence на 5046090c7; MEM-05/06/07/08 PENDING.
+- review/deploy VMQ-MEM-TIME: TIME-05/08 PENDING; TIME-01/02/03 READY_FOR_LIVE без candidate-bound evidence на 5046090c7 и без live L1; TIME-04 REVIEW без evidence на 5046090c7; TIME-06 VERIFIED с доказательствами на a3262403, не на 5046090c7; TIME-07 READY_FOR_LIVE без labeled-матрицы; TIME-09 PENDING.
+- review/deploy VMQ-MEM-NEXT: NEXT-01 PENDING; NEXT-04 PENDING (C2 не упражнялся); NEXT-02/03/05 без candidate-bound evidence на 5046090c7.
+- Ни один красный результат не переопределён: A2 evidence несёт candidate_commit f68e7631d и литерально не связывается с 5046090c7; это честная фиксация инкремента, а не зелёный гейт.
+- A2 закрывает только доказательственный инкремент: deployed-поколение воспроизводит классы/квоты/period-фильтр/Old_Episode/профиль; векторная нога не исполнена (compat_not_proven), L1 не измерен, связи вакуумны по данным, Reviewer close-out отсутствует.
+
+Гейт не редактировался; ни один красный результат не записан в карту как зелёный.

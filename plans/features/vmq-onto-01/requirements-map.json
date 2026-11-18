@@ -3940,6 +3940,15 @@
         "remaining": "матрица пяти классов на выложенном поколении не переснималась (артефакт 2026-11-15 привязан к c97c06e4/570a49db); независимый Reviewer close-out отсутствует",
         "why_not_verified": "acceptance — про прогон всех пяти классов на одном наборе; сверка поколений его не заменяет",
         "owner_action_required": false
+      },
+      "a2_measurement_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "REVIEW (сохранён)",
+        "a2_sections": "summary.md §3, §4.1, §4.8, §5; measure.json identity/classes",
+        "observation": "На deployed 2.58.217 (f68e7631d, schema 48) на одной копии БД (sha256 ef572781…, 2 094 213 сообщений, чат -1002661910336) повторно прогнаны 10 классов, включая точный owner-запрос «напиши юмористический рассказ об основных шизах конфы»; повторный прогон идентичен (§4.8), состав и годы совпали с признанным Slice D (§5).",
+        "remaining": "Пятиклассовая матрица формулировок (класс + запрос + dataset_ref + run_id) на deployed-поколении не переснималась; в JSON нет текстов запросов (они в harness measure.py, sha256 b3f91446…da2445), и A2 не подписывает классы как пять формулировок. Независимый Reviewer close-out отсутствует.",
+        "why_not_verified": "acceptance требует матрицу пяти классов на одном наборе; частичный повтор классов на deployed-поколении её не заменяет.",
+        "owner_action_required": false
       }
     },
     {
@@ -3955,7 +3964,18 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "inspection",
+          "ref": "harness-deployed-2.58.217/summary.md §4.1 (строки классов), §4.2 (product_trace), §4.4 (профиль/авторы), §4.5 (relations); measure.json, a2-extra.json, a2-relations.json",
+          "observation": "На deployed 2.58.217 (f68e7631d) снят машинный след 10 классов на одной копии БД: факт-строки с id/годом/origin/period_fill/subject_role (A1_historical 2023×1+2024×1+2026×8, pool 16→kept 2, dropped_subject 14; product_trace A1P_historical 2023×1+2024×1+2026×7, 9 source_ids), Old_Episode 2023 — 18 сообщений [2023], профильные tool-envelope sources: P1 8/11, P2 8/10, P3 8/10 (general/biography), relations 0. Связи пусты по данным: 30 244 факта, kind fact 29 593/belief 651, perspective пусто, relation-ассертов нет; проекция 0 без ошибок. Не покрыто: episode/source-ref на строку, авторы на строку, тип/направление связи; копия БД, один чат, L1 не измерен.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md",
+          "artifact_sha256": "0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -4010,6 +4030,15 @@
         ],
         "what_would_move_it": "read-only пересъёмка трассы тем же харнессом на дереве 5046090c7 по копии прод-БД + явное решение Reviewer по нулевым связям (explicit zero либо отдельный relation-trace), затем REVIEW",
         "why_not_promoted": "часть acceptance (связи/авторы) не покрыта даже на кандидате, а артефакт не относится к выложенному поколению; PENDING честно означает «доказательства для этой клаузы ещё нет»",
+        "owner_action_required": false
+      },
+      "a2_measurement_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING (сохранён)",
+        "a2_sections": "summary.md §4.1, §4.2, §4.4, §4.5, §6.3; measure.json classes/people; a2-extra.json; a2-relations.json",
+        "observation": "Для 10 классов снят машинный след на одной копии: факт-строки с id/годом/origin/period_fill/subject_role (A1_historical 2023×1+2024×1+2026×8, pool 16 → kept 2, dropped_subject 14), product_trace `_build_rag_block` (A1P_historical 2023×1+2024×1+2026×7, 9 source_ids, 1213 симв.), Old_Episode 2023 — 18 сообщений [2023], профильные tool-envelope sources: P1 8/11, P2 8/10, P3 8/10 (general/biography). Связи пусты по данным: 30 244 факта, kind fact 29 593/belief 651, perspective пусто, relation-ассертов нет; проекция 0 без ошибок.",
+        "remaining": "В следе нет episode/source-ref на строку и нет авторов на строку (origin — только тип источника; sources есть лишь счётчиком в tool-envelope). Связи типа/направления не наблюдались ни разу и в корпусе отсутствуют. Один чат, одна формулировка на класс, один прогон, копия БД ≠ live; L1 не измерен; векторная нога не исполнена (compat_not_proven).",
+        "why_not_review": "Клаузы «episode/source ref», «авторы» и «связи (тип и направление)» не покрыты; перевод в REVIEW скрыл бы реальный пробел.",
         "owner_action_required": false
       }
     },
@@ -4093,6 +4122,15 @@
           "независимый Reviewer close-out отсутствует"
         ],
         "why_not_verified": "нет ни Reviewer-вердикта, ни live/preprod-прогона на выложенном поколении",
+        "owner_action_required": false
+      },
+      "a2_measurement_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "REVIEW (сохранён)",
+        "a2_sections": "summary.md §4.1, §5, §6.1–6.4; measure.json classes",
+        "observation": "На deployed 2.58.217 состав классов, годов и квот воспроизведён: A1_historical pool 16/kept 2/dropped_subject 14, D_2023 pool 10/kept 8, T2_plan_hist pool 11/kept 2; повторный прогон идентичен, регрессии против Slice D нет.",
+        "remaining": "Четыре метрики (coverage vs размеченный эталон, chronological accuracy, relevance, fabricated relations) на этом поколении не пересчитывались; metrics-comparison.json остаётся на c97c06e4/f7a9c596, fabricated_relations 0/0 вакуумно, relevance — детерминированный предикат. Независимый Reviewer close-out отсутствует.",
+        "why_not_verified": "A2 даёт воспроизводимость состава, но не метрики и не Reviewer-вердикт; REVIEW сохранён.",
         "owner_action_required": false
       }
     },
@@ -5250,6 +5288,16 @@
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md",
           "artifact_sha256": "e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c",
           "covers_row_acceptance": false
+        },
+        {
+          "type": "inspection",
+          "ref": "harness-deployed-2.58.217/summary.md §4.1, §4.4, §5; measure.json classes/people",
+          "observation": "Матрица «после» на deployed 2.58.217: вопросы без года под auto — 2026×10 (A1/A1P/T2/T3; reply P1/P2/P3 2026×10), под historical — A1/A1P 2023×1+2024×1+2026×8, reply P1/P3 2023×1+2024×1+2026×8, P2 2024×1+2025×1+2026×8; Old_Episode 2023 — 18 сообщений [2023]; регрессии против Slice D нет. Labeled relevance, непроверяемые refs и контрпример не считались; auto-ветка не даёт 2023–2024, реальный L1 не наблюдался.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md",
+          "artifact_sha256": "0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
         }
       ],
       "expected_evidence": [
@@ -5333,7 +5381,16 @@
         "action": "Независимый Reviewer подтверждает или отклоняет точные объекты postrelease_wait; до этого строка остаётся READY_FOR_LIVE без VERIFIED."
       },
       "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
-      "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: фикс выложен, но повторная матрица после исправления не снята; это postdeploy-измерение, не natural-event ожидание и не VERIFIED."
+      "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: фикс выложен, но повторная матрица после исправления не снята; это postdeploy-измерение, не natural-event ожидание и не VERIFIED.",
+      "a2_measurement_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "READY_FOR_LIVE (сохранён)",
+        "a2_sections": "summary.md §4.1, §4.4, §4.5, §5; measure.json classes/people",
+        "observation": "На deployed 2.58.217 (schema 48) снята матрица «после» на копии прод-БД: вопросы без года под auto дают 2026×10 (A1/A1P/T2/T3; reply P1/P2/P3 — 2026×10), под historical — A1/A1P 2023×1/2024×1/2026×8, reply P1/P3 2023×1/2024×1/2026×8, P2 2024×1/2025×1/2026×8; Old_Episode 2023 — 18 сообщений [2023]; деградации состава против Slice D нет.",
+        "remaining": "Порог строки не подтверждён: под auto материал 2023–2024 по человеку/событию не появился; labeled relevance, число непроверяемых refs, контрпример и сравнение с baseline 2.58.179 не считались; реальный L1 memory_scope не наблюдался; копия ≠ live. time-scope-remeasurement.md не создан.",
+        "why_not_verified": "READY_FOR_LIVE — postdeploy-only строка; для VERIFIED нужен pass по labeled-эталону и TIME-02/03, которых нет.",
+        "owner_action_required": false
+      }
     },
     {
       "source_id": "MAN-TIME-08",
@@ -6152,6 +6209,16 @@
           "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md",
           "artifact_sha256": "81085e7146832b78519154efc8a6be13e0009ec29b51ab1505f40a1b348fc9a2"
+        },
+        {
+          "type": "inspection",
+          "ref": "harness-deployed-2.58.217/summary.md §4.1 (auto-классы), §4.4 (reply); measure.json classes.{T3_current,A1_auto,A1P_auto,T2_auto}",
+          "observation": "На deployed 2.58.217 под auto все «текущие» классы: 0 периодных строк (`auto_full_slice`, selection_rows=0), 2026×10 — текущий год не в меньшинстве; historical-классы доставили 2023/2024 при 2026×8 — историческая доставка не потеряна. C2 не упражнялся: строк лексического добора нет.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md",
+          "artifact_sha256": "0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
         }
       ],
       "expected_evidence": [
@@ -6250,6 +6317,15 @@
         "mandatory": true,
         "grounding": "owner_clause",
         "note": "AMBIGUOUS ANCHOR: source_line (эпос L246) говорит о «не выдавать локально неактуальное за все годы» — обратная сторона той же проблемы. Точная клауза о попадании нерелевантного материала при защите исторических записей — L16; формулировка C1/C2 — инженерная."
+      },
+      "a2_measurement_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING (сохранён)",
+        "a2_sections": "summary.md §4.1, §4.4; measure.json classes T3_current/A1_auto/A1P_auto/T2_auto",
+        "observation": "На deployed 2.58.217 под auto все «текущие» классы дали 0 периодных строк (`period_skipped=auto_full_slice`, selection_rows=0) и 2026×10 — текущий год не в меньшинстве; historical-классы доставили 2023/2024 при 2026×8 — историческая доставка не потеряна.",
+        "remaining": "C2 остаётся вакуумным: ни одной строки, к которой применим порог двух основ, на архиве не наблюдалось; синтетическая фикстура архивным доказательством не признана. A2 не является независимой Reviewer-проверкой; один чат, один прогон.",
+        "why_not_review": "C2 — обязательная клауза; без положительного архивного случая или явного решения Reviewer строка не поднимается.",
+        "owner_action_required": false
       }
     },
     {
@@ -17221,5 +17297,73 @@
     },
     "why_not_more_verified": "ни одна затронутая строка не имеет независимого Reviewer close-out на 5046090c7 и live-события (входящий voice Update, реальный L1 memory_scope, correction effect); VERIFIED не заявлен",
     "why_not_more_review": "MEM-02 не покрывает клаузы «источники (авторы)» и «связи (тип и направление)» — перевод в REVIEW скрыл бы реальный пробел"
+  },
+  "a2_measurement_2026_11_19": {
+    "recorded_at": "2026-11-19",
+    "author_role": "PM",
+    "scope": "только эта карта и её evidence; QRNG-child map и строки Q/QM/S/U/R/I, voice-карта, product-код, тесты, plans/progress_scope.json и plans/workflow_state.md не менялись",
+    "why": "A2 read-only измерение на deployed 2.58.217 дало машинный след MEM/TIME-классов и явные нули по связям/вектору; его нужно привязать к строкам без подмены независимого ревью и без VERIFIED",
+    "deployed_generation": {
+      "commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "version": "2.58.217",
+      "content": "b6c9bb0b",
+      "schema": 48,
+      "db_copy_sha256": "ef57278120032915c8ea3c5cef4e7bd3d6b8f8205d009cbd760885204b45bc3d",
+      "messages": 2094213,
+      "facts": 31676,
+      "chat": "-1002661910336"
+    },
+    "map_candidate_unchanged": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+    "map_candidate_note": "верхняя привязка карты не менялась: A2 снят на более позднем выложенном поколении f68e7631d, поэтому его evidence не совпадает литерально с 5046090c7 и не превращает candidate-гейт в зелёный",
+    "evidence_dir": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/",
+    "artifacts": {
+      "summary.md": "0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a",
+      "measure.json": "da8dadb54aeeeb6df1cfb44755dc80e0e2194d9220a891d5271a1e7efb27684c",
+      "measure-rerun.json": "c205927e8275f7065275e6c6b6ef7069c7dbb1a94c198a1ae3e25dc0aa02d5",
+      "vector-inventory.json": "3d8fa1811b31ecf3460da1fa2e4f04488b792ab46927bd09b0481cef30a450e4",
+      "l1-measure.json": "a19759b59e47a85fdd792588f886945312e59b4658fc306421637761a8d61f32",
+      "a2-extra.json": "74635211280d01456551e96bb3b2e0a07d063c2e321cb9104077784280b2bfce",
+      "a2-relations.json": "3dc4337ef983e28099c0ee1604b38096ecdb3a21fb7a6281f7525d63956be18a",
+      "hashes.txt": "b2d0e01ea3c27fcebdbc488e208a109f4455e6025928f6d8b1391604f80ad3c5",
+      "harness-run.log": "baa2efc5cde82f3e70e3c6b0386197c99c682ad0a3f9094a64c9166126277210"
+    },
+    "counts": {
+      "VERIFIED": 12,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 6,
+      "PENDING": 43,
+      "total": 69
+    },
+    "status_changes": {},
+    "advanced_rows": {
+      "VMQ-MEM-01": "Повторные 10 классов на одной копии deployed-поколения, включая точный owner-запрос «напиши юмористический рассказ об основных шизах конфы»; детерминированный rerun; состав/годы совпали со Slice D. REVIEW сохранён.",
+      "VMQ-MEM-02": "Машинный след 10 классов (id/год/origin/period_fill), product_trace, Old_Episode, профильные sources; связи 0 объяснены данными (relation-ассертов в корпусе нет). PENDING сохранён: нет episode refs/авторов на строку и типа/направления связи.",
+      "VMQ-MEM-03": "Воспроизведён состав классов и квот на deployed-поколении (A1_historical pool 16/kept 2/dropped_subject 14, D_2023 pool 10/kept 8, T2_plan_hist pool 11/kept 2); регрессии нет. REVIEW сохранён: четыре метрики не пересчитаны.",
+      "VMQ-TIME-07": "Снята матрица «после» на 2.58.217: вопросы без года под auto 2026×10, под historical A1/A1P 2023×1/2024×1/2026×8 и reply P2 2024×1/2025×1/2026×8; Old_Episode 2023 — 18 сообщений. READY_FOR_LIVE сохранён: labeled relevance и контрпример не считались, auto-порог не пройден.",
+      "VMQ-NEXT-04": "Под auto 0 периодных строк (`auto_full_slice`) и 2026×10, historical-доставка сохранена (2023/2024 при 2026×8); C2 не упражнялся. PENDING сохранён."
+    },
+    "not_advanced_rows": {
+      "VMQ-MEM-05": "A2 (§3: текст ответа не генерировался, LLM/embed заменены отказом) не создаёт creative-not-proof-guard.md; протокол приёмки отсутствует, сама методика измерения его не заменяет.",
+      "VMQ-MEM-06": "A2 (§4.1–§4.2: поведение классов и точки потери годов) не заменяет Architect-трассу question→retrieve→validation→Writer по пяти классам на deployed-коде; architect-e2e-path.md остаётся на 32e018b9.",
+      "VMQ-MEM-08": "A2 (§3 + README harness: реальные швы `_rag_unified_rows`/`_build_rag_block`/`_build_old_episodes`/`DatabaseService.get_*`, без нового store) не заменяет reuse-inventory.md со ссылками на код и владельцев данных.",
+      "VMQ-TIME-05": "A2 (§4.1, §4.6: распределение годов по классам и vector_leg=compat_not_proven) не даёт branch-table confirmed/rejected и контроля «исправление начато после первопричины».",
+      "VMQ-TIME-08": "A2 (§4.4: авторские периоды и reply-годы) — Builder/DevOps evidence; независимый прогон Reviewer своими вопросами и контрпримером не выполнен.",
+      "VMQ-NEXT-03": "A2 (§4.2: rerank ушёл в typed bounded fallback, kept 8/9 и 7/7) не создаёт пустой вердикт rerank, поэтому защита периодной строки при пустом вердикте не упражнялась.",
+      "V-02": "A2 (§3–§4: voice/медиа в измерение не входили) не снимает 2–3-медийный bundle.",
+      "O-04": "A2 (§4.5: relations projection) не наблюдает correction_effect; correction_effect.observable=false остаётся.",
+      "VMQ-MEM-04/VMQ-TIME-01/VMQ-TIME-02/VMQ-TIME-03": "A2 (§4.1/§4.4: условные матрицы под явный memory_scope; §4.7: L1 not_checked) не измеряет реальный L1 memory_scope; live-only строки не поднимаются."
+    },
+    "honest_limits": [
+      "L1 не измерен: l1_measure.py требует платного LLM-провайдера; матрица авторитета снята явной передачей memory_scope, живой L1 memory_scope неизвестен.",
+      "Векторная нога не исполнена: admission compatible, но текущее подключение d2e6314e3586c547 не совпадает с a93485483697c3c3 из admission → compat_not_proven, vector_rows=0; KNN/MMR не проверялись.",
+      "Связи вакуумны по данным: 30 244 факта, kind fact 29 593/belief 651, perspective пусто у всех, relation-ассертов нет; тип и направление связи не наблюдались.",
+      "Одна формулировка на класс, один чат, один прогон на конфигурацию; rerun детерминирован, но живой systemd-процесс не участвовал (hot-cache, Global_Context, rerank, Writer generation вне измерения).",
+      "Копия БД удалена после прогона; числа воспроизводимы только на новом прод-снимке, корпус с тех пор другой.",
+      "A2 — Builder/DevOps evidence на f68e7631d; независимого Reviewer close-out на deployed-поколении нет.",
+      "Карта остаётся привязанной к 5046090c7; литеральное сравнение candidate_commit не засчитывает A2 как candidate-bound proof — это честный красный, а не подгонка."
+    ],
+    "why_no_status_promotion": "Ни одна строка не поднята даже до REVIEW: A2 — Builder/DevOps evidence на f68e7631d, а не candidate-bound независимое ревью на 5046090c7; у PENDING-строк (MEM-02/05/06/08, TIME-05/08, NEXT-04) остаются непокрытые клаузы, у REVIEW-строк (MEM-01/03, NEXT-03) нет Reviewer close-out, READY_FOR_LIVE (TIME-07) не проходит свой labeled-порог под auto. Блок фиксирует доказанный инкремент и честные пробелы, не статус-инфляцию.",
+    "gate_receipt": "plans/features/vmq-onto-01/evidence/a2-binding-2026-11-19.txt",
+    "owner_action_required": false
   }
 }
