@@ -601,10 +601,10 @@
   "inventory_user_excluded": 5,
   "delta_required_rows": 34,
   "by_status": {
-   "VERIFIED": 22,
+   "VERIFIED": 21,
+   "REVIEW": 1,
    "READY_FOR_LIVE": 9,
-   "PENDING": 3,
-   "REVIEW": 0
+   "PENDING": 3
   },
   "by_priority": {
    "P0": 15,
@@ -629,7 +629,6 @@
    "QAN-REC-RBAC-01",
    "QAN-REC-RBAC-02",
    "QAN-REC-REG-01",
-   "QAN-REC-REPORT-01",
    "QAN-REC-SEL-01",
    "QAN-REC-SEL-02",
    "QAN-REC-UI-01",
@@ -663,7 +662,20 @@
      "VERIFIED": 0
     },
     "why_no_verified": "Кандидат 7f0e50ac не задеплоен. Локальные прогоны и независимые вердикты фаз дают REVIEW; приёмка live-строк и effective-state возможны только на deployed 2.58.217."
+   },
+   {
+    "recorded_at": "2026-11-19 (первая привязка 178c8935a, до корректива)",
+    "by_status": {
+     "VERIFIED": 22,
+     "REVIEW": 0,
+     "READY_FOR_LIVE": 9,
+     "PENDING": 3
+    },
+    "note": "REPORT-01 был ошибочно объявлен VERIFIED без независимого approval; исправлено корректива 2026-11-19 (REPORT-01 → REVIEW)."
    }
+  ],
+  "review_rows": [
+   "QAN-REC-REPORT-01"
   ]
  },
  "items": [
@@ -9288,7 +9300,7 @@
    "acceptance": "Владельцу предоставлен короткий отчёт по десяти пунктам §14 (пропущенные требования, сохранённое, устройство выбора/fallback, состояние IBM/ANU/LfDR, проверенные подключения, расположение ключей, проверка пути ключа, найденные проблемы key delivery/RBAC, подтверждённое в production, внешние неподтверждённые проверки) с отдельным подтверждением, что Lizaonair исключён из backend и frontend.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "VERIFIED",
+   "status": "REVIEW",
    "priority": "P2",
    "blocked_by": [
     "QAN-REC-DEPLOY-01"
@@ -9324,11 +9336,11 @@
      "§7",
      "§10"
     ],
-    "status": "VERIFIED",
-    "proven": "Отчёт §14 выпущен и приложен: 10 пунктов + отдельное подтверждение исключения Lizaonair (`owner-report-2.58.217.md`), все факты — из deploy-2.58.217.md с честными границами.",
-    "residue": "Отчёт — PM-документ; отдельного независимого ревью отчёта нет, поэтому deploy-гейт (требует Reviewer approval на каждую строку) остаётся по REPORT-01 красным."
+    "status": "REVIEW",
+    "proven": "Отчёт §14 выпущен и привязан: `release-2.58.217/owner-report-2.58.217.md` (10 пунктов + отдельное подтверждение исключения Lizaonair), все факты — из deploy-2.58.217.md с честными границами.",
+    "not_proven": "Независимого ревью/approval отчёта нет: Reviewer документ не проверял. Без approval статус VERIFIED был бы нечестным, поэтому строка остаётся REVIEW до независимой проверки отчёта."
    },
-   "status_note_2026_11_19": "VERIFIED на deployed f68e7631d/2.58.217: Отчёт §14 выпущен и приложен: 10 пунктов + отдельное подтверждение исключения Lizaonair (`owner-report-2.58.217.md`), все факты — из deploy-2.58.217.md с честными границами. Остаток: Отчёт — PM-документ; отдельного независимого ревью отчёта нет, поэтому deploy-гейт (требует Reviewer approval на каждую строку) остаётся по REPORT-01 красным."
+   "status_note_2026_11_19": "REVIEW на deployed f68e7631d/2.58.217: отчёт §14 выпущен и привязан (owner-report-2.58.217.md, 10 пунктов + подтверждение Lizaonair), acceptance документа закрыта; не хватает только независимого approval — VERIFIED без него не заявляется."
   },
   {
    "source_id": "REC-EXC-01",
@@ -9975,16 +9987,17 @@
   "parent_map_hash_note": "parent_map.sha256 = ef2b833c… относится к родительской карте до rebind 2026-11-18 и уже был историческим; 2026-11-19 родительская карта также обновлена (qrng_child_ownership_2026_11_18), хеш намеренно не пересчитывался"
  },
  "status_rationale_2026_11_19": {
-  "summary": "22 VERIFIED / 9 READY_FOR_LIVE / 3 PENDING / 0 REVIEW. VERIFIED выставлен там, где приёмка закрыта фактическим состоянием deployed f68e7631d (identity/health/schema, реестр, селектор/эффективный порядок, reserve/fingerprint/config_matches, 422 per-chat, LfDR live GET, IBM 0 paid jobs, сохранность настроек) и/или детерминированными проверками exact deployed bytes для UI; live_required=false строки закрыты на точном развёрнутом дереве (кандидат = deployed), их остатки перечислены в deploy_2026_11_19.residue.",
+  "summary": "21 VERIFIED / 1 REVIEW / 9 READY_FOR_LIVE / 3 PENDING. VERIFIED выставлен там, где приёмка закрыта фактическим состоянием deployed f68e7631d (identity/health/schema, реестр, селектор/эффективный порядок, reserve/fingerprint/config_matches, 422 per-chat, LfDR live GET, IBM 0 paid jobs, сохранность настроек) и/или детерминированными проверками exact deployed bytes для UI; live_required=false строки закрыты на точном развёрнутом дереве (кандидат = deployed), их остатки перечислены в deploy_2026_11_19.residue.",
   "verified_basis": "Каждая VERIFIED-строка несёт две привязки к f68e7631d: review (delta-review-r1.md, «Approved for deploy») и production (deploy-2.58.217.md с указанием секций). Для live_required=false строк production-запись фиксирует именно наблюдённые deployed-факты; невыполненные live-сценарии перечислены как residue, а не как доказательство.",
   "rfl_basis": "9 строк требуют реального события, которого не было: FALL-01 (refill/failover), FALL-02 (нет источников), ANU-01 (живой ANU-запрос), PROV-02 (реальный draw/активация), UI-02 (рендер сводки живыми числами), ACT-01 (живые журнальные факты), KEY-01 (сквозной путь нового credential), SEC-01 (полный аудит каналов), CFG-01 (сохранение пяти осей → следующий вызов). У каждой — nonblocking approved_postrelease_wait с триггером «первое реальное событие», owner DevOps/Reviewer (agent-owned), без owner-QA.",
   "f01": "QAN-REC-PROV-02 не VERIFIED: помимо отсутствия реальных draw, F-01 (self-check активации может списать значение другой партии, оставив activation_batch_id от новой) искажает provenance; строка ссылается на delta-review §10 F-01 и plans/backlog.md:684 (BL-QRNG-ACTIVATION-RESERVE). F-01 — follow-up, не блокер 2.58.217 по вердикту Reviewer. KEY-02 закрыт как VERIFIED только по своему контракту (разделение операций/подсказка), reserve-атрибуция ему не принадлежит.",
   "ibm": "IBM-01..03 остаются PENDING blocked_external: на deployed SHA наблюдено только отсутствие (provider_unconfigured, 0 batches/external_ref/draws, 0 paid jobs), адаптер — P5, нужны credentials/instance владельца. Симулятор и фиктивный job не засчитываются.",
-  "report": "REPORT-01 закрыт VERIFIED выпуском owner-report-2.58.217.md (10 пунктов §14 + подтверждение Lizaonair). Отчёт — PM-документ, независимого ревью отчёта нет: deploy-гейт, требующий Reviewer approval на каждую строку, остаётся по REPORT-01 красным — это честный процессный остаток, не откат приёмки.",
+  "report": "REPORT-01 — REVIEW, не VERIFIED: отчёт §14 выпущен и привязан (owner-report-2.58.217.md, 10 пунктов + подтверждение Lizaonair), acceptance документа закрыта, но независимого approval отчёта нет. Approval не фабрикуется: строка ждёт независимой проверки документа. Именно это и показывает deploy-гейт.",
   "reg01_scope": "REG-01 закрыт по реестру/каноническому id/отсутствию Lizaonair и свободного текста. Клауза «с backend-адаптерами» выполнена для ANU/LfDR; IBM-адаптер до P5 отсутствует (ProviderSpec.fetch=None) и покрывается QAN-REC-IBM-01..03 (PENDING blocked_external), а не заявляется этой строкой.",
   "review_provenance": "Единственный новый независимый вердикт — релизовый delta review r1 на f68e7631d («Approved for deploy»), закоммичен docs-коммитом 948b9e229. Per-row вердиктов Reviewer не существует: review-записи строк указывают раздел delta review, покрывающий их контракт, и не выдаются за отдельные per-row approvals. approved_postrelease_wait на review-записях — формализация последеплойного ожидания в рамках этого релизового одобрения, а не новый per-row вердикт.",
   "deployment_incident": "См. deployment_note_2026_11_19: первый рестарт упал из-за прав файлов (umask 027), выполнен живой откат на 5046090c7/2.58.216 и повторный деплой того же SHA; продуктовый дефект не обнаружен.",
-  "not_touched": "plans/progress_scope.json, plans/workflow_state.md, plans/current_task.md, product-код и настройки production не изменялись."
+  "not_touched": "plans/progress_scope.json, plans/workflow_state.md, plans/current_task.md, product-код и настройки production не изменялись.",
+  "review_rows": "QAN-REC-REPORT-01 — единственная REVIEW-строка: документ готов, независимый approval ожидается."
  },
  "deployment_note_2026_11_19": {
   "deployed": {
@@ -10089,5 +10102,15 @@
     "what": "F-01: self-check активации без provider scope"
    }
   ]
+ },
+ "corrective_2026_11_19_report_review": {
+  "recorded_at": "2026-11-19",
+  "author_role": "PM",
+  "what": "REPORT-01 переведён из VERIFIED в REVIEW по указанию Orchestrator: отчёт существует и основан на deployed evidence, но независимого Reviewer approval нет; VERIFIED без approval нечестен.",
+  "why_not_verified": "deploy-гейт установленного requirements_gate.py требует candidate-bound independent Reviewer approval на каждую строку; approvals не изготавливаются.",
+  "why_not_pending": "acceptance строки = предоставить владельцу короткий отчёт по десяти пунктам §14 с подтверждением исключения Lizaonair; документ выпущен (owner-report-2.58.217.md), поэтому PENDING скрыл бы реально выполненную работу.",
+  "prior_state": "178c8935a: REPORT-01 VERIFIED (22 VERIFIED / 0 REVIEW / 9 RFL / 3 PENDING) — ошибочно, исправлено здесь.",
+  "other_rows": "статусы остальных 33 строк не менялись",
+  "receipt": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/binding-2026-11-19.txt (секция «КОРРЕКТИВ 2026-11-19»)"
  }
 }

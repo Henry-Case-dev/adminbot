@@ -17099,7 +17099,7 @@
   },
   "qrng_child_ownership_2026_11_18": {
     "recorded_at": "2026-11-18",
-    "updated_at": "2026-11-19 (child map rebind на deployed 2.58.217; Q-строки не менялись)",
+    "updated_at": "2026-11-19 (child map rebind на deployed 2.58.217; Q-строки не менялись; корректива: REPORT-01 → REVIEW)",
     "author_role": "PM",
     "why": "после rebind верхней привязки ownership Q-семейства должен читаться однозначно и не зависеть от SHA/статусов родительской карты",
     "parent_rule": "строка принадлежит этой карте по req_id; QAN-REC задаёт оперативную спецификацию перечисленных пунктов, но не переопределяет владение и не закрывает строки",
@@ -17112,16 +17112,16 @@
       "deployed_version": "2.58.217",
       "content_tip": "b6c9bb0b",
       "by_status": {
-        "VERIFIED": 22,
+        "VERIFIED": 21,
+        "REVIEW": 1,
         "READY_FOR_LIVE": 9,
-        "PENDING": 3,
-        "REVIEW": 0
+        "PENDING": 3
       },
       "binding_receipt": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/binding-2026-11-19.txt",
       "deploy_evidence": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
       "delta_review": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/delta-review-r1.md",
       "owner_report": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/owner-report-2.58.217.md",
-      "status_split": "22 VERIFIED (реестр/селектор/reserve/config_matches/422/LfDR live GET/IBM 0 jobs/сохранность/deterministic UI) + 9 READY_FOR_LIVE (первое реальное draw/refill/ANU-запрос/активация/UI с живыми числами/аудит каналов/пять осей CFG) + 3 PENDING (IBM blocked_external). F-01 → QAN-REC-PROV-02 не VERIFIED, backlog BL-QRNG-ACTIVATION-RESERVE.",
+      "status_split": "21 VERIFIED (реестр/селектор/reserve/config_matches/422/LfDR live GET/IBM 0 jobs/сохранность/deterministic UI) + 1 REVIEW (QAN-REC-REPORT-01: отчёт §14 выпущен, независимый approval ожидается) + 9 READY_FOR_LIVE (первое реальное draw/refill/ANU-запрос/активация/UI с живыми числами/аудит каналов/пять осей CFG) + 3 PENDING (IBM blocked_external). F-01 → QAN-REC-PROV-02 не VERIFIED, backlog BL-QRNG-ACTIVATION-RESERVE.",
       "previous_binding": {
         "candidate_commit": "7f0e50ac",
         "deployed_commit": "",
@@ -17188,14 +17188,14 @@
       },
       "status_changes_here": 0,
       "child_map_by_status_2026_11_19": {
-        "VERIFIED": 22,
+        "VERIFIED": 21,
+        "REVIEW": 1,
         "READY_FOR_LIVE": 9,
-        "PENDING": 3,
-        "REVIEW": 0
+        "PENDING": 3
       },
       "note": "33 строки Q/QM/S/U/R/I остаются PENDING: child-карта закрывает только свои QAN-REC-строки и не переопределяет владение; счётчики child-карты приведены справочно и не меняют статусы этой карты"
     },
-    "status_effect": "нет для родительской карты: ни одна Q-строка не меняет статус (33 PENDING), дублирование строк не создано. В child-карте 22 QAN-REC-строки VERIFIED на deployed f68e7631d/2.58.217, 9 READY_FOR_LIVE с agent-owned postrelease_wait, 3 PENDING blocked_external IBM; Q-07/Q-09/S-02/S-03/U-02/R-02..R-04/I-01..I-06 остаются собственными обязательствами этой карты",
+    "status_effect": "нет для родительской карты: ни одна Q-строка не меняет статус (33 PENDING), дублирование строк не создано. В child-карте 21 QAN-REC-строка VERIFIED на deployed f68e7631d/2.58.217, 1 REVIEW (REPORT-01: отчёт выпущен, независимый approval ожидается), 9 READY_FOR_LIVE с agent-owned postrelease_wait, 3 PENDING blocked_external IBM; Q-07/Q-09/S-02/S-03/U-02/R-02..R-04/I-01..I-06 остаются собственными обязательствами этой карты",
     "hash_note": "child map хранил parent_map.sha256 = ef2b833c61b2c59c7e843de3a984b8fccea02b1a143686613904aa74e3f9c1e5 (хеш до rebind 2026-11-18). 2026-11-19 child-карта перебинжена на deployed f68e7631d (добавлены deploy-привязки, статусы, owner-report) — этот хеш теперь исторический и не пересчитывался, чтобы не выдавать новую сверку за прежнюю",
     "not_created": [
       "второй реестр/очередь",

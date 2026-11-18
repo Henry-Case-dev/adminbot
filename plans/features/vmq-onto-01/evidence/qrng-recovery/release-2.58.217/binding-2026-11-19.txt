@@ -88,3 +88,61 @@ FAIL: QAN-REC-CFG-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
 stage=release inventory=310 manual=34 scoped=34 errors=12
 EXIT=1
 
+
+==============================================================================
+КОРРЕКТИВ 2026-11-19: REPORT-01 VERIFIED → REVIEW (без изготовления approval)
+==============================================================================
+Дата: 2026-11-19T02:24:18.378372+12:00
+Основание: указание Orchestrator после 178c8935a. REPORT-01 был объявлен VERIFIED, но установленный гейт
+на deploy требует candidate-bound independent Reviewer approval на каждую строку; отчёт Reviewer не проверял.
+VERIFIED без approval нечестен, approval не изготавливается. Acceptance строки (отчёт §14 по 10 пунктам +
+подтверждение исключения Lizaonair) закрыта документом owner-report-2.58.217.md, поэтому строка — REVIEW, а не PENDING.
+
+Предыдущие секции этого receipt (plan/review*/deploy/release) относятся к карте ДО корректива и сохранены
+без изменений как история; ниже — повторные прогоны на текущей карте.
+Карта после корректива: sha256 c618deacf83c9b2b09402d7f61319b64232c77953bf45740af27e4dc17391a2f
+Статусы: {"VERIFIED": 21, "REVIEW": 1, "READY_FOR_LIVE": 9, "PENDING": 3}
+
+------------------------------------------------------------------------------
+STAGE: deploy (все строки) — после корректива
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage deploy --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-REPORT-01: missing candidate-bound independent Reviewer approval
+stage=deploy inventory=310 manual=34 scoped=34 errors=4
+EXIT=1
+
+------------------------------------------------------------------------------
+STAGE: release (все строки) — после корректива
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage release --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot
+STDOUT:
+FAIL: QAN-REC-FALL-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-FALL-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-IBM-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-ANU-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-PROV-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-UI-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-ACT-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-KEY-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-SEC-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-CFG-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-REPORT-01: mandatory not ['VERIFIED'] (got REVIEW)
+stage=release inventory=310 manual=34 scoped=34 errors=13
+EXIT=1
+
+------------------------------------------------------------------------------
+STAGE: review VMQ-R — после корректива (справочно: ранее секция была зелёной)
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage review --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot --slice VMQ-R
+STDOUT:
+FAIL: QAN-REC-REPORT-01: missing candidate-bound independent Reviewer approval
+stage=review inventory=310 manual=34 scoped=2 errors=1
+EXIT=1
+
+Честное чтение: deploy красный только на 3 PENDING IBM и 1 REVIEW REPORT-01 (нет approval);
+release — на 3 PENDING IBM, 1 REVIEW REPORT-01 и 9 READY_FOR_LIVE, ожидающих первого реального события.
+Остальные 21 строка VERIFIED гейт проходит.
+
