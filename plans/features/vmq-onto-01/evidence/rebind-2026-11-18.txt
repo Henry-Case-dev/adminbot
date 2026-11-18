@@ -1,0 +1,254 @@
+VMQ-ONTO-01 — привязка карты к deployed 2.58.216 и реальные прогоны requirements_gate.py
+Дата: 2026-11-19T00:24:41 +1200
+Инструмент: C:\Users\main\.config\opencode\tools\requirements_gate.py (установленный глобальный; sha256 5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d)
+Python: Python 3.12.0
+Repo: C:\Code\Python\adminbot (git 9b15c74e279afaa0eb5f14c207bf495c9e1d7d59, branch master)
+Карта: plans/features/vmq-onto-01/requirements-map.json (sha256 01ea82f1e06b57597c4d2f140c664ad84e3833952005309953aa49279e229785)
+Привязка: candidate_commit=5046090c7c3a9cdc59a37a0082a5effbdda9f1c7, deployed_commit=5046090c7c3a9cdc59a37a0082a5effbdda9f1c7, candidate_version=2.58.216, deployed_version=2.58.216
+Строки (69): {"VERIFIED": 12, "REVIEW": 8, "READY_FOR_LIVE": 6, "PENDING": 43}
+Запись о перепривязке и сверке: plans/features/vmq-onto-01/evidence/rebind-2026-11-18.md (sha256 8e4cfbd3fa6de65f7cf620e4cf1b7e857453f487fa4c71fb8af04f19e240e8de)
+
+ОГОВОРКА ОБ ИНСТРУМЕНТЕ: в корне репозитория лежит НЕотслеживаемый requirements_gate.py
+(sha256 ad49e2cca4fbb4f77d25e115e84a2a85f67babba24dfc7a3b2750cda4b84e93f) — это старая копия без --stage deploy/delivery.
+Прогоны ниже сделаны установленным глобальным инструментом; копию в корне не редактировал и не удалял.
+
+==============================================================================
+STAGE: plan
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage plan
+STDOUT:
+stage=plan inventory=380 manual=69 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-V
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage review --slice VMQ-V --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: V-01: missing candidate-bound independent Reviewer approval
+FAIL: V-01: live requirement lacks evidence for stage review
+FAIL: V-02: no evidence bound to reviewed candidate
+FAIL: V-03: missing candidate-bound independent Reviewer approval
+FAIL: V-03: live requirement lacks evidence for stage review
+FAIL: V-04: missing candidate-bound independent Reviewer approval
+FAIL: V-04: live requirement lacks evidence for stage review
+stage=review inventory=380 manual=69 scoped=4 errors=7
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-V (scoped)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage deploy --slice VMQ-V --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: V-01: missing candidate-bound independent Reviewer approval
+FAIL: V-01: live requirement lacks evidence for stage deploy
+FAIL: V-02: no evidence bound to reviewed candidate
+FAIL: V-03: missing candidate-bound independent Reviewer approval
+FAIL: V-03: live requirement lacks evidence for stage deploy
+FAIL: V-04: missing candidate-bound independent Reviewer approval
+FAIL: V-04: live requirement lacks evidence for stage deploy
+stage=deploy inventory=380 manual=69 scoped=4 errors=7
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-M2
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage review --slice VMQ-M2 --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: M-04: no evidence bound to reviewed candidate
+FAIL: M-05: no evidence bound to reviewed candidate
+FAIL: O-04: no evidence bound to reviewed candidate
+stage=review inventory=380 manual=69 scoped=3 errors=3
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-M2 (scoped)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage deploy --slice VMQ-M2 --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: M-04: no evidence bound to reviewed candidate
+FAIL: M-05: no evidence bound to reviewed candidate
+FAIL: O-04: no evidence bound to reviewed candidate
+stage=deploy inventory=380 manual=69 scoped=3 errors=3
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-MEM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage review --slice VMQ-MEM --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-MEM-01: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-MEM-01: live requirement lacks evidence for stage review
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=380 manual=69 scoped=8 errors=9
+EXIT=1
+
+==============================================================================
+STAGE: deploy VMQ-MEM (scoped)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage deploy --slice VMQ-MEM --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-MEM-01: live requirement lacks evidence for stage deploy
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=380 manual=69 scoped=8 errors=10
+EXIT=1
+
+==============================================================================
+STAGE: deploy (полная карта)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage deploy --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-A-01: no evidence bound to reviewed candidate
+FAIL: V-01: missing candidate-bound independent Reviewer approval
+FAIL: V-01: live requirement lacks evidence for stage deploy
+FAIL: V-02: no evidence bound to reviewed candidate
+FAIL: V-03: missing candidate-bound independent Reviewer approval
+FAIL: V-03: live requirement lacks evidence for stage deploy
+FAIL: V-04: missing candidate-bound independent Reviewer approval
+FAIL: V-04: live requirement lacks evidence for stage deploy
+FAIL: M-01: no evidence bound to reviewed candidate
+FAIL: M-02: no evidence bound to reviewed candidate
+FAIL: M-03: no evidence bound to reviewed candidate
+FAIL: M-04: no evidence bound to reviewed candidate
+FAIL: M-05: no evidence bound to reviewed candidate
+FAIL: O-01: no evidence bound to reviewed candidate
+FAIL: O-02: no evidence bound to reviewed candidate
+FAIL: O-03: no evidence bound to reviewed candidate
+FAIL: O-04: no evidence bound to reviewed candidate
+FAIL: Q-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: I-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: Q-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: S-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: S-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: S-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: U-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: U-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: R-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: R-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: R-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: R-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QM-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+... and 24 more
+stage=deploy inventory=380 manual=69 scoped=70 errors=74
+EXIT=1
+
+==============================================================================
+STAGE: release (полная карта)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo . --stage release --candidate 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7 --deployed-commit 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+STDOUT:
+FAIL: VMQ-A-01: no evidence bound to reviewed candidate
+FAIL: V-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-02: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-03: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-04: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: M-01: no evidence bound to reviewed candidate
+FAIL: M-02: no evidence bound to reviewed candidate
+FAIL: M-03: no evidence bound to reviewed candidate
+FAIL: M-04: no evidence bound to reviewed candidate
+FAIL: M-05: no evidence bound to reviewed candidate
+FAIL: O-01: no evidence bound to reviewed candidate
+FAIL: O-02: no evidence bound to reviewed candidate
+FAIL: O-03: no evidence bound to reviewed candidate
+FAIL: O-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: Q-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-07: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-08: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: U-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: U-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-07: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-08: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: VMQ-MEM-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: mandatory not ['VERIFIED'] (got REVIEW)
+... and 20 more
+stage=release inventory=380 manual=69 scoped=70 errors=70
+EXIT=1
+
+==============================================================================
+ИНТЕРПРЕТАЦИЯ (как есть, без подгонки):
+- plan: 0 ошибок — инвентарь 380 строк и 69 нормативных строк сходятся с источником,
+  граф срезов валиден; привязка SHA на состав инвентаря не влияет.
+- review VMQ-V: 7 ошибок — V-02 не имеет evidence, привязанного к 5046090c7;
+  V-01/V-03/V-04 имеют production-replay 2.58.216, но без независимого Reviewer-вердикта
+  на 5046090c7 и без live-доказательства входящего voice/video_note Update.
+- deploy VMQ-V (scoped): те же 7 ошибок и тот же набор строк; отдельной ошибки зависимости
+  нет, потому что VMQ-A-01 формально VERIFIED и имеет evidence (оно снято на c97c06e4, но граф
+  проверяет только наличие candidate-bound ref, а не его совпадение с текущим SHA).
+- review VMQ-M2: 3 ошибки — M-04/M-05/O-04 без evidence, привязанного к 5046090c7
+  (их доказательства сняты на f7a9c596/2b419aa2).
+- deploy VMQ-M2 (scoped): те же 3 ошибки, того же набора; ошибок зависимостей нет.
+- review VMQ-MEM: 9 ошибок — MEM-05/06/07/08 PENDING (реальный незакрытый gap), MEM-02 PENDING по
+  записанной причине (связи 0/0, авторы, не выложенное поколение), MEM-01/03/04 без полного набора:
+  у MEM-01 evidence на 5046090c7 есть (блоб-сверка), но нет Reviewer-вердикта и live-доказательства;
+  у MEM-03/MEM-04 нет evidence, привязанного к 5046090c7.
+- deploy VMQ-MEM (scoped): 10 ошибок = те же 9 плюс «required dependency VMQ-M2 is not evidenced
+  VERIFIED» (гейт подписывает зависимость req_id её первой строки — O-04), потому что ни одна
+  обязательная строка VMQ-M2 не VERIFIED с proof на текущем кандидате.
+- deploy (полная карта): 74 ошибки — PENDING-строки Q/I/S/U/R/QM-семейства и строки, чьи
+  доказательства не пересняты на 5046090c7 (VMQ-A-01, M-01..05, O-01..04); показаны первые 50,
+  остальные 24 — тот же класс. Это ожидаемая честная картина после bookkeeping-перевода SHA.
+- release (полная карта): 70 ошибок — VERIFIED только 12 строк; остальные REVIEW/READY_FOR_LIVE/
+  PENDING, а обязательные live/preprod-доказательства на 5046090c7 отсутствуют.
+
+ЧТО РЕАЛЬНО НУЖНО ДЛЯ ЗЕЛЁНОГО (по существу):
+1. Пересъёмка/перепроверка доказательств на 5046090c7: trace+metrics MEM на дереве 5046090c7,
+   V-02 bundle 2–3 соседних объектов, O-04 route на выложенном поколении.
+2. Независимый Reviewer close-out на 5046090c7 (по одной и той же карте, без правки карты).
+3. Live-события: реальный входящий voice/video_note (V-01/03/04), реальный L1 memory_scope
+   (MEM-04, TIME-01/02/03), correction/version effect (O-04), live vector turn (NEXT-01).
+4. MEM-02: relation/source-ref трасса либо явное решение Reviewer по explicit zero.
+5. QRNG-семейство (33 строки) закрывается по QAN-REC после деплоя 2.58.217, не этой картой.
+
+Гейт не редактировался; ни один красный результат не переопределён в карте как зелёный.
