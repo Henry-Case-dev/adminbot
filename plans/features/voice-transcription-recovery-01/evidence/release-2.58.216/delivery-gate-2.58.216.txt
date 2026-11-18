@@ -1,0 +1,14 @@
+VOICE-TRANSCRIPTION-RECOVERY-01 — delivery gate 2.58.216 (2026-11-18)
+Deployed SHA: 5046090c7 (2.58.216); candidate: 5046090c7.
+Map: plans/features/voice-transcription-recovery-01/requirements-map.json
+delivery_evidence: type=production, candidate_commit=5046090c7, deployed_commit=5046090c7,
+artifact_path=plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md
+Prior run without delivery_evidence failed with: FAIL: delivery: missing candidate/deployed-bound production health evidence.
+Statuses unchanged: 21 VERIFIED / 1 READY_FOR_LIVE (VT-AMEND-INCOMING-UPDATE).
+
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage delivery --candidate 5046090c7 --deployed-commit 5046090c7 --repo C:\Code\Python\adminbot
+engineering_delivery=PASS
+acceptance=PENDING_FUTURE_EVIDENCE
+deferred_req_ids=["VT-AMEND-INCOMING-UPDATE"]
+stage=delivery inventory=34 manual=7 scoped=22 errors=0
+EXIT=0

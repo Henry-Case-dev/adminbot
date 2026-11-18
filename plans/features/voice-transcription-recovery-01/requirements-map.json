@@ -1720,5 +1720,15 @@
     ],
     "gate_receipt": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/binding-2026-11-18.txt",
     "limitation": "21 VERIFIED не означают проверенного живого входящего Update. Release-гейт ожидаемо красный только на VT-AMEND-INCOMING-UPDATE; это честная граница, а не провал деплоя."
-  }
+  },
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "5046090c7",
+      "deployed_commit": "5046090c7",
+      "ref": "Deploy 2.58.216 §1–§2 (identity/health/schema), §6 (replay 3/3 idempotent), §7 (stale pending), §9/§13 (no incoming Update); delta review r1 2b808b467",
+      "observation": "Health 200 и version=2.58.216 (local/public); schema user_version=47, 130 таблиц, DDL 0; identity=verified_deployed (deployed=checkout=5046090c7, dirty=false, runtime/manifest 2.58.216). Replay на deployed SHA: 3/3 ready rev 1, повтор идемпотентен (after_pass1 == after_pass2, 0 отправок, 0 temp, memory.calls=0), 9 stale pending -> unavailable/stale_pending; живой входящий voice/video_note Update не наблюдался.",
+      "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
+    }
+  ]
 }
