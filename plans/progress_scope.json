@@ -1,10 +1,10 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-18T19:14:24+12:00",
+  "updated": "2026-11-18T21:22:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
-      "status": "PENDING",
+      "status": "WAITING_EXTERNAL",
       "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
       "source_sha256": "86024562D5F6E8F630D35DED5604557A8BC546103BDA74E352B9832DF62FA314",
       "maps": [
@@ -12,21 +12,25 @@
       ],
       "coverage_complete": true,
       "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-      "updated": "2026-11-18T19:14:24+12:00",
+      "updated": "2026-11-18T21:22:00+12:00",
       "queue_position": 2,
       "priority": "P0",
       "blocked_by": [],
       "position_status": "fixed",
       "blocker_sources": {},
-      "execution_state": "active",
-      "active_work": "Read-only production diagnosis (Bot API mode/local file/bind mount/identity, sanitized TelegramBadRequest, fresh voice and video_note trace) plus a narrow Builder fix on top of 2.58.215. No STT/prompt/downstream changes. Amendment: replay existing saved voice/video_note messages (message_id/file_id) through real getFile/download -> real ASR -> status/text -> Writer context; no owner resend, no bot-forwarded Update, no duplicate transcripts/messages/memory; sequential two voices + one video_note; evidence must separate real network/ASR, replay and a full incoming Update (the last only if actually received). | 2026-11-18: local Bot API ACL fixed on production (uid 101 rwx, owner/mode unchanged, getfacl snapshot for rollback); local getFile writes again, 7 files materialised. Voice builder continues on fix/voice-transcription-recovery from 63ba702b2 with saved-message replay (voice 235, voice 1222542, video_note 17.11 11:26), idempotent and reply-free; evidence separates network/ASR, replay and incoming Update (last not claimed).",
+      "execution_state": "delivered_awaiting_evidence",
+      "deferred_req_ids": [
+        "VT-AMEND-INCOMING-UPDATE"
+      ],
+      "delivery_gate_ref": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delivery-gate-2.58.216.txt",
+      "active_work": "DELIVERED 2.58.216 @ 5046090c7 (content faa2125c7, previous f20645f13; schema 47, DDL 0). PM binding: 21 VERIFIED / 1 READY_FOR_LIVE (VT-AMEND-INCOMING-UPDATE: real incoming voice/video_note after 2.58.216 not observed, nonblocking agent-owned wait); release gate red only on that row. Deploy evidence: replay 3/3 ready (321/355/10, attempt=1, memorize skipped, memory.calls=0, sends=0, idempotent), 9 stale pending -> unavailable/stale_pending. | Read-only production diagnosis (Bot API mode/local file/bind mount/identity, sanitized TelegramBadRequest, fresh voice and video_note trace) plus a narrow Builder fix on top of 2.58.215. No STT/prompt/downstream changes. Amendment: replay existing saved voice/video_note messages (message_id/file_id) through real getFile/download -> real ASR -> status/text -> Writer context; no owner resend, no bot-forwarded Update, no duplicate transcripts/messages/memory; sequential two voices + one video_note; evidence must separate real network/ASR, replay and a full incoming Update (the last only if actually received). | 2026-11-18: local Bot API ACL fixed on production (uid 101 rwx, owner/mode unchanged, getfacl snapshot for rollback); local getFile writes again, 7 files materialised. Voice builder continues on fix/voice-transcription-recovery from 63ba702b2 with saved-message replay (voice 235, voice 1222542, video_note 17.11 11:26), idempotent and reply-free; evidence separates network/ASR, replay and incoming Update (last not claimed).",
       "position_basis": "owner decision",
       "queue_note": "Urgent production fix, parallel to the 2.58.215 deploy. Base must include the Vision media transport; no second download implementation; no manual flag enablement.",
       "progress": {
         "rows": 22,
-        "verified": 0,
-        "review": 19,
-        "ready_for_live": 3,
+        "verified": 21,
+        "review": 0,
+        "ready_for_live": 1,
         "pending": 0,
         "note": "22 обязательные строки (VT-A 6 / VT-B 4 / VT-ACC 9 / VT-LIVE 3) привязаны к кандидату 6a3e7ba2f: 19 REVIEW, 3 READY_FOR_LIVE с approved postrelease wait (deploy 2.58.216 + replay трёх сохранённых объектов + живой входящий voice/video_note), 0 VERIFIED, деплой не выполнен. Гейты: plan 0, review по слайсам 0, deploy 0; evidence/gates-2026-11-18.txt. Non-blocking F1-F5 — BACKLOG_ONLY в карте."
       }
@@ -48,15 +52,16 @@
       "position_status": "fixed",
       "blocker_sources": {},
       "execution_state": "active",
-      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1M arithmetic, L1-10 model-card discovery), 2 live-only model-switch rows (L1-09/L1-32, controlled postdeploy switch+restore) and 6 close-out rows (EXEC-09, OUT-01..05). No VERIFIED before postdeploy. | 2026-11-18: 2.58.215 deployed at f20645f13 (content 2b00ad03) via emergency SSH recovery; backup predeploy-258215 sha256 cd2698c1, integrity/quick ok; health 2.58.215, schema 47, NRestarts 0; disk freed 3.6 GiB keep=2. L1 real call PASS (glm-5.3-uncensored/nanogpt, 180/360 transport_policy, max_tokens 4608 reserve 2048, finish stop, attempt 1, fallback empty, failure_mode success). Vision: local Bot API ACL fixed (uid 101 rwx, snapshot for rollback), 7 files materialised, 5/9 analyses ready with real description/OCR and consumers success; 4 deadline_exceeded + 2 invalid_file_id remain open. Scheduler: 0 missed runs since deploy; full lag/reconcile pending.",
+      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1M arithmetic, L1-10 model-card discovery), 2 live-only model-switch rows (L1-09/L1-32, controlled postdeploy switch+restore) and 6 close-out rows (EXEC-09, OUT-01..05). No VERIFIED before postdeploy. | 2026-11-18: 2.58.215 deployed at f20645f13 (content 2b00ad03) via emergency SSH recovery; backup predeploy-258215 sha256 cd2698c1, integrity/quick ok; health 2.58.215, schema 47, NRestarts 0; disk freed 3.6 GiB keep=2. L1 real call PASS (glm-5.3-uncensored/nanogpt, 180/360 transport_policy, max_tokens 4608 reserve 2048, finish stop, attempt 1, fallback empty, failure_mode success). Vision: local Bot API ACL fixed (uid 101 rwx, snapshot for rollback), 7 files materialised, 5/9 analyses ready with real description/OCR and consumers success; 4 deadline_exceeded + 2 invalid_file_id remain open. Scheduler: 0 missed runs since deploy; full lag/reconcile now measured: Q2 fired=50/gaps=22/ok_one=28/dups=0, Q3=0 (all gaps historical 06-11.11; after 11.11 12:00 one run per fired slot), misfire WARN=0. Vision after 2.58.216: 4 deadline jobs re-armed -> 7/9 ready, 2 terminal invalid_file_id.",
       "position_basis": "owner decision",
       "queue_note": "Operational P0 ahead of the parked queue. Three slices: L1/model switch, Vision download, APScheduler. Existing architecture only: no second resolver, download service or observability; no per-model hardcodes.",
       "progress": {
         "rows": 67,
         "verified": 0,
-        "review": 0,
-        "pending": 67,
-        "note": "67 required rows (owned: L1 52 / VIS 9 / SCH 6), all PENDING; plan gate errors=0; no status raised"
+        "review": 28,
+        "ready_for_live": 28,
+        "pending": 11,
+        "note": "Bound to 2.58.215 candidate 642fa3cd (content 2b00ad03); 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING (3 code gaps L1-07/08/10, 2 live model-switch rows, 6 close-out). Postdeploy 2.58.216: L1 real call PASS; Vision 7/9 ready (2 terminal invalid_file_id, 4 deadline re-armed); scheduler Q2 gaps historical only, dups=0, Q3=0, misfire WARN=0. VERIFIED 0."
       }
     },
     {
