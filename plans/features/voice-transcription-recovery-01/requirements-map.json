@@ -738,7 +738,7 @@
           "type": "inspection",
           "candidate_commit": "5046090c7",
           "ref": "delta review §7; deploy §7",
-          "observation": "runtime_probes учитывает stale_pending только при доказанной протухшести через derive_transcript_state; свежий pending деградацией не считается; reason_code download_* наблюдаем (тесты test_stale_pending_is_degraded_not_running, test_download_failure_reason_stage_is_observable). Deploy §7 подтверждает reason stale_pending на реальных строках; только-WARNING больше не выглядит здоровой транскрибацией.",
+          "observation": "runtime_probes учитывает stale_pending только при доказанной протухшести через derive_transcript_state; свежий pending деградацией не считается; reason_code download_* наблюдаем (тесты test_stale_pending_is_degraded_not_running, test_download_failure_reason_stage_is_observable). Deploy §7 подтверждает reason stale_pending на реальных строках через продуктовую derive_transcript_state; отдельного вывода probe/чекапа в deploy evidence нет — probe-контракт подтверждён кодом и независимыми тестами на точном дереве.",
           "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
@@ -1427,7 +1427,7 @@
           "type": "test",
           "candidate_commit": "5046090c7",
           "ref": "delta review §3–§5 M2; deploy §6",
-          "observation": "Отказ скачивания даёт не более одного сообщения (в replay telegram_send_attempts=0), не превращается в ложный успех и не создаёт вторую запись; temp удаляется в finally; командный force-повтор отвечает no_target; mutation M2 подтверждает дискриминацию.",
+          "observation": "Отказ скачивания даёт не более одного сообщения и не превращается в ложный успех (подтверждено тестами и mutation M2); replay на deployed SHA дал telegram_send_attempts=0 и не создал вторую запись; temp удаляется в finally; командный force-повтор отвечает no_target.",
           "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ]
