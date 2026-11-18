@@ -1,0 +1,97 @@
+QAN-REC — привязка карты к кандидату 7f0e50ac и реальные прогоны requirements_gate.py
+Дата: 2026-11-18T20:23:42 (+1200)
+Инструмент: C:\Users\main\.config\opencode\tools\requirements_gate.py (установленный глобальный, не копия в корне репозитория)
+Python: Python 3.12.0
+Repo: C:\Code\Python\adminbot (git ff1b1cd9ed70, master)
+Карта: plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json
+candidate_commit=7f0e50ac (продукт 52662927), deployed_commit=<пусто>
+Строки: {"PENDING": 4, "REVIEW": 19, "READY_FOR_LIVE": 11, "VERIFIED": 0}
+Review-транскрипция: plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md sha256 a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4
+
+ВАЖНО: strict_evidence=false. Кандидат 7f0e50ac живёт в ветках fix/qrng-p*, не в master, поэтому
+artefact-проверки (strict) недоступны; evidence-файлы фаз лежат на дереве кандидата, а в master —
+транскрипция вердиктов и индекс доказательств. Это ограничение записано в карте, а не обойдено.
+
+==============================================================================
+STAGE: plan
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage plan --candidate 7f0e50ac
+STDOUT:
+stage=plan inventory=310 manual=34 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-Q0
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage review --slice VMQ-Q0 --candidate 7f0e50ac
+STDOUT:
+stage=review inventory=310 manual=34 scoped=28 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-O
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage review --slice VMQ-O --candidate 7f0e50ac
+STDOUT:
+stage=review inventory=310 manual=34 scoped=1 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-R
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage review --slice VMQ-R --candidate 7f0e50ac
+STDOUT:
+FAIL: QAN-REC-REPORT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=310 manual=34 scoped=2 errors=1
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-Q0-IBM
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage review --slice VMQ-Q0-IBM --candidate 7f0e50ac
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=310 manual=34 scoped=3 errors=3
+EXIT=1
+
+==============================================================================
+STAGE: deploy (полная карта)
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage deploy --candidate 7f0e50ac
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-REPORT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=310 manual=34 scoped=34 errors=4
+EXIT=1
+
+==============================================================================
+STAGE: release (информационно — финальный гейт до деплоя обязан быть красным)
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo . --stage release --candidate 7f0e50ac --deployed-commit 5046090c7
+STDOUT (первые 6 строк из 37):
+FAIL: QAN-REC-REG-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: QAN-REC-SEL-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: QAN-REC-SEL-02: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: QAN-REC-FALL-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-FALL-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-IBM-01: mandatory not ['VERIFIED'] (got PENDING)
+EXIT=1
+
+==============================================================================
+ИНТЕРПРЕТАЦИЯ (как есть, без подгонки):
+- plan: 0 ошибок — инвентарь 310 строк и 34 нормативные строки сходятся с источником.
+- review VMQ-Q0: 0 ошибок — 28 обязательных строк слайса имеют candidate-bound evidence и
+  ревью-вердикт; 9 из них READY_FOR_LIVE с nonblocking postrelease_wait, остальные REVIEW.
+- review VMQ-O: 0 ошибок (ACT-01 READY_FOR_LIVE).
+- review VMQ-R: 1 ошибка — QAN-REC-REPORT-01 PENDING (отчёт §14 владельцу выпускается после деплоя).
+- review VMQ-Q0-IBM: 3 ошибки — QAN-REC-IBM-01..03 PENDING/blocked_external (P5, нет IAM/instance/CRN).
+- deploy (полная карта): 4 ошибки — ровно те же 4 строки. Остальные 30 строк проходят проверку
+  кандидат-привязанного одобрения и реализации; это ожидаемый честный красный до P5 и до отчёта.
+- release: красный по построению (ни одной VERIFIED: кандидат не задеплоен).
+
+ОТДЕЛЬНАЯ НАХОДКА ПРИ СВЕРКЕ ЦЕПОЧКИ: одобренная docs-only правка P3 81372732 (E1) не является
+предком 7f0e50ac (P4 ответвился от 6cf4c32c). В дереве связанного кандидата p3/tests-p3.json ещё
+содержит pre-E1 числа 1949/26 и команды-плейсхолдеры; одобренные числа — 51/310/1932-28/443-5.
+Поэтому поезд обязан влить 81372732 отдельным docs-only мержем (release-plan-2.58.217.md §3.2/§6).
+
+Следующее действие для зелёного deploy-гейта поезда: (1) деплой 2.58.216 и подтверждение exact SHA;
+(2) независимый delta review собранного release/qrng-2.58.217; (3) после деплоя 2.58.217 — postdeploy-набор
+(release-plan-2.58.217.md §5) и только затем VERIFIED по фактическим доказательствам;
+(4) IBM-строки закрываются отдельным P5 при появлении credentials владельца.

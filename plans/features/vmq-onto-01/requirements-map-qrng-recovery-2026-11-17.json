@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-17-qrng-recovery.md",
  "source_sha256": "235995dbf13dfdc2504d3d691238f1135b366e7e058207ad4dacd9550338aaf9",
  "source_lines": 988,
- "candidate_commit": "",
+ "candidate_commit": "7f0e50ac",
  "deployed_commit": "",
  "strict_evidence": false,
  "slice_graph_path": "",
@@ -595,14 +595,15 @@
  },
  "blocked_by_semantics": "blocked_by — порядок исполнения (что должно быть готово раньше), а не блокировка очереди: строки остаются доступными для планирования в существующей очереди Orchestrator.",
  "counts": {
-  "recorded_at": "2026-11-17",
+  "recorded_at": "2026-11-18",
   "inventory_items": 310,
   "inventory_context": 305,
   "inventory_user_excluded": 5,
   "delta_required_rows": 34,
   "by_status": {
-   "PENDING": 34,
-   "REVIEW": 0,
+   "PENDING": 4,
+   "REVIEW": 19,
+   "READY_FOR_LIVE": 11,
    "VERIFIED": 0
   },
   "by_priority": {
@@ -612,7 +613,7 @@
   },
   "live_required_rows": 14,
   "blocked_external_rows": 3,
-  "why_no_verified": "На 2026-11-17 в production 2.58.213 34c25d09 работает MCA-10a-контракт (PROVIDER_ANU + PROVIDER_PRNG, бинарный memory.random_source, keys.random_quantum_provider как текст). Ни одна QAN-REC-строка не имеет реализации или доказательства, поэтому все PENDING."
+  "why_no_verified": "Кандидат 7f0e50ac не задеплоен. Локальные прогоны и независимые вердикты фаз дают REVIEW; приёмка live-строк и effective-state возможны только на deployed 2.58.217."
  },
  "items": [
   {
@@ -6308,15 +6309,59 @@
    "acceptance": "Один реестр содержит ровно три зарегистрированных провайдера (ibm_quantum, anu, lfdr) с backend-адаптерами под существующим RandomSourceService; выбор и порядок хранят реальный provider ID; свободное текстовое имя провайдера не принимается; Lizaonair отсутствует в реестре и фабриках. `ibm_qiskit` не принимается как provider ID (legacy-обозначение старой QAN-PROV-01).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [],
    "source_ref": "§4.2 (порядок/регистрация), §5.3 (селектор), §10 (расширение контракта)",
    "covers_existing_req_ids": [
     "Q-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-REG-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestProvenanceDto::test_registry_three_hardware_providers_no_lizaonair / test_new_batch_stores_canonical_provider_and_external_ref / test_legacy_provider_maps_to_canonical_dto (29 P1 passed; p1/tests-p1.json)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Реестр ровно из трёх id, все hardware_quantum, канонический id и легаси-маппинг ANU→anu, external_ref в новой записи; Lizaonair в реестре нет."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestCatalogContract::test_primary_select_offers_exactly_registry_ids / test_retired_provider_absent_from_registry_and_options; TestConfigApi::test_global_unknown_provider_is_422 (51 P3 passed; p3/tests-p3.json)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Опции селектора = id реестра; lizaonair и легаси-алиас ANU Quantum Numbers отклоняются 422 (ibm_qiskit отклоняется тем же правилом, отдельного литерала в тесте нет)."
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §1 (строка D1) + §2",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Свободное текстовое имя провайдера не принимается: единственный вход — id реестра."
+    }
+   ],
+   "status_note": "Один реестр ровно из трёх провайдеров и канонический id подтверждены; Lizaonair отсутствует. Живое подключение — отдельные live-строки.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-SEL-01",
@@ -6330,7 +6375,7 @@
    "acceptance": "Селектор основного источника сохраняет реальный provider ID из трёх и переживает рестарт; заводское предпочтение — IBM Quantum как настройка приоритета, а не заявление о подключении; сохранённые явные значения владельца не перезаписываются; изменение селектора меняет effective route следующего draw.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6340,8 +6385,43 @@
     "QM-01",
     "Q-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-SEL-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestResolveMatrix::test_primary_default_ibm_unavailable_goes_to_configured_anu / test_explicit_primary_anu_is_chosen; TestCatalogContract::test_defaults_are_visible_without_db_row; TestConfigApi::test_valid_batch_is_saved; TestPreservedSettings::test_selector_settings_are_never_written_by_runtime",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Заводской primary=ibm_quantum как настройка приоритета, сохранённое значение владельца не перезаписывается, смена селектора меняет effective route следующего draw."
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §2 (контракт резолва D5/D6)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Селектор хранит реальный provider id; недоступный IBM не даёт фейкового зелёного, а уступает следующему доступному."
+    }
+   ],
+   "status_note": "Селектор и заводской приоритет IBM доказаны на кандидате; переживание рестарта следует из контракта настроек PG, отдельного restart-прогона нет.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-SEL-02",
@@ -6355,7 +6435,7 @@
    "acceptance": "Порядок fallback редактируется в интерфейсе (включить/исключить/переместить) и сохраняется; автопереключение включается/выключается; в список попадают только разрешённые и зарегистрированные источники; настройка порядка не добавляет неразрешённые источники; свободный текст и произвольные имена отклоняются.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6364,8 +6444,45 @@
    "covers_existing_req_ids": [
     "Q-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-SEL-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestCatalogContract::test_three_selector_params_are_global_only_memory / test_validation_rules; TestConfigApi::test_global_order_validation_422 / test_order_with_primary_is_422 / test_primary_change_against_saved_order_is_422",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Три ключа global_only; дубли/primary/неизвестные/не-JSON отклоняются 422; валидный пакет сохраняется."
+    },
+    {
+     "type": "test",
+     "ref": "tests/js/qrng_p4_random_ui_test.js (d) — включение/исключение/выше/ниже через реальный persist; p4/tests-p4.json",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Порядок редактируется в интерфейсе без правки кода: исключение, включение в конец, перемещение выше, no-op ниже последнего."
+    }
+   ],
+   "status_note": "Порядок fallback редактируется и сохраняется; только разрешённые id; свободный текст отклоняется.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P4"
+    ]
+   }
   },
   {
    "source_id": "REC-FALL-01",
@@ -6379,7 +6496,7 @@
    "acceptance": "При новом значении сервис проверяет подтверждённый запас предпочтительного источника, затем реальный результат, затем следующий разрешённый источник, затем возвращает достоверное `unavailable`; обычная переписка не ждёт очереди IBM; один жёсткий timeout не применяется ко всему жизненному циклу задания (HTTP / очередь / исполнение / допустимое ожидание операции различаются).",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6389,9 +6506,60 @@
     "Q-02",
     "Q-03"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "реальные внешние источники (ANU/LfDR/IBM) доступны только из production; preprod-контура нет"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-FALL-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Проверка «при новом значении сервис идёт по порядку и возвращает достоверное unavailable; обычная переписка не ждёт очереди IBM; один жёсткий timeout не покрывает весь lifecycle» требует deployed-кандидата: отдельного preprod-контура нет.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.2 + arch-decision §10"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestRefillFailover::test_anu_failure_falls_to_lfdr_and_draw_uses_it / test_fallback_disabled_does_not_call_secondary / test_all_fetches_fail_is_not_completed / test_same_provider_not_retried_in_one_call / test_open_breaker_skips_primary_on_next_call; TestResolveMatrix::test_all_unavailable_deferred_not_prng",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Порядок проходится bounded-проходом, каждый провайдер одна попытка за вызов, completed только с реальной партией, полный провал = failed+attempts, без значений = deferred."
+    },
+    {
+     "type": "inspection",
+     "ref": "p3/implementation.md §2.1 + status_matrix (в p3/tests-p3.json)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Матрица состояний: primary без значений → следующий с запасом; 401/429/500 → LfDR; fallback off → secondary не зовётся."
+    }
+   ],
+   "status_note": "Bounded failover и deferred доказаны локально; живые таймауты/очередь — после деплоя.",
+   "live_when_reason": "реальные внешние источники (ANU/LfDR/IBM) доступны только из production; preprod-контура нет",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Проверка «при новом значении сервис идёт по порядку и возвращает достоверное unavailable; обычная переписка не ждёт очереди IBM; один жёсткий timeout не покрывает весь lifecycle» требует deployed-кандидата: отдельного preprod-контура нет.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.2 + arch-decision §10"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-FALL-02",
@@ -6405,7 +6573,7 @@
    "acceptance": "При полном отсутствии допустимых источников локальный PRNG не подставляет значения под видом квантовых: необязательное исследование пропускается, разговор работает, событие с причиной записано, источник не помечен quantum; старые значения `pseudorandom` не удаляются; несовместимая устаревшая конфигурация показывается как требующая разрешения, а не превращается молча в другую настройку. Существующая настройка `memory.random_fallback_to_pseudorandom=true` не остаётся неявной подстановкой: эффективная политика явно видна владельцу, а сохранённое значение не переписывается без его выбора.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [],
    "source_ref": "§4.4, AC-08",
@@ -6413,10 +6581,56 @@
     "Q-02",
     "Q-06"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-FALL-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Приёмка «PRNG не подставляется под видом квантовых на deployed-кандидате, событие и подпись видны владельцу» проверяется на реальном прогоне после деплоя.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.4 + arch-decision §3 D6"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestPrngHonesty::test_saved_fallback_true_reported_not_rewritten / test_fallback_off_no_hidden_prng_rows / test_quantum_success_never_labelled_pseudorandom / test_entropy_class_never_claimed_for_prng; tests/test_qrng_p3_selector.py::TestFactoryPrngDefault::test_factory_default_is_false / test_new_install_without_saved_value_defers / test_saved_true_preserved_and_explicit / test_seed_new_install_false_and_existing_true_kept",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Заводской PRNG=false, сохранённый true действует и не перезаписывается, при off — deferred и 0 строк журнала, PRNG-draw без квантового entropy_class."
+    }
+   ],
+   "status_note": "Заводской false и явная подпись PRNG доказаны локально; production-поведение с сохранённым true — после деплоя.",
    "live_when_reason": "поведение «нет энтропии → пропуск draw» и текущая активная PRNG-подстановка наблюдаются только на живом RandomSource",
-   "baseline_note": "Аудит 2026-11-17: memory.random_fallback_to_pseudorandom=true, путь PRNG-подстановки существует; последний фактический PRNG draw 2026-10-07 (44 всего) — до активации ANU, после активации 0."
+   "baseline_note": "Аудит 2026-11-17: memory.random_fallback_to_pseudorandom=true, путь PRNG-подстановки существует; последний фактический PRNG draw 2026-10-07 (44 всего) — до активации ANU, после активации 0.",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Приёмка «PRNG не подставляется под видом квантовых на deployed-кандидате, событие и подпись видны владельцу» проверяется на реальном прогоне после деплоя.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.4 + arch-decision §3 D6"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-IBM-01",
@@ -6442,7 +6656,7 @@
     "QM-08"
    ],
    "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "status_note": "blocked_external: нет IBM Cloud API key/IAM/instance CRN/QPU; адаптера IBM в кандидате нет. Платные job'ы не запускались (0). P5.",
    "live_when_reason": "для подтверждения нужны реальный IBM Cloud API key и Quantum Compute instance владельца; без них строка остаётся PENDING/blocked_external",
    "external_dependency": "IBM Quantum: IBM Cloud API key + IAM + Quantum Compute instance CRN + доступный QPU/квота владельца",
    "blocked_external": true,
@@ -6450,6 +6664,13 @@
     "state": "awaiting_external_access",
     "requires": "IBM Quantum: IBM Cloud API key + IAM + Quantum Compute instance CRN + доступный QPU/квота владельца",
     "rule": "Не VERIFIED до фактического подтверждения; симулятор, фиктивный job и подставной ответ не засчитываются."
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
    }
   },
   {
@@ -6475,7 +6696,7 @@
     "Q-03"
    ],
    "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "status_note": "blocked_external: разделение read-only «Проверить доступ» и платного «Проверить измерения» реализуется в P5 вместе с IBM-адаптером.",
    "live_when_reason": "разделение read-only/платной операции наблюдается только на реальном IBM-аккаунте",
    "external_dependency": "IBM Quantum credentials/instance владельца",
    "blocked_external": true,
@@ -6483,6 +6704,13 @@
     "state": "awaiting_external_access",
     "requires": "IBM Quantum credentials/instance владельца",
     "rule": "Не VERIFIED до фактического подтверждения; симулятор, фиктивный job и подставной ответ не засчитываются."
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
    }
   },
   {
@@ -6508,7 +6736,7 @@
     "Q-03"
    ],
    "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "status_note": "blocked_external: идемпотентность job'а и защита от повторных оплачиваемых заданий — P5, требуют реального instance/QPU.",
    "live_when_reason": "идемпотентность и отсутствие дублей оплачиваемых заданий доказуемы только на реальных IBM job",
    "external_dependency": "IBM Quantum credentials/квота владельца",
    "blocked_external": true,
@@ -6516,6 +6744,13 @@
     "state": "awaiting_external_access",
     "requires": "IBM Quantum credentials/квота владельца",
     "rule": "Не VERIFIED до фактического подтверждения; симулятор, фиктивный job и подставной ответ не засчитываются."
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
    }
   },
   {
@@ -6530,7 +6765,7 @@
    "acceptance": "Существующий ANU-клиент сохранён: ключ передаётся заголовком `x-api-key`, поддерживаются документированные форматы uint8/uint16/hex8/hex16 и допустимые размеры партии; проверка ответов, защита ключа, квоты, batching и атомарное расходование не ослаблены; новый клиент с нуля не создаётся; существующие значения ANU продолжают работать после переноса UI; тариф, размер партии, тип чисел, порог пополнения, максимум запаса и сетевой timeout доступны только в раскрываемом «Дополнительно», а не на основном экране.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6540,9 +6775,62 @@
     "QM-01",
     "QM-07"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "валидный ответ ANU доказуем только реальным HTTP-запросом с действующим ключом; без ключа состояние `unconfigured`, а не VERIFIED"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P2 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §2 (P2 84abc2e5); plans/workflow_state.md 255f673f:437",
+     "verdict_scope": "P2 (84abc2e5): LfDR-адаптер — публичный документированный endpoint, strict origin guard, проверка ответа, независимый breaker, без ключа",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P2 release preparation — независимое одобрение фазы P2 покрывает QAN-REC-ANU-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Реальный HTTP-запрос действующим ключом и получение валидной партии с deployed-кандидата — только после деплоя (квота владельца).",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + arch-decision §10"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p2_lfdr.py::TestAnuUnchanged::test_anu_client_contract_still_intact; tests/test_qrng_p3_selector.py::TestLfdrRuntime::test_anu_refill_path_is_unchanged",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Заголовок x-api-key, форматы uint8/uint16/hex8/hex16, границы и refill-путь ANU не изменены."
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.details_zero_network=true + web/index.html data-random-anu-details",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Тариф/партия/тип/порог/максимум/timeout только в раскрываемом «Дополнительно»; открытие страницы не шлёт запросов."
+    }
+   ],
+   "status_note": "ANU-клиент не изменён и «Дополнительно» вынесено — доказано локально; живой запрос — после деплоя.",
+   "live_when_reason": "валидный ответ ANU доказуем только реальным HTTP-запросом с действующим ключом; без ключа состояние `unconfigured`, а не VERIFIED",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Реальный HTTP-запрос действующим ключом и получение валидной партии с deployed-кандидата — только после деплоя (квота владельца).",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + arch-decision §10"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P4"
+    ]
+   }
   },
   {
    "source_id": "REC-LFDR-01",
@@ -6556,7 +6844,7 @@
    "acceptance": "Адаптер LfDR вызывает документированный публичный endpoint (`https://lfdr.de/qrng_api/qrng?length=...&format=HEX`), проверяет фактический формат/длину/ограничения ответа, не требует API-ключа, не принимает произвольный endpoint и не отправляет запросы при простом открытии страницы; полученные значения валидируются и расходуются существующим атомарным механизмом.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6566,10 +6854,61 @@
     "QM-01",
     "QM-07"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P2 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §2 (P2 84abc2e5); plans/workflow_state.md 255f673f:437",
+     "verdict_scope": "P2 (84abc2e5): LfDR-адаптер — публичный документированный endpoint, strict origin guard, проверка ответа, независимый breaker, без ключа",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P2 release preparation — независимое одобрение фазы P2 покрывает QAN-REC-LFDR-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Живая проверка адаптера на deployed-кандидате (публичный endpoint, отсутствие запросов при простом открытии страницы) возможна только после деплоя.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p2/implementation.md §5 п.5 + p2/live-probe-2026-11-17.json"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p2_lfdr.py::TestOriginGuard / TestFetchContract / TestTransportErrors / TestCircuitBreaker / TestRegistryEntryPoints (63 P2 passed)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Только https://lfdr.de/qrng_api/qrng, params length/format=HEX, без ключа/заголовков; guard до запроса; проверка length/hex → uint8; независимый breaker."
+    },
+    {
+     "type": "provider",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p2/live-probe-2026-11-17.json — GET length=2: 200, qrn 4 hex, 2 uint8, 1078 мс, key_header_sent=false",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Публичный документированный endpoint отвечает ожидаемым форматом без ключа (один запрос 17.11)."
+    }
+   ],
+   "status_note": "Адаптер, guard и разбор ответа доказаны локально + один живой GET из dev-harness; production-проверка — после деплоя.",
    "live_when_reason": "реальный публичный LfDR API доступен только из живого окружения",
-   "baseline_note": "Аудит 2026-11-17: один GET https://lfdr.de/qrng_api/qrng?length=1&format=HEX вернул 200 и {\"length\":1,\"qrn\":\"03\"} (0.530 s, 24 bytes); ключ не требуется. Это доказывает доступность/формат, но не заменяет адаптер, валидацию, batching и provenance."
+   "baseline_note": "Аудит 2026-11-17: один GET https://lfdr.de/qrng_api/qrng?length=1&format=HEX вернул 200 и {\"length\":1,\"qrn\":\"03\"} (0.530 s, 24 bytes); ключ не требуется. Это доказывает доступность/формат, но не заменяет адаптер, валидацию, batching и provenance.",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Живая проверка адаптера на deployed-кандидате (публичный endpoint, отсутствие запросов при простом открытии страницы) возможна только после деплоя.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p2/implementation.md §5 п.5 + p2/live-probe-2026-11-17.json"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-PROV-02",
@@ -6583,7 +6922,7 @@
    "acceptance": "Для каждого значения сохранены provider, entropy_class, фактический batch/job ID, время получения, источник, статус проверки, признак fallback и назначение розыгрыша; различаются `hardware_quantum` и `unavailable`, а `quantum_seeded` встречается только в исторических записях; test/mock/локальный PRNG никогда не маркируются квантовыми; существующие поля provenance переиспользованы, дублирующий журнал розыгрышей не создан.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6592,9 +6931,55 @@
    "covers_existing_req_ids": [
     "Q-08"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "маркировка происхождения проверяется на реальных draw и реальных источниках"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-PROV-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Достоверность происхождения на реальных значениях (provider/entropy_class/batch|job id/время/fallback/назначение) проверяется только на deployed-кандидате.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + p3/implementation.md §7 п.2"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestProvenanceDto::test_legacy_provider_maps_to_canonical_dto / test_new_batch_stores_canonical_provider_and_external_ref / test_source_impl_and_entropy_derived_from_provider / test_entropy_class_never_claimed_for_prng; tests/test_qrng_p3_selector.py::TestStatusDto::test_dto_fields_and_no_fake_green",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "provider/entropy_class/external_ref/source_impl в DTO новых записей; hardware_quantum только для разрешённых провайдеров; существующие поля переиспользованы."
+    }
+   ],
+   "status_note": "DTO/канонический id/hardware_quantum доказаны локально; живые записи журнала — после деплоя.",
+   "live_when_reason": "маркировка происхождения проверяется на реальных draw и реальных источниках",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Достоверность происхождения на реальных значениях (provider/entropy_class/batch|job id/время/fallback/назначение) проверяется только на deployed-кандидате.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + p3/implementation.md §7 п.2"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-UI-01",
@@ -6608,7 +6993,7 @@
    "acceptance": "В существующей дизайн-системе реализована страница «Модули → Случайность» с четырьмя блоками (Источники / Применения / Активность / Дополнительные настройки); новый раздел верхнего уровня не создан, параллельных настроек в «Моделях» нет, пустых промежуточных экранов нет; на мобильном всё в одну колонку без горизонтальной прокрутки, на десктопе порядок чтения понятен.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6617,8 +7002,43 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-UI-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "e2e",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/playwright-e2e.json — 35/35 проверок, 1280/390/320, cssRules=2143, stateFont=12px, page_errors=[]",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Страница «Случайность» существует как config-вкладка раздела «Модули»; блоки A–D отрисованы; на 390/320 одна колонка без горизонтальной прокрутки (scrollW=vw)."
+    },
+    {
+     "type": "inspection",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §1 и §3 (Visual Preservation Map)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Новый верхний раздел не создан, параллельных настроек в «Моделях» нет, пустых промежуточных экранов нет."
+    }
+   ],
+   "status_note": "Четыре блока в одной существующей config-вкладке; мобильный 390/320 — одна колонка; реальный TMA-клиент — после деплоя.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-UI-02",
@@ -6632,7 +7052,7 @@
    "acceptance": "Верхняя сводка показывает основной источник (выбор владельца), сейчас используемый, реальный квантовый запас, последнее получение (дата/время/источник) и состояние; значения берутся из runtime diagnostics, а не из положения селектора; раздельно видны «настройка задана», «соединение проверено», «значения получены» и «значения действительно использовались»; отсутствие подключения не рисуется зелёным.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01",
@@ -6644,9 +7064,62 @@
     "U-01",
     "QM-04"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "четыре состояния (задано/проверено/получено/использовано) наблюдаемы только на живом runtime"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-UI-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Сводка должна показывать реальный запас/последнее получение/состояние из runtime diagnostics — проверяется на deployed-кандидате, а не на стабе.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + §3"
+     }
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.summary_effective, checks.ibm_not_green, checks.effective_not_primary_echo, checks.prng_no_fake_green, checks.off_no_fake_default",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Сводка не эхо селектора; IBM unconfigured не зелёный; PRNG не зелёный; при disabled не печатается заводское значение."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestStatusDto::test_dto_fields_and_no_fake_green / test_quarantine_per_provider_after_key_rotation",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "DTO несёт selector/effective/entropy/per-provider configured/consumable/quarantined; ротация ключа карантинит старую конфигурацию."
+    }
+   ],
+   "status_note": "Честные состояния на стабе доказаны; живые числа — после деплоя.",
+   "live_when_reason": "четыре состояния (задано/проверено/получено/использовано) наблюдаемы только на живом runtime",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Сводка должна показывать реальный запас/последнее получение/состояние из runtime diagnostics — проверяется на deployed-кандидате, а не на стабе.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + §3"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-UI-03",
@@ -6660,7 +7133,7 @@
    "acceptance": "Показаны ровно три карточки (IBM Quantum, ANU Quantum Numbers, LfDR QRNG) с названием, типом энтропии, фактическим состоянием подключения, наличием ключа (если требуется), временем последней проверки и действиями «Настроить»/«Проверить»; внутренние `keys.random_*`, UUID и service names не показываются; у LfDR отображается «Ключ не требуется»; зелёный статус не появляется только из-за заполненного поля.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6670,8 +7143,43 @@
     "QM-01",
     "QM-04"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-UI-03 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.cards=3, checks.options=3, checks.lizaonair_absent, checks.ibm_not_green, checks.draft_hint",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Ровно три карточки подключения; зелёный статус не появляется из заполненного поля (IBM unconfigured не зелёный)."
+    },
+    {
+     "type": "test",
+     "ref": "tests/js/qrng_p4_random_ui_test.js (g); web/index.html data-random-provider=ibm_quantum/anu/lfdr",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Три карточки/три провайдера, презентация без внутренних keys.random_*/UUID, у LfDR «ключ не требуется»."
+    }
+   ],
+   "status_note": "Ровно три карточки и три опции, LfDR «ключ не требуется»; живые состояния — после деплоя.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-UI-04",
@@ -6685,7 +7193,7 @@
    "acceptance": "Карточки QRNG-подключений перенесены в «Модули → Случайность»; в «ИИ → Модели и подключения» остались только параметры моделей; дублирующих PG-ключей ради переноса формы не создано; секреты не перемещаются между хранилищами; перенос выполнен существующими ParamSpec/навигацией/RBAC/API.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-UI-01"
@@ -6694,8 +7202,43 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-UI-04 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.llm_no_random_keys=true",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "На вкладке моделей нет ни одного [data-cfg-key^=\"keys.random\"] — перенос, а не копия."
+    },
+    {
+     "type": "test",
+     "ref": "tests/js/qrng_p4_random_ui_test.js (a) (keys_random убран с llm_providers, memory_random — с mod_sleep); tests/test_frontend_tab_mapping.py (40) + fixtures",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Источники вкладки = существующие группы memory_random+keys_random; группы убраны с прежних вкладок; пины вкладок/навигации переутверждены."
+    }
+   ],
+   "status_note": "Карточки перенесены, не скопированы; дублирующих PG-ключей нет; существующие ParamSpec/навигация/RBAC/API.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-UI-05",
@@ -6709,7 +7252,7 @@
    "acceptance": "Блок «Применения» перечисляет существующих потребителей (память, сон, ностальгия, инициатива, мем-инициатива, архивные исследования и остальные действующие) с коротким человеческим описанием и раскрываемым «Что это?»; глобальные и чатовые переключатели и наследование сохранены; второй механизм использования случайности не создан; вероятности не заслоняют выбор источника.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P2",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6718,8 +7261,43 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-UI-05 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "inspection",
+     "ref": "web/index.html блок «B. Применения»: data-random-uses, v-for it in randomUsesList, :data-cfg-key=it.key, <details>Что это?</details>",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Применения перечислены из существующих настроек с тумблерами на действующих ключах и раскрываемым описанием; второго механизма использования случайности нет."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestCatalogContract::test_three_selector_params_are_global_only_memory + p4/playwright-e2e.json (рендер страницы без ошибок)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Вероятности и прочие применения не заслоняют выбор источника: селектор — отдельный блок A, применения — блок B."
+    }
+   ],
+   "status_note": "Блок «Применения» на существующих ключах; отдельной e2e-проверки блока B нет — доказательство статическое.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-ACT-01",
@@ -6733,7 +7311,7 @@
    "acceptance": "«Активность» строится из существующих журналов: последнее успешное получение, последний фактически использованный источник, остаток и расход значений, факт/время/причина fallback, потребители энтропии и пропуски из-за недоступности; mock-результаты не выдаются за production-измерения; открытие страницы/анимация не порождают сетевых QRNG-запросов; «Статус» и «Аналитика» читают тот же источник данных.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-PROV-02"
@@ -6745,9 +7323,62 @@
     "U-01",
     "U-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "журнал fallback/расхода наполняется только реальными draw в production"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-ACT-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "«Активность» должна строиться на реальных журнальных фактах deployed-кандидата; в локальном прогоне источник — стаб /api/status.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + p3/implementation.md §7 п.2"
+     }
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.prng_no_fake_green, checks.details_zero_network, checks.summary_effective",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Активность строится на /api/status; открытие страницы и раскрытие деталей не порождают QRNG-запросов; mock не выдаётся за измерение."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestStatusDto::test_dto_fields_and_no_fake_green",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Остаток/расход/последнее получение берутся из runtime-снимка, а не из положения селектора."
+    }
+   ],
+   "status_note": "Рендер из /api/status и отсутствие запросов при открытии доказаны; реальные факты и «Статус/Аналитика» — после деплоя.",
+   "live_when_reason": "журнал fallback/расхода наполняется только реальными draw в production",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "«Активность» должна строиться на реальных журнальных фактах deployed-кандидата; в локальном прогоне источник — стаб /api/status.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + p3/implementation.md §7 п.2"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-KEY-01",
@@ -6761,7 +7392,7 @@
    "acceptance": "Сквозной путь ключа проверен и работает: форма → API → серверная авторизация → валидация → ConfigCache → PostgreSQL → hot_config → RandomSourceService → реальный HTTP-запрос провайдера; используется существующий безопасный контракт (`GET/POST /api/config`, `params-meta`, `/api/random/test`), а не новый независимый API ключей; сохранение подтверждается фактической записью, повторный GET возвращает корректные `configured` и маску, runtime читает сохранённое значение, следующий реальный запрос использует новый credential, после рестарта подключение не теряется, замена A→B действует без устаревшего кеша клиента.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -6772,10 +7403,61 @@
     "QM-03",
     "QM-07"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-KEY-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Сквозной путь ключа (реальный HTTP-запрос новым credential, переживание рестарта, замена A→B без устаревшего кеша) проверяется только на deployed-кандидате.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + arch-decision §10"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestDraftKeyIsolation + TestManualCheckCooldown + TestProviderOperationRbac; tests/test_asap8_v6_wa1_config_cache.py::test_d08_* (батч кандидата)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Использован существующий контракт GET/POST /api/config и /api/random/test (новых маршрутов 0); сохранение подтверждается записью; повторный GET отдаёт configured+маску; runtime читает сохранённое."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/implementation.md §1 (Δ routes = 0; ConfigCache→hot_config→RandomSourceService) + p3/implementation.md §4",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Путь ключа идёт через серверную авторизацию и валидацию каталога; placeholder/маска не становятся credential."
+    }
+   ],
+   "status_note": "Контракт сохранён и Δ routes=0; живой сквозной путь — после деплоя.",
    "live_when_reason": "шаг «реальный HTTP-запрос с новым credential» и сохранность после рестарта проверяются на живом сервисе",
-   "baseline_note": "Аудит 2026-11-17: ключ ANU присутствует в PG bot_settings (40 символов, mask last4 Lz5l), env-переменных нет; _resolve_key() читает hot PG, затем Settings; app-level шифрования нет; GET /api/config по HTTP не проверялся (TMA auth), маска/configured установлены из кода и фактических PG-строк."
+   "baseline_note": "Аудит 2026-11-17: ключ ANU присутствует в PG bot_settings (40 символов, mask last4 Lz5l), env-переменных нет; _resolve_key() читает hot PG, затем Settings; app-level шифрования нет; GET /api/config по HTTP не проверялся (TMA auth), маска/configured установлены из кода и фактических PG-строк.",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Сквозной путь ключа (реальный HTTP-запрос новым credential, переживание рестарта, замена A→B без устаревшего кеша) проверяется только на deployed-кандидате.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + arch-decision §10"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-KEY-02",
@@ -6789,7 +7471,7 @@
    "acceptance": "Три операции разделены и явно поименованы в интерфейсе: проверка введённого чернового ключа без сохранения, сохранение ключа с подтверждением записи, проверка сохранённого подключения действующим runtime-ключом; успешная проверка черновика не отображается как «Подключение настроено».",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [],
    "source_ref": "§7.3, AC-03",
@@ -6797,8 +7479,45 @@
     "QM-04",
     "QM-07"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-KEY-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestDraftKeyIsolation::test_draft_check_zero_rows_deposited_false / test_saved_key_check_deposits_with_fingerprint",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Проверка чернового ключа → deposited=false и 0 строк; проверка сохранённого активирует партию с отпечатком."
+    },
+    {
+     "type": "test",
+     "ref": "tests/js/qrng_p4_random_ui_test.js (f); p4/playwright-e2e.json checks.draft_hint; web/app.js QRNG_DRAFT_HINT",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Три операции явно поименованы в интерфейсе; успех черновика не выдаётся за «Подключение настроено»."
+    }
+   ],
+   "status_note": "Черновик/сохранение/проверка сохранённого разделены; REST-состояния и подсказка честные.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P4"
+    ]
+   }
   },
   {
    "source_id": "REC-KEY-03",
@@ -6812,16 +7531,51 @@
    "acceptance": "Проверка чернового ключа не загрязняет рабочий запас: не меняет активного провайдера и effective selection, не подмешивает значения неподтверждённого подключения в боевые draw, не смешивает батчи разных подключений и не выдаёт тестовую партию за результат действующего подключения; тестовые данные отделены от рабочего запаса либо привязаны к конкретной активной конфигурации; вторая БД/журнал не созданы; расход квоты тестом честно показан; повторные проверки ограничены singleflight/rate-limit.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-KEY-01"
    ],
    "source_ref": "§7.4, AC-09",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "baseline_note": "Аудит 2026-11-17 подтвердил механизм: POST /api/random/test с draft_key вставляет партию в рабочий mca_random_batches, расходует квоту и делает значения доступными боевым draw. Изоляция доказуема на контролируемом фейке провайдера без внешних credentials."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-KEY-03 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestDraftKeyIsolation (0 строк, deposited=false), TestManualCheckCooldown::test_second_click_in_window_no_request / test_singleflight_still_coalesces_same_key / test_cooldown_zero_disables_window",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Черновик не пишет в mca_random_batches и не меняет effective selection; повторные проверки ограничены окном и singleflight; cooldown=0 выключает окно."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/implementation.md §1 (D3, F4 strict) + p1/migration-v48.json (backfill не меняет провайдера, второй store не создан)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Партии разных подключений не смешиваются (fingerprint-scoped reserve); тестовые данные не выдаются за результат действующего подключения."
+    }
+   ],
+   "status_note": "Черновик не загрязняет рабочий запас; singleflight/cooldown ограничивают повторы; живой расход квоты — после деплоя.",
+   "baseline_note": "Аудит 2026-11-17 подтвердил механизм: POST /api/random/test с draft_key вставляет партию в рабочий mca_random_batches, расходует квоту и делает значения доступными боевым draw. Изоляция доказуема на контролируемом фейке провайдера без внешних credentials.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-KEY-04",
@@ -6835,7 +7589,7 @@
    "acceptance": "Состояния поля ключа различимы и честны: никогда не задан / сохранён / открыт для замены / новый введён, но не сохранён / сохранён успешно / удалён явно / сохранение не удалось / значение из environment / значение из PostgreSQL / environment ≠ PostgreSQL; пустое поле не удаляет сохранённый ключ, ошибка проверки не стирает введённое значение, строка маски и объект `{configured,last4}` не записываются как credential, frontend не отправляет placeholder вместо секрета; ConfigCache-синтезированное пустое значение не скрывает env-fallback.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-KEY-01"
@@ -6844,8 +7598,45 @@
    "covers_existing_req_ids": [
     "QM-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-KEY-04 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_asap8_v6_wa1_config_cache.py::test_d08_persistent_row_wins_over_synthetic / test_d08_anu_keys_random_synthesis_intact / test_d08_runtime_read_and_env_gate_unaffected (в батче кандидата)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "PG-строка приоритетнее синтетики/значения из Settings(env); для keys_random синтез сохранён; runtime-чтение и env-гейт не тронуты."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_provider_key_write_requires_global_admin / test_non_provider_key_path_unchanged; p4/playwright-e2e.json checks.draft_hint + разметка карточки ANU",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Запись/удаление ключа только для global admin; пустое/маскированное поле не удаляет сохранённый ключ, объект-маска не уходит как credential, строки «не зачислены / не сохранён» различимы."
+    }
+   ],
+   "status_note": "Состояния поля различимы на существующем контракте ConfigCache (PG приоритетнее env/синтетики); отдельного нового теста «env ≠ PG» для этого ключа нет — используется действующий контракт.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P4"
+    ]
+   }
   },
   {
    "source_id": "REC-RBAC-01",
@@ -6859,14 +7650,49 @@
    "acceptance": "Права на глобальные credentials и новые действия проверены по существующей матрице: просмотр факта наличия ключа не даёт права менять/удалять credential, проверять подключение, выбирать основной источник или менять fallback-политику; проверка `can_view_key_value()` в маршрутах записи секретов и проверки ANU распространена на новые маршруты выбора источника/fallback; глобальными credentials управляет только владелец либо явно уполномоченная существующим контрактом роль; параллельная матрица ролей не создана.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [],
    "source_ref": "§7.6, AC-11",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "baseline_note": "Аудит 2026-11-17 уже зафиксировал действующие факты: ключи глобальные, изменять может только admin.wildcard, /api/random/test — global admin или key-permission, chat-override ключей невозможен. Строка проверяет распространение этих правил на новые действия, а не заново исходные роли."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-RBAC-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_view_right_does_not_open_random_test / test_view_right_preserved_but_operation_denied / test_provider_key_write_requires_global_admin / test_non_provider_key_path_unchanged",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "can_view_key_value не открывает POST /api/random/test; девять keys.random_quantum_* требуют global admin (403 иначе); остальные keys-ключи — прежний ACL."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/implementation.md §1 (D8/RBAC-01/02/SEC-01, Δ routes = 0)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Параллельная матрица ролей не создана: использована существующая. "
+    }
+   ],
+   "status_note": "Операции провайдера только для глобального админа; просмотр наличия ключа не даёт права менять/проверять.",
+   "baseline_note": "Аудит 2026-11-17 уже зафиксировал действующие факты: ключи глобальные, изменять может только admin.wildcard, /api/random/test — global admin или key-permission, chat-override ключей невозможен. Строка проверяет распространение этих правил на новые действия, а не заново исходные роли.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-RBAC-02",
@@ -6880,7 +7706,7 @@
    "acceptance": "В чатовых настройках доступны только разрешённые существующей матрицей параметры (включение применений, вероятности, per-chat override источника при его поддержке); чатовый администратор не получает API-ключи, CRN и другие глобальные credentials; per-chat override выбирает только из реально настроенных владельцем провайдеров и не меняет глобальный порядок/подключение для остальных чатов; используется существующее наследование.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-RBAC-01"
@@ -6889,8 +7715,43 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-RBAC-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestConfigApi::test_chat_scope_write_is_422_for_all_three; TestChatVisibility::test_member_chat_scope_hides_selector / test_global_admin_chat_scope_sees_selector / test_global_scope_sees_selector",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Три selector-ключа недоступны чатовому уровню (запись 422) и скрыты от не-глобального админа; admin/global видят их как прежде."
+    },
+    {
+     "type": "inspection",
+     "ref": "p3/implementation.md §1/§3 (global_only=True, per_chat=False; per-chat override отсутствует в контракте)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Чатовый администратор не получает глобальные credentials; наследование существующих настроек сохранено."
+    }
+   ],
+   "status_note": "Selector-ключи global_only: чатовая запись 422, member не видит их в chat-scope; per-chat override источника не вводится.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-SEC-01",
@@ -6904,7 +7765,7 @@
    "acceptance": "Проверены фактическое хранение в PostgreSQL, права доступа, environment-источники, audit events и секретный контур; полные ключи отсутствуют в GET-ответах, журналах, telemetry, exception traces, frontend state dumps, URL/query, ошибках провайдера, аналитике и скриншотах тестов; ключ одного провайдера не передаётся другому; произвольный endpoint, способный увести секрет, не принимается; ANU использует `x-api-key`, IBM — действующую IAM-схему с защищённой обработкой токена; шифрование at rest не заявляется без реализации.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-KEY-01"
@@ -6913,9 +7774,62 @@
    "covers_existing_req_ids": [
     "QM-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "реальные журналы/ответы/логи содержат настоящие секреты только в живом окружении"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-SEC-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Проверка каналов утечки (логи, телеметрия, exception traces, frontend state, URL, ошибки провайдера, аналитика) требует deployed-кандидата.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §1 (R17) + p2/implementation.md §1"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestProviderOperationRbac::test_api_status_has_no_key_fingerprint; tests/test_qrng_p2_lfdr.py::TestRegistryEntryPoints::test_lfdr_check_success_has_no_raw_values",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "/api/status не содержит *_fingerprint и значения отпечатка ключа; LfDR-проверка возвращает статус без сырых значений."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/implementation.md §1 (allowlist last_batch, config_matches) + p3/implementation.md §4 (status_service pass-through)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Маска {configured,last4}; ANU — x-api-key, LfDR — без ключа; шифрование at rest не заявляется."
+    }
+   ],
+   "status_note": "Отпечаток убран из /api/status и сырые значения не возвращаются — доказано локально; фактический аудит каналов — после деплоя.",
+   "live_when_reason": "реальные журналы/ответы/логи содержат настоящие секреты только в живом окружении",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Проверка каналов утечки (логи, телеметрия, exception traces, frontend state, URL, ошибки провайдера, аналитика) требует deployed-кандидата.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §1 (R17) + p2/implementation.md §1"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P2"
+    ]
+   }
   },
   {
    "source_id": "REC-CFG-01",
@@ -6929,7 +7843,7 @@
    "acceptance": "Сквозной контракт «сохранение → следующий runtime-вызов» подтверждён для выбора основного провайдера, порядка fallback, параметров refill, размера партии, технических ограничений, разрешённых per-chat override и включения применений; интерфейс не может изменить значение в `bot_settings`, пока RandomSourceService использует старую константу; hot reload, кеш, перезапуск и наследование проверены; значение провайдера не является только информационной подписью.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-SEL-01",
@@ -6939,9 +7853,60 @@
    "covers_existing_req_ids": [
     "QM-03"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "эффект настройки на следующий runtime-вызов проверяется на живом сервисе"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-CFG-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Контракт «сохранение → следующий runtime-вызов» для пяти осей проверяется на deployed-кандидате реальным HTTP-вызовом.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.2 + arch-decision §8"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestPreservedSettings::test_selector_settings_are_never_written_by_runtime; TestConfigApi::test_valid_batch_is_saved / test_new_params_are_visible_in_config; TestResolveMatrix::test_explicit_primary_anu_is_chosen",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Сохранённые selector/order влияют на резолв; runtime не переписывает их; провайдер — не информационная подпись."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::TestPrngHonesty::test_saved_fallback_true_reported_not_rewritten",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Сохранённое значение PRNG-политики читается, но не перезаписывается."
+    }
+   ],
+   "status_note": "Резолв и «runtime не перезаписывает настройки» доказаны локально; сквозная проверка — после деплоя.",
+   "live_when_reason": "эффект настройки на следующий runtime-вызов проверяется на живом сервисе",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Контракт «сохранение → следующий runtime-вызов» для пяти осей проверяется на deployed-кандидате реальным HTTP-вызовом.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.2 + arch-decision §8"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-ARCH-01",
@@ -6955,15 +7920,45 @@
    "acceptance": "Переиспользованы RandomSourceService, RandomStore, durable batches, reservation/consumption, refill, TaskSupervisor, ExplorationPolicy, semantic_schedule, quantum_publication, действующие журналы и реестр настроек; не созданы RandomSourceV2, второе хранилище случайных чисел, собственная очередь задач, второй механизм публикации инициативы, дополнительные LLM-вызовы для выбора числа, новые глобальные OFF/SHADOW-режимы, новая система прав и отдельный UI-фреймворк; расширение контракта провайдеров обратно совместимо.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P2",
    "blocked_by": [],
    "source_ref": "§10, §1, §2",
    "covers_existing_req_ids": [
     "Q-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-ARCH-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/implementation.md §0/§2, p2/implementation.md §1/§3, p3/implementation.md §1/§4, p4/implementation.md §1 + дифф 34c25d09..7f0e50ac (11 продуктовых файлов)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "RandomSourceService/RandomStore/durable batches/reservation/TaskSupervisor/каталог переиспользованы; RandomSourceV2, второе хранилище, своя очередь, второй механизм публикации, новые LLM-вызовы, OFF/SHADOW-режимы, вторая система прав и UI-фреймворк не созданы."
+    }
+   ],
+   "status_note": "Расширение существующего контура: 11 продуктовых файлов, новых контуров/очередей/прав нет.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P4"
+    ]
+   }
   },
   {
    "source_id": "REC-DEPLOY-01",
@@ -6977,7 +7972,7 @@
    "acceptance": "После первого production-деплоя готовые функции включены по умолчанию (effective-state, а не декларация), сохранённые настройки владельца не перезаписаны, существующие значения ANU продолжают работать, устаревшие поля обработаны совместимо; раздельно зафиксировано «включено», «подключение доступно», «измерения получены», «энтропия реально использована»; без IBM-аккаунта IBM не объявляется рабочим, без подтверждённых измерений квантовая энтропия не объявляется используемой; платные подписки не создаются автоматически.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-SEL-01",
@@ -6989,9 +7984,53 @@
     "R-01",
     "QM-09"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "live_when_reason": "effective-state и реальные подключения существуют только в production"
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-DEPLOY-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной.",
+     "approved_postrelease_wait": {
+      "nonblocking": true,
+      "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+      "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+      "owner": "DevOps (исполнение), Reviewer (verdict)",
+      "reason": "Effective-state первого production-деплоя (что реально включено и какие значения сохранены) фиксируется только после выката.",
+      "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.4 + AGENTS.md PET_PROJECT (включение готовых функций)"
+     }
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestFactoryPrngDefault::test_factory_default_is_false / test_seed_new_install_false_and_existing_true_kept; TestPreservedSettings::test_saved_prng_true_not_rewritten",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Заводской PRNG-откат false для новых установок; сохранённая строка владельца не перезаписывается при сиде."
+    }
+   ],
+   "status_note": "Заводское состояние новых установок доказано локально; фактический effective-state — после деплоя.",
+   "live_when_reason": "effective-state и реальные подключения существуют только в production",
+   "postrelease_wait": {
+    "nonblocking": true,
+    "trigger": "deploy поезда QRNG (2.58.217) на базе deployed 2.58.216 (5046090c7); запись exact deployed SHA",
+    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md §5 (postdeploy-набор) + evidence/qrng-recovery/postdeploy-2.58.217.md после деплоя",
+    "owner": "DevOps (исполнение), Reviewer (verdict)",
+    "reason": "Effective-state первого production-деплоя (что реально включено и какие значения сохранены) фиксируется только после выката.",
+    "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.4 + AGENTS.md PET_PROJECT (включение готовых функций)"
+   },
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-LLM-01",
@@ -7005,14 +8044,49 @@
    "acceptance": "На странице моделей порядок исправлен: основные модели и подключения → запасные модели и действующие подключения → дополнительные параметры моделей → расширенные системные настройки (таймауты, retries, техническая защита); заводские 180/360 секунд и существующие пользовательские значения сохранены; поля не удалены и не спрятаны в недоступную область; транспортная логика LLM не изменена.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P2",
    "blocked_by": [],
    "source_ref": "§9 «Таймауты LLM», AC-12",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "note": "Независимая UI-перестановка вне QRNG-контракта; может выйти отдельным малым релизом, блокируется только общим правилом «не менять транспорт LLM»."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-LLM-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.llm_policy_last=true, checks.llm_timeouts=true",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Группа «Время ответа и защита» стоит последней; поля и значения на месте."
+    },
+    {
+     "type": "test",
+     "ref": "tests/js/qrng_p4_random_ui_test.js (h) — PROVIDER_GROUPS: техническая группа последняя",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Порядок витрины моделей: основные → запасные → параметры → техзащита; транспорт не тронут."
+    }
+   ],
+   "status_note": "Таймауты и защита — последняя группа; значения 180/360 сохранены; транспорт LLM не изменён.",
+   "note": "Независимая UI-перестановка вне QRNG-контракта; может выйти отдельным малым релизом, блокируется только общим правилом «не менять транспорт LLM».",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-REPORT-01",
@@ -7034,7 +8108,14 @@
    "source_ref": "§14, §13 (четыре статуса)",
    "covers_existing_req_ids": [],
    "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "status_note": "Отчёт §14 владельцу ещё не выпущен: он содержит production-факты и по построению идёт после деплоя (blocked_by QAN-REC-DEPLOY-01).",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-EXC-01",
@@ -7045,7 +8126,7 @@
    "acceptance": "В «Модули → Случайность» отображаются только IBM Quantum, ANU Quantum Numbers и LfDR QRNG; Lizaonair отсутствует в селекторе, карточках, порядке fallback, списках источников, подсказках, дополнительных настройках, статусах, диагностических фильтрах и ссылках на документацию; на desktop и mobile нет пустых карточек и скрытых переключателей.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -7059,9 +8140,47 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "baseline_note": "Аудит 2026-11-17: Lizaonair уже отсутствует в опциях, группах, подсказках и JS. Строка защищает новую страницу/реестр от повторного появления Lizaonair и проверяет desktop/mobile."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §4 (P4 7f0e50ac, продукт 52662927); plans/workflow_state.md 255f673f:598",
+     "verdict_scope": "P4 (7f0e50ac): страница «Модули → Случайность» — 4 блока, настоящий селектор, порядок fallback, ровно 3 карточки, применения, активность, перенос keys_random, таймауты последними, честная draft-подсказка",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for release preparation — независимое одобрение фазы P4 покрывает QAN-REC-EXC-01 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "e2e",
+     "ref": "p4/playwright-e2e.json checks.lizaonair_absent=true (весь UI/JS-бандл)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Lizaonair отсутствует на странице: селектор, карточки, порядок, подсказки, дополнительные настройки, фильтры и ссылки."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::test_registry_three_hardware_providers_no_lizaonair; tests/test_qrng_p3_selector.py::test_retired_provider_absent_from_registry_and_options; git grep -i lizaonair 7f0e50ac -- services/ config/ web/ = 1 совпадение (комментарий param_catalog.py:4915)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Backend не содержит Lizaonair как значение/опцию; desktop+mobile без пустых карточек."
+    }
+   ],
+   "status_note": "Lizaonair отсутствует в UI-бандле (e2e), в реестре и в опциях; единственное упоминание в коде — комментарий о правиле 422.",
+   "baseline_note": "Аудит 2026-11-17: Lizaonair уже отсутствует в опциях, группах, подсказках и JS. Строка защищает новую страницу/реестр от повторного появления Lizaonair и проверяет desktop/mobile.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P1",
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-EXC-02",
@@ -7072,7 +8191,7 @@
    "acceptance": "Backend не принимает `lizaonair` как действующий provider ID для новых настроек; в runtime отсутствуют адаптер, provider ID, фабрика/реестр, ветка выбора/fallback, фоновая задача получения, refill, обработчик подключения, параметры авторизации, диагностические состояния и error codes Lizaonair; runtime не обращается к Lizaonair ни как к основному, ни как к резервному источнику; общий RandomSource/RandomStore/TaskSupervisor и провайдеры IBM/ANU/LfDR не затронуты.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -7087,8 +8206,45 @@
     "Q-01",
     "Q-02"
    ],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-EXC-02 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestConfigApi::test_global_unknown_provider_is_422; tests/test_qrng_p1_isolation.py::test_registry_three_hardware_providers_no_lizaonair",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Новая настройка с lizaonair отклоняется 422; в реестре нет адаптера/фабрики; ветка выбора/fallback отсутствует."
+    },
+    {
+     "type": "inspection",
+     "ref": "p4/playwright-e2e.json checks.lizaonair_absent + дифф кандидата (ни одного файла Lizaonair-адаптера)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Runtime не обращается к Lizaonair ни как к основному, ни как к резервному; общий контур и IBM/ANU/LfDR не затронуты."
+    }
+   ],
+   "status_note": "В runtime нет адаптера/ветки/refill/фон-задачи Lizaonair; backend отвергает id (422).",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   },
   {
    "source_id": "REC-EXC-03",
@@ -7099,7 +8255,7 @@
    "acceptance": "Сохранённая настройка, выбирающая Lizaonair, не остаётся действующей и не подменяется молча: effective selection нормализуется по безопасному порядку IBM → ANU → LfDR, происхождение прежнего значения остаётся устанавливаемым по существующему журналу изменений, владельцу показан фактический источник после нормализации; скрытого перехода на локальный PRNG и ошибок запуска нет; при отсутствии такого значения дополнительная миграция не создаётся.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-EXC-01",
@@ -7112,9 +8268,44 @@
    "source_owner_input_line_sha256": "a5f318ecf9a57d4904fc049b3a43bfe1263e5b454a2fea9629f9009dcca42cfa",
    "source_owner_input_excerpt": "Если обнаружена сохранённая настройка, выбирающая Lizaonair:",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "baseline_note": "Аудит 2026-11-17: сохранённого значения Lizaonair нет (PG/env/UI/draws — 0 совпадений), memory.random_source=quantum; неизвестная строка молча приводится к quantum с warning, а POST отклоняет lizaonair (422). Миграция данных не требуется; строка требует явного отказа/нормализации без тихой подмены."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P3 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §3 (P3 6cf4c32c, evidence 81372732); plans/workflow_state.md 255f673f:461",
+     "verdict_scope": "P3 (6cf4c32c): глобальные selector/order/fallback-настройки, bounded failover, заводской PRNG=false при сохранённом true, chat-scope скрытие трёх selector-ключей, нормализация снятого значения",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P3 release preparation — независимое одобрение фазы P3 покрывает QAN-REC-EXC-03 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestRetiredValue::test_unknown_saved_primary_requires_resolution / test_retired_value_ignores_saved_custom_order / test_retired_value_does_not_rewrite_history / test_alias_saved_value_maps_not_flags",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "requires_resolution, эффективный порядок IBM→ANU→LfDR, сохранённый custom order не применяется, raw/история не переписаны, скрытого PRNG нет."
+    },
+    {
+     "type": "inspection",
+     "ref": "p3/implementation.md §2 (снятое значение) + p4/playwright-e2e.json (предупреждение о снятом значении в сводке)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Владельцу показан фактический источник после нормализации, без подмены и без ошибок запуска."
+    }
+   ],
+   "status_note": "Снятое сохранённое значение не действует и не перезаписывается; эффективный порядок IBM→ANU→LfDR виден владельцу.",
+   "baseline_note": "Аудит 2026-11-17: сохранённого значения Lizaonair нет (PG/env/UI/draws — 0 совпадений), memory.random_source=quantum; неизвестная строка молча приводится к quantum с warning, а POST отклоняет lizaonair (422). Миграция данных не требуется; строка требует явного отказа/нормализации без тихой подмены.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-EXC-04",
@@ -7125,7 +8316,7 @@
    "acceptance": "Реестр параметров, значения PostgreSQL, конфигурационные defaults и environment проверены на Lizaonair; удалены только подтверждённо ненужные Lizaonair-специфичные настройки и секреты; общие настройки RandomSource, рабочие партии других провайдеров, история розыгрышей и обязательный provenance не удалены; при отсутствии сохранённых значений миграция не выполняется.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-EXC-02"
@@ -7137,9 +8328,44 @@
    "source_owner_input_line_sha256": "57a72a6e13b7e0563f2a1fe50798a933c5ef03ed3654008a3a10c94e9d786c63",
    "source_owner_input_excerpt": "Проверить реестр параметров, значения PostgreSQL, конфигурационные defaults, environment-переменные и существующие настройки владельца.",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует.",
-   "baseline_note": "Аудит 2026-11-17: Lizaonair-остатков нет — 0 совпадений в runtime-коде, .env/environ, PG bot_settings, chat_profiles, keys.random_*, mca_random_batches/draws и журналах; миграция не требуется. Строка проверяет, что новый реестр/настройки не добавляют такие поля, и запрещает удалять общие данные."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-EXC-04 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "inspection",
+     "ref": "git grep -i lizaonair 7f0e50ac -- services/ config/ web/ (1 совпадение — комментарий param_catalog.py:4915); evidence/qrng-recovery/prod-state-2026-11-17.md (аудит production: 0 остатков)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Удалять нечего: нет сохранённого значения, нет Lizaonair-специфичных настроек и секретов; общие настройки, партии других провайдеров и history не удалены."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p1_isolation.py::test_columns_and_step_registry / test_idempotent_and_legacy_rows_preserved",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Миграция не выполняет UPDATE/DELETE и не трогает строки других провайдеров; повторный прогон — no-op."
+    }
+   ],
+   "status_note": "Реестр/defaults/env кандидата не содержат Lizaonair-значений; миграция удаления не создаётся. Проверку PG на production повторить в postdeploy.",
+   "baseline_note": "Аудит 2026-11-17: Lizaonair-остатков нет — 0 совпадений в runtime-коде, .env/environ, PG bot_settings, chat_profiles, keys.random_*, mca_random_batches/draws и журналах; миграция не требуется. Строка проверяет, что новый реестр/настройки не добавляют такие поля, и запрещает удалять общие данные.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": []
+   }
   },
   {
    "source_id": "REC-EXC-05",
@@ -7150,7 +8376,7 @@
    "acceptance": "Исторические записи о совершённых операциях не переписаны: если Lizaonair ранее использовался, это остаётся честно отражённым в истории и provenance, но не предлагается как текущий доступный источник; исторические события и доказательства не уничтожены; существующие источники и сохранённые настройки владельца продолжают работать.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-EXC-02"
@@ -7162,8 +8388,102 @@
    "source_owner_input_line_sha256": "114e26d5d48ca0753e6cda9d29ee3b74a06f888ddcf7b0abce153e82e26c047e",
    "source_owner_input_excerpt": "Исторические записи об уже совершённых операциях не переписывать. Если Lizaonair ранее использовался, это должно оставаться честно отражённым в истории, но не предлагаться как текущий доступный источн",
    "covers_existing_req_ids": [],
-   "evidence": [],
-   "status_note": "Код не реализован на 2026-11-17: строка PENDING, evidence не существует."
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "Approved for P1 release preparation",
+     "candidate_commit": "7f0e50ac",
+     "ref": "review-ledger-2026-11-18.md §1 (P1 2e4c11cf); plans/workflow_state.md 255f673f:423",
+     "verdict_scope": "P1 (2e4c11cf): schema v48 + идемпотентная миграция, fingerprint-scoped reserve, draft-проверки без зачисления, /api/status без отпечатка (config_matches), RBAC global-admin-only, cooldown, provenance DTO",
+     "recorded_by": "PM transcription (review-ledger-2026-11-18.md; отдельного коммита Reviewer не существует)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+     "artifact_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+     "observation": "Approved for P1 release preparation — независимое одобрение фазы P1 покрывает QAN-REC-EXC-05 в объёме, записанном в ledger §5; live-only часть остаётся последеплойной."
+    },
+    {
+     "type": "test",
+     "ref": "tests/test_qrng_p3_selector.py::TestRetiredValue::test_retired_value_does_not_rewrite_history",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "История розыгрышей и сохранённые настройки остаются как были; снятый провайдер не предлагается как доступный."
+    },
+    {
+     "type": "inspection",
+     "ref": "p1/migration-v48.json (ни одного UPDATE/DELETE, all_fingerprint_null=true) + p1/implementation.md §3",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+     "candidate_commit": "7f0e50ac",
+     "observation": "Исторические события/доказательства не уничтожены; существующие источники продолжают работать."
+    }
+   ],
+   "status_note": "История не переписана: ни миграция, ни нормализация не удаляют исторические записи.",
+   "binding_2026_11_18": {
+    "candidate_commit": "7f0e50ac",
+    "candidate_product_commit": "52662927",
+    "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+    "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+    "also_covered_by_phase_verdicts": [
+     "P3"
+    ]
+   }
   }
- ]
+ ],
+ "candidate_product_commit": "52662927",
+ "binding_2026_11_18": {
+  "bound_at": "2026-11-18",
+  "candidate_commit": "7f0e50ac",
+  "candidate_full_sha": "7f0e50ac89ba4f39abb7ce8d9900ca531895ceb6",
+  "candidate_product_commit": "52662927",
+  "chain": [
+   "34c25d09 (2.58.213, база)",
+   "2e4c11cf (P1)",
+   "84abc2e5 (P2)",
+   "6cf4c32c (P3, код 835b2433)",
+   "7f0e50ac (P4, продукт 52662927)"
+  ],
+  "review_ledger": "plans/features/vmq-onto-01/evidence/qrng-recovery/review-ledger-2026-11-18.md",
+  "review_ledger_sha256": "a87c0bd05b563117df7a124dd8423281d5911a9c057e79d66e441a0fb1cf45d4",
+  "evidence_index": "plans/features/vmq-onto-01/evidence/qrng-recovery/evidence-index-2026-11-18.md",
+  "release_plan": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md",
+  "gate_output": "plans/features/vmq-onto-01/evidence/qrng-recovery/binding-2026-11-18.txt",
+  "gate_command_prefix": "python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo .",
+  "evidence_location_note": "Файлы доказательств лежат на дереве кандидата: короткие пути вида `p1/...`, `p2/...`, `p3/...`, `p4/...` в полях ref означают `plans/features/vmq-onto-01/evidence/qrng-recovery/<path>`. В master они не дублируются, чтобы не держать вторую копию. Читать: git show 7f0e50ac:<full path>.",
+  "strict_evidence_note": "strict_evidence=false: кандидат не в master, поэтому строгая проверка артефактов недоступна. Включить после того, как релизная линия поезда (2.58.217) внесёт evidence в общий checkout.",
+  "train_must_include": {
+   "commit": "81372732",
+   "branch": "fix/qrng-p3",
+   "why": "Одобренная docs-only правка P3 (E1): точные числа 51/310/1932-28/443-5 и p3/repro-commands.txt. Ребёнок 6cf4c32c, но не предок 7f0e50ac, поэтому в дереве связанного кандидата её нет.",
+   "effect": "Продукт не меняет; вливается в поезд отдельным мержем после P3, повторного код-ревью не требует.",
+   "note": "На дереве 7f0e50ac p3/tests-p3.json ещё содержит pre-E1 1949/26 и команды-плейсхолдеры."
+  },
+  "chain_note": "Линейность P1→P4 проверена git merge-base --is-ancestor; 81372732 в поезд входит отдельно."
+ },
+ "status_rationale_2026_11_18": {
+  "summary": "19 REVIEW / 11 READY_FOR_LIVE / 4 PENDING (3 из них blocked_external IBM) / 0 VERIFIED. Номера статусов отражают только локально доказанное поведение кандидата 7f0e50ac и последеплойные обязанности; ни одна строка не объявлена реализованной на production.",
+  "review_provenance": "Независимые вердикты P1 2e4c11cf, P2 84abc2e5, P3 6cf4c32c (+docs 81372732) и P4 7f0e50ac (продукт 52662927) записаны Orchestrator'ом в plans/workflow_state.md; файлов-артефактов Reviewer не сохранилось, session id не сохранились. Их дословная транскрипция — review-ledger-2026-11-18.md; привязка строка→фаза — работа PM, per-row вердиктов не существовало и не изобретается.",
+  "live_deferral": "11 строк READY_FOR_LIVE имеют nonblocking postrelease_wait на deploy поезда QRNG (2.58.217) на базе deployed 2.58.216; отдельного per-row approved_postrelease_wait Reviewer не выпускал — объект сформулирован Orchestrator'ом/PM по записанным последеплойным ограничениям фаз (ledger §6).",
+  "pending_reason": "QAN-REC-IBM-01..03 — blocked_external (нет IAM/instance/CRN/backend, 0 платных job'ов, P5). QAN-REC-REPORT-01 — отчёт владельцу по §14 ещё не выпущен и зависит от деплоя.",
+  "not_touched": "plans/progress_scope.json, plans/workflow_state.md, plans/current_task.md, product-код и ветки кандидатов не изменялись.",
+  "evidence_gap": "Дерево связанного кандидата 7f0e50ac не содержит docs-only E1-правку P3 81372732 (P4 ответвился от 6cf4c32c): в нём p3/tests-p3.json ещё с pre-E1 1949/26 и командами-плейсхолдерами. Одобренные числа — 51/310/1932-28/443-5 из 81372732; поезд обязан включить этот коммит (release-plan §3.2)."
+ },
+ "release_context_2026_11_18": {
+  "production_now": {
+   "version": "2.58.215",
+   "commit": "f20645f13",
+   "deployed_at": "2026-11-18"
+  },
+  "next_base": {
+   "version": "2.58.216",
+   "commit": "5046090c7",
+   "content_tip": "faa2125c7",
+   "state": "assembled, not deployed; base/rollback f20645f13"
+  },
+  "train_target": {
+   "version": "2.58.217",
+   "base": "deployed 2.58.216 (5046090c7 после подтверждения деплоя)",
+   "plan": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md"
+  },
+  "note": "Прошлый план (2.58.216) занят голосовым P0; QRNG-поезд встаёт на deployed 2.58.216 и получает версию 2.58.217."
+ }
 }
