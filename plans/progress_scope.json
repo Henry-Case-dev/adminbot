@@ -1197,9 +1197,9 @@
         "failed_rows": 0,
         "pending_rows": 43,
         "total_rows": 69,
-        "deployed_commit": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
-        "deployed_version": "2.58.216",
-        "note": "2026-11-19: parent map rebound to deployed 5046090c7/2.58.216: 12 VERIFIED / 8 REVIEW / 6 READY_FOR_LIVE / 43 PENDING (69); QRNG child QAN-REC bound to deployed f68e7631d/2.58.217: 21 VERIFIED / 1 REVIEW (REPORT-01 approval) / 9 READY_FOR_LIVE / 3 PENDING (IBM). Live L1/incoming voice and live QRNG draws remain agent-owned observations."
+        "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+        "deployed_version": "2.58.218",
+        "note": "2026-11-19: production 2.58.218 e6239230 (F-01), parent map bound f68e7631d/2.58.217 12/8/6/43, QRNG child 21/1/9/3; A2 measured f68e7631d; TIME-09 corrective under re-review. Live L1/incoming voice/live QRNG draws remain agent-owned observations."
       },
       "slice_status": {
         "VMQ-M1": "VERIFIED on deployed c97c06e4",
