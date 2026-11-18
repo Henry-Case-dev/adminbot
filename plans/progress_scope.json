@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-18T17:40:00+12:00",
+  "updated": "2026-11-18T18:10:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -10,14 +10,14 @@
       "maps": [],
       "coverage_complete": false,
       "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-      "updated": "2026-11-18T17:40:00+12:00",
+      "updated": "2026-11-18T18:10:00+12:00",
       "queue_position": 2,
       "priority": "P0",
       "blocked_by": [],
       "position_status": "fixed",
       "blocker_sources": {},
       "execution_state": "active",
-      "active_work": "Read-only production diagnosis (Bot API mode/local file/bind mount/identity, sanitized TelegramBadRequest, fresh voice and video_note trace) plus a narrow Builder fix on top of 2.58.215. No STT/prompt/downstream changes.",
+      "active_work": "Read-only production diagnosis (Bot API mode/local file/bind mount/identity, sanitized TelegramBadRequest, fresh voice and video_note trace) plus a narrow Builder fix on top of 2.58.215. No STT/prompt/downstream changes. Amendment: replay existing saved voice/video_note messages (message_id/file_id) through real getFile/download -> real ASR -> status/text -> Writer context; no owner resend, no bot-forwarded Update, no duplicate transcripts/messages/memory; sequential two voices + one video_note; evidence must separate real network/ASR, replay and a full incoming Update (the last only if actually received).",
       "position_basis": "owner decision",
       "queue_note": "Urgent production fix, parallel to the 2.58.215 deploy. Base must include the Vision media transport; no second download implementation; no manual flag enablement.",
       "progress": {
@@ -2509,6 +2509,21 @@
     }
   ],
   "owner_inputs": [
+    {
+      "id": "OI-2026-11-18-VOICE-REPLAY-AMENDMENT",
+      "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md",
+      "source_sha256": "2FAFDCF8CA4D22D293B0FF1490ACE943A194F17BC344475AC0BF1E63DC81C710",
+      "kind": "amendment",
+      "target_task_ids": [
+        "voice-transcription-recovery-01"
+      ],
+      "reconciled": false,
+      "note": "Owner amendment: use the existing saved voice/video_note messages in the personal chat for a production replay (real getFile/download -> real ASR -> status/text -> Writer context) instead of asking the owner to resend. A bot-forwarded message is not a new incoming Update. No duplicate transcripts, owner messages or memory writes; isolated or idempotent execution. Check two voices and one video_note sequentially. Separate real network/ASR checks, replay and full incoming Update in evidence; do not claim the last without actually receiving one. No new Telegram client, user session or test infrastructure.",
+      "recorded_in": "",
+      "origin": "owner chat 2026-11-18",
+      "received": "2026-11-18",
+      "coverage_refs": []
+    },
     {
       "id": "OI-2026-11-18-VOICE-TRANSCRIPTION-RECOVERY",
       "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
