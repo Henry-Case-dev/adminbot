@@ -1,0 +1,90 @@
+QAN-REC — привязка карты к deployed 2.58.217 (f68e7631d) и прогоны requirements_gate.py
+Дата: 2026-11-19T02:19:13.883379+12:00
+Гейт: C:\Users\main\.config\opencode\tools\requirements_gate.py sha256 5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d
+Python: 3.12.0 (C:\Code\Python\adminbot\.venv\Scripts\python.exe)
+Repo: C:\Code\Python\adminbot (git 9c2667bc9c0d5829c84470454ef67772b28bacd1, master)
+Карта: plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json sha256 5f6a2a8b4d915bb2ca2a19f3d78a3cfe0d93e5dc0d21489b36607bd6effcc1d7
+candidate_commit=f68e7631d (deployed), deployed_commit=f68e7631d, deployed_version=2.58.217, content tip b6c9bb0b
+Статусы карты: {"VERIFIED": 22, "READY_FOR_LIVE": 9, "PENDING": 3, "REVIEW": 0}
+
+Почему этот гейт: установленный гейт v2 поддерживает стадии plan/review/deploy/delivery/release.
+В deploy-2.58.217.md §11 записано «стадии deploy нет» — это относится к копии, которой пользовался DevOps.
+В корне репозитория лежит неотслеживаемая устаревшая копия requirements_gate.py (sha256 ad49e2cc…); она не использовалась.
+
+strict_evidence=false: продуктовая линия 2.58.217 не в master; evidence-артефакты (delta review, deploy evidence,
+owner-report) закоммичены в master и доступны по artifact_path, но строгий strict-путь не включался, чтобы не
+заявлять проверку, которой нет. Гейт проверяет источник/инвентарь, привязки evidence и артефакты review-записей.
+
+Красное — только честные строки: 3 PENDING IBM (blocked_external, нет credentials/instance) и 9 READY_FOR_LIVE
+(нет реального события: draw/refill, ANU-запрос, активация, live UI с живыми числами, полный аудит каналов, пять осей CFG).
+На deploy-стадии дополнительно красный REPORT-01: отчёт выпущен (owner-report-2.58.217.md), но независимого
+Reviewer approval на PM-документ нет — гейт требует approval на каждую строку. Это процессный остаток, не откат приёмки.
+
+==============================================================================
+STAGE: plan
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage plan --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot
+STDOUT:
+stage=plan inventory=310 manual=34 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-Q0
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage review --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot --slice VMQ-Q0
+STDOUT:
+stage=review inventory=310 manual=34 scoped=28 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-Q0-IBM
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage review --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot --slice VMQ-Q0-IBM
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=310 manual=34 scoped=3 errors=3
+EXIT=1
+
+==============================================================================
+STAGE: review VMQ-O
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage review --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot --slice VMQ-O
+STDOUT:
+stage=review inventory=310 manual=34 scoped=1 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: review VMQ-R
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage review --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot --slice VMQ-R
+STDOUT:
+stage=review inventory=310 manual=34 scoped=2 errors=0
+EXIT=0
+
+==============================================================================
+STAGE: deploy (все строки)
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage deploy --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-REPORT-01: missing candidate-bound independent Reviewer approval
+stage=deploy inventory=310 manual=34 scoped=34 errors=4
+EXIT=1
+
+==============================================================================
+STAGE: release (все строки)
+CMD: python requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage release --candidate f68e7631d --deployed-commit f68e7631d --repo C:\Code\Python\adminbot
+STDOUT:
+FAIL: QAN-REC-FALL-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-FALL-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-IBM-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QAN-REC-ANU-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-PROV-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-UI-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-ACT-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-KEY-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-SEC-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: QAN-REC-CFG-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=310 manual=34 scoped=34 errors=12
+EXIT=1
+
