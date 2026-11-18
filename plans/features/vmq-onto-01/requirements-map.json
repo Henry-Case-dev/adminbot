@@ -4243,8 +4243,21 @@
       "acceptance": "Удачный творческий ответ не принимается как доказательство качества retrieval: на приёмке и ревью засчитывается только матрица реально извлечённых эпизодов, периодов, источников и связей с метриками; отчёт, где единственным свидетельством выступает связный рассказ или его правдоподобие, отклоняется без разбора остальных требований.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "ref": "acceptance-closeout-2026-11-19/creative-not-proof-guard.md §1-§8 (E1-E4, R1-R5, measured base)",
+          "observation": "Протокол приёмки: творческий/связный ответ не засчитывается; E1-E4 (след из retrieve/bundle, id+время, воспроизводимость на копии с sha256, честная пустота с reason_code) и R1-R5 (текст без трассы, неполная трасса, ложный multi-year, материал Летописца, пустой блок) зафиксированы; A2-база: auto 2026×10 vs historical 2026×8+2024×1+2023×1; код не требуется. Остаток: Reviewer принимает E1-E4/R1-R5 как обязательные; отдельный read-only прогон материала Летописца не выполнялся; годовой след dig/Летописца в durable trace — TIME-04.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/creative-not-proof-guard.md",
+          "artifact_sha256": "538175645d0fee47cf5e6a14f97427e008aef09c0be214c31ead9187c3f8b779",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
+          "covers_row_acceptance": true,
+          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4267,6 +4280,21 @@
         ],
         "owner": "Reviewer (binding) / PM",
         "needs_code": false
+      },
+      "closeout_docs_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING -> REVIEW",
+        "doc": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/creative-not-proof-guard.md",
+        "covers": "протокол E1-E4/R1-R5 + обоснование, почему текст/правдоподобие не доказательство; код не требуется",
+        "remaining": [
+          "Reviewer должен принять E1-E4 и R1-R5 как обязательные",
+          "опциональный read-only прогон материала Летописца не выполнен",
+          "годовой след dig/Летописца в durable trace — TIME-04"
+        ],
+        "why_not_verified": "независимого approval нет; документ сам не поднимает статус",
+        "review_semantics": "REVIEW — передача на независимое ревью, не approval; формулировка документа «только после принятия Reviewer» относится к следующему шагу",
+        "canonical_path_note": "канонический путь expected_evidence — evidence/vmq-mem/creative-not-proof-guard.md; файла там нет, close-out копия привязана по новому пути",
+        "owner_action_required": false
       }
     },
     {
@@ -4282,7 +4310,20 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "inspection",
+          "ref": "acceptance-closeout-2026-11-19/architect-e2e-path.md §1-§6 (17 stages, per-class loss points, G1-G5)",
+          "observation": "End-to-end трасса 17 стадий на deployed-поколении: question→retrieve (один контракт)→period-fill→coverage/bundle→refs→Writer; один retrieve (git grep=1), второго роутера/словарных триггеров нет; по классам A1/A1P/D/T2/T3/P1-P3 указаны точки потери L1-L7; творческая асимметрия — Летописец вне retrieve. Не закрыто: G1 ONTO-01 только hints в overview/bundle, не рендерится Writer; G4 Old_Episode не входит в bundle refs; G2 материал Летописца на 2.58.217 не перемерян; G3/G5 — ограничения трассы/coverage. Документ сам говорит: для REVIEW нужны решение G1/G4 и прогон G2.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/architect-e2e-path.md",
+          "artifact_sha256": "00129768a22e6cfcfe28a75f212241bb6c303cf6ecb9cd141581c845cc26707f",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
+          "covers_row_acceptance": false,
+          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4305,6 +4346,20 @@
         ],
         "owner": "Reviewer (binding) / PM",
         "needs_code": false
+      },
+      "closeout_docs_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING (сохранён)",
+        "doc": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/architect-e2e-path.md",
+        "covers": "end-to-end трасса, один retrieve, точки потери по классам, отрицательное доказательство второго роутера",
+        "remaining": [
+          "G1: ONTO-01 hints не рендерятся Writer — нужно явное решение по формулировке acceptance",
+          "G4: Old_Episode не входит в bundle refs — принять stats.spans/source_ids или добавить в refs (Reviewer/PM)",
+          "G2: материал Летописца на 2.58.217 не перемерян",
+          "G3/G5: ограничения trace/coverage — TIME-04, не блокировать при согласии Reviewer"
+        ],
+        "why_not_review": "документ сам говорит: минимум для REVIEW — решение G1/G4 + прогон G2",
+        "owner_action_required": false
       }
     },
     {
@@ -4368,8 +4423,21 @@
       "acceptance": "Измерение и исправления опираются на существующие GraphRAG, эпизоды, тематические линии и ONTO-01 (проверяемые ссылки на код и владельцев данных): не появляется отдельный summary-пайплайн, словарные триггеры под конкретные формулировки и вторая система памяти; маршрут retrieval остаётся один.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "ref": "acceptance-closeout-2026-11-19/reuse-inventory.md §1-§5 (owners, negative checks, R1-R5)",
+          "observation": "Инвентаризация владельцев/читателей: unified retrieval, GraphRAG, эпизоды, Летописец, ONTO-01, профильные чтения, бюджеты, trace, payload; отрицательные проверки: один retrieve (1), один retrieve_fact_candidates (1), 0 словарных триггеров, один bundle, один trace-store, существующие схемы/эмбеддинги; R1-R5 названы. Остаток: Reviewer принимает R1 (Летописец — второй читатель, не второй pipeline) и R4 (sibling-чтения профиля — существующая пара, не новый store); R2/R3/R5 — ограничения.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/reuse-inventory.md",
+          "artifact_sha256": "56f720a8817c0eb4395cca7092ff7573a3abd0226d56466b6aff2c16ae7f347c",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
+          "covers_row_acceptance": true,
+          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4392,6 +4460,21 @@
         ],
         "owner": "Reviewer (binding) / PM",
         "needs_code": false
+      },
+      "closeout_docs_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING -> REVIEW",
+        "doc": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/reuse-inventory.md",
+        "covers": "инвентаризация компонентов/владельцев, один retrieve, отсутствие второго store/pipeline/словарных триггеров",
+        "remaining": [
+          "Reviewer принимает R1: Летописец — второй читатель того же архива, не второй pipeline",
+          "Reviewer принимает R4: sibling-чтения профиля — существующая пара, не новый store",
+          "R2/R3/R5 остаются ограничениями"
+        ],
+        "why_not_verified": "независимого approval нет",
+        "review_semantics": "REVIEW — передача на независимое ревью, не approval; R1/R4 принимает Reviewer на следующем шаге",
+        "canonical_path_note": "канонический путь expected_evidence — evidence/vmq-mem/reuse-inventory.md; файла там нет, close-out копия привязана по новому пути",
+        "owner_action_required": false
       }
     },
     {
@@ -4991,6 +5074,18 @@
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md",
           "artifact_sha256": "e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c",
           "covers_row_acceptance": false
+        },
+        {
+          "type": "inspection",
+          "ref": "acceptance-closeout-2026-11-19/year-bias-root-cause.md §1-§7 (B1-B10, one-factor control, G1-G4)",
+          "observation": "Таблица B1-B10 с confirmed/rejected/not-executed; один фактор memory_scope: 2026 100%→80%, старые строки 0→2, базовые 8 id те же; остаток 80% — потолок limit//5=2, не отсутствующий фикс; контроль порядка: артефакт 10.11 до фиксов. Не закрыто: B2 vector not executed (compat_not_proven), B8 decay effect not quantified, G1 гистограмма 18.11 отсутствует; B1 на 18.11 не переисполнен; вердикты post-hoc.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/year-bias-root-cause.md",
+          "artifact_sha256": "4f5b88be64507c4b2290dc6544613d9b400d4c3f3d000b38abe24c8ac7b79b0a",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
+          "covers_row_acceptance": false,
+          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
         }
       ],
       "expected_evidence": [
@@ -5054,7 +5149,22 @@
         "grounding": "owner_clause",
         "note": "PARTIAL: обязательная часть (проверить квоту L11 и decay-параметры L15 до фикса) — owner-клауза; отдельный артефакт year-bias-root-cause.md с вердиктами по ветвям и контролем «фикс после первопричины» — инженерная форма, добавленная PM/Architect."
       },
-      "status_reason_2026_11_17": "Остаётся PENDING: `year-bias-root-cause.md` существует, но не содержит независимо принятого вердикта confirmed/rejected по каждой требуемой ветви (vector/cosine, временная диверсификация, history_bias/порядок каналов, FTS/индексы, окна Летописца, квота 50, decay/floor/бонус свежести, профиль 10 свежих) и контроля «исправление начато после подтверждения». Закрытие артефактом без этого было бы инфляцией."
+      "status_reason_2026_11_17": "Остаётся PENDING: `year-bias-root-cause.md` существует, но не содержит независимо принятого вердикта confirmed/rejected по каждой требуемой ветви (vector/cosine, временная диверсификация, history_bias/порядок каналов, FTS/индексы, окна Летописца, квота 50, decay/floor/бонус свежести, профиль 10 свежих) и контроля «исправление начато после подтверждения». Закрытие артефактом без этого было бы инфляцией.",
+      "closeout_docs_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING (сохранён)",
+        "doc": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/year-bias-root-cause.md",
+        "covers": "branch-table B1-B10, one-factor контроль memory_scope, контроль порядка работ",
+        "remaining": [
+          "B2 vector not executed: compat_not_proven, vector_rows=0; нужен совместимый индекс или явное решение Reviewer о not_executed",
+          "B8 decay effect not quantified: нужен прогон с flags.graph_time_decay_enabled=false или явное not_executed",
+          "G1: гистограмма graph_facts по годам на снимке 18.11 отсутствует — один SQL GROUP BY",
+          "B1 на 18.11 не переисполнен: 65-69% — снимки 10/11.11",
+          "root-cause timing caveat: вердикты post-hoc; артефакт 10.11 существовал до фиксов, но исходный документ не содержал confirmed/rejected по ветвям"
+        ],
+        "why_not_review": "acceptance требует воспроизводимый вердикт по каждой ветви; B2/B8/G1 — отсутствующие измерения, а не только формулировка",
+        "owner_action_required": false
+      }
     },
     {
       "source_id": "MAN-TIME-06",
@@ -17493,6 +17603,59 @@
       "Верхняя привязка карт остаётся f68e7631d/2.58.217: это feature baseline существующих evidence, а не заявление, что строки проверены на e6239230."
     ],
     "not_an_owner_input": true,
+    "owner_action_required": false
+  },
+  "closeout_docs_2026_11_19": {
+    "recorded_at": "2026-11-19",
+    "author_role": "PM",
+    "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2",
+    "docs": {
+      "creative-not-proof-guard.md": {
+        "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/creative-not-proof-guard.md",
+        "sha256": "538175645d0fee47cf5e6a14f97427e008aef09c0be214c31ead9187c3f8b779"
+      },
+      "architect-e2e-path.md": {
+        "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/architect-e2e-path.md",
+        "sha256": "00129768a22e6cfcfe28a75f212241bb6c303cf6ecb9cd141581c845cc26707f"
+      },
+      "reuse-inventory.md": {
+        "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/reuse-inventory.md",
+        "sha256": "56f720a8817c0eb4395cca7092ff7573a3abd0226d56466b6aff2c16ae7f347c"
+      },
+      "year-bias-root-cause.md": {
+        "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/year-bias-root-cause.md",
+        "sha256": "4f5b88be64507c4b2290dc6544613d9b400d4c3f3d000b38abe24c8ac7b79b0a"
+      }
+    },
+    "why": "Architect close-out docs delivered in cd6cd28e; PM binds them as evidence without independent approval",
+    "changed_rows": {
+      "VMQ-MEM-05": "PENDING -> REVIEW: протокол E1-E4/R1-R5 покрывает содержание; остаток — Reviewer acceptance + опциональный прогон Летописца",
+      "VMQ-MEM-06": "PENDING сохранён: трасса покрывает путь, но G1/G4 требуют решения, G2 — прогона; документ сам не считает строку готовой к REVIEW",
+      "VMQ-MEM-08": "PENDING -> REVIEW: инвентаризация покрывает содержание; остаток — Reviewer acceptance R1/R4",
+      "VMQ-TIME-05": "PENDING сохранён: B2/B8/G1 — отсутствующие измерения; branch-table привязана как частичное evidence"
+    },
+    "counts_before": {
+      "VERIFIED": 12,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 6,
+      "PENDING": 43
+    },
+    "counts_after": {
+      "VERIFIED": 12,
+      "REVIEW": 10,
+      "READY_FOR_LIVE": 6,
+      "PENDING": 41
+    },
+    "not_verified_reason": "ни одна строка не получает VERIFIED: независимого Reviewer approval нет; MEM-06/TIME-05 сохраняют реальные измерительные пробелы",
+    "honest_gaps": [
+      "MEM-05: Reviewer должен принять E1-E4/R1-R5; Летописец material run не выполнен; durable trace dig/Летописца — TIME-04.",
+      "MEM-06: G1 ONTO hints не рендерятся Writer; G4 Old_Episode не в bundle refs; G2 Летописец не перемерян; G3/G5 — ограничения trace/coverage.",
+      "MEM-08: Reviewer должен принять R1 (Летописец — второй читатель) и R4 (sibling-чтения профиля); R2/R3/R5 — ограничения.",
+      "TIME-05: B2 vector not executed (compat_not_proven), B8 decay effect not quantified, G1 histogram 18.11 missing; B1 не переисполнен на 18.11; вердикты post-hoc.",
+      "Канонические пути MEM-05/MEM-08 в expected_evidence (evidence/vmq-mem/...) файлов не содержат; close-out копии привязаны по новым путям, файлы не перемещались."
+    ],
+    "supersedes": "A2-блок why_no_status_promotion остаётся историческим; MEM-05/MEM-08 переведены в REVIEW этим блоком.",
+    "gate_receipt": "plans/features/vmq-onto-01/evidence/closeout-binding-2026-11-19.txt",
     "owner_action_required": false
   }
 }
