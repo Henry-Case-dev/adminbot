@@ -1,0 +1,57 @@
+VOICE-TRANSCRIPTION-RECOVERY-01 — привязка к deployed 2.58.216 (2026-11-18)
+Deployed SHA: 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7
+Branch: release/p0-2.58.216; version 2.58.216; content tip faa2125c7; rollback f20645f13 (2.58.215); schema 47; DDL 0.
+Map: plans/features/voice-transcription-recovery-01/requirements-map.json
+Provenance: delta review r1 — plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md
+            (docs commit 2b808b467), verdict «Approved for deploy»;
+            deploy evidence — plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md
+            (docs commit a9c45e054).
+Итог: 21 VERIFIED / 1 READY_FOR_LIVE (VT-AMEND-INCOMING-UPDATE) / 0 REVIEW / 0 PENDING.
+READY_FOR_LIVE: реальный входящий voice/video_note Update после 2.58.216 не наблюдался; replay — не Update;
+                postrelease_wait nonblocking, agent-owned; владелец не назначается ручным QA.
+Ограничения: живой local-400/cloud-fallback после выката не наблюдался; полный JS-набор 121 файл не перезапускался
+             (4 пина + 4 известных падения на candidate/base); PG pre-digest не снят; journal ERROR=2 — anticliche.
+Gate tool: C:\Users\main\.config\opencode\tools\requirements_gate.py
+repo: C:\Code\Python\adminbot
+
+=== 1) REVIEW — VT-TRANSPORT ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-TRANSPORT --candidate 5046090c7 --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=6 errors=0
+EXIT=0
+
+=== 2) REVIEW — VT-LIFECYCLE ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-LIFECYCLE --candidate 5046090c7 --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=4 errors=0
+EXIT=0
+
+=== 3) REVIEW — VT-ACCEPT ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-ACCEPT --candidate 5046090c7 --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=9 errors=0
+EXIT=0
+
+=== 4) REVIEW — VT-LIVE ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-LIVE --candidate 5046090c7 --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=3 errors=0
+EXIT=0
+
+=== 5) DEPLOY (до фактического выката, полная карта) ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage deploy --candidate 5046090c7 --repo C:\Code\Python\adminbot
+stage=deploy inventory=34 manual=7 scoped=22 errors=0
+EXIT=0
+
+=== 6) RELEASE (после выката; ожидаемо красный только на VT-AMEND-INCOMING-UPDATE) ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage release --candidate 5046090c7 --deployed-commit 5046090c7 --repo C:\Code\Python\adminbot
+FAIL: VT-AMEND-INCOMING-UPDATE: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=34 manual=7 scoped=22 errors=1
+EXIT=1
+
+Примечания (факты, не форсирование гейта)
+- Release-гейт красный ровно на одной строке VT-AMEND-INCOMING-UPDATE (READY_FOR_LIVE): реальный входящий
+  voice/video_note Update после 2.58.216 не наблюдался, replay не является Update. Это честная граница приёмки,
+  а не провал деплоя; review/deploy гейты зелёные (errors=0).
+- VT-ACC-POSTDEPLOY и VT-AMEND-REPLAY-IDEMPOTENT закрыты VERIFIED по deploy evidence §6–§7 (replay на deployed SHA,
+  stale pending на реальных строках); VT-AMEND-INCOMING-UPDATE оставлена READY_FOR_LIVE с agent-owned wait.
+- Инженерные контракты (local 400 -> cloud fallback, terminal download failure, handler contract, observability,
+  test matrix) подтверждены committed tests и независимыми прогонами/мутациями Reviewer на точном дереве 5046090c7
+  (delta review r1 §4–§5); живой local-400/cloud-fallback после выката не наблюдался и за live не выдаётся.
+- Ни одна строка не повышена без candidate-bound evidence 5046090c7; исторические evidence 6a3e7ba2f сохранены.

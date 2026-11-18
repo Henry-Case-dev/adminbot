@@ -8468,22 +8468,48 @@
   "evidence_gap": "Дерево связанного кандидата 7f0e50ac не содержит docs-only E1-правку P3 81372732 (P4 ответвился от 6cf4c32c): в нём p3/tests-p3.json ещё с pre-E1 1949/26 и командами-плейсхолдерами. Одобренные числа — 51/310/1932-28/443-5 из 81372732; поезд обязан включить этот коммит (release-plan §3.2)."
  },
  "release_context_2026_11_18": {
+  "updated_at": "2026-11-18 (после деплоя голосового 2.58.216; предыдущая запись 2.58.215/f20645f13 сохранена в history)",
   "production_now": {
-   "version": "2.58.215",
-   "commit": "f20645f13",
-   "deployed_at": "2026-11-18"
+   "version": "2.58.216",
+   "commit": "5046090c7",
+   "commit_full": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+   "content_tip": "faa2125c7",
+   "branch": "release/p0-2.58.216",
+   "previous_sha": "f20645f13",
+   "previous_version": "2.58.215",
+   "deployed_at": "2026-11-18T08:39:15Z",
+   "schema": 47,
+   "ddl": 0,
+   "state": "deployed; rollback f20645f13/2.58.215; exact deployed SHA подтверждён deploy evidence",
+   "evidence": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
   },
   "next_base": {
    "version": "2.58.216",
    "commit": "5046090c7",
    "content_tip": "faa2125c7",
-   "state": "assembled, not deployed; base/rollback f20645f13"
+   "state": "deployed; QRNG-поезд стартует от фактического checkout этого SHA — не от f20645f13/2.58.215 и не от 34c25d09/2.58.213"
   },
   "train_target": {
    "version": "2.58.217",
-   "base": "deployed 2.58.216 (5046090c7 после подтверждения деплоя)",
-   "plan": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md"
+   "base": "deployed 2.58.216 (5046090c7)",
+   "previous_sha": "5046090c7",
+   "previous_version": "2.58.216",
+   "plan": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-plan-2.58.217.md",
+   "train_must_include": [
+    "81372732"
+   ],
+   "train_must_include_note": "docs-only E1 P3: 51/310/1932-28/443-5 и p3/repro-commands.txt; ребёнок 6cf4c32c, но не предок 7f0e50ac; вливается отдельным мержем после P3, продукт не меняет, повторного код-ревью не требует"
   },
-  "note": "Прошлый план (2.58.216) занят голосовым P0; QRNG-поезд встаёт на deployed 2.58.216 и получает версию 2.58.217."
+  "history": [
+   {
+    "recorded_at": "2026-11-18 (до деплоя голосового 2.58.216)",
+    "production_now": {
+     "version": "2.58.215",
+     "commit": "f20645f13",
+     "deployed_at": "2026-11-18"
+    }
+   }
+  ],
+  "note": "Прошлый план (2.58.216) занят голосовым P0; QRNG-поезд встаёт на deployed 2.58.216 и получает версию 2.58.217. База f20645f13/2.58.215 — историческая, не актуальная. Ни одна строка карты не меняла статус; VERIFIED не объявлен."
  }
 }

@@ -3,9 +3,9 @@
   "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
   "source_sha256": "86024562d5f6e8f630d35ded5604557a8bc546103bda74e352b9832df62fa314",
   "source_lines": 57,
-  "candidate_commit": "6a3e7ba2f",
-  "deployed_commit": "",
-  "deployed_version": "",
+  "candidate_commit": "5046090c7",
+  "deployed_commit": "5046090c7",
+  "deployed_version": "2.58.216",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "voice-transcription-recovery-01",
@@ -21,24 +21,36 @@
     "slice": "Owning slice for the gate/slice graph: VT-TRANSPORT, VT-LIFECYCLE, VT-ACCEPT, VT-LIVE.",
     "live_required": "true only where the deployed SHA or a real incoming Telegram Update is strictly required.",
     "live_when": "postdeploy for the three live-only rows; preprod records the default for the rest.",
-    "status": "REVIEW = code+tests+independent review proven on the candidate; READY_FOR_LIVE = postdeploy-only; nothing VERIFIED.",
+    "status": "VERIFIED = приёмка закрыта на deployed 2.58.216 (5046090c7) фактическим deploy evidence и/или независимым review точного дерева; READY_FOR_LIVE = postdeploy-only, ждёт реального входящего voice/video_note Update; REVIEW/PENDING = 0.",
     "evidence": "Every row carries candidate-bound implementation evidence plus the Reviewer approval; artifacts are real repo files."
   },
   "baseline": {
-    "production_verified": "2.58.215 @ f20645f13bbd742aae380596dd9ead52b5888a84 (release/p0-2.58.215)",
+    "production_verified": "2.58.216 @ 5046090c7c3a9cdc59a37a0082a5effbdda9f1c7 (release/p0-2.58.216; content tip faa2125c7; deployed 2026-11-18T08:39:15Z)",
     "candidate_base": "642fa3cd (release tip 2.58.215); git diff f20645f13..642fa3cd outside plans/ is empty, so the candidate product base equals the deployed 2.58.215 tree",
     "candidate": "6a3e7ba2f on fix/voice-transcription-recovery: 21 files, product changes only in the voice/media transport, transcript lifecycle, probes and tests",
     "diagnosis": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md",
     "replay": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md",
     "replay_json": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json",
-    "deployed": "not deployed for this candidate; deployed_commit/deployed_version stay empty"
+    "deployed": "deployed 2.58.216; deployed_commit/deployed_version заполнены; replay трёх объектов и stale-pending повторены на deployed SHA (deploy-2.58.216.md §6–§7)",
+    "deployed_version": "2.58.216",
+    "rollback": "f20645f13bbd742aae380596dd9ead52b5888a84 (2.58.215)",
+    "release_tip": "5046090c7 (content tip faa2125c7; продуктовый остаток 6a3e7ba2f..5046090c7 — 1 строка APP_VERSION)"
   },
   "review_provenance": {
-    "verdict": "Approved for voice release preparation",
-    "candidate_commit": "6a3e7ba2f",
-    "artifact_path": "plans/workflow_state.md",
-    "limitation": "Отдельного подписанного Reviewer-файла в репозитории нет: вердикт и его проверки зафиксированы Оркестратором в durable checkpoint plans/workflow_state.md (раздел «Voice approved; 2.58.216 assembly started»). В gate-поле verdict стоит допустимое значение 'Approved', дословная формулировка сохранена здесь и в evidence.ref/observation. Если Reviewer закоммитит собственный артефакт, заменить artifact_path и перезапустить review/deploy гейты; до этого deploy-гейт опирается на эту запись.",
-    "nonblocking": "F1-F5: none blocks release preparation; see nonblocking_findings."
+    "verdict": "Approved",
+    "verdict_text": "Approved for deploy",
+    "candidate_commit": "5046090c7",
+    "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md",
+    "artifact_commit": "2b808b467",
+    "note": "Gate-поле verdict использует допустимое значение 'Approved'; дословная формулировка «Вердикт: Approved for deploy» сохранена в ref/observation. Delta review написан Reviewer независимо; закоммичен docs-коммитом 2b808b467, не Reviewer'ом. VERIFIED выставлен только после deploy evidence a9c45e054 и не означает проверенного живого входящего Update.",
+    "nonblocking": "F1–F5 и F-R1-01..06 не блокируют выпуск; F-R1-01..06 — delta review §8.",
+    "history_6a3e7ba2f": {
+      "verdict": "Approved for voice release preparation",
+      "candidate_commit": "6a3e7ba2f",
+      "artifact_path": "plans/workflow_state.md",
+      "limitation": "Отдельного подписанного Reviewer-файла в репозитории нет: вердикт и его проверки зафиксированы Оркестратором в durable checkpoint plans/workflow_state.md (раздел «Voice approved; 2.58.216 assembly started»). В gate-поле verdict стоит допустимое значение 'Approved', дословная формулировка сохранена здесь и в evidence.ref/observation. Если Reviewer закоммитит собственный артефакт, заменить artifact_path и перезапустить review/deploy гейты; до этого deploy-гейт опирается на эту запись.",
+      "nonblocking": "F1-F5: none blocks release preparation; see nonblocking_findings."
+    }
   },
   "nonblocking_findings": [
     {
@@ -95,12 +107,12 @@
     "per_chat_gate": "Изменения per-chat gate транскрибации 16.11 (0a47f16, 64cd6f5) и media transport 17.11 (32af3fe, a4bf7b4) не объявлены причиной 400: совпадение по времени не считается причинностью (VT-SCOPE-DIAGNOSIS).",
     "amendment": "Replay-поправка не создаёт второй задачи: она уточняет доказательство тех же строк (VT-AMEND-*) и не отменяет обязательство живого входящего Update, а честно оставляет его postdeploy."
   },
-  "status_rationale": "REVIEW выставлен там, где кандидат уже доказан кодом, тестами и независимым ревью. READY_FOR_LIVE оставлен только трём строкам, для которых нужен фактически развёрнутый SHA и/или живой входящий Update: VT-ACC-POSTDEPLOY (проверка после деплоя), VT-AMEND-REPLAY-IDEMPOTENT (повтор replay на развёрнутом 2.58.216; до деплоя механизм доказан только на candidate overlay) и VT-AMEND-INCOMING-UPDATE (реальный входящий voice/video_note). Остальные строки не требуют deployed SHA: replay и живой local getFile уже выполнены на production с кодом кандидата. VERIFIED не выставлен нигде: деплоя нет.",
+  "status_rationale": "21 VERIFIED выставлены по фактическому deployed 2.58.216 (5046090c7, content tip faa2125c7): identity/health/schema, effective Bot API mode (local/local, mismatch=false), replay трёх сохранённых объектов на production DB (ready rev 1, 0 отправок, 0 temp, memory.calls=0), stale pending 9/9 -> unavailable/stale_pending, сохранность настроек/флагов, откат f20645f13. Инженерные контракты (local 400 -> cloud fallback, terminal download failure, handler contract, observability, test matrix) подтверждены committed tests и независимыми прогонами/мутациями Reviewer на точном дереве 5046090c7 (delta review r1, 2b808b467); живой local-400/cloud-fallback после выката не наблюдался и за live не выдаётся — это ограничение, а не вывод. VT-AMEND-INCOMING-UPDATE оставлена READY_FOR_LIVE: реальный входящий voice/video_note Update после 2.58.216 не наблюдался (deploy evidence §9/§13), replay не является Update; postrelease_wait nonblocking, agent-owned. VERIFIED для всей сквозной живой приёмки свежего Update не объявлен.",
   "counts": {
     "required": 22,
-    "review": 19,
-    "ready_for_live": 3,
-    "verified": 0,
+    "review": 0,
+    "ready_for_live": 1,
+    "verified": 21,
     "pending": 0
   },
   "items": [
@@ -324,7 +336,7 @@
       "acceptance": "file_id берётся из правильного медиаобъекта, Bot API использует токен/идентичность запущенного бота (getMe local=cloud, file_unique_id совпадает с media_ref); полные file_id, токены, token-содержащие URL/пути и тексты сообщений не попадают в новые логи/evidence (только префиксы).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "integration",
@@ -348,6 +360,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §6; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §6.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §5–§6; replay-run3.json",
+          "observation": "На deployed 5046090c7 три сохранённых объекта скачаны локальным путём attempt=1 (128 770 / 149 763 / 3 283 115 B); file_unique_id совпал с media_ref (для 1222542 — идентичность по file_unique_id), getMe/идентичность не разошлись; get_file failed / local file unavailable / cloud fallback в журнале 0. Полных file_id и токенов в evidence нет: regex-скан delta review §6 дал 0 совпадений.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -366,7 +394,7 @@
       "acceptance": "отказ несёт безопасные поля error_code, классифицированную description, stage, endpoint host, is_local, retryable, attempt; постоянный и временный отказы различаются; доступность локального Bot API, действующий --local, bind mount и права проверены отдельно от invalid file_id.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -390,6 +418,29 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3–§4; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3–§4.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §5; delta review §1/§3/§4",
+          "observation": "На deployed SHA: journal `[bot-api] mode=local source=session`, mismatch-строк 0, TELEGRAM_LOCAL=1, функциональный download_enabled отдельно; запись uid 101 в bind-каталог проверена mktemp+rm, доступность/права проверены отдельно от invalid file_id. Классификация отказа (stage=get_file, class=local_read_failed, attempt=1; transient retryable) подтверждена smoke и тестами на точном дереве.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §4 (smoke-2.58.216)",
+          "observation": "Smoke на точном tip: empty_cloud -> provider_error/cloud_download/retryable=true, diag stage=get_file/class=local_read_failed/attempt=1; local_path 1536 B/outcome=local_read. Живой local 400 после выката не наблюдался и за live не выдаётся.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
       "slices": [
@@ -408,7 +459,7 @@
       "acceptance": "voice/video_note скачиваются через существующий services/media_download одним путём (локальное чтение Bot API -> aiogram -> облачный fallback) с типизированными стадиями и классами; второго HTTP-клиента, второй схемы ошибок и второй инфраструктуры нет; для больших файлов — потоковый адаптер download_api_file_to_path с теми же ограничениями, без буферизации всего файла в RAM.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -432,6 +483,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §6; delta review §3",
+          "observation": "Replay трёх объектов на deployed SHA прошёл единым путём fetch_media_to_tmp -> download_api_file_to_path: локальное чтение attempt=1, без get_file failed / local file unavailable / cloud fallback; второго HTTP-клиента и второй схемы ошибок нет (delta review §3; продуктовый остаток между одобренным кандидатом и tip — 1 строка APP_VERSION, §1).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -450,7 +517,7 @@
       "acceptance": "один проверяемый источник режима Bot API — services.local_bot_api.bot_api_mode (фактическая сессия + TELEGRAM_LOCAL), используется bot.py, транспортом, youtube и статусом; flags.download_enabled остаётся пользовательским функциональным переключателем и не выбирает endpoint; расхождение сессии и инфраструктуры даёт WARNING и видно в статусе; cloud-режим совместим; hot-изменение флага не пересоздаёт живую Bot.session и не меняет endpoint.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -474,6 +541,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §5; delta review §3",
+          "observation": "Journal: `[bot-api] mode=local source=session`; mismatch 0; TELEGRAM_LOCAL=1; flags.download_enabled=true не выбирает endpoint; effective snapshot bot_api_mode={mode:local, session:true, infra:true, mismatch:false}, files_dir_readable=true, cloud_fallback=true; hot-флаг не пересоздаёт живую Bot.session (delta review §3).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -508,7 +591,7 @@
       "acceptance": "pending ставится только непосредственно перед реальным STT; после отказа скачивания source-ref получает терминальный failed с причиной download_<stage>_<class> ([a-z0-9_], <=120), а не pending; прежняя успешная расшифровка не теряется; revision/source-ref/idempotency сохраняются; observer UNHANDLED не ломается.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -532,6 +615,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §5 M2; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §5 M2.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §6–§7; delta review §3/§5 M2",
+          "observation": "На deployed SHA replay: ready rev 1 у трёх объектов, после отказа pending не остаётся; предыдущие тексты/revision сохранены, повторных записей нет. Stale pending §7: 9/9 -> unavailable/stale_pending, свежих pending 0. Терминальный failed download_<stage>_<class> подтверждён тестами и мутацией M2 (pending до скачивания воспроизводимо даёт FAILED теста).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -550,7 +649,7 @@
       "acceptance": "derive_transcript_state: явный pending честен до lease (limits.voice_transcript_stale_seconds, default 3600) от updated_at, затем unavailable/stale_pending с причиной; история и уже полученный текст сохраняются; гонка завершения разрешается в пользу позднего ready (refresh_voice_bundle перечитывает строку).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -574,6 +673,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §5 M3; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §5 M3.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §7; §6",
+          "observation": "9 строк pending возрастом 16 203–45 819 s через продуктовую derive_transcript_state дали unavailable/stale_pending; «ещё pending в пределах lease» = 0; история и полученный текст не потеряны; поздний ready выигрывает гонку (replay §6, rev 1). Ключа lease в PG нет — действует default 3600, что больше максимальной длительности ГС/кружка 600 c.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -592,7 +707,7 @@
       "acceptance": "существующий media/STT probe и чекап показывают failed и stale_pending с reason_code (transcript_failures/transcript_stale) и last_error.reason_code=download_*; наличие только WARNING больше не выглядит здоровой транскрибацией; severity не подменяет поведение, функции не отключаются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -609,6 +724,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §7; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §7.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §7; deploy §7",
+          "observation": "runtime_probes учитывает stale_pending только при доказанной протухшести через derive_transcript_state; свежий pending деградацией не считается; reason_code download_* наблюдаем (тесты test_stale_pending_is_degraded_not_running, test_download_failure_reason_stage_is_observable). Deploy §7 подтверждает reason stale_pending на реальных строках; только-WARNING больше не выглядит здоровой транскрибацией.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
       "slices": [
@@ -643,7 +774,7 @@
       "acceptance": "регрессионные тесты покрывают: постоянный/временный TelegramBadRequest, обрыв getFile, отсутствующий локальный файл, path/container-host mapping, права, cloud fallback разрешён/запрещён, некорректный file_id, large file/size limits, local/cloud mismatch, hot-переключение модуля не меняет endpoint; 16 P0-тестов и затронутая окрестность 1262 passed / 0 failed.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -660,6 +791,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §4–§5; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §4–§5.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §4–§5",
+          "observation": "Reviewer независимо на точном дереве 5046090c7: recovery-файл 16 passed; voice-ячейка 436 passed; voice-профиль 1340 passed; mandatory 386 passed; 0 failed; JS-пины 4/4 OK; static rc=0; мутации M1–M3 падают на возврате дефекта. Live local-400/cloud-fallback после выката не наблюдался.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
       "slices": [
@@ -678,7 +825,7 @@
       "acceptance": "реальные вызовы transcribe_media_message и voice_transcription_handler при отказе скачивания: нет вечного pending, UNHANDLED сохранён, temp-файл удалён, прежний успешный текст не потерян, нет повторного ответа/двойной записи.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -695,6 +842,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3–§5; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3–§5.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §4–§5 M2",
+          "observation": "Реальные вызовы transcribe_media_message/voice_transcription_handler при отказе скачивания: терминальный статус без pending, UNHANDLED сохранён, temp-файл удалён, прежний текст сохранён, второго ответа/двойной записи нет; мутация M2 (pending до скачивания) воспроизводимо даёт FAILED соответствующего теста.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
       "slices": [
@@ -713,7 +876,7 @@
       "acceptance": "два голосовых подряд и один кружок обработаны последовательно: непустая фактическая расшифровка, source-ref указывает на тот же tg_message_id, durable ready, текст извлекается Writer-контекстом; replay 235/1222542/1221599 дал ready rev 1 (321/355/10) и texts_in_block=true.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "integration",
@@ -737,6 +900,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §6; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §6.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §6; replay-run3.json",
+          "observation": "На deployed SHA последовательно обработаны два voice + video_note: ready rev 1, ASR 321/355/10 симв., Writer-блоки содержат текст (717/730/377, texts_in_block=true), memory.calls=0, повторный прогон не добавил записей/ревизий, отправок 0, temp 0.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -755,7 +934,7 @@
       "acceptance": "доступные агентам живые проверки выполнены на production (реальный local getFile + реальный ASR), имитация не выдана за live; непроверенное (полный входящий Update, живой cloud fallback) названо явно; владелец не назначен ручным QA.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "integration",
@@ -779,6 +958,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §9–§10; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §9–§10.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §9, §13, §15",
+          "observation": "Агентские live-проверки выполнены на production (real local getFile + real ASR + replay на deployed SHA); в окне наблюдался живой photo-трафик, но не voice/video_note Update — это явно записано, replay не выдан за Update; владелец ручным QA не назначался, проверки выполнены агентами (4 SSH-логина).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -797,7 +992,7 @@
       "acceptance": "после деплоя проверены успешные загрузки, транскрипты, состояние очереди и памяти, а не только исчезновение WARNING; версия, deployed SHA, тесты, откат и остаточные ограничения зафиксированы.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "integration",
@@ -822,6 +1017,22 @@
             "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
             "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
           }
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §10; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §10.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §1–§4, §6–§7, §10–§13",
+          "observation": "После выката зафиксированы exact deployed SHA 5046090c7/версия 2.58.216, health 200, schema 47/DDL 0, identity verified_deployed, настройки/флаги без изменений; replay трёх объектов ready rev 1; stale pending 9/9 unavailable; queue 50 slots/28-28, 0 dups, новых гэпов нет; memory.calls=0; rollback f20645f13; остаточные ограничения §13 записаны.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -856,7 +1067,7 @@
       "acceptance": "узкий P0-корректив без нового эпика: Builder + независимый Reviewer, работа параллельно очереди, без многоэтапного ресёрча, refactor-for-future и Human Gate; версия не угадывается заранее; задача не затягивает unrelated эпики.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -873,6 +1084,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §1, §10; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §1, §10.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §1/§10",
+          "observation": "14 коммитов, ровно 1 merge; продуктовый остаток 6a3e7ba2f..5046090c7 — 1 строка APP_VERSION; новых флагов/эпика/Human Gate нет; §10 условия допуска соблюдены; работа шла параллельно очереди узким P0-коррективом.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ],
       "slices": [
@@ -891,7 +1118,7 @@
       "acceptance": "транскрибация, Vision, память и media-модули не отключены и не ослаблены; сбой не замалчивается fallback'ом и не «исправляется» отключением функции; сохранённые пользовательские настройки не перезаписаны; фикс работает без ручного включения новых флагов; Groq/OpenRouter/ASR-промпты и архитектура памяти не меняются без отдельной подтверждённой ошибки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -908,6 +1135,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §2, §7; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §2, §7.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §4, §13; delta review §2/§7",
+          "observation": "Настройки сохранены: bot_settings 548, chat_profiles 3, prompt_revisions 192, per-chat voice/download отсутствуют, flags.enable_voice_transcription/download_enabled=true; max(updated_at) старше деплоя; §13 — настройки/флаги/промпты/ключи не менялись. Delta §2: контракт Vision не ослаблен; §7 — профильные тесты зелёные.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -974,7 +1217,7 @@
       "acceptance": "VERIFIED только при успешном реальном сквозном пути свежих voice/video_note через загрузку, STT и память и при отсутствии фантомного pending; без живого подтверждения фиксируется лишь фактически завершённый этап и открытый остаточный риск; внешняя причина не выдаётся за устранённую кодом; задача не оставляется в бессрочном WAITING_EXTERNAL — остаток передан в мониторинг с конкретным условием повторной проверки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -998,6 +1241,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §10; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §10.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §9/§13 + эта карта: VT-AMEND-INCOMING-UPDATE остаётся READY_FOR_LIVE",
+          "observation": "Закрытие честное: VERIFIED выставлен по фактически доказанным строкам, но сквозной живой путь свежего входящего Update не подтверждён и VERIFIED по нему не объявлен; остаток — nonblocking postrelease_wait с конкретным триггером (первый реальный voice/video_note после 2.58.216); внешняя ACL-причина исправлена операционно и не выдана за устранённую только кодом; в бессрочном WAITING_EXTERNAL задача не оставлена.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ],
       "slices": [
@@ -1021,7 +1280,7 @@
       "acceptance": "постоянный local 400 (wrong file_id or the file is temporarily unavailable) не повторяется трижды: одна попытка с правом облачного fallback; invalid_file_id/oversized терминальны и не маскируются повторной слепой отправкой; retry только для действительно временных сетевых/5xx/timeout.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -1045,6 +1304,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §5; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §5.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §3/§5 M1; deploy §5–§6",
+          "observation": "Контракт: постоянный local 400 -> одна попытка get_file, retryable=False -> облачный fallback; invalid/oversized терминальны; transient bounded. Мутация M1 (local_read_failed терминален) ломает recovery-тест. Deploy §5: ACL каталога исправлен/проверен, локальные чтения идут attempt=1; живой local 400 после выката не наблюдался — это ограничение, не вывод.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ]
     },
@@ -1063,7 +1338,7 @@
       "acceptance": "облачный fallback выполняется только когда разрешён и технически доступен, без обхода лимитов Telegram и утечки токена; local 400 получает fallback, invalid_file_id/auth — нет; пустой облачный файл — повторяемый обрыв, а не готовый файл.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -1087,6 +1362,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §2–§3, §5; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §2–§3, §5.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §5–§6; delta review §2–§3/§5 M1",
+          "observation": "Effective: cloud_fallback=true, files_dir_readable=true, mode local; на deployed SHA локальные чтения прошли без fallback; контракт fallback (local 400 -> облако; invalid/auth — нет; oversized не маскируется; пустой облачный файл — повторяемый обрыв) подтверждён тестами и мутацией M1 на точном дереве. Живой fallback после выката не срабатывал и за live не выдаётся.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ]
     },
@@ -1105,7 +1396,7 @@
       "acceptance": "отказ скачивания даёт не более одного сообщения в Telegram, не превращается в ложный успех и не порождает вторую запись; временный файл удаляется в finally; командный force-повтор при download-отказе отвечает нейтрально (no_target), а не выдаёт отсутствие цели за успех.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -1122,6 +1413,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §3–§5 M2; deploy §6",
+          "observation": "Отказ скачивания даёт не более одного сообщения (в replay telegram_send_attempts=0), не превращается в ложный успех и не создаёт вторую запись; temp удаляется в finally; командный force-повтор отвечает no_target; mutation M2 подтверждает дискриминацию.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ]
     },
@@ -1140,7 +1447,7 @@
       "acceptance": "тесты падают до фикса и проходят после; Reviewer проверяет сам контракт, а не только тесты Builder: независимые прогоны 699/674/342 passed и две воспроизведённые мутации (5 и 3 падения).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -1157,6 +1464,22 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §4–§5; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §4–§5.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "5046090c7",
+          "ref": "delta review §4–§5",
+          "observation": "Reviewer независимо прогнал тесты на точном дереве (16/436/1340/386 passed, 0 failed) и воспроизвёл M1–M3: при возврате дефекта тесты падают, на точном дереве проходят; проверен сам контракт, а не только тесты Builder.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
         }
       ]
     },
@@ -1175,7 +1498,7 @@
       "acceptance": "replay сохранённых объектов идёт существующими Bot/сессией и VoiceTranscriber без нового клиента, пользовательской сессии и отдельной тестовой инфраструктуры; порядок 1->2->3; никаких send_*/forward/copy и сообщений владельцу (фактических попыток 0); повторный прогон не увеличивает число транскриптов, revision, source-ref и записей памяти; на развёрнутом 2.58.216 те же проверки повторяются идемпотентно.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "integration",
@@ -1207,6 +1530,22 @@
             "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
             "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
           }
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §3, §6; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §3, §6.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §6; delta review §3",
+          "observation": "Replay на deployed 5046090c7: REPLAY_PASSES=2, ok=true, errors=[], after_pass1 == after_pass2; три объекта ready rev 1 с теми же текстами; transcript_ready 85→85, pending 9→9; memory.calls=0, memorize skipped на повторах; telegram_send_attempts=0, temp_files_left=0; replay использует существующие Bot/сессию и VoiceTranscriber, не подключён к Telegram/HTTP и в чат не пишет (delta §3).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
       ]
     },
@@ -1250,8 +1589,40 @@
             "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
             "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
           }
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §9–§10; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §9–§10.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Полноценный входящий voice/video_note Update после 2.58.216 в окне деплоя не наблюдался; replay сохранённых объектов — не входящий Update и за него не выдаётся.",
+            "trigger": "Первый реальный входящий voice или video_note после выката 2.58.216 (5046090c7)",
+            "next_check": "Агентское фоновое наблюдение: зафиксировать реальный Update и путь getFile -> STT -> ready -> Writer/память; если живого Update нет — класс остаётся честно непроверенным.",
+            "owner": "Agent-owned background observation (Builder/Reviewer); владелец не назначается ручным QA",
+            "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21; plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md §9,§13"
+          }
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy 2.58.216 §9/§13",
+          "observation": "Реальный входящий voice/video_note Update после 2.58.216 в окне деплоя не наблюдался; живой трафик был только photo. Replay трёх сохранённых объектов — не Update и за него не выдаётся; класс остаётся честно непроверенным. Наблюдение фоновое, agent-owned; владелец не назначается ручным QA.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Полноценный входящий voice/video_note Update после 2.58.216 в окне деплоя не наблюдался; replay сохранённых объектов — не входящий Update и за него не выдаётся.",
+        "trigger": "Первый реальный входящий voice или video_note после выката 2.58.216 (5046090c7)",
+        "next_check": "Агентское фоновое наблюдение: зафиксировать реальный Update и путь getFile -> STT -> ready -> Writer/память; если живого Update нет — класс остаётся честно непроверенным.",
+        "owner": "Agent-owned background observation (Builder/Reviewer); владелец не назначается ручным QA",
+        "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21; plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md §9,§13"
+      }
     },
     {
       "source_id": "MAN-VT-DIAG-NOT-GUESS",
@@ -1268,7 +1639,7 @@
       "acceptance": "виновник не назначается по догадке: причина установлена по безопасному фактическому ответу Telegram и конфигурации production; совпадение по времени с коммитами 16-17.11 не считается причинностью.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -1285,8 +1656,69 @@
           "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
           "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
           "artifact_path": "plans/workflow_state.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Delta review r1, §2–§3; строка 3: «Вердикт: Approved for deploy»; §10 п.1–3: деплой строго tip 5046090c7, postdeploy по runbook, VERIFIED не выставлять до фактических postdeploy-доказательств. Артефакт написан Reviewer, закоммичен docs-коммитом 2b808b467.",
+          "observation": "Reviewer независимо проверил точное дерево 5046090c7: recovery-файл 16 passed, voice-ячейка 436 passed, voice-профиль 1340 passed, mandatory 386 passed, 0 failed; мутации M1–M3 дискриминируют заявленный контракт. Для этой строки проверены разделы §2–§3.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "5046090c7",
+          "ref": "diagnosis-2026-11-18.md; deploy §5",
+          "observation": "Причина установлена по фактическому ответу/конфигурации: error_code=400, классифицированный description, stage=get_file, локальный endpoint 127.0.0.1:8081, is_local=true, retryable=false, 3 идентичные попытки; процесс Bot API uid 101 без права записи в bind-каталог с 16.11 15:23 UTC; облачный getFile 200 для всех file_id; getMe local=cloud. Совпадение по времени с коммитами 16–17.11 причинностью не объявлено; deploy §5 подтвердил запись uid 101 после фикса.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md"
         }
       ]
     }
-  ]
+  ],
+  "candidate_commit_full": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+  "deployed_commit_full": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+  "deployed_branch": "release/p0-2.58.216",
+  "deployed_content_tip": "faa2125c7",
+  "rollback_commit": "f20645f13",
+  "rollback_version": "2.58.215",
+  "deployment_evidence": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md",
+  "delta_review": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md",
+  "limitations_2026_11_18": [
+    "Живой входящий voice/video_note Update после 2.58.216 в окне деплоя не наблюдался (deploy-2.58.216.md §9, §13); replay трёх сохранённых объектов — не входящий Update и за него не выдаётся.",
+    "Живой local 400 -> cloud fallback после выката не наблюдался: ACL каталога Bot API исправлен и проверен, локальные чтения идут attempt=1; fallback-контракт подтверждён тестами и мутацией M1 на точном дереве.",
+    "Полный JS-набор 121 файл Reviewer не перезапускал: воспроизведены 4 изменённых пина и 4 известных падающих файла на candidate и base (delta review §9).",
+    "Journal ERROR=2 на деплое — anticliche_worker/внешний Wikipedia, к релизу не отнесены (deploy §2/§13).",
+    "PG pre-deploy digest не снят; сохранность настроек доказана отсутствием записей в окне деплоя, совпадением счётчиков и DDL 0 (deploy §4/§13)."
+  ],
+  "binding_2026_11_18": {
+    "bound_at": "2026-11-18",
+    "deployed_commit": "5046090c7",
+    "deployed_commit_full": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+    "deployed_version": "2.58.216",
+    "deployed_branch": "release/p0-2.58.216",
+    "content_tip": "faa2125c7",
+    "rollback": "f20645f13 (2.58.215)",
+    "delta_review": {
+      "path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md",
+      "commit": "2b808b467",
+      "verdict": "Approved for deploy"
+    },
+    "deploy_evidence": {
+      "path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md",
+      "commit": "a9c45e054"
+    },
+    "counts": {
+      "required": 22,
+      "verified": 21,
+      "ready_for_live": 1,
+      "review": 0,
+      "pending": 0
+    },
+    "ready_for_live_ids": [
+      "VT-AMEND-INCOMING-UPDATE"
+    ],
+    "gate_receipt": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/binding-2026-11-18.txt",
+    "limitation": "21 VERIFIED не означают проверенного живого входящего Update. Release-гейт ожидаемо красный только на VT-AMEND-INCOMING-UPDATE; это честная граница, а не провал деплоя."
+  }
 }
