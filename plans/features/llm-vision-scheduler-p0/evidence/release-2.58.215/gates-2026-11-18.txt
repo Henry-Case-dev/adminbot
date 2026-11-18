@@ -1,0 +1,77 @@
+GATES 2.58.215 — точный вывод requirements_gate.py (2026-11-18, +12:00)
+
+Кандидат:   642fa3cd (release/p0-2.58.215), content tip 2b00ad03, база/rollback ea9f760f (2.58.214)
+Карта:      plans/features/llm-vision-scheduler-p0/requirements-map.json (67 required: L1 52 / VIS 9 / SCH 6)
+Gate:       C:\Users\main\.config\opencode\tools\requirements_gate.py (schema openworkflow-coverage-v1,
+            strict_evidence=true, slice_graph_path=slice-graph.json)
+Python:     3.12.0
+Repo:       C:\Code\Python\adminbot  (canonical planning checkout)
+Причина --repo: карта и pre-change evidence (recon/arch-audit) живут в planning checkout, а release-ветку
+            нельзя расширять post-review коммитом. Slice-/release-evidence 2.58.215 скопирован туда
+            byte-identically; sha256 каждого артефакта записан в evidence-строках карты. Git-объект
+            кандидата 642fa3cd проверяется в этом же репозитории (strict verify_real_commit).
+Деплой:     НЕ выполнен. deployed_commit/deployed_version пусты. VERIFIED не присвоено ни одной строке.
+
+Статусы строк карты: REVIEW 28 / READY_FOR_LIVE 28 / PENDING 11.
+
+Красные гейты и причины (все ошибки — только непокрытые PENDING-строки; ошибок evidence/approval/live нет):
+  review/L1 (9): LVS-L1-07, LVS-L1-08, LVS-L1-09, LVS-L1-10, LVS-L1-32, LVS-EXEC-09, LVS-OUT-01, LVS-OUT-04, LVS-OUT-05
+  review/VIS (1): LVS-OUT-02
+  review/SCH (1): LVS-OUT-03
+  deploy (11): те же одиннадцать строк
+Классификация причин:
+  * LVS-L1-07/L1-10 — не реализовано в кандидате (partial-metadata tolerance; discovery для модели без карточки).
+  * LVS-L1-08 — арифметика 1M-оценки для unknown явно вне scope L1-слайса (implementation.md, limitations).
+  * LVS-L1-09/L1-32 — live-смена модели без рестарта не выполнялась и не запланирована: runbook §7 держит
+    model_switch_without_restart в unverified; отдельного шага деплоя нет.
+  * LVS-EXEC-09 — очистка собственных временных worktree/scratch не завершена (нужны до конца релиза).
+  * LVS-OUT-01..05 — итоговые артефакты раздела 5 брифа ещё не созданы; OUT-04/05 по смыслу требуют
+    фактического deployed SHA.
+Гейт не форсировался: ни одна строка не переведена в REVIEW/READY_FOR_LIVE без candidate-bound evidence,
+ни одна не помечена VERIFIED. Решение о деплое при красном deploy-гейте — за Orchestrator (варианты:
+доделать/закрыть перечисленные строки, либо оформить явное решение по оставшимся).
+
+====================================================================================================
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage plan --repo .
+stage=plan inventory=55 manual=29 scoped=0 errors=0
+[exit=0]
+----------------------------------------------------------------------------------------------------
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --slice L1 --candidate 642fa3cd --repo .
+FAIL: LVS-L1-32: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-04: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-09: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-10: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=55 manual=29 scoped=52 errors=9
+[exit=1]
+----------------------------------------------------------------------------------------------------
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --slice VIS --candidate 642fa3cd --repo .
+FAIL: LVS-OUT-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=55 manual=29 scoped=9 errors=1
+[exit=1]
+----------------------------------------------------------------------------------------------------
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --slice SCH --candidate 642fa3cd --repo .
+FAIL: LVS-OUT-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=55 manual=29 scoped=6 errors=1
+[exit=1]
+----------------------------------------------------------------------------------------------------
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage deploy --candidate 642fa3cd --repo .
+FAIL: LVS-L1-32: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-03: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-04: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-09: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-10: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=55 manual=29 scoped=67 errors=11
+[exit=1]
+====================================================================================================
+Итог: plan=0 errors; review L1=9, VIS=1, SCH=1; deploy=11 — все ошибки только по PENDING-строкам.

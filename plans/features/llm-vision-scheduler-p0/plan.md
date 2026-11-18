@@ -30,7 +30,7 @@ substitute for candidate-bound acceptance.
 | **SCH** | 6 rows | the three WARNs identified and classified by measured facts; event-loop lag measured; real blocking/lifecycle cause fixed with bounded backpressure; recovery loses no job and duplicates none |
 
 Rows may be relevant to more than one slice: `slice` is the owning slice, `slices` lists every affected slice.
-All 67 required rows are **PENDING**; PM raised no status.
+Statuses are bound to candidate `642fa3cd` (2026-11-18): **28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING**; no row is VERIFIED (deploy not performed).
 
 ## Order and write scope
 
@@ -68,12 +68,30 @@ All 67 required rows are **PENDING**; PM raised no status.
   marked VERIFIED; all available local/integration/contract checks are still executed.
 - Strict evidence is enabled: each future proof must be candidate-bound and point to a real repo artifact.
 
-## Plan gate
+## Binding 2.58.215 (2026-11-18)
+
+- Candidate: `642fa3cd` (release/p0-2.58.215), content tip `2b00ad03`, base/rollback `ea9f760f` (2.58.214).
+- Three approved slices: L1 `bf529e17`, Vision `e2edd11f`, Scheduler `4174cd478`; delta review at `642fa3cd` = `Approved for deploy` (F-01..F-05 docs-only, now corrected at `f20645f13`).
+- Statuses: 28 REVIEW (code + local tests + independent review; `live_required=false`), 28 READY_FOR_LIVE (`live_when=postdeploy`, `postrelease_wait` on runbook §B/§C/§D/§E/§F), 11 PENDING (not implemented / no scheduled live event / close-out artifacts).
+- `LVS-L1-31` corrected `preprod → postdeploy` (no preprod contour; the controlled call is runbook §D). Live rows whose acceptance needs the deployed candidate were reclassified the same way; `LVS-L1-33/34` had `live_required` reconciled to false (fully local matrices) with a dated per-row note.
+- Review provenance is recorded in `evidence/release-2.58.215/review-ledger-2026-11-18.md` (PM transcription of the Reviewer verdicts; the Reviewer did not commit a separate artifact this increment).
+- Slice/release evidence is mirrored byte-identically into this planning checkout so the strict map evidence resolves in one repository; sha256 is bound per evidence entry.
+
+## Gates
 
 ```text
-.venv\Scripts\python.exe requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage plan --repo .
+python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage plan --repo .
 stage=plan inventory=55 manual=29 scoped=0 errors=0
+
+check --stage review --slice L1  --candidate 642fa3cd : errors=9  (only PENDING rows)
+check --stage review --slice VIS --candidate 642fa3cd : errors=1  (LVS-OUT-02)
+check --stage review --slice SCH --candidate 642fa3cd : errors=1  (LVS-OUT-03)
+check --stage deploy        --candidate 642fa3cd : errors=11 (only PENDING rows)
 ```
+
+Exact output and per-row reasons: `evidence/release-2.58.215/gates-2026-11-18.txt`.
+No evidence/approval/live errors: every REVIEW/READY_FOR_LIVE row is candidate-bound and independently approved.
+The deploy gate is red only because eleven mandatory rows are genuinely uncovered; PM did not force it.
 
 ## PM boundaries
 
