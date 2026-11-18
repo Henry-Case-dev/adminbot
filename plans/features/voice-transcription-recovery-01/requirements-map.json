@@ -1,0 +1,1292 @@
+{
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
+  "source_sha256": "86024562d5f6e8f630d35ded5604557a8bc546103bda74e352b9832df62fa314",
+  "source_lines": 57,
+  "candidate_commit": "6a3e7ba2f",
+  "deployed_commit": "",
+  "deployed_version": "",
+  "strict_evidence": true,
+  "slice_graph_path": "slice-graph.json",
+  "task_id": "voice-transcription-recovery-01",
+  "owner_input_id": "OI-2026-11-18-VOICE-TRANSCRIPTION-RECOVERY",
+  "queue_position": 2,
+  "priority": "P0",
+  "blocked_by": [],
+  "created": "2026-11-18",
+  "amendment_source": "plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md",
+  "amendment_sha256": "2fafdcf8ca4d22d293b0ff1490ace943a194f17bc344475ac0bf1e63dc81c710",
+  "amendment_note": "У карты один source_path (дословный owner input, sha256 выше), поэтому source_line строк AMEND указывает на нормативную строку основного источника (46 — два голосовых и кружок; 47 — доступные живые проверки), а точный адрес поправки и её дословный смысл — в amendment_source/amendment_sha256 и в acceptance строк VT-AMEND-*. Поправка не отменяет основной источник, а уточняет способ доказательства: replay сохранённых сообщений вместо повторной отправки владельцем, без пересылки от имени бота и без выдачи replay за входящий Update.",
+  "row_semantics": {
+    "slice": "Owning slice for the gate/slice graph: VT-TRANSPORT, VT-LIFECYCLE, VT-ACCEPT, VT-LIVE.",
+    "live_required": "true only where the deployed SHA or a real incoming Telegram Update is strictly required.",
+    "live_when": "postdeploy for the three live-only rows; preprod records the default for the rest.",
+    "status": "REVIEW = code+tests+independent review proven on the candidate; READY_FOR_LIVE = postdeploy-only; nothing VERIFIED.",
+    "evidence": "Every row carries candidate-bound implementation evidence plus the Reviewer approval; artifacts are real repo files."
+  },
+  "baseline": {
+    "production_verified": "2.58.215 @ f20645f13bbd742aae380596dd9ead52b5888a84 (release/p0-2.58.215)",
+    "candidate_base": "642fa3cd (release tip 2.58.215); git diff f20645f13..642fa3cd outside plans/ is empty, so the candidate product base equals the deployed 2.58.215 tree",
+    "candidate": "6a3e7ba2f on fix/voice-transcription-recovery: 21 files, product changes only in the voice/media transport, transcript lifecycle, probes and tests",
+    "diagnosis": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md",
+    "replay": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md",
+    "replay_json": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json",
+    "deployed": "not deployed for this candidate; deployed_commit/deployed_version stay empty"
+  },
+  "review_provenance": {
+    "verdict": "Approved for voice release preparation",
+    "candidate_commit": "6a3e7ba2f",
+    "artifact_path": "plans/workflow_state.md",
+    "limitation": "Отдельного подписанного Reviewer-файла в репозитории нет: вердикт и его проверки зафиксированы Оркестратором в durable checkpoint plans/workflow_state.md (раздел «Voice approved; 2.58.216 assembly started»). В gate-поле verdict стоит допустимое значение 'Approved', дословная формулировка сохранена здесь и в evidence.ref/observation. Если Reviewer закоммитит собственный артефакт, заменить artifact_path и перезапустить review/deploy гейты; до этого deploy-гейт опирается на эту запись.",
+    "nonblocking": "F1-F5: none blocks release preparation; see nonblocking_findings."
+  },
+  "nonblocking_findings": [
+    {
+      "id": "F1",
+      "severity": "low",
+      "disposition": "BACKLOG_ONLY",
+      "candidate_commit": "6a3e7ba2f",
+      "statement": "Локальный 0-байтный файл считается успехом и уходит в STT (stt_failed), а не в терминальный download-класс.",
+      "not_a_row_because": "Не нарушает принятый контракт строки VT-B-TERMINAL-LIFECYCLE (фантомного pending нет); улучшение диагностики.",
+      "evidence": "plans/workflow_state.md (Voice approved), replay-2026-11-18.md §5"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "disposition": "BACKLOG_ONLY",
+      "candidate_commit": "6a3e7ba2f",
+      "statement": "Пустой облачный fallback: класс в to_path корректен, но диагностика не содержит outcome=failed, а bytes-вариант относит его к get_file/local_read_failed.",
+      "not_a_row_because": "Поведение терминально и без фантомного успеха; вопрос качества диагностических полей, не приёмки.",
+      "evidence": "plans/workflow_state.md (Voice approved), tests/test_media_download.py"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "disposition": "BACKLOG_ONLY",
+      "candidate_commit": "6a3e7ba2f",
+      "statement": "Командный путь force-повтора использует общую фразу «no voice» при download-отказе.",
+      "not_a_row_because": "Нейтральный ответ уже отделён (no_target) и не выдаёт успех; формулировка — UX-качество.",
+      "evidence": "plans/workflow_state.md (Voice approved)"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "disposition": "BACKLOG_ONLY",
+      "candidate_commit": "6a3e7ba2f",
+      "statement": "В replay-2026-11-18.md счётчики фактов памяти не атрибутированы машинно в сохранённом JSON.",
+      "not_a_row_because": "Доказан механизм идемпотентности (revision 1, memorize skipped, memory.calls=0); количество записей первого прохода честно не заявлено.",
+      "evidence": "replay-2026-11-18.md §5, replay-run3.json (memory_events/memory)"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "disposition": "BACKLOG_ONLY",
+      "candidate_commit": "6a3e7ba2f",
+      "statement": "Локальный путь намеренно не использует aiogram, поэтому сводная формулировка должна говорить «local file -> cloud fallback».",
+      "not_a_row_because": "Точность формулировки evidence, не поведение; код соответствует VT-A-SINGLE-TRANSPORT.",
+      "evidence": "plans/workflow_state.md (Voice approved)"
+    }
+  ],
+  "dedup": {
+    "no_new_epic": "Задача уже стоит в очереди (position 2, P0); карта не создаёт эпик, второй queue и не меняет порядок.",
+    "vision_transport": "llm-vision-scheduler-p0 (VIS rows) и P0-VISION-UNIVERSAL владеют Vision-приёмкой; VT-A-SINGLE-TRANSPORT переиспользует тот же services/media_download и не переоткрывает Vision-строки.",
+    "writer_bundle": "VMQ-ONTO-01 V-01..V-04 владеют Writer-контрактом voice bundle; VT-ACC-SEQUENTIAL проверяет только три конкретных сообщения этого инцидента и не переписывает VMQ-строки.",
+    "existing_tests": "Переиспользуются tests/test_media_download.py, test_voice_transcription.py, test_vmq_v_voice_writer.py, test_native_media_tools_round1024.py, test_media_transcribe_tool_round1024.py, test_self_diag_golden.py, test_video_download.py, test_p0_vision_download_transport.py; новые случаи — tests/test_p0_voice_transcription_recovery.py.",
+    "per_chat_gate": "Изменения per-chat gate транскрибации 16.11 (0a47f16, 64cd6f5) и media transport 17.11 (32af3fe, a4bf7b4) не объявлены причиной 400: совпадение по времени не считается причинностью (VT-SCOPE-DIAGNOSIS).",
+    "amendment": "Replay-поправка не создаёт второй задачи: она уточняет доказательство тех же строк (VT-AMEND-*) и не отменяет обязательство живого входящего Update, а честно оставляет его postdeploy."
+  },
+  "status_rationale": "REVIEW выставлен там, где кандидат уже доказан кодом, тестами и независимым ревью. READY_FOR_LIVE оставлен только трём строкам, для которых нужен фактически развёрнутый SHA и/или живой входящий Update: VT-ACC-POSTDEPLOY (проверка после деплоя), VT-AMEND-REPLAY-IDEMPOTENT (повтор replay на развёрнутом 2.58.216; до деплоя механизм доказан только на candidate overlay) и VT-AMEND-INCOMING-UPDATE (реальный входящий voice/video_note). Остальные строки не требуют deployed SHA: replay и живой local getFile уже выполнены на production с кодом кандидата. VERIFIED не выставлен нигде: деплоя нет.",
+  "counts": {
+    "required": 22,
+    "review": 19,
+    "ready_for_live": 3,
+    "verified": 0,
+    "pending": 0
+  },
+  "items": [
+    {
+      "source_id": "L00007",
+      "source_line": 7,
+      "source_text_sha256": "428a29e4f17adb90ee76d609a6d33183125e92f86bc8fc2af6c278c37bf0f410",
+      "source_excerpt": "## Контекст и подтверждённые факты",
+      "disposition": "context",
+      "reason": "Заголовок раздела контекста; нормативные обязательства разложены в VT-A/VT-B/VT-ACC/VT-SCOPE.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00011",
+      "source_line": 11,
+      "source_text_sha256": "4b28ce455132c3396787cc4c5e19210a550959e08b47576298c4f0c2a9df902d",
+      "source_excerpt": "- `[transcribe] get_file failed (attempt 3/3) | ... | TelegramBadRequest` — `services.media_download`;",
+      "disposition": "duplicate",
+      "reason": "Симптом get_file failed (3/3) — исходный дефект, который исправляют VT-A-SINGLE-TRANSPORT и VT-A-PERMANENT-NO-RETRY; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00012",
+      "source_line": 12,
+      "source_text_sha256": "f33c03e42eba0947d33b37031e83774cc6f24c1e3bc40290cbbabf2ac549ee8a",
+      "source_excerpt": "- `[transcribe] local file unavailable after 3 attempts | ... | falling back to bot.download`;",
+      "disposition": "duplicate",
+      "reason": "Симптом local file unavailable -> bot.download — тот же дефект; исправляется VT-A-SINGLE-TRANSPORT.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00013",
+      "source_line": 13,
+      "source_text_sha256": "042e2189b48e642bd9ff063eb6e571b0768a9a00338dedcfdbd590971f99f5e0",
+      "source_excerpt": "- `[transcribe] unexpected error` — `handlers.voice_transcription`;",
+      "disposition": "duplicate",
+      "reason": "Симптом unexpected error в общем except — исправляется VT-B-TERMINAL-LIFECYCLE и VT-B-HANDLER-CONTRACT.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00014",
+      "source_line": 14,
+      "source_text_sha256": "a46e05b01ead20a1cbdea4cfdd0c819bd2f595bb1001c31b5df0417608e6fabd",
+      "source_excerpt": "- ERROR 0 / WARNING 27 при фактически неработающей функции.",
+      "disposition": "duplicate",
+      "reason": "Наблюдение ERROR 0 / WARNING 27 — мотивация VT-B-OBSERVABILITY; самостоятельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00018",
+      "source_line": 18,
+      "source_text_sha256": "2cb5240b78bba3518b4034f8376282a2335303097c560e471811515e00839d61",
+      "source_excerpt": "- `handlers/voice_transcription.py::transcribe_media_message` вызывает `fetch_media_to_tmp()` до вызова STT и заранее выставляет `transcript_status=pending`. Отказ скачивания обходит обработчики ошибок STT и выходит к общему `except` обрабо",
+      "disposition": "duplicate",
+      "reason": "Описание дефекта в transcribe_media_message (pending до STT) — исправленный контракт в VT-B-TERMINAL-LIFECYCLE.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00019",
+      "source_line": 19,
+      "source_text_sha256": "6dac049c7fc83b3e81fde2e26b4db3344023bbce47a67823b23426a8b9c796b7",
+      "source_excerpt": "- `services/media_download.py::fetch_media_to_tmp` и `_read_local_source` используют устаревший путь: 3 вызова `bot.get_file`, в журнале сохраняют лишь тип исключения, затем вызывают `bot.download`, который не является независимым резервным",
+      "disposition": "duplicate",
+      "reason": "Описание устаревшего пути get_file/3 попытки/bot.download — исправляется VT-A-SINGLE-TRANSPORT и VT-A-PERMANENT-NO-RETRY.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00020",
+      "source_line": 20,
+      "source_text_sha256": "a9ca0f5487b41cc516540e0fa8813e3a51fc1467e512713f0c0f917e793fe1b8",
+      "source_excerpt": "- в том же `services/media_download.py` после P0 Vision уже имеется `download_api_file_bytes()` с типизированными ошибками и локальным/облачным маршрутами, однако голосовая транскрибация им не пользуется;",
+      "disposition": "duplicate",
+      "reason": "Ориентир на существующий download_api_file_bytes — реализуется как переиспользование единого транспорта в VT-A-SINGLE-TRANSPORT.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00021",
+      "source_line": 21,
+      "source_text_sha256": "439b6700509cd1a29a947caa662a984d07f8b1e4941c7865ee81545cf7a0a6c7",
+      "source_excerpt": "- `services/voice_transcripts.py::_derive_status` при явном pending возвращает pending до проверки устаревания; при аварии скачивания может оставаться бессрочное «расшифровка идёт»;",
+      "disposition": "duplicate",
+      "reason": "Описание вечного pending в _derive_status — исправляется VT-B-STALE-PENDING.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00022",
+      "source_line": 22,
+      "source_text_sha256": "cf120e44736ddc45c13aaa1bc1ddfdb3d6760b5f14c45abec3b8ddd957fd989b",
+      "source_excerpt": "- `bot.py` выбирает тип основной сессии по `flags.download_enabled`, тогда как Docker telegram-bot-api включает `--local` через `TELEGRAM_LOCAL`. Настройки могут разойтись, а hot-изменение флага не переинициализирует существующий `Bot.sessi",
+      "disposition": "duplicate",
+      "reason": "Описание выбора сессии по flags.download_enabled — исправляется VT-A-MODE-SOT.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00023",
+      "source_line": 23,
+      "source_text_sha256": "9b1e6568ae7809f8ee753613d39665cb929ff2fd4bc745ba26d42f8b13e31437",
+      "source_excerpt": "- 16.11 изменялся per-chat gate транскрибации (`0a47f16`, `64cd6f5`), 17.11 — общий media transport (`32af3fe`, `a4bf7b4`). Совпадение по времени не доказывает, что именно эти коммиты вызвали HTTP 400.",
+      "disposition": "duplicate",
+      "reason": "Предупреждение о совпадениях по времени не создаёт требования; его вывод закреплён в VT-SCOPE-DIAGNOSIS.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00027",
+      "source_line": 27,
+      "source_text_sha256": "0561018691fa47ee9e82aa604007911e139497c6fe84affa83a3b1704e9ee01b",
+      "source_excerpt": "## Что сделать — без отдельного проектирования",
+      "disposition": "context",
+      "reason": "Заголовок раздела «Что сделать»; пункты A/B инвентаризованы строками VT-A-* и VT-B-*.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00029",
+      "source_line": 29,
+      "source_text_sha256": "f4c4f25d853d14ea295874c2ba120dc2385d6f5a9e7dbe5ee227161df1040157",
+      "source_excerpt": "### A. Диагностика и немедленный фикс загрузки",
+      "disposition": "context",
+      "reason": "Заголовок подраздела A; его пункты — VT-A-*.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00031",
+      "source_line": 31,
+      "source_text_sha256": "40006e560eb748b0e2c6f76f89de4276da9ca845635b1f7f9593466adb2848e3",
+      "source_excerpt": "1. Прочитай актуальный production-код, deploy manifest, версию и фактическую конфигурацию маршрута без раскрытия секретов. Проследи на одном свежем voice и на video_note весь путь `message.file_id` → `bot.get_file` → local file / aiogram / ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-MEDIA-IDENTITY",
+      "slice": "VT-TRANSPORT",
+      "acceptance": "file_id берётся из правильного медиаобъекта, Bot API использует токен/идентичность запущенного бота (getMe local=cloud, file_unique_id совпадает с media_ref); полные file_id, токены, token-содержащие URL/пути и тексты сообщений не попадают в новые логи/evidence (только префиксы).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Production-диагноз 2026-11-18 (root cause: ACL каталога Bot API)",
+          "observation": "error_code=400, классифицированное description 'wrong file_id or the file is temporarily unavailable', stage=get_file, endpoint=локальный 127.0.0.1:8081, is_local=true, retryable=нет, 3 идентичные попытки; процесс Bot API uid 101 без права записи в bind-каталог с 16.11 15:23:06 UTC; облачный getFile 200 для всех проверенных file_id; getMe local=cloud (id 8802473181); несовпадения идентичности нет; причинность с коммитами 16-17.11 не заявлена.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-TRANSPORT"
+      ]
+    },
+    {
+      "source_id": "L00032",
+      "source_line": 32,
+      "source_text_sha256": "f49e1191eb0ccea570e4de4364483aa9412495ba27b11314aa9fb455ad6293af",
+      "source_excerpt": "2. Получи конкретный безопасный диагноз HTTP 400 (`error_code`, очищенная/классифицированная `description`, стадия, endpoint host, режим `is_local`, `retryable`, попытка) и отличи постоянные ответы вроде `file_id invalid` от временных сетев",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-DIAG-FIELDS",
+      "slice": "VT-TRANSPORT",
+      "acceptance": "отказ несёт безопасные поля error_code, классифицированную description, stage, endpoint host, is_local, retryable, attempt; постоянный и временный отказы различаются; доступность локального Bot API, действующий --local, bind mount и права проверены отдельно от invalid file_id.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Production-диагноз 2026-11-18 (root cause: ACL каталога Bot API)",
+          "observation": "error_code=400, классифицированное description 'wrong file_id or the file is temporarily unavailable', stage=get_file, endpoint=локальный 127.0.0.1:8081, is_local=true, retryable=нет, 3 идентичные попытки; процесс Bot API uid 101 без права записи в bind-каталог с 16.11 15:23:06 UTC; облачный getFile 200 для всех проверенных file_id; getMe local=cloud (id 8802473181); несовпадения идентичности нет; причинность с коммитами 16-17.11 не заявлена.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-TRANSPORT"
+      ]
+    },
+    {
+      "source_id": "L00033",
+      "source_line": 33,
+      "source_text_sha256": "cb43fb43575d0fa114553ac1c111baaf073066748e9abe16c1545d266b1091d4",
+      "source_excerpt": "3. Устрани установленную первопричину. Используй существующий единый `services/media_download` и его классификацию/безопасный fallback для voice/video_note и связанных потребителей. Не заводи второй независимый HTTP-клиент, вторую схему оши",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-SINGLE-TRANSPORT",
+      "slice": "VT-TRANSPORT",
+      "acceptance": "voice/video_note скачиваются через существующий services/media_download одним путём (локальное чтение Bot API -> aiogram -> облачный fallback) с типизированными стадиями и классами; второго HTTP-клиента, второй схемы ошибок и второй инфраструктуры нет; для больших файлов — потоковый адаптер download_api_file_to_path с теми же ограничениями, без буферизации всего файла в RAM.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-TRANSPORT"
+      ]
+    },
+    {
+      "source_id": "L00034",
+      "source_line": 34,
+      "source_text_sha256": "b8b38f8201c3507867138838b8a5849b4fee8b152921a720c5dcdc88cab55b0c",
+      "source_excerpt": "4. Приведи конфигурацию Bot API к одному проверяемому источнику истины для инфраструктурного режима: `flags.download_enabled` — это пользовательский функциональный переключатель, не способ выбирать API endpoint всему боту. Фактические настр",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-MODE-SOT",
+      "slice": "VT-TRANSPORT",
+      "acceptance": "один проверяемый источник режима Bot API — services.local_bot_api.bot_api_mode (фактическая сессия + TELEGRAM_LOCAL), используется bot.py, транспортом, youtube и статусом; flags.download_enabled остаётся пользовательским функциональным переключателем и не выбирает endpoint; расхождение сессии и инфраструктуры даёт WARNING и видно в статусе; cloud-режим совместим; hot-изменение флага не пересоздаёт живую Bot.session и не меняет endpoint.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Effective-конфигурация production во время replay (read-only снимок)",
+          "observation": "bot_api_mode: session=local, infra=local, mismatch=false, endpoint один; flags.download_enabled=true и flags.enable_voice_transcription=true (функции не отключены); files_dir_readable=true; limits.video_stt_timeout_seconds=120; пользовательские настройки не перезаписывались, новых флагов нет.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-TRANSPORT"
+      ]
+    },
+    {
+      "source_id": "L00036",
+      "source_line": 36,
+      "source_text_sha256": "193cd23cf044f4524fa4e8e6e0bf6f55016d19d539562dd6769161eb2f82e41a",
+      "source_excerpt": "### B. Исправить жизненный цикл транскрипта",
+      "disposition": "context",
+      "reason": "Заголовок подраздела B; его пункты — VT-B-*.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00038",
+      "source_line": 38,
+      "source_text_sha256": "767e6d20b38ea6f11323ddae5c1819b2c49c23f926df110be014768c94112b09",
+      "source_excerpt": "5. После отказа скачивания ставь исходному source-ref честное терминальное `failed` или `unavailable` с безопасной конкретной причиной, не оставляй `pending`. Успешную прежнюю расшифровку при неудачном повторе не терять; сохранять revision/",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-B-TERMINAL-LIFECYCLE",
+      "slice": "VT-LIFECYCLE",
+      "acceptance": "pending ставится только непосредственно перед реальным STT; после отказа скачивания source-ref получает терминальный failed с причиной download_<stage>_<class> ([a-z0-9_], <=120), а не pending; прежняя успешная расшифровка не теряется; revision/source-ref/idempotency сохраняются; observer UNHANDLED не ломается.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Машинопроверяемый replay JSON (guards / passes / counters)",
+          "observation": "replay-run3.json: ok=true, telegram_send_attempts=0, temp_files_left=0; все три объекта ready rev 1 (321/355/10, asr=ok, persisted=true); texts_in_block=true для tg:235/1222542/1221599; memory.calls=0, memorize skipped на повторах; счётчики transcript_ready 80->80, pending 9->9, message_revisions/mca_source_refs/mca_media_analyses без прироста, целевые pending -> ready.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-LIFECYCLE"
+      ]
+    },
+    {
+      "source_id": "L00039",
+      "source_line": 39,
+      "source_text_sha256": "ef686be9a087affde39761b99aac6785dcae5a5b48d7e1cd6397d71b2e963a91",
+      "source_excerpt": "6. В `voice_transcripts::_derive_status` исправь трактовку устаревшего `pending`: старые зависшие записи нельзя бесконечно показывать Writer как активную расшифровку. Для действительно выполняемой операции сохраняй честное `pending` до разу",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-B-STALE-PENDING",
+      "slice": "VT-LIFECYCLE",
+      "acceptance": "derive_transcript_state: явный pending честен до lease (limits.voice_transcript_stale_seconds, default 3600) от updated_at, затем unavailable/stale_pending с причиной; история и уже полученный текст сохраняются; гонка завершения разрешается в пользу позднего ready (refresh_voice_bundle перечитывает строку).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Машинопроверяемый replay JSON (guards / passes / counters)",
+          "observation": "replay-run3.json: ok=true, telegram_send_attempts=0, temp_files_left=0; все три объекта ready rev 1 (321/355/10, asr=ok, persisted=true); texts_in_block=true для tg:235/1222542/1221599; memory.calls=0, memorize skipped на повторах; счётчики transcript_ready 80->80, pending 9->9, message_revisions/mca_source_refs/mca_media_analyses без прироста, целевые pending -> ready.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-LIFECYCLE"
+      ]
+    },
+    {
+      "source_id": "L00040",
+      "source_line": 40,
+      "source_text_sha256": "cbfbf97e4ea0177943452a234d4fd30a7bc3dfef2431d1ab3561ec9831d0b00e",
+      "source_excerpt": "7. Отрази функциональный отказ в наблюдаемости правильно: наличие только WARNING не должно давать впечатление здоровой транскрибации. Состояние/счётчик failure и этап должны быть доступны в текущей диагностике и чекапе. Не «исправлять» проб",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-B-OBSERVABILITY",
+      "slice": "VT-LIFECYCLE",
+      "acceptance": "существующий media/STT probe и чекап показывают failed и stale_pending с reason_code (transcript_failures/transcript_stale) и last_error.reason_code=download_*; наличие только WARNING больше не выглядит здоровой транскрибацией; severity не подменяет поведение, функции не отключаются.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-LIFECYCLE"
+      ]
+    },
+    {
+      "source_id": "L00042",
+      "source_line": 42,
+      "source_text_sha256": "3a9d4543327d76bbcc5579b4f3ee37a6c16b1bc498dc3897c55ad114a62bdfa0",
+      "source_excerpt": "## Приёмка: только доказательства работы, не зелёные заглушки",
+      "disposition": "context",
+      "reason": "Заголовок раздела приёмки; критерии разложены в VT-ACC-* и VT-AMEND-*.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00044",
+      "source_line": 44,
+      "source_text_sha256": "d80798a745dd9de43f71b62221d3ab829fe3842e228b74df95d9998615c13d6b",
+      "source_excerpt": "- Тесты на конкретную регрессию: `TelegramBadRequest` постоянный/временный; обрыв `getFile`; отсутствующий локальный файл; path/container-host mapping; права; cloud fallback разрешён/запрещён; некорректный `file_id`; large file/size limits;",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-TEST-MATRIX",
+      "slice": "VT-ACCEPT",
+      "acceptance": "регрессионные тесты покрывают: постоянный/временный TelegramBadRequest, обрыв getFile, отсутствующий локальный файл, path/container-host mapping, права, cloud fallback разрешён/запрещён, некорректный file_id, large file/size limits, local/cloud mismatch, hot-переключение модуля не меняет endpoint; 16 P0-тестов и затронутая окрестность 1262 passed / 0 failed.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00045",
+      "source_line": 45,
+      "source_text_sha256": "a2b2531be7d4b94cf24e24c878b19d5803d3c03a06eac8075072a74bb05e897f",
+      "source_excerpt": "- проверены реальные вызовы `transcribe_media_message` и `voice_transcription_handler` с отказом скачивания: нет вечного pending, UNHANDLED сохранён, temp-file удаляется, существующий успешный текст не потерян, нет повторного ответа/двойной",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-HANDLER-REAL",
+      "slice": "VT-ACCEPT",
+      "acceptance": "реальные вызовы transcribe_media_message и voice_transcription_handler при отказе скачивания: нет вечного pending, UNHANDLED сохранён, temp-файл удалён, прежний успешный текст не потерян, нет повторного ответа/двойной записи.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00046",
+      "source_line": 46,
+      "source_text_sha256": "071de04066b9081ee2aa8312ca75bdfcfd50c6a1b2ba17894ffb7fd9ad5ffe0b",
+      "source_excerpt": "- отдельно проверить два голосовых подряд и один кружочек: фактическая расшифровка, source-ref, durable ready, корректное извлечение текста Writer/память. Тесты должны падать до фикса и проходить после; ревьюер проверяет сам контракт, а не ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-SEQUENTIAL",
+      "slice": "VT-ACCEPT",
+      "acceptance": "два голосовых подряд и один кружок обработаны последовательно: непустая фактическая расшифровка, source-ref указывает на тот же tg_message_id, durable ready, текст извлекается Writer-контекстом; replay 235/1222542/1221599 дал ready rev 1 (321/355/10) и texts_in_block=true.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Машинопроверяемый replay JSON (guards / passes / counters)",
+          "observation": "replay-run3.json: ok=true, telegram_send_attempts=0, temp_files_left=0; все три объекта ready rev 1 (321/355/10, asr=ok, persisted=true); texts_in_block=true для tg:235/1222542/1221599; memory.calls=0, memorize skipped на повторах; счётчики transcript_ready 80->80, pending 9->9, message_revisions/mca_source_refs/mca_media_analyses без прироста, целевые pending -> ready.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00047",
+      "source_line": 47,
+      "source_text_sha256": "95a359879c68c541b5ceb20d1bb4a4314b9a4e852b3f5ce59a2d7a26815cfeb1",
+      "source_excerpt": "- выполнить доступные агентам живые проверки на production или контролируемом реальном Telegram Bot API; если нет доступа к отправке реального сообщения — не выдавать имитацию за live-проверку, честно указать, что именно не проверено, и исп",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-LIVE-HONEST",
+      "slice": "VT-ACCEPT",
+      "acceptance": "доступные агентам живые проверки выполнены на production (реальный local getFile + реальный ASR), имитация не выдана за live; непроверенное (полный входящий Update, живой cloud fallback) названо явно; владелец не назначен ручным QA.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Replay §4: полноценный входящий Telegram Update не проверен",
+          "observation": "Replay не является входящим Update и за него не выдаётся: после ACL-фикса и до выката фикса новый голос/кружок в реальном Update не обрабатывался; класс остаётся внешним для 2.58.216. Живой cloud fallback в окне не срабатывал — проверен только unit-тестами.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00048",
+      "source_line": 48,
+      "source_text_sha256": "1c2d27604486b82ce9fdc9a2da59925b9d777db0255c21727a084cf5e8f8f2a8",
+      "source_excerpt": "- после деплоя проверить не только исчезновение WARNING, но и успешные загрузки, транскрипты и состояние очереди/памяти. Версию, SHA, тесты, откат и остаточные ограничения зафиксировать кратко.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-POSTDEPLOY",
+      "slice": "VT-LIVE",
+      "acceptance": "после деплоя проверены успешные загрузки, транскрипты, состояние очереди и памяти, а не только исчезновение WARNING; версия, deployed SHA, тесты, откат и остаточные ограничения зафиксированы.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Машинопроверяемый replay JSON (guards / passes / counters)",
+          "observation": "replay-run3.json: ok=true, telegram_send_attempts=0, temp_files_left=0; все три объекта ready rev 1 (321/355/10, asr=ok, persisted=true); texts_in_block=true для tg:235/1222542/1221599; memory.calls=0, memorize skipped на повторах; счётчики transcript_ready 80->80, pending 9->9, message_revisions/mca_source_refs/mca_media_analyses без прироста, целевые pending -> ready.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Поведение требует фактически развёрнутого 2.58.216 (deployed SHA) и/или живого входящего Telegram Update: продукт в production не изменён, имитация не выдаётся за live-проверку.",
+            "trigger": "Штатный deploy 2.58.216 (release/p0-2.58.216, merge 6a3e7ba2f) + повторный replay трёх сохранённых объектов (voice 235, voice 1222542, video_note 1221599) на развёрнутом коде + живой входящий voice/video_note Update",
+            "next_check": "После выката 2.58.216 зафиксировать deployed SHA/версию и health, повторить replay трёх объектов (ready, revision без прироста, 0 отправок, 0 temp, отсутствие дублей), отправить один voice и один video_note в реальном Update и проверить getFile -> STT -> ready -> Writer/память; если живой Update недоступен — честно оставить класс непроверенным.",
+            "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
+            "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
+          }
+        }
+      ],
+      "slices": [
+        "VT-LIVE"
+      ]
+    },
+    {
+      "source_id": "L00050",
+      "source_line": 50,
+      "source_text_sha256": "f5a918be15312dc38bfc64603534641d5e783814ea17dbe938432541d37b9eb6",
+      "source_excerpt": "## Жёсткие рамки исполнения",
+      "disposition": "context",
+      "reason": "Заголовок раздела рамок исполнения; ограничения разложены в VT-SCOPE-*.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00052",
+      "source_line": 52,
+      "source_text_sha256": "201ce860b6e108c0283395fb660f7f652471bc347b1ed4d33de973d2abdd70f2",
+      "source_excerpt": "- P0/сразу: отдай задачу свободному Builder, Reviewer проверяет независимо; выполняй узкий фикс параллельно остальной очереди, если это не нарушает безопасную сборку. Не ждать окончания unrelated эпиков. Не превращать в многоэтапный ресёрч,",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-SCOPE-NARROW",
+      "slice": "VT-ACCEPT",
+      "acceptance": "узкий P0-корректив без нового эпика: Builder + независимый Reviewer, работа параллельно очереди, без многоэтапного ресёрча, refactor-for-future и Human Gate; версия не угадывается заранее; задача не затягивает unrelated эпики.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Рамки выпуска и slice-граф задачи",
+          "observation": "Узкий P0-корректив на базе deployed 2.58.215 (product base 642fa3cd = f20645f13 вне plans), без нового эпика, второго HTTP-клиента, ручного включения флагов и изменений ASR-промптов; VERIFIED не заявлен, live-строки оставлены READY_FOR_LIVE с postrelease wait.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/plan.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00053",
+      "source_line": 53,
+      "source_text_sha256": "bccdf6dcae057b20f1a1066f0a6a1e4d1377cd40acafe2a82d3b1f5ab9f55c1a",
+      "source_excerpt": "- Не отключать транскрибацию, Vision, память или media-модули, не снижать требования к результату, не замалчивать сбой fallback'ом. Сохранённые пользовательские настройки не перезаписывать. Исправление должно работать без ручного включения ",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-SCOPE-INTEGRITY",
+      "slice": "VT-ACCEPT",
+      "acceptance": "транскрибация, Vision, память и media-модули не отключены и не ослаблены; сбой не замалчивается fallback'ом и не «исправляется» отключением функции; сохранённые пользовательские настройки не перезаписаны; фикс работает без ручного включения новых флагов; Groq/OpenRouter/ASR-промпты и архитектура памяти не меняются без отдельной подтверждённой ошибки.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Effective-конфигурация production во время replay (read-only снимок)",
+          "observation": "bot_api_mode: session=local, infra=local, mismatch=false, endpoint один; flags.download_enabled=true и flags.enable_voice_transcription=true (функции не отключены); files_dir_readable=true; limits.video_stt_timeout_seconds=120; пользовательские настройки не перезаписывались, новых флагов нет.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    },
+    {
+      "source_id": "L00054",
+      "source_line": 54,
+      "source_text_sha256": "1baae33acd4df3b325a396faaebbc7c4645522dc4b762f99d6141e9f5206214a",
+      "source_excerpt": "- Не трогать Groq/OpenRouter/ASR-промпты и другие downstream-части без подтверждения отдельной ошибки: в текущем инциденте STT не достигнут. Не менять архитектуру памяти ради статуса pending.",
+      "disposition": "duplicate",
+      "reason": "Запрет трогать Groq/OpenRouter/ASR-промпты и downstream — принят как условие VT-SCOPE-INTEGRITY; в текущем инциденте STT не достигнут.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00055",
+      "source_line": 55,
+      "source_text_sha256": "baa340a43bc157d924f47f56050d568d6ac8847bb39e5acd1bc934d1664692bb",
+      "source_excerpt": "- Если причина внешняя (Telegram API, временная недоступность, невалидный `file_id`), исправь локальные дефекты обработки и установи доказанный диагноз; не обещай, что код устраняет внешний отказ. Не объявляй VERIFIED без успешного сквозног",
+      "disposition": "duplicate",
+      "reason": "Требования по внешней причине, запрету VERIFIED без сквозного прогона и передаче остатка в мониторинг с конкретным условием приняты в VT-SCOPE-CLOSURE.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00056",
+      "source_line": 56,
+      "source_text_sha256": "5298f3c85ede8da9c08013adcb518b0758729caa452b5434331595d3857fd327",
+      "source_excerpt": "- Финальный ответ оркестратора: root cause / конкретные изменения / RED→GREEN / live evidence / deployed SHA / остаточный риск. Без длинной хроники работ и без статуса VERIFIED при отсутствии нужной проверки.",
+      "disposition": "context",
+      "reason": "Формат финального ответа Оркестратора — отчётное указание, не продуктовое требование.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": [],
+      "slices": []
+    },
+    {
+      "source_id": "L00057",
+      "source_line": 57,
+      "source_text_sha256": "a4571ff991c472e74590ae2698ef0e755caf2e302fa3c667e3c86fb98dfca863",
+      "source_excerpt": "- Критерий VERIFIED: успешно пройден реальный сквозной путь для свежих voice/video_note через загрузку, STT и память, а отказ скачивания больше не оставляет фантомный pending. Без живого подтверждения — только статус фактически завершённого",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-SCOPE-CLOSURE",
+      "slice": "VT-ACCEPT",
+      "acceptance": "VERIFIED только при успешном реальном сквозном пути свежих voice/video_note через загрузку, STT и память и при отсутствии фантомного pending; без живого подтверждения фиксируется лишь фактически завершённый этап и открытый остаточный риск; внешняя причина не выдаётся за устранённую кодом; задача не оставляется в бессрочном WAITING_EXTERNAL — остаток передан в мониторинг с конкретным условием повторной проверки.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Рамки выпуска и slice-граф задачи",
+          "observation": "Узкий P0-корректив на базе deployed 2.58.215 (product base 642fa3cd = f20645f13 вне plans), без нового эпика, второго HTTP-клиента, ручного включения флагов и изменений ASR-промптов; VERIFIED не заявлен, live-строки оставлены READY_FOR_LIVE с postrelease wait.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/plan.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Replay §4: полноценный входящий Telegram Update не проверен",
+          "observation": "Replay не является входящим Update и за него не выдаётся: после ACL-фикса и до выката фикса новый голос/кружок в реальном Update не обрабатывался; класс остаётся внешним для 2.58.216. Живой cloud fallback в окне не срабатывал — проверен только unit-тестами.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ],
+      "slices": [
+        "VT-ACCEPT"
+      ]
+    }
+  ],
+  "additional_requirements": [
+    {
+      "source_id": "MAN-VT-PERMANENT-NO-RETRY",
+      "source_line": 32,
+      "source_text_sha256": "f49e1191eb0ccea570e4de4364483aa9412495ba27b11314aa9fb455ad6293af",
+      "source_excerpt": "2. Получи конкретный безопасный диагноз HTTP 400 (`error_code`, очищенная/классифицированная `description`, стадия, endpoint host, режим `is_local`, `retryable`",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-PERMANENT-NO-RETRY",
+      "slice": "VT-TRANSPORT",
+      "slices": [
+        "VT-TRANSPORT"
+      ],
+      "acceptance": "постоянный local 400 (wrong file_id or the file is temporarily unavailable) не повторяется трижды: одна попытка с правом облачного fallback; invalid_file_id/oversized терминальны и не маскируются повторной слепой отправкой; retry только для действительно временных сетевых/5xx/timeout.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Production-диагноз 2026-11-18 (root cause: ACL каталога Bot API)",
+          "observation": "error_code=400, классифицированное description 'wrong file_id or the file is temporarily unavailable', stage=get_file, endpoint=локальный 127.0.0.1:8081, is_local=true, retryable=нет, 3 идентичные попытки; процесс Bot API uid 101 без права записи в bind-каталог с 16.11 15:23:06 UTC; облачный getFile 200 для всех проверенных file_id; getMe local=cloud (id 8802473181); несовпадения идентичности нет; причинность с коммитами 16-17.11 не заявлена.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-CLOUD-FALLBACK",
+      "source_line": 33,
+      "source_text_sha256": "cb43fb43575d0fa114553ac1c111baaf073066748e9abe16c1545d266b1091d4",
+      "source_excerpt": "3. Устрани установленную первопричину. Используй существующий единый `services/media_download` и его классификацию/безопасный fallback для voice/video_note и св",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-A-CLOUD-FALLBACK",
+      "slice": "VT-TRANSPORT",
+      "slices": [
+        "VT-TRANSPORT"
+      ],
+      "acceptance": "облачный fallback выполняется только когда разрешён и технически доступен, без обхода лимитов Telegram и утечки токена; local 400 получает fallback, invalid_file_id/auth — нет; пустой облачный файл — повторяемый обрыв, а не готовый файл.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-HANDLER-CONTRACT",
+      "source_line": 38,
+      "source_text_sha256": "767e6d20b38ea6f11323ddae5c1819b2c49c23f926df110be014768c94112b09",
+      "source_excerpt": "5. После отказа скачивания ставь исходному source-ref честное терминальное `failed` или `unavailable` с безопасной конкретной причиной, не оставляй `pending`. У",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-B-HANDLER-CONTRACT",
+      "slice": "VT-LIFECYCLE",
+      "slices": [
+        "VT-LIFECYCLE"
+      ],
+      "acceptance": "отказ скачивания даёт не более одного сообщения в Telegram, не превращается в ложный успех и не порождает вторую запись; временный файл удаляется в finally; командный force-повтор при download-отказе отвечает нейтрально (no_target), а не выдаёт отсутствие цели за успех.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-RED-GREEN-REVIEW",
+      "source_line": 46,
+      "source_text_sha256": "071de04066b9081ee2aa8312ca75bdfcfd50c6a1b2ba17894ffb7fd9ad5ffe0b",
+      "source_excerpt": "- отдельно проверить два голосовых подряд и один кружочек: фактическая расшифровка, source-ref, durable ready, корректное извлечение текста Writer/память. Тесты",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-ACC-RED-GREEN-REVIEW",
+      "slice": "VT-ACCEPT",
+      "slices": [
+        "VT-ACCEPT"
+      ],
+      "acceptance": "тесты падают до фикса и проходят после; Reviewer проверяет сам контракт, а не только тесты Builder: независимые прогоны 699/674/342 passed и две воспроизведённые мутации (5 и 3 падения).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "P0-регрессия voice-transcription-recovery (Builder evidence, §6)",
+          "observation": "tests/test_p0_voice_transcription_recovery.py (16 случаев): local 400 -> cloud 200; local 400 без облака -> failed с download_get_file_local_read_failed, без pending и без ответа; сохранение прежнего текста; stale_pending -> unavailable; поздний ready выигрывает гонку; mismatch режима Bot API; replay 2 voice + video_note последовательно и идемпотентно; командный download-отказ -> no_target; ASR-деградация -> handled; R17-префиксы. Затронутая окрестность: 1262 passed / 0 failed (43 файла, один прогон).",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-AMEND-REPLAY",
+      "source_line": 46,
+      "source_text_sha256": "071de04066b9081ee2aa8312ca75bdfcfd50c6a1b2ba17894ffb7fd9ad5ffe0b",
+      "source_excerpt": "- отдельно проверить два голосовых подряд и один кружочек: фактическая расшифровка, source-ref, durable ready, корректное извлечение текста Writer/память. Тесты",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-AMEND-REPLAY-IDEMPOTENT",
+      "slice": "VT-LIVE",
+      "slices": [
+        "VT-LIVE"
+      ],
+      "acceptance": "replay сохранённых объектов идёт существующими Bot/сессией и VoiceTranscriber без нового клиента, пользовательской сессии и отдельной тестовой инфраструктуры; порядок 1->2->3; никаких send_*/forward/copy и сообщений владельцу (фактических попыток 0); повторный прогон не увеличивает число транскриптов, revision, source-ref и записей памяти; на развёрнутом 2.58.216 те же проверки повторяются идемпотентно.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Машинопроверяемый replay JSON (guards / passes / counters)",
+          "observation": "replay-run3.json: ok=true, telegram_send_attempts=0, temp_files_left=0; все три объекта ready rev 1 (321/355/10, asr=ok, persisted=true); texts_in_block=true для tg:235/1222542/1221599; memory.calls=0, memorize skipped на повторах; счётчики transcript_ready 80->80, pending 9->9, message_revisions/mca_source_refs/mca_media_analyses без прироста, целевые pending -> ready.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json"
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Реальный local getFile + реальный ASR на production (candidate overlay), replay §2",
+          "observation": "Три сохранённых file_id: локальный getFile attempt=1, файлы 128 770 / 149 763 / 3 283 115 B материализованы в bind-каталоге и прочитаны по container->host маппингу; в логах нет get_file failed / local file unavailable / cloud fallback used; реальный ASR дал 321/355/10 символов, повторные прогоны — тот же sha8 текста; file_unique_id совпал с media_ref.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Поведение требует фактически развёрнутого 2.58.216 (deployed SHA) и/или живого входящего Telegram Update: продукт в production не изменён, имитация не выдаётся за live-проверку.",
+            "trigger": "Штатный deploy 2.58.216 (release/p0-2.58.216, merge 6a3e7ba2f) + повторный replay трёх сохранённых объектов (voice 235, voice 1222542, video_note 1221599) на развёрнутом коде + живой входящий voice/video_note Update",
+            "next_check": "После выката 2.58.216 зафиксировать deployed SHA/версию и health, повторить replay трёх объектов (ready, revision без прироста, 0 отправок, 0 temp, отсутствие дублей), отправить один voice и один video_note в реальном Update и проверить getFile -> STT -> ready -> Writer/память; если живой Update недоступен — честно оставить класс непроверенным.",
+            "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
+            "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
+          }
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-AMEND-INCOMING",
+      "source_line": 47,
+      "source_text_sha256": "95a359879c68c541b5ceb20d1bb4a4314b9a4e852b3f5ce59a2d7a26815cfeb1",
+      "source_excerpt": "- выполнить доступные агентам живые проверки на production или контролируемом реальном Telegram Bot API; если нет доступа к отправке реального сообщения — не вы",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-AMEND-INCOMING-UPDATE",
+      "slice": "VT-LIVE",
+      "slices": [
+        "VT-LIVE"
+      ],
+      "acceptance": "полноценный входящий voice и video_note Update проверяется только после деплоя на deployed SHA: реальный getFile -> STT -> ready -> Writer/память; replay не выдаётся за Update; живой cloud fallback проверяется отдельно, если сработает; отсутствие нового входящего сообщения не блокирует исправление и выпуск, но класс остаётся честно непроверенным.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Replay §4: полноценный входящий Telegram Update не проверен",
+          "observation": "Replay не является входящим Update и за него не выдаётся: после ACL-фикса и до выката фикса новый голос/кружок в реальном Update не обрабатывался; класс остаётся внешним для 2.58.216. Живой cloud fallback в окне не срабатывал — проверен только unit-тестами.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Поведение требует фактически развёрнутого 2.58.216 (deployed SHA) и/или живого входящего Telegram Update: продукт в production не изменён, имитация не выдаётся за live-проверку.",
+            "trigger": "Штатный deploy 2.58.216 (release/p0-2.58.216, merge 6a3e7ba2f) + повторный replay трёх сохранённых объектов (voice 235, voice 1222542, video_note 1221599) на развёрнутом коде + живой входящий voice/video_note Update",
+            "next_check": "После выката 2.58.216 зафиксировать deployed SHA/версию и health, повторить replay трёх объектов (ready, revision без прироста, 0 отправок, 0 temp, отсутствие дублей), отправить один voice и один video_note в реальном Update и проверить getFile -> STT -> ready -> Writer/память; если живой Update недоступен — честно оставить класс непроверенным.",
+            "owner": "DevOps (deploy/replay) + Reviewer (независимая проверка evidence)",
+            "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21"
+          }
+        }
+      ]
+    },
+    {
+      "source_id": "MAN-VT-DIAG-NOT-GUESS",
+      "source_line": 25,
+      "source_text_sha256": "225662102f8ddcae4d1812d8db2790e69cd3e2770c4646be93f46a6ef83bbfa4",
+      "source_excerpt": "Сейчас установлено место отказа: получение файла Telegram до STT. Точная причина `TelegramBadRequest` пока неизвестна (например, invalid/expired `file_id`, несо",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "VT-SCOPE-DIAGNOSIS",
+      "slice": "VT-ACCEPT",
+      "slices": [
+        "VT-ACCEPT"
+      ],
+      "acceptance": "виновник не назначается по догадке: причина установлена по безопасному фактическому ответу Telegram и конфигурации production; совпадение по времени с коммитами 16-17.11 не считается причинностью.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "inspection",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Production-диагноз 2026-11-18 (root cause: ACL каталога Bot API)",
+          "observation": "error_code=400, классифицированное description 'wrong file_id or the file is temporarily unavailable', stage=get_file, endpoint=локальный 127.0.0.1:8081, is_local=true, retryable=нет, 3 идентичные попытки; процесс Bot API uid 101 без права записи в bind-каталог с 16.11 15:23:06 UTC; облачный getFile 200 для всех проверенных file_id; getMe local=cloud (id 8802473181); несовпадения идентичности нет; причинность с коммитами 16-17.11 не заявлена.",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "6a3e7ba2f",
+          "ref": "Independent review 6a3e7ba2f: «Approved for voice release preparation» (F1-F5 non-blocking); durable-запись вердикта — plans/workflow_state.md, раздел «Voice approved; 2.58.216 assembly started»",
+          "observation": "Reviewer проверил фактический транспорт/классификацию (local 400 -> local_read_failed с правом fallback, одна попытка; invalid/oversized терминальны; transient bounded), lifecycle (pending только перед STT, терминальный failed с download_<stage>_<class>, stale pending, late-ready, прежний текст, UNHANDLED, без второго ответа), единый bot_api_mode с mismatch warning и без смены endpoint по hot-флагу, observability probe; независимо прогнал тесты (699/674/342 passed, 0 failed) и две мутации (5 и 3 падения); подтвердил детали replay JSON (attempt=1, размеры 128 770/149 763/3 283 115, ASR 321/355/10, texts_in_block=true, send=0, temp=0, revision=1, memorize skipped, memory.calls=0). Отдельного подписанного Reviewer-файла в репозитории нет: вердикт существует только в durable-записи Оркестратора (см. review_provenance).",
+          "artifact_path": "plans/workflow_state.md"
+        }
+      ]
+    }
+  ]
+}

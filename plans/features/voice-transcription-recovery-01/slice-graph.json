@@ -1,0 +1,63 @@
+{
+  "schema": "openworkflow-slices-v1",
+  "task_id": "voice-transcription-recovery-01",
+  "candidate_commit": "6a3e7ba2f",
+  "note": "Слайсы описывают владение требованиями и порядок проверки уже реализованного кандидата: Builder выполнил код/тесты/replay, Reviewer проверил независимо. Деплой не выполнен, VERIFIED нет.",
+  "slices": [
+    {
+      "id": "VT-TRANSPORT",
+      "depends_on": [],
+      "write_scope": [
+        "services/media_download.py",
+        "services/local_bot_api.py",
+        "bot.py",
+        "services/status_service.py",
+        "handlers/youtube.py"
+      ],
+      "acceptance": "voice/video_note скачиваются единым существующим транспортом (локальное чтение Bot API, aiogram, облачный fallback) с типизированными стадиями и классами ошибок; постоянный local 400 не повторяется трижды; invalid_file_id/oversized терминальны; retry только для transient; режим Bot API берётся из одного источника (фактическая сессия + TELEGRAM_LOCAL), а не из flags.download_enabled."
+    },
+    {
+      "id": "VT-LIFECYCLE",
+      "depends_on": [],
+      "write_scope": [
+        "handlers/voice_transcription.py",
+        "services/voice_transcripts.py",
+        "services/runtime_probes.py"
+      ],
+      "acceptance": "pending пишется только перед реальным STT; отказ скачивания даёт терминальный failed с download_<stage>_<class> и не теряет прежний текст; stale pending становится unavailable/stale_pending по lease; поздний ready выигрывает гонку; существующий probe/чекап показывает failed и stale_pending с reason_code."
+    },
+    {
+      "id": "VT-ACCEPT",
+      "depends_on": [
+        "VT-TRANSPORT",
+        "VT-LIFECYCLE"
+      ],
+      "write_scope": [
+        "tests/test_p0_voice_transcription_recovery.py",
+        "tests/test_media_download.py",
+        "tests/test_voice_transcription.py",
+        "tests/test_native_media_tools_round1024.py",
+        "tests/test_media_transcribe_tool_round1024.py",
+        "tests/test_vmq_v_voice_writer.py",
+        "tests/test_diagnostic_probes.py",
+        "tests/test_status_service.py",
+        "tests/test_video_download.py",
+        "tests/test_p0_vision_download_transport.py"
+      ],
+      "acceptance": "16 P0-тестов на конкретные регрессии и затронутая окрестность 1262 passed / 0 failed; реальные вызовы transcribe_media_message и voice_transcription_handler при отказе скачивания без вечного pending и без второго ответа; два голосовых и кружок обрабатываются последовательно; тесты падают до фикса и проходят после; честное разделение live-классов; рамки узкого P0 без отключения функций."
+    },
+    {
+      "id": "VT-LIVE",
+      "depends_on": [
+        "VT-ACCEPT"
+      ],
+      "write_scope": [
+        "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md",
+        "plans/features/voice-transcription-recovery-01/evidence/replay-run3.json",
+        "plans/features/voice-transcription-recovery-01/evidence/replay_runner.py",
+        "plans/features/voice-transcription-recovery-01/evidence/postdeploy-2.58.216.md"
+      ],
+      "acceptance": "После штатного деплоя 2.58.216: реальные загрузки и расшифровки свежих/сохранённых voice и video_note на deployed SHA, очередь/память в порядке, повторный replay трёх сохранённых объектов без отправок, дублей и прироста revision, живой входящий voice/video_note Update проверен отдельно; replay не выдаётся за Update, непроверенное честно названо."
+    }
+  ]
+}

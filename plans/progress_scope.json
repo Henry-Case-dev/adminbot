@@ -1,16 +1,18 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-18T22:00:00+12:00",
+  "updated": "2026-11-18T19:14:24+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
       "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
       "source_sha256": "86024562D5F6E8F630D35DED5604557A8BC546103BDA74E352B9832DF62FA314",
-      "maps": [],
-      "coverage_complete": false,
+      "maps": [
+        "plans/features/voice-transcription-recovery-01/requirements-map.json"
+      ],
+      "coverage_complete": true,
       "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-      "updated": "2026-11-18T22:00:00+12:00",
+      "updated": "2026-11-18T19:14:24+12:00",
       "queue_position": 2,
       "priority": "P0",
       "blocked_by": [],
@@ -21,11 +23,12 @@
       "position_basis": "owner decision",
       "queue_note": "Urgent production fix, parallel to the 2.58.215 deploy. Base must include the Vision media transport; no second download implementation; no manual flag enablement.",
       "progress": {
-        "rows": 0,
+        "rows": 22,
         "verified": 0,
-        "review": 0,
+        "review": 19,
+        "ready_for_live": 3,
         "pending": 0,
-        "note": "requirements map pending"
+        "note": "22 обязательные строки (VT-A 6 / VT-B 4 / VT-ACC 9 / VT-LIVE 3) привязаны к кандидату 6a3e7ba2f: 19 REVIEW, 3 READY_FOR_LIVE с approved postrelease wait (deploy 2.58.216 + replay трёх сохранённых объектов + живой входящий voice/video_note), 0 VERIFIED, деплой не выполнен. Гейты: plan 0, review по слайсам 0, deploy 0; evidence/gates-2026-11-18.txt. Non-blocking F1-F5 — BACKLOG_ONLY в карте."
       }
     },
     {
@@ -2517,12 +2520,23 @@
       "target_task_ids": [
         "voice-transcription-recovery-01"
       ],
-      "reconciled": false,
+      "reconciled": true,
       "note": "Owner amendment: use the existing saved voice/video_note messages in the personal chat for a production replay (real getFile/download -> real ASR -> status/text -> Writer context) instead of asking the owner to resend. A bot-forwarded message is not a new incoming Update. No duplicate transcripts, owner messages or memory writes; isolated or idempotent execution. Check two voices and one video_note sequentially. Separate real network/ASR checks, replay and full incoming Update in evidence; do not claim the last without actually receiving one. No new Telegram client, user session or test infrastructure.",
       "recorded_in": "",
       "origin": "owner chat 2026-11-18",
       "received": "2026-11-18",
-      "coverage_refs": []
+            "coverage_refs": [
+        {
+          "task_id": "voice-transcription-recovery-01",
+          "map": "plans/features/voice-transcription-recovery-01/requirements-map.json",
+          "req_ids": [
+            "VT-AMEND-REPLAY-IDEMPOTENT",
+            "VT-AMEND-INCOMING-UPDATE",
+            "VT-ACC-SEQUENTIAL",
+            "VT-ACC-LIVE-HONEST"
+          ]
+        }
+      ]
     },
     {
       "id": "OI-2026-11-18-VOICE-TRANSCRIPTION-RECOVERY",
@@ -2532,12 +2546,39 @@
       "target_task_ids": [
         "voice-transcription-recovery-01"
       ],
-      "reconciled": false,
+      "reconciled": true,
       "note": "Owner urgent P0: restore voice/video_note download and transcription in production. Single media transport, honest failed/unavailable lifecycle, stale pending, Bot API mode source of truth, diagnostics. No new epic, no owner QA.",
       "recorded_in": "",
       "origin": "owner chat 2026-11-18",
       "received": "2026-11-18",
-      "coverage_refs": []
+            "coverage_refs": [
+        {
+          "task_id": "voice-transcription-recovery-01",
+          "map": "plans/features/voice-transcription-recovery-01/requirements-map.json",
+          "req_ids": [
+            "VT-A-SINGLE-TRANSPORT",
+            "VT-A-MEDIA-IDENTITY",
+            "VT-A-DIAG-FIELDS",
+            "VT-A-PERMANENT-NO-RETRY",
+            "VT-A-CLOUD-FALLBACK",
+            "VT-A-MODE-SOT",
+            "VT-B-TERMINAL-LIFECYCLE",
+            "VT-B-HANDLER-CONTRACT",
+            "VT-B-STALE-PENDING",
+            "VT-B-OBSERVABILITY",
+            "VT-ACC-TEST-MATRIX",
+            "VT-ACC-HANDLER-REAL",
+            "VT-ACC-SEQUENTIAL",
+            "VT-ACC-RED-GREEN-REVIEW",
+            "VT-ACC-LIVE-HONEST",
+            "VT-ACC-POSTDEPLOY",
+            "VT-SCOPE-NARROW",
+            "VT-SCOPE-INTEGRITY",
+            "VT-SCOPE-DIAGNOSIS",
+            "VT-SCOPE-CLOSURE"
+          ]
+        }
+      ]
     },
     {
       "id": "OI-2026-11-17-LLM-VISION-SCHED-P0",

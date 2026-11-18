@@ -1,0 +1,48 @@
+VOICE-TRANSCRIPTION-RECOVERY-01 — гейты 2026-11-18
+Кандидат: 6a3e7ba2f (fix/voice-transcription-recovery); база 642fa3cd = product-дерево deployed 2.58.215 (f20645f13).
+Деплой кандидата: НЕ выполнен; deployed_commit="", deployed_version="", VERIFIED=0.
+Гейт: C:\Users\main\.config\opencode\tools\requirements_gate.py (<GLOBAL_CONFIG>/tools/requirements_gate.py)
+repo: C:\Code\Python\adminbot
+map: plans/features/voice-transcription-recovery-01/requirements-map.json
+
+=== 1) PLAN ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage plan --repo C:\Code\Python\adminbot
+stage=plan inventory=34 manual=7 scoped=0 errors=0
+EXIT=0
+
+=== 2) REVIEW — VT-TRANSPORT ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-TRANSPORT --candidate 6a3e7ba2f --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=6 errors=0
+EXIT=0
+
+=== 2) REVIEW — VT-LIFECYCLE ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-LIFECYCLE --candidate 6a3e7ba2f --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=4 errors=0
+EXIT=0
+
+=== 2) REVIEW — VT-ACCEPT ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-ACCEPT --candidate 6a3e7ba2f --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=9 errors=0
+EXIT=0
+
+=== 2) REVIEW — VT-LIVE ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage review --slice VT-LIVE --candidate 6a3e7ba2f --repo C:\Code\Python\adminbot
+stage=review inventory=34 manual=7 scoped=3 errors=0
+EXIT=0
+
+=== 3) DEPLOY (до фактического выката, полная карта) ===
+$ py -3 C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage deploy --candidate 6a3e7ba2f --repo C:\Code\Python\adminbot
+stage=deploy inventory=34 manual=7 scoped=22 errors=0
+EXIT=0
+
+Примечания (факты, не форсирование гейта)
+- Release-гейт не запускался намеренно: кандидат не задеплоен, release требует actual deployed SHA и
+  VERIFIED-строки. Ни одна строка не помечена VERIFIED: 19 REVIEW + 3 READY_FOR_LIVE, 0 PENDING.
+- Три READY_FOR_LIVE (VT-ACC-POSTDEPLOY, VT-AMEND-REPLAY-IDEMPOTENT, VT-AMEND-INCOMING-UPDATE) несут
+  одинаковый approved_postrelease_wait: trigger = deploy 2.58.216 + replay трёх сохранённых объектов +
+  живой входящий voice/video_note; owner = DevOps/Reviewer; nonblocking = true.
+- Provenance ревью: вердикт Reviewer'а «Approved for voice release preparation» на 6a3e7ba2f записан
+  Оркестратором в plans/workflow_state.md (раздел «Voice approved; 2.58.216 assembly started»);
+  отдельного подписанного Reviewer-файла в репозитории нет — ограничение зафиксировано в
+  review_provenance карты.
+- F1–F5 non-blocking записаны в nonblocking_findings карты (BACKLOG_ONLY) и строками приёмки не являются.
