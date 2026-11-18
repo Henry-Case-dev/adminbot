@@ -75,3 +75,24 @@ stage=deploy inventory=55 manual=29 scoped=67 errors=11
 [exit=1]
 ====================================================================================================
 Итог: plan=0 errors; review L1=9, VIS=1, SCH=1; deploy=11 — все ошибки только по PENDING-строкам.
+
+====================================================================================================
+Информационная проверка того же deploy-гейта с --repo <release worktree> (НЕ основной прогон):
+
+$ python requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage deploy --candidate 642fa3cd --repo <release worktree>
+первые FAIL-строки:
+  FAIL: LVS-L1-02: missing candidate-bound independent Reviewer approval
+  FAIL: LVS-L1-03: missing candidate-bound independent Reviewer approval
+  FAIL: LVS-L1-04: missing candidate-bound independent Reviewer approval
+  FAIL: LVS-L1-05: missing candidate-bound independent Reviewer approval
+  FAIL: LVS-L1-12: missing candidate-bound independent Reviewer approval
+  FAIL: LVS-L1-13: missing candidate-bound independent Reviewer approval
+  ...
+  stage=deploy inventory=55 manual=29 scoped=67 errors=75
+[exit=1]
+
+Причина: в release-дереве намеренно нет planning-артефактов (recon/arch-audit/review-ledger/workflow_state),
+поэтому strict-evidence не резолвится: 75 ошибок вида «missing independent Reviewer approval / no candidate-bound
+evidence points to an existing repo artifact / live requirement lacks evidence». Это не дефект карты, а выбор
+checkout: канонический прогон выполняется в planning checkout, куда evidence скопирован byte-identically.
+Кандидат при этом остаётся неизменным: 642fa3cd (release-ветку не расширяли post-review коммитом).
