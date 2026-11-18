@@ -1,0 +1,26 @@
+vmq-a2 deployed-2.58.217 — hashes (machine-checkable)
+generated_utc=2026-11-18T14:44Z
+prod_head=f68e7631dede326995b985bf8c3849d62def1bcb
+app_version=2.58.217
+schema_user_version=48
+
+# prod DB snapshot (python3 sqlite3 Online Backup API, /tmp/vmq-a2-20261118T142556Z.db)
+snapshot_bytes=4185976832
+snapshot_sha256=ef57278120032915c8ea3c5cef4e7bd3d6b8f8205d009cbd760885204b45bc3d
+snapshot_quick_check=ok
+snapshot_tables=130
+snapshot_smart_messages=2094213
+snapshot_graph_facts=31676
+snapshot_graph_facts_confirmed=30282
+
+# transfer archive (gzip -1), sha verified locally before production cleanup
+gzip_bytes=1287227845
+gzip_sha256=bd8cf3ed2a4f42d35b9508ec302265a5541b1f55c290d4ec711b2e1d5d523587
+local_decompressed_sha256=ef57278120032915c8ea3c5cef4e7bd3d6b8f8205d009cbd760885204b45bc3d
+
+# harness sources used unchanged (harness-slice-d-2026-11-15)
+measure.py_sha256=b3f91446a22319f78e4e292cacbbe5947154f6c9fd6a564b2713de74c8da2445
+vector_inventory.py_sha256=31e8363290136d98b9182dd6d965506ef69ea05d5df519fca9b36ee60d5c9d33
+l1_measure.py_sha256=893dc9e46af4dd4497b6e3a91aab8aed41b372b6bb08b88192c99d7950d7e94f
+
+# local copies deleted after the run (no 4 GB artefact retained)

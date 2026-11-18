@@ -1,0 +1,83 @@
+{
+  "identity": {
+    "clone": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2-fee7d599",
+    "db": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2\\probe-7f93f5e7f9\\dbcopy.db",
+    "generated_at": 1795013221
+  },
+  "people": {
+    "P1": {
+      "uid": 485008070,
+      "name_present": true,
+      "card_keys": [
+        "facts",
+        "links"
+      ],
+      "links": 0,
+      "projected": 0,
+      "edges": []
+    },
+    "P2_top_author": {
+      "uid": 138811255,
+      "name_present": true,
+      "card_keys": [
+        "facts",
+        "links"
+      ],
+      "links": 0,
+      "projected": 0,
+      "edges": []
+    },
+    "P3_history_2023_2024": {
+      "uid": 1313107079,
+      "name_present": true,
+      "card_keys": [
+        "facts",
+        "links"
+      ],
+      "links": 0,
+      "projected": 0,
+      "edges": []
+    }
+  },
+  "db": {
+    "facts_chat": 30244,
+    "kinds": [
+      [
+        "fact",
+        29593
+      ],
+      [
+        "belief",
+        651
+      ]
+    ],
+    "assertion_kinds": [
+      [
+        "",
+        16006
+      ],
+      [
+        "world_knowledge",
+        13563
+      ],
+      [
+        "biographical",
+        602
+      ],
+      [
+        "preference",
+        39
+      ],
+      [
+        "opinion",
+        34
+      ]
+    ],
+    "perspectives": [
+      [
+        "",
+        30244
+      ]
+    ]
+  }
+}

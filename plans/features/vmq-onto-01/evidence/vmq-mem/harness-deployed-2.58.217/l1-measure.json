@@ -1,0 +1,13 @@
+{
+  "status": "not_checked",
+  "harness": "l1_measure.py (harness-slice-d-2026-11-15)",
+  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+  "reason_code": "paid_provider_call_required",
+  "reason": "l1_measure.py imports config.settings and calls LLMClient.generate against the configured provider. The local .env carries real LLM_API_KEY/EMBEDDING_API_KEY, so running it would issue live (paid) LLM calls; A2 measurement forbids paid external calls. With keys forced empty the harness only reproduces LLMTransportError (prior run l1-measure-2026-11-15.json) and yields no memory_scope data, so no L1 number is claimed here.",
+  "prior_run_reference": "plans/features/vmq-onto-01/evidence/vmq-mem/l1-measure-2026-11-15.json (LLMTransportError, key_present=false)",
+  "not_claimed": [
+    "live L1 memory_scope for A1/A1P/P1/P2/P3",
+    "response_act / action classification of the deployed L1"
+  ],
+  "covered_instead": "The authority matrix is measured by passing memory_scope explicitly to _rag_unified_rows/_build_rag_block (measure.json), and the DB copy contains no durable L1 plan for these queries."
+}

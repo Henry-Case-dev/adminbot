@@ -1,0 +1,115 @@
+{
+  "db": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2\\probe-7f93f5e7f9\\dbcopy.db",
+  "rows": {
+    "graph_facts_vec_rowids": 31704,
+    "facts_with_vector": 31085,
+    "facts_total": 31676,
+    "facts_confirmed": 30282,
+    "embedding_cache": 17199
+  },
+  "generations": [
+    {
+      "generation": 2,
+      "status": "superseded",
+      "dims": 3072,
+      "model": "gemini-embedding-001",
+      "config_revision": null,
+      "namespace": "default",
+      "index_name": "smart_archive"
+    },
+    {
+      "generation": 1,
+      "status": "superseded",
+      "dims": 3072,
+      "model": "gemini-embedding-001",
+      "config_revision": null,
+      "namespace": "default",
+      "index_name": "smart_archive"
+    },
+    {
+      "generation": 1,
+      "status": "active",
+      "dims": 3072,
+      "model": "gemini-embedding-001",
+      "config_revision": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815",
+      "namespace": "default",
+      "index_name": "graph_facts_vec"
+    }
+  ],
+  "active_generation": {
+    "generation": 1,
+    "status": "active",
+    "dims": 3072,
+    "model": "gemini-embedding-001",
+    "config_revision": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815",
+    "namespace": "default",
+    "index_name": "graph_facts_vec"
+  },
+  "admission": {
+    "space": "e540d4ad890e121d",
+    "conn": "a93485483697c3c3",
+    "checked": 12,
+    "mean": 1.0,
+    "min": 1.0,
+    "hit5": 1.0,
+    "at": 1792734815
+  },
+  "model_now": {
+    "space": "e540d4ad890e121d",
+    "conn": "d2e6314e3586c547"
+  },
+  "compat": {
+    "index": "graph_facts_vec",
+    "state": "insufficient",
+    "reason_code": "compat_not_proven",
+    "serviceable": false,
+    "space": "e540d4ad890e121d",
+    "conn": "d2e6314e3586c547",
+    "dims": 3072,
+    "admission": {
+      "space": "e540d4ad890e121d",
+      "conn": "a93485483697c3c3",
+      "checked": 12,
+      "mean": 1.0,
+      "min": 1.0,
+      "hit5": 1.0,
+      "at": 1792734815
+    },
+    "canary": {
+      "verdict": "compatible",
+      "source": "admission",
+      "checked": 12,
+      "mean": 1.0,
+      "min": 1.0,
+      "hit5": 1.0,
+      "at": 1792734815,
+      "reason_code": null,
+      "runs": 1
+    },
+    "source_empty": false,
+    "needs_probe": true,
+    "class": "COMPATIBILITY_UNKNOWN",
+    "action": "retry_canary",
+    "active": {
+      "generation": 1,
+      "status": "active",
+      "fingerprint": "96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d",
+      "dims": 3072,
+      "model": "gemini-embedding-001",
+      "provider": "generativelanguage.googleapis.com",
+      "config_revision": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815"
+    },
+    "candidate": {
+      "generation": 1,
+      "status": "active",
+      "fingerprint": "96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d",
+      "dims": 3072,
+      "model": "gemini-embedding-001",
+      "provider": "generativelanguage.googleapis.com",
+      "config_revision": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815"
+    },
+    "current_fp": "2d0efab0e8179490f357cc1257461c614d44dd088497be9372cab0988fa0a7c1",
+    "rows": 1,
+    "adoption_enabled": true
+  }
+}

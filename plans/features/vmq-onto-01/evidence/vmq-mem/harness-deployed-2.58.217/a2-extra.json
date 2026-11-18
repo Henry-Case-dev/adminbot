@@ -1,0 +1,290 @@
+{
+  "identity": {
+    "clone": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2-fee7d599",
+    "db": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2\\probe-7f93f5e7f9\\dbcopy.db",
+    "vec_ok": true,
+    "generated_at": 1795013162,
+    "chat": -1002661910336
+  },
+  "people": {
+    "P1": {
+      "uid": 485008070,
+      "name_present": true,
+      "tool": {
+        "relationships": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "empty_reason",
+            "facts",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "temporal_projection",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 451,
+          "facts": 0,
+          "relations": 0,
+          "edges": [],
+          "sources": 0,
+          "empty_reason": "empty",
+          "no_data": true
+        },
+        "general": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 6913,
+          "facts": 8,
+          "relations": 0,
+          "edges": [],
+          "sources": 8,
+          "empty_reason": "",
+          "no_data": false
+        },
+        "biography": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "dossier",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 8196,
+          "facts": 11,
+          "relations": 0,
+          "edges": [],
+          "sources": 11,
+          "empty_reason": "",
+          "no_data": false
+        }
+      }
+    },
+    "P2_top_author": {
+      "uid": 138811255,
+      "name_present": true,
+      "tool": {
+        "relationships": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "empty_reason",
+            "facts",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "temporal_projection",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 451,
+          "facts": 0,
+          "relations": 0,
+          "edges": [],
+          "sources": 0,
+          "empty_reason": "empty",
+          "no_data": true
+        },
+        "general": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 7580,
+          "facts": 8,
+          "relations": 0,
+          "edges": [],
+          "sources": 8,
+          "empty_reason": "",
+          "no_data": false
+        },
+        "biography": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "dossier",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 9101,
+          "facts": 10,
+          "relations": 0,
+          "edges": [],
+          "sources": 10,
+          "empty_reason": "",
+          "no_data": false
+        }
+      }
+    },
+    "P3_history_2023_2024": {
+      "uid": 1313107079,
+      "name_present": true,
+      "tool": {
+        "relationships": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "empty_reason",
+            "facts",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "temporal_projection",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 452,
+          "facts": 0,
+          "relations": 0,
+          "edges": [],
+          "sources": 0,
+          "empty_reason": "empty",
+          "no_data": true
+        },
+        "general": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 7556,
+          "facts": 8,
+          "relations": 0,
+          "edges": [],
+          "sources": 8,
+          "empty_reason": "",
+          "no_data": false
+        },
+        "biography": {
+          "status": "ok",
+          "envelope_keys": [
+            "confidence",
+            "counterexamples",
+            "coverage",
+            "dossier",
+            "empty_reason",
+            "facts",
+            "independent_periods",
+            "limitations",
+            "no_data",
+            "person",
+            "purpose",
+            "sources",
+            "status",
+            "subject_material",
+            "time_context",
+            "truncated"
+          ],
+          "chars": 9208,
+          "facts": 10,
+          "relations": 0,
+          "edges": [],
+          "sources": 10,
+          "empty_reason": "",
+          "no_data": false
+        }
+      }
+    }
+  },
+  "retrieve": {
+    "subject_relations": {
+      "seconds": 2.16,
+      "status": "ok",
+      "reason_code": null,
+      "channels_used": [
+        "subject"
+      ],
+      "candidates": 10,
+      "relations": 0,
+      "years": [],
+      "edges": [],
+      "vector_leg": null
+    },
+    "relations_direct": {
+      "seconds": 1.02,
+      "status": "empty",
+      "reason_code": "retrieval_empty",
+      "channels_used": [],
+      "candidates": 0,
+      "relations": 0,
+      "years": [],
+      "edges": [],
+      "vector_leg": null
+    }
+  },
+  "errors": []
+}

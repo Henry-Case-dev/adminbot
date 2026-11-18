@@ -1,0 +1,3364 @@
+{
+  "identity": {
+    "clone": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2-fee7d599",
+    "db": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\VMQ-ONTO-01-ba84715d1eb2\\probe-7f93f5e7f9\\dbcopy.db",
+    "db_bytes": 4185980928,
+    "chat": -1002661910336,
+    "vec_ok": true,
+    "generated_at": 1795013242
+  },
+  "classes": {
+    "A1_auto": {
+      "query_class": "A1_auto",
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "rows_brief": [
+        {
+          "id": 12664,
+          "year": 2026,
+          "origin": "derived_belief",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31341,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31123,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30508,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30157,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 29139,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27812,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27457,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 26500,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 26498,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "query_marker"
+        },
+        "intent_source": "query_marker",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "pool_rows": 0,
+      "pool_years": {},
+      "pool_shared": {},
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 0,
+      "pool_old_years": [],
+      "pool_brief": [],
+      "accepted_brief": [],
+      "selection_stats": {}
+    },
+    "A1_historical": {
+      "query_class": "A1_historical",
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "rows_brief": [
+        {
+          "id": 12664,
+          "year": 2026,
+          "origin": "derived_belief",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31341,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31123,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30508,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30157,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 29139,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27812,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27457,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3775,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 2,
+          "stems_recomputed": null,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3210,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "historical_quota",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "rejected_subject": 14,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 0,
+        "historical_quota": 1,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 11,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 16,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "pool_rows": 16,
+      "pool_years": {
+        "2023": 3,
+        "2024": 4,
+        "2025": 9
+      },
+      "pool_shared": {
+        "0": 1,
+        "1": 14,
+        "2": 1
+      },
+      "pool_multi_stem": 1,
+      "pool_ge1_stem": 15,
+      "pool_old_years": [
+        2023,
+        2024,
+        2025
+      ],
+      "pool_brief": [
+        {
+          "id": 5880,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3775,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 2,
+          "stems_recomputed": 2,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3210,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "historical_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6148,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2315,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3517,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6601,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 8490,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5149,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5491,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6279,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3801,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3178,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4106,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5168,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6411,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "accepted_brief": [
+        {
+          "id": 3775,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 2,
+          "stems_recomputed": 2,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3210,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "historical_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "selection_stats": {
+        "intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "rows": 16,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 14,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 11,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "soft_fallback": 0,
+        "historical_quota": 1,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 1
+      }
+    },
+    "A1P_auto": {
+      "query_class": "A1P_auto",
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "rows_brief": [
+        {
+          "id": 21284,
+          "year": 2026,
+          "origin": "derived_belief",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30589,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28966,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28785,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28663,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28339,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27968,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27062,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 26771,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "pool_rows": 0,
+      "pool_years": {},
+      "pool_shared": {},
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 0,
+      "pool_old_years": [],
+      "pool_brief": [],
+      "accepted_brief": [],
+      "selection_stats": {},
+      "product_trace": {
+        "period": {
+          "policy": "auto",
+          "replace_allowed": 0,
+          "period_skipped": "auto_full_slice",
+          "intent": {
+            "kind": "none",
+            "years": [],
+            "source": ""
+          },
+          "intent_source": "",
+          "pool": 0,
+          "kept": 0,
+          "historical_quota": 0,
+          "multi_year_quota": 0,
+          "dropped_subject": 0,
+          "dropped_budget": 0,
+          "dropped_status": 0,
+          "dropped_out_of_target_year": 0,
+          "dropped_unknown_year": 0,
+          "pool_status": {},
+          "pool_expired": 0,
+          "age_policy": "",
+          "vector_leg": "",
+          "vector_rows": 0,
+          "vector_unavailable_reason": null
+        },
+        "years": {
+          "2026": 8
+        },
+        "source_ids": 8,
+        "block_chars": 1003
+      }
+    },
+    "A1P_historical": {
+      "query_class": "A1P_historical",
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "rows_brief": [
+        {
+          "id": 21284,
+          "year": 2026,
+          "origin": "derived_belief",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30589,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28966,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28785,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28663,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 28339,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27968,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2859,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3324,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "rejected_subject": 14,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 16,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "pool_rows": 16,
+      "pool_years": {
+        "2023": 2,
+        "2024": 5,
+        "2025": 9
+      },
+      "pool_shared": {
+        "0": 9,
+        "1": 7
+      },
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 7,
+      "pool_old_years": [
+        2023,
+        2024,
+        2025
+      ],
+      "pool_brief": [
+        {
+          "id": 8056,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5279,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5283,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3827,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4245,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 7999,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4795,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3324,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4326,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5568,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 7405,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 7764,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2088,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5412,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 8330,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 0,
+          "stems_recomputed": 0,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2859,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "accepted_brief": [
+        {
+          "id": 2859,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3324,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "subject_soft_fallback",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "selection_stats": {
+        "intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "rows": 16,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 14,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 0
+      },
+      "product_trace": {
+        "period": {
+          "policy": "historical",
+          "replace_allowed": 1,
+          "period_skipped": "",
+          "intent": {
+            "kind": "historical",
+            "years": [],
+            "source": "memory_scope"
+          },
+          "intent_source": "memory_scope",
+          "pool": 16,
+          "kept": 2,
+          "historical_quota": 0,
+          "multi_year_quota": 0,
+          "dropped_subject": 14,
+          "dropped_budget": 0,
+          "dropped_status": 0,
+          "dropped_out_of_target_year": 0,
+          "dropped_unknown_year": 0,
+          "pool_status": {
+            "confirmed": 16,
+            "archived": 0,
+            "other": 0
+          },
+          "pool_expired": 0,
+          "age_policy": "not_applied",
+          "vector_leg": "compat_not_proven",
+          "vector_rows": 0,
+          "vector_unavailable_reason": "compat_not_proven"
+        },
+        "years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 7
+        },
+        "source_ids": 9,
+        "block_chars": 1213
+      }
+    },
+    "D_2023": {
+      "query_class": "D_2023",
+      "rows": 9,
+      "row_years": {
+        "2023": 1,
+        "2026": 8
+      },
+      "rows_brief": [
+        {
+          "id": 15750,
+          "year": 2026,
+          "origin": "derived_belief",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 21135,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15176,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 22989,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15180,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15174,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15170,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 14392,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3037,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "in_target_year",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "explicit_year",
+          "years": [
+            2023
+          ],
+          "source": "query_year"
+        },
+        "intent_source": "query_year",
+        "rejected_subject": 0,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 8,
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 2,
+        "pool_status": {
+          "confirmed": 10,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 2,
+        "selection_rows": 10,
+        "selection_kept": 8,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "pool_rows": 10,
+      "pool_years": {
+        "2023": 10
+      },
+      "pool_shared": {
+        "1": 10
+      },
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 10,
+      "pool_old_years": [
+        2023
+      ],
+      "pool_brief": [
+        {
+          "id": 3037,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3167,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2729,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 1861,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 1860,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2664,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3021,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3139,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2060,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2663,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "accepted_brief": [
+        {
+          "id": 3037,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3167,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2729,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 1861,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 1860,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2664,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3021,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3139,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "in_target_year",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "selection_stats": {
+        "intent": {
+          "kind": "explicit_year",
+          "years": [
+            2023
+          ],
+          "source": "query_year"
+        },
+        "rows": 10,
+        "kept": 8,
+        "kept_in_target": 8,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 0,
+        "dropped_pool_cap": 2,
+        "dropped_status": 0,
+        "dropped_budget": 2,
+        "pool_status": {
+          "confirmed": 10,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 0
+      }
+    },
+    "T2_auto": {
+      "query_class": "T2_auto",
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "rows_brief": [
+        {
+          "id": 16955,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31607,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30174,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 29013,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27893,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 25699,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 25563,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 25453,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 24980,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "pool_rows": 0,
+      "pool_years": {},
+      "pool_shared": {},
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 0,
+      "pool_old_years": [],
+      "pool_brief": [],
+      "accepted_brief": [],
+      "selection_stats": {}
+    },
+    "T2_plan_hist": {
+      "query_class": "T2_plan_hist",
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "rows_brief": [
+        {
+          "id": 16955,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 31607,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30174,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 29013,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 27893,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 25699,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 25563,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2721,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "multi_year_quota",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4700,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": null,
+          "stems_reason": "multi_year_quota",
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "multi_year",
+          "years": [],
+          "source": "plan_act"
+        },
+        "intent_source": "plan_act",
+        "rejected_subject": 9,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 2,
+        "dropped_status": 0,
+        "dropped_budget": 9,
+        "pool_status": {
+          "confirmed": 11,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 11,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "pool_rows": 11,
+      "pool_years": {
+        "2023": 1,
+        "2024": 3,
+        "2025": 7
+      },
+      "pool_shared": {
+        "1": 11
+      },
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 11,
+      "pool_old_years": [
+        2023,
+        2024,
+        2025
+      ],
+      "pool_brief": [
+        {
+          "id": 7945,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6991,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 8208,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4700,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "multi_year_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6390,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 8241,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4514,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 5010,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 6619,
+          "year": 2025,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 3339,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "lexical_threshold_applied",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 2721,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "multi_year_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "accepted_brief": [
+        {
+          "id": 2721,
+          "year": 2023,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "multi_year_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 4700,
+          "year": 2024,
+          "origin": "history_import",
+          "proxy": "stems",
+          "stems_shared": 1,
+          "stems_recomputed": 1,
+          "stems_reason": "multi_year_quota",
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "selection_stats": {
+        "intent": {
+          "kind": "multi_year",
+          "years": [],
+          "source": "plan_act"
+        },
+        "rows": 11,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 9,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 9,
+        "pool_status": {
+          "confirmed": 11,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 2,
+        "lexical_strict_passed": 0
+      }
+    },
+    "T3_current": {
+      "query_class": "T3_current",
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "rows_brief": [
+        {
+          "id": 28541,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 19808,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 18261,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 18259,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 17506,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 13836,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 30059,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 29233,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": false,
+          "unattributed": false,
+          "subject_role": null
+        }
+      ],
+      "period_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "pool_rows": 0,
+      "pool_years": {},
+      "pool_shared": {},
+      "pool_multi_stem": 0,
+      "pool_ge1_stem": 0,
+      "pool_old_years": [],
+      "pool_brief": [],
+      "accepted_brief": [],
+      "selection_stats": {}
+    },
+    "T3_alina": {
+      "product_trace": {
+        "period": {
+          "policy": "auto",
+          "replace_allowed": 0,
+          "period_skipped": "auto_full_slice",
+          "intent": {
+            "kind": "none",
+            "years": [],
+            "source": ""
+          },
+          "intent_source": "",
+          "pool": 0,
+          "kept": 0,
+          "historical_quota": 0,
+          "multi_year_quota": 0,
+          "dropped_subject": 0,
+          "dropped_budget": 0,
+          "dropped_status": 0,
+          "dropped_out_of_target_year": 0,
+          "dropped_unknown_year": 0,
+          "pool_status": {},
+          "pool_expired": 0,
+          "age_policy": "",
+          "vector_leg": "",
+          "vector_rows": 0,
+          "vector_unavailable_reason": null
+        },
+        "years": {
+          "2026": 8
+        },
+        "source_ids": 8,
+        "block_chars": 1044
+      }
+    },
+    "T3_mulyanka": {
+      "product_trace": {
+        "period": {
+          "policy": "auto",
+          "replace_allowed": 0,
+          "period_skipped": "auto_full_slice",
+          "intent": {
+            "kind": "none",
+            "years": [],
+            "source": ""
+          },
+          "intent_source": "",
+          "pool": 0,
+          "kept": 0,
+          "historical_quota": 0,
+          "multi_year_quota": 0,
+          "dropped_subject": 0,
+          "dropped_budget": 0,
+          "dropped_status": 0,
+          "dropped_out_of_target_year": 0,
+          "dropped_unknown_year": 0,
+          "pool_status": {},
+          "pool_expired": 0,
+          "age_policy": "",
+          "vector_leg": "",
+          "vector_rows": 0,
+          "vector_unavailable_reason": null
+        },
+        "years": {
+          "2026": 8
+        },
+        "source_ids": 8,
+        "block_chars": 935
+      }
+    }
+  },
+  "old_episode": {
+    "Old_Episode_2023": {
+      "block_chars": 1679,
+      "empty": false,
+      "period_intent": {
+        "kind": "explicit_year",
+        "years": [
+          2023
+        ],
+        "source": "query_year"
+      },
+      "year_window": [
+        2023
+      ],
+      "stats": {
+        "count": 2,
+        "messages": 18,
+        "tokens": 711,
+        "hits": 2,
+        "period_intent": {
+          "kind": "explicit_year",
+          "years": [
+            2023
+          ],
+          "source": "query_year"
+        },
+        "year_window": [
+          2023
+        ],
+        "years": {
+          "2023": 18
+        }
+      },
+      "spans": [
+        {
+          "first_year": 2023,
+          "last_year": 2023,
+          "sources": 2
+        },
+        {
+          "first_year": 2023,
+          "last_year": 2023,
+          "sources": 16
+        }
+      ],
+      "selection_stats": {},
+      "pool_years": {}
+    },
+    "Old_Episode_plain": {
+      "block_chars": 0,
+      "empty": true,
+      "period_intent": {
+        "kind": "none",
+        "years": [],
+        "source": ""
+      },
+      "year_window": null,
+      "stats": {
+        "count": 0,
+        "messages": 0,
+        "tokens": 0,
+        "hits": 0,
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        }
+      },
+      "spans": [],
+      "selection_stats": {},
+      "pool_years": {}
+    }
+  },
+  "people": {
+    "P1": {
+      "uid": 485008070,
+      "name_present": true,
+      "subject_profile_facts": [],
+      "profile_multiperiod": [
+        {
+          "id": 27722,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 18882,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 7148,
+          "yr": 2025,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 8880,
+          "yr": 2025,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 4985,
+          "yr": 2024,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 4984,
+          "yr": 2024,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 3223,
+          "yr": 2023,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 3222,
+          "yr": 2023,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 1804,
+          "yr": 2022,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 1803,
+          "yr": 2022,
+          "status": "confirmed",
+          "valid_now": 1
+        }
+      ],
+      "author_message_periods": {
+        "count": 6,
+        "years": {
+          "2023": 2,
+          "2024": 2,
+          "2025": 2
+        },
+        "roles": {
+          "speaker": 6
+        }
+      },
+      "reply_rows": 10,
+      "reply_years": {
+        "2026": 10
+      },
+      "reply_period": [],
+      "reply_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "reply_historical_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "reply_historical_period": [
+        {
+          "id": 1967903,
+          "year": 2023,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        },
+        {
+          "id": 1438186,
+          "year": 2024,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        }
+      ],
+      "reply_historical_stats": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "rejected_subject": 14,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 16,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "tool_biography": {
+        "status": "ok",
+        "no_data": false,
+        "empty_reason": "",
+        "facts": 11,
+        "years": {
+          "2023": 2,
+          "2024": 2,
+          "2025": 4,
+          "2026": 2,
+          "no_date": 1
+        },
+        "roles": {
+          "speaker": 6
+        },
+        "unattributed": 4,
+        "subject_material": {
+          "subject_bound": 6,
+          "years": [
+            2023,
+            2024,
+            2025
+          ],
+          "limitation": ""
+        }
+      }
+    },
+    "P2_top_author": {
+      "uid": 138811255,
+      "name_present": true,
+      "subject_profile_facts": [
+        {
+          "id": 19327,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 19326,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 19325,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 19324,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 17374,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 176040871
+        },
+        {
+          "id": 16873,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 16868,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 15612,
+          "speaker_author_id": 1313107079
+        }
+      ],
+      "profile_multiperiod": [
+        {
+          "id": 19327,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19326,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19325,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19324,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 17374,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 27722,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 7148,
+          "yr": 2025,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 4985,
+          "yr": 2024,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 3223,
+          "yr": 2023,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 1804,
+          "yr": 2022,
+          "status": "confirmed",
+          "valid_now": 1
+        }
+      ],
+      "author_message_periods": {
+        "count": 4,
+        "years": {
+          "2024": 2,
+          "2025": 2
+        },
+        "roles": {
+          "speaker": 4
+        }
+      },
+      "reply_rows": 10,
+      "reply_years": {
+        "2026": 10
+      },
+      "reply_period": [],
+      "reply_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "reply_historical_years": {
+        "2024": 1,
+        "2025": 1,
+        "2026": 8
+      },
+      "reply_historical_period": [
+        {
+          "id": 1439224,
+          "year": 2024,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        },
+        {
+          "id": 620856,
+          "year": 2025,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        }
+      ],
+      "reply_historical_stats": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "rejected_subject": 14,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 16,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "tool_biography": {
+        "status": "ok",
+        "no_data": false,
+        "empty_reason": "",
+        "facts": 10,
+        "years": {
+          "2024": 2,
+          "2025": 1,
+          "2026": 7
+        },
+        "roles": {
+          "speaker": 3,
+          "subject": 7
+        },
+        "unattributed": 0,
+        "subject_material": {
+          "subject_bound": 10,
+          "years": [
+            2024,
+            2025,
+            2026
+          ],
+          "limitation": ""
+        }
+      }
+    },
+    "P3_history_2023_2024": {
+      "uid": 1313107079,
+      "name_present": true,
+      "subject_profile_facts": [
+        {
+          "id": 24628,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "speaker",
+          "subject_ref_id": 17184,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 24090,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 5295679861
+        },
+        {
+          "id": 20921,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "speaker",
+          "subject_ref_id": 16487,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 20920,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "speaker",
+          "subject_ref_id": 16487,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 20917,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "speaker",
+          "subject_ref_id": 16487,
+          "speaker_author_id": 1313107079
+        },
+        {
+          "id": 20010,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 990002001
+        },
+        {
+          "id": 19776,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 620272635
+        },
+        {
+          "id": 19774,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 620272635
+        },
+        {
+          "id": 19458,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 263719784
+        },
+        {
+          "id": 19448,
+          "yr": 2026,
+          "status": "confirmed",
+          "origin": "bot_direct_reply",
+          "subject_role": "subject",
+          "subject_ref_id": 16186,
+          "speaker_author_id": 1313107079
+        }
+      ],
+      "profile_multiperiod": [
+        {
+          "id": 24090,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 20010,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19776,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19774,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 19458,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 27722,
+          "yr": 2026,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 7148,
+          "yr": 2025,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 4985,
+          "yr": 2024,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 3223,
+          "yr": 2023,
+          "status": "confirmed",
+          "valid_now": 1
+        },
+        {
+          "id": 1804,
+          "yr": 2022,
+          "status": "confirmed",
+          "valid_now": 1
+        }
+      ],
+      "author_message_periods": {
+        "count": 6,
+        "years": {
+          "2023": 2,
+          "2024": 2,
+          "2025": 2
+        },
+        "roles": {
+          "speaker": 6
+        }
+      },
+      "reply_rows": 10,
+      "reply_years": {
+        "2026": 10
+      },
+      "reply_period": [],
+      "reply_stats": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "selection_rows": 0,
+        "selection_kept": 0
+      },
+      "reply_historical_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "reply_historical_period": [
+        {
+          "id": 1988959,
+          "year": 2023,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        },
+        {
+          "id": 1439255,
+          "year": 2024,
+          "origin": "chat_history",
+          "proxy": null,
+          "stems_shared": null,
+          "stems_recomputed": null,
+          "stems_reason": null,
+          "period_fill": true,
+          "unattributed": false,
+          "subject_role": "speaker"
+        }
+      ],
+      "reply_historical_stats": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "rejected_subject": 14,
+        "vector_pool_miss": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_kept": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven",
+        "kept_in_target": 0,
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_status": {
+          "confirmed": 16,
+          "archived": 0,
+          "other": 0
+        },
+        "pool_expired": 0,
+        "age_policy": "not_applied",
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "selection_rows": 16,
+        "selection_kept": 2,
+        "exclude_years": 1,
+        "period_leg_reused": 0
+      },
+      "tool_biography": {
+        "status": "ok",
+        "no_data": false,
+        "empty_reason": "",
+        "facts": 10,
+        "years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 8
+        },
+        "roles": {
+          "speaker": 6,
+          "subject": 4
+        },
+        "unattributed": 0,
+        "subject_material": {
+          "subject_bound": 10,
+          "years": [
+            2023,
+            2024,
+            2026
+          ],
+          "limitation": ""
+        }
+      }
+    }
+  },
+  "vector_inventory": {
+    "generations": [
+      {
+        "generation": 2,
+        "status": "superseded",
+        "dims": 3072,
+        "model": "gemini-embedding-001",
+        "config_revision": null,
+        "namespace": "default",
+        "index_name": "smart_archive"
+      },
+      {
+        "generation": 1,
+        "status": "superseded",
+        "dims": 3072,
+        "model": "gemini-embedding-001",
+        "config_revision": null,
+        "namespace": "default",
+        "index_name": "smart_archive"
+      },
+      {
+        "generation": 1,
+        "status": "active",
+        "dims": 3072,
+        "model": "gemini-embedding-001",
+        "config_revision": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815",
+        "namespace": "default",
+        "index_name": "graph_facts_vec"
+      }
+    ],
+    "graph_facts_vec_rowids": [
+      {
+        "n": 31704
+      }
+    ],
+    "graph_facts_vec_info": [
+      {
+        "key": "CREATE_VERSION",
+        "value": "v0.1.9"
+      },
+      {
+        "key": "CREATE_VERSION_MAJOR",
+        "value": 0
+      },
+      {
+        "key": "CREATE_VERSION_MINOR",
+        "value": 1
+      },
+      {
+        "key": "CREATE_VERSION_PATCH",
+        "value": 9
+      }
+    ],
+    "graph_facts_vec_auxiliary": [
+      {
+        "n": 31704
+      }
+    ],
+    "facts_with_vector": [
+      {
+        "n": 31085
+      }
+    ],
+    "facts_total": [
+      {
+        "n": 31676
+      }
+    ],
+    "facts_confirmed": [
+      {
+        "n": 30282
+      }
+    ],
+    "embedding_cache_rows": [
+      {
+        "n": 17199
+      }
+    ],
+    "vec_tables": [
+      {
+        "name": "embedding_cache"
+      },
+      {
+        "name": "embedding_quota_state"
+      },
+      {
+        "name": "graph_facts_vec"
+      },
+      {
+        "name": "graph_facts_vec_auxiliary"
+      },
+      {
+        "name": "graph_facts_vec_chunks"
+      },
+      {
+        "name": "graph_facts_vec_g1"
+      },
+      {
+        "name": "graph_facts_vec_g1_auxiliary"
+      },
+      {
+        "name": "graph_facts_vec_g1_chunks"
+      },
+      {
+        "name": "graph_facts_vec_g1_info"
+      },
+      {
+        "name": "graph_facts_vec_g1_rowids"
+      },
+      {
+        "name": "graph_facts_vec_g1_vector_chunks00"
+      },
+      {
+        "name": "graph_facts_vec_g1_vector_chunks01"
+      },
+      {
+        "name": "graph_facts_vec_info"
+      },
+      {
+        "name": "graph_facts_vec_rowids"
+      },
+      {
+        "name": "graph_facts_vec_vector_chunks00"
+      },
+      {
+        "name": "graph_facts_vec_vector_chunks01"
+      },
+      {
+        "name": "mca_embedding_index_generations"
+      },
+      {
+        "name": "smart_archive_g1_vector_chunks00"
+      },
+      {
+        "name": "smart_archive_g1_vector_chunks01"
+      },
+      {
+        "name": "smart_archive_vector_chunks00"
+      },
+      {
+        "name": "smart_archive_vector_chunks01"
+      }
+    ]
+  }
+}
