@@ -2,8 +2,8 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
   "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
-  "candidate_commit": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
-  "deployed_commit": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+  "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
   "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
   "current_production_2026_11_13": {
     "version": "2.58.198",
@@ -15993,6 +15993,13 @@
       "version": "2.58.208",
       "until": "2026-11-18",
       "why_replaced": "2.58.216 выложен: верхнеуровневый candidate_commit = deployed tip 5046090c7; доказательства строк, не переснятые на 5046090c7, остаются историческими и дают честный красный на candidate-гейтах"
+    },
+    {
+      "value": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+      "version": "2.58.216",
+      "role": "предыдущая верхнеуровневая привязка карты (2.58.216); production до 2.58.217",
+      "until": "2026-11-19",
+      "why_replaced": "2.58.217 deployed 2026-11-19 @ f68e7631d (deploy-2.58.217.md); 5046090c7 остаётся rollback-целью"
     }
   ],
   "deployed_commit_history": [
@@ -16040,6 +16047,13 @@
       "version": "2.58.208",
       "until": "2026-11-18",
       "why_replaced": "2.58.216 deployed 2026-11-18 @ 5046090c7 (deploy-2.58.216.md); f20645f13 (2.58.215) остаётся rollback-целью"
+    },
+    {
+      "value": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+      "version": "2.58.216",
+      "role": "production до 2.58.217; rollback target",
+      "until": "2026-11-19",
+      "why_replaced": "2.58.217 deployed 2026-11-19 @ f68e7631d (deploy-2.58.217.md)"
     }
   ],
   "top_level_binding_note_2026_11_15": "candidate_commit и deployed_commit переведены на выложенную линию c97c06e4 (2.58.203). Прежние значения сохранены в candidate_commit_history/deployed_commit_history и в датированных блоках (candidate_note, deployed_commit_note_2026_11_11, current_production_2026_11_13/2026_11_15). Причина перевода: строки M-01..M-03 и VMQ-NEXT-02/05 получили уровень VERIFIED на точном выложенном кандидате по независимому ревью; release/delivery-гейты читают верхнеуровневые поля, поэтому без перевода гейт не мог бы проверить уже принятые строки. Это bookkeeping-перевод привязки, а не переоценка закрытых ранее evidence.",
@@ -16767,8 +16781,8 @@
     "verdict_scope": "deployed + health/schema/identity/journal/settings. Это НЕ приёмка строк: TIME-04 остаётся REVIEW, MEM-04/TIME-01/TIME-02/TIME-07 остаются PENDING.",
     "not_an_owner_input": "факт производства, а не требование владельца"
   },
-  "candidate_version": "2.58.216",
-  "deployed_version": "2.58.216",
+  "candidate_version": "2.58.217",
+  "deployed_version": "2.58.217",
   "current_production_2026_11_16": {
     "version": "2.58.208",
     "deployed_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
@@ -17313,8 +17327,11 @@
       "facts": 31676,
       "chat": "-1002661910336"
     },
-    "map_candidate_unchanged": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
-    "map_candidate_note": "верхняя привязка карты не менялась: A2 снят на более позднем выложенном поколении f68e7631d, поэтому его evidence не совпадает литерально с 5046090c7 и не превращает candidate-гейт в зелёный",
+    "map_candidate_at_a2_measurement": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+    "map_candidate_rebound": "f68e7631dede326995b985bf8c3849d62def1bcb",
+    "map_candidate_note": "A2 снят до перепривязки карты: тогда верхняя привязка была 5046090c7. Перепривязка 2026-11-19 переводит карту на deployed f68e7631d, поэтому A2 evidence становится литерально candidate-bound; статусы строк не меняются.",
+    "rebound_at": "2026-11-19",
+    "rebound_receipt": "plans/features/vmq-onto-01/evidence/a2-binding-2026-11-19.txt",
     "evidence_dir": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/",
     "artifacts": {
       "summary.md": "0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a",
@@ -17360,10 +17377,50 @@
       "Одна формулировка на класс, один чат, один прогон на конфигурацию; rerun детерминирован, но живой systemd-процесс не участвовал (hot-cache, Global_Context, rerank, Writer generation вне измерения).",
       "Копия БД удалена после прогона; числа воспроизводимы только на новом прод-снимке, корпус с тех пор другой.",
       "A2 — Builder/DevOps evidence на f68e7631d; независимого Reviewer close-out на deployed-поколении нет.",
-      "Карта остаётся привязанной к 5046090c7; литеральное сравнение candidate_commit не засчитывает A2 как candidate-bound proof — это честный красный, а не подгонка."
+      "Карта перепривязана к f68e7631d; A2 evidence теперь литерально bound, но это не заменяет независимый Reviewer approval и не закрывает оставшиеся клаузы. Линия 2.58.217 не является предком master — ancestry не заявляется."
     ],
-    "why_no_status_promotion": "Ни одна строка не поднята даже до REVIEW: A2 — Builder/DevOps evidence на f68e7631d, а не candidate-bound независимое ревью на 5046090c7; у PENDING-строк (MEM-02/05/06/08, TIME-05/08, NEXT-04) остаются непокрытые клаузы, у REVIEW-строк (MEM-01/03, NEXT-03) нет Reviewer close-out, READY_FOR_LIVE (TIME-07) не проходит свой labeled-порог под auto. Блок фиксирует доказанный инкремент и честные пробелы, не статус-инфляцию.",
+    "why_no_status_promotion": "Ни одна строка не поднята даже до REVIEW: A2 — Builder/DevOps evidence на f68e7631d, а не независимое ревью на текущем кандидате; у PENDING-строк (MEM-02/05/06/08, TIME-05/08, NEXT-04) остаются непокрытые клаузы, у REVIEW-строк (MEM-01/03, NEXT-03) нет Reviewer close-out, READY_FOR_LIVE (TIME-07) не проходит свой labeled-порог под auto. Блок фиксирует доказанный инкремент и честные пробелы, не статус-инфляцию.",
     "gate_receipt": "plans/features/vmq-onto-01/evidence/a2-binding-2026-11-19.txt",
     "owner_action_required": false
+  },
+  "top_level_binding_note_2026_11_19": "candidate_commit/deployed_commit и candidate_version/deployed_version переведены на f68e7631d (2.58.217) по фактической выкладке (deploy-2.58.217.md; QRNG-child binding-2026-11-19.txt). Прежнее верхнеуровневое значение 5046090c7 (2.58.216) сохранено в candidate_commit_history/deployed_commit_history и в датированных блоках (top_level_binding_note_2026_11_18, current_production_2026_11_18, rebind_2026_11_18 в строках, counts_2026_11_18); 5046090c7 остаётся rollback-целью. Это bookkeeping-перевод: ни одна строка не меняет статус только из-за SHA (12/8/6/43 сохранены). Линия 2.58.217 не является предком текущего master (deploy-бранч release/qrng-2.58.217), поэтому strict-гейт проверяет существование commit-объекта и артефактов, а не ancestry; это честная граница, а не заявленное слияние. A2 evidence (harness-deployed-2.58.217) теперь литерально совпадает с кандидатом, но независимого Reviewer approval это не заменяет.",
+  "current_production_2026_11_19": {
+    "version": "2.58.217",
+    "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+    "deployed_commit_short": "f68e7631d",
+    "content_commit": "b6c9bb0b",
+    "content_commit_full": "b6c9bb0bdec0f26ee72a3b7ab54c0a19f26610a0",
+    "branch": "release/qrng-2.58.217",
+    "base": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+    "base_version": "2.58.216",
+    "rollback": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+    "schema": 48,
+    "ddl": 2,
+    "pg_ddl": 0,
+    "recorded_at": "2026-11-19",
+    "deployed_at_utc": "2026-11-18T13:17:23Z",
+    "health": "200 {\"status\":\"ok\",\"version\":\"2.58.217\"} локально и публично; unit active, NRestarts=0; identity verified_deployed (deploy §4)",
+    "identity": "deployed=checkout=f68e7631d, runtime/manifest 2.58.217, dirty=false",
+    "unit": "active, NRestarts=0, MainPID 2032262",
+    "journal": "ERROR/CRITICAL 0, Traceback 0 с рестарта (451 строка); migration v48 applied",
+    "backup": {
+      "file": "backups/predeploy-258217-20261118T125857Z.db",
+      "bytes": 4170383360,
+      "sha256": "c630f9cbbc0666c2e2663eb60b45eb68084e664bea77a114aad927b5770c2b33",
+      "integrity_check": "ok",
+      "quick_check": "ok",
+      "user_version": 47
+    },
+    "rollback_rehearsal": "откат упражнён вживую: checkout 5046090c7 → ROLLBACK_HEALTH=200 2.58.216, schema 47, 0 ошибок; повторный деплой того же SHA после исправления umask",
+    "procedural_incident": "первая попытка 13:02:23Z → crash loop PermissionError config/settings.py (umask 027); процедурное отклонение DevOps, не дефект продукта (deploy §2)",
+    "source": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
+    "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
+    "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578",
+    "child_map": "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+    "child_map_sha256": "c618deacf83c9b2b09402d7f61319b64232c77953bf45740af27e4dc17391a2f",
+    "child_binding_receipt": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/binding-2026-11-19.txt",
+    "why_here": "верхнеуровневая привязка карты должна указывать на фактически выложенный SHA; прежняя 5046090c7 (2.58.216) сохранена в истории и датированных блоках",
+    "scope_effect": "bookkeeping-привязка; статусы строк этим блоком не меняются",
+    "not_an_owner_input": true
   }
 }
