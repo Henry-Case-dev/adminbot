@@ -1191,15 +1191,15 @@
       ],
       "queue_after_note": "Владелец 2026-11-12: сразу после самодиагностики. Уточнение владельца: «квантовые рандомы» — это именно VMQ-ONTO-01, не goodmorning-quantum-media.",
       "progress": {
-        "verified_rows": 13,
+        "verified_rows": 12,
         "review_rows": 8,
-        "ready_for_live_rows": 1,
+        "ready_for_live_rows": 6,
         "failed_rows": 0,
-        "pending_rows": 48,
-        "total_rows": 70,
-        "deployed_commit": "bca18c1e271fdfafa4939b07c88a0d3f2a92b8a1",
-        "deployed_version": "2.58.205",
-        "note": "2026-11-15: 2.58.205 выложен на bca18c1e (база/откат 2b419aa2), health/schema/identity/journal/settings проверены. VMQ-TIME-06 переведён в VERIFIED; VMQ-TIME-04 остаётся REVIEW с точным остатком; MEM-04/TIME-01/02/07 — PENDING. Живого L1-среза нет (0 ходов после рестарта) — наблюдение, не гейт. Счётчики без инфляции."
+        "pending_rows": 43,
+        "total_rows": 69,
+        "deployed_commit": "5046090c7c3a9cdc59a37a0082a5effbdda9f1c7",
+        "deployed_version": "2.58.216",
+        "note": "2026-11-19: parent map rebound to deployed 5046090c7/2.58.216: 12 VERIFIED / 8 REVIEW / 6 READY_FOR_LIVE / 43 PENDING (69); QRNG child QAN-REC bound to deployed f68e7631d/2.58.217: 21 VERIFIED / 1 REVIEW (REPORT-01 approval) / 9 READY_FOR_LIVE / 3 PENDING (IBM). Live L1/incoming voice and live QRNG draws remain agent-owned observations."
       },
       "slice_status": {
         "VMQ-M1": "VERIFIED on deployed c97c06e4",
