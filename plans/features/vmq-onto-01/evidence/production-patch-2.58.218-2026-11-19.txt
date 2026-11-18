@@ -1,0 +1,206 @@
+QAN-REC / VMQ-ONTO-01 — bookkeeping production patch 2.58.218 (F-01)
+Дата: 2026-11-19T04:11:46 +1200
+Инструмент: C:\Users\main\.config\opencode\tools\requirements_gate.py (sha256 5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d)
+Python: 3.12.0
+Repo: C:\Code\Python\adminbot (git 55cc9160877c1bd11e4c8218f72a03687aa7d4fc, branch master)
+
+Карты (верхняя привязка не менялась; добавлены патч-блоки):
+  parent plans/features/vmq-onto-01/requirements-map.json sha256 1034180a482f64268969908118cd053c45fe89fb4efbb5e50453e1078eb75f35
+  child  plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json sha256 2c50cda2e835cd6d2487ccd4706848028a0e92f39132393d4206dd81a0424a39
+Привязки карт:
+  parent candidate_commit=deployed_commit=f68e7631dede326995b985bf8c3849d62def1bcb (2.58.217) — feature baseline / A2 evidence binding
+  child  candidate_commit=deployed_commit=f68e7631d (2.58.217) — feature baseline
+Фактический production: 2.58.218 @ e6239230656dd807ba1ba63a9913a86c09ccefef, content 50b1dd6b, branch release/qrng-f01-2.58.218, schema 48, DDL 0, rollback f68e7631d/2.58.217.
+Строки: parent {"VERIFIED": 12, "REVIEW": 8, "READY_FOR_LIVE": 6, "PENDING": 43}; child {"VERIFIED": 21, "REVIEW": 1, "READY_FOR_LIVE": 9, "PENDING": 3}; статусы не менялись.
+
+Важно: parent хранит полный 40-символьный SHA, child — короткий 8-символьный; оба указывают на f68e7631d. Candidate-гейт сравнивает литерально, поэтому parent прогоняется с полным SHA, child — с коротким.
+Release-гейт не перезапускался: строки и deployed-привязка не менялись, запись патча не является переприёмкой. Release-вердикт остаётся в qrng-recovery/release-2.58.217/binding-2026-11-19.txt.
+
+
+==============================================================================
+SCOPE: PARENT | STAGE: plan
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage plan
+STDOUT:
+stage=plan inventory=380 manual=69 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+SCOPE: PARENT | STAGE: review VMQ-MEM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM
+STDOUT:
+FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=380 manual=69 scoped=8 errors=8
+EXIT=1
+
+==============================================================================
+SCOPE: PARENT | STAGE: deploy VMQ-MEM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate
+FAIL: VMQ-MEM-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=380 manual=69 scoped=8 errors=9
+EXIT=1
+
+==============================================================================
+SCOPE: PARENT | STAGE: review VMQ-MEM-TIME
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM-TIME
+STDOUT:
+FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=380 manual=69 scoped=9 errors=9
+EXIT=1
+
+==============================================================================
+SCOPE: PARENT | STAGE: deploy VMQ-MEM-TIME
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM-TIME
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-05: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-08: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval
+FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=deploy inventory=380 manual=69 scoped=9 errors=18
+EXIT=1
+
+==============================================================================
+SCOPE: PARENT | STAGE: review VMQ-MEM-NEXT
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM-NEXT
+STDOUT:
+FAIL: VMQ-NEXT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-02: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-03: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-05: no evidence bound to reviewed candidate
+stage=review inventory=380 manual=69 scoped=5 errors=5
+EXIT=1
+
+==============================================================================
+SCOPE: PARENT | STAGE: deploy VMQ-MEM-NEXT
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\Code\Python\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM-NEXT
+STDOUT:
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-05: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-08: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-TIME-01: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-02: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-03: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-04: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-05: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-07: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-08: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-TIME-09: required dependency VMQ-MEM-TIME is not evidenced VERIFIED
+FAIL: VMQ-NEXT-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-02: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-03: no evidence bound to reviewed candidate
+FAIL: VMQ-NEXT-04: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: VMQ-NEXT-05: no evidence bound to reviewed candidate
+stage=deploy inventory=380 manual=69 scoped=5 errors=22
+EXIT=1
+
+==============================================================================
+SCOPE: CHILD | STAGE: plan
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage plan
+STDOUT:
+stage=plan inventory=310 manual=34 scoped=0 errors=0
+EXIT=0
+
+==============================================================================
+SCOPE: CHILD | STAGE: review VMQ-Q0
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage review --slice VMQ-Q0
+STDOUT:
+stage=review inventory=310 manual=34 scoped=28 errors=0
+EXIT=0
+
+==============================================================================
+SCOPE: CHILD | STAGE: review VMQ-Q0-IBM
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage review --slice VMQ-Q0-IBM
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=310 manual=34 scoped=3 errors=3
+EXIT=1
+
+==============================================================================
+SCOPE: CHILD | STAGE: review VMQ-O
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage review --slice VMQ-O
+STDOUT:
+stage=review inventory=310 manual=34 scoped=1 errors=0
+EXIT=0
+
+==============================================================================
+SCOPE: CHILD | STAGE: review VMQ-R
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage review --slice VMQ-R
+STDOUT:
+FAIL: QAN-REC-REPORT-01: missing candidate-bound independent Reviewer approval
+stage=review inventory=310 manual=34 scoped=2 errors=1
+EXIT=1
+
+==============================================================================
+SCOPE: CHILD | STAGE: deploy (full)
+CMD: C:\Code\Python\adminbot\.venv\Scripts\python.exe C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --repo C:\Code\Python\adminbot --candidate f68e7631d --stage deploy
+STDOUT:
+FAIL: QAN-REC-IBM-01: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-02: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-IBM-03: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: QAN-REC-REPORT-01: missing candidate-bound independent Reviewer approval
+stage=deploy inventory=310 manual=34 scoped=34 errors=4
+EXIT=1
+
+==============================================================================
+ИНТЕРПРЕТАЦИЯ (как есть, без подгонки):
+- Оба plan-гейта: 0 ошибок; инвентарь и граф срезов не изменились от записи патча.
+- Parent scoped-гейты красные ровно на прежних открытых строках: review MEM 8 / deploy 9; review TIME 9 / deploy 18; review NEXT 5 / deploy 22. Это те же строки, что в a2-binding-2026-11-19.txt; патч-блок их не меняет.
+- Child scoped-гейты: review Q0 0; review Q0-IBM 3 (IBM-01..03 PENDING blocked_external); review O 0; review R 1 (QAN-REC-REPORT-01 REVIEW без независимого approval); deploy 4 (3 IBM + REPORT-01). Прежние значения binding-2026-11-19.txt воспроизведены.
+- QAN-REC-PROV-02 остаётся READY_FOR_LIVE: F-01 исправлен и выложен в 2.58.218, но live-активация не наблюдалась; VERIFIED не заявляется.
+- Статусы/счётчики не менялись: parent 12/8/6/43, child 21/1/9/3. Ни один красный не переопределён.
+
+НАЙДЕННЫЕ НЕСОГЛАСОВАННОСТИ / ЧЕСТНЫЕ ГРАНИЦЫ:
+1. Формат SHA: parent — полный 40 символов, child — короткий 8; оба f68e7631d, но candidate-гейт требует литерального совпадения с полем карты. Это bookkeeping-различие, не дефект.
+2. Child deployed_version остаётся 2.58.217, хотя production 2.58.218: это feature baseline существующих evidence; патч записан отдельным блоком, строки на e6239230 не перепроверялись.
+3. Child status_rationale_2026_11_19.f01 описывает F-01 как follow-up для 2.58.217. После 2.58.218 F-01 исправлен, но PROV-02 остаётся RFL из-за отсутствия live-активации; в патч-блоке это отмечено как историческое обоснование, статус не поднят.
+4. Parent current_production_2026_11_19 описывает 2.58.217; патч-блок добавлен рядом и не переписывает исторический блок.
+5. Deploy evidence 2.58.218: 2 ERROR anticliche_worker (Wikipedia), 0 Traceback; PG pre/post md5 не снят из-за SQL-ошибки зонда; reserved/consumed в status-DTO не сняты (взяты из SQLite 483/483); SSH-логинов 5 вместо 1+1. Это ограничения доказательства, не продуктовые дефекты.
+6. Карты остаются привязанными к f68e7631d/2.58.217: release-гейт для e6239230/2.58.218 потребует отдельного решения о перепривязке; эта запись такого решения не принимает.
+
+Гейт не редактировался; ни один красный результат не записан в карты как зелёный.

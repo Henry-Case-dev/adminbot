@@ -10112,5 +10112,93 @@
   "prior_state": "178c8935a: REPORT-01 VERIFIED (22 VERIFIED / 0 REVIEW / 9 RFL / 3 PENDING) — ошибочно, исправлено здесь.",
   "other_rows": "статусы остальных 33 строк не менялись",
   "receipt": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/binding-2026-11-19.txt (секция «КОРРЕКТИВ 2026-11-19»)"
- }
+ },
+  "production_patch_2026_11_19": {
+    "recorded_at": "2026-11-19",
+    "author_role": "PM",
+    "why": "production moved from f68e7631d/2.58.217 to e6239230/2.58.218 (approved F-01 + version bump) after the feature baseline was bound; this block records the patch without re-opening rows",
+    "deployed": {
+      "version": "2.58.218",
+      "sha": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "sha_short": "e6239230",
+      "branch": "release/qrng-f01-2.58.218",
+      "content_tip": "50b1dd6b32160d1ffbe393ebfa1701987fdde7b6",
+      "content_tip_short": "50b1dd6b",
+      "previous_sha": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "previous_version": "2.58.217",
+      "rollback": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "deployed_at_utc": "2026-11-18T15:55:06Z",
+      "schema": 48,
+      "ddl": 0,
+      "pg_ddl": 0,
+      "scope": "только одобренный F-01 (activation self-check exact batch scope) + bump 2.58.218; web/handlers/migrations не менялись, защищённые пути байт-идентичны f68e7631d"
+    },
+    "f01_chain": {
+      "review": {
+        "path": "plans/features/vmq-onto-01/evidence/qrng-recovery/f01-activation-reserve/review-r1.md",
+        "commit": "a46825debc206d2754ce70d2196453819df4bb35",
+        "commit_short": "a46825de",
+        "verdict": "APPROVED FOR INTEGRATION",
+        "sha256": "67b84d811d16c332ca121d4e67b0924d875dd6225a935f67ee67bc177ea82e8b"
+      },
+      "delta_review": {
+        "path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.218/delta-review-r1.md",
+        "commit": "abfece400ea6f19249a6fd339224ba8a6afdd6e7",
+        "commit_short": "abfece40",
+        "verdict": "APPROVED FOR DEPLOY",
+        "sha256": "74c30340eea82e447ccf36fa7f08fe3590b499ab2769fbeb5398c075fe069d3c"
+      },
+      "deploy_evidence": {
+        "path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.218/deploy-2.58.218.md",
+        "commit": "ba96927797399be0a479524d8ec154ca13ff2257",
+        "commit_short": "ba969277",
+        "sha256": "a068b10bcc31f6f5ed1f17c1a235ee6076fef6987017a798fc3dbda4391b4cfd",
+        "recorded_at": "2026-11-19"
+      }
+    },
+    "feature_baseline": {
+      "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "deployed_version": "2.58.217",
+      "note": "Верхнеуровневые deployed_commit/deployed_version карты остаются f68e7631d/2.58.217: это базовая линия, на которой сняты evidence всех существующих строк. Патч 2.58.218 не переписывает привязку существующих доказательств и не объявляет их проверенными на e6239230."
+    },
+    "row_effect": {
+      "statuses_changed": false,
+      "counts": {
+        "VERIFIED": 21,
+        "REVIEW": 1,
+        "READY_FOR_LIVE": 9,
+        "PENDING": 3
+      },
+      "prov_02": "QAN-REC-PROV-02 остаётся READY_FOR_LIVE: F-01 исправлен и выложен, но реальная активация/draw после 2.58.218 не наблюдалась; фикс применится к следующей реальной активации. Запись status_rationale_2026_11_19.f01 про F-01 как follow-up сохраняется как историческая для 2.58.217.",
+      "other_rows": "Остальные 8 READY_FOR_LIVE и 3 IBM PENDING не переоцениваются: live-события не наблюдались, IBM credentials/instance отсутствуют."
+    },
+    "production_state": {
+      "health": "200 {\"status\":\"ok\",\"version\":\"2.58.218\"} локально и публично; unit active, NRestarts=0; identity verified_deployed; journal 2 ERROR anticliche_worker (Wikipedia), 0 Traceback, 0 Permission denied (deploy §5)",
+      "backup": {
+        "file": "backups/predeploy-258218-20261118T154910Z.db",
+        "bytes": 4199391232,
+        "sha256": "3207ace6aa89ef89e45f8b6c75e3f6b8c0838ecd3bc1108a30220683a303e1b1",
+        "integrity_check": "ok",
+        "quick_check": "ok",
+        "user_version": 48
+      },
+      "rollback": "цель f68e7631d/2.58.217 проверена; откат не исполнялся; schema 48 инертна для 2.58.217, DDL/DROP и откат данных не выполняются",
+      "live_activation": "not_checked: искусственно не инициировалась; draws 4316 и draws_activation_selfcheck 1 до/после совпали; фикс применится к следующей реальной активации",
+      "focused_test": "pytest tests/test_qrng_f01_activation_batch_scope.py -q на deployed-коде -> 4 passed (2.59s)"
+    },
+    "limits": [
+      "live-активация после 2.58.218 не наблюдалась; PROV-02 остаётся READY_FOR_LIVE, VERIFIED не заявляется.",
+      "2 ERROR в journal — services.anticliche_worker (Wikipedia sources/fetch), не QRNG; 0 Traceback, 0 Permission denied.",
+      "PG pre/post md5 для bot_settings/промптов не снят из-за SQL-ошибки зонда; компенсировано counts/max timestamps/значениями baseline 2.58.217 и post-only md5 (deploy §6).",
+      "last_batch.reserved/consumed в status-пробе не сняты (неверные имена DTO); фактические reserved_upto/consumed_upto 483/483 из SQLite (deploy §10).",
+      "SSH-логинов 5 вместо 1+1 (recon, deploy, 3 read-only evidence-сессии); failed auth/брутфорса нет (deploy §10).",
+      "Верхняя привязка карт остаётся f68e7631d/2.58.217: это feature baseline существующих evidence, а не заявление, что строки проверены на e6239230."
+    ],
+    "not_done_by_this_patch": [
+      "не менялись product-код, тесты, миграции и настройки production",
+      "не менялись plans/progress_scope.json, plans/workflow_state.md, plans/current_task.md",
+      "не менялись статусы/счётчики строк (21/1/9/3) и привязка evidence к f68e7631d"
+    ],
+    "owner_action_required": false
+  }
 }
