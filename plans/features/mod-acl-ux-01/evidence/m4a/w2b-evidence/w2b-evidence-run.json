@@ -1,0 +1,526 @@
+{
+ "row": "MOD-ACL-UX-01 M4A W2b evidence-only rows",
+ "date": "2026-11-20",
+ "base": {
+  "sha": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+  "version": "2.58.220",
+  "content": "8e05e9a4d7ae7dafba6ab4efca405149264d5ba5",
+  "branch": "release/time03-natural-2.58.220",
+  "schema": 48,
+  "ddl": 0
+ },
+ "test_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+ "product_files_unchanged": true,
+ "hashes": {
+  "web/app.js": "ac08167bf5c79524e72915c8c3a4989c3aa7f2f686414124d15dfc7efe0f8191",
+  "web/index.html": "d9193e9b0970afbb591d270d2dcf2a23b9b7e70a5580e1b6f24acfba197d64b8",
+  "web/static/app.css": "dbea5eb04161713b1e171ad5351b8890914a9ec1d263389d04225693920c87ea",
+  "tools/ui_mod_acl_m4_catalog_e2e.py": "f647cfa98ecfa17c317accc83a688aa6409bc485a2a0fd3f9e49d3c6023c5ddb",
+  "tests/js/mod_acl_ux_m4a_w2b_evidence_guard_test.js": "ed734851fe4303c9d1322c899bd5d0aabf36735f87e0909b1fe8fb4298a4ef4a"
+ },
+ "commands": {
+  "node": {
+   "tests/js/mod_acl_ux_m4_catalog_test.js": {
+    "exit": 0,
+    "checks": 207
+   },
+   "tests/js/mod_acl_ux_m3_module_routes_test.js": {
+    "exit": 0,
+    "checks": 235
+   },
+   "tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js": {
+    "exit": 0,
+    "checks": 141
+   },
+   "tests/js/mod_acl_ux_m4a_w2b_history_test.js": {
+    "exit": 0,
+    "checks": 356
+   },
+   "tests/js/mod_acl_ux_m4_module_params_test.js": {
+    "exit": 0,
+    "checks": 64
+   },
+   "tests/js/mod_acl_ux_m4a_w2b_evidence_guard_test.js": {
+    "exit": 0,
+    "checks": 27
+   }
+  },
+  "pytest": {
+   "tests/test_mod_acl_ux_01_m4_catalog.py tests/test_mod_acl_ux_01_m3_module_routes.py tests/test_mod_acl_ux_01_m4_module_params.py": {
+    "passed": 19,
+    "failed": 0,
+    "duration_s": 7.65
+   },
+   "tests/test_webapp_js_unit.py": {
+    "passed": 47,
+    "failed": 0,
+    "duration_s": 7.2
+   },
+   "mandatory-386 (24 files from tests-2.58.220.json)": {
+    "passed": 386,
+    "failed": 0,
+    "duration_s": 20.65
+   }
+  },
+  "e2e": {
+   "command": "python tools/ui_mod_acl_m4_catalog_e2e.py",
+   "result": "M4A-CATALOG-E2E OK",
+   "failures": 0,
+   "evidence_flows": 17
+  }
+ },
+ "environment": {
+  "node": "v24.16.0",
+  "python": "3.12 (py launcher)",
+  "playwright": "Chromium, headless, 1440x900 + 390x844",
+  "browser_use": "unavailable: browse relay paired-offline; CDP not used",
+  "production_access": "none; no SSH, no live TMA",
+  "data": "synthetic API shapes for prompt history/LLM test/budget on real web assets and real catalog/registry"
+ },
+ "flows": {
+  "w2b_tab02_settings": {
+   "hash": "#/modules/embeddings/settings",
+   "vw": 1440,
+   "scrollWidth": 1440,
+   "activeTab": "settings",
+   "tabs": [
+    {
+     "id": "overview",
+     "label": "Обзор"
+    },
+    {
+     "id": "settings",
+     "label": "Основные настройки"
+    }
+   ],
+   "groups": [
+    {
+     "id": "keys_llm",
+     "title": "Основная нейросеть",
+     "itemKeys": [
+      "keys.embedding_api_key",
+      "keys.embedding_fallback_api_key",
+      "keys.embedding_fallback_api_key_2",
+      "keys.embedding_quota_group_labels",
+      "keys.intel_bg_api_key",
+      "keys.intel_history_api_key",
+      "keys.intel_reflection_api_key",
+      "keys.llm_api_key",
+      "keys.llm_fallback_api_key"
+     ],
+     "advancedLabels": [],
+     "advancedKeys": []
+    },
+    {
+     "id": "models_embeddings",
+     "title": "Отпечатки текста и длина",
+     "itemKeys": [
+      "models.embedding_base_url",
+      "models.embedding_dim",
+      "models.embedding_display_name",
+      "models.embedding_fallback2_display_name",
+      "models.embedding_fallback_base_url",
+      "models.embedding_fallback_display_name",
+      "models.embedding_fallback_model",
+      "models.embedding_model_name",
+      "models.tokenizer_encoding",
+      "models.token_safety_multiplier",
+      "models.embedding_fallback1_base_url",
+      "models.embedding_fallback1_model",
+      "models.embedding_fallback1_quota_group",
+      "models.embedding_fallback2_base_url",
+      "models.embedding_fallback2_model",
+      "models.embedding_fallback2_quota_group"
+     ],
+     "advancedLabels": [],
+     "advancedKeys": []
+    }
+   ],
+   "empty": null,
+   "sourceLabels": [
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: заводское значение (наследование)",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: настройки чата",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка",
+    "Источник: глобальная настройка"
+   ],
+   "secretFields": [
+    {
+     "text": "Ключ основной модели памятиkeys.embedding_api_keyКлюч провайдера основной модели «отпечатков» текста. Пусто — используется ключ основной нейросети.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ запасной модели памятиkeys.embedding_fallback_api_keyКлюч первой запасной модели «отпечатков» текста (если основная не отдаёт эмбеддинги). Получить: кабинет провайдера.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ второй запасной модели памятиkeys.embedding_fallback_api_key_2Ключ второй запасной модели «отпечатков» текста — запасной аккаунт того же провайдера. Получить: кабинет провайдера.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ нейросети для фоновых проверокkeys.intel_bg_api_keyКлюч отдельной нейросети для фоновых проверок (оценка важности). Пусто — используется ключ основной нейросети.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ нейросети для Вех и Лораkeys.intel_history_api_keyКлюч отдельной нейросети для исторической памяти (Вехи/Лор). Пусто — используется ключ основной нейросети.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ нейросети саморефлексииkeys.intel_reflection_api_keyКлюч отдельной нейросети для экстрактора сути (саморефлексия). Пусто — используется ключ основной нейросети.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ основной нейросетиkeys.llm_api_keyКлюч основной нейросети — через него идёт почти вся работа бота. Взять: кабинет провайдера.••••••••7A9FЗаменитьУдалить",
+     "configured": "1"
+    },
+    {
+     "text": "Ключ запасной нейросетиkeys.llm_fallback_api_keyКлюч запасной нейросети на случай сбоя основной. Получить: кабинет запасного провайдера.••••••••0000ЗаменитьУдалить",
+     "configured": "1"
+    }
+   ],
+   "promptTree": [],
+   "promptEditor": false,
+   "promptState": "",
+   "promptHistoryCount": "",
+   "promptReadonly": "",
+   "promptSaveDisabled": null,
+   "promptTextareaReadonly": null,
+   "modelCards": [],
+   "imageQuota": null,
+   "imageFreq": null,
+   "markers": {
+    "initiativeOverview": false,
+    "initiativeText": false,
+    "initiativeMemes": false,
+    "initiativePublications": false,
+    "initiativeDiagnostics": false
+   },
+   "text": "  Статус  Справка  Модули  ИИ  Память  Аналитика  Доступы  PERMsoc Статус / Векторная память Векторная память A Audit Chat ЧАТ ▾ ID A Audit global_admin Поиск Ctrl K Модули / Векторная память Векторная память ЧАТ Общий сервис Находит сведения и связи в старых сообщениях. Искать в памяти этого чата Наследовать Включить Выключить Настройка: Включено  Исполняется: Исполняется Готовность: Готовность не проверяется  Измерение: Измерение не подтверждено Источник: общая настройка Проверено: 17.11.2026, 22:00:00 Включено · работа ещё не подтверждена Обзор Основные настройки Основная нейросеть Пароли доступа к основной и запасной нейросети. скрыт  Источник: глобальная настройка Ключ основной модели памяти keys.embedding_api_key Ключ провайдера основной модели «отпечатков» текста. Пусто — используется ключ основной нейросети. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Ключ запасной модели памяти keys.embedding_fallback_api_key Ключ первой запасной модели «отпечатков» текста (если основная не отдаёт эмбеддинги). Получить: кабинет провайдера. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Ключ второй запасной модели памяти keys.embedding_fallback_api_key_2 Ключ второй запасной модели «отпечатков» текста — запасной аккаунт того же провайдера. Получить: кабинет провайдера. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Квоты: группы ключей памяти keys.embedding_quota_group_labels копировать Группы квот ключей «отпечатков» текста: формат «имя:группа,...», например primary:проект-а,fallback_1:проект-б,fallback_2:проект-б. Ключи одного кабинета провайдера — одна группа; независимые квоты — разные. Пусто — все ключи считаются одной безопасной группой. скрыт  Источник: глобальная настройка Ключ нейросети для фоновых проверок keys.intel_bg_api_key Ключ отдельной нейросети для фоновых проверок (оценка важности). Пусто — используется ключ основной нейросети. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Ключ нейросети для Вех и Лора keys.intel_history_api_key Ключ отдельной нейросети для исторической памяти (Вехи/Лор). Пусто — используется ключ основной нейросети. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Ключ нейросети саморефлексии keys.intel_reflection_api_key Ключ отдельной нейросети для экстрактора сути (саморефлексия). Пусто — используется ключ основной нейросети. ••••••••0000  Заменить Удалить скрыт  Источник: глобальная настройка Ключ основной нейросети keys.llm_api_key Ключ основной нейросети — через него идёт почти вся работа бота. Взять: кабинет провайдера. ••••••••7A9F  Заменить Удалить скрыт  Источник: глобальная настройка Ключ запасной нейросети keys.llm_fallback_api_key Ключ запасной нейросети на случай сбоя основной. Получить: кабинет запасного провайдера. ••••••••0000  Заменить Удалить Отпечатки текста и длина Модель «отпечатков» текста для поиска по памяти + подсчёт длины. скрыт  Источник: глобальная настройка Адрес основной модели памяти models.embedding_base_url копировать Адрес сервера модели «отпечатков» текста. Может быть у другого провайдера, чем основная нейросеть. скрыт  Источник: заводское значение (наследование) Размерность эмбеддингов models.embedding_dim копировать Длина «отпечатка» текста. Должна совпадать с моделью эмбеддингов, иначе поиск сломается. скрыт  Источник: глобальная настройка Название основной модели памяти models.embedding_display_name копировать Как называть модель поиска по памяти. Пусто — покажется адрес сервера. скрыт  Источник: глобальная настройка Название второй запасной модели памяти models.embedding_fallback2_display_name копировать Как называть вторую запасную модель памяти. Пусто — покажется адрес сервера. скрыт  Источник: глобальная настройка Адрес запасной модели памяти models.embedding_fallback_base_url копировать Адрес сервера запасной модели «отпечатков» текста. Общий для обоих запасных ключей. скрыт  Источник: глобальная настройка Название запасной модели памяти models.embedding_fallback_display_name копировать Как называть первую запасную модель памяти. Пусто — покажется адрес сервера. скрыт  Источник: глобальная настройка Модель запасной модели памяти models.embedding_fallback_model копировать Название запасной модели «отпечатков». Общее для обоих запасных ключей; пусто — берётся основная. чат скрыт  ↪ Глобальное Источник: настройки чата Модель эмбеддингов models.embedding_model_name копировать Модель «отпечатков» текста для поиска по памяти. Менять только вместе с размерностью ниже. скрыт  Источник: глобальная настройка Кодировка tiktoken models.tokenizer_encoding копировать Как бот считает длину текста в словах. Меняется только вместе с моделью. скрыт  Источник: глобальная настройка Запас при подсчёте длины текста models.token_safety_multiplier копировать Запас при подсчёте длины: больше — бот осторожнее и чаще вписывается в лимиты. скрыт  Источник: глобальная настройка Fallback 1: адрес модели памяти models.embedding_fallback1_base_url копировать Адрес сервера первой запасной модели «отпечатков» текста. Пусто — используется прежний общий адрес запасной модели. скрыт  Источник: глобальная настройка Fallback 1: модель памяти models.embedding_fallback1_model копировать Модель первой запасной. Пусто — прежняя общая модель запасных. скрыт  Источник: глобальная настройка Fallback 1: квота-группа models.embedding_fallback1_quota_group копировать Группа квоты ключа Fallback 1 (одна группа — общий лимит провайдера). Пусто — группа из списка «Квоты: группы ключей памяти». скрыт  Источник: глобальная настройка Fallback 2: адрес модели памяти models.embedding_fallback2_base_url копировать Адрес сервера второй запасной модели «отпечатков» текста. Пусто — Fallback 2 наследует адрес Fallback 1 (наследуется честно помечается в статусе). скрыт  Источник: глобальная настройка Fallback 2: модель памяти models.embedding_fallback2_model копировать Модель второй запасной. Пусто — наследует модель Fallback 1. скрыт  Источник: глобальная настройка Fallback 2: квота-группа models.embedding_fallback2_quota_group копировать Группа квоты ключа Fallback 2. Пусто — группа из списка «Квоты: группы ключей памяти»."
+  },
+  "w2b_tab03_prompts": {
+   "tabs": [
+    {
+     "id": "overview",
+     "label": "Обзор"
+    },
+    {
+     "id": "settings",
+     "label": "Основные настройки"
+    },
+    {
+     "id": "prompts",
+     "label": "Промпты"
+    },
+    {
+     "id": "models",
+     "label": "Модели"
+    },
+    {
+     "id": "limits",
+     "label": "Лимиты"
+    },
+    {
+     "id": "testing",
+     "label": "Тестирование"
+    }
+   ],
+   "tree": [
+    "prompts.search_system_prompt"
+   ],
+   "state": "Действует глобальная версия · наследуется чатом",
+   "history_count": "2",
+   "readonly": ""
+  },
+  "w2b_tab03_history": [
+   {
+    "id": "rev-2",
+    "text": "Версия\nДействует\nВручную\nкто: owner\nглобально"
+   },
+   {
+    "id": "rev-1",
+    "text": "Версия\nисточник неизвестен\nкто: deploy\nглобально"
+   }
+  ],
+  "w2b_tab03_diff": "--- a\n+++ b\n@@ -1 +1 @@\n-old prompt\n+new prompt\n",
+  "w2b_tab03_apply": {
+   "result": "Сервер подтвердил: действует выбранная версия («источник неизвестен»).\n×",
+   "rows": [
+    {
+     "id": "rev-2",
+     "text": "Версия\nВручную\nкто: owner\nглобально"
+    },
+    {
+     "id": "rev-1",
+     "text": "Версия\nДействует\nисточник неизвестен\nкто: deploy\nглобально"
+    }
+   ],
+   "posts": [
+    {
+     "revision_id": "rev-1"
+    }
+   ]
+  },
+  "w2b_tab03_readonly": {
+   "readonly": "Только чтение: у вашей роли нет права редактировать этот промпт",
+   "textarea_readonly": true,
+   "save_disabled": true
+  },
+  "w2b_tab04_models": [
+   {
+    "id": "direct",
+    "status": "Не проверено",
+    "checkState": "idle",
+    "fields": [
+     {
+      "id": "title",
+      "text": "Название: Прямые ответы"
+     },
+     {
+      "id": "purpose",
+      "text": "Назначение: Прямые ответы"
+     },
+     {
+      "id": "primary-model",
+      "text": "Основная модель: unit/llm-1"
+     },
+     {
+      "id": "fallback-model",
+      "text": "Резервная модель: —"
+     },
+     {
+      "id": "status",
+      "text": "Статус: Не проверено"
+     }
+    ],
+    "testLabel": "Проверить",
+    "secretFields": []
+   }
+  ],
+  "w2b_tab04_secrets": [
+   {
+    "text": "••••••••7A9FЗаменитьУдалить",
+    "configured": "1"
+   },
+   {
+    "text": "••••••••0000ЗаменитьУдалить",
+    "configured": "1"
+   }
+  ],
+  "w2b_tab04_check": {
+   "status": "Подключение OK · OK 200 · 42 мс",
+   "check_state": "ok",
+   "posts": [
+    {
+     "block": "direct_main",
+     "base_url": "https://llm.invalid/v1",
+     "model": "unit/llm-1",
+     "api_key": ""
+    }
+   ]
+  },
+  "w2b_tab05_summary_limits": {
+   "id": "limits_summary",
+   "title": "Саммари",
+   "itemKeys": [
+    "limits.summary_compress_batch",
+    "limits.summary_max_message_chars",
+    "limits.summary_stream_edit_interval_group",
+    "limits.summary_stream_edit_interval_private",
+    "limits.summary_chunk_delay",
+    "limits.summary_retry_once_pause",
+    "limits.summary_throttle_seconds"
+   ],
+   "advancedLabels": [
+    "Расширенные системные (3) "
+   ],
+   "advancedKeys": [
+    "limits.summary_chunk_delay",
+    "limits.summary_retry_once_pause",
+    "limits.summary_throttle_seconds"
+   ]
+  },
+  "w2b_tab05_image_facts": {
+   "tabs": [
+    {
+     "id": "overview",
+     "label": "Обзор"
+    },
+    {
+     "id": "settings",
+     "label": "Основные настройки"
+    },
+    {
+     "id": "models",
+     "label": "Модели"
+    },
+    {
+     "id": "testing",
+     "label": "Тестирование"
+    }
+   ],
+   "quota": "Пользовательские изображения: настройка, расход и остаток ниже относятся только к картинкам, которые просят люди в общении. Обложки сводок здесь не учитываются — у них собственный отдельный учёт. Единицы: генерации в сутки (одна генерация — одна картинка). Значение: 0 — генерация запрещена, −1 — безлимит, положительное число — квота. Фактическое значение для выбранной области:50 генераций/сутки Источник: Локальный (чат) Расход сегодня: 7 · Остаток: 43 из 50 Часовой пояс: Europe/Moscow Ближайший сброс квоты: 21.11.2026, 00:00 Запросов: 9 · успешных: 7 · ошибок: 2Общий технический бюджет всех чатов (env-only, read-only)20 / 100 Отдельно от лимита чата: проверяется для любой генерации и не входит в настройку «Изображений в сутки». Часовой пояс: Europe/Moscow Следующий сброс: 21.11.2026, 00:00 В том числе обложки сводок: 13 — отдельный учёт, счётчик пользовательских изображений их не включает. Резерв квоты активен: списание атомарное, повторная обработка того же запроса квоту не списывает. Списание: одна выполненная генерация = одно списание (один запрос — одна картинка). Если попросить ещё картинок, каждая новая генерация списывается отдельно; повторная обработка того же запроса и повторная доставка картинки квоту не списывают.",
+   "freq": "Короткий лимит частоты: не более 3 генераций подряд, пауза 1 мин. Единицы: подряд — генерации, пауза — секунды. Активность ограниченияВключено и действует Считать лимит: Общий на весь чат Источник наследования: Локальный (чат)Остаток серии: — Следующая доступность: сейчас доступно Отказ приходит ДО платной генерации: при исчерпании серии бот называет фактический остаток паузы и свежий остаток на каждую новую попытку. Суточная квота выше действует независимо; выключение лимита немедленно снимает паузу."
+  },
+  "w2b_tab07_search": {
+   "id": "limits_search",
+   "title": "Поиск: лимиты",
+   "itemKeys": [
+    "limits.search_cooldown_seconds",
+    "limits.search_max_symbols",
+    "limits.search_context_messages"
+   ],
+   "advancedLabels": [
+    "Расширенные системные (1) "
+   ],
+   "advancedKeys": [
+    "limits.search_context_messages"
+   ]
+  },
+  "w2b_tab07_hidden": {
+   "id": "limits_search",
+   "title": "Поиск: лимиты",
+   "itemKeys": [
+    "limits.search_cooldown_seconds",
+    "limits.search_max_symbols"
+   ],
+   "advancedLabels": [],
+   "advancedKeys": []
+  },
+  "s15_14_time": [],
+  "s15_14_embeddings": {
+   "tabs": [
+    {
+     "id": "overview",
+     "label": "Обзор"
+    },
+    {
+     "id": "settings",
+     "label": "Основные настройки"
+    }
+   ],
+   "groups": {
+    "keys_llm": 9,
+    "models_embeddings": 16
+   }
+  },
+  "s15_14_initiative": {
+   "tabs": [
+    {
+     "id": "overview",
+     "label": "Обзор"
+    },
+    {
+     "id": "text",
+     "label": "Текстовая инициатива"
+    },
+    {
+     "id": "memes",
+     "label": "Мемы"
+    },
+    {
+     "id": "publications",
+     "label": "Публикации"
+    },
+    {
+     "id": "diagnostics",
+     "label": "Диагностика"
+    }
+   ],
+   "markers": {
+    "initiativeOverview": true,
+    "initiativeText": false,
+    "initiativeMemes": false,
+    "initiativePublications": false,
+    "initiativeDiagnostics": false
+   }
+  },
+  "s15_14_initiative_tabs": {
+   "text": {
+    "active": "text",
+    "markers": {
+     "initiativeOverview": false,
+     "initiativeText": true,
+     "initiativeMemes": false,
+     "initiativePublications": false,
+     "initiativeDiagnostics": false
+    },
+    "empty": null
+   },
+   "memes": {
+    "active": "memes",
+    "markers": {
+     "initiativeOverview": false,
+     "initiativeText": false,
+     "initiativeMemes": true,
+     "initiativePublications": false,
+     "initiativeDiagnostics": false
+    },
+    "empty": null
+   },
+   "publications": {
+    "active": "publications",
+    "markers": {
+     "initiativeOverview": false,
+     "initiativeText": false,
+     "initiativeMemes": false,
+     "initiativePublications": true,
+     "initiativeDiagnostics": false
+    },
+    "empty": null
+   },
+   "diagnostics": {
+    "active": "diagnostics",
+    "markers": {
+     "initiativeOverview": false,
+     "initiativeText": false,
+     "initiativeMemes": false,
+     "initiativePublications": false,
+     "initiativeDiagnostics": true
+    },
+    "empty": null
+   }
+  },
+  "s15_14_summary": {
+   "tabs": [
+    "overview",
+    "settings",
+    "clusterizer",
+    "writer",
+    "hybrid",
+    "legacy",
+    "models",
+    "limits",
+    "testing",
+    "styles"
+   ]
+  },
+  "w2b_evidence_failures": [],
+  "w2b_evidence_pageerrors": []
+ },
+ "limitations": [
+  "Prompt revisions, LLM check result and image budget are synthetic responses in the shape of the real APIs; provider/DB reachability is not claimed.",
+  "Browser Use/visual live channel unavailable; Playwright on exact checkout is the visual harness.",
+  "Live TMA/permissions (403/503/stale) remain W3/MAC-S10-16; this run proves UI states only.",
+  "index.html is the checkout byte; production substitutes __APP_VERSION__ (as recorded for 2.58.220)."
+ ]
+}
