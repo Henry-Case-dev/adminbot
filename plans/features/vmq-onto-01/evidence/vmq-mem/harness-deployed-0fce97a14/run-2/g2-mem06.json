@@ -1,0 +1,2583 @@
+{
+  "schema": "vmq-mem06-g2/1",
+  "mode": "snapshot",
+  "generated_at": 1795074915,
+  "candidate_sha": "0fce97a14338521a24d94f560e896ebcb19f9492",
+  "code_root": "/tmp/g2-worktree",
+  "code_root_head": "9073080a442993c6517b93a0fe809351ef73f993",
+  "product_diff_clean": true,
+  "chat_id": -1002661910336,
+  "snapshot": {
+    "path": "/tmp/g2-snapshot-r2.db",
+    "exists": true,
+    "bytes": 4368400384,
+    "sidecars": [
+      "-wal",
+      "-shm"
+    ],
+    "quick_check": "ok",
+    "user_version": 48,
+    "tables": {
+      "smart_messages": 2095563,
+      "smart_messages_fts": 2095563,
+      "graph_facts": 33185,
+      "graph_facts_fts": 33185,
+      "nodes": 36471,
+      "edges": 74584,
+      "lore_stories": 16,
+      "mca_source_refs": 50169,
+      "mca_community_builds": 1130,
+      "mca_community_members": 7885020,
+      "mca_embedding_index_generations": 3
+    },
+    "tables_error": null
+  },
+  "snapshot_sha256": "a85b79e213142b3bf3799e06249ee9787d07d51e60c1b9d94b7e5d16eee90790",
+  "snapshot_sha256_after": "a85b79e213142b3bf3799e06249ee9787d07d51e60c1b9d94b7e5d16eee90790",
+  "harness": {
+    "measure_g2.py": "f3545c8a06aa84f74f2e783a76bab8a1cad31fc43355ab170d1bf55e62aa1e49",
+    "make_fixture.py": "4d8946533e1fe5850413c9d7bf82cd683769d0b68f285d387a04f355d755370b",
+    "test_g2_harness_smoke.py": "fb9a45bd445081b1d8c0c835935ace697b36b8b27f2ad5dc6be6d84d091563a7",
+    "README.md": "6380f6502e8c25a6d295665ebe386d9a27a7559519f5513a2714110901102cfc",
+    "_combined": "2337f043de871deeb8f5676864e5b9e570293ca35df4f1427819209f4f3aeb7e"
+  },
+  "environment": {
+    "python_version": "3.12.3",
+    "python_executable": "/var/www/admin_bot/venv/bin/python",
+    "sqlite_version": "3.45.1",
+    "sqlite_vec_version": "0.1.9",
+    "sqlite_vec_import": true,
+    "sqlite_vec_loaded": true,
+    "sqlite_vec_off_reason": "embed",
+    "vec_ok": false,
+    "vec_dim": null,
+    "network": "not_used_by_harness",
+    "vec_error": null
+  },
+  "topics": [
+    "шизы конфы",
+    "напиши юмористический рассказ об основных шизах конфы"
+  ],
+  "configuration": {
+    "retrieval_context": true,
+    "evidence_bundle": true,
+    "typed_reranker": true,
+    "memory_communities": true,
+    "episodes": true,
+    "canonical_attribution": true,
+    "event_contract": true,
+    "telemetry_store": true,
+    "provenance": true,
+    "community_builds": 1130,
+    "community_active": 1,
+    "sqlite_vec_loaded": true,
+    "sqlite_vec_off_reason": "embed",
+    "vec_ok": false,
+    "vec_dim": null,
+    "speech_projection": true
+  },
+  "tables": {
+    "smart_messages": 2095563,
+    "smart_messages_fts": 2095563,
+    "graph_facts": 33185,
+    "graph_facts_fts": 33185,
+    "nodes": 36471,
+    "edges": 74584,
+    "lore_stories": 16,
+    "mca_source_refs": 50169,
+    "mca_community_builds": 1130,
+    "mca_community_members": 7885020,
+    "mca_embedding_index_generations": 3
+  },
+  "classes": {
+    "A1_auto": {
+      "query_class": "A1_auto",
+      "query_sha256": "1330732218e5efb1c5a92c6c10505bf3374ad1c4ecea0beda37b33dd6792287d",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 12664,
+          "year": 2026,
+          "origin": "derived_belief",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32903,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31341,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31123,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30508,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30157,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29139,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27812,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27457,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 26500,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "query_marker"
+        },
+        "intent_source": "query_marker",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "selection_stats": {},
+      "pool_years": {},
+      "accepted_years": {},
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 927,
+        "rag_years": {
+          "2026": 8
+        },
+        "rag_source_ids": 8,
+        "episode_rendered": true,
+        "episode_chars": 1173,
+        "episode_years": {
+          "2026": 12
+        },
+        "episode_messages": 12,
+        "episode_hits": 1,
+        "episode_spans": 1,
+        "episode_skip": ""
+      }
+    },
+    "A1_historical": {
+      "query_class": "A1_historical",
+      "query_sha256": "1330732218e5efb1c5a92c6c10505bf3374ad1c4ecea0beda37b33dd6792287d",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "row_chat_ids": {
+        "-1002661910336": 8,
+        "no_date": 2
+      },
+      "rows_brief": [
+        {
+          "id": 12664,
+          "year": 2026,
+          "origin": "derived_belief",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32903,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31341,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31123,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30508,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30157,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29139,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27812,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 3775,
+          "year": 2024,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        },
+        {
+          "id": 3210,
+          "year": 2023,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "pool": 16,
+        "kept": 2,
+        "historical_quota": 1,
+        "multi_year_quota": 0,
+        "dropped_subject": 14,
+        "dropped_budget": 11,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven"
+      },
+      "selection_stats": {
+        "rows": 16,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 14,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 11,
+        "pool_expired": 0,
+        "soft_fallback": 0,
+        "historical_quota": 1,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 1
+      },
+      "pool_years": {
+        "2023": 3,
+        "2024": 4,
+        "2025": 9
+      },
+      "accepted_years": {
+        "2023": 1,
+        "2024": 1
+      },
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 1282,
+        "rag_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 8
+        },
+        "rag_source_ids": 10,
+        "episode_rendered": true,
+        "episode_chars": 1173,
+        "episode_years": {
+          "2026": 12
+        },
+        "episode_messages": 12,
+        "episode_hits": 1,
+        "episode_spans": 1,
+        "episode_skip": ""
+      }
+    },
+    "A1P_auto": {
+      "query_class": "A1P_auto",
+      "query_sha256": "71384dad039eac8f9c34f3f3f42fd4793f1c9370fb4e4ccc3b5d36fb8f9c8289",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 21284,
+          "year": 2026,
+          "origin": "derived_belief",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33846,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30589,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28966,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28785,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28663,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28339,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27968,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27062,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "selection_stats": {},
+      "pool_years": {},
+      "accepted_years": {},
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 970,
+        "rag_years": {
+          "2026": 8
+        },
+        "rag_source_ids": 8,
+        "episode_rendered": false,
+        "episode_chars": 0,
+        "episode_years": {},
+        "episode_messages": 0,
+        "episode_hits": 0,
+        "episode_spans": 0,
+        "episode_skip": "empty"
+      }
+    },
+    "A1P_historical": {
+      "query_class": "A1P_historical",
+      "query_sha256": "71384dad039eac8f9c34f3f3f42fd4793f1c9370fb4e4ccc3b5d36fb8f9c8289",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "row_chat_ids": {
+        "-1002661910336": 8,
+        "no_date": 2
+      },
+      "rows_brief": [
+        {
+          "id": 21284,
+          "year": 2026,
+          "origin": "derived_belief",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33846,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30589,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28966,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28785,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28663,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 28339,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 2859,
+          "year": 2023,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        },
+        {
+          "id": 3324,
+          "year": 2024,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "historical",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "historical",
+          "years": [],
+          "source": "memory_scope"
+        },
+        "intent_source": "memory_scope",
+        "pool": 16,
+        "kept": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 14,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven"
+      },
+      "selection_stats": {
+        "rows": 16,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 14,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 0,
+        "pool_expired": 0,
+        "soft_fallback": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 0
+      },
+      "pool_years": {
+        "2023": 2,
+        "2024": 5,
+        "2025": 9
+      },
+      "accepted_years": {
+        "2023": 1,
+        "2024": 1
+      },
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 1163,
+        "rag_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 7
+        },
+        "rag_source_ids": 9,
+        "episode_rendered": false,
+        "episode_chars": 0,
+        "episode_years": {},
+        "episode_messages": 0,
+        "episode_hits": 0,
+        "episode_spans": 0,
+        "episode_skip": "empty"
+      }
+    },
+    "D_2023": {
+      "query_class": "D_2023",
+      "query_sha256": "febbd737e78d0f62e2ea624e942a02f4ea0d3dcee9b38fbe937fd01d97246978",
+      "error": null,
+      "rows": 9,
+      "row_years": {
+        "2023": 1,
+        "2026": 8
+      },
+      "row_chat_ids": {
+        "-1002661910336": 8,
+        "no_date": 1
+      },
+      "rows_brief": [
+        {
+          "id": 15750,
+          "year": 2026,
+          "origin": "derived_belief",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 21135,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15176,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 22989,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15180,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15174,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15170,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 14392,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 3037,
+          "year": 2023,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "explicit_year",
+          "years": [
+            2023
+          ],
+          "source": "query_year"
+        },
+        "intent_source": "query_year",
+        "pool": 10,
+        "kept": 8,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 2,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 2,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven"
+      },
+      "selection_stats": {
+        "rows": 10,
+        "kept": 8,
+        "kept_in_target": 8,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 0,
+        "dropped_pool_cap": 2,
+        "dropped_status": 0,
+        "dropped_budget": 2,
+        "pool_expired": 0,
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "lexical_strict_passed": 0
+      },
+      "pool_years": {
+        "2023": 10
+      },
+      "accepted_years": {
+        "2023": 8
+      },
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 1143,
+        "rag_years": {
+          "2023": 1,
+          "2026": 7
+        },
+        "rag_source_ids": 8,
+        "episode_rendered": true,
+        "episode_chars": 1679,
+        "episode_years": {
+          "2023": 18
+        },
+        "episode_messages": 18,
+        "episode_hits": 2,
+        "episode_spans": 2,
+        "episode_skip": ""
+      }
+    },
+    "T2_auto": {
+      "query_class": "T2_auto",
+      "query_sha256": "301f8ae620c193dab49cc4c6a0f80f3fa90196f0a08853cb74972b6ccd79ee8d",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 16955,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33899,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33888,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33815,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31607,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30174,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29013,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 27893,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 25699,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "selection_stats": {},
+      "pool_years": {},
+      "accepted_years": {},
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 933,
+        "rag_years": {
+          "2026": 8
+        },
+        "rag_source_ids": 8,
+        "episode_rendered": false,
+        "episode_chars": 0,
+        "episode_years": {},
+        "episode_messages": 0,
+        "episode_hits": 0,
+        "episode_spans": 0,
+        "episode_skip": "empty"
+      }
+    },
+    "T2_plan_hist": {
+      "query_class": "T2_plan_hist",
+      "query_sha256": "301f8ae620c193dab49cc4c6a0f80f3fa90196f0a08853cb74972b6ccd79ee8d",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2023": 1,
+        "2024": 1,
+        "2026": 8
+      },
+      "row_chat_ids": {
+        "-1002661910336": 8,
+        "no_date": 2
+      },
+      "rows_brief": [
+        {
+          "id": 16955,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33899,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33888,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33815,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 31607,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30174,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29013,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 2721,
+          "year": 2023,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        },
+        {
+          "id": 4700,
+          "year": 2024,
+          "origin": "history_import",
+          "chat_id": null,
+          "period_fill": true,
+          "subject_proxy": "stems",
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 1,
+        "period_skipped": "",
+        "period_intent": {
+          "kind": "multi_year",
+          "years": [],
+          "source": "plan_act"
+        },
+        "intent_source": "plan_act",
+        "pool": 11,
+        "kept": 2,
+        "historical_quota": 0,
+        "multi_year_quota": 2,
+        "dropped_subject": 9,
+        "dropped_budget": 9,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "compat_not_proven",
+        "vector_rows": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "compat_not_proven"
+      },
+      "selection_stats": {
+        "rows": 11,
+        "kept": 2,
+        "kept_in_target": 0,
+        "kept_vector": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_subject": 9,
+        "dropped_pool_cap": 0,
+        "dropped_status": 0,
+        "dropped_budget": 9,
+        "pool_expired": 0,
+        "soft_fallback": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 2,
+        "lexical_strict_passed": 0
+      },
+      "pool_years": {
+        "2023": 1,
+        "2024": 3,
+        "2025": 7
+      },
+      "accepted_years": {
+        "2023": 1,
+        "2024": 1
+      },
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 1231,
+        "rag_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 7
+        },
+        "rag_source_ids": 9,
+        "episode_rendered": false,
+        "episode_chars": 0,
+        "episode_years": {},
+        "episode_messages": 0,
+        "episode_hits": 0,
+        "episode_spans": 0,
+        "episode_skip": "empty"
+      }
+    },
+    "T3_current": {
+      "query_class": "T3_current",
+      "query_sha256": "c4c0cdd88d6d272922cf279ea4a0b7b2c5f4bdd1f29c2df475078cd2c6d5dbd1",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 28541,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 19808,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 18261,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 18259,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 17506,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 13836,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30059,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29233,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15856,
+          "year": 2026,
+          "origin": "bot_direct_reply",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 22235,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "selection_stats": {},
+      "pool_years": {},
+      "accepted_years": {},
+      "writer": {
+        "rag_rendered": true,
+        "rag_chars": 361,
+        "rag_years": {
+          "2026": 3
+        },
+        "rag_source_ids": 3,
+        "episode_rendered": false,
+        "episode_chars": 0,
+        "episode_years": {},
+        "episode_messages": 0,
+        "episode_hits": 0,
+        "episode_spans": 0,
+        "episode_skip": "empty"
+      }
+    }
+  },
+  "old_episode": {
+    "Old_Episode_2023": {
+      "query_class": "Old_Episode_2023",
+      "query_sha256": "febbd737e78d0f62e2ea624e942a02f4ea0d3dcee9b38fbe937fd01d97246978",
+      "empty": false,
+      "block_chars": 1679,
+      "period_intent": {
+        "kind": "explicit_year",
+        "years": [
+          2023
+        ],
+        "source": "query_year"
+      },
+      "year_window": [
+        2023
+      ],
+      "hits": 2,
+      "messages": 18,
+      "spans": [
+        {
+          "source_count": 2,
+          "first_ts": 1704067154,
+          "last_ts": 1704067187
+        },
+        {
+          "source_count": 16,
+          "first_ts": 1704066106,
+          "last_ts": 1704066770
+        }
+      ],
+      "years": {
+        "2023": 18
+      },
+      "skipped_available": false,
+      "candidate_composition": {
+        "episode": 4,
+        "graph_fact": 2,
+        "message": 2,
+        "other": 0
+      },
+      "candidate_message_count": 2,
+      "candidate_message_tail": 0,
+      "candidate_message_unparseable": 0,
+      "episode_max_count": 2,
+      "composition_channels": {
+        "episode": 4,
+        "lexical": 4
+      },
+      "composition_status": "ok",
+      "composition_reason": "episodes_used",
+      "composition_error": null
+    },
+    "Old_Episode_plain": {
+      "query_class": "Old_Episode_plain",
+      "query_sha256": "71384dad039eac8f9c34f3f3f42fd4793f1c9370fb4e4ccc3b5d36fb8f9c8289",
+      "empty": true,
+      "block_chars": 0,
+      "period_intent": {
+        "kind": "none",
+        "years": [],
+        "source": ""
+      },
+      "year_window": null,
+      "hits": 0,
+      "messages": 0,
+      "spans": [],
+      "years": {},
+      "skipped_available": false,
+      "candidate_composition": {
+        "episode": 4,
+        "graph_fact": 4,
+        "message": 0,
+        "other": 0
+      },
+      "candidate_message_count": 0,
+      "candidate_message_tail": 0,
+      "candidate_message_unparseable": 0,
+      "episode_max_count": 2,
+      "composition_channels": {
+        "episode": 4,
+        "lexical": 4
+      },
+      "composition_status": "ok",
+      "composition_reason": "episodes_used",
+      "composition_error": null
+    }
+  },
+  "people": {
+    "P1": {
+      "alias": "P1",
+      "uid": 485008070,
+      "name_present": true,
+      "name_sha256": "67d5e0ed1603e50e9bc7f5ba6d847c87d1871d3b0d10423dad372edf74c15c16",
+      "query_sha256": "45cf797936b701764184fd6cbb559e045dfe4dde9ae644ef1c284e43ec3e33c2",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 15210,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15186,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33497,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33241,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 33029,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32951,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32882,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32341,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 32330,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30979,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "profile_facts": 0,
+      "profile_years": {}
+    },
+    "P2_top_author": {
+      "alias": "P2_top_author",
+      "uid": 138811255,
+      "name_present": true,
+      "name_sha256": "3e5f795de969a37d21061994e77e79c248ed3cc3461165c4181b094df637db5f",
+      "query_sha256": "3812193822f9645459b93a237226c49de0ebf672b18629f37a8c4a20286ac8f6",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 29741,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29291,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 26724,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 24584,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 17181,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30979,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 16458,
+          "year": 2026,
+          "origin": "search_fact",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15354,
+          "year": 2026,
+          "origin": "voice_transcript",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 14808,
+          "year": 2026,
+          "origin": "voice_transcript",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 10173,
+          "year": 2026,
+          "origin": "history_import",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "profile_facts": 7,
+      "profile_years": {
+        "2026": 7
+      }
+    },
+    "P3_history_2023_2024": {
+      "alias": "P3_history_2023_2024",
+      "uid": 1313107079,
+      "name_present": true,
+      "name_sha256": "30b6cd6662eb3ab05b5b92d701e4f1ef2a2a103469560af26884f478492a26d0",
+      "query_sha256": "7aec7e08d72802882065c7672d7f1d73b8f5dbabf4b0b6ba7aa2feb6750e483c",
+      "error": null,
+      "rows": 10,
+      "row_years": {
+        "2026": 10
+      },
+      "row_chat_ids": {
+        "-1002661910336": 10
+      },
+      "rows_brief": [
+        {
+          "id": 29741,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 29291,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 26724,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 24584,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 17181,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 30979,
+          "year": 2026,
+          "origin": "chat_history",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 16458,
+          "year": 2026,
+          "origin": "search_fact",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 10216,
+          "year": 2026,
+          "origin": "history_import",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 15354,
+          "year": 2026,
+          "origin": "voice_transcript",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        },
+        {
+          "id": 14808,
+          "year": 2026,
+          "origin": "voice_transcript",
+          "chat_id": -1002661910336,
+          "period_fill": false,
+          "subject_proxy": null,
+          "status": "confirmed"
+        }
+      ],
+      "period": {
+        "policy": "auto",
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "period_intent": {
+          "kind": "none",
+          "years": [],
+          "source": ""
+        },
+        "intent_source": "",
+        "pool": 0,
+        "kept": 0,
+        "historical_quota": 0,
+        "multi_year_quota": 0,
+        "dropped_subject": 0,
+        "dropped_budget": 0,
+        "dropped_status": 0,
+        "dropped_out_of_target_year": 0,
+        "dropped_unknown_year": 0,
+        "dropped_pool_cap": 0,
+        "vector_leg": "",
+        "vector_rows": 0,
+        "vector_unavailable": 0,
+        "vector_unavailable_reason": ""
+      },
+      "profile_facts": 10,
+      "profile_years": {
+        "2026": 10
+      }
+    }
+  },
+  "thematic": {
+    "query_sha256": "1330732218e5efb1c5a92c6c10505bf3374ad1c4ecea0beda37b33dd6792287d",
+    "mode": "thematic",
+    "status": "ok",
+    "reason_code": null,
+    "channels_used": [
+      "lexical",
+      "vector"
+    ],
+    "candidates": 8,
+    "counts": {
+      "graph_fact": 4,
+      "message": 4
+    },
+    "community": 0,
+    "community_gate": true,
+    "community_builds": 1130,
+    "community_active": 1
+  },
+  "lore": {
+    "шизы конфы": {
+      "topic": "шизы конфы",
+      "topic_sha256": "9c42b2feea58eb2455502657b0f2d6fc76166f205e16d2488cdb1e5bd4c3f929",
+      "topic_tokens": [
+        "шизы",
+        "конфы"
+      ],
+      "topic_token_count": 2,
+      "match_present": true,
+      "graph": {
+        "nodes": 6,
+        "edges": 5,
+        "facts": 0,
+        "fact_years": {}
+      },
+      "dense": {
+        "total": 4740,
+        "earliest": 1670423542,
+        "latest": 1795048069,
+        "dialogs": 3,
+        "rows": 126,
+        "row_years": {
+          "2022": 6,
+          "2023": 120
+        },
+        "windows": [
+          {
+            "start": 1671538182,
+            "end": 1671539128,
+            "rows": 6,
+            "years": {
+              "2022": 6
+            }
+          },
+          {
+            "start": 1673037840,
+            "end": 1673039515,
+            "rows": 60,
+            "years": {
+              "2023": 60
+            }
+          },
+          {
+            "start": 1674390864,
+            "end": 1674391160,
+            "rows": 60,
+            "years": {
+              "2023": 60
+            }
+          }
+        ]
+      },
+      "rendered": {
+        "graph_lines": 5,
+        "dialog_lines": 82,
+        "chars": 6397
+      },
+      "included_last_ts": 1674390953,
+      "error": null
+    },
+    "напиши юмористический рассказ об основных шизах конфы": {
+      "topic": "напиши юмористический рассказ об основных шизах конфы",
+      "topic_sha256": "1330732218e5efb1c5a92c6c10505bf3374ad1c4ecea0beda37b33dd6792287d",
+      "topic_tokens": [
+        "напиши",
+        "юмористический",
+        "рассказ",
+        "основных",
+        "шизах",
+        "конфы"
+      ],
+      "topic_token_count": 6,
+      "match_present": true,
+      "graph": {
+        "nodes": 8,
+        "edges": 6,
+        "facts": 0,
+        "fact_years": {}
+      },
+      "dense": {
+        "total": 9525,
+        "earliest": 1670423290,
+        "latest": 1795063511,
+        "dialogs": 3,
+        "rows": 148,
+        "row_years": {
+          "2022": 60,
+          "2023": 88
+        },
+        "windows": [
+          {
+            "start": 1671634386,
+            "end": 1671635943,
+            "rows": 60,
+            "years": {
+              "2022": 60
+            }
+          },
+          {
+            "start": 1673087431,
+            "end": 1673088704,
+            "rows": 37,
+            "years": {
+              "2023": 37
+            }
+          },
+          {
+            "start": 1674067865,
+            "end": 1674069564,
+            "rows": 51,
+            "years": {
+              "2023": 51
+            }
+          }
+        ]
+      },
+      "rendered": {
+        "graph_lines": 6,
+        "dialog_lines": 64,
+        "chars": 6568
+      },
+      "included_last_ts": 1673087500,
+      "error": null
+    }
+  },
+  "g1": {
+    "query_sha256": "1330732218e5efb1c5a92c6c10505bf3374ad1c4ecea0beda37b33dd6792287d",
+    "overview_present": true,
+    "overview_state": "ok",
+    "hints": 10,
+    "hint_kinds": {
+      "fact_definition": 10
+    },
+    "bundle_present": true,
+    "bundle_hints": 10,
+    "needles_checked": 10,
+    "leaks": [],
+    "payload_chars": 928,
+    "candidates_no_overview": 10,
+    "candidates_with_overview": 10,
+    "candidates_identical": true,
+    "candidates_same_set": true,
+    "candidates_same_order": true,
+    "candidate_ids_no": [
+      [
+        "fact:12664",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:32903",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:31341",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:31123",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:30508",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:30157",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:29139",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:27812",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:27457",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:26500",
+        "graph_fact",
+        "vector"
+      ]
+    ],
+    "candidate_ids_yes": [
+      [
+        "fact:12664",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:32903",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:31341",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:31123",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:30508",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:30157",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:29139",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:27812",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:27457",
+        "graph_fact",
+        "vector"
+      ],
+      [
+        "fact:26500",
+        "graph_fact",
+        "vector"
+      ]
+    ],
+    "rows_with_overview": 10,
+    "error": null
+  },
+  "g4": {
+    "query_sha256": "febbd737e78d0f62e2ea624e942a02f4ea0d3dcee9b38fbe937fd01d97246978",
+    "speech_projection": true,
+    "raw": {
+      "bundle": true,
+      "rag_refs": 8,
+      "old_episode_refs": 18,
+      "episode_only_refs": 18,
+      "episode_refs_in_evidence": 0,
+      "evidence": 9,
+      "branch": 0,
+      "selected_refs_reconstructed": 10,
+      "fact_refs": 8,
+      "overview_episode_refs": 20,
+      "context_version_len": 32
+    },
+    "projection_view": {
+      "bundle": true,
+      "rag_refs": 0,
+      "old_episode_refs": 0,
+      "episode_only_refs": 0,
+      "episode_refs_in_evidence": 0,
+      "evidence": 1,
+      "branch": 0,
+      "selected_refs_reconstructed": 2,
+      "fact_refs": 0,
+      "overview_episode_refs": 20,
+      "context_version_len": 32
+    },
+    "episode_source_ids": 18,
+    "episode_sample": {
+      "sampled": 5,
+      "resolved": 5,
+      "same_chat": 5,
+      "unresolved": 0,
+      "by_prefix": {
+        "row": 5,
+        "tg": 0,
+        "msg": 0,
+        "other": 0,
+        "unparseable": 0
+      },
+      "resolved_by_prefix": {
+        "row": 5,
+        "tg": 0,
+        "msg": 0,
+        "other": 0,
+        "unparseable": 0
+      },
+      "sample_refs": [
+        "row:1989074",
+        "row:1989075",
+        "row:1989058",
+        "row:1989059",
+        "row:1989060"
+      ]
+    },
+    "episode_stats": {
+      "hits": 2,
+      "messages": 18,
+      "spans": 2,
+      "years": {
+        "2023": 18
+      }
+    },
+    "projection_episode_stats": {
+      "spans": 2,
+      "years": {
+        "2023": 18
+      }
+    },
+    "error": null
+  },
+  "chat_scope": {
+    "chat_id": -1002661910336,
+    "other_chat_query_candidates": 10,
+    "other_chat_query_foreign": 0,
+    "other_chat_query_chat_ids": {
+      "-1002661910336": 2,
+      "no_date": 8
+    },
+    "other_chat_id": 2328716,
+    "other_chat_message_hits": 0,
+    "other_chat_message_in_target": 0,
+    "same_chat_source_ref": true,
+    "other_chat_source_ref": false,
+    "source_refs_available": true
+  },
+  "assertions": [
+    {
+      "id": "MEM06-A1-AUTO",
+      "expected": "rows=10 all 2026, replace_allowed=0, period_skipped auto*, Old_Episode_plain empty",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        },
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice",
+        "old_episode_plain_empty": true
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-A1-HIST",
+      "expected": "2026 majority + >=1 pre-2026, pool>0 kept>0, drop counters recorded",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 8
+        },
+        "pre_2026": 2,
+        "pool": 16,
+        "kept": 2,
+        "dropped_budget": 11,
+        "dropped_subject": 14
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-A1P-AUTO",
+      "expected": "rows=10 all 2026, replace_allowed=0, period_skipped auto*",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        },
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice"
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-A1P-HIST",
+      "expected": "2026 majority + >=1 pre-2026, pool>0 kept>0, drop counters recorded",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 8
+        },
+        "pre_2026": 2,
+        "pool": 16,
+        "kept": 2,
+        "dropped_budget": 0,
+        "dropped_subject": 14
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-D2023",
+      "expected": ">=1 2023 row, replace_allowed=1, foreign-year period rows only with drop reason",
+      "actual": {
+        "row_years": {
+          "2023": 1,
+          "2026": 8
+        },
+        "replace_allowed": 1,
+        "foreign_years": [],
+        "dropped_out_of_target_year": 0
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-T2-AUTO",
+      "expected": "rows=10 all 2026, replace_allowed=0, period_skipped auto*",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        },
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice"
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-T2-PLANHIST",
+      "expected": "historical shape + plan_act signal",
+      "actual": {
+        "row_years": {
+          "2023": 1,
+          "2024": 1,
+          "2026": 8
+        },
+        "pool": 11,
+        "kept": 2,
+        "period_intent": {
+          "kind": "multi_year",
+          "years": [],
+          "source": "plan_act"
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-T3-CURRENT",
+      "expected": "rows=10 all 2026, no period fill",
+      "actual": {
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        },
+        "replace_allowed": 0,
+        "period_skipped": "auto_full_slice"
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-OLD23",
+      "expected": "non-empty, only 2023, spans with source_ids",
+      "actual": {
+        "empty": false,
+        "years": {
+          "2023": 18
+        },
+        "spans": 2,
+        "source_ids": 18
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-OLDP",
+      "expected": "empty (A2 baseline); candidate composition explains why",
+      "actual": {
+        "empty": true,
+        "hits": 0,
+        "messages": 0,
+        "composition": {
+          "episode": 4,
+          "graph_fact": 4,
+          "message": 0,
+          "other": 0
+        },
+        "message_tail": 0,
+        "message_unparseable": 0,
+        "episode_max_count": 2,
+        "explanation": "non_message_candidates"
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-P1",
+      "expected": "name present, rows=10 all 2026",
+      "actual": {
+        "name_present": true,
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-P2",
+      "expected": "name present, rows=10 all 2026",
+      "actual": {
+        "name_present": true,
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-P3",
+      "expected": "name present, rows=10 all 2026",
+      "actual": {
+        "name_present": true,
+        "rows": 10,
+        "row_years": {
+          "2026": 10
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-THEMATIC",
+      "expected": "mode=thematic, ok, candidates>0; community contract exercised",
+      "actual": {
+        "mode": "thematic",
+        "status": "ok",
+        "channels_used": [
+          "lexical",
+          "vector"
+        ],
+        "candidates": 8,
+        "community": 0,
+        "community_channel_used": false,
+        "community_expected": true
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-LORE-GRAPH",
+      "expected": "both topics: nodes>0, edges>0, rendered graph_lines>0",
+      "actual": {
+        "шизы конфы": {
+          "nodes": 6,
+          "edges": 5,
+          "facts": 0,
+          "graph_lines": 5
+        },
+        "напиши юмористический рассказ об основных шизах конфы": {
+          "nodes": 8,
+          "edges": 6,
+          "facts": 0,
+          "graph_lines": 6
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-LORE-DENSE",
+      "expected": "both topics: dialogs=3, rows>0, windows=3, >=2 pre-2024 years",
+      "actual": {
+        "шизы конфы": {
+          "dialogs": 3,
+          "rows": 126,
+          "windows": 3,
+          "row_years": {
+            "2022": 6,
+            "2023": 120
+          },
+          "pre_2024_years": [
+            "2022",
+            "2023"
+          ]
+        },
+        "напиши юмористический рассказ об основных шизах конфы": {
+          "dialogs": 3,
+          "rows": 148,
+          "windows": 3,
+          "row_years": {
+            "2022": 60,
+            "2023": 88
+          },
+          "pre_2024_years": [
+            "2022",
+            "2023"
+          ]
+        }
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-G1-HINTS",
+      "expected": "overview hints>0, bundle gets slots, no hint text in payload, candidates identical",
+      "actual": {
+        "overview_state": "ok",
+        "hints": 10,
+        "bundle_hints": 10,
+        "needles_checked": 10,
+        "leaks": [],
+        "candidates_identical": true,
+        "payload_chars": 928
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-G4-REFS",
+      "expected": "episode refs are not bundle refs; episode source ids resolve same-chat sampled=resolved=same_chat=min(5, episode_source_ids)",
+      "actual": {
+        "raw": {
+          "bundle": true,
+          "rag_refs": 8,
+          "old_episode_refs": 18,
+          "episode_only_refs": 18,
+          "episode_refs_in_evidence": 0,
+          "evidence": 9,
+          "branch": 0,
+          "selected_refs_reconstructed": 10,
+          "fact_refs": 8,
+          "overview_episode_refs": 20,
+          "context_version_len": 32
+        },
+        "episode_source_ids": 18,
+        "episode_sample": {
+          "sampled": 5,
+          "resolved": 5,
+          "same_chat": 5,
+          "unresolved": 0,
+          "by_prefix": {
+            "row": 5,
+            "tg": 0,
+            "msg": 0,
+            "other": 0,
+            "unparseable": 0
+          },
+          "resolved_by_prefix": {
+            "row": 5,
+            "tg": 0,
+            "msg": 0,
+            "other": 0,
+            "unparseable": 0
+          },
+          "sample_refs": [
+            "row:1989074",
+            "row:1989075",
+            "row:1989058",
+            "row:1989059",
+            "row:1989060"
+          ]
+        },
+        "expected_sampled": 5,
+        "fact_refs": 8,
+        "speech_projection": true
+      },
+      "status": "pass"
+    },
+    {
+      "id": "MEM06-CHAT-SCOPE",
+      "expected": "all retrieval rows/refs scoped to chat; other-chat probe foreign=0",
+      "actual": {
+        "row_chat_ids": {
+          "-1002661910336": 102
+        },
+        "rows_without_chat_id": 7,
+        "other_chat_query_candidates": 10,
+        "other_chat_query_foreign": 0,
+        "other_chat_message_hits": 0,
+        "other_chat_message_in_target": 0,
+        "same_chat_source_ref": true,
+        "other_chat_source_ref": false,
+        "source_refs_available": true
+      },
+      "status": "pass"
+    }
+  ],
+  "limitations": [
+    "sqlite-vec loaded; probe embed failed as designed (off_reason=embed, vec_ok=False).",
+    "Embedding/LLM clients are failing stubs by contract; no HTTP client is constructed; vector leg reported as compat_not_proven (not a semantic-retrieval claim). OS-level egress was not separately blocked.",
+    "Snapshot DB is opened read-only; product write paths (TTL touch, embedding_cache/quota, mcа_events telemetry) fail with OperationalError and are logged; the before/after sha256 proves the file is unchanged and selection is unaffected.",
+    "`_build_old_episodes` keeps its local `skipped` dict; only candidate_composition is recorded (L6 precision note §2).",
+    "`selected_refs` is reconstructed as current+branch+evidence (EvidenceBundle does not expose the list).",
+    "Typed semantic hints have no text/label fields; the payload check uses the rendered bundle semantic-hint slots as needles.",
+    "No chat timezone is read for Lore date rendering; default UTC."
+  ]
+}
