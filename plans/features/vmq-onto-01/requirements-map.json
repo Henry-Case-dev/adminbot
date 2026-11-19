@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
   "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
   "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
-  "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+  "deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
   "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
   "current_production_2026_11_13": {
     "version": "2.58.198",
@@ -502,6 +502,57 @@
       "coverage_effect": "VMQ-GROUNDS-01 переведена в VERIFIED по семи клаузам на живых данных; строки VMQ-NEXT-01..05 не закрыты",
       "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/grounds/deployed-2.58.190.json",
       "artifact_sha256": "950dd1d7e2ff529c0591bc376ed4870c5407b00661960d16ee4a5ca2d9caaba5"
+    },
+    "time09_2_58_219": {
+      "version": "2.58.219",
+      "feature": "VMQ-TIME-09 per-run years/exclusions UI",
+      "deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+      "deployed_commit_short": "0fce97a14",
+      "content_commit": "f80cba08",
+      "content_commit_full": "f80cba08ff6c444395753e77885ea2e37e2f308f",
+      "merge_commit": "7db82f57dbc7ee56813d382ee720a83d244ffc46",
+      "release_branch": "release/vmq-time09-2.58.219",
+      "base_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "base_version": "2.58.218",
+      "rollback": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "schema": 48,
+      "ddl": 0,
+      "deployed_at_utc": "2026-11-19T06:03:44Z",
+      "delta_review": {
+        "path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/delta-review-r1.md",
+        "sha256": "aba4911b62ca69653d6c58d9c55191341282be609f3475e2b346e8796201c0c4",
+        "verdict": "Approved for deploy of exact tip 0fce97a14"
+      },
+      "deploy_evidence": {
+        "path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+        "sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+        "commit": "985f2deb2",
+        "lines": 167
+      },
+      "health": "локально и публично 200 {\"status\":\"ok\",\"version\":\"2.58.219\"}; unit active, NRestarts=0",
+      "identity": "verified_deployed: deployed=checkout=0fce97a14…, dirty=false; runtime/manifest 2.58.219 consistent=true; previous=e6239230/2.58.218",
+      "schema_state": "user_version=48, 130 таблиц, quick_check=ok; migrations complete; DDL 0, pending 0",
+      "backup": {
+        "file": "backups/predeploy-258219-20261119T055631Z.db",
+        "bytes": 4352516096,
+        "sha256": "aa4659890ea9b97880e81bc862ea19b69438ce721f4be1298a28270b9da41a6e",
+        "integrity_check": "ok",
+        "quick_check": "ok",
+        "user_version": 48,
+        "tables": 130
+      },
+      "disk": "cleanup deleted=1 bytes_freed=4170416128; keep 258219+258218; free after Playwright install 65639436288 B (65.64 GB)",
+      "playwright_on_deployed": "ok=true 66/66, console_errors=[], retrieval_coverage=0, overflow 0 на 1280/390/320; JSON sha256 45b72c8d4107c9d7cd1ac814d3287bf68b4f116a4cae0f4012f4f717f090cdeb",
+      "live_turn": "no_real_turn: 4914 mca07_retrieval всего, 0 с trace_id; последний direct_turn_selection ts=1795023732 (2.58.218); синтетический ход не запускался",
+      "journal": "641 строка: 2 ERROR anticliche_worker (Wikipedia sources/fetch), 2 traceback initiative_observer (LLM truncated_reasoning); оба класса pre-existing (42 traceback и те же 2 ERROR в pre-окне 2.58.218); 0 Permission denied, 0 ошибок миграций",
+      "settings_preserved": "bot_settings 548, chat_profiles 3, prompt_revisions 192, prompt_activations 190, random key len 42, fallback true, llm_timeout 180/llm_total_budget 360 — pre/post совпали; случайный draw +1 штатный (schedule), не активация",
+      "runbook_defect": "§3: event вместо event_name (SQLite OperationalError), заголовки «Покрытие годов» вместо «Покрытие памяти по годам», host в retrieval[] отсутствует; live-проверка выполнена по исправленному SQL из delta-review §4; backlog BL-TIME09-RUNBOOK-SQL",
+      "ssh": "7 последовательных логинов, 0 failed auth/брутфорса; процедурные отклонения: permission-gate false positive (3 runtime-файла 600 adminbot) и отсутствие Playwright-браузера (установлен headless shell)",
+      "rollback_used": false,
+      "source": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+      "artifact_path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+      "artifact_sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+      "scope_effect": "bookkeeping: production 2.58.219 зафиксирован; статусы строк не меняются; TIME-09 остаётся READY_FOR_LIVE до реального хода"
     }
   },
   "vmq_v_status_2026_11_13": {
@@ -5833,6 +5884,21 @@
             "effective production state, health, deployed identity"
           ],
           "backlog_ref": "BL-TIME09-RUNBOOK-SQL"
+        },
+        {
+          "type": "production",
+          "ref": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md §1-§11 — фактическая выкладка exact tip 0fce97a14",
+          "observation": "Deploy 2.58.219 выполнен на exact SHA 0fce97a14 (branch release/vmq-time09-2.58.219, content f80cba08, base/rollback e6239230/2.58.218), без отката. Health локально и публично 200/2.58.219; identity verified_deployed (deployed=checkout=0fce97a14, dirty=false); schema 48, DDL 0, quick_check ok, 130 таблиц; NRestarts 0; backup predeploy-258219-20261119T055631Z.db sha256 aa465989… integrity/quick ok; settings/profiles/prompts/keys/180-360 UNCHANGED; disk cleanup freed 4.17 GB, keep 258219+258218; Playwright на выложенных байтах 66/66, console 0, overflow 0, retrieval_coverage=0. live_turn=no_real_turn: 4914 mca07_retrieval, 0 с trace_id, реального direct-chat хода после деплоя нет, синтетический ход не запускался. Runbook §3 defect подтверждён (event vs event_name, заголовки, нет host); live-check выполнен по исправленному SQL из approved_postrelease_wait.next_check и будет повторён при первом реальном ходе. VERIFIED не заявляется: per-run годы/исключения из фактического production-прогона ещё не наблюдались.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+          "artifact_sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+          "deploy_evidence_commit": "985f2deb2",
+          "candidate_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "deployed_version": "2.58.219",
+          "covers_row_acceptance": false,
+          "covers_note": "Доказывает выкладку exact SHA, health/schema/identity, сохранность настроек и UI на выложенных байтах. НЕ покрывает per-run годы/исключения из реального production-прогона: live_turn=no_real_turn, approved wait остаётся.",
+          "live_turn": "no_real_turn",
+          "next_check_ref": "postrelease_wait.next_check (corrected: event_name, «Покрытие памяти по годам», без host)"
         }
       ],
       "expected_evidence": [
@@ -5916,12 +5982,13 @@
         "approval_verdict": "APPROVED FOR RELEASE PREPARATION",
         "product_equality": "12 product/test файлов совпадают с f4d67b33 по blob+sha256; единственное отличие — APP_VERSION-пин 2.58.219 в tests/test_round1025_f8_registry.py (hash routes 4faa0a53 не менялся)",
         "deployed": false,
+        "deployed_state_2026_11_19_deploy": "deployed exact 0fce97a14 on 2026-11-19T06:03:44Z; see current_production_2026_11_19_time09",
         "delta_review": "delta review r1 of exact tip 0fce97a14: Approved for deploy (artifact delta-review-r1.md, sha256 aba4911b…); not VERIFIED. См. binding_2026_11_19_time09_delta_wait.",
-        "state_note_2026_11_19_delta": "Deployment of exact 0fce97a14 выполняется; why_not_verified ниже остаётся верным по существу — реального production-хода и live-сверки ещё нет.",
-        "why_not_verified": "приёмка строки требует реального production-прогона (покрытие годов и причины исключения из фактических долговременных событий, сверка с трассой блоков); сборка не выложена, live-событие не наблюдалось",
+        "state_note_2026_11_19_delta": "Deploy exact 0fce97a14 выполнен 2026-11-19T06:03:44Z (deploy-2.58.219.md); why_not_verified остаётся верным по существу — реального production-хода и live-сверки ещё нет (live_turn=no_real_turn).",
+        "why_not_verified": "приёмка строки требует реального production-прогона (покрытие годов и причины исключения из фактических долговременных событий, сверка с трассой блоков); выкат выполнен (0fce97a14), но реальный ход отсутствует (live_turn=no_real_turn)",
         "release_evidence_ref": "binding_2026_11_19_time09.release_assembly_evidence"
       },
-      "postdeploy_observation_2026_11_19": {
+      "predeploy_observation_2026_11_19": {
         "not_observed": true,
         "superseded": true,
         "superseded_by": "binding_2026_11_19_time09_delta_wait",
@@ -5939,6 +6006,25 @@
           "plans/features/vmq-onto-01/evidence/vmq-mem/time/status-analytics-year-coverage.json",
           "plans/features/vmq-onto-01/evidence/vmq-mem/time/status-analytics-year-coverage-ui.md"
         ]
+      },
+      "postdeploy_observation_2026_11_19": {
+        "observed_at": "2026-11-19T06:11Z",
+        "deploy_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+        "deploy_evidence": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+        "deploy_evidence_sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+        "live_turn": "no_real_turn",
+        "exact_condition": "после деплоя 2.58.219 не было ни одного реального direct-chat хода: 0 из 4914 строк mca07_retrieval имеют non-null trace_id; последний direct_turn_selection ts=1795023732 относится к 2.58.218",
+        "mca07_retrieval_total": 4914,
+        "mca07_retrieval_with_trace_id": 0,
+        "last_direct_turn_selection_ts": 1795023732,
+        "mca_events_max_ts": 1795068353,
+        "real_turn_after_deploy": false,
+        "synthetic_turn_run": false,
+        "owner_qa_requested": false,
+        "next_check": "Agent-owned read-only check (runbook §3, corrected before execution; actual column is event_name, not event): SELECT ts, trace_id, chat_id, outcome, reason_code, usage_json FROM mca_events WHERE event_name='mca07_retrieval' AND trace_id IS NOT NULL ORDER BY ts DESC LIMIT 5; take the newest trace_id, read all same-trace mca_events rows, compare usage_json.years/excluded/period_fill with Status and Analytics headings 'Покрытие памяти по годам' and the retrieval rows, confirm stages.retrieval=true and retrieval[] is R17-only; record live_turn: checked with trace_id/chat_id/time/result, or live_turn: no_real_turn without inventing data.",
+        "owner": "DevOps/Reviewer agent (owner is not QA)",
+        "status_effect": "none: VMQ-TIME-09 остаётся READY_FOR_LIVE; approved postrelease_wait не менялся; VERIFIED не заявлен",
+        "no_live_claim": true
       }
     },
     {
@@ -16442,6 +16528,13 @@
       "role": "production до 2.58.217; rollback target",
       "until": "2026-11-19",
       "why_replaced": "2.58.217 deployed 2026-11-19 @ f68e7631d (deploy-2.58.217.md)"
+    },
+    {
+      "value": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "version": "2.58.217",
+      "role": "feature baseline карты и A2; production 2.58.218 @ e6239230 был патчем, верхний уровень оставался f68e7631d",
+      "until": "2026-11-19",
+      "why_replaced": "2.58.219 deployed 2026-11-19 @ 0fce97a14 (deploy-2.58.219.md); candidate_commit остаётся f68e7631d как feature baseline"
     }
   ],
   "top_level_binding_note_2026_11_15": "candidate_commit и deployed_commit переведены на выложенную линию c97c06e4 (2.58.203). Прежние значения сохранены в candidate_commit_history/deployed_commit_history и в датированных блоках (candidate_note, deployed_commit_note_2026_11_11, current_production_2026_11_13/2026_11_15). Причина перевода: строки M-01..M-03 и VMQ-NEXT-02/05 получили уровень VERIFIED на точном выложенном кандидате по независимому ревью; release/delivery-гейты читают верхнеуровневые поля, поэтому без перевода гейт не мог бы проверить уже принятые строки. Это bookkeeping-перевод привязки, а не переоценка закрытых ранее evidence.",
@@ -17170,7 +17263,7 @@
     "not_an_owner_input": "факт производства, а не требование владельца"
   },
   "candidate_version": "2.58.217",
-  "deployed_version": "2.58.217",
+  "deployed_version": "2.58.219",
   "current_production_2026_11_16": {
     "version": "2.58.208",
     "deployed_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
@@ -17772,6 +17865,7 @@
     "owner_action_required": false
   },
   "top_level_binding_note_2026_11_19": "candidate_commit/deployed_commit и candidate_version/deployed_version переведены на f68e7631d (2.58.217) по фактической выкладке (deploy-2.58.217.md; QRNG-child binding-2026-11-19.txt). Прежнее верхнеуровневое значение 5046090c7 (2.58.216) сохранено в candidate_commit_history/deployed_commit_history и в датированных блоках (top_level_binding_note_2026_11_18, current_production_2026_11_18, rebind_2026_11_18 в строках, counts_2026_11_18); 5046090c7 остаётся rollback-целью. Это bookkeeping-перевод: ни одна строка не меняет статус только из-за SHA (12/8/6/43 сохранены). Линия 2.58.217 не является предком текущего master (deploy-бранч release/qrng-2.58.217), поэтому strict-гейт проверяет существование commit-объекта и артефактов, а не ancestry; это честная граница, а не заявленное слияние. A2 evidence (harness-deployed-2.58.217) теперь литерально совпадает с кандидатом, но независимого Reviewer approval это не заменяет.",
+  "top_level_binding_note_2026_11_19_time09": "deployed_commit/deployed_version переведены на 0fce97a14338521a24d94f560e896ebcb19f9492 / 2.58.219 по фактической выкладке exact tip (deploy-2.58.219.md, commit 985f2deb2, §4 manifest/health/identity). Прежнее верхнеуровневое значение f68e7631d (2.58.217) сохранено в deployed_commit_history и датированных блоках; production 2.58.218 @ e6239230 был патчем между 2.58.217 и 2.58.219. candidate_commit/candidate_version остаются f68e7631/2.58.217: это feature baseline существующих row-evidence и A2, и старые строки НЕ перепривязываются к 0fce97a14 молча. Поэтому candidate mismatch на review/deploy с f68 остаётся by design; релевантная row-level проверка — --candidate 0fce97a14, где у VMQ-TIME-09 нет ни одной row-level ошибки (production entry даёт implementation-evidence тип, delta review даёт approval по approved_postrelease_wait); остаётся только глобальный candidate mismatch. Это bookkeeping; статусы строк не меняются (14/8/7/40).",
   "current_production_2026_11_19": {
     "version": "2.58.217",
     "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
@@ -17882,6 +17976,48 @@
     ],
     "not_an_owner_input": true,
     "owner_action_required": false
+  },
+  "current_production_2026_11_19_time09": {
+    "version": "2.58.219",
+    "deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+    "deployed_commit_short": "0fce97a14",
+    "content_commit": "f80cba08",
+    "content_commit_full": "f80cba08ff6c444395753e77885ea2e37e2f308f",
+    "branch": "release/vmq-time09-2.58.219",
+    "base": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+    "base_version": "2.58.218",
+    "rollback": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+    "schema": 48,
+    "ddl": 0,
+    "recorded_at": "2026-11-19",
+    "deployed_at_utc": "2026-11-19T06:03:44Z",
+    "health": "локально и публично 200 {\"status\":\"ok\",\"version\":\"2.58.219\"}; unit active, NRestarts=0",
+    "identity": "verified_deployed: deployed=checkout=0fce97a14…, dirty=false; runtime/manifest 2.58.219 consistent=true; previous=e6239230/2.58.218",
+    "schema_state": "user_version=48, 130 таблиц, quick_check=ok; migrations complete; DDL 0, pending 0",
+    "backup": {
+      "file": "backups/predeploy-258219-20261119T055631Z.db",
+      "bytes": 4352516096,
+      "sha256": "aa4659890ea9b97880e81bc862ea19b69438ce721f4be1298a28270b9da41a6e",
+      "integrity_check": "ok",
+      "quick_check": "ok",
+      "user_version": 48,
+      "tables": 130
+    },
+    "disk": "cleanup deleted=1 bytes_freed=4170416128; keep 258219+258218; free after Playwright install 65639436288 B (65.64 GB)",
+    "playwright_on_deployed": "ok=true 66/66, console_errors=[], retrieval_coverage=0, overflow 0 на 1280/390/320; JSON sha256 45b72c8d4107c9d7cd1ac814d3287bf68b4f116a4cae0f4012f4f717f090cdeb",
+    "live_turn": "no_real_turn: 4914 mca07_retrieval всего, 0 с trace_id; последний direct_turn_selection ts=1795023732 (2.58.218); синтетический ход не запускался, владелец к QA не привлекался",
+    "runbook_defect": "§3: event вместо event_name (SQLite OperationalError), заголовки «Покрытие годов» вместо «Покрытие памяти по годам», host в retrieval[] отсутствует; live-проверка выполнена по исправленному SQL из delta-review §4; backlog BL-TIME09-RUNBOOK-SQL",
+    "ssh": "7 последовательных логинов, 0 failed auth/брутфорса; процедурные отклонения: permission-gate false positive (3 runtime-файла 600 adminbot) и отсутствие Playwright-браузера (установлен headless shell)",
+    "journal": "641 строка: 2 ERROR anticliche_worker (Wikipedia sources/fetch), 2 traceback initiative_observer (LLM truncated_reasoning); оба класса pre-existing (42 traceback и те же 2 ERROR в pre-окне 2.58.218); 0 Permission denied, 0 ошибок миграций",
+    "settings_preserved": "bot_settings 548, chat_profiles 3, prompt_revisions 192, prompt_activations 190, random key len 42, fallback true, llm_timeout 180/llm_total_budget 360 — pre/post совпали; случайный draw +1 штатный (schedule), не активация",
+    "rollback_used": false,
+    "source": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+    "artifact_path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+    "artifact_sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+    "artifact_commit": "985f2deb26ae3ab10796e5d5274f8430565f8340",
+    "why_here": "верхнеуровневый deployed_commit должен указывать на фактически выложенный SHA; прежний f68e7631d (2.58.217) сохранён в deployed_commit_history и датированных блоках",
+    "scope_effect": "bookkeeping-привязка; статусы строк не меняются (14/8/7/40)",
+    "not_an_owner_input": true
   },
   "closeout_docs_2026_11_19": {
     "recorded_at": "2026-11-19",
@@ -18439,6 +18575,171 @@
       "P2-P4/N1-N5 delta review — backlog/evidence nits, не блокируют"
     ],
     "supersedes": "Устаревшие указатели: binding_2026_11_19_time09.what_remains и why_not_verified (delta review not done/running), строка candidate_bound_release_2026_11_19.delta_review (running), live_when_note_2026_11_19 и postdeploy_observation_2026_11_19 (preprod) — помечены/обновлены; история сохранена.",
+    "owner_action_required": false
+  },
+  "binding_2026_11_19_time09_deploy": {
+    "recorded_at": "2026-11-19T18:14:32+12:00",
+    "author_role": "PM",
+    "source_commit": "985f2deb26ae3ab10796e5d5274f8430565f8340",
+    "source_commit_subject": "docs(vmq): deploy evidence 2.58.219 (VMQ-TIME-09), exact SHA 0fce97a14",
+    "deploy_evidence": {
+      "path": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md",
+      "sha256": "296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8",
+      "commit": "985f2deb26ae3ab10796e5d5274f8430565f8340",
+      "lines": 167
+    },
+    "exact_shas": {
+      "deployed": "0fce97a14338521a24d94f560e896ebcb19f9492",
+      "content": "f80cba08ff6c444395753e77885ea2e37e2f308f",
+      "merge": "7db82f57dbc7ee56813d382ee720a83d244ffc46",
+      "base": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "base_version": "2.58.218",
+      "rollback": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "candidate_commit_map": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "candidate_version_map": "2.58.217"
+    },
+    "changed_rows": {
+      "VMQ-TIME-09": "READY_FOR_LIVE сохранён; добавлена production evidence entry (deployed 0fce97a14, live_turn=no_real_turn); postdeploy_observation_2026_11_19 обновлён фактическим no_real_turn; postrelease_wait не менялся"
+    },
+    "counts_before": {
+      "VERIFIED": 14,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 40
+    },
+    "counts_after": {
+      "VERIFIED": 14,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 40
+    },
+    "counts_note": "Счёт не менялся; VERIFIED не заявлялся.",
+    "why_not_verified": "Приёмка VMQ-TIME-09 требует per-run годы/исключения из ФАКТИЧЕСКОГО production-прогона, сверенные с durable trace. После деплоя реального direct-chat хода не было (live_turn=no_real_turn: 0 из 4914 mca07_retrieval с trace_id); синтетический ход не запускался. Approved nonblocking postrelease_wait остаётся в силе.",
+    "deploy_facts": "health 200/2.58.219 локально и публично; identity verified_deployed; schema 48/DDL 0/quick_check ok/130 таблиц; NRestarts 0; backup predeploy-258219-20261119T055631Z.db sha256 aa465989… integrity/quick ok; settings/prompts/keys/180-360 unchanged; disk freed 4.17 GB, keep 258219+258218; Playwright на выложенных байтах 66/66, console 0, overflow 0; live_turn=no_real_turn; runbook §3 defect confirmed; SSH 7 последовательных логинов, 0 failed auth; откат не использовался.",
+    "gate_ordering": {
+      "top_level_candidate": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "top_level_deployed": "0fce97a14338521a24d94f560e896ebcb19f9492",
+      "design": "candidate_commit остаётся feature baseline f68e7631; deployed_commit теперь фактический 0fce97a14. Candidate mismatch на review/deploy с f68 — by design, не дефект строки.",
+      "f68_runs": "TIME-09 даёт 'no evidence bound to reviewed candidate': train/deploy evidence привязано к 0fce97a14, а не к f68.",
+      "control_0fce_runs": "TIME-09 не даёт ни одной row-level ошибки: candidate-bound approval (delta review + approved_postrelease_wait) и implementation evidence (production entry) проходят; остаётся только глобальный candidate mismatch. Это подтверждает, что остаток строки — live-наблюдение, а не код/evidence.",
+      "not_faked": "Проверка не подгонялась: тип production добавлен по факту выкладки, не ради зелёного гейта; пассы сверх stdout не заявлены."
+    },
+    "runbook_defect": "§3 runbook 2.58.219 дефектен (event vs event_name, заголовки «Покрытие годов» вместо «Покрытие памяти по годам», нет host в retrieval[]); live-check выполнен по исправленному SQL из approved_postrelease_wait.next_check; docs-only fix — backlog BL-TIME09-RUNBOOK-SQL; deploy не блокируется.",
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "id": "plan",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM-TIME f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=9 errors=9"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM-TIME 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage review --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=review inventory=380 manual=69 scoped=9 errors=9"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM-TIME f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=9 errors=16"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM-TIME 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage deploy --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-06: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=deploy inventory=380 manual=69 scoped=9 errors=16"
+          ]
+        }
+      ],
+      "rerun_note": "Повторный прогон после вставки блоков (docs-only, строки не менялись) дал те же stdout/exit; записаны выводы финального состояния."
+    },
+    "not_changed": [
+      "VMQ-TIME-09 status=READY_FOR_LIVE, live_when=postdeploy, postrelease_wait — без изменений (dict equality)",
+      "MEM-06/TIME-05 остаются PENDING",
+      "другие строки и их evidence не перепривязывались",
+      "продуктовый код/тесты и deploy evidence не редактировались"
+    ],
+    "honest_gaps": [
+      "Реального production-хода нет; live-сверка SQL↔UI не выполнялась",
+      "Журнал не «0 ERROR»: 2 ERROR anticliche_worker и 2 traceback initiative_observer, pre-existing, не относятся к 2.58.219",
+      "Runbook §3 остаётся дефектным в release-артефакте; исправление docs-only backlog",
+      "SSH-логинов 7 вместо 1+1, процедурные отклонения зафиксированы DevOps"
+    ],
     "owner_action_required": false
   }
 }
