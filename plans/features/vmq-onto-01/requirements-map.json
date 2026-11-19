@@ -5070,6 +5070,64 @@
       "live_required": true,
       "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
+      "release_decision_2026_11_20": {
+        "decision": "RELEASE_WITH_BACKLOG",
+        "release_blocker": false,
+        "verified": false,
+        "candidate": "da7908982d0b36ff677f57f17c631ebf2585a870",
+        "harness": "0eb027f65846386412f292e9eba922da80ce0f09",
+        "harness_base": "da7908982d0b36ff677f57f17c631ebf2585a870",
+        "baseline": "0fce97a14338521a24d94f560e896ebcb19f9492",
+        "probe_commit": "1acc82270",
+        "probe_dir": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3",
+        "schema": "vmq-time03-scenarios/2",
+        "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/time03-final-release-decision.md",
+        "artifact_sha256": "981bfa38f9e684cedb654ec8f808e1b334dd5085390f4575133b00515f122a0a",
+        "reviewer_session": "ses_e0bbc36d5ffevLxjwde8cWoDYt",
+        "requested_status": "REVIEW",
+        "status_kept": "READY_FOR_LIVE",
+        "gate_ordering": "requirements_gate.py rejects REVIEW for a row with live_when=postdeploy at predeploy stages ('postdeploy-only requirement must use READY_FOR_LIVE or VERIFIED'). REVIEW was not faked and the wait was not changed; the gate-consistent equivalent is READY_FOR_LIVE with the release decision recorded.",
+        "s2s3": {
+          "status": "not_executed",
+          "reason": "reference_unreachable",
+          "anchors": [
+            "row:1653613",
+            "row:53"
+          ],
+          "reference_valid": true,
+          "reference_reachable": false,
+          "not_scored_as_pass_or_zero": true
+        },
+        "s4_critical": {
+          "fact_recall_any_of": "1/1 (fact:18330)",
+          "temporal": "1/1",
+          "stale_unlabeled": 0,
+          "archived_as_current": false,
+          "episode_expected_2026": "fail (covered 2024/2025) — nonblocking residual"
+        },
+        "old_period_evidence": [
+          "S5 2024 episode complete (1.0)",
+          "S6 2022 episode complete (1.0)"
+        ],
+        "s1": "2025/2026; 2022/2023/2024 three-year coverage and relevance not fully proven — backlog",
+        "integrity": {
+          "no_fabricated_refs": true,
+          "source_proof": "1.0",
+          "config": "graph_rag=true, facts_limit=10",
+          "snapshot": "read-only, schema 48"
+        },
+        "residuals": [
+          "S2/S3 exact anchors not_executed/reference_unreachable (imported/unindexed)",
+          "S1 2022/2023/2024 coverage/relevance",
+          "S4 deeper current facts / 2026 episode",
+          "S5 2024 fact anchors/relevance",
+          "S6 second 2022 anchor / fact 1/2 / relevance",
+          "vector semantic leg unproven",
+          "full-suite 228/32 sampling",
+          "R2/R7/R10"
+        ],
+        "status_effect": "none: READY_FOR_LIVE retained; no VERIFIED; release decision only."
+      },
       "evidence": [
         {
           "type": "test",
@@ -5103,6 +5161,57 @@
           "artifact_sha256": "223082634d4635c4c69d8205d3f4639d32ce3463f140bcbeebcd9d9e68045bb6",
           "candidate_commit": "d159ea8ad8362616ec78b43cb64a3e54ec7de2e6",
           "candidate_deployed": false
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "RELEASE_WITH_BACKLOG",
+          "verdict_text": "RELEASE_WITH_BACKLOG (release_blocker=false, verified=false)",
+          "reviewer_session": "ses_e0bbc36d5ffevLxjwde8cWoDYt",
+          "ref": "plans/features/vmq-onto-01/evidence/mem07/time03-final-release-decision.md — §0 decision JSON, §1 exact finding, §2 decision, §3 PM binding, §4 residual backlog; commit 099c41734",
+          "observation": "Final independent decision after the r5 probe: RELEASE_WITH_BACKLOG, release_blocker=false, verified=false. S2/S3 are not_executed/reference_unreachable (row:1653613, row:53; imported/unindexed, no tg/source refs, not in the product episode pool) and are not scored as pass or zero. S4 critical sub-checks pass (fact 1/1, temporal 1/1, stale_unlabeled=0, archived_as_current=false), though S4 episode coverage fails (2024/2025 vs 2026) — backlog. S5 2024 and S6 2022 episodes are complete; source proof 1.0; no fabricated refs; config true/10; snapshot read-only schema 48. S1 observed 2025/2026; exact yearless 2023/2024 coverage is not fully proven and is backlog. This is a release decision, not full acceptance or VERIFIED.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/time03-final-release-decision.md",
+          "artifact_sha256": "981bfa38f9e684cedb654ec8f808e1b334dd5085390f4575133b00515f122a0a",
+          "candidate_commit": "da7908982d0b36ff677f57f17c631ebf2585a870",
+          "candidate_deployed": false,
+          "covers_row_acceptance": false,
+          "covers_note": "Release-with-backlog decision; S1/S2/S3 residuals remain. Not full row acceptance.",
+          "release_decision": "RELEASE_WITH_BACKLOG",
+          "release_blocker": false,
+          "verified": false
+        },
+        {
+          "type": "e2e",
+          "ref": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-scenarios-candidate.json (+ candidate.md, baseline.json/md, effective.json, sha256 files) — probe 1acc82270, schema vmq-time03-scenarios/2",
+          "observation": "Real-archive S1-S7 probe on candidate da7908982 (harness 0eb027f6, baseline 0fce97a14, snapshot 6cf34ead…, schema 48, read-only, config true/10). S1 fail: recall 0/3, relevance 0.9, episode 0/1, temporal 0/3 (years 2025/2026). S2/S3 not_executed/reference_unreachable (row:1653613, row:53). S4 fail overall but critical sub-checks pass (fact 1/1, temporal 1/1, stale_unlabeled 0, archived_as_current false; episode 0/1). S5 fail overall but episode 1.0 (2024 complete); S6 fail overall but episode 1.0 (2022 complete; recall 0.5). S7 informational. Source proof 1.0; no fabricated refs. S2/S3 are not scored as pass or zero.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-scenarios-candidate.json",
+          "artifact_sha256": "271de490f452609abf9264691b4d3ddf1431068d84cad2f1c9504694f7ef718b",
+          "supporting_artifacts": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-scenarios-candidate.md",
+              "sha256": "39ff18bbe703b82cfdf8588f0dd82081430d37723fc40d7ebe9e2e528fd121a9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-scenarios-baseline.json",
+              "sha256": "708f88fde624791ec79951f23fa6eb75b9a4364a17af1968f3faaec7285878bb"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-scenarios-baseline.md",
+              "sha256": "be9d8243833590d2dff644dd4255186eb3be9085aa09bef1615f456ae269dc1a"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3/time03-r5-effective.json",
+              "sha256": "cb27bd3a44730687460a865d6142d88868bda4e51e156579ced23ff3a6754c25"
+            }
+          ],
+          "candidate_commit": "da7908982d0b36ff677f57f17c631ebf2585a870",
+          "deployed_commit": null,
+          "harness_commit": "0eb027f65846386412f292e9eba922da80ce0f09",
+          "baseline_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "probe_commit": "1acc82270",
+          "schema": "vmq-time03-scenarios/2",
+          "covers_row_acceptance": false,
+          "covers_note": "Scenario evidence supports release-with-backlog, not full acceptance; S2/S3 not executed; S1/S4/S5/S6 have residual gaps."
         }
       ],
             "expected_evidence": [
@@ -5234,7 +5343,8 @@
         "action": "Независимый Reviewer подтверждает или отклоняет точные объекты postrelease_wait; до этого строка остаётся READY_FOR_LIVE без VERIFIED."
       },
       "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
-      "status_reason_2026_11_17": "REVIEW → READY_FOR_LIVE: независимое ревью кандидата d159ea8a сохранено; оставшееся обязательное доказательство — живой L1/Writer-ход, а не доработка кода. VERIFIED не заявляется."
+      "status_reason_2026_11_17": "REVIEW → READY_FOR_LIVE: независимое ревью кандидата d159ea8a сохранено; оставшееся обязательное доказательство — живой L1/Writer-ход, а не доработка кода. VERIFIED не заявляется.",
+      "status_reason_2026_11_20": "RELEASE_WITH_BACKLOG (release_blocker=false, verified=false): S2/S3 not_executed/reference_unreachable; S1/S4/S5/S6 residuals nonblocking; REVIEW not set because requirements_gate.py rejects REVIEW for live_when=postdeploy at predeploy stages; READY_FOR_LIVE retained, no wait change, no VERIFIED."
     },
     {
       "source_id": "MAN-TIME-04",
@@ -19801,6 +19911,181 @@
       ],
       "research_task_link": "research task source_path is the same owner input; maps=[] by design, so it is not listed as a requirements target."
     },
+    "owner_action_required": false
+  },
+  "binding_2026_11_20_time03_release": {
+    "recorded_at": "2026-11-20",
+    "author_role": "PM",
+    "decision": {
+      "path": "plans/features/vmq-onto-01/evidence/mem07/time03-final-release-decision.md",
+      "sha256": "981bfa38f9e684cedb654ec8f808e1b334dd5085390f4575133b00515f122a0a",
+      "commit": "099c41734",
+      "reviewer_session": "ses_e0bbc36d5ffevLxjwde8cWoDYt",
+      "verdict": "RELEASE_WITH_BACKLOG",
+      "release_blocker": false,
+      "verified": false
+    },
+    "candidate": "da7908982d0b36ff677f57f17c631ebf2585a870",
+    "harness": "0eb027f65846386412f292e9eba922da80ce0f09",
+    "harness_base": "da7908982d0b36ff677f57f17c631ebf2585a870",
+    "baseline": "0fce97a14338521a24d94f560e896ebcb19f9492",
+    "probe_commit": "1acc82270",
+    "probe_dir": "plans/features/vmq-onto-01/evidence/mem07/time03-scenarios/run-0fce97a14-r5-s2s3",
+    "schema": "vmq-time03-scenarios/2",
+    "row": {
+      "VMQ-TIME-03": {
+        "before": "READY_FOR_LIVE",
+        "after": "READY_FOR_LIVE",
+        "requested": "REVIEW",
+        "why_kept": "requirements_gate.py rejects REVIEW for live_when=postdeploy at predeploy stages ('postdeploy-only requirement must use READY_FOR_LIVE or VERIFIED'); the status and wait were not faked."
+      }
+    },
+    "changed_rows": "VMQ-TIME-03 only: release_decision_2026_11_20, status_reason_2026_11_20 and review/e2e evidence added; status remains READY_FOR_LIVE; wait unchanged.",
+    "counts_before": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "counts_after": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "why_release_with_backlog": "Owner release gate is the proven functional contract, not full S1-S7 7/7: S5 2024 and S6 2022 episodes are complete; S4 current-state critical sub-checks pass (fact 1/1, temporal 1/1, stale_unlabeled=0, archived_as_current=false); no fabricated refs, source proof 1.0, config true/10, snapshot read-only schema 48. S2/S3 are not_executed/reference_unreachable (imported/unindexed rows 1653613/53, no source refs, not in the product episode pool) and are not scored pass/zero. S1 2022/2023/2024 and S4/S5/S6 residuals are documented backlog. No product change in this decision.",
+    "residuals": [
+      "S2/S3 exact anchors not_executed/reference_unreachable (row:1653613, row:53)",
+      "S1 2022/2023/2024 coverage/relevance (observed 2025/2026)",
+      "S4 deeper current facts / 2026 episode (critical safety passed)",
+      "S5 2024 fact anchors/relevance (episode complete)",
+      "S6 second 2022 anchor / fact 1/2 / relevance (episode complete)",
+      "vector semantic leg unproven",
+      "full-suite 228/32 sampling",
+      "R2/R7/R10"
+    ],
+    "backlog_refs": [
+      "plans/backlog.md#BL-TIME03-S2S3-ANCHORS",
+      "plans/backlog.md#BL-TIME03-S1-COVERAGE",
+      "plans/backlog.md#BL-TIME03-S4-CURRENT",
+      "plans/backlog.md#BL-TIME03-S5-2024-FACTS",
+      "plans/backlog.md#BL-TIME03-S6-2022-ANCHOR",
+      "plans/backlog.md#BL-TIME03-VECTOR-SEMANTICS",
+      "plans/backlog.md#BL-TIME03-FULLSUITE-SAMPLING",
+      "plans/backlog.md#BL-TIME03-R2-R7-R10"
+    ],
+    "gate_ordering": "Map candidate remains f68e7631d (feature baseline); decision candidate is da7908982. At f68 TIME-03 has no bound evidence; at da790898 the scenario/review entries bind, but the Reviewer verdict is RELEASE_WITH_BACKLOG, which is not in the gate APPROVALS whitelist, so the gate reports 'missing candidate-bound independent Reviewer approval'. This is not a product defect and was not faked. REVIEW would additionally be rejected as postdeploy-only; READY_FOR_LIVE is the gate-consistent status.",
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "id": "plan",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM-TIME f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=9 errors=9"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM-TIME da790898",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate da7908982d0b36ff677f57f17c631ebf2585a870 --stage review --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=9 errors=10"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM-TIME f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=9 errors=15"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM-TIME da790898",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate da7908982d0b36ff677f57f17c631ebf2585a870 --stage deploy --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-02: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-03: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-04: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED",
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=9 errors=16"
+          ]
+        }
+      ],
+      "rerun_note": "Повторный прогон после вставки этого блока (docs-only, строки не менялись) дал те же stdout/exit."
+    },
+    "bookkeeping_2_58_220": "Assembly + independent delta review + deploy pending. Production remains 2.58.219 @ 0fce97a14; no 2.58.220 deploy and no status/VERIFIED claim in this binding.",
+    "research_task": "vmq-memory-cognitive-research-01 remains queued at position 45, priority P3, nonblocking.",
+    "not_changed": [
+      "No row status changed; counts remain 15/8/7/39.",
+      "VMQ-TIME-03 live_when=postdeploy and postrelease_wait unchanged.",
+      "No product/tests edits; no SSH; no deploy; no VERIFIED.",
+      "Other rows and their evidence unchanged."
+    ],
     "owner_action_required": false
   }
 }
