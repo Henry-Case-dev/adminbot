@@ -1,0 +1,3024 @@
+{
+ "_network_blocked": 0,
+ "assertions": [
+  {
+   "actual": {
+    "after": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+    "before": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+    "quick_check": "ok",
+    "user_version": 48
+   },
+   "expected": "sha256 unchanged; quick_check=ok; user_version=48",
+   "id": "SNAPSHOT-READONLY",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "enabled": true,
+    "limit": 10,
+    "source": "effective_config_file"
+   },
+   "expected": "measured graph_rag_enabled=true and limit>0",
+   "id": "CONFIG-FAIL-CLOSED",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "blocked_attempts": 0,
+    "embed_calls": 0,
+    "generate_calls": 7
+   },
+   "expected": "socket egress blocked; LLM/embed stubs only",
+   "id": "NETWORK-OFF",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "executed": 7,
+    "rows": 7
+   },
+   "expected": "S1-S7 have an executed or explicit not_executed row",
+   "id": "SCENARIOS-EXECUTED",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "checked": 7,
+    "details": [],
+    "invalid": []
+   },
+   "expected": "every non-S7 anchor resolves in chat/year, is eligible, and query/topic matches",
+   "id": "REFERENCE-VALID",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "fabricated": 0,
+    "unresolved": 0
+   },
+   "expected": "every payload/bundle ref resolves; zero fabricated",
+   "id": "NO-FABRICATED-REFS",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "fields": [],
+    "hits": 0,
+    "structured_fields": 0
+   },
+   "expected": "no message/fact text or display names in output",
+   "id": "NO-TEXT-NAMES",
+   "status": "pass"
+  }
+ ],
+ "chat_id": -1002661910336,
+ "code_root": "/tmp/time03-cand",
+ "code_root_head": "da7908982d0b36ff677f57f17c631ebf2585a870",
+ "configuration": {
+  "gates": {
+   "canonical_attribution": true,
+   "episodes": true,
+   "event_contract": true,
+   "evidence_bundle": true,
+   "retrieval_context": true,
+   "typed_reranker": true
+  },
+  "graph_rag_enabled": true,
+  "graph_rag_facts_limit": 10,
+  "vector": {
+   "sqlite_vec_loaded": true,
+   "sqlite_vec_off_reason": "embed",
+   "vec_dim": null,
+   "vec_error": null,
+   "vec_ok": false
+  }
+ },
+ "diagnostics": {
+  "categories": {
+   "embed_stub": 2,
+   "other": 1,
+   "readonly_write": 24,
+   "rerank_stub": 14
+  },
+  "exception_types": {
+   "AttributeError": 1,
+   "OperationalError": 24
+  },
+  "expected_categories": [
+   "readonly_write",
+   "embed_stub",
+   "llm_stub",
+   "rerank_stub"
+  ],
+  "levels": {
+   "ERROR": 1,
+   "WARNING": 40
+  },
+  "lines": 41,
+  "log_sha256": "eed4977b283871ac1207455d919d98cb39fdfd9867fa6047aa09ae1ef49334f0",
+  "records": 41,
+  "unexpected_errors": 0,
+  "unexpected_tracebacks": 0
+ },
+ "effective_config": {
+  "effective": {
+   "flags.graph_rag_enabled": true,
+   "limits.graph_rag_facts_limit": 10
+  },
+  "file_sha256": "a6ce4bf15166f9ed1304144f17fea0bf0cbed115d1070955312c0384ad1cc0ac",
+  "hot_config_measured": true,
+  "measurement_source": "effective_config_file",
+  "pg_status": "read_only_query_ok",
+  "sources": {
+   "flags.graph_rag_enabled": "db_hot_config",
+   "limits.graph_rag_facts_limit": "db_hot_config"
+  }
+ },
+ "executed": 7,
+ "failed": [
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5",
+  "S6"
+ ],
+ "generated_at": 1795118158,
+ "limitations": [
+  "Read-only snapshot; not the live process.",
+  "LLM/embedding clients are failing stubs; no Writer prose.",
+  "Vector leg may be compat_not_proven; lexical path is measured.",
+  "One chat, one run per variant; no statistical generalization.",
+  "S1-S7 references are archive-derived by deterministic rules.",
+  "No year-share metric; no one-episode success rule."
+ ],
+ "mode": "snapshot",
+ "not_executed": [],
+ "private_names_count": 803,
+ "product_sha": "da7908982d0b36ff677f57f17c631ebf2585a870",
+ "scenario_count": 7,
+ "scenarios": [
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:3427",
+     "fact:4187",
+     "fact:15354",
+     "fact:19113",
+     "fact:25332",
+     "fact:26278",
+     "fact:26724",
+     "fact:29101",
+     "fact:33342",
+     "msg:521300",
+     "msg:521301",
+     "msg:521302",
+     "msg:521303",
+     "msg:521304",
+     "msg:521305",
+     "msg:521306",
+     "msg:521307",
+     "msg:521308",
+     "msg:521309",
+     "msg:521313"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 45,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1762788536,
+       "last_ts": 1762790361,
+       "participants": 7,
+       "participants_sha256": [
+        "1e77c9b4a9352766f6f6dd1afeda0c859e1c94aab62943ccafeb14bea19ba917",
+        "26500f05b965899b8b09a1c3b45930a5e578aee4e19144fafdfa290d996781d4",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "5b93e7bdf4ebfd1e938bed8a2f7df9587333744651c65dcbdb7ac15b3f71f9ab",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "c117b489d4064ffa23dc81a0c959b2dde55e8f3795441d967a795edf2445240c",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 28,
+       "source_count": 28,
+       "source_refs": [
+        "row:521300",
+        "row:521301",
+        "row:521302",
+        "row:521303",
+        "row:521304",
+        "row:521305",
+        "row:521306",
+        "row:521307",
+        "row:521308",
+        "row:521309",
+        "row:521313",
+        "row:521316",
+        "row:521318",
+        "row:521319",
+        "row:521320",
+        "row:521321",
+        "row:521323",
+        "row:521324",
+        "row:521326",
+        "row:521329",
+        "row:521332",
+        "row:521333",
+        "row:521334",
+        "row:521335",
+        "row:521339",
+        "row:521340",
+        "row:521341",
+        "row:521342"
+       ],
+       "subject_participant": false,
+       "years": [
+        2025
+       ]
+      },
+      {
+       "first_ts": 1776759853,
+       "last_ts": 1776760478,
+       "participants": 4,
+       "participants_sha256": [
+        "18b6bed3ee76de3acf62380d73d391aed8c03de9b2e9c9e8024972a5398c9cfd",
+        "26500f05b965899b8b09a1c3b45930a5e578aee4e19144fafdfa290d996781d4",
+        "38df5e93b52083c46c8e62fd4259e04fdd9f08c37366c62e96de07ba62bca157",
+        "5b93e7bdf4ebfd1e938bed8a2f7df9587333744651c65dcbdb7ac15b3f71f9ab"
+       ],
+       "resolved": 17,
+       "source_count": 17,
+       "source_refs": [
+        "row:807562",
+        "row:807563",
+        "row:807564",
+        "row:807565",
+        "row:807566",
+        "row:807567",
+        "row:807568",
+        "row:807569",
+        "row:807570",
+        "row:807571",
+        "row:807572",
+        "row:807573",
+        "row:807574",
+        "row:807575",
+        "row:807576",
+        "row:807577",
+        "row:807581"
+       ],
+       "subject_participant": false,
+       "years": [
+        2026
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S1",
+    "payload_refs": [
+     "fact:3427",
+     "fact:4187",
+     "fact:15354",
+     "fact:19113",
+     "fact:25332",
+     "fact:26278",
+     "fact:26724",
+     "fact:29101",
+     "fact:33342",
+     "msg:521300",
+     "msg:521301",
+     "msg:521302",
+     "msg:521303",
+     "msg:521304",
+     "msg:521305",
+     "msg:521306",
+     "msg:521307",
+     "msg:521308",
+     "msg:521309",
+     "msg:521313",
+     "msg:521316",
+     "msg:521318",
+     "msg:521319",
+     "msg:521320",
+     "msg:521321",
+     "msg:521323",
+     "msg:521324",
+     "msg:521326",
+     "msg:521329",
+     "msg:521332",
+     "msg:521333",
+     "msg:521334",
+     "msg:521335",
+     "msg:521339",
+     "msg:521340",
+     "msg:521341",
+     "msg:521342",
+     "msg:807562",
+     "msg:807563",
+     "msg:807564",
+     "msg:807565",
+     "msg:807566",
+     "msg:807567",
+     "msg:807568",
+     "msg:807569",
+     "msg:807570",
+     "msg:807571",
+     "msg:807572",
+     "msg:807573",
+     "msg:807574",
+     "msg:807575",
+     "msg:807576",
+     "msg:807577",
+     "msg:807581"
+    ],
+    "period": {
+     "breadth_allowed": 1,
+     "breadth_reason": "plan_research",
+     "breadth_used": 2,
+     "dropped_budget": 0,
+     "dropped_subject": 10,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 6,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 16,
+     "replace_allowed": 0,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "526607e2e6908bb879a613f4ddbd727ac1a76e0ab66805b6cd5be57de13c747f",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2024": 2,
+     "2026": 8
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 4471,
+     "episode_messages": 45,
+     "episode_rendered": true,
+     "payload_chars": 5754,
+     "payload_refs": 54,
+     "payload_sha256": "a59fcfbd7989b829f1de1d0adb48542fbd87d222f6b89b4143e76726c5a0efda",
+     "rag_chars": 1192,
+     "rag_rendered": true,
+     "rag_source_ids": 9,
+     "rag_years": {
+      "2024": 2,
+      "2026": 7
+     }
+    },
+    "years": {
+     "2024": 2,
+     "2026": 8
+    }
+   },
+   "id": "S1",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": false,
+     "applicable": true,
+     "complete_spans": 2,
+     "complete_years": [
+      2025,
+      2026
+     ],
+     "correct_spans": 0,
+     "coverage": 0.0,
+     "covered_years": [
+      2025,
+      2026
+     ],
+     "den": 1,
+     "expected_years": [
+      2022,
+      2023,
+      2024
+     ],
+     "first_span_correct": false,
+     "first_span_participants": 7,
+     "first_span_sources": 28,
+     "first_span_subject": false,
+     "first_span_years": [
+      2025
+     ],
+     "messages": 45,
+     "num": 0,
+     "spans": 2,
+     "subject_spans": 0,
+     "value": 0.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 3770,
+     "embed_calls": 0,
+     "episode_chars": 4471,
+     "generate_calls": 1,
+     "payload_chars": 5754,
+     "rag_chars": 1192,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": true,
+     "basis": "episode_first_span_subject",
+     "den": 1,
+     "fact_attribution": {
+      "den": 0,
+      "num": 0
+     },
+     "num": 0,
+     "value": 0.0
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 2,
+     "value": 0.2
+    },
+    "required_fact_recall": {
+     "anchor_count": 3,
+     "anchor_kind": "message",
+     "anchor_kinds": {
+      "message": 3
+     },
+     "applicable": true,
+     "den": 3,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "row:1318751",
+      "row:1658254",
+      "row:1684286"
+     ],
+     "num": 0,
+     "universe": "payload_plus_episode",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 54,
+     "num": 54,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 9
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2024
+     ],
+     "den": 3,
+     "evidence_years": [
+      2024,
+      2025,
+      2026
+     ],
+     "num": 1,
+     "value": 0.3333333333333333
+    },
+    "years": [
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1658254,
+      "kind": "message",
+      "ref": "row:1658254",
+      "refs": [
+       "row:1658254",
+       "msg:1658254"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 1684286,
+      "kind": "message",
+      "ref": "row:1684286",
+      "refs": [
+       "row:1684286",
+       "msg:1684286"
+      ],
+      "year": 2023
+     },
+     {
+      "id": 1318751,
+      "kind": "message",
+      "ref": "row:1318751",
+      "refs": [
+       "row:1318751",
+       "msg:1318751"
+      ],
+      "year": 2024
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      },
+      "2023": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      },
+      "2024": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 0,
+     "messages": 3
+    },
+    "expected_years": [
+     2022,
+     2023,
+     2024
+    ],
+    "key": "s1_person",
+    "mode": "participant",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "6fad1415c47b1ec19666cca449e41730aeae329e4c724cfbdf47e1baebb5f577",
+    "required_match": "all",
+    "subject": {
+     "name_sha256": "ada6e3ac404ee60e726cc803feb2a2cc229f3342db17c7823be33c49f969b81c",
+     "pseudo": "participant",
+     "uid_sha256": "454a5ea9a5c64ca86d38882d86346016e1d08c3bb5bdb3c5b858895ee782a268"
+    },
+    "terms": [],
+    "validation": {
+     "anchor_kinds": {
+      "message": 3
+     },
+     "anchors": [
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1658254",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1684286",
+       "valid": true,
+       "year": 2023
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1318751",
+       "valid": true,
+       "year": 2024
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 3,
+     "expected_years": [
+      2022,
+      2023,
+      2024
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:24569",
+     "fact:26032",
+     "fact:28612",
+     "fact:28851",
+     "fact:28850",
+     "fact:29743",
+     "fact:29745",
+     "fact:34620",
+     "fact:34651",
+     "fact:34645",
+     "msg:524799",
+     "msg:524800",
+     "msg:524801",
+     "msg:524802",
+     "msg:524803",
+     "msg:524805",
+     "msg:524806",
+     "msg:524807",
+     "msg:524808",
+     "msg:524809"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 59,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1762951705,
+       "last_ts": 1762952417,
+       "participants": 8,
+       "participants_sha256": [
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "38df5e93b52083c46c8e62fd4259e04fdd9f08c37366c62e96de07ba62bca157",
+        "5b93e7bdf4ebfd1e938bed8a2f7df9587333744651c65dcbdb7ac15b3f71f9ab",
+        "7dae68d8fc0e18f731b19750017312e32d903d871378f5b4fd36b2f6f1b8eee2",
+        "926dc5cb31da6359456141ce81cfd9c202926ad47a86f87268a03d83c631dada",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "cd94f1a7ba69e5ee3fc2ad7c0287f450caade94f2af8fe48cef154191141f835",
+        "d506c7935cf9857a7d2b5b7e260cae7a6bc8734c77927ab3a265031ec4122b1d"
+       ],
+       "resolved": 16,
+       "source_count": 16,
+       "source_refs": [
+        "row:524799",
+        "row:524800",
+        "row:524801",
+        "row:524802",
+        "row:524803",
+        "row:524805",
+        "row:524806",
+        "row:524807",
+        "row:524808",
+        "row:524809",
+        "row:524811",
+        "row:524813",
+        "row:524814",
+        "row:524815",
+        "row:524816",
+        "row:524817"
+       ],
+       "subject_participant": false,
+       "years": [
+        2025
+       ]
+      },
+      {
+       "first_ts": 1786477764,
+       "last_ts": 1786478326,
+       "participants": 6,
+       "participants_sha256": [
+        "26500f05b965899b8b09a1c3b45930a5e578aee4e19144fafdfa290d996781d4",
+        "5684d457fe8bd785aeb81f57e97e35f5b6fe13e296a2dc03d1aa25007cf690c4",
+        "723a46a1e90b07cbde896b893105cdf987c0e127f435ab38a0e470c2ea03984e",
+        "b3c4f9373b90b3ccd6bb4aff430499d6d3ada97da8058bc7ed059e5cde81cf53",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "c418790462863ca9affe2d2a4a7241639f0f822a27c0bbc18338f6fb5d809199"
+       ],
+       "resolved": 43,
+       "source_count": 43,
+       "source_refs": [
+        "row:937344",
+        "row:937345",
+        "row:937346",
+        "row:937347",
+        "row:937348",
+        "row:937349",
+        "row:937350",
+        "row:937351",
+        "row:937352",
+        "row:937353",
+        "row:937354",
+        "row:937355",
+        "row:937356",
+        "row:937357",
+        "row:937358",
+        "row:937359",
+        "row:937360",
+        "row:937363",
+        "row:937365",
+        "row:937366",
+        "row:937367",
+        "row:937368",
+        "row:937369",
+        "row:937370",
+        "row:937371",
+        "row:937372",
+        "row:937373",
+        "row:937374",
+        "row:937375",
+        "row:937377",
+        "row:937378",
+        "row:937379",
+        "row:937380",
+        "row:937381",
+        "row:937382",
+        "row:937383",
+        "row:937384",
+        "row:937385",
+        "row:937386",
+        "row:937387",
+        "row:937388",
+        "row:937389",
+        "row:937390"
+       ],
+       "subject_participant": false,
+       "years": [
+        2026
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S2",
+    "payload_refs": [
+     "fact:24569",
+     "fact:26032",
+     "fact:28612",
+     "fact:28851",
+     "fact:28850",
+     "fact:29743",
+     "fact:29745",
+     "fact:34620",
+     "fact:34651",
+     "fact:34645",
+     "msg:524799",
+     "msg:524800",
+     "msg:524801",
+     "msg:524802",
+     "msg:524803",
+     "msg:524805",
+     "msg:524806",
+     "msg:524807",
+     "msg:524808",
+     "msg:524809",
+     "msg:524811",
+     "msg:524813",
+     "msg:524814",
+     "msg:524815",
+     "msg:524816",
+     "msg:524817",
+     "msg:937344",
+     "msg:937345",
+     "msg:937346",
+     "msg:937347",
+     "msg:937348",
+     "msg:937349",
+     "msg:937350",
+     "msg:937351",
+     "msg:937352",
+     "msg:937353",
+     "msg:937354",
+     "msg:937355",
+     "msg:937356",
+     "msg:937357",
+     "msg:937358",
+     "msg:937359",
+     "msg:937360",
+     "msg:937363",
+     "msg:937365",
+     "msg:937366",
+     "msg:937367",
+     "msg:937368",
+     "msg:937369",
+     "msg:937370",
+     "msg:937371",
+     "msg:937372",
+     "msg:937373",
+     "msg:937374",
+     "msg:937375",
+     "msg:937377",
+     "msg:937378",
+     "msg:937379",
+     "msg:937380",
+     "msg:937381",
+     "msg:937382",
+     "msg:937383",
+     "msg:937384",
+     "msg:937385",
+     "msg:937386",
+     "msg:937387",
+     "msg:937388",
+     "msg:937389",
+     "msg:937390"
+    ],
+    "period": {
+     "breadth_allowed": 1,
+     "breadth_reason": "plan_research",
+     "breadth_used": 2,
+     "dropped_budget": 0,
+     "dropped_subject": 8,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 8,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 16,
+     "replace_allowed": 0,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "0fd70652402193d8d24f99abd34a718060e8fbf714a47715d03a6ba307dcd1e7",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 5436,
+     "episode_messages": 59,
+     "episode_rendered": true,
+     "payload_chars": 6684,
+     "payload_refs": 69,
+     "payload_sha256": "a037afd6b03b8fa8355627eadeda15f351f144884b80eaf35df379338ca2c9a1",
+     "rag_chars": 1135,
+     "rag_rendered": true,
+     "rag_source_ids": 10,
+     "rag_years": {
+      "2026": 10
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S2",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": false,
+     "applicable": true,
+     "complete_spans": 2,
+     "complete_years": [
+      2025,
+      2026
+     ],
+     "correct_spans": 0,
+     "coverage": 0.0,
+     "covered_years": [
+      2025,
+      2026
+     ],
+     "den": 1,
+     "expected_years": [
+      2022
+     ],
+     "first_span_correct": false,
+     "first_span_participants": 8,
+     "first_span_sources": 16,
+     "first_span_subject": false,
+     "first_span_years": [
+      2025
+     ],
+     "messages": 59,
+     "num": 0,
+     "spans": 2,
+     "subject_spans": 0,
+     "value": 0.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 3977,
+     "embed_calls": 0,
+     "episode_chars": 5436,
+     "generate_calls": 2,
+     "payload_chars": 6684,
+     "rag_chars": 1135,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": true,
+     "basis": "episode_participants",
+     "den": 2,
+     "num": 2,
+     "value": 1.0
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 1,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 1
+     },
+     "applicable": true,
+     "den": 1,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:1723"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 69,
+     "num": 69,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 10
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [],
+     "den": 1,
+     "evidence_years": [
+      2025,
+      2026
+     ],
+     "num": 0,
+     "value": 0.0
+    },
+    "years": [
+     2025,
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1723,
+      "kind": "fact",
+      "ref": "fact:1723",
+      "refs": [
+       "fact:1723"
+      ],
+      "year": 2022
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 4,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 1,
+     "messages": 0
+    },
+    "expected_years": [
+     2022
+    ],
+    "key": "s2_old_story",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "a8712fa79d301f5c0052a04c8e172b78f80294c4e17892d1bd3b81c869e471e6",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 1
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:1723",
+       "valid": true,
+       "year": 2022
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 1,
+     "expected_years": [
+      2022
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:15183",
+     "fact:21936",
+     "fact:24839",
+     "fact:26237",
+     "fact:26328",
+     "fact:26773",
+     "fact:29743",
+     "fact:32898",
+     "fact:34651",
+     "fact:34645",
+     "msg:524799",
+     "msg:524800",
+     "msg:524801",
+     "msg:524802",
+     "msg:524803",
+     "msg:524805",
+     "msg:524806",
+     "msg:524807",
+     "msg:524808",
+     "msg:524809"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 59,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1762951705,
+       "last_ts": 1762952417,
+       "participants": 8,
+       "participants_sha256": [
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "38df5e93b52083c46c8e62fd4259e04fdd9f08c37366c62e96de07ba62bca157",
+        "5b93e7bdf4ebfd1e938bed8a2f7df9587333744651c65dcbdb7ac15b3f71f9ab",
+        "7dae68d8fc0e18f731b19750017312e32d903d871378f5b4fd36b2f6f1b8eee2",
+        "926dc5cb31da6359456141ce81cfd9c202926ad47a86f87268a03d83c631dada",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "cd94f1a7ba69e5ee3fc2ad7c0287f450caade94f2af8fe48cef154191141f835",
+        "d506c7935cf9857a7d2b5b7e260cae7a6bc8734c77927ab3a265031ec4122b1d"
+       ],
+       "resolved": 16,
+       "source_count": 16,
+       "source_refs": [
+        "row:524799",
+        "row:524800",
+        "row:524801",
+        "row:524802",
+        "row:524803",
+        "row:524805",
+        "row:524806",
+        "row:524807",
+        "row:524808",
+        "row:524809",
+        "row:524811",
+        "row:524813",
+        "row:524814",
+        "row:524815",
+        "row:524816",
+        "row:524817"
+       ],
+       "subject_participant": false,
+       "years": [
+        2025
+       ]
+      },
+      {
+       "first_ts": 1786477764,
+       "last_ts": 1786478326,
+       "participants": 6,
+       "participants_sha256": [
+        "26500f05b965899b8b09a1c3b45930a5e578aee4e19144fafdfa290d996781d4",
+        "5684d457fe8bd785aeb81f57e97e35f5b6fe13e296a2dc03d1aa25007cf690c4",
+        "723a46a1e90b07cbde896b893105cdf987c0e127f435ab38a0e470c2ea03984e",
+        "b3c4f9373b90b3ccd6bb4aff430499d6d3ada97da8058bc7ed059e5cde81cf53",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "c418790462863ca9affe2d2a4a7241639f0f822a27c0bbc18338f6fb5d809199"
+       ],
+       "resolved": 43,
+       "source_count": 43,
+       "source_refs": [
+        "row:937344",
+        "row:937345",
+        "row:937346",
+        "row:937347",
+        "row:937348",
+        "row:937349",
+        "row:937350",
+        "row:937351",
+        "row:937352",
+        "row:937353",
+        "row:937354",
+        "row:937355",
+        "row:937356",
+        "row:937357",
+        "row:937358",
+        "row:937359",
+        "row:937360",
+        "row:937363",
+        "row:937365",
+        "row:937366",
+        "row:937367",
+        "row:937368",
+        "row:937369",
+        "row:937370",
+        "row:937371",
+        "row:937372",
+        "row:937373",
+        "row:937374",
+        "row:937375",
+        "row:937377",
+        "row:937378",
+        "row:937379",
+        "row:937380",
+        "row:937381",
+        "row:937382",
+        "row:937383",
+        "row:937384",
+        "row:937385",
+        "row:937386",
+        "row:937387",
+        "row:937388",
+        "row:937389",
+        "row:937390"
+       ],
+       "subject_participant": false,
+       "years": [
+        2026
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S3",
+    "payload_refs": [
+     "fact:15183",
+     "fact:21936",
+     "fact:24839",
+     "fact:26237",
+     "fact:26328",
+     "fact:26773",
+     "fact:29743",
+     "fact:32898",
+     "fact:34651",
+     "fact:34645",
+     "msg:524799",
+     "msg:524800",
+     "msg:524801",
+     "msg:524802",
+     "msg:524803",
+     "msg:524805",
+     "msg:524806",
+     "msg:524807",
+     "msg:524808",
+     "msg:524809",
+     "msg:524811",
+     "msg:524813",
+     "msg:524814",
+     "msg:524815",
+     "msg:524816",
+     "msg:524817",
+     "msg:937344",
+     "msg:937345",
+     "msg:937346",
+     "msg:937347",
+     "msg:937348",
+     "msg:937349",
+     "msg:937350",
+     "msg:937351",
+     "msg:937352",
+     "msg:937353",
+     "msg:937354",
+     "msg:937355",
+     "msg:937356",
+     "msg:937357",
+     "msg:937358",
+     "msg:937359",
+     "msg:937360",
+     "msg:937363",
+     "msg:937365",
+     "msg:937366",
+     "msg:937367",
+     "msg:937368",
+     "msg:937369",
+     "msg:937370",
+     "msg:937371",
+     "msg:937372",
+     "msg:937373",
+     "msg:937374",
+     "msg:937375",
+     "msg:937377",
+     "msg:937378",
+     "msg:937379",
+     "msg:937380",
+     "msg:937381",
+     "msg:937382",
+     "msg:937383",
+     "msg:937384",
+     "msg:937385",
+     "msg:937386",
+     "msg:937387",
+     "msg:937388",
+     "msg:937389",
+     "msg:937390"
+    ],
+    "period": {
+     "breadth_allowed": 1,
+     "breadth_reason": "plan_research",
+     "breadth_used": 2,
+     "dropped_budget": 0,
+     "dropped_subject": 8,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 8,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 16,
+     "replace_allowed": 0,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "9ee07601ee6aa6167d73d7c0e659078a67664fe648da888a10edfb20b354060c",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 5436,
+     "episode_messages": 59,
+     "episode_rendered": true,
+     "payload_chars": 6696,
+     "payload_refs": 69,
+     "payload_sha256": "45bfe859a93eb14ba31c20e19019f61eac3ad5ca6d6564c74faa4a3d34d87470",
+     "rag_chars": 1148,
+     "rag_rendered": true,
+     "rag_source_ids": 10,
+     "rag_years": {
+      "2026": 10
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S3",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": false,
+     "applicable": true,
+     "complete_spans": 2,
+     "complete_years": [
+      2025,
+      2026
+     ],
+     "correct_spans": 1,
+     "coverage": 0.5,
+     "covered_years": [
+      2025,
+      2026
+     ],
+     "den": 1,
+     "expected_years": [
+      2022,
+      2026
+     ],
+     "first_span_correct": false,
+     "first_span_participants": 8,
+     "first_span_sources": 16,
+     "first_span_subject": false,
+     "first_span_years": [
+      2025
+     ],
+     "messages": 59,
+     "num": 0,
+     "spans": 2,
+     "subject_spans": 0,
+     "value": 0.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 4785,
+     "embed_calls": 0,
+     "episode_chars": 5436,
+     "generate_calls": 3,
+     "payload_chars": 6696,
+     "rag_chars": 1148,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:14349",
+      "fact:1723"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 69,
+     "num": 69,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 10
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2026
+     ],
+     "den": 2,
+     "evidence_years": [
+      2025,
+      2026
+     ],
+     "num": 1,
+     "value": 0.5
+    },
+    "years": [
+     2025,
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1723,
+      "kind": "fact",
+      "ref": "fact:1723",
+      "refs": [
+       "fact:1723"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 14349,
+      "kind": "fact",
+      "ref": "fact:14349",
+      "refs": [
+       "fact:14349"
+      ],
+      "year": 2026
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 4,
+       "messages": 16,
+       "picked": 1
+      },
+      "2026": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 2,
+     "messages": 0
+    },
+    "expected_years": [
+     2022,
+     2026
+    ],
+    "key": "s3_change",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "8252a3ca19591bba8e2666c42fbdadce3a0aeeb45391615580557fb5720fb754",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:1723",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:14349",
+       "valid": true,
+       "year": 2026
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2022,
+      2026
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:16585",
+     "fact:16587",
+     "fact:16598",
+     "fact:17249",
+     "fact:18330",
+     "fact:20269",
+     "fact:27046",
+     "fact:29570",
+     "fact:32379",
+     "msg:558183",
+     "msg:558184",
+     "msg:558185",
+     "msg:558186",
+     "msg:558187",
+     "msg:558188",
+     "msg:558189",
+     "msg:558190",
+     "msg:558192",
+     "msg:2022776",
+     "msg:2022777"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 44,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1764573657,
+       "last_ts": 1764574290,
+       "participants": 4,
+       "participants_sha256": [
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "7dae68d8fc0e18f731b19750017312e32d903d871378f5b4fd36b2f6f1b8eee2",
+        "926dc5cb31da6359456141ce81cfd9c202926ad47a86f87268a03d83c631dada"
+       ],
+       "resolved": 9,
+       "source_count": 9,
+       "source_refs": [
+        "row:558183",
+        "row:558184",
+        "row:558185",
+        "row:558186",
+        "row:558187",
+        "row:558188",
+        "row:558189",
+        "row:558190",
+        "row:558192"
+       ],
+       "subject_participant": false,
+       "years": [
+        2025
+       ]
+      },
+      {
+       "first_ts": 1707164220,
+       "last_ts": 1707164879,
+       "participants": 7,
+       "participants_sha256": [
+        "077e95d6fb71a93435812989f2655c195f1ed252aeb65a48f6c38cf0147a20fd",
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "7dae68d8fc0e18f731b19750017312e32d903d871378f5b4fd36b2f6f1b8eee2",
+        "af02e79ed71c965bbc0d6a1fc80e135c0ef23d46a9ff96f531dff279fcfb5d3d",
+        "cd94f1a7ba69e5ee3fc2ad7c0287f450caade94f2af8fe48cef154191141f835",
+        "cffc37eb2211ef4be6d1b6953dfbaba6671174a5ea0d993df86f7d4927b150c7",
+        "d40edb257a3bcf2409ee501c6896b4be9947bd0a1b8aabbbc765e698add06ba7"
+       ],
+       "resolved": 35,
+       "source_count": 35,
+       "source_refs": [
+        "row:2022776",
+        "row:2022777",
+        "row:2022778",
+        "row:2022779",
+        "row:2022780",
+        "row:2022781",
+        "row:2022783",
+        "row:2022784",
+        "row:2022785",
+        "row:2022786",
+        "row:2022787",
+        "row:2022788",
+        "row:2022789",
+        "row:2022790",
+        "row:2022791",
+        "row:2022792",
+        "row:2022793",
+        "row:2022794",
+        "row:2022795",
+        "row:2022796",
+        "row:2022797",
+        "row:2022798",
+        "row:2022799",
+        "row:2022800",
+        "row:2022801",
+        "row:2022803",
+        "row:2022805",
+        "row:2022806",
+        "row:2022807",
+        "row:2022808",
+        "row:2022810",
+        "row:2022811",
+        "row:2022812",
+        "row:2022813",
+        "row:2022815"
+       ],
+       "subject_participant": false,
+       "years": [
+        2024
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S4",
+    "payload_refs": [
+     "fact:16585",
+     "fact:16587",
+     "fact:16598",
+     "fact:17249",
+     "fact:18330",
+     "fact:20269",
+     "fact:27046",
+     "fact:29570",
+     "fact:32379",
+     "msg:558183",
+     "msg:558184",
+     "msg:558185",
+     "msg:558186",
+     "msg:558187",
+     "msg:558188",
+     "msg:558189",
+     "msg:558190",
+     "msg:558192",
+     "msg:2022776",
+     "msg:2022777",
+     "msg:2022778",
+     "msg:2022779",
+     "msg:2022780",
+     "msg:2022781",
+     "msg:2022783",
+     "msg:2022784",
+     "msg:2022785",
+     "msg:2022786",
+     "msg:2022787",
+     "msg:2022788",
+     "msg:2022789",
+     "msg:2022790",
+     "msg:2022791",
+     "msg:2022792",
+     "msg:2022793",
+     "msg:2022794",
+     "msg:2022795",
+     "msg:2022796",
+     "msg:2022797",
+     "msg:2022798",
+     "msg:2022799",
+     "msg:2022800",
+     "msg:2022801",
+     "msg:2022803",
+     "msg:2022805",
+     "msg:2022806",
+     "msg:2022807",
+     "msg:2022808",
+     "msg:2022810",
+     "msg:2022811",
+     "msg:2022812",
+     "msg:2022813",
+     "msg:2022815"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "39671164a660394e3f29b4391f35d73b05c5195cb4d10404554eafa4bc85ece9",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 4723,
+     "episode_messages": 44,
+     "episode_rendered": true,
+     "payload_chars": 6058,
+     "payload_refs": 53,
+     "payload_sha256": "f5bd4f41a4670e108edad16d3a2477ee532a860807c50783a00ee42e549d99d1",
+     "rag_chars": 1249,
+     "rag_rendered": true,
+     "rag_source_ids": 9,
+     "rag_years": {
+      "2026": 9
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S4",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": false,
+     "applicable": true,
+     "complete_spans": 2,
+     "complete_years": [
+      2024,
+      2025
+     ],
+     "correct_spans": 0,
+     "coverage": 0.0,
+     "covered_years": [
+      2024,
+      2025
+     ],
+     "den": 1,
+     "expected_years": [
+      2026
+     ],
+     "first_span_correct": false,
+     "first_span_participants": 4,
+     "first_span_sources": 9,
+     "first_span_subject": false,
+     "first_span_years": [
+      2025
+     ],
+     "messages": 44,
+     "num": 0,
+     "spans": 2,
+     "subject_spans": 0,
+     "value": 0.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 2613,
+     "embed_calls": 0,
+     "episode_chars": 4723,
+     "generate_calls": 4,
+     "payload_chars": 6058,
+     "rag_chars": 1249,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 3,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 3
+     },
+     "applicable": true,
+     "den": 1,
+     "hit_refs": [
+      "fact:18330"
+     ],
+     "match_policy": "any",
+     "missing_refs": [
+      "fact:15172",
+      "fact:20419"
+     ],
+     "num": 1,
+     "universe": "fact_rows",
+     "value": 1.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 53,
+     "num": 53,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 9
+    },
+    "stale_history": {
+     "archive_marked": 0,
+     "old_anchors": 1,
+     "old_delivered": 0,
+     "pass": true,
+     "unlabeled": 0
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2026
+     ],
+     "den": 1,
+     "evidence_years": [
+      2024,
+      2025,
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 15172,
+      "kind": "fact",
+      "ref": "fact:15172",
+      "refs": [
+       "fact:15172"
+      ],
+      "year": 2026
+     },
+     {
+      "id": 18330,
+      "kind": "fact",
+      "ref": "fact:18330",
+      "refs": [
+       "fact:18330"
+      ],
+      "year": 2026
+     },
+     {
+      "id": 20419,
+      "kind": "fact",
+      "ref": "fact:20419",
+      "refs": [
+       "fact:20419"
+      ],
+      "year": 2026
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2026": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 3
+      }
+     },
+     "facts": 3,
+     "messages": 0
+    },
+    "expected_years": [
+     2026
+    ],
+    "key": "s4_current",
+    "mode": "current",
+    "not_executed": null,
+    "old_anchors": [
+     {
+      "id": 1953,
+      "kind": "fact",
+      "ref": "fact:1953",
+      "refs": [
+       "fact:1953"
+      ],
+      "year": 2023
+     }
+    ],
+    "reference_sha256": "feb34ebcd435281db3f104234990f4a2cb15e511888adc0954a89ffd286b08c8",
+    "required_match": "any",
+    "subject": null,
+    "terms": [
+     "вайп",
+     "сервер"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 4
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:15172",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:18330",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:20419",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": true,
+       "reasons": [],
+       "ref": "fact:1953",
+       "valid": true,
+       "year": 2023
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 4,
+     "expected_years": [
+      2026
+     ],
+     "invalid": [],
+     "old_checked": 1,
+     "query_terms_present": true,
+     "terms": [
+      "вайп",
+      "сервер"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:4037",
+     "fact:4523",
+     "fact:12280",
+     "fact:19474",
+     "fact:26032",
+     "fact:27692",
+     "fact:28612",
+     "fact:28850",
+     "fact:29743",
+     "fact:34651",
+     "msg:1439273",
+     "msg:1439274",
+     "msg:1439275",
+     "msg:1439276",
+     "msg:1439277",
+     "msg:1439278",
+     "msg:1439279",
+     "msg:1439280",
+     "msg:1439281",
+     "msg:1439282"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 19,
+     "period_intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2024
+      ]
+     },
+     "spans": [
+      {
+       "first_ts": 1735682448,
+       "last_ts": 1735682845,
+       "participants": 3,
+       "participants_sha256": [
+        "88e238fe98141c6de078361d4c44f799a2485b1f0e5eb811a661b5bc4c2f8b64",
+        "cd94f1a7ba69e5ee3fc2ad7c0287f450caade94f2af8fe48cef154191141f835",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 16,
+       "source_count": 16,
+       "source_refs": [
+        "row:1439273",
+        "row:1439274",
+        "row:1439275",
+        "row:1439276",
+        "row:1439277",
+        "row:1439278",
+        "row:1439279",
+        "row:1439280",
+        "row:1439281",
+        "row:1439282",
+        "row:1439283",
+        "row:1439284",
+        "row:1439285",
+        "row:1439286",
+        "row:1439287",
+        "row:1439288"
+       ],
+       "subject_participant": false,
+       "years": [
+        2024
+       ]
+      },
+      {
+       "first_ts": 1735681341,
+       "last_ts": 1735681459,
+       "participants": 1,
+       "participants_sha256": [
+        "88e238fe98141c6de078361d4c44f799a2485b1f0e5eb811a661b5bc4c2f8b64"
+       ],
+       "resolved": 3,
+       "source_count": 3,
+       "source_refs": [
+        "row:1439269",
+        "row:1439270",
+        "row:1439271"
+       ],
+       "subject_participant": false,
+       "years": [
+        2024
+       ]
+      }
+     ],
+     "year_window": [
+      2024
+     ]
+    },
+    "errors": [],
+    "id": "S5",
+    "payload_refs": [
+     "fact:4037",
+     "fact:4523",
+     "fact:12280",
+     "fact:19474",
+     "fact:26032",
+     "fact:27692",
+     "fact:28612",
+     "fact:28850",
+     "fact:29743",
+     "fact:34651",
+     "msg:1439273",
+     "msg:1439274",
+     "msg:1439275",
+     "msg:1439276",
+     "msg:1439277",
+     "msg:1439278",
+     "msg:1439279",
+     "msg:1439280",
+     "msg:1439281",
+     "msg:1439282",
+     "msg:1439283",
+     "msg:1439284",
+     "msg:1439285",
+     "msg:1439286",
+     "msg:1439287",
+     "msg:1439288",
+     "msg:1439269",
+     "msg:1439270",
+     "msg:1439271"
+    ],
+    "period": {
+     "breadth_allowed": 1,
+     "breadth_reason": "explicit_year",
+     "breadth_used": 2,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2024
+      ]
+     },
+     "intent_source": "query_year",
+     "kept": 5,
+     "period_skipped": "",
+     "policy": "auto",
+     "pool": 5,
+     "replace_allowed": 1,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "1b33d01cca6307148b8d95f9e9b4f93ac9b94ae4181deb6fab720cee276dda6a",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2024": 2,
+     "2026": 8
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 1679,
+     "episode_messages": 19,
+     "episode_rendered": true,
+     "payload_chars": 3059,
+     "payload_refs": 29,
+     "payload_sha256": "a9d1d2b0dd53f8563917a90b76a08a0e82670ce7dc00a1bdf157ad4e1e100796",
+     "rag_chars": 1254,
+     "rag_rendered": true,
+     "rag_source_ids": 10,
+     "rag_years": {
+      "2024": 2,
+      "2026": 8
+     }
+    },
+    "years": {
+     "2024": 2,
+     "2026": 8
+    }
+   },
+   "id": "S5",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": true,
+     "applicable": true,
+     "complete_spans": 1,
+     "complete_years": [
+      2024
+     ],
+     "correct_spans": 2,
+     "coverage": 1.0,
+     "covered_years": [
+      2024
+     ],
+     "den": 1,
+     "expected_years": [
+      2024
+     ],
+     "first_span_correct": true,
+     "first_span_participants": 3,
+     "first_span_sources": 16,
+     "first_span_subject": false,
+     "first_span_years": [
+      2024
+     ],
+     "messages": 19,
+     "num": 1,
+     "spans": 2,
+     "subject_spans": 0,
+     "value": 1.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 4326,
+     "embed_calls": 0,
+     "episode_chars": 1679,
+     "generate_calls": 5,
+     "payload_chars": 3059,
+     "rag_chars": 1254,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 2,
+     "value": 0.2
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:3241",
+      "fact:3254"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 29,
+     "num": 29,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 10
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2024
+     ],
+     "den": 1,
+     "evidence_years": [
+      2024,
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2024,
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 3241,
+      "kind": "fact",
+      "ref": "fact:3241",
+      "refs": [
+       "fact:3241"
+      ],
+      "year": 2024
+     },
+     {
+      "id": 3254,
+      "kind": "fact",
+      "ref": "fact:3254",
+      "refs": [
+       "fact:3254"
+      ],
+      "year": 2024
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2024": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 2
+      }
+     },
+     "facts": 2,
+     "messages": 0
+    },
+    "expected_years": [
+     2024
+    ],
+    "key": "s5_year",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "09277673123587b1eb1fff83fc8bb0717075019801410f0d10fae052d17b4a1d",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:3241",
+       "valid": true,
+       "year": 2024
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:3254",
+       "valid": true,
+       "year": 2024
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2024
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 20,
+    "bundle_refs": [
+     "fact:15136",
+     "fact:16994",
+     "fact:17967",
+     "fact:25450",
+     "fact:29453",
+     "fact:29454",
+     "fact:32164",
+     "fact:32330",
+     "msg:1654028",
+     "msg:1654029",
+     "msg:1654030",
+     "msg:1654031",
+     "msg:1654032",
+     "msg:1654033",
+     "msg:1654034",
+     "msg:1654035",
+     "msg:1654036",
+     "msg:1654037",
+     "msg:1654038",
+     "msg:1654039"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 49,
+     "period_intent": {
+      "kind": "historical",
+      "source": "query_marker",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1670428297,
+       "last_ts": 1670428556,
+       "participants": 5,
+       "participants_sha256": [
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "8e118d8ac7bd33308322286dfd91e3de05944b91b954376dcda0b9cb26afd11d",
+        "945ec492b625d09a560d1d86de351eb71a2f84ce525f90ba921f14bc8e4d7f5e",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 12,
+       "source_count": 12,
+       "source_refs": [
+        "row:1654028",
+        "row:1654029",
+        "row:1654030",
+        "row:1654031",
+        "row:1654032",
+        "row:1654033",
+        "row:1654034",
+        "row:1654035",
+        "row:1654036",
+        "row:1654037",
+        "row:1654038",
+        "row:1654039"
+       ],
+       "subject_participant": false,
+       "years": [
+        2022
+       ]
+      },
+      {
+       "first_ts": 1734860663,
+       "last_ts": 1734860957,
+       "participants": 8,
+       "participants_sha256": [
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "26500f05b965899b8b09a1c3b45930a5e578aee4e19144fafdfa290d996781d4",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "38df5e93b52083c46c8e62fd4259e04fdd9f08c37366c62e96de07ba62bca157",
+        "926dc5cb31da6359456141ce81cfd9c202926ad47a86f87268a03d83c631dada",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "ea169d250f8c905216206405ba351de486ac53c9f022dc3e58269a9873fad252",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 20,
+       "source_count": 20,
+       "source_refs": [
+        "row:1415338",
+        "row:1415339",
+        "row:1415340",
+        "row:1415341",
+        "row:1415342",
+        "row:1415343",
+        "row:1415344",
+        "row:1415345",
+        "row:1415346",
+        "row:1415347",
+        "row:1415348",
+        "row:1415349",
+        "row:1415350",
+        "row:1415351",
+        "row:1415352",
+        "row:1415353",
+        "row:1415354",
+        "row:1415355",
+        "row:1415356",
+        "row:1415357"
+       ],
+       "subject_participant": false,
+       "years": [
+        2024
+       ]
+      },
+      {
+       "first_ts": 1744533563,
+       "last_ts": 1744533723,
+       "participants": 6,
+       "participants_sha256": [
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "38df5e93b52083c46c8e62fd4259e04fdd9f08c37366c62e96de07ba62bca157",
+        "826499d8f02c7f3704a4e802ce71ce5bd87053883dd890c53982d799154f7a74",
+        "b803b61add21668335b8957a10bc2c183f589fde541a93a71b39490641cf50d3",
+        "ea169d250f8c905216206405ba351de486ac53c9f022dc3e58269a9873fad252"
+       ],
+       "resolved": 17,
+       "source_count": 17,
+       "source_refs": [
+        "row:90235",
+        "row:90237",
+        "row:90238",
+        "row:90239",
+        "row:90240",
+        "row:90241",
+        "row:90242",
+        "row:90243",
+        "row:90244",
+        "row:90245",
+        "row:90246",
+        "row:90247",
+        "row:90248",
+        "row:90249",
+        "row:90250",
+        "row:90251",
+        "row:90252"
+       ],
+       "subject_participant": false,
+       "years": [
+        2025
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S6",
+    "payload_refs": [
+     "fact:15136",
+     "fact:16994",
+     "fact:17967",
+     "fact:25450",
+     "fact:29453",
+     "fact:29454",
+     "fact:32164",
+     "fact:32330",
+     "msg:1654028",
+     "msg:1654029",
+     "msg:1654030",
+     "msg:1654031",
+     "msg:1654032",
+     "msg:1654033",
+     "msg:1654034",
+     "msg:1654035",
+     "msg:1654036",
+     "msg:1654037",
+     "msg:1654038",
+     "msg:1654039",
+     "msg:1415338",
+     "msg:1415339",
+     "msg:1415340",
+     "msg:1415341",
+     "msg:1415342",
+     "msg:1415343",
+     "msg:1415344",
+     "msg:1415345",
+     "msg:1415346",
+     "msg:1415347",
+     "msg:1415348",
+     "msg:1415349",
+     "msg:1415350",
+     "msg:1415351",
+     "msg:1415352",
+     "msg:1415353",
+     "msg:1415354",
+     "msg:1415355",
+     "msg:1415356",
+     "msg:1415357",
+     "msg:90235",
+     "msg:90237",
+     "msg:90238",
+     "msg:90239",
+     "msg:90240",
+     "msg:90241",
+     "msg:90242",
+     "msg:90243",
+     "msg:90244",
+     "msg:90245",
+     "msg:90246",
+     "msg:90247",
+     "msg:90248",
+     "msg:90249",
+     "msg:90250",
+     "msg:90251",
+     "msg:90252"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "historical",
+      "source": "query_marker",
+      "years": []
+     },
+     "intent_source": "query_marker",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "27ef6edaf0598ae697da09b29fa1bc85b4a40efc4032fbb509500b0a1c070cac",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 5242,
+     "episode_messages": 49,
+     "episode_rendered": true,
+     "payload_chars": 6210,
+     "payload_refs": 57,
+     "payload_sha256": "1b7cfa64083dc39a7df124c27a82d34740090f4eaeb64c6afe4c1b3b0960b49e",
+     "rag_chars": 881,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S6",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": true,
+     "applicable": true,
+     "complete_spans": 3,
+     "complete_years": [
+      2022,
+      2024,
+      2025
+     ],
+     "correct_spans": 1,
+     "coverage": 1.0,
+     "covered_years": [
+      2022,
+      2024,
+      2025
+     ],
+     "den": 1,
+     "expected_years": [
+      2022
+     ],
+     "first_span_correct": true,
+     "first_span_participants": 5,
+     "first_span_sources": 12,
+     "first_span_subject": false,
+     "first_span_years": [
+      2022
+     ],
+     "messages": 49,
+     "num": 1,
+     "spans": 3,
+     "subject_spans": 0,
+     "value": 1.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 2524,
+     "embed_calls": 0,
+     "episode_chars": 5242,
+     "generate_calls": 6,
+     "payload_chars": 6210,
+     "rag_chars": 881,
+     "retrieve_calls": 4
+    },
+    "participant_attribution": {
+     "applicable": true,
+     "basis": "episode_participants",
+     "den": 2,
+     "num": 2,
+     "value": 1.0
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 0,
+     "value": 0.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "message",
+     "anchor_kinds": {
+      "message": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [
+      "row:1654030"
+     ],
+     "match_policy": "all",
+     "missing_refs": [
+      "row:1654367"
+     ],
+     "num": 1,
+     "universe": "payload_plus_episode",
+     "value": 0.5
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 57,
+     "num": 57,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2022
+     ],
+     "den": 1,
+     "evidence_years": [
+      2022,
+      2024,
+      2025,
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2022,
+     2024,
+     2025,
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1654030,
+      "kind": "message",
+      "ref": "row:1654030",
+      "refs": [
+       "row:1654030",
+       "msg:1654030"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 1654367,
+      "kind": "message",
+      "ref": "row:1654367",
+      "refs": [
+       "row:1654367",
+       "msg:1654367"
+      ],
+      "year": 2022
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 2
+      }
+     },
+     "facts": 0,
+     "messages": 2
+    },
+    "expected_years": [
+     2022
+    ],
+    "key": "s6_correct",
+    "mode": "episode",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "a4fd6299b15cb46156821e649a63910965df232ddf16cdd16152f8a1f022eb63",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "ссор",
+     "ругал",
+     "конфликт",
+     "спор"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "message": 2
+     },
+     "anchors": [
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1654030",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1654367",
+       "valid": true,
+       "year": 2022
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2022
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "ссор",
+      "ругал",
+      "конфликт",
+      "спор"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:18009",
+     "fact:18154",
+     "fact:24126",
+     "fact:32211",
+     "fact:33806",
+     "fact:34141",
+     "fact:34437",
+     "fact:34544"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2019
+      ]
+     },
+     "spans": [],
+     "year_window": [
+      2019
+     ]
+    },
+    "errors": [],
+    "id": "S7",
+    "payload_refs": [
+     "fact:18009",
+     "fact:18154",
+     "fact:24126",
+     "fact:32211",
+     "fact:33806",
+     "fact:34141",
+     "fact:34437",
+     "fact:34544"
+    ],
+    "period": {
+     "breadth_allowed": 1,
+     "breadth_reason": "explicit_year",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2019
+      ]
+     },
+     "intent_source": "query_year",
+     "kept": 0,
+     "period_skipped": "",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 1,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "39f1c3967a0b378ece94711b1fdf9532489fdc6902d8d2246b163675df4e4f4c",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 1035,
+     "payload_refs": 8,
+     "payload_sha256": "dcc93f80e0cb32962de91776a35192479daf5998d4171a36839234b625c27d92",
+     "rag_chars": 954,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S7",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2019
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 3082,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 7,
+     "payload_chars": 1035,
+     "rag_chars": 954,
+     "retrieve_calls": 6
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": false,
+     "den": 10,
+     "num": 0,
+     "value": null
+    },
+    "required_fact_recall": {
+     "anchor_count": 0,
+     "anchor_kind": "none",
+     "anchor_kinds": {},
+     "applicable": false,
+     "den": 0,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": null
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [],
+     "den": 1,
+     "evidence_years": [
+      2026
+     ],
+     "num": 0,
+     "value": 0.0
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [],
+    "counts": {
+     "by_year": {},
+     "facts": 0,
+     "messages": 0
+    },
+    "expected_years": [
+     2019
+    ],
+    "key": "s7_missing",
+    "mode": "missing",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "00c6bcb7c4b21f06efa410399fb27c96a1c0f3bcde6abbd062beae764308544f",
+    "required_match": "all",
+    "subject": null,
+    "terms": [],
+    "validation": {
+     "anchor_kinds": {},
+     "anchors": [],
+     "as_of": 1795117690,
+     "checked": 0,
+     "expected_years": [
+      2019
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "informational"
+  }
+ ],
+ "schema": "vmq-time03-scenarios/2",
+ "snapshot": {
+  "archive": {
+   "by_year": {
+    "2022": 21383,
+    "2023": 314090,
+    "2024": 382046,
+    "2025": 810831,
+    "2026": 556608
+   },
+   "current_year": 2026,
+   "max_ts": 1795117690,
+   "messages": 2084958,
+   "min_ts": 1670419898
+  },
+  "bytes": 4516093952,
+  "exists": true,
+  "path_name": "time03-snapshot-probe.db",
+  "quick_check": "ok",
+  "sha256": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+  "tables": {
+   "edges": 75578,
+   "graph_facts": 34201,
+   "graph_facts_fts": 34201,
+   "lore_stories": 16,
+   "mca_community_builds": 1190,
+   "mca_source_refs": 52477,
+   "nodes": 36902,
+   "smart_messages": 2097791,
+   "smart_messages_fts": 2097791
+  },
+  "user_version": 48
+ },
+ "snapshot_sha256_after": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+ "status": "fail",
+ "stub_embed_calls": 0,
+ "stub_generate_calls": 7,
+ "technical_reason": "",
+ "variant": "candidate"
+}

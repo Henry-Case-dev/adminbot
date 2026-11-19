@@ -1,0 +1,2114 @@
+{
+ "_network_blocked": 0,
+ "assertions": [
+  {
+   "actual": {
+    "after": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+    "before": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+    "quick_check": "ok",
+    "user_version": 48
+   },
+   "expected": "sha256 unchanged; quick_check=ok; user_version=48",
+   "id": "SNAPSHOT-READONLY",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "enabled": true,
+    "limit": 10,
+    "source": "effective_config_file"
+   },
+   "expected": "measured graph_rag_enabled=true and limit>0",
+   "id": "CONFIG-FAIL-CLOSED",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "blocked_attempts": 0,
+    "embed_calls": 0,
+    "generate_calls": 7
+   },
+   "expected": "socket egress blocked; LLM/embed stubs only",
+   "id": "NETWORK-OFF",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "executed": 7,
+    "rows": 7
+   },
+   "expected": "S1-S7 have an executed or explicit not_executed row",
+   "id": "SCENARIOS-EXECUTED",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "checked": 7,
+    "details": [],
+    "invalid": []
+   },
+   "expected": "every non-S7 anchor resolves in chat/year, is eligible, and query/topic matches",
+   "id": "REFERENCE-VALID",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "fabricated": 0,
+    "unresolved": 0
+   },
+   "expected": "every payload/bundle ref resolves; zero fabricated",
+   "id": "NO-FABRICATED-REFS",
+   "status": "pass"
+  },
+  {
+   "actual": {
+    "fields": [],
+    "hits": 0,
+    "structured_fields": 0
+   },
+   "expected": "no message/fact text or display names in output",
+   "id": "NO-TEXT-NAMES",
+   "status": "pass"
+  }
+ ],
+ "chat_id": -1002661910336,
+ "code_root": "/tmp/time03-base",
+ "code_root_head": "0fce97a14338521a24d94f560e896ebcb19f9492",
+ "configuration": {
+  "gates": {
+   "canonical_attribution": true,
+   "episodes": true,
+   "event_contract": true,
+   "evidence_bundle": true,
+   "retrieval_context": true,
+   "typed_reranker": true
+  },
+  "graph_rag_enabled": true,
+  "graph_rag_facts_limit": 10,
+  "vector": {
+   "sqlite_vec_loaded": true,
+   "sqlite_vec_off_reason": "embed",
+   "vec_dim": null,
+   "vec_error": null,
+   "vec_ok": false
+  }
+ },
+ "diagnostics": {
+  "categories": {
+   "embed_stub": 2,
+   "other": 1,
+   "readonly_write": 22,
+   "rerank_stub": 14
+  },
+  "exception_types": {
+   "AttributeError": 1,
+   "OperationalError": 22
+  },
+  "expected_categories": [
+   "readonly_write",
+   "embed_stub",
+   "llm_stub",
+   "rerank_stub"
+  ],
+  "levels": {
+   "ERROR": 1,
+   "WARNING": 38
+  },
+  "lines": 39,
+  "log_sha256": "45b001713e359b227f11ecc795391c88605296ff5414f37e31ff0eab751e83bf",
+  "records": 39,
+  "unexpected_errors": 0,
+  "unexpected_tracebacks": 0
+ },
+ "effective_config": {
+  "effective": {
+   "flags.graph_rag_enabled": true,
+   "limits.graph_rag_facts_limit": 10
+  },
+  "file_sha256": "a6ce4bf15166f9ed1304144f17fea0bf0cbed115d1070955312c0384ad1cc0ac",
+  "hot_config_measured": true,
+  "measurement_source": "effective_config_file",
+  "pg_status": "read_only_query_ok",
+  "sources": {
+   "flags.graph_rag_enabled": "db_hot_config",
+   "limits.graph_rag_facts_limit": "db_hot_config"
+  }
+ },
+ "executed": 7,
+ "failed": [
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5",
+  "S6"
+ ],
+ "generated_at": 1795117988,
+ "limitations": [
+  "Read-only snapshot; not the live process.",
+  "LLM/embedding clients are failing stubs; no Writer prose.",
+  "Vector leg may be compat_not_proven; lexical path is measured.",
+  "One chat, one run per variant; no statistical generalization.",
+  "S1-S7 references are archive-derived by deterministic rules.",
+  "No year-share metric; no one-episode success rule."
+ ],
+ "mode": "snapshot",
+ "not_executed": [],
+ "private_names_count": 803,
+ "product_sha": "0fce97a14338521a24d94f560e896ebcb19f9492",
+ "scenario_count": 7,
+ "scenarios": [
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:14808",
+     "fact:15354",
+     "fact:19113",
+     "fact:25332",
+     "fact:26278",
+     "fact:26724",
+     "fact:29101",
+     "fact:33342"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S1",
+    "payload_refs": [
+     "fact:14808",
+     "fact:15354",
+     "fact:19113",
+     "fact:25332",
+     "fact:26278",
+     "fact:26724",
+     "fact:29101",
+     "fact:33342"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "526607e2e6908bb879a613f4ddbd727ac1a76e0ab66805b6cd5be57de13c747f",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 1135,
+     "payload_refs": 8,
+     "payload_sha256": "6eb87e4839915c6f1ea0422dc0781d699dd98d6d8276b245004ec51c05cc45b4",
+     "rag_chars": 1046,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S1",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2022,
+      2023,
+      2024
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 752,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 1,
+     "payload_chars": 1135,
+     "rag_chars": 1046,
+     "retrieve_calls": 3
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 1,
+     "value": 0.1
+    },
+    "required_fact_recall": {
+     "anchor_count": 3,
+     "anchor_kind": "message",
+     "anchor_kinds": {
+      "message": 3
+     },
+     "applicable": true,
+     "den": 3,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "row:1318751",
+      "row:1658254",
+      "row:1684286"
+     ],
+     "num": 0,
+     "universe": "payload_plus_episode",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [],
+     "den": 3,
+     "evidence_years": [
+      2026
+     ],
+     "num": 0,
+     "value": 0.0
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1658254,
+      "kind": "message",
+      "ref": "row:1658254",
+      "refs": [
+       "row:1658254",
+       "msg:1658254"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 1684286,
+      "kind": "message",
+      "ref": "row:1684286",
+      "refs": [
+       "row:1684286",
+       "msg:1684286"
+      ],
+      "year": 2023
+     },
+     {
+      "id": 1318751,
+      "kind": "message",
+      "ref": "row:1318751",
+      "refs": [
+       "row:1318751",
+       "msg:1318751"
+      ],
+      "year": 2024
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      },
+      "2023": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      },
+      "2024": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 0,
+     "messages": 3
+    },
+    "expected_years": [
+     2022,
+     2023,
+     2024
+    ],
+    "key": "s1_person",
+    "mode": "participant",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "6fad1415c47b1ec19666cca449e41730aeae329e4c724cfbdf47e1baebb5f577",
+    "required_match": "all",
+    "subject": {
+     "name_sha256": "ada6e3ac404ee60e726cc803feb2a2cc229f3342db17c7823be33c49f969b81c",
+     "pseudo": "participant",
+     "uid_sha256": "454a5ea9a5c64ca86d38882d86346016e1d08c3bb5bdb3c5b858895ee782a268"
+    },
+    "terms": [],
+    "validation": {
+     "anchor_kinds": {
+      "message": 3
+     },
+     "anchors": [
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1658254",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1684286",
+       "valid": true,
+       "year": 2023
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1318751",
+       "valid": true,
+       "year": 2024
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 3,
+     "expected_years": [
+      2022,
+      2023,
+      2024
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:27692",
+     "fact:28612",
+     "fact:28851",
+     "fact:28850",
+     "fact:29452",
+     "fact:29743",
+     "fact:34620",
+     "fact:34651"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S2",
+    "payload_refs": [
+     "fact:27692",
+     "fact:28612",
+     "fact:28851",
+     "fact:28850",
+     "fact:29452",
+     "fact:29743",
+     "fact:34620",
+     "fact:34651"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "0fd70652402193d8d24f99abd34a718060e8fbf714a47715d03a6ba307dcd1e7",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 1096,
+     "payload_refs": 8,
+     "payload_sha256": "86c8f8528636986af77a708078aece5ee825c6ee9dc40dfd1d4efca5d20244c9",
+     "rag_chars": 985,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S2",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2022
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 662,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 2,
+     "payload_chars": 1096,
+     "rag_chars": 985,
+     "retrieve_calls": 3
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 1,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 1
+     },
+     "applicable": true,
+     "den": 1,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:1723"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [],
+     "den": 1,
+     "evidence_years": [
+      2026
+     ],
+     "num": 0,
+     "value": 0.0
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1723,
+      "kind": "fact",
+      "ref": "fact:1723",
+      "refs": [
+       "fact:1723"
+      ],
+      "year": 2022
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 4,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 1,
+     "messages": 0
+    },
+    "expected_years": [
+     2022
+    ],
+    "key": "s2_old_story",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "a8712fa79d301f5c0052a04c8e172b78f80294c4e17892d1bd3b81c869e471e6",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 1
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:1723",
+       "valid": true,
+       "year": 2022
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 1,
+     "expected_years": [
+      2022
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:15183",
+     "fact:24839",
+     "fact:26328",
+     "fact:26773",
+     "fact:29743",
+     "fact:32898",
+     "fact:34620",
+     "fact:34651"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S3",
+    "payload_refs": [
+     "fact:15183",
+     "fact:24839",
+     "fact:26328",
+     "fact:26773",
+     "fact:29743",
+     "fact:32898",
+     "fact:34620",
+     "fact:34651"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "research",
+    "query_sha256": "9ee07601ee6aa6167d73d7c0e659078a67664fe648da888a10edfb20b354060c",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 1012,
+     "payload_refs": 8,
+     "payload_sha256": "4153239520dcc3f69ac80da1711148a13a02cd0e27f7707dc9e5d32c7dfc478c",
+     "rag_chars": 902,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S3",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2022,
+      2026
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 934,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 3,
+     "payload_chars": 1012,
+     "rag_chars": 902,
+     "retrieve_calls": 3
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:14349",
+      "fact:1723"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2026
+     ],
+     "den": 2,
+     "evidence_years": [
+      2026
+     ],
+     "num": 1,
+     "value": 0.5
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "research",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1723,
+      "kind": "fact",
+      "ref": "fact:1723",
+      "refs": [
+       "fact:1723"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 14349,
+      "kind": "fact",
+      "ref": "fact:14349",
+      "refs": [
+       "fact:14349"
+      ],
+      "year": 2026
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 4,
+       "messages": 16,
+       "picked": 1
+      },
+      "2026": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 1
+      }
+     },
+     "facts": 2,
+     "messages": 0
+    },
+    "expected_years": [
+     2022,
+     2026
+    ],
+    "key": "s3_change",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "8252a3ca19591bba8e2666c42fbdadce3a0aeeb45391615580557fb5720fb754",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:1723",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:14349",
+       "valid": true,
+       "year": 2026
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2022,
+      2026
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:17249",
+     "fact:25588",
+     "fact:26512",
+     "fact:27046",
+     "fact:29244",
+     "fact:29570",
+     "fact:31722",
+     "fact:33527"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "spans": [],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S4",
+    "payload_refs": [
+     "fact:17249",
+     "fact:25588",
+     "fact:26512",
+     "fact:27046",
+     "fact:29244",
+     "fact:29570",
+     "fact:31722",
+     "fact:33527"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "none",
+      "source": "",
+      "years": []
+     },
+     "intent_source": "",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "39671164a660394e3f29b4391f35d73b05c5195cb4d10404554eafa4bc85ece9",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 924,
+     "payload_refs": 8,
+     "payload_sha256": "5c94c93079c356c4653231876ddbbbdbbe41534c4bc23cbfe802fefba3268073",
+     "rag_chars": 840,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S4",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2026
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 832,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 4,
+     "payload_chars": 924,
+     "rag_chars": 840,
+     "retrieve_calls": 3
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 10,
+     "value": 1.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 3,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 3
+     },
+     "applicable": true,
+     "den": 1,
+     "hit_refs": [],
+     "match_policy": "any",
+     "missing_refs": [
+      "fact:15172",
+      "fact:18330",
+      "fact:20419"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "stale_history": {
+     "archive_marked": 0,
+     "old_anchors": 1,
+     "old_delivered": 0,
+     "pass": true,
+     "unlabeled": 0
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2026
+     ],
+     "den": 1,
+     "evidence_years": [
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 15172,
+      "kind": "fact",
+      "ref": "fact:15172",
+      "refs": [
+       "fact:15172"
+      ],
+      "year": 2026
+     },
+     {
+      "id": 18330,
+      "kind": "fact",
+      "ref": "fact:18330",
+      "refs": [
+       "fact:18330"
+      ],
+      "year": 2026
+     },
+     {
+      "id": 20419,
+      "kind": "fact",
+      "ref": "fact:20419",
+      "refs": [
+       "fact:20419"
+      ],
+      "year": 2026
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2026": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 3
+      }
+     },
+     "facts": 3,
+     "messages": 0
+    },
+    "expected_years": [
+     2026
+    ],
+    "key": "s4_current",
+    "mode": "current",
+    "not_executed": null,
+    "old_anchors": [
+     {
+      "id": 1953,
+      "kind": "fact",
+      "ref": "fact:1953",
+      "refs": [
+       "fact:1953"
+      ],
+      "year": 2023
+     }
+    ],
+    "reference_sha256": "feb34ebcd435281db3f104234990f4a2cb15e511888adc0954a89ffd286b08c8",
+    "required_match": "any",
+    "subject": null,
+    "terms": [
+     "вайп",
+     "сервер"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 4
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:15172",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:18330",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:20419",
+       "valid": true,
+       "year": 2026
+      },
+      {
+       "kind": "fact",
+       "old": true,
+       "reasons": [],
+       "ref": "fact:1953",
+       "valid": true,
+       "year": 2023
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 4,
+     "expected_years": [
+      2026
+     ],
+     "invalid": [],
+     "old_checked": 1,
+     "query_terms_present": true,
+     "terms": [
+      "вайп",
+      "сервер"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 9,
+    "bundle_refs": [
+     "fact:4523",
+     "fact:12280",
+     "fact:26032",
+     "fact:27692",
+     "fact:28612",
+     "fact:28850",
+     "fact:29743",
+     "fact:34620",
+     "fact:34651"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 16,
+     "period_intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2024
+      ]
+     },
+     "spans": [
+      {
+       "first_ts": 1735682448,
+       "last_ts": 1735682845,
+       "participants": 3,
+       "participants_sha256": [
+        "88e238fe98141c6de078361d4c44f799a2485b1f0e5eb811a661b5bc4c2f8b64",
+        "cd94f1a7ba69e5ee3fc2ad7c0287f450caade94f2af8fe48cef154191141f835",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 16,
+       "source_count": 16,
+       "source_refs": [
+        "row:1439273",
+        "row:1439274",
+        "row:1439275",
+        "row:1439276",
+        "row:1439277",
+        "row:1439278",
+        "row:1439279",
+        "row:1439280",
+        "row:1439281",
+        "row:1439282",
+        "row:1439283",
+        "row:1439284",
+        "row:1439285",
+        "row:1439286",
+        "row:1439287",
+        "row:1439288"
+       ],
+       "subject_participant": false,
+       "years": [
+        2024
+       ]
+      }
+     ],
+     "year_window": [
+      2024
+     ]
+    },
+    "errors": [],
+    "id": "S5",
+    "payload_refs": [
+     "fact:4523",
+     "fact:12280",
+     "fact:26032",
+     "fact:27692",
+     "fact:28612",
+     "fact:28850",
+     "fact:29743",
+     "fact:34620",
+     "fact:34651",
+     "msg:1439273",
+     "msg:1439274",
+     "msg:1439275",
+     "msg:1439276",
+     "msg:1439277",
+     "msg:1439278",
+     "msg:1439279",
+     "msg:1439280",
+     "msg:1439281",
+     "msg:1439282",
+     "msg:1439283",
+     "msg:1439284",
+     "msg:1439285",
+     "msg:1439286",
+     "msg:1439287",
+     "msg:1439288"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 8,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2024
+      ]
+     },
+     "intent_source": "query_year",
+     "kept": 8,
+     "period_skipped": "",
+     "policy": "auto",
+     "pool": 16,
+     "replace_allowed": 1,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "1b33d01cca6307148b8d95f9e9b4f93ac9b94ae4181deb6fab720cee276dda6a",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2024": 1,
+     "2026": 8
+    },
+    "rows": 9,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 1434,
+     "episode_messages": 16,
+     "episode_rendered": true,
+     "payload_chars": 2624,
+     "payload_refs": 25,
+     "payload_sha256": "7e9fac9fdd8ad81adda345e9cd8a8648ce892edb36749c38f7536b4f5a9686d2",
+     "rag_chars": 1064,
+     "rag_rendered": true,
+     "rag_source_ids": 9,
+     "rag_years": {
+      "2024": 1,
+      "2026": 8
+     }
+    },
+    "years": {
+     "2024": 1,
+     "2026": 8
+    }
+   },
+   "id": "S5",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": true,
+     "applicable": true,
+     "complete_spans": 1,
+     "complete_years": [
+      2024
+     ],
+     "correct_spans": 1,
+     "coverage": 1.0,
+     "covered_years": [
+      2024
+     ],
+     "den": 1,
+     "expected_years": [
+      2024
+     ],
+     "first_span_correct": true,
+     "first_span_participants": 3,
+     "first_span_sources": 16,
+     "first_span_subject": false,
+     "first_span_years": [
+      2024
+     ],
+     "messages": 16,
+     "num": 1,
+     "spans": 1,
+     "subject_spans": 0,
+     "value": 1.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 4196,
+     "embed_calls": 0,
+     "episode_chars": 1434,
+     "generate_calls": 5,
+     "payload_chars": 2624,
+     "rag_chars": 1064,
+     "retrieve_calls": 5
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 9,
+     "num": 1,
+     "value": 0.1111111111111111
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "fact",
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [
+      "fact:3241",
+      "fact:3254"
+     ],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": 0.0
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 25,
+     "num": 25,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 9
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2024
+     ],
+     "den": 1,
+     "evidence_years": [
+      2024,
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2024,
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 3241,
+      "kind": "fact",
+      "ref": "fact:3241",
+      "refs": [
+       "fact:3241"
+      ],
+      "year": 2024
+     },
+     {
+      "id": 3254,
+      "kind": "fact",
+      "ref": "fact:3254",
+      "refs": [
+       "fact:3254"
+      ],
+      "year": 2024
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2024": {
+       "facts": 16,
+       "messages": 16,
+       "picked": 2
+      }
+     },
+     "facts": 2,
+     "messages": 0
+    },
+    "expected_years": [
+     2024
+    ],
+    "key": "s5_year",
+    "mode": "year",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "09277673123587b1eb1fff83fc8bb0717075019801410f0d10fae052d17b4a1d",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "работ",
+     "зарплат",
+     "деньг"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "fact": 2
+     },
+     "anchors": [
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:3241",
+       "valid": true,
+       "year": 2024
+      },
+      {
+       "kind": "fact",
+       "old": false,
+       "reasons": [],
+       "ref": "fact:3254",
+       "valid": true,
+       "year": 2024
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2024
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "работ",
+      "зарплат",
+      "деньг"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:15136",
+     "fact:16994",
+     "fact:17967",
+     "fact:29453",
+     "fact:29454",
+     "fact:32164",
+     "fact:32330",
+     "fact:33606"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 12,
+     "period_intent": {
+      "kind": "historical",
+      "source": "query_marker",
+      "years": []
+     },
+     "spans": [
+      {
+       "first_ts": 1670428297,
+       "last_ts": 1670428556,
+       "participants": 5,
+       "participants_sha256": [
+        "20f9e03a8535bcbe2347bdeb1b5a80e0b169e2f8fa1dbac23449f89f2d026b88",
+        "316e52bad714abf933842e0085a243d3614874bd35d04fda59854eaed08862bd",
+        "8e118d8ac7bd33308322286dfd91e3de05944b91b954376dcda0b9cb26afd11d",
+        "945ec492b625d09a560d1d86de351eb71a2f84ce525f90ba921f14bc8e4d7f5e",
+        "ff91572992aa0423ad16a687a57ec967bf4002e61df14f9f7e70ce6eba49402a"
+       ],
+       "resolved": 12,
+       "source_count": 12,
+       "source_refs": [
+        "row:1654028",
+        "row:1654029",
+        "row:1654030",
+        "row:1654031",
+        "row:1654032",
+        "row:1654033",
+        "row:1654034",
+        "row:1654035",
+        "row:1654036",
+        "row:1654037",
+        "row:1654038",
+        "row:1654039"
+       ],
+       "subject_participant": false,
+       "years": [
+        2022
+       ]
+      }
+     ],
+     "year_window": null
+    },
+    "errors": [],
+    "id": "S6",
+    "payload_refs": [
+     "fact:15136",
+     "fact:16994",
+     "fact:17967",
+     "fact:29453",
+     "fact:29454",
+     "fact:32164",
+     "fact:32330",
+     "fact:33606",
+     "msg:1654028",
+     "msg:1654029",
+     "msg:1654030",
+     "msg:1654031",
+     "msg:1654032",
+     "msg:1654033",
+     "msg:1654034",
+     "msg:1654035",
+     "msg:1654036",
+     "msg:1654037",
+     "msg:1654038",
+     "msg:1654039"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "historical",
+      "source": "query_marker",
+      "years": []
+     },
+     "intent_source": "query_marker",
+     "kept": 0,
+     "period_skipped": "auto_full_slice",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 0,
+     "vector_leg": "",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "27ef6edaf0598ae697da09b29fa1bc85b4a40efc4032fbb509500b0a1c070cac",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 1561,
+     "episode_messages": 12,
+     "episode_rendered": true,
+     "payload_chars": 2549,
+     "payload_refs": 20,
+     "payload_sha256": "8295574664a4538678cc165b4c9522bf78ce2a2a359041ffcb89031f9f3e3028",
+     "rag_chars": 901,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S6",
+   "metrics": {
+    "episode_completeness": {
+     "all_expected_covered": true,
+     "applicable": true,
+     "complete_spans": 1,
+     "complete_years": [
+      2022
+     ],
+     "correct_spans": 1,
+     "coverage": 1.0,
+     "covered_years": [
+      2022
+     ],
+     "den": 1,
+     "expected_years": [
+      2022
+     ],
+     "first_span_correct": true,
+     "first_span_participants": 5,
+     "first_span_sources": 12,
+     "first_span_subject": false,
+     "first_span_years": [
+      2022
+     ],
+     "messages": 12,
+     "num": 1,
+     "spans": 1,
+     "subject_spans": 0,
+     "value": 1.0
+    },
+    "latency_cost": {
+     "elapsed_ms": 1595,
+     "embed_calls": 0,
+     "episode_chars": 1561,
+     "generate_calls": 6,
+     "payload_chars": 2549,
+     "rag_chars": 901,
+     "retrieve_calls": 3
+    },
+    "participant_attribution": {
+     "applicable": true,
+     "basis": "episode_participants",
+     "den": 2,
+     "num": 2,
+     "value": 1.0
+    },
+    "relevance": {
+     "applicable": true,
+     "den": 10,
+     "num": 0,
+     "value": 0.0
+    },
+    "required_fact_recall": {
+     "anchor_count": 2,
+     "anchor_kind": "message",
+     "anchor_kinds": {
+      "message": 2
+     },
+     "applicable": true,
+     "den": 2,
+     "hit_refs": [
+      "row:1654030"
+     ],
+     "match_policy": "all",
+     "missing_refs": [
+      "row:1654367"
+     ],
+     "num": 1,
+     "universe": "payload_plus_episode",
+     "value": 0.5
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 20,
+     "num": 20,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [
+      2022
+     ],
+     "den": 1,
+     "evidence_years": [
+      2022,
+      2026
+     ],
+     "num": 1,
+     "value": 1.0
+    },
+    "years": [
+     2022,
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [
+     {
+      "id": 1654030,
+      "kind": "message",
+      "ref": "row:1654030",
+      "refs": [
+       "row:1654030",
+       "msg:1654030"
+      ],
+      "year": 2022
+     },
+     {
+      "id": 1654367,
+      "kind": "message",
+      "ref": "row:1654367",
+      "refs": [
+       "row:1654367",
+       "msg:1654367"
+      ],
+      "year": 2022
+     }
+    ],
+    "counts": {
+     "by_year": {
+      "2022": {
+       "facts": 0,
+       "messages": 16,
+       "picked": 2
+      }
+     },
+     "facts": 0,
+     "messages": 2
+    },
+    "expected_years": [
+     2022
+    ],
+    "key": "s6_correct",
+    "mode": "episode",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "a4fd6299b15cb46156821e649a63910965df232ddf16cdd16152f8a1f022eb63",
+    "required_match": "all",
+    "subject": null,
+    "terms": [
+     "ссор",
+     "ругал",
+     "конфликт",
+     "спор"
+    ],
+    "validation": {
+     "anchor_kinds": {
+      "message": 2
+     },
+     "anchors": [
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1654030",
+       "valid": true,
+       "year": 2022
+      },
+      {
+       "kind": "message",
+       "old": false,
+       "reasons": [],
+       "ref": "row:1654367",
+       "valid": true,
+       "year": 2022
+      }
+     ],
+     "as_of": 1795117690,
+     "checked": 2,
+     "expected_years": [
+      2022
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [
+      "ссор",
+      "ругал",
+      "конфликт",
+      "спор"
+     ],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "fail"
+  },
+  {
+   "entry": {
+    "bundle_ref_count": 8,
+    "bundle_refs": [
+     "fact:18009",
+     "fact:18154",
+     "fact:24126",
+     "fact:32211",
+     "fact:33806",
+     "fact:34141",
+     "fact:34437",
+     "fact:34544"
+    ],
+    "bundle_status": "ok",
+    "episode": {
+     "messages": 0,
+     "period_intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2019
+      ]
+     },
+     "spans": [],
+     "year_window": [
+      2019
+     ]
+    },
+    "errors": [],
+    "id": "S7",
+    "payload_refs": [
+     "fact:18009",
+     "fact:18154",
+     "fact:24126",
+     "fact:32211",
+     "fact:33806",
+     "fact:34141",
+     "fact:34437",
+     "fact:34544"
+    ],
+    "period": {
+     "breadth_allowed": 0,
+     "breadth_reason": "",
+     "breadth_used": 0,
+     "dropped_budget": 0,
+     "dropped_subject": 0,
+     "intent": {
+      "kind": "explicit_year",
+      "source": "query_year",
+      "years": [
+       2019
+      ]
+     },
+     "intent_source": "query_year",
+     "kept": 0,
+     "period_skipped": "",
+     "policy": "auto",
+     "pool": 0,
+     "replace_allowed": 1,
+     "vector_leg": "compat_not_proven",
+     "vector_rows": 0
+    },
+    "period_present": true,
+    "plan_act": "",
+    "query_sha256": "39f1c3967a0b378ece94711b1fdf9532489fdc6902d8d2246b163675df4e4f4c",
+    "retrieval_path": "unified",
+    "row_years": {
+     "2026": 10
+    },
+    "rows": 10,
+    "scope": "auto",
+    "writer": {
+     "episode_chars": 0,
+     "episode_messages": 0,
+     "episode_rendered": false,
+     "payload_chars": 1035,
+     "payload_refs": 8,
+     "payload_sha256": "dcc93f80e0cb32962de91776a35192479daf5998d4171a36839234b625c27d92",
+     "rag_chars": 954,
+     "rag_rendered": true,
+     "rag_source_ids": 8,
+     "rag_years": {
+      "2026": 8
+     }
+    },
+    "years": {
+     "2026": 10
+    }
+   },
+   "id": "S7",
+   "metrics": {
+    "episode_completeness": {
+     "applicable": false,
+     "complete_years": [],
+     "covered_years": [],
+     "den": 0,
+     "expected_years": [
+      2019
+     ],
+     "messages": 0,
+     "num": 0,
+     "spans": 0,
+     "value": null
+    },
+    "latency_cost": {
+     "elapsed_ms": 2985,
+     "embed_calls": 0,
+     "episode_chars": 0,
+     "generate_calls": 7,
+     "payload_chars": 1035,
+     "rag_chars": 954,
+     "retrieve_calls": 5
+    },
+    "participant_attribution": {
+     "applicable": false,
+     "den": 0,
+     "num": 0,
+     "value": null
+    },
+    "relevance": {
+     "applicable": false,
+     "den": 10,
+     "num": 0,
+     "value": null
+    },
+    "required_fact_recall": {
+     "anchor_count": 0,
+     "anchor_kind": "none",
+     "anchor_kinds": {},
+     "applicable": false,
+     "den": 0,
+     "hit_refs": [],
+     "match_policy": "all",
+     "missing_refs": [],
+     "num": 0,
+     "universe": "fact_rows",
+     "value": null
+    },
+    "source_proof": {
+     "applicable": true,
+     "den": 8,
+     "num": 8,
+     "unresolved": 0,
+     "value": 1.0,
+     "weak": 8
+    },
+    "temporal_correctness": {
+     "applicable": true,
+     "basis": "resolved_fact_rows+period_rows+episode_spans",
+     "delivered_years": [],
+     "den": 1,
+     "evidence_years": [
+      2026
+     ],
+     "num": 0,
+     "value": 0.0
+    },
+    "years": [
+     2026
+    ]
+   },
+   "plan_act": "",
+   "reference": {
+    "anchors": [],
+    "counts": {
+     "by_year": {},
+     "facts": 0,
+     "messages": 0
+    },
+    "expected_years": [
+     2019
+    ],
+    "key": "s7_missing",
+    "mode": "missing",
+    "not_executed": null,
+    "old_anchors": [],
+    "reference_sha256": "00c6bcb7c4b21f06efa410399fb27c96a1c0f3bcde6abbd062beae764308544f",
+    "required_match": "all",
+    "subject": null,
+    "terms": [],
+    "validation": {
+     "anchor_kinds": {},
+     "anchors": [],
+     "as_of": 1795117690,
+     "checked": 0,
+     "expected_years": [
+      2019
+     ],
+     "invalid": [],
+     "old_checked": 0,
+     "query_terms_present": true,
+     "terms": [],
+     "valid": true
+    }
+   },
+   "scope": "auto",
+   "status": "informational"
+  }
+ ],
+ "schema": "vmq-time03-scenarios/2",
+ "snapshot": {
+  "archive": {
+   "by_year": {
+    "2022": 21383,
+    "2023": 314090,
+    "2024": 382046,
+    "2025": 810831,
+    "2026": 556608
+   },
+   "current_year": 2026,
+   "max_ts": 1795117690,
+   "messages": 2084958,
+   "min_ts": 1670419898
+  },
+  "bytes": 4516093952,
+  "exists": true,
+  "path_name": "time03-snapshot-probe.db",
+  "quick_check": "ok",
+  "sha256": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+  "tables": {
+   "edges": 75578,
+   "graph_facts": 34201,
+   "graph_facts_fts": 34201,
+   "lore_stories": 16,
+   "mca_community_builds": 1190,
+   "mca_source_refs": 52477,
+   "nodes": 36902,
+   "smart_messages": 2097791,
+   "smart_messages_fts": 2097791
+  },
+  "user_version": 48
+ },
+ "snapshot_sha256_after": "3151a1b8f96d2a78d4ae5e050fc66ebfc9848724fb4a5dc110941bf0b5dd4152",
+ "status": "fail",
+ "stub_embed_calls": 0,
+ "stub_generate_calls": 7,
+ "technical_reason": "",
+ "variant": "baseline"
+}
