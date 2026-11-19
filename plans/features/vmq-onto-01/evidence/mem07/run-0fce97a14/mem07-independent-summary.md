@@ -101,3 +101,7 @@ This harness is evidence tooling. It does not change product code, maps or statu
 it does not claim VERIFIED or product quality by itself. Text of messages/facts and
 personal display names are not written; only ids, years, counts, hashes and codes.
 
+
+## Redaction (2026-11-19)
+
+The original run leaked one personal display-name in `time08.X1_reference.subject.topic` and `controls.X1.reference.subject.topic`. Those values are now `[redacted-personal-topic]`; the original `output_json` sha256 `92025abb...` is invalid and this run is **NOT valid acceptance evidence**. The run will be reissued with a filtered X1 topic. No personal names remain in the current artifacts.
