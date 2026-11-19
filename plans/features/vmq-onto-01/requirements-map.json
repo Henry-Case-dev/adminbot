@@ -19037,5 +19037,491 @@
       "F5 sidecars не хешированы; F7 P1 profile_facts=0; F8 clock skew"
     ],
     "owner_action_required": false
+  },
+  "evidence_audit_2026_11_19_mem06": {
+    "recorded_at": "2026-11-19T20:24:22+12:00",
+    "author_role": "PM",
+    "scope": "VMQ-ONTO-01: аудит evidence оставшихся строк после MEM-06; только чтение артефактов, production не перезапускался, новых live/independent доказательств не заявляется",
+    "inputs": {
+      "g2_run2": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)",
+      "g2_run2_summary": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-summary.md (dd7d16f573ba895319b509db29e90b79056d568d0ed274817e7216b76743eb47)",
+      "g2_run2_hashes": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-hashes.txt (b7d1d8f9771a5294ca2a2305f376eb32a2790aba2b482d5dea40326764a852ad)",
+      "review_mem06": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md (9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434)",
+      "a2": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+      "a2_measure": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/measure.json (da8dadb54aeeeb6df1cfb44755dc80e0e2194d9220a891d5271a1e7efb27684c)",
+      "a2_extra": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/a2-extra.json (74635211280d01456551e96bb3b2e0a07d063c2e321cb9104077784280b2bfce)",
+      "a2_relations": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/a2-relations.json (3dc4337ef983e28099c0ee1604b38096ecdb3a21fb7a6281f7525d63956be18a)",
+      "closeout_docs": {
+        "creative-not-proof-guard.md": "538175645d0fee47cf5e6a14f97427e008aef09c0be214c31ead9187c3f8b779",
+        "architect-e2e-path.md": "00129768a22e6cfcfe28a75f212241bb6c303cf6ecb9cd141581c845cc26707f",
+        "reuse-inventory.md": "56f720a8817c0eb4395cca7092ff7573a3abd0226d56466b6aff2c16ae7f347c",
+        "year-bias-root-cause.md": "4f5b88be64507c4b2290dc6544613d9b400d4c3f3d000b38abe24c8ac7b79b0a"
+      },
+      "deploy_2_58_219": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md (296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8)",
+      "delta_review": "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/delta-review-r1.md (aba4911b62ca69653d6c58d9c55191341282be609f3475e2b346e8796201c0c4)"
+    },
+    "counts_before": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "counts_after": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "status_changes": {},
+    "verdict_counts": {
+      "supported": 1,
+      "partial": 20,
+      "not_supported": 1
+    },
+    "verdicts": {
+      "VMQ-MEM-01": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/formulation-class-matrix.json (71918f9204d58eb1578e962f6317ceff4885f1e2a427e9e1d040a60ff29cd5c8)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/corpus-run-2026-11-15.md (54a3d494c290508e25db6c92e2bce2af8cf9ff7741cdac5a0e2f1062d22984f6)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/slice-a-review-r1.md (f80a85d1b6818646390c73a681f931c97338775c7ee032bc6e367d788cd4959a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Полная матрица пяти классов существует в formulation-class-matrix.json: A1/A1P/A2/B_retell/C_person/D_conflict/E_relations/T2/T3, один архив 2 075 621 сообщений, base c97c06e4/cand f7a9c596, dataset-статистика и годы по классам; Reviewer Approved Slice A на 570a49db; A2 повторно снял 10 классов на 2.58.217.",
+        "missing": "Матрица помечена candidate_probe_not_live и не привязана как evidence строки; она снята на 2.58.203/f7a9c596, а не на deployed 0fce97a14; независимого ревью именно этого артефакта нет; run-2 не содержит B_retell/E_relations. Нет отдельного dataset_ref на строку (corpus-блок его заменяет).",
+        "minimal_next": "Reviewer ревьюит formulation-class-matrix.json + A2 rerun как acceptance evidence (docs-only, без production) и PM привязывает с dataset_ref; либо малый rerun матрицы на deployed generation. Новый production-run не обязателен.",
+        "owner": "Reviewer (acceptance) / Builder (rerun, если нужен)",
+        "db_requirement": "none для docs-only review; read-only copy для rerun",
+        "status_effect": "none"
+      },
+      "VMQ-MEM-02": {
+        "verdict": "partial",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-summary.md (dd7d16f573ba895319b509db29e90b79056d568d0ed274817e7216b76743eb47)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/a2-extra.json (74635211280d01456551e96bb3b2e0a07d063c2e321cb9104077784280b2bfce)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/a2-relations.json (3dc4337ef983e28099c0ee1604b38096ecdb3a21fb7a6281f7525d63956be18a)"
+        ],
+        "meets": "Run-2 даёт per-class rows_brief (id/year/origin/chat_id/period_fill/subject_proxy/status), пулы/kept/dropped counters для A1_HIST/A1P_HIST/T2_PLANHIST, Old_Episode spans/source_ids (18), G4 sample 5/5 row-refs same-chat; A2 даёт профильные sources и relations=0 с объяснением данных.",
+        "missing": "Нет per-row source ref и автора для доставленных строк; нет типа/направления связей (relations=0 by data, но без явного знаменателя на класс); A2 profile sources не заменяют авторов каждой строки; run-2 snapshot удалён.",
+        "minimal_next": "Read-only SQL на том же снапшоте (если сохранился) или fresh snapshot/live read-only: для id из run-2 соединить smart_messages (sender/author) + mca_source_refs + edges; выпустить run-retrieval-trace.json с explicit zero relations denominators. Owner Builder/DevOps; DB copy или read-only live.",
+        "owner": "Builder/DevOps read-only; Reviewer later",
+        "db_requirement": "read-only DB copy или live read-only SQL",
+        "status_effect": "none"
+      },
+      "VMQ-MEM-03": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/metrics-comparison.json (cd70040a3587be7a11a52006bd48b176e618ade691890f47fb1c1cf81abd7a89)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "metrics-comparison.json содержит четыре величины с знаменателями по 9 классам (coverage_ratio_vs_support, chronological_accuracy, relevance precision, fabricated_relations 0/0 с limits); A2 воспроизвёл классы/квоты на 2.58.217.",
+        "missing": "Метрики посчитаны на f7a9c596 (candidate), не на deployed 0fce97a14; независимого approval именно metrics-артефакта нет; run-2 даёт counts, но не четыре метрики. Выводить метрики из run-2 нельзя — их там нет.",
+        "minimal_next": "Пересчитать четыре метрики на deployed 0fce97a14 из run-2 + размеченного набора (offline, без production) либо прогнать metrics-harness на read-only deployed snapshot; затем Reviewer approval. Owner Builder/Reviewer; DB copy только для harness.",
+        "owner": "Builder/Reviewer",
+        "db_requirement": "none для offline-пересчёта; read-only copy для harness",
+        "status_effect": "none"
+      },
+      "VMQ-MEM-04": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/corpus-run-slice-d-2026-11-15.json (683d2b83f08943d6ee4edd622053187f361f776c9bdbbe80bd3dd7e30993dd85)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/slice-d-final-approval.md (e5c99b6c80e158bf4df17568ceee1444ce570d2cf589a24bd1dd82d60bae446f)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "В run-2 A1_auto и A1P_auto дают одинаковый 2026×10, A1_hist/A1P_hist — 2023/2024/2026×8; Slice D инженерия Approved predeploy; A2 воспроизвёл классы.",
+        "missing": "Нет четырёхметрического паритета plain vs creative на natural L1 (coverage/chronology/relevance/fabricated links); реальный L1 memory_scope не наблюдался; run-2 — harness, не live.",
+        "minimal_next": "Первый реальный historical-ход L1 + парная матрица паритета; agents; production event + read-only DB copy для анализа. До этого RFL остаётся.",
+        "owner": "agents",
+        "db_requirement": "live event + read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-MEM-07": {
+        "verdict": "not_supported",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)",
+          "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md (9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434)"
+        ],
+        "meets": "Ничего из требуемого: run-2 выполнен DevOps/Builder, review-mem06-g2 — ревью G2, а не независимое сравнение пяти классов; reviewer-independent-comparison.md отсутствует.",
+        "missing": "Собственные запросы Reviewer, собственные retrieval-трейсы, собственный подсчёт четырёх метрик, source refs, контрпример и расхождения с матрицей Builder.",
+        "minimal_next": "Reviewer-owned пятиклассный прогон на fresh read-only snapshot (DevOps готовит snapshot, Reviewer работает read-only); артефакт reviewer-independent-comparison.md + JSON. Это рекомендуемый следующий run.",
+        "owner": "Reviewer + DevOps",
+        "db_requirement": "fresh read-only snapshot (4.4 GB)",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-01": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md (e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Harness historical-классы дают 2023/2024 при 2026×8, auto — 2026×10; распределение годов по блокам в harness снято; нет 2026-only под historical.",
+        "missing": "Нет реального L1 memory_scope на natural вопросе без года; распределение годов в live-трассе и контрпример; run-2 — harness.",
+        "minimal_next": "Первый реальный historical-вопрос; agents; production event; затем read-only DB copy для снятия годов/контрпримера. RFL сохраняется.",
+        "owner": "agents",
+        "db_requirement": "live event + read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-02": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/person-question-decision.md (59ced8c7a2b43d442d8faab9006468de114d505babb95671581a50a57c5f291f)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Граница person-класса задокументирована; P1-P3 в run-2 дают 2026×10; A2 профильные sources 8/11, 8/10, 8/10.",
+        "missing": "Нет ≥3 участников с source ref 2023/2024, not_applicable с пустым покрытием и live L1; run-2 person-классы 2026-only.",
+        "minimal_next": "Реальные вопросы о людях без года; agents; live event + read-only copy для source refs. RFL сохраняется.",
+        "owner": "agents",
+        "db_requirement": "live event + read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-03": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/slice-b-2026-11-15.md (1909c09436ef1c98b6acb0d33f4544dc51579d057f35f924978b8da9e07c3ce7)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/corpus-run-slice-b-2026-11-15.md (bb6f872a379a733c409b235e33b413a37054f3ce9cbb7f2336c3ff72fe6c9ba0)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/slice-b-review-r1.md (223082634d4635c4c69d8205d3f4639d32ce3463f140bcbeebcd9d9e68045bb6)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "T2_plan_hist даёт 2023/2024/2026×8, D2023 и Old_Episode_2023 (18 сообщений); Slice B Approved; код/тесты прошли.",
+        "missing": "Нет размеченного набора ≥3 событий с source ref и live L1/Writer; run-2 содержит один конфликт и plan-signal, не набор.",
+        "minimal_next": "Реальные вопросы о событиях без года; agents; live event + copy для source refs. RFL сохраняется.",
+        "owner": "agents",
+        "db_requirement": "live event + read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-04": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/slice-d-tests-2026-11-15.json (c8f38239aee2feb62eb5eebf6774e61e4f3bb8e63939a3312db8499f34006825)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/corpus-run-slice-d-2026-11-15.json (683d2b83f08943d6ee4edd622053187f361f776c9bdbbe80bd3dd7e30993dd85)",
+          "plans/features/vmq-onto-01/evidence/release-2.58.205/deploy.md (43f66764ccbc2e480d62660044db6692bb1ccc1177968889eefa922f3f2d203f)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Есть writer-side old_episode years/spans, G4 refs, G1 hints; код трассы Slice D выложен; run-2 подтверждает writer/old_episode часть.",
+        "missing": "Нет машинно-читаемой трассы RAG_Memory/Old_Episode/Global_Context + dig/Летописец и четырёхступенчатых причин (квота/статус/давность/релевантность/бюджет); run-2 не содержит block-year-visibility.",
+        "minimal_next": "Расширить harness/трейс, выпустить block-year-visibility.json на read-only snapshot; Builder; read-only copy; Reviewer. Без этого REVIEW не закрывается.",
+        "owner": "Builder + Reviewer",
+        "db_requirement": "read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-05": {
+        "verdict": "partial",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/year-bias-root-cause.md (4f5b88be64507c4b2290dc6544613d9b400d4c3f3d000b38abe24c8ac7b79b0a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md (e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c)"
+        ],
+        "meets": "B1-B10 таблица с вердиктами, B1 one-factor control, порядок «артефакт до фиксов» зафиксирован; B1 даёт 2026 100%→80%.",
+        "missing": "B2 vector не исполнен (compat_not_proven), B8 decay effect не квантифицирован, G1 гистограмма 18.11 отсутствует, B1 не переисполнен на 18.11; независимого acceptance нет.",
+        "minimal_next": "Минимум: (a) read-only SQL по live DB — G1-гистограмма graph_facts по годам и статическое распределение decay-весов (без snapshot); (b) harness-run B8 effect/B1 на read-only copy; (c) B2 только при совместимом vector/embedding; Reviewer acceptance. SQL не требует 4.4 GB snapshot; B8/B1 требуют retrieval, поэтому copy нужен.",
+        "owner": "Builder/Analyst + Reviewer",
+        "db_requirement": "SQL — live read-only; B8/B1 — read-only copy; B2 — environment permitting",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-07": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md (e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Матрица «после»: auto 2026×10, historical 2023/2024 при 2026×8, Old_Episode 2023; регрессии против Slice D нет.",
+        "missing": "Нет матрицы до/после, labeled relevance, непроверяемых refs, контрпримера и auto-порога; run-2 — harness.",
+        "minimal_next": "Повторное измерение на deployed с labeled set и контрпримером; agents; read-only copy; Reviewer. RFL сохраняется.",
+        "owner": "agents + Reviewer",
+        "db_requirement": "read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-08": {
+        "verdict": "partial",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md (e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c)",
+          "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md (9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Yearless/current-state subset есть в run-2 и независимой выборке 709865f6 (частично), но не Reviewer-owned прогон на deployed.",
+        "missing": "Собственные вопросы/трейсы Reviewer на реальном архиве, multi-year source refs, current-state негатив, контрпример; run-2 — DevOps, review-mem06 — ревью G2.",
+        "minimal_next": "Reviewer-owned прогон на fresh snapshot (свои вопросы, yearless person/event + current-state + контрпример); DevOps snapshot; reviewer-real-archive-verification.md. Можно совместить с MEM-07.",
+        "owner": "Reviewer + DevOps",
+        "db_requirement": "fresh read-only snapshot",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-09": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/time09/review-r2.md (98da5592…)",
+          "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/delta-review-r1.md (aba4911b62ca69653d6c58d9c55191341282be609f3475e2b346e8796201c0c4)",
+          "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md (296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Deployed 2.58.219 UI/код, tests/Playwright, live_turn=no_real_turn; approved wait; run-2 не live.",
+        "missing": "Реальный production-ход с mca07_retrieval.trace_id и per-run годы/исключения; live-сверка SQL↔UI.",
+        "minimal_next": "Первый реальный ход; agents; corrected next_check; production event. VERIFIED не заявляется.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "VMQ-NEXT-01": {
+        "verdict": "partial",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/release-2.58.187.md (51a1593e07c0edfbbf9b9921ece7d7438dc204610ced2fb399a8ba5c85a451aa)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/prod-turns-2026-11-11.md (c57c389374e2cd410cd99d555b13ae52616e20d46b5655a085aa0ef548637493)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "Код векторной ноги выложен; два реальных хода 11.11 дали period_vector_leg=ok, period_kept=0, vector_pool_miss=1.",
+        "missing": "Нет subject_proxy для реальной векторной строки, k=32, operative parity и непустой векторной ноги; run-2 vec_ok=false.",
+        "minimal_next": "Реальный historical-ход с непустой векторной ногой или controlled harness с compatible vector; agents; live или copy.",
+        "owner": "agents",
+        "db_requirement": "live event или read-only copy",
+        "status_effect": "none"
+      },
+      "VMQ-NEXT-03": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/measure-2026-11-12.md (defdef8cf4d59503886303fba61e66cf3340bde87f5932f7a4042b659a7e4c58)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/next-a-positive-23477658.md (2d213f55722c893f909dbb0eb628b2d38d993184063900dde6b8d22ff2f56b8d)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md (81085e7146832b78519154efc8a6be13e0009ec29b51ab1505f40a1b348fc9a2)"
+        ],
+        "meets": "Controlled positive: fact:2242 (2023) переживает валидный пустой вердикт под auto/historical, period_kept_despite_empty=1; Reviewer независимо повторил.",
+        "missing": "Полное закрытие строки — Needs Fixes: нет положительного случая на исходных 17 вопросах; «0 пустых блоков при защищённой строке в пуле» на реальном архиве не наблюдено.",
+        "minimal_next": "Прогон 17-set с защищённой строкой или broader real-archive case; agents; read-only copy. REVIEW сохраняется.",
+        "owner": "agents",
+        "db_requirement": "read-only DB copy",
+        "status_effect": "none"
+      },
+      "VMQ-NEXT-04": {
+        "verdict": "partial",
+        "status": "PENDING",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/measure-2026-11-12.md (defdef8cf4d59503886303fba61e66cf3340bde87f5932f7a4042b659a7e4c58)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/next-a-positive-23477658.md (2d213f55722c893f909dbb0eb628b2d38d993184063900dde6b8d22ff2f56b8d)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md (81085e7146832b78519154efc8a6be13e0009ec29b51ab1505f40a1b348fc9a2)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-2.58.217/summary.md (0c6538409fd799df67008f9e94d6211c008b4e482139c64ffb920fd091c97c3a)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json (6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4)"
+        ],
+        "meets": "C1 auto: 0 периодных строк, 2026×10; A2/run-2 T3 current: 0 периодных строк, 2026×10; historical доставка сохранена.",
+        "missing": "C2 положительный лексический случай (≥2 основы) отсутствует; проверка вакуумная; Reviewer подтвердил PENDING.",
+        "minimal_next": "Найти/сконструировать реальный C2 положительный случай или получить Reviewer-подтверждение data-shaped absence; agents; read-only copy.",
+        "owner": "agents + Reviewer",
+        "db_requirement": "read-only DB copy",
+        "status_effect": "none"
+      },
+      "V-01": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/gates/vmq-binding-c97c06e4-2026-11-15.md (c9c0493898f4f2ed73beaf3a279f372c799016e427d9905069711a1fbfebb0d0)",
+          "plans/features/vmq-onto-01/evidence/vmq-v/deployed-review-2026-11-15.md (9bdd76f05e338bf074ea432918ddfb57441f9c5045a81b38a08f4cfb9ff74e1b)",
+          "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md (7df866ea51d71fed58e0715f2af3af95c93e48191022a4cbe24bb87cfc46afc7)"
+        ],
+        "meets": "Candidate-bound Reviewer Approved; replay обновляет существующий source-ref, не создаёт новую реплику; revision=1.",
+        "missing": "Реального входящего Telegram voice после 2.58.219 нет; live revision/author из исходного сообщения не наблюдались.",
+        "minimal_next": "Первое реальное voice-сообщение; agents; production event.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "V-02": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/gates/vmq-binding-c97c06e4-2026-11-15.md (c9c0493898f4f2ed73beaf3a279f372c799016e427d9905069711a1fbfebb0d0)",
+          "plans/features/vmq-onto-01/evidence/vmq-v/deployed-review-2026-11-15.md (9bdd76f05e338bf074ea432918ddfb57441f9c5045a81b38a08f4cfb9ff74e1b)"
+        ],
+        "meets": "Candidate-bound Reviewer Approved: группировка 2-3 голосовых, авторы, порядок, reply/quote проверены на exact дереве.",
+        "missing": "Реального 2-3-медийного bundle в production нет; A2 voice/медиа не покрывает.",
+        "minimal_next": "Реальная media group с 2-3 голосовыми и Reply; agents; production event.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "V-03": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/gates/vmq-binding-c97c06e4-2026-11-15.md (c9c0493898f4f2ed73beaf3a279f372c799016e427d9905069711a1fbfebb0d0)",
+          "plans/features/vmq-onto-01/evidence/vmq-v/deployed-review-2026-11-15.md (9bdd76f05e338bf074ea432918ddfb57441f9c5045a81b38a08f4cfb9ff74e1b)",
+          "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md (7df866ea51d71fed58e0715f2af3af95c93e48191022a4cbe24bb87cfc46afc7)"
+        ],
+        "meets": "Replay voice-block содержит тексты 717/730/377 и refs; candidate-bound review Approved.",
+        "missing": "Финального payload реального хода (Writer/provider) нет; replay — не отправка.",
+        "minimal_next": "Реальный voice-ход с captured final payload; agents; production event.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "V-04": {
+        "verdict": "partial",
+        "status": "REVIEW",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/gates/vmq-binding-c97c06e4-2026-11-15.md (c9c0493898f4f2ed73beaf3a279f372c799016e427d9905069711a1fbfebb0d0)",
+          "plans/features/vmq-onto-01/evidence/vmq-v/deployed-review-2026-11-15.md (9bdd76f05e338bf074ea432918ddfb57441f9c5045a81b38a08f4cfb9ff74e1b)",
+          "plans/features/voice-transcription-recovery-01/evidence/replay-2026-11-18.md (7df866ea51d71fed58e0715f2af3af95c93e48191022a4cbe24bb87cfc46afc7)"
+        ],
+        "meets": "Идемпотентность replay, stale pending→unavailable, отсутствие вечного transcribing; review Approved.",
+        "missing": "Живой переход pending→ready/race/restart входящего пути не наблюдался.",
+        "minimal_next": "Реальная voice-гонка/рестарт; agents; production event.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "O-04": {
+        "verdict": "partial",
+        "status": "READY_FOR_LIVE",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/vmq-m2/implementation.md (bfd9781fb64f837778ca3827937f1c5bc0be0f2416bf09fd5cbfff5c6362a7e5)",
+          "plans/features/vmq-onto-01/evidence/vmq-m2/probe-onto-single-retrieval-e2e.json (6311674d9166ee4a9146627980149aa46dc9c45509799d9445ef381b3b0ea877)",
+          "plans/features/vmq-onto-01/evidence/m2/review-r1.md (2e980f19bf8eb7a3fd87a6da5c473147f939c68679d40308edec99e704109106)",
+          "plans/features/vmq-onto-01/evidence/vmq-mem/corpus-run-slice-c-2026-11-15.json (4e644e52c057381aaea78d264310cd41f847b028c2c0066caa8f46170a9cafdd)",
+          "plans/features/vmq-onto-01/evidence/release-2.58.204/identity.json (e09ddcd67e088fd8923c071bcf959997227f8722f15ca0cb862598019c191b81)"
+        ],
+        "meets": "Candidate-bound Reviewer Approved; один retrieval, definitions как hints, тот же маршрут в bundle; deployed 2.58.204 identity.",
+        "missing": "correction_effect/definitions, применённые к последующим запросам, в live не наблюдались; A2 relations 0; deployed generation 2.58.204, не 0fce97a14.",
+        "minimal_next": "Реальный ход с correction/definition update и последующим запросом; agents; production event.",
+        "owner": "agents",
+        "db_requirement": "live event",
+        "status_effect": "none"
+      },
+      "VMQ-TIME-06": {
+        "verdict": "supported",
+        "status": "VERIFIED",
+        "evidence_checked": [
+          "plans/features/vmq-onto-01/evidence/release-2.58.205/deploy.md",
+          "plans/features/vmq-onto-01/evidence/time09/release-2.58.219/deploy-2.58.219.md (296c41e459e5c54562f645bb623aa87bf2bd08fb17e510f71074f37e726bf7f8)"
+        ],
+        "meets": "Строка уже VERIFIED на выложенном поколении (инвариантность хранилищ/схемы/embeddings + сохранность настроек); 2.58.219 подтверждает schema 48/DDL 0, settings unchanged.",
+        "missing": "Нет нового остатка; 2.58.219 не менял storage/schema/embeddings.",
+        "minimal_next": "Ничего; статус не менялся.",
+        "owner": "—",
+        "db_requirement": "none",
+        "status_effect": "none"
+      }
+    },
+    "supported_rows": [],
+    "supported_rows_note": "TIME-06 уже VERIFIED и не менялся; ни одна другая строка не покрыта полностью candidate-bound independent evidence.",
+    "recommended_next_run": {
+      "choice": "VMQ-MEM-07 — Reviewer-owned independent five-class comparison on a fresh read-only snapshot",
+      "rationale": "Это единственная строка, требующая независимого сравнения пяти классов своими запросами/трейсами/метриками; run-2 выполнен DevOps/Builder и не заменяет его. Один прогон даёт материал, переиспользуемый для MEM-01 (матрица), MEM-03 (четыре метрики со знаменателями), MEM-04 (паритет) и TIME-03/07/08 (годовые кейсы + current-state controls), поэтому это максимальный охват на один snapshot. TIME-08 — подмножество; TIME-05 — read-only анализ, который можно вести параллельно без production, но он не закрывает independence gap.",
+      "expected_evidence": "reviewer-independent-comparison.md + JSON: собственные запросы Reviewer по пяти классам; per-run traces (rows/years/pools/source refs/authors/relations); четыре метрики с знаменателями; yearless person/event + current-state негатив; контрпример; расхождения с матрицей Builder/A2.",
+      "requirements": "DevOps готовит fresh read-only snapshot 2.58.219 (4.4 GB) и передаёт путь; Reviewer работает read-only, без SSH/production; Telegram-сообщения не требуются.",
+      "why_not_now": "Задача — аудит; run не запускался, production не затрагивался.",
+      "parallel_cheap_action": "TIME-05: read-only SQL по live DB для G1-гистограммы и статического decay-распределения (без snapshot); B8/B1 требуют harness и read-only copy, B2 — совместимого vector/embedding."
+    },
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "id": "plan",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=review inventory=380 manual=69 scoped=8 errors=5"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=8 errors=8"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=7"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=9"
+          ]
+        }
+      ],
+      "rerun_note": "Повторный прогон после вставки этого блока (docs-only, строки не менялись) дал те же stdout/exit."
+    },
+    "not_changed": [
+      "Ни одна строка не меняет статус: acceptance ни одной не покрыт полностью candidate-bound independent evidence.",
+      "Счёт остаётся 15/8/7/39.",
+      "MEM-06/TIME-06 не переоткрываются.",
+      "top-level candidate_commit/deployed_commit не меняются."
+    ],
+    "honest_gaps": [
+      "Аудит не является приёмкой: verdicts — классификация доказательств, не статус.",
+      "Run-2 — один чат/один snapshot, DevOps execution; independent Reviewer re-execution отсутствует.",
+      "TIME-05 B2 vector environment-blocked; TIME-04 block trace and TIME-08 independent run not produced.",
+      "MEM-01 matrix is candidate_probe_not_live (2.58.203/f7a9c596), not deployed 0fce97a14 and not independently reviewed as that artifact."
+    ],
+    "owner_action_required": false
   }
 }
