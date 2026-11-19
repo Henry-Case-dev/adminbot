@@ -4423,7 +4423,7 @@
       "acceptance": "Architect прослеживает end-to-end путь до Writer на реальном коде: запрос → единый retrieve() (эпизоды, тематические линии, GraphRAG, ONTO-01) с coverage и evidence expansion → валидация source refs и chat scope → Writer payload. Для каждого из пяти классов показано, где именно теряются периоды и эпизоды у обычных вопросов и почему творческий запрос получает более широкий набор; второй роутер, отдельный summary-пайплайн и словарные триггеры формулировок в маршруте отсутствуют.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -4435,7 +4435,65 @@
           "deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
           "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
           "covers_row_acceptance": false,
-          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+          "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2",
+          "superseded": true,
+          "superseded_by": "review-mem06-g2 + run-2 G2 evidence (binding_2026_11_19_mem06)",
+          "historical_note": "Запись сохранена как история: на close-out r1 строка оставалась PENDING (G1/G4/G2 открыты). G1/G4 приняты, G2 перемерян в run-2."
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "Approved as acceptance evidence (review-mem06-g2)",
+          "review_scope": "VMQ-MEM-06 G2 acceptance evidence; not product-code approval and not a VERIFIED claim by the review itself",
+          "ref": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md §0 (verdict), §1 (identities), §3 (independent checks), §5 (per-assertion), §7 (binding wording), §8 (limits), §9 (third run non-blocking)",
+          "observation": "Reviewer независимо проверил run-2 G2 evidence: py_compile exit 0; smoke 5/5; fixture 19/19; мутация удаления row: из sample_ref_prefix -> MEM06-G4-REFS=fail, smoke 2 failed/3 passed (G4 load-bearing); run-2 JSON 19/19, exit 0, snapshot_sha256 == snapshot_sha256_after, product_diff_clean=true, harness 9073080a4, candidate/deployed 0fce97a14; run-1 (6c8863a3d, 18/19) сохранён и не перезаписан; текст сообщений/фактов в артефактах отсутствует (542 string leaves: ids/codes/hashes). Verdict: Approved as acceptance evidence под architect §7 с limits §8; не product-code approval. F1-F8 non-blocking; F1 community=0 -> MEM-03/community backlog; F2 chat-scope: 7 period rows chat_id=NULL, формулировка 'all rows' запрещена.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md",
+          "artifact_sha256": "9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434",
+          "artifact_bytes": 28082,
+          "reviewer_session": "ses_e0d31509dffe9fMYyLMd6oVTZL",
+          "candidate_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "reviewed_deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "feature_baseline": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "covers_row_acceptance": true,
+          "covers_note": "Approved as acceptance evidence for VMQ-MEM-06 under architect §7 wording with §8 limits; not product-code approval.",
+          "nonblocking_findings": [
+            "F1 community=0 / community_channel_used=false при community_active=1 (MEM-03/community backlog)",
+            "F2 chat-scope: 7 period rows chat_id=NULL, 8/10 no_date other-chat probe; 'all rows' не заявлять",
+            "F3 overview_episode_refs=20 — overview-lineage, не <Old_Episode> refs",
+            "F4 G1 payload 928 chars — RAG-block seam, не полный _compose_user_content",
+            "F5 snapshot sidecars не хешированы",
+            "F6 dropped_budget — подкатегория dropped_subject, счётчики не аддитивны",
+            "F7 P1 profile_facts=0 (A2 material limit)",
+            "F8 6 s clock-skew между summary и commit"
+          ],
+          "backlog_ref": "BL-MEM06-THEMATIC-COMMUNITY"
+        },
+        {
+          "type": "test",
+          "ref": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json + g2-mem06-summary.md + g2-mem06-hashes.txt (commit 226fe0a31)",
+          "observation": "Run-2 read-only G2 на exact deployed 0fce97a14: 19/19 pass, 0 fail, 0 not_executed, exit 0; snapshot a85b79e2… (4 368 400 384 B, quick_check ok, user_version 48); harness 9073080a4; chat -1002661910336; product_diff_clean=true; snapshot_sha256 == snapshot_sha256_after; 11 именованных таблиц; A1/A1P/D2023/T2/T3/P1-P3/OLD23/OLDP/THEMATIC/LORE-GRAPH/LORE-DENSE/G1/G4/CHAT-SCOPE — все pass; текст сообщений/фактов не записан. Run-1 (6c8863a3d, 18/19, G4 resolver defect) сохранён; parent g2-mem06.json — это run-1 и как passing evidence не привязан.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json",
+          "artifact_sha256": "6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4",
+          "supporting_artifacts": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-summary.md",
+              "sha256": "dd7d16f573ba895319b509db29e90b79056d568d0ed274817e7216b76743eb47"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-hashes.txt",
+              "sha256": "b7d1d8f9771a5294ca2a2305f376eb32a2790aba2b482d5dea40326764a852ad"
+            }
+          ],
+          "candidate_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "deployed_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+          "evidence_commit": "226fe0a31bdbb8c89c6514ff256eb64a20f0bd1c",
+          "snapshot_sha256": "a85b79e213142b3bf3799e06249ee9787d07d51e60c1b9d94b7e5d16eee90790",
+          "snapshot_bytes": 4368400384,
+          "harness_commit": "9073080a442993c6517b93a0fe809351ef73f993",
+          "chat_id": "-1002661910336",
+          "covers_row_acceptance": true,
+          "covers_note": "Run-2 19/19 доказывает G1/G4/G2 на deployed-поколении в пределах §8 limits (vector compat_not_proven, один чат/снимок, community=0)."
         }
       ],
       "expected_evidence": [
@@ -4473,7 +4531,64 @@
           "G3/G5: ограничения trace/coverage — TIME-04, не блокировать при согласии Reviewer"
         ],
         "why_not_review": "документ сам говорит: минимум для REVIEW — решение G1/G4 + прогон G2",
+        "reviewer_acceptance_2026_11_19": "принято — review-mem06-g2.md (MEM-06=APPROVED AS ACCEPTANCE EVIDENCE); G1/G4 приняты с формулировками, G2 перемерян run-2",
+        "superseded_by": "review_mem06_g2_2026_11_19 / binding_2026_11_19_mem06; remaining/why_not_review — исторические",
         "owner_action_required": false
+      },
+      "review_mem06_g2_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "PENDING -> VERIFIED",
+        "verdict": "APPROVED AS ACCEPTANCE EVIDENCE",
+        "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md",
+        "artifact_sha256": "9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434",
+        "artifact_bytes": 28082,
+        "reviewer_session": "ses_e0d31509dffe9fMYyLMd6oVTZL",
+        "candidate_commit": "0fce97a14338521a24d94f560e896ebcb19f9492",
+        "deployed_generation": "2.58.219 exact 0fce97a14; feature baseline f68e7631 (2.58.217)",
+        "run_2": {
+          "dir": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2",
+          "commit": "226fe0a31bdbb8c89c6514ff256eb64a20f0bd1c",
+          "json_sha256": "6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4",
+          "summary_sha256": "dd7d16f573ba895319b509db29e90b79056d568d0ed274817e7216b76743eb47",
+          "hashes_sha256": "b7d1d8f9771a5294ca2a2305f376eb32a2790aba2b482d5dea40326764a852ad",
+          "snapshot_sha256": "a85b79e213142b3bf3799e06249ee9787d07d51e60c1b9d94b7e5d16eee90790",
+          "snapshot_bytes": 4368400384,
+          "harness_commit": "9073080a442993c6517b93a0fe809351ef73f993",
+          "result": "19/19 pass, 0 fail, 0 not_executed, exit 0",
+          "chat_id": "-1002661910336"
+        },
+        "run_1": {
+          "commit": "6c8863a3d91938b21b23e637d9582502fca9bbdb",
+          "result": "18/19 pass; MEM06-G4-REFS fail — harness resolver не обрабатывал row:",
+          "status": "historical, preserved, не перезаписан; parent g2-mem06.json — run-1"
+        },
+        "accepted_g1_g4": {
+          "MEM06-G1-HINTS": "hints 10 / bundle hints 10, candidates identical, leaks=[]; payload 928 chars — это build_messages RAG-block seam, НЕ полный _compose_user_content; full-payload separation доказан code inspection",
+          "MEM06-G4-REFS": "episode_refs_in_evidence=0, episode_only_refs=18, sample 5/5 same-chat, unresolved=0; overview_episode_refs=20 — overview-lineage, НЕ <Old_Episode> refs"
+        },
+        "wording_limits": {
+          "MEM06-CHAT-SCOPE": "доказан source-ref и sampled-episode scope (G4 5/5 + mca_source_refs same/other probe); 7 imported period rows имеют chat_id=NULL и не подтверждены индивидуально; 8/10 no_date в other-chat probe; формулировка 'all rows' запрещена",
+          "MEM06-THEMATIC": "mode=thematic, status=ok, 8 candidates, channels lexical+vector; community=0, community_channel_used=false при community_active=1; community contract НЕ exercised — nonblocking MEM-03/community observation, не цитировать как coverage"
+        },
+        "residual_limits": [
+          "G1/G4 приняты только в формулировках выше",
+          "vector leg compat_not_proven, vector_rows=0; нет semantic-retrieval claim",
+          "один чат -1002661910336 и один snapshot на прогон; второго чата/20k suite нет",
+          "production run выполнен DevOps; Reviewer не переисполнял (не blocking по verdict §9)",
+          "community=0; 7 chat_id=NULL; F5 sidecars не хешированы; F7 P1 profile_facts=0 (A2 limit); F8 clock skew",
+          "absence of a third independent real run не blocking: два реальных прогона, deterministic run-1 defect закрыт, G4 mutation-proven"
+        ],
+        "reviewer_checks": [
+          "py_compile exit 0",
+          "smoke 5/5",
+          "fixture 19/19",
+          "mutation remove row: -> G4 fail + smoke 2 failed/3 passed",
+          "run-2 JSON 19/19; snapshot_sha256 == after; product_diff_clean=true; harness 9073080a4; run-1 18/19 not overwritten",
+          "text absence: 542 string leaves — ids/codes/hashes only"
+        ],
+        "why_verified": "Независимый Reviewer принял G2 evidence как acceptance evidence для строки (live_required=false); все 19 assertion pass на deployed 0fce97a14, identity run-1/run-2 и мутация подтверждены. Недоказанные пункты записаны как limits, а не замаскированы.",
+        "not_product_code_approval": true,
+        "backlog_ref": "BL-MEM06-THEMATIC-COMMUNITY"
       }
     },
     {
@@ -18739,6 +18854,187 @@
       "Журнал не «0 ERROR»: 2 ERROR anticliche_worker и 2 traceback initiative_observer, pre-existing, не относятся к 2.58.219",
       "Runbook §3 остаётся дефектным в release-артефакте; исправление docs-only backlog",
       "SSH-логинов 7 вместо 1+1, процедурные отклонения зафиксированы DevOps"
+    ],
+    "owner_action_required": false
+  },
+  "binding_2026_11_19_mem06": {
+    "recorded_at": "2026-11-19T20:16:46+12:00",
+    "author_role": "PM",
+    "source_commit": "e815cdb7aa9e324c451e6811f6d2f41daabba972",
+    "source_commit_subject": "docs(state): MEM-06 G2 approved; binding to VERIFIED",
+    "artifact": {
+      "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-mem06-g2.md",
+      "sha256": "9e68429d1f89395b2eb27d1583b9fbcdfdfee9418ed10c5943e06f92936fb434",
+      "bytes": 28082,
+      "reviewer_session": "ses_e0d31509dffe9fMYyLMd6oVTZL",
+      "verdict": "APPROVED AS ACCEPTANCE EVIDENCE",
+      "not_product_code_approval": true
+    },
+    "exact_identities": {
+      "candidate_deployed": "0fce97a14338521a24d94f560e896ebcb19f9492",
+      "version": "2.58.219",
+      "feature_baseline": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "content": "f80cba08ff6c444395753e77885ea2e37e2f308f",
+      "base_rollback": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+      "harness": "9073080a442993c6517b93a0fe809351ef73f993",
+      "snapshot_sha256": "a85b79e213142b3bf3799e06249ee9787d07d51e60c1b9d94b7e5d16eee90790",
+      "snapshot_bytes": 4368400384,
+      "chat_id": "-1002661910336"
+    },
+    "run_2": {
+      "dir": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2",
+      "commit": "226fe0a31bdbb8c89c6514ff256eb64a20f0bd1c",
+      "json": {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06.json",
+        "sha256": "6531b77a616e8c0f4596d65fc1ee1910c48a73603d265f45cc7c39866cd57fa4"
+      },
+      "summary": {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-summary.md",
+        "sha256": "dd7d16f573ba895319b509db29e90b79056d568d0ed274817e7216b76743eb47"
+      },
+      "hashes": {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/harness-deployed-0fce97a14/run-2/g2-mem06-hashes.txt",
+        "sha256": "b7d1d8f9771a5294ca2a2305f376eb32a2790aba2b482d5dea40326764a852ad"
+      },
+      "result": "19/19 pass, 0 fail, 0 not_executed, exit 0"
+    },
+    "run_1": {
+      "commit": "6c8863a3d91938b21b23e637d9582502fca9bbdb",
+      "result": "18/19; MEM06-G4-REFS fail — harness resolver не обрабатывал row:",
+      "status": "historical, preserved, не перезаписан; parent g2-mem06.json — run-1, не привязан как passing evidence"
+    },
+    "changed_rows": {
+      "VMQ-MEM-06": "PENDING -> VERIFIED (acceptance evidence approved; live_required=false)"
+    },
+    "counts_before": {
+      "VERIFIED": 14,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 40
+    },
+    "counts_after": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "counts_note": "MEM-06 был PENDING, поэтому PENDING 40→39, REVIEW остаётся 8. Формула 15/7/7/40 арифметически не следует из PENDING→VERIFIED (она соответствовала бы REVIEW→VERIFIED или другой базе); другие строки не менялись, чтобы не завышать статусы. Фактическое состояние: 15/8/7/39 из 69.",
+    "why_verified": "Независимый Reviewer принял G2 evidence как acceptance evidence для строки VMQ-MEM-06 (live_required=false): все 19 assertions pass на exact deployed 0fce97a14, run-1/run-2 identity и hashes согласованы, run-1 defect закрыт и mutation-proven, текст сообщений/фактов не записан. G1/G4 приняты только в формулировках Reviewer; недоказанные пункты записаны как limits. Это не product-code approval.",
+    "accepted_wording": {
+      "MEM06-G1-HINTS": "ONTO-01 hints 10/10 в overview/bundle, candidates identical, leaks=[]; payload 928 chars — это RAG-block build_messages seam, НЕ полный _compose_user_content; full-payload separation доказан code inspection",
+      "MEM06-G4-REFS": "episode_refs_in_evidence=0, episode_only_refs=18, sample 5/5 same-chat, unresolved=0; overview_episode_refs=20 — overview-lineage, НЕ <Old_Episode> refs",
+      "MEM06-CHAT-SCOPE": "доказан source-ref и sampled-episode scope (G4 5/5 + mca_source_refs same/other probe); 7 imported period rows имеют chat_id=NULL и не подтверждены индивидуально; 8/10 no_date в other-chat probe; 'all rows' не заявлять",
+      "MEM06-THEMATIC": "mode=thematic/status=ok/8 candidates; community=0, community_channel_used=false при community_active=1; community contract НЕ exercised — nonblocking MEM-03/community, не цитировать как coverage"
+    },
+    "residual_limits": [
+      "vector leg compat_not_proven, vector_rows=0; нет semantic-retrieval claim",
+      "один чат -1002661910336 и один snapshot на прогон; второго чата/20k suite нет",
+      "production run выполнен DevOps; Reviewer не переисполнял (не blocking по verdict §9)",
+      "community=0; 7 chat_id=NULL; F5 sidecars не хешированы; F7 P1 profile_facts=0 (A2 limit); F8 clock skew",
+      "отсутствие третьего независимого real run не blocking: два реальных прогона, deterministic run-1 defect закрыт, G4 mutation-proven",
+      "LoreCompiler synthesis вне evidence; Old_Episode_plain пуст как A2 baseline; P1-P3 проверяют retrieval rows, не profile material"
+    ],
+    "gate_ordering": {
+      "map_candidate": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "map_deployed": "0fce97a14338521a24d94f560e896ebcb19f9492",
+      "at_f68": "review: MEM-06 не ошибка (старое inspection binding к f68 проходит при VERIFIED); deploy: 'missing candidate-bound independent Reviewer approval', потому что acceptance review привязан к 0fce97a14. Это gate-ordering, не дефект строки.",
+      "at_0fce": "review и deploy: MEM-06 не даёт ни одной row-level ошибки (review+test entries bind, approval по verdict Approved проходит); остаётся только глобальный candidate mismatch, так как map candidate остаётся f68.",
+      "not_faked": "Гейты не подгонялись: acceptance evidence привязано к deployed 0fce97a14, candidate карты не перепривязывался."
+    },
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "id": "plan",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=review inventory=380 manual=69 scoped=8 errors=5"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=8 errors=8"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM f68",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=7"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM 0fce97a14 control",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 0fce97a14338521a24d94f560e896ebcb19f9492 --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=9"
+          ]
+        }
+      ],
+      "rerun_note": "Повторный прогон после вставки этого блока (docs-only, строки не менялись) дал те же stdout/exit; записаны выводы финального состояния."
+    },
+    "backlog_ref": "plans/backlog.md#BL-MEM06-THEMATIC-COMMUNITY",
+    "not_changed": [
+      "другие строки не менялись; MEM-01/03/04 остаются REVIEW, MEM-02/07 PENDING",
+      "VMQ-TIME-09 остаётся READY_FOR_LIVE с postdeploy wait",
+      "top-level candidate_commit/deployed_commit = f68e7631/0fce97a14 (feature baseline/production)",
+      "продуктовый код/тесты и артефакты run-1/run-2 не редактировались"
+    ],
+    "honest_gaps": [
+      "community=0 при active build; thematic community contract не exercised",
+      "7 period rows chat_id=NULL; chat scope не 'all rows'",
+      "vector compat_not_proven/vector_rows=0; один чат/снимок; production run не переисполнен Reviewer",
+      "F5 sidecars не хешированы; F7 P1 profile_facts=0; F8 clock skew"
     ],
     "owner_action_required": false
   }
