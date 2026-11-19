@@ -919,7 +919,8 @@
     "SELFDIG-CORRECTIVE-CLOSEOUT-2026-11-13": {
       "slice": "SELFDIG-CORRECTIVE-CLOSEOUT-2026-11-13",
       "candidate_commit": "",
-      "status": "PARTIAL (CL-01 VERIFIED; CL-02 PENDING)"
+      "status": "VERIFIED (CL-01 release/smoke; CL-02 §9 report Approved 2026-11-20)",
+      "binding_ref": "binding_2026_11_20_cl02"
     }
   },
   "deployed_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
@@ -10501,8 +10502,31 @@
       "acceptance": "Финальный отчёт содержит: почему первоначальная приёмка SELF-DIAG-01 не выявила неработающий пользовательский сценарий, какие изменения устранили причину, чем доказано отсутствие лексического хардкода и какие реальные действия выполнил бот; родительский эпик не переоткрывается.",
       "live_required": false,
       "live_when": "postdeploy",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Финальный отчёт §9: plans/features/self-diag-01/corrective-2026-11-13/closeout-report-2026-11-13.md (commit 15f6cb80794f6b64cc60ba9d030094d2d192066b)",
+          "observation": "Отчёт содержит все четыре обязательных пункта §9: (a) первоначальная приёмка была predeploy-проверкой 454727ed и не включала реальные Telegram/production-сценарии, а дефект лежал в одиночном llm.generate без tool-loop; (b) причина устранена 25cc299e/76fcb829/ea9e9f2a/1f2156ea и релизом d20a7f73 (0 DDL, 0 новых флагов); (c) отсутствие лексического хардкода доказано механическим сканом, закрытым typed-enum решением и независимым trace + 2x9 semantic live; (d) трассы A-G фиксируют реальные tool/Writer/RBAC/identity действия, production smoke — read-only. 40 RFL оставлены nonblocking future evidence; родительский эпик не переоткрывается.",
+          "type": "inspection",
+          "artifact_path": "plans/features/self-diag-01/corrective-2026-11-13/closeout-report-2026-11-13.md",
+          "artifact_sha256": "b83c592062050c8706868a4acbba58b1794af518a8b14d9e57e26a6e11831004",
+          "candidate_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
+          "artifact_commit": "15f6cb80794f6b64cc60ba9d030094d2d192066b"
+        },
+        {
+          "ref": "Независимое ревью CL-02: plans/features/self-diag-01/corrective-2026-11-13/review-closeout-cl02.md (commit fd1d1b9517dfbb3859a67a14cab21f520a57c6df)",
+          "observation": "Независимый Reviewer (docs-only) проверил отчёт и 16/16 цитированных sha256, подтвердил полноту четырёх пунктов §9, честные границы (harness != production; 40 RFL не выданы за проверенные; нет VERIFIED/delivery=PASS/DONE) и отсутствие переоткрытия эпика; verdict Approved. Errata (вторичная ссылка binding-core, формулировка read-only/deploy, 31 vs 29 corner-case, неполный индекс, пропущенный null в steps, fixture-транспорт) признаны nonblocking и не меняют приёмку.",
+          "type": "review",
+          "artifact_path": "plans/features/self-diag-01/corrective-2026-11-13/review-closeout-cl02.md",
+          "artifact_sha256": "63a89e960cc0c42682b1c1ef770bea918cb036eef5b1c471cd55a55a0e3deb13",
+          "candidate_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
+          "artifact_commit": "fd1d1b9517dfbb3859a67a14cab21f520a57c6df",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "reviewed_report_commit": "15f6cb80794f6b64cc60ba9d030094d2d192066b",
+          "reviewed_report_sha256": "b83c592062050c8706868a4acbba58b1794af518a8b14d9e57e26a6e11831004"
+        }
+      ],
       "amendment_ref": "plans/owner_inputs/2026-11-13-selfdiag-corrective-journal-code-identity.md",
       "additional_source_lines": [
         922,
@@ -33268,8 +33292,7 @@
         "records": 2,
         "required": 2,
         "by_status": {
-          "VERIFIED": 1,
-          "PENDING": 1
+          "VERIFIED": 2
         }
       }
     },
@@ -33372,5 +33395,136 @@
     "artifact_path": "plans/features/self-diag-01/release-2.58.199/gate-drift-analysis.md",
     "artifact_sha256": "b3ff4247506ee10aec1d0082480481535bcb4a8397db76758bb7cabb38ab394f",
     "repro_log_path": "WorkspaceData/runs/<probe>/repro-gate.txt (локальный временный прогон, не коммитится)"
+  },
+  "binding_2026_11_20_cl02": {
+    "date": "2026-11-20",
+    "scope": "SD1-COR-CL-02 — финальный отчёт §9 corrective 2026-11-13",
+    "source": {
+      "path": "plans/features/self-diag-01/corrective-2026-11-13/source-selfdiag01-plus-corrective-2026-11-13.md",
+      "sha256": "b72efb3932264fd9448603051b3e3af5da30ad426e1cdbea8628a65a93a1dc8e",
+      "lines": "920-925"
+    },
+    "report": {
+      "path": "plans/features/self-diag-01/corrective-2026-11-13/closeout-report-2026-11-13.md",
+      "sha256": "b83c592062050c8706868a4acbba58b1794af518a8b14d9e57e26a6e11831004",
+      "commit": "15f6cb80794f6b64cc60ba9d030094d2d192066b"
+    },
+    "review": {
+      "path": "plans/features/self-diag-01/corrective-2026-11-13/review-closeout-cl02.md",
+      "sha256": "63a89e960cc0c42682b1c1ef770bea918cb036eef5b1c471cd55a55a0e3deb13",
+      "commit": "fd1d1b9517dfbb3859a67a14cab21f520a57c6df",
+      "verdict": "Approved",
+      "reviewer_role": "Reviewer",
+      "scope": "docs-only: отчёт + 16 цитированных артефактов; четыре пункта §9, хэши, границы",
+      "errata": "6 nonblocking; не меняют приёмку и не создают нового требования"
+    },
+    "changed_rows": [
+      "SD1-COR-CL-02"
+    ],
+    "before": {
+      "records": 212,
+      "unique_req_ids": 206,
+      "by_status": {
+        "VERIFIED": 165,
+        "READY_FOR_LIVE": 40,
+        "PENDING": 1,
+        "REVIEW": 0
+      },
+      "rfl_records": 41,
+      "rfl_unique": 40,
+      "manual_rows": {
+        "VERIFIED": 56,
+        "READY_FOR_LIVE": 19,
+        "PENDING": 1
+      }
+    },
+    "after": {
+      "records": 212,
+      "unique_req_ids": 206,
+      "by_status": {
+        "VERIFIED": 166,
+        "READY_FOR_LIVE": 40,
+        "PENDING": 0,
+        "REVIEW": 0
+      },
+      "rfl_records": 41,
+      "rfl_unique": 40,
+      "manual_rows": {
+        "VERIFIED": 57,
+        "READY_FOR_LIVE": 19,
+        "PENDING": 0
+      }
+    },
+    "why_delivery_passes": "CL-02 закрыт VERIFIED. Остальные 40 unique RFL — postdeploy future_observation с nonblocking postrelease_wait (reason/trigger/next_check/owner/contract_ref), поэтому gate относит их в deferred_req_ids и не считает ошибкой. delivery_evidence содержит production-запись 2.58.199 @ d20a7f73; acceptance=PENDING_FUTURE_EVIDENCE, DONE/полный VERIFIED эпика не заявляются.",
+    "gates": {
+      "plan": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/self-diag-01/requirements-map.json --repo C:/Code/Python/adminbot --stage plan",
+        "result": "stage=plan inventory=324 manual=76 scoped=0 errors=0",
+        "exit": 0
+      },
+      "delivery_before": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/self-diag-01/requirements-map.json --repo C:/Code/Python/adminbot --stage delivery --candidate d20a7f730715ba9e9cba7673c0557794979be339 --deployed-commit d20a7f730715ba9e9cba7673c0557794979be339",
+        "result": "engineering_delivery=FAIL; acceptance=PENDING_FUTURE_EVIDENCE; FAIL: SD1-COR-CL-02: mandatory not ['VERIFIED'] (got PENDING); stage=delivery inventory=324 manual=76 scoped=212 errors=1",
+        "exit": 1
+      },
+      "delivery_after": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/self-diag-01/requirements-map.json --repo C:/Code/Python/adminbot --stage delivery --candidate d20a7f730715ba9e9cba7673c0557794979be339 --deployed-commit d20a7f730715ba9e9cba7673c0557794979be339",
+        "result": "engineering_delivery=PASS; acceptance=PENDING_FUTURE_EVIDENCE; stage=delivery inventory=324 manual=76 scoped=212 errors=0",
+        "deferred_req_ids": [
+          "SD1-AC-01",
+          "SD1-AC-02",
+          "SD1-AC-03",
+          "SD1-AC-09",
+          "SD1-AC-10",
+          "SD1-AC-11",
+          "SD1-AC-12",
+          "SD1-AC-13",
+          "SD1-AC-14",
+          "SD1-AC-17",
+          "SD1-AC-21",
+          "SD1-AC-22",
+          "SD1-AC-24",
+          "SD1-AMX-01",
+          "SD1-AMX-06",
+          "SD1-AMX-08",
+          "SD1-COR-AC-A",
+          "SD1-COR-LIVE-TELEGRAM",
+          "SD1-D2-32",
+          "SD1-D4-09",
+          "SD1-D5-05",
+          "SD1-D6-02",
+          "SD1-D6-03",
+          "SD1-D6-04",
+          "SD1-D6-06",
+          "SD1-D6-07",
+          "SD1-D6-12",
+          "SD1-D6-19",
+          "SD1-D6-20",
+          "SD1-D7-01",
+          "SD1-D7-02",
+          "SD1-D7-03",
+          "SD1-D7-04",
+          "SD1-D7-05",
+          "SD1-D7-06",
+          "SD1-EVD-01",
+          "SD1-GRAL-01",
+          "SD1-GRAL-04",
+          "SD1-GRAL-06",
+          "SD1-SEM-08"
+        ],
+        "exit": 0
+      },
+      "queue": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/workflow_progress.py --scope-file plans/progress_scope.json --require-queue --json",
+        "result": "queue_registration_complete=true; stale_sources=[]; unmapped_tasks=[\"vmq-memory-cognitive-research-01\"]",
+        "exit": 0
+      }
+    },
+    "delivery_gate_receipt": {
+      "path": "plans/features/self-diag-01/corrective-2026-11-13/gate-delivery-2026-11-20.txt",
+      "sha256": "efd5743b415f2a8c1d9e75fc97771066b102e693b5a2b5db64686c3dab2d46d0"
+    },
+    "epic_done": false,
+    "next_task": "mod-acl-ux-01 W2c/W3 readiness/implementation"
   }
 }

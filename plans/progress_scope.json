@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-20T09:25:24+12:00",
+  "updated": "2026-11-20T09:51:02+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -1276,7 +1276,7 @@
       ],
       "coverage_complete": true,
       "source_note": "Owner epic SELF-DIAG-01 FINAL v2.0 (09.11.2026), current_task.md lines 9484-10013, 530 lines, plus the access-matrix amendment. Reconciled into plans/features/self-diag-01/requirements-map.json: 182 requirements (137 required from source, 46 context, 53 manual rows: AC-01..AC-24 and AMX-01..AMX-09 plus prose obligations), 8 stages D0-D7, slice-graph and plan.md; plan gate PASS (inventory=183 manual=53 scoped=0 errors=0); D0 discovery artifact sha256 306c23e7…0831. Queue position: after VMQ-ONTO-01; D1 (portable local logs + checkup-only Better Stack removal) is an independent P0 corrective allowed earlier. Checkup prompt and character stay byte-identical; SECRET_VALUE never leaves; new functions ON by default.",
-      "updated": "2026-11-14T08:05:00+12:00",
+      "updated": "2026-11-20T09:51:02+12:00",
       "queue_position": 6,
       "priority": "P0",
       "blocked_by": [],
@@ -1284,7 +1284,8 @@
       "blocker_sources": {},
       "execution_state": "queued",
       "position_basis": "owner decision",
-      "queue_note": "2026-11-13 corrective (owner, P0): core 76fcb829 + identity ea9e9f2a Approved; journal env fix verified; PM bound 23 corrective rows (147 VERIFIED / 41 READY / 16 REVIEW / 2 PENDING). Scoped deploy red only on dependency closure -> one epic-level release train, then release smoke (journal, Telegram E2E, deployed manifest), then corrective closeout. Epic not DONE. | 2026-11-14: remaining SELF-DIAG obligations (stage H) are consolidated into the owner's single priority epic SMART-EXECUTION-RELIABILITY-01; 2.58.199 deployed evidence and 147 VERIFIED rows preserved; no competing epic. | 2026-11-14 re-entry: no live lane; remaining stage-H obligations execute inside SMART S8 (owner consolidation), 2.58.199 deployed evidence (1747 records with bound_from_candidate) preserved; 41 READY_FOR_LIVE rows + CL-02 release-gate leftovers await their own postdeploy evidence, epic not DONE.",
+      "queue_note": "2026-11-13 corrective (owner, P0): core 76fcb829 + identity ea9e9f2a Approved; journal env fix verified; PM bound 23 corrective rows (147 VERIFIED / 41 READY / 16 REVIEW / 2 PENDING). Scoped deploy red only on dependency closure -> one epic-level release train, then release smoke (journal, Telegram E2E, deployed manifest), then corrective closeout. Epic not DONE. | 2026-11-14: remaining SELF-DIAG obligations (stage H) are consolidated into the owner's single priority epic SMART-EXECUTION-RELIABILITY-01; 2.58.199 deployed evidence and 147 VERIFIED rows preserved; no competing epic. | 2026-11-14 re-entry: no live lane; remaining stage-H obligations execute inside SMART S8 (owner consolidation), 2.58.199 deployed evidence (1747 records with bound_from_candidate) preserved; 41 READY_FOR_LIVE rows + CL-02 release-gate leftovers await their own postdeploy evidence, epic not DONE. | 2026-11-20: CL-02 bound VERIFIED (report 15f6cb80; independent review fd1d1b95 Approved, errata nonblocking); delivery gate PASS / PENDING_FUTURE_EVIDENCE with 40 unique RFL deferred (41 records); DONE not claimed; map remains 2.58.199 @ d20a7f73; next product task mod-acl-ux-01 W2c/W3.",
+      "active_work": "2026-11-20: CL-02 close-out bound VERIFIED (report 15f6cb80794f6b64cc60ba9d030094d2d192066b / sha256 b83c592062050c8706868a4acbba58b1794af518a8b14d9e57e26a6e11831004; independent review fd1d1b9517dfbb3859a67a14cab21f520a57c6df / sha256 63a89e960cc0c42682b1c1ef770bea918cb036eef5b1c471cd55a55a0e3deb13, verdict Approved, errata nonblocking). Delivery gate: engineering_delivery=PASS, acceptance=PENDING_FUTURE_EVIDENCE, 40 unique RFL deferred (41 records: 19 manual + 22 inventory, 21 unique inventory); DONE not claimed. Map remains 2.58.199 @ d20a7f73; next product task mod-acl-ux-01 W2c/W3 readiness/implementation.",
       "queue_history": [
         {
           "at": "2026-11-12",
@@ -1304,28 +1305,29 @@
       ],
       "queue_after_note": "Владелец 2026-11-12: следующая задача после текущего эпика — самодиагностика.",
       "slice_status": {
-        "D0": "5 REVIEW (addendum approved)",
-        "D1": "VERIFIED 2.58.197 @ 25876167",
-        "D2": "37 VERIFIED / 4 READY / 2 REVIEW (D2-23/24 aa1d4127)",
-        "D3": "35 REVIEW / 2 READY",
-        "D4": "16 REVIEW / 3 READY (D4-10/14 018e8d77)",
-        "D5": "18 REVIEW / 3 READY (D5-11/12 b3e9fe6e)",
-        "D6": "15 REVIEW / 17 READY",
-        "D7": "12 READY / 1 REVIEW (AC-23 b3e9fe6e)",
-        "SELFDIG-CORRECTIVE-2026-11-13": "13 REVIEW / 2 READY (core 76fcb829 Approved)",
-        "SELFDIG-CORRECTIVE-IDENTITY-2026-11-13": "3 REVIEW / 1 READY (ea9e9f2a Approved)",
-        "SELFDIG-CORRECTIVE-JOURNAL-ENV-2026-11-13": "2 VERIFIED (env fix 1f2156ea)",
-        "SELFDIG-CORRECTIVE-CLOSEOUT-2026-11-13": "2 PENDING (release smoke + §9 report)"
+        "D0": "5 VERIFIED",
+        "D1": "17 VERIFIED",
+        "D2": "38 VERIFIED / 4 READY_FOR_LIVE",
+        "D3": "34 VERIFIED / 2 READY_FOR_LIVE",
+        "D4": "15 VERIFIED / 3 READY_FOR_LIVE",
+        "D5": "18 VERIFIED / 3 READY_FOR_LIVE",
+        "D6": "17 VERIFIED / 15 READY_FOR_LIVE",
+        "D7": "1 VERIFIED / 11 READY_FOR_LIVE",
+        "SELFDIG-CORRECTIVE-2026-11-13": "13 VERIFIED / 2 READY_FOR_LIVE",
+        "SELFDIG-CORRECTIVE-IDENTITY-2026-11-13": "4 VERIFIED",
+        "SELFDIG-CORRECTIVE-JOURNAL-ENV-2026-11-13": "2 VERIFIED",
+        "SELFDIG-CORRECTIVE-CLOSEOUT-2026-11-13": "2 VERIFIED"
       },
+      "slice_status_basis": "unique req_id per slice; records may be larger where duplicate source lines exist (D1 18, D2 44, D3 37, D4 19, D5 21, D6 32, D7 13 records)",
       "progress": {
         "records": 212,
         "unique": 206,
-        "verified": 147,
-        "ready_for_live": 41,
-        "review": 16,
-        "pending": 2,
-        "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
-        "deployed_version": "2.58.198"
+        "verified": 166,
+        "ready_for_live": 40,
+        "review": 0,
+        "pending": 0,
+        "deployed_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
+        "deployed_version": "2.58.199"
       },
       "deferred_req_ids": [
         "SD1-AC-01",
@@ -1344,6 +1346,8 @@
         "SD1-AMX-01",
         "SD1-AMX-06",
         "SD1-AMX-08",
+        "SD1-COR-AC-A",
+        "SD1-COR-LIVE-TELEGRAM",
         "SD1-D2-32",
         "SD1-D4-09",
         "SD1-D5-05",
@@ -1367,15 +1371,18 @@
         "SD1-GRAL-06",
         "SD1-SEM-08"
       ],
-      "delivery_gate_ref": "plans/features/self-diag-01/release-258198/gate-delivery-23477658.txt",
+      "delivery_gate_ref": "plans/features/self-diag-01/corrective-2026-11-13/gate-delivery-2026-11-20.txt",
       "corrective_2026_11_13": {
         "owner_input": "plans/owner_inputs/2026-11-13-selfdiag-corrective-journal-code-identity.md",
-        "status": "approved_predeploy",
-        "core": "76fcb829 Approved (predeploy)",
+        "status": "closed_engineering_delivery_pass",
+        "closeout_binding": "binding_2026_11_20_cl02",
+        "core": "76fcb829 Approved (predeploy), deployed 2.58.199",
         "identity": "ea9e9f2a Approved",
         "journal": "restored-verified-1f2156ea",
         "release_rule": "epic-level train only; scoped --slice deploy red on deferred dependency closure",
-        "blocks_epic_done": true
+        "delivery_gate": "PASS / PENDING_FUTURE_EVIDENCE (2026-11-20)",
+        "blocks_epic_done": true,
+        "epic_done_blockers": "40 RFL postdeploy future evidence, incl. SD1-COR-AC-A and SD1-COR-LIVE-TELEGRAM; DONE not claimed"
       },
       "continues_in": "smart-execution-reliability-01#stage-H"
     },
