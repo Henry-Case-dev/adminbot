@@ -4194,7 +4194,24 @@
       "reason": "",
       "req_id": "VMQ-MEM-04",
       "slice": "VMQ-MEM",
-      "acceptance": "Обычный фактический вопрос получает доказательную основу не хуже творческого рассказа на том же наборе данных: покрытие периодов, хронологическая точность и релевантность не ниже, а число выдуманных связей не выше, чем у юмористического рассказа о тех же событиях. Различаться могут только форма и стиль ответа. Паритет подтверждён числами матрицы, а не впечатлением от текста ответа.",
+      "acceptance": "Обычный фактический вопрос получает доказательную основу не хуже творческого рассказа на том же наборе данных: покрытие периодов, хронологическая точность и релевантность не ниже, а число выдуманных связей не выше, чем у юмористического рассказа о тех же событиях. Различаться могут только форма и стиль ответа. Паритет подтверждён числами матрицы, а не впечатлением от текста ответа. Уточнение владельца 20.11.2026 (cross-cutting): паритет проверяется по семи сценариям (человек без года; старая история по неполной зацепке; изменение отношений/обстоятельств; текущее положение с устаревшей историей; явный период с последовательностью; несколько похожих эпизодов; отсутствующие сведения с честным недостатком доказательств) и метрикам (required fact recall, релевантность, полнота эпизодов, правильность временных связей, точность атрибуции участников, подтверждение первоисточниками, задержки и стоимость). Никакой год, последний период, фиксированное число исторических окон или доля старых фактов не задаёт паритет; отсутствие даты не включает historical и не оставляет только новое; старый факт не проигрывает только из-за возраста; многолетняя история не подменяется одной цитатой; TIME-03 не закрывается одним кейсом.",
+      "acceptance_superseded_2026_11_20": {
+        "acceptance": "Обычный фактический вопрос получает доказательную основу не хуже творческого рассказа на том же наборе данных: покрытие периодов, хронологическая точность и релевантность не ниже, а число выдуманных связей не выше, чем у юмористического рассказа о тех же событиях. Различаться могут только форма и стиль ответа. Паритет подтверждён числами матрицы, а не впечатлением от текста ответа.",
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Owner direction changes the acceptance contract: no year/period/window/old-share priority, whole-path diagnosis, seven scenarios and semantic completeness, no one-case closure. Old text preserved."
+      },
+      "owner_direction_2026_11_20": {
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "role": "cross_cutting",
+        "changes": "acceptance and expected_evidence updated; status and evidence unchanged",
+        "status_effect": "none",
+        "wait_note": "Wait не менялся; паритет читается по семи сценариям/метрикам, без годовой доли и без закрытия одним кейсом."
+      },
+
       "live_required": true,
       "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
@@ -4220,13 +4237,27 @@
           "observation": "Reviewer Approved (predeploy) на Slice D; N10 (L1 `memory_scope` не измерен) записан как честный gap, разрешающий predeploy-одобрение, но НЕ закрывающий MEM-04/TIME-01."
         }
       ],
-      "expected_evidence": [
+            "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/parity-report.md",
-          "description": "парное сравнение plain/creative по четырём метрикам с вердиктом «не хуже» и контрпримером при провале"
+          "description": "парное сравнение plain/creative по семи сценариям и метрикам (required fact recall, relevance, episode completeness, temporal correctness, participant attribution, source proof, latency/cost) с вердиктом «не хуже» и контрпримером; no year-share, no one-case closure"
         }
       ],
+      "expected_evidence_superseded_2026_11_20": {
+        "expected_evidence": [
+          {
+            "type": "live",
+            "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/parity-report.md",
+            "description": "парное сравнение plain/creative по четырём метрикам с вердиктом «не хуже» и контрпримером при провале"
+          }
+        ],
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Expected evidence reworded for seven scenarios, semantic completeness and no one-case closure; old list preserved."
+      },
       "amendment_ref": "plans/owner_inputs/2026-11-10-vmq-multiyear-memory-regression.md#L15",
       "amendment_excerpt": "Важнейшее требование: обычный фактический вопрос должен получать не менее качественную доказательную основу, чем творческий рассказ. Различаться должны форма и стиль ответа, а не способность находить историю.",
       "extends_req_ids": [
@@ -5018,7 +5049,24 @@
         "residual_rule": "Кандидат заморожен: новых функций и точечных патчей под отдельные неудачные примеры в этом слайсе не добавляется. Остаток откладывается на следующий утверждённый этап памяти, а не чинится здесь.",
         "status_effect": "не VERIFIED: независимое ревью завершено 11.11.2026 (Approved для 709865f6), запись evidence привязана к кандидату; строка остаётся PENDING, потому что приёмка строки строже измеренного (covers_row_acceptance=false)"
       },
-      "acceptance": "Размеченный набор вопросов о событиях БЕЗ года (не менее 3 событий с известным периодом 2023 или 2024, включая конфликт 2023 года из measurement-2.58.179) прогоняется тем же путём. Для каждого дела в материале присутствует не менее одной подтверждённой цитаты или эпизода из фактического периода события с проверяемым source ref на оригинальное сообщение, и год события не подменяется более поздним аналогом. Провал: материал периода есть в архиве, но до Writer не дошёл. Уточнение владельца 10.11.2026: историческая значимость, фактическая достоверность и актуальность разделены; старый факт не должен получать низкую историческую релевантность исключительно из-за возраста или статуса archived_fact, и архивность по квоте не означает ложность/устаревание/неподтверждённость. Архивные факты участвуют по смыслу запроса (решение существующего L1), без словарных триггеров и без механического добавления архива с прежним штрафом за давность. Провал: событие найдено только в позднем аналоге либо старый период извлекается лишь при явно названном годе/периоде.",
+      "acceptance": "Размеченный набор вопросов о событиях БЕЗ года (не менее 3 событий с известным периодом 2023 или 2024, включая конфликт 2023 из measurement-2.58.179) проходит продуктовым путём; для каждого дела в материале есть подтверждённая цитата/эпизод фактического периода с проверяемым source ref, год не подменяется поздним аналогом, материал доходит до Writer. Уточнение владельца 20.11.2026 (primary): диагностирован весь маршрут intent → retrieval → ranking → EvidenceBundle → Writer; при отсутствии временных ограничений весь доступный архив чата — допустимая область поиска; используются существующие индексы/FTS/векторы/граф/эпизоды/адаптивное извлечение; нет системного приоритета конкретного года, последнего года, последнего периода или заданного числа исторических окон; отсутствие даты не означает «только новое» и не включает historical; время — свойство события/контекста/вопроса. Для людей, отношений, событий, воспоминаний и развития ситуаций релевантные сведения ищутся независимо от года; для текущего состояния проверяется актуальность фактов, а не буст свежести. Различаются дата события, дата сообщения, дата обнаружения и период действия; старое событие сохраняет ценность, устаревшее утверждение не выдаётся за актуальное, при изменениях/противоречиях восстанавливается хронология с источниками, а не безусловная замена. Не выбирается автоматически ближайший семантический фрагмент; проверяются полнота связей, контекст эпизода, участники и достаточность доказательств; многолетняя история не подменяется одной цитатой. Не хардкодятся годы, квоты, календарные диапазоны, доля старых фактов, число окон на год или один исторический факт; нет обратного перекоса; ресурсные лимиты не определяют календарную релевантность. Сохраняются auto/research/historical, доступ, границы чатов, настройки и контракты памяти; L1 не переписывается; меняются только участки с подтверждённым дефектом. Приёмка — семь сценариев (человек без года; старая история по неполной зацепке; изменение отношений/обстоятельств; текущее положение с устаревшей историей; явный период с последовательностью; несколько похожих эпизодов; отсутствующие сведения с честным недостатком доказательств) на сохранённой реальной истории с одинаковыми данными/настройками baseline/candidate; метрики: required fact recall, релевантность, полнота эпизодов, временные связи, атрибуция участников, source proof, задержки и стоимость. Качество не считается по доле сообщений года; исторический мусор не улучшение; успех не объявляется по одному старому эпизоду; TIME-03 не закрывается формально одним кейсом, если обычные вопросы без года теряют существенную историю; учитывается NEXT-02; отменённые квоты и порог 2026 не возвращаются. Reviewer проверяет смысловую полноту, не только тесты/интерфейсы.",
+      "acceptance_superseded_2026_11_20": {
+        "acceptance": "Размеченный набор вопросов о событиях БЕЗ года (не менее 3 событий с известным периодом 2023 или 2024, включая конфликт 2023 года из measurement-2.58.179) прогоняется тем же путём. Для каждого дела в материале присутствует не менее одной подтверждённой цитаты или эпизода из фактического периода события с проверяемым source ref на оригинальное сообщение, и год события не подменяется более поздним аналогом. Провал: материал периода есть в архиве, но до Writer не дошёл. Уточнение владельца 10.11.2026: историческая значимость, фактическая достоверность и актуальность разделены; старый факт не должен получать низкую историческую релевантность исключительно из-за возраста или статуса archived_fact, и архивность по квоте не означает ложность/устаревание/неподтверждённость. Архивные факты участвуют по смыслу запроса (решение существующего L1), без словарных триггеров и без механического добавления архива с прежним штрафом за давность. Провал: событие найдено только в позднем аналоге либо старый период извлекается лишь при явно названном годе/периоде.",
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Owner direction changes the acceptance contract: no year/period/window/old-share priority, whole-path diagnosis, seven scenarios and semantic completeness, no one-case closure. Old text preserved."
+      },
+      "owner_direction_2026_11_20": {
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "role": "primary",
+        "changes": "acceptance and expected_evidence updated; status and evidence unchanged",
+        "status_effect": "none",
+        "wait_note": "Wait не менялся; закрытие допустимо только по семи сценариям и метрикам, не по одному кейсу «цитата/эпизод»; обычные вопросы без года не должны терять существенную историю."
+      },
+
       "live_required": true,
       "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
@@ -5057,13 +5105,32 @@
           "candidate_deployed": false
         }
       ],
-      "expected_evidence": [
+            "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/event-yearless-cases.json",
-          "description": "кейсы по событиям: вопрос без года, фактический период, дошедшие годы и цитаты с source ref, подмена периода как отдельный исход"
+          "description": "кейсы по событиям: вопрос без года, фактический период, дошедшие годы, source ref, semantic completeness, подмена периода как отдельный исход; whole-path trace intent→retrieval→ranking→bundle→Writer"
+        },
+        {
+          "type": "live",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/natural-memory-7-scenarios.json",
+          "description": "матрица семи сценариев baseline/candidate с метриками required fact recall, relevance, episode completeness, temporal correctness, participant attribution, source proof, latency/cost; no year-share"
         }
       ],
+      "expected_evidence_superseded_2026_11_20": {
+        "expected_evidence": [
+          {
+            "type": "live",
+            "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/event-yearless-cases.json",
+            "description": "кейсы по событиям: вопрос без года, фактический период, дошедшие годы и цитаты с source ref, подмена периода как отдельный исход"
+          }
+        ],
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Expected evidence reworded for seven scenarios, semantic completeness and no one-case closure; old list preserved."
+      },
       "amendment_ref": "plans/features/vmq-onto-01/evidence/vmq-mem/time/owner-defect-2026-11-10-recency-bias.md#L12",
       "amendment_excerpt": "обычные вопросы о событиях возвращают материал почти исключительно из 2026 года; вопрос без года должен достигать соответствующего более старого периода",
       "extends_req_ids": [
@@ -5678,7 +5745,24 @@
         "residual_rule": "Кандидат заморожен: новых функций и точечных патчей под отдельные неудачные примеры в этом слайсе не добавляется. Остаток откладывается на следующий утверждённый этап памяти, а не чинится здесь.",
         "status_effect": "не VERIFIED: независимое ревью завершено 11.11.2026 (Approved для 709865f6), запись evidence привязана к кандидату; строка остаётся PENDING, потому что приёмка строки строже измеренного (covers_row_acceptance=false)"
       },
-      "acceptance": "Повторное измерение после исправления выполняется тем же read-only способом на копии прод-БД того же чата (2 067 222 сообщения, 2022-2026) с обезличенными именами участников (стабильные псевдонимы, сопоставление хранится отдельно и в артефакт не попадает). Артефакт содержит матрицу до/после: класс формулировки, запрос без года, годы в каждом блоке, покрытие периодов, релевантность по размеченному эталону, число непроверяемых ссылок и контрпример. Порог приёмки: вопросы без года по человеку и по событию дают материал 2023-2024 в размеченных делах (VMQ-TIME-02/03), покрытие периодов не ниже творческого класса на тех же данных, деградации по релевантности и выдуманным связям относительно базового измерения 2.58.179 нет. Уточнение владельца 10.11.2026: матрица до/после дополнительно фиксирует раздельно (1) извлечение релевантного материала из нескольких лет по вопросам без года, (2) поведение на вопросах о текущем положении дел — исторический факт не выдаётся за действующий, механизм актуальности сохранён и не заменён сортировкой по дате, (3) покрытие годов и причины исключения фактов (квота, статус, давность, релевантность, бюджет), (4) отсутствие фиксированной доли свежих/архивных фактов. Провал: улучшение получено повышением лимита, снятием квоты или архивом с неизменным возрастным штрафом.",
+      "acceptance": "Повторное измерение после исправления выполняется тем же read-only способом на копии прод-БД того же чата (2 067 222 сообщения, 2022-2026) с обезличенными именами участников (стабильные псевдонимы, сопоставление хранится отдельно и в артефакт не попадает). Артефакт содержит матрицу до/после: класс формулировки, запрос без года, годы в каждом блоке, покрытие периодов, релевантность по размеченному эталону, число непроверяемых ссылок и контрпример. Порог приёмки: вопросы без года по человеку и по событию дают материал 2023-2024 в размеченных делах (VMQ-TIME-02/03), покрытие периодов не ниже творческого класса на тех же данных, деградации по релевантности и выдуманным связям относительно базового измерения 2.58.179 нет. Уточнение владельца 10.11.2026: матрица до/после дополнительно фиксирует раздельно (1) извлечение релевантного материала из нескольких лет по вопросам без года, (2) поведение на вопросах о текущем положении дел — исторический факт не выдаётся за действующий, механизм актуальности сохранён и не заменён сортировкой по дате, (3) покрытие годов и причины исключения фактов (квота, статус, давность, релевантность, бюджет), (4) отсутствие фиксированной доли свежих/архивных фактов. Провал: улучшение получено повышением лимита, снятием квоты или архивом с неизменным возрастным штрафом. Уточнение владельца 20.11.2026: матрица строится по семи сценариям и метрикам (required fact recall, relevance, episode completeness, temporal correctness, participant attribution, source proof, latency/cost); никакой год/период/фиксированное число окон/доля старых фактов не задаёт результат; отсутствие даты не включает historical; качество не считается по доле сообщений года; успех не объявляется по одному старому эпизоду; TIME-03 не закрывается формально одним кейсом.",
+      "acceptance_superseded_2026_11_20": {
+        "acceptance": "Повторное измерение после исправления выполняется тем же read-only способом на копии прод-БД того же чата (2 067 222 сообщения, 2022-2026) с обезличенными именами участников (стабильные псевдонимы, сопоставление хранится отдельно и в артефакт не попадает). Артефакт содержит матрицу до/после: класс формулировки, запрос без года, годы в каждом блоке, покрытие периодов, релевантность по размеченному эталону, число непроверяемых ссылок и контрпример. Порог приёмки: вопросы без года по человеку и по событию дают материал 2023-2024 в размеченных делах (VMQ-TIME-02/03), покрытие периодов не ниже творческого класса на тех же данных, деградации по релевантности и выдуманным связям относительно базового измерения 2.58.179 нет. Уточнение владельца 10.11.2026: матрица до/после дополнительно фиксирует раздельно (1) извлечение релевантного материала из нескольких лет по вопросам без года, (2) поведение на вопросах о текущем положении дел — исторический факт не выдаётся за действующий, механизм актуальности сохранён и не заменён сортировкой по дате, (3) покрытие годов и причины исключения фактов (квота, статус, давность, релевантность, бюджет), (4) отсутствие фиксированной доли свежих/архивных фактов. Провал: улучшение получено повышением лимита, снятием квоты или архивом с неизменным возрастным штрафом.",
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Owner direction changes the acceptance contract: no year/period/window/old-share priority, whole-path diagnosis, seven scenarios and semantic completeness, no one-case closure. Old text preserved."
+      },
+      "owner_direction_2026_11_20": {
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "role": "cross_cutting",
+        "changes": "acceptance and expected_evidence updated; status and evidence unchanged",
+        "status_effect": "none",
+        "wait_note": "Wait не менялся; повторный замер должен покрывать семь сценариев/метрик и не закрываться одним эпизодом."
+      },
+
       "live_required": true,
       "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
@@ -5703,13 +5787,27 @@
           "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
         }
       ],
-      "expected_evidence": [
+            "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time-scope-remeasurement.md",
-          "description": "матрица до/после на реальном обезличенном архиве с годами по блокам, покрытием, релевантностью, непроверяемыми ссылками и контрпримером"
+          "description": "матрица до/после по семи сценариям на реальном обезличенном архиве: годы/периоды, semantic completeness, метрики required fact recall/relevance/episode completeness/temporal correctness/participant attribution/source proof/latency/cost, source refs, контрпример; no year-share, no quota/window, no one-case closure"
         }
       ],
+      "expected_evidence_superseded_2026_11_20": {
+        "expected_evidence": [
+          {
+            "type": "live",
+            "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time-scope-remeasurement.md",
+            "description": "матрица до/после на реальном обезличенном архиве с годами по блокам, покрытием, релевантностью, непроверяемыми ссылками и контрпримером"
+          }
+        ],
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Expected evidence reworded for seven scenarios, semantic completeness and no one-case closure; old list preserved."
+      },
       "amendment_ref": "plans/features/vmq-onto-01/evidence/vmq-mem/time/owner-defect-2026-11-10-recency-bias.md#L23",
       "amendment_excerpt": "измерения обязаны идти на реальном архиве 2 067 222 сообщений, обезличенно, с проверкой, какие периоды фактически дошли до Writer",
       "extends_req_ids": [
@@ -5813,7 +5911,24 @@
         "residual_rule": "Кандидат заморожен: новых функций и точечных патчей под отдельные неудачные примеры в этом слайсе не добавляется. Остаток откладывается на следующий утверждённый этап памяти, а не чинится здесь.",
         "status_effect": "не VERIFIED: независимое ревью завершено 11.11.2026 (Approved для 709865f6), запись evidence привязана к кандидату; строка остаётся PENDING, потому что приёмка строки строже измеренного (covers_row_acceptance=false)"
       },
-      "acceptance": "Reviewer (независимо от Builder, своим набором вопросов) на реальном архиве 2 067 222 сообщений (read-only копия прод-БД, стабильные обезличенные псевдонимы) прогоняет продуктовым путём retrieve() и Writer-payload обычные вопросы о людях и о событиях БЕЗ указания года и подтверждает по source ref оригиналов, что извлекается релевантный материал из НЕСКОЛЬКИХ разных лет, а не только из 2026. Отдельным набором вопросов о текущем положении дел подтверждается обратное: исторические факты не представляются как действующие (у каждого актуального утверждения есть действующий источник либо явная оговорка о давности, механизм актуальности не заменён сортировкой по дате). Проверка включает собственный контрпример Reviewer'а: (а) вопрос без года, ответ на который обязан опираться на более старый период, (б) вопрос, где прежняя позиция уже изменена и старое не должно выдаваться за текущее. Провал: многолетие не воспроизводится на живом пути либо исторический факт выдан за текущий.",
+      "acceptance": "Reviewer (независимо от Builder, своим набором вопросов) на реальном архиве 2 067 222 сообщений (read-only копия прод-БД, стабильные обезличенные псевдонимы) прогоняет продуктовым путём retrieve() и Writer-payload обычные вопросы о людях и о событиях БЕЗ указания года и подтверждает по source ref оригиналов, что извлекается релевантный материал из НЕСКОЛЬКИХ разных лет, а не только из 2026. Отдельным набором вопросов о текущем положении дел подтверждается обратное: исторические факты не представляются как действующие (у каждого актуального утверждения есть действующий источник либо явная оговорка о давности, механизм актуальности не заменён сортировкой по дате). Проверка включает собственный контрпример Reviewer'а: (а) вопрос без года, ответ на который обязан опираться на более старый период, (б) вопрос, где прежняя позиция уже изменена и старое не должно выдаваться за текущее. Провал: многолетие не воспроизводится на живом пути либо исторический факт выдан за текущий. Уточнение владельца 20.11.2026: независимый прогон покрывает семь сценариев (человек без года; старая история по неполной зацепке; изменение отношений/обстоятельств; текущее положение с устаревшей историей; явный период с последовательностью; несколько похожих эпизодов; отсутствующие сведения с честным недостатком доказательств) и метрики (required fact recall, relevance, episode completeness, temporal correctness, participant attribution, source proof, latency/cost); никакой год/период/фиксированное число окон/доля старых фактов не задаёт результат; успех не объявляется по одному эпизоду; Reviewer проверяет смысловую полноту, не только тесты/интерфейсы.",
+      "acceptance_superseded_2026_11_20": {
+        "acceptance": "Reviewer (независимо от Builder, своим набором вопросов) на реальном архиве 2 067 222 сообщений (read-only копия прод-БД, стабильные обезличенные псевдонимы) прогоняет продуктовым путём retrieve() и Writer-payload обычные вопросы о людях и о событиях БЕЗ указания года и подтверждает по source ref оригиналов, что извлекается релевантный материал из НЕСКОЛЬКИХ разных лет, а не только из 2026. Отдельным набором вопросов о текущем положении дел подтверждается обратное: исторические факты не представляются как действующие (у каждого актуального утверждения есть действующий источник либо явная оговорка о давности, механизм актуальности не заменён сортировкой по дате). Проверка включает собственный контрпример Reviewer'а: (а) вопрос без года, ответ на который обязан опираться на более старый период, (б) вопрос, где прежняя позиция уже изменена и старое не должно выдаваться за текущее. Провал: многолетие не воспроизводится на живом пути либо исторический факт выдан за текущий.",
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Owner direction changes the acceptance contract: no year/period/window/old-share priority, whole-path diagnosis, seven scenarios and semantic completeness, no one-case closure. Old text preserved."
+      },
+      "owner_direction_2026_11_20": {
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "role": "cross_cutting",
+        "changes": "acceptance and expected_evidence updated; status and evidence unchanged",
+        "status_effect": "none",
+        "wait_note": "Wait отсутствует; прогон не может закрыть TIME-03 одним эпизодом."
+      },
+
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
@@ -5828,13 +5943,27 @@
           "covers_row_acceptance": false
         }
       ],
-      "expected_evidence": [
+            "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/reviewer-real-archive-verification.md",
-          "description": "независимая проверка Reviewer'а на реальном архиве: вопросы без года по людям и событиям дают материал нескольких лет с source ref, вопросы о текущем положении дел не выдают историю за действующее, плюс собственный контрпример"
+          "description": "независимая проверка Reviewer'а по семи сценариям: свои вопросы/трейсы, source refs нескольких лет, current-state негатив, контрпример, semantic completeness, метрики; no year-share, no one-case closure"
         }
       ],
+      "expected_evidence_superseded_2026_11_20": {
+        "expected_evidence": [
+          {
+            "type": "live",
+            "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/reviewer-real-archive-verification.md",
+            "description": "независимая проверка Reviewer'а на реальном архиве: вопросы без года по людям и событиям дают материал нескольких лет с source ref, вопросы о текущем положении дел не выдают историю за действующее, плюс собственный контрпример"
+          }
+        ],
+        "superseded_on": "2026-11-20",
+        "superseded_by": "owner direction 2026-11-20 (TIME-03 natural memory)",
+        "source_ref": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+        "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+        "reason": "Expected evidence reworded for seven scenarios, semantic completeness and no one-case closure; old list preserved."
+      },
       "extends_req_ids": [
         "VMQ-TIME-01",
         "VMQ-TIME-02",
@@ -19522,6 +19651,156 @@
       "TIME-05 B2 vector environment-blocked; TIME-04 block trace and TIME-08 independent run not produced.",
       "MEM-01 matrix is candidate_probe_not_live (2.58.203/f7a9c596), not deployed 0fce97a14 and not independently reviewed as that artifact."
     ],
+    "owner_action_required": false
+  },
+  "owner_direction_2026_11_20": {
+    "recorded_at": "2026-11-20",
+    "author_role": "PM",
+    "source": {
+      "path": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
+      "sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+      "commit": "18508b24f",
+      "bytes": 14956,
+      "lines": 71,
+      "received": "2026-11-20",
+      "origin": "owner chat 2026-11-20 (native answer to DEC-PF-MEM07-01)"
+    },
+    "supersedes": {
+      "path": "plans/features/vmq-onto-01/evidence/mem07/architect-pf-mem07-01.md",
+      "sha256": "ce3fbe93f262c20ed36117eb5cf9abd979454423a409eb41ebfefd3fd32a81b1",
+      "commit": "8785c9762",
+      "decision_id": "DEC-PF-MEM07-01",
+      "note": "A/B/C options superseded; no option was chosen. Owner rejects artificial constraints and a false new-only/historical dichotomy."
+    },
+    "direction": "Естественная ассоциативная и эпизодическая память без системного приоритета года/последнего периода/фиксированного числа окон. Отсутствие даты не означает ни «только новое», ни «historical». Время — свойство события, контекста и вопроса, а не универсальный коэффициент важности.",
+    "primary_row": "VMQ-TIME-03",
+    "cross_cutting_rows": [
+      "VMQ-MEM-04",
+      "VMQ-TIME-07",
+      "VMQ-TIME-08"
+    ],
+    "changes": {
+      "VMQ-TIME-03": "acceptance и expected_evidence обновлены: whole-path diagnosis intent→retrieval→ranking→EvidenceBundle→Writer; весь доступный архив чата при отсутствии временных ограничений; существующие индексы/FTS/векторы/граф/эпизоды/адаптивный retrieval; нет приоритета года/последнего периода/фиксированного числа окон; различение дат события/сообщения/обнаружения/действия; актуальность вместо буста свежести; полнота связей и контекста; семь сценариев и метрик; no one-case closure. Статус READY_FOR_LIVE и evidence не менялись.",
+      "VMQ-MEM-04": "acceptance и expected_evidence дополнены cross-cutting условиями: паритет по семи сценариям/метрикам, no year-share, no one-case closure; статус RFL и evidence не менялись.",
+      "VMQ-TIME-07": "acceptance и expected_evidence дополнены: матрица до/после по семи сценариям/метрикам, no year-share/quota/window, no one-case closure; статус RFL и evidence не менялись.",
+      "VMQ-TIME-08": "acceptance и expected_evidence дополнены: независимый Reviewer-прогон по семи сценариям/метрикам, semantic completeness, no one-case closure; статус PENDING и evidence не менялись."
+    },
+    "constraints": [
+      "Никакого системного приоритета конкретного года, последнего года, последнего периода или заданного числа исторических окон.",
+      "Не хардкодить годы, квоты, календарные диапазоны, обязательную долю старых фактов, фиксированное число окон на год или один исторический факт на ответ; нет обратного перекоса старых против более релевантных новых.",
+      "Не выбирать автоматически ближайший семантический фрагмент; проверять полноту связей, контекст эпизода, участников и достаточность доказательств; многолетняя история не подменяется одной случайной цитатой.",
+      "Различать дату события, дату сообщения, дату обнаружения и период действия; старое событие сохраняет ценность, устаревшее утверждение не выдаётся за актуальное; при изменениях/противоречиях восстанавливается хронология с источниками.",
+      "Сохранить смысл auto/research/historical, доступ, границы чатов, настройки и контракты памяти; L1 не переписывать; менять только участки с подтверждённым дефектом.",
+      "Уважать NEXT-02; не возвращать отменённые квоты и порог доли 2026 под новым названием; не блокировать независимые задачи; не устраивать многодневное проектирование ради текущего исправления."
+    ],
+    "validation": {
+      "scenarios": [
+        "вопрос о давно участвующем человеке без указания года",
+        "воспоминание о конкретной старой истории по неполной смысловой зацепке",
+        "изменение отношений или обстоятельств за несколько лет",
+        "вопрос о текущем положении дел, когда историческая информация устарела",
+        "явно заданный период, включая последовательность нескольких событий",
+        "несколько похожих эпизодов, где важно выбрать правильный",
+        "отсутствующие сведения: честный недостаток доказательств вместо выдуманного воспоминания"
+      ],
+      "metrics": [
+        "required fact recall",
+        "релевантность",
+        "полнота эпизодов",
+        "правильность временных связей",
+        "точность атрибуции участников",
+        "подтверждение первоисточниками",
+        "задержки",
+        "стоимость"
+      ],
+      "prohibited": [
+        "качество по доле сообщений определённого года",
+        "исторический мусор как улучшение",
+        "успех по одному удачному старому эпизоду",
+        "формальное закрытие TIME-03 при потере существенной истории на обычных вопросах без года"
+      ]
+    },
+    "research_task": {
+      "id": "vmq-memory-cognitive-research-01",
+      "queue_position": 45,
+      "priority": "P3",
+      "blocked_by": [],
+      "execution_state": "queued",
+      "maps": [],
+      "coverage_complete": false,
+      "nonblocking": true,
+      "planned_evidence": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
+      "scope": "Сравнить Hindsight, EverMemOS, HeLa-Mem, A-MEM, Graphiti, RecMem и исследования эпизодической памяти 2025-26 с существующими EpisodeService/Memory Communities/GraphRAG/VMQ/SourceRef/unified retrieval; определить подтверждённые разрывы, минимальные улучшения, стоимость и метрики; выпустить короткий engineering doc. Не создавать новое хранилище/поиск/эмбеддинги/LLM, не перестраивать apinet, не вводить synthetic forgetting.",
+      "does_not_block": "TIME-03 и независимые задачи; отдельного эпика/очереди/гейта нет."
+    },
+    "counts_before": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "counts_after": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39
+    },
+    "status_effect": "none: ни одна строка не меняет статус; evidence сохранено; acceptance/expected_evidence изменены с сохранением старого текста в acceptance_superseded_2026_11_20/expected_evidence_superseded_2026_11_20.",
+    "gates": {
+      "plan": {
+        "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+        "exit": 0,
+        "stdout": [
+          "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+        ]
+      },
+      "workflow_progress": {
+        "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\workflow_progress.py --scope-file plans/progress_scope.json --require-queue --json",
+        "exit": 0,
+        "queue_registration_complete": true,
+        "tasks": {
+          "done": 14,
+          "total": 58
+        },
+        "task_statuses": {
+          "PENDING": 40,
+          "VERIFIED": 14,
+          "WAITING_EXTERNAL": 4
+        },
+        "execution_queue": {
+          "complete": true,
+          "issues": [],
+          "entry_45": {
+            "task_id": "vmq-memory-cognitive-research-01",
+            "queue_position": 45,
+            "priority": "P3",
+            "blocked_by": [],
+            "status": "PENDING",
+            "execution_state": "queued",
+            "dispatch_disposition": "assess_runnable"
+          }
+        },
+        "unmapped_tasks": [
+          "vmq-memory-cognitive-research-01"
+        ],
+        "stale_sources": [],
+        "schema_note": "Research task intentionally has maps=[] and coverage_complete=false: it is a bounded research deliverable, not a requirements epic; workflow_progress reports it in unmapped_tasks while queue registration stays complete (exit 0)."
+      }
+    },
+    "owner_input_registration": {
+      "id": "OI-2026-11-20-TIME03-NATURAL-MEMORY",
+      "target_task_ids": [
+        "vmq-onto-01"
+      ],
+      "reconciled": true,
+      "coverage_refs": [
+        "VMQ-TIME-03",
+        "VMQ-MEM-04",
+        "VMQ-TIME-07",
+        "VMQ-TIME-08"
+      ],
+      "research_task_link": "research task source_path is the same owner input; maps=[] by design, so it is not listed as a requirements target."
+    },
     "owner_action_required": false
   }
 }
