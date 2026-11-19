@@ -4243,7 +4243,7 @@
       "acceptance": "Удачный творческий ответ не принимается как доказательство качества retrieval: на приёмке и ревью засчитывается только матрица реально извлечённых эпизодов, периодов, источников и связей с метриками; отчёт, где единственным свидетельством выступает связный рассказ или его правдоподобие, отклоняется без разбора остальных требований.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -4256,6 +4256,38 @@
           "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
           "covers_row_acceptance": true,
           "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED AS ACCEPTANCE EVIDENCE (REVIEW_VERDICT, review-closeout-r1)",
+          "review_scope": "MEM-05=APPROVED_AS_ACCEPTANCE_EVIDENCE",
+          "ref": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md §4 (MEM-05) и §9 (disposition); master commit 3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+          "observation": "Reviewer независимо принял протокол E1-E4/R1-R5 как обязательный (MEM-05=APPROVED_AS_ACCEPTANCE_EVIDENCE): sha256 документа сверен с binding (53817564…, совпал); на deployed e6239230 проверены один retrieve (mca_retrieval_context.py:2510), один retrieve_fact_candidates (summary_memory.py:5846), 0 словарных триггеров у потребителя, один bundle/trace (apply_overview_to_bundle: direct_chat_service.py:6197/12502 на одном bundle), lore_story_override, refs cap 20, A2-числа (auto 2026×10 vs historical 2026×8+2024×1+2023×1; Old_Episode plain hits=0; vector compat_not_proven, vector_rows=0). F1-F6 — non-blocking corrections; F1 (fail-open при неопределённой интенции и kill-switch OFF) и F2 (несуществующий ярлык lore_compiler_material) требуют уточнения формулировок, но не меняют правило приёмки: текст всё равно не засчитывается. Не доказано: отдельный read-only прогон материала Летописца на 2.58.217, живой LLM/Writer/Telegram-ход, отдельный критерий relation-матрицы; A2 — одна копия/один чат. Продуктовый код этим approval не меняется.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md",
+          "artifact_sha256": "2575abbd3cf77f7694c04248cb8eea09c774a800d3adc49fd933ca136ce1700b",
+          "source_commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+          "reviewer_session": "ses_e0db86278ffeik6fzJLPKsFJKA",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "reviewed_deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "approval bound to the deployed 2.58.218 generation = f68 anchor + 2-file production patch (config/settings.py version, services/mca_random_source.py F-01)",
+          "covers_row_acceptance": true,
+          "nonblocking_findings": [
+            "F1 fail-open wording (lore_story_delivery_allowed)",
+            "F2 nonexistent lore_compiler_material label",
+            "F3 RetrievalOverview citation line",
+            "F4 'only machine traces' wording",
+            "F5 relation matrix not a separate criterion",
+            "F6 canonical path empty"
+          ],
+          "not_proven": [
+            "separate read-only LoreCompiler run on 2.58.217",
+            "live LLM/Writer/Telegram run",
+            "separate relation-matrix criterion",
+            "A2 one copy/one chat; vector leg compat_not_proven"
+          ],
+          "backlog_ref": "BL-VMQ-CLOSEOUT-R1-CORRECTIONS"
         }
       ],
       "expected_evidence": [
@@ -4294,7 +4326,38 @@
         "why_not_verified": "независимого approval нет; документ сам не поднимает статус",
         "review_semantics": "REVIEW — передача на независимое ревью, не approval; формулировка документа «только после принятия Reviewer» относится к следующему шагу",
         "canonical_path_note": "канонический путь expected_evidence — evidence/vmq-mem/creative-not-proof-guard.md; файла там нет, close-out копия привязана по новому пути",
+        "reviewer_acceptance_2026_11_19": "принято — review-closeout-r1.md (MEM-05=APPROVED_AS_ACCEPTANCE_EVIDENCE)",
+        "superseded_by": "review_closeout_2026_11_19 / binding_2026_11_19_closeout_review; поля status/remaining[0]/why_not_verified — исторические",
         "owner_action_required": false
+      },
+      "review_closeout_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "REVIEW -> VERIFIED",
+        "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md",
+        "artifact_sha256": "2575abbd3cf77f7694c04248cb8eea09c774a800d3adc49fd933ca136ce1700b",
+        "artifact_commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+        "reviewer_session": "ses_e0db86278ffeik6fzJLPKsFJKA",
+        "verdict": "APPROVED AS ACCEPTANCE EVIDENCE",
+        "review_scope": "MEM-05",
+        "basis": "Независимый Reviewer сверил sha256 документа с binding и проверил заявленные швы на deployed e6239230; протокол E1-E4/R1-R5 принят как обязательный. live_required=false: предмет строки — процедурное правило приёмки, а не продуктовое поведение.",
+        "generation": "deployed 2.58.218 e6239230; к f68-анкору добавлен только 2-file production patch (config/settings.py version, services/mca_random_source.py F-01)",
+        "nonblocking_findings": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6"
+        ],
+        "residual_not_proven": [
+          "отдельный read-only прогон материала Летописца на 2.58.217",
+          "живой LLM/Writer/Telegram-ход",
+          "отдельный критерий relation-матрицы (A2 relations=0 by data)",
+          "A2 — одна копия/один чат; vector leg compat_not_proven"
+        ],
+        "backlog_ref": "BL-VMQ-CLOSEOUT-R1-CORRECTIONS",
+        "why_verified": "Approval относится к acceptance evidence строки; недоказанные пункты не входят в acceptance и записаны как residual/backlog, а не замаскированы.",
+        "supersedes_status": "closeout_docs_2026_11_19.why_not_verified"
       }
     },
     {
@@ -4423,7 +4486,7 @@
       "acceptance": "Измерение и исправления опираются на существующие GraphRAG, эпизоды, тематические линии и ONTO-01 (проверяемые ссылки на код и владельцев данных): не появляется отдельный summary-пайплайн, словарные триггеры под конкретные формулировки и вторая система памяти; маршрут retrieval остаётся один.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -4436,6 +4499,38 @@
           "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
           "covers_row_acceptance": true,
           "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED AS ACCEPTANCE EVIDENCE (REVIEW_VERDICT, review-closeout-r1)",
+          "review_scope": "MEM-08=APPROVED_AS_ACCEPTANCE_EVIDENCE",
+          "ref": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md §5 (MEM-08) и §9 (disposition); master commit 3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+          "observation": "Reviewer независимо принял инвентаризацию (MEM-08=APPROVED_AS_ACCEPTANCE_EVIDENCE): sha256 документа сверен с binding (56f720a8…, совпал); на deployed e6239230 подтверждены один retrieve (1), один retrieve_fact_candidates (1), 0 словарных триггеров у потребителя, один bundle, один trace-store, существующие схемы/эмбеддинги; R1 (Летописец — существующий второй читатель того же архива, сервис с 2026-09-17 / 995cf83a5, читает lore_graph_slice/lore_dense_dialogs вне retrieve()) и R4 (sibling-чтения профиля — существующая пара, не новый store) приняты. F7-F13 — non-blocking citation corrections: F7 список таблиц приписан vector-inventory.json, F10 «один embed+KNN на ход» завышено (базовая и периодная ноги — разные вызовы), F13 limit//5 относится к historical/subject-profile, не к operative. Не доказано: полный schema-diff «новых таблиц нет» (A2 не содержит списка 130 таблиц), живой retrieval/Writer-ход, векторная нога compat_not_proven.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md",
+          "artifact_sha256": "2575abbd3cf77f7694c04248cb8eea09c774a800d3adc49fd933ca136ce1700b",
+          "source_commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+          "reviewer_session": "ses_e0db86278ffeik6fzJLPKsFJKA",
+          "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+          "reviewed_deployed_commit": "e6239230656dd807ba1ba63a9913a86c09ccefef",
+          "generation_note": "approval bound to the deployed 2.58.218 generation = f68 anchor + 2-file production patch (config/settings.py version, services/mca_random_source.py F-01)",
+          "covers_row_acceptance": true,
+          "nonblocking_findings": [
+            "F7 table list not in vector-inventory.json",
+            "F8 RetrievalOverview citation line",
+            "F9 factcheck_service line 43 is an import",
+            "F10 'one embed+KNN per turn' overstated",
+            "F11 canonical path empty",
+            "F12 no full schema diff",
+            "F13 year quota limit//5 not operative"
+          ],
+          "not_proven": [
+            "full schema diff that no new tables exist",
+            "live retrieval/Writer run",
+            "vector leg compat_not_proven"
+          ],
+          "backlog_ref": "BL-VMQ-CLOSEOUT-R1-CORRECTIONS"
         }
       ],
       "expected_evidence": [
@@ -4474,7 +4569,39 @@
         "why_not_verified": "независимого approval нет",
         "review_semantics": "REVIEW — передача на независимое ревью, не approval; R1/R4 принимает Reviewer на следующем шаге",
         "canonical_path_note": "канонический путь expected_evidence — evidence/vmq-mem/reuse-inventory.md; файла там нет, close-out копия привязана по новому пути",
+        "reviewer_acceptance_2026_11_19": "принято — review-closeout-r1.md (MEM-08=APPROVED_AS_ACCEPTANCE_EVIDENCE)",
+        "superseded_by": "review_closeout_2026_11_19 / binding_2026_11_19_closeout_review; поля status/remaining/why_not_verified — исторические",
         "owner_action_required": false
+      },
+      "review_closeout_2026_11_19": {
+        "recorded_at": "2026-11-19",
+        "status": "REVIEW -> VERIFIED",
+        "artifact_path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md",
+        "artifact_sha256": "2575abbd3cf77f7694c04248cb8eea09c774a800d3adc49fd933ca136ce1700b",
+        "artifact_commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+        "reviewer_session": "ses_e0db86278ffeik6fzJLPKsFJKA",
+        "verdict": "APPROVED AS ACCEPTANCE EVIDENCE",
+        "review_scope": "MEM-08",
+        "basis": "Независимый Reviewer сверил sha256 документа с binding и проверил negative checks на deployed e6239230; R1 (Летописец — существующий второй читатель, с 2026-09-17) и R4 (sibling-чтения профиля) приняты. live_required=false: предмет строки — инвентаризация/отрицательная проверка, а не продуктовое поведение.",
+        "generation": "deployed 2.58.218 e6239230; к f68-анкору добавлен только 2-file production patch (config/settings.py version, services/mca_random_source.py F-01)",
+        "nonblocking_findings": [
+          "F7",
+          "F8",
+          "F9",
+          "F10",
+          "F11",
+          "F12",
+          "F13"
+        ],
+        "residual_not_proven": [
+          "полный schema-diff «новых таблиц нет»",
+          "живой retrieval/Writer-ход",
+          "векторная нога compat_not_proven",
+          "A2 — одна копия/один чат"
+        ],
+        "backlog_ref": "BL-VMQ-CLOSEOUT-R1-CORRECTIONS",
+        "why_verified": "Approval относится к acceptance evidence строки; citation-дефекты F7-F13 non-blocking и не меняют вывод «один retrieve, один store, нет второго pipeline».",
+        "supersedes_status": "closeout_docs_2026_11_19.why_not_verified"
       }
     },
     {
@@ -17962,6 +18089,123 @@
       "Release evidence существует только на release-ветке; в master-worktree отсутствует, поэтому строгий гейт не считает его bound-доказательством."
     ],
     "not_a_deploy_gate": "Сборка 2.58.219 не выложена и этим байндингом не разрешена; отдельно идёт независимое delta review 0fce97a14. Ни один гейт не объявлен зелёным сверх фактического вывода.",
+    "owner_action_required": false
+  },
+  "binding_2026_11_19_closeout_review": {
+    "recorded_at": "2026-11-19T17:45:32+12:00",
+    "author_role": "PM",
+    "source_commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+    "source_commit_subject": "docs(vmq): close-out review r1 (MEM-05/08 approved as acceptance evidence)",
+    "artifact": {
+      "path": "plans/features/vmq-onto-01/evidence/acceptance-closeout-2026-11-19/review-closeout-r1.md",
+      "sha256": "2575abbd3cf77f7694c04248cb8eea09c774a800d3adc49fd933ca136ce1700b",
+      "lines": 183,
+      "commit": "3c0bc5ce43761ec843ce1cc19ebaa5195054a518",
+      "reviewer_session": "ses_e0db86278ffeik6fzJLPKsFJKA",
+      "blob_equals_worktree": true
+    },
+    "review_verdict_exact": "REVIEW_VERDICT: MEM-05=APPROVED_AS_ACCEPTANCE_EVIDENCE; MEM-08=APPROVED_AS_ACCEPTANCE_EVIDENCE; MEM-06=PENDING; TIME-05=PENDING",
+    "verdict_normalization_note": "В evidence-записях поле verdict = «Approved» (значение, которое гейт распознаёт), точная формулировка сохранена в verdict_text = «APPROVED AS ACCEPTANCE EVIDENCE (REVIEW_VERDICT, review-closeout-r1)». Это нормализация поля под гейт, а не переписывание вердикта Reviewer.",
+    "changed_rows": {
+      "VMQ-MEM-05": "REVIEW -> VERIFIED (APPROVED AS ACCEPTANCE EVIDENCE; F1-F6 non-blocking)",
+      "VMQ-MEM-08": "REVIEW -> VERIFIED (APPROVED AS ACCEPTANCE EVIDENCE; F7-F13 non-blocking)"
+    },
+    "counts_before": {
+      "VERIFIED": 12,
+      "REVIEW": 10,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 40
+    },
+    "counts_after": {
+      "VERIFIED": 14,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 40
+    },
+    "counts_note": "69 строк; изменение только за счёт MEM-05/MEM-08. MEM-06/TIME-05 остались PENDING, VMQ-TIME-09 не трогался (ждёт approved_postrelease_wait из delta review).",
+    "why_verified": "MEM-05/MEM-08 — acceptance-evidence строки (live_required=false): их предмет — протокол приёмки и инвентаризация/negative checks, а не продуктовое поведение. Независимый Reviewer сверил sha256 документов с binding и проверил заявленные швы на deployed e6239230; оба документа получили APPROVED AS ACCEPTANCE EVIDENCE. Поэтому evidence покрывает acceptance строки, а недоказанные live/LoreCompiler/schema-diff пункты не входят в acceptance и записаны как residual.",
+    "reviewer_verifications": [
+      "sha256 всех пяти документов close-out совпали с binding (включая карту, blob-хеш)",
+      "один retrieve: mca_retrieval_context.py:2510; один retrieve_fact_candidates: summary_memory.py:5846",
+      "0 словарных триггеров у потребителя; один bundle (apply_overview_to_bundle на одном и том же bundle); один turn_trace",
+      "Летописец — существующий сервис с 2026-09-17 (995cf83a5), читает lore_graph_slice/lore_dense_dialogs вне retrieve(); lore_story_override",
+      "refs cap 20 (tg/msg/fact), <Old_Episode>/<Global_Context>/tool-output вне bundle refs",
+      "A2: auto 2026:10 vs historical 2026:8+2024:1+2023:1; Old_Episode plain hits=0; vector compat_not_proven, vector_rows=0"
+    ],
+    "not_proven_residual": [
+      "отдельный read-only прогон LoreCompiler на 2.58.217 не выполнен (LLM-синтез в A2 запрещён)",
+      "живой LLM/Writer/Telegram-прогон не наблюдался",
+      "полного schema-diff «новых таблиц нет» нет (A2 не содержит списка 130 таблиц)",
+      "отдельный критерий relation-матрицы в протоколе MEM-05 не выделен (F5); A2 relations=0 by data",
+      "A2 — одна копия/один чат; векторная нога недоступна"
+    ],
+    "lineage_note": "На master HEAD services/direct_l1.py отличается от production e6239230 на 2 569 строк (118 insertions / 2 451 deletions), и lore_story_delivery_allowed на master отсутствует. Approval привязан к выложенному поколению 2.58.218 (e6239230 = f68-анкор + 2-file production patch), не к master runtime; будущий master-релиз требует перепривязки/повторной проверки. Классификация Reviewer: BACKLOG_ONLY / lineage risk.",
+    "gate_effect": "review VMQ-MEM: 8 -> 6 ошибок (MEM-05/08 больше не ошибки; остаются MEM-01/03/04 unbound и MEM-02/06/07 PENDING). deploy VMQ-MEM: 9 -> 7 ошибок (те же строки + зависимость O-04 -> VMQ-M2). Это не deploy admission: сборка 2.58.219 и её delta review идут отдельным процессом.",
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "id": "plan",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "id": "review VMQ-MEM",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=review inventory=380 manual=69 scoped=8 errors=6"
+          ]
+        },
+        {
+          "id": "deploy VMQ-MEM",
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-07: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=7"
+          ]
+        }
+      ],
+      "rerun_note": "Повторный прогон после вставки этого блока (docs-only, строки не менялись) дал те же stdout/exit; записаны выводы финального состояния."
+    },
+    "backlog_ref": "plans/backlog.md#BL-VMQ-CLOSEOUT-R1-CORRECTIONS",
+    "not_changed": [
+      "VMQ-MEM-06 остаётся PENDING (G1/G4/G2 открыты)",
+      "VMQ-TIME-05 остаётся PENDING (B2/B8/G1/B1/post-hoc открыты)",
+      "VMQ-TIME-09 не менялся: READY_FOR_LIVE, live_when=preprod, ждёт approved_postrelease_wait из delta review",
+      "top-level candidate_commit/deployed_commit = f68e7631 (2.58.217); production 2.58.218 @ e6239230 — контекст",
+      "продуктовый код/тесты не менялись; F1-F13 только backlog"
+    ],
+    "honest_gaps": [
+      "Канонические пути expected_evidence MEM-05/MEM-08 (evidence/vmq-mem/...) файлов не содержат; привязаны close-out копии по новым путям, sha256 проверяем.",
+      "F5: relation-матрица не оформлена отдельным критерием протокола; acceptance строки упоминает «связи с метриками».",
+      "F12: отсутствие новых таблиц трассы подтверждено кодом (один turn_trace), но не полным schema-diff.",
+      "Lineage: master не является production-деревом; approval действителен для deployed 2.58.218, не для будущего master-релиза."
+    ],
+    "supersedes": "В closeout_docs_2026_11_19 строк MEM-05/MEM-08 поля why_not_verified и remaining[0] — исторические; статусы подняты этим блоком, старые evidence-записи сохранены.",
     "owner_action_required": false
   }
 }
