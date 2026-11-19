@@ -15,7 +15,24 @@ Review: 2.58.219 delta review Approved (`delta-review-r1.md`, sha `aba4911b...`,
 Deployment: **2.58.219 @ `0fce97a14`** (content `f80cba08`, branch `release/vmq-time09-2.58.219`, base/rollback `e6239230`), schema 48, DDL 0; deploy evidence `985f2deb2`; previous 2.58.218 @ `e6239230` (content `50b1dd6b`), branch `release/qrng-f01-2.58.218`, base/rollback `f68e7631d` (2.58.217); no migration, product delta TIME-09 only + bump.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | queue 1 llm-vision partial acceptance, queue 2 voice delivered_awaiting_evidence (1 live row), queue 7 vmq A2 evidence bound, TIME-09 deployed 2.58.219 @ 0fce97a14 (RFL, approved wait), MEM-05/08 verified; voice and VMQ maps rebound to deployed SHAs.
-Updated: 2026-11-20T06:53:00+12:00
+Updated: 2026-11-20T07:05:00+12:00
+
+## TIME-03 release gate after r5 (owner instruction 2026-11-20)
+
+The full S1-S7 7/7 matrix is **validation evidence, not a release gate**. The owner explicitly stopped the endless perfect-coverage loop: close TIME-03 on the proven functional contract, with nonblocking residuals documented.
+
+**Critical (release blockers):**
+- R4-F0 fixed with the 10-base + 3-old + common-topic regression: old message anchors are not crowded out by current base rows.
+- No new product regression in the mandatory focused/affected tests and R4-F0 probe.
+- A representative yearless historical event/relationship query with a known 2023/2024 period returns at least one source-backed old-period evidence item, and does not substitute a later year.
+- A current-state query does not present stale facts as current (required-fact coverage beyond that is backlog).
+- No fabricated/unresolvable refs, no cross-chat refs, no calendar year/quota/window priority, no new store/embedding/LLM/DDL/flags.
+- One independent Reviewer targeted pass over the r5 diff and these mandatory checks.
+
+**Backlog (nonblocking; record, do not hold release):**
+S1 three-year coverage/2022/2023 and S1 relevance; S2 old-story selection; S4 deeper current-fact coverage if no stale leak; S5 2024 fact anchors; S6 second 2022 message anchor; vector semantic leg unproven; full-suite 228/32 not individually sampled; R2 multi_year addendum; R7 fixture provenance; R10 operative episode behavior.
+
+Release 2.58.220 after the critical pass; residuals go to `plans/backlog.md` with the evidence. If the r5 targeted review finds a blocker, localize and fix only that root cause; do not restart the whole work. Other queue tasks are not blocked by TIME-03 residuals.
 
 ## Facts
 
