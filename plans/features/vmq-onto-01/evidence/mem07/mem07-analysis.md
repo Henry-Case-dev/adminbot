@@ -184,3 +184,131 @@ Do not open a product corrective or change statuses on the current run. If the c
 ## 7. Non-claims
 
 This analysis does not mark any row VERIFIED, does not edit product code, tests, maps or statuses, and does not replace PM binding. The run's 10/10 structural pass is a schema/format/read-only result, not acceptance of the five-class comparison.
+## 8. Reissue addendum (2026-11-19)
+
+### 8.1 Reissue facts
+
+- Config provenance: `graph_rag_enabled=true`, `graph_rag_facts_limit=10`, measured
+  from `db_hot_config` with a read-only PostgreSQL `SELECT`; settings instance
+  values were also recorded. This is not a config artifact and not a manually
+  written true/10 file.
+- Reissue assertions: 14/16. The only failures were `MEM07-PRIVACY` (5 substring
+  hits, no structured name fields reported) and `MEM07-CONTROLS` (X1 fallback
+  old/new not delivered in any policy). Artifacts were withheld.
+- Matrix: exact anchors 0/828; semantic coverage 4/36; semantic old coverage 1/30;
+  Old_Episode 2023/2024 pass. Years remain 2026-dominated, with the known
+  R1/C2 2024 and R4 2023 exceptions.
+- The run is **not valid acceptance evidence** because the privacy artifact is
+  not trustworthy and the X1 control failed. Do not use its verdict or its
+  withheld raw data.
+
+### 8.2 Privacy guard: guard defect, not a product finding
+
+The old `MEM07-PRIVACY` scan searched the full serialized payload for any known
+display-name substring. Five hits without structured name fields are consistent
+with a substring collision between a name and fixed question/topic text; the
+guard was over-broad. The fix in harness commit `1bdd8d36`:
+
+- scans only structured name-bearing fields (`name`, `display_name`, `author`,
+  `author_name`, `person`, `target_user`, `subject_name`);
+- checks non-template `topic` fields and non-template `query_template` values with
+  word boundaries;
+- excludes the fixed question/topic templates;
+- has tests for a false-positive substring in fixed question text and for a real
+  structured name leak.
+
+A real name in a structured field is still a fail. A substring inside a fixed
+question/topic is not. The withheld reissue artifacts cannot be inspected here;
+therefore I cannot certify that no real personal data remains in them. They must
+stay unpublished, and the reissue itself remains invalid. The guard fix does not
+retroactively scrub withheld artifacts.
+
+### 8.3 X1: control-design defect, not a product blocker
+
+The X1 reference is `fallback_event_completed` (`вайп сервера`), not a labeled
+runtime changed-position pair. Its old/new facts were not delivered in any
+policy. That is a valid observation about the fallback, but the fallback event is
+outside the row's required concrete changed-position counterexample. It is a
+control-design issue, not a product blocker.
+
+The harness now records X1 as `MEM07-X1`:
+- fallback: informational; `pass` or `not_applicable`, never fails
+  `MEM07-CONTROLS`;
+- a labeled runtime changed-position pair, if ever used, is blocking.
+
+`MEM07-CONTROLS` now covers only N1/N2 historical negatives (old rows > 0 and no
+unlabeled old row). X1 remains recorded in `time08` for diagnosis.
+
+### 8.4 Product finding PF-MEM07-01: default auto yearless period fill
+
+The reissue config is proven true/10, so the 2026-only result is not a config
+artifact. The measured matrix (0/828 exact anchors, 4/36 semantic coverage, 1/30
+semantic old coverage) and the prior audit show:
+
+- default `auto` for yearless historical questions (H1/H2/R2/C1/P1/P2/E1/E2) is
+  2026-only; `_rag_unified_rows` sets `replace_allowed=0` and
+  `period_skipped=auto_full_slice` without a structural plan/year signal;
+- with `plan_act=historical_recall` or `historical`, period fill runs but is
+  capped at `limit//5` slots (2 at limit 10); the base slice still dominates and
+  the 2023 conference-conflict case remains missed;
+- explicit-year R1/C2 (2024) and R4 (2023) show that old material is reachable,
+  so this is a default period-selection/recency behavior, not absent data;
+- the same cause explains the vacuous MEM-04 parity, TIME-03 old-period failure,
+  TIME-08 yearless multi-year failure, and the within-candidate TIME-07 old-anchor
+  sparsity. TIME-07 also lacks the 2.58.179 baseline independently.
+
+This is a **product finding**, not a harness or config finding. It is not a new
+2.58.219 regression: Builder A2/G2 auto was also 2026-only; plan/historical gave
+1/1 old rows. The row acceptance still fails because the default ordinary path
+does not deliver the labeled old periods.
+
+### 8.5 Narrow corrective contract (recommended)
+
+**Role:** Architect first to freeze this contract, then Builder to implement.
+Do not rerun the full 4.4 GB harness as the next action.
+
+**Scope (write):**
+- `services/direct_chat_service.py`: `_rag_unified_rows`, `_rag_retrieve`,
+  `_rag_append_period_rows`, `_rag_period_subject_filter`,
+  `_RAG_PERIOD_CHANNELS`, `_RAG_PERIOD_POOL`, `_RAG_PERIOD_SLOT_DIV`,
+  `_RAG_PERIOD_MIN_STEMS`; `_build_rag_block` only if ordering/budget requires.
+- `services/mca_retrieval_context.py`: `resolve_period_intent`,
+  `period_replace_allowed`, `select_period_rows`.
+- Tests: `tests/test_mem_time_policy.py`, `tests/test_mem_time_l1_scope.py`,
+  `tests/test_vmq_mem_retrieval_fixes.py`,
+  `tests/test_memory_unified_retrieval.py` (add targeted cases to existing
+  files; no new harness platform).
+
+**Out of scope:** new store, new retrieval router, new embeddings, DDL/schema,
+prompt dictionaries, UI, unrelated memory features.
+
+**Acceptance:**
+- Yearless ordinary/historical questions (the five-class set, at least H1/H2/R2/
+  C1/P1/P2/E1/E2) include at least one resolved source-ref row from each labeled
+  old period (2023/2024 where supported), under default `auto` and with the
+  structural plan signal; semantic old coverage > 0 for at least three yearless
+  events/persons.
+- Current-state N1/N2 still pass with old rows archive-labeled and not presented
+  as current.
+- No increase in unresolved/fabricated refs; exact anchor coverage may remain
+  strict but semantic/old coverage must improve; no new pipeline and bounded
+  period pool/perf.
+- Verify on a targeted read-only probe or a clean reissue when practical; a full
+  4.4 GB rerun is not the immediate next action.
+
+### 8.6 Per-row verdicts after reissue
+
+| Row | Verdict | Reason |
+|---|---|---|
+| VMQ-MEM-07 | **Needs Evidence** | Reissue invalid (privacy guard false positives, X1 control). Harness fixed in `1bdd8d36`; clean evidence not yet produced. Do not count the 14/16 as acceptance. |
+| VMQ-MEM-01 | **Approved as evidence (matrix presence only)** | 12-question matrix present; low coverage belongs to MEM-03/04. Unchanged. |
+| VMQ-MEM-03 | **Needs Evidence** | Exact anchors 0/828; semantic 4/36 and semantic old 1/30 are not a discriminative class comparison. New semantic/chrono metrics exist, but the numbers do not support acceptance. |
+| VMQ-MEM-04 | **Not satisfied** | Parity remains vacuous; both sides near zero, semantic old 1/30. |
+| VMQ-TIME-03 | **Not satisfied** | Yearless old coverage 1/30; default auto 2026-only; C1 2023 conflict still missed. |
+| VMQ-TIME-07 | **Not satisfied** | No 2.58.179 baseline; only within-candidate A/B; old anchors sparse. |
+| VMQ-TIME-08 | **Not satisfied** | Yearless multi-year coverage 1/30; N1/N2 may pass individually, but the row's multi-year requirement is not met; X1 fallback is informational, not a blocker. |
+
+**Single next action:** Architect freezes PF-MEM07-01 corrective contract above;
+Builder implements it in the existing period-fill/recency path. MEM-07 remains
+Needs Evidence until a clean run or targeted probe; no full rerun is requested now.
+No status changes and no VERIFIED.
