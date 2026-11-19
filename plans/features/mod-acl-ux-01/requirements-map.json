@@ -4,9 +4,10 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
-  "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
-  "deployed_version": "2.58.214",
+  "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+  "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+  "deployed_version": "2.58.220",
+  "deployed_branch": "release/time03-natural-2.58.220",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -71,6 +72,12 @@
       "version": "2.58.213",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.214 @ ea9f760f (W2b B3 + F1 fix, content 885b43e1); доказательства B3 четырёх строк привязаны к ea9f760f, прежние B1/B2-записи сохраняют e070c229/34c25d09."
+    },
+    {
+      "value": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "version": "2.58.214",
+      "until": "2026-11-20",
+      "why_replaced": "map-level приведён к фактической production-линии 2.58.220 @ d03027b1 (content 8e05e9a4, schema 48); 2.58.214 остаётся исторической точкой W2b B3, evidence-записи строк сохраняют собственные candidate_commit."
     }
   ],
   "deployed_commit_history": [
@@ -116,6 +123,12 @@
       "version": "2.58.213",
       "until": "2026-11-17",
       "why_replaced": "фактически выкачен 2.58.214 @ ea9f760f (W2b B3 + F1 summary source); evidence B1/B2 четырёх строк сохраняет e070c229/34c25d09 и на ea9f760f не перепривязывается — дельта не metadata-only (web/app.js, web/index.html, services/module_registry.py, tests/js, tools/ui_mod_acl_m4_catalog_e2e.py, version-пины)."
+    },
+    {
+      "value": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+      "version": "2.58.214",
+      "until": "2026-11-20",
+      "why_replaced": "фактическая production-линия 2.58.220 @ d03027b1 (content 8e05e9a4, schema 48, release/time03-natural-2.58.220); 2.58.214 остаётся исторической точкой W2b B3, evidence-записи строк сохраняют собственные candidate_commit."
     }
   ],
 
@@ -1517,8 +1530,37 @@
       "acceptance": "Основные настройки: живые поля каталога по смыслу, effective-source там, где нужно, явное сохранение.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S5-TAB-02: plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-02.md §1–§4",
+          "observation": "На d03027b1/2.58.220 (content 8e05e9a4): #/modules/embeddings/settings — 2 вкладки, группы keys_llm 9 + models_embeddings 16 = 25, поиск embedding_dim → 1, 8 secret-field с масками без сырых ключей, effective-source default/chat; явное сохранение подтверждено, dirty/409 относится к MAC-S5-SAVE-01. Evidence-only; W2c остаётся, VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-02.md",
+          "artifact_sha256": "1f569728972f2474568cc8d33f5f0ecdaa464933eb0e60f6ea15ac7df9bdf2a2",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1540,8 +1582,37 @@
       "acceptance": "Промпты: список реальных промптов, текущая ревизия, редактор, единая история версий, сравнение, восстановление и права.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S5-TAB-03: plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-03.md §1–§4",
+          "observation": "На d03027b1/2.58.220: реальный prompts.search_system_prompt, редактор/textarea, state «глобальная версия · наследуется чатом», history 2, diff −old/+new, activate POST revision_id=rev-1 и подтверждение; read-only причина + textarea.readOnly + save disabled. UI/контракт; production prompt revisions/activations не проверялись. Evidence-only; W2c остаётся, VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-03.md",
+          "artifact_sha256": "dfa6227d97289b501829ed4dc8f59aacc38195fbd7431f3ecfcf90aece07aac5",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1562,8 +1633,37 @@
       "acceptance": "Модели и провайдеры: выбранная модель/источник, readiness, параметры провайдера, замаскированные секреты и реальная проверка.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S5-TAB-04: plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-04.md §1–§4",
+          "observation": "На d03027b1/2.58.220: карточка direct/unit llm-1, fallback —, «Не проверено»/check-state=idle → POST /api/llm/test с api_key=\"\" → «Подключение OK · OK 200 · 42 мс»/check-state=ok, маска ••••••7A9F. API-ответы синтетические по реальному контракту; production provider readiness не заявляется. Evidence-only; W2c остаётся, VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-04.md",
+          "artifact_sha256": "828cb36c1c97caf768fb1c9c296a72e387e8b6086dd68fb91c0d2593cba4455d",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1584,8 +1684,37 @@
       "acceptance": "Лимиты: частоты, бюджеты, ограничения, счётчики фактического потребления и правила наследования.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S5-TAB-05: plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-05.md §1–§4",
+          "observation": "На d03027b1/2.58.220: summary limits 7 полей + advanced (3), search limits 3/1, images settings 5 полей + data-image-quota-facts (50, 7/43, 9/7/2, 20/100, обложки 13) и data-image-freq-facts. Счётчики фактического потребления показаны на image-поверхности; отсутствие их внутри search/summary limits зафиксировано, не выдано за проверенное. Evidence-only; W2c остаётся, VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-05.md",
+          "artifact_sha256": "17eec232d529abe19cdaf2e377eb16015d6ce3eba886ec2eab382cfe560c5713",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1693,8 +1822,37 @@
       "acceptance": "Расширенные: только реальные технические настройки с объяснением воздействия и внятной группировкой.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S5-TAB-07: plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-07.md §1–§4",
+          "observation": "На d03027b1/2.58.220: node guard — itemAdvanced только advanced, hidden исключён, basicItems не смешивает; e2e — (1)/1 ключ, зона раскрывается, flags_module_search без зоны, hidden без (0), summary (3)/3; мутация D ловит безусловную зону. Вторая подпись index.html:8520 — W2c. Evidence-only; VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-07.md",
+          "artifact_sha256": "a066d714f7e356328cbc622d0e918b40307af030ea930c6efc0a63d01306a9d5",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -5295,6 +5453,31 @@
       "READY_FOR_LIVE": 2,
       "PENDING": 12
     }
+  },
+  "counts_2026_11_20_w2b_evidence": {
+    "recorded_at": "2026-11-20",
+    "total": 288,
+    "VERIFIED": 86,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 171,
+    "changed_rows": {
+      "MAC-S5-TAB-02": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)",
+      "MAC-S5-TAB-03": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)",
+      "MAC-S5-TAB-04": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)",
+      "MAC-S5-TAB-05": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)",
+      "MAC-S5-TAB-07": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)",
+      "MAC-S15-14": "PENDING→REVIEW (W2b evidence; covers_row_acceptance=false)"
+    },
+    "why": "Evidence-only binding on d03027b1/2.58.220: test-only c6514c26 + docs 63e47624 + review 6adaad1c Approved. No VERIFIED added; W2c (NAV-01/LAY-01/WF-01) remains PENDING.",
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 21,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 6
+    },
+    "note": "counts_2026_11_17_w2b3_2_58_214 остаётся историческим блоком 2.58.214."
   },
   "n1_summary_source_correction_2026_11_17": {
     "at": "2026-11-17",
@@ -12678,8 +12861,37 @@
       "acceptance": "Модуль с одной рабочей вкладкой не рисует пять пустых, модуль с пятью реальными не схлопывается в одну форму.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2b evidence MAC-S15-14: plans/features/mod-acl-ux-01/evidence/m4a/mac-s15-14.md §1–§4",
+          "observation": "На d03027b1/2.58.220: time 0 вкладок, embeddings 2, initiative 5 собственных секций, summary 10; 390 без горизонтального overflow, tab bar overflow-x:auto (513/341), 4-я/5-я вкладки достижимы скроллом; дублей/без подписи нет. Evidence-only; W2c остаётся, VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s15-14.md",
+          "artifact_sha256": "f995a9164d609c353e405aa348a3dbb57b9af6387eb1eb39c27f747e6bfdc984",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "test_only_branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer W2b evidence review: plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md §4/§8",
+          "observation": "Independent Reviewer Approved the row evidence package on d03027b1 (review-w2b-evidence.md §4/§8): per-row MD, test-only c6514c26, docs 63e47624; 1030 node, 19+47+386 pytest, M4A e2e 0 failures, mutations A-D load-bearing; product/API/DDL/flags unchanged. Evidence-only: REVIEW, not VERIFIED; W2c remains.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+          "artifact_sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+          "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+          "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+          "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+          "partial": true,
+          "covers_row_acceptance": false
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -13108,6 +13320,33 @@
       ],
       "rows_status_raised_to": "VERIFIED",
       "note": "Закрыты на выкаченном ea9f760f: deployed-byte e2e на 6 источниках (114 flow, 0 failures) + production identity/served bytes. Cross-chat выборка журнала — design-ограничение H-1 (global API, строки подписаны «чат <id>»); acceptance этих строк chat-scoped историю не требует, фильтр по чату — W2c/W3."
+    },
+    "m4a_w2b_evidence_2_58_220": {
+      "at": "2026-11-20",
+      "release": "2.58.220",
+      "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "rows": [
+        "MAC-S5-TAB-02",
+        "MAC-S5-TAB-03",
+        "MAC-S5-TAB-04",
+        "MAC-S5-TAB-05",
+        "MAC-S5-TAB-07",
+        "MAC-S15-14"
+      ],
+      "rows_status_raised": [
+        "MAC-S5-TAB-02",
+        "MAC-S5-TAB-03",
+        "MAC-S5-TAB-04",
+        "MAC-S5-TAB-05",
+        "MAC-S5-TAB-07",
+        "MAC-S15-14"
+      ],
+      "rows_status_raised_to": "REVIEW",
+      "test_only_commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+      "docs_commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+      "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+      "note": "Evidence-only binding: 6 rows PENDING -> REVIEW, not VERIFIED; covers_row_acceptance=false; W2c (NAV-01/LAY-01/WF-01) remains PENDING and is the next implementation."
     },
     "m4a_w2b_2_58_213": {
       "at": "2026-11-17",
@@ -13968,6 +14207,190 @@
       "No product code, tests, configuration or deployment changed.",
       "No M2.1 status change; the M2.1 review returned Needs Fixes (shared master-AND F1–F4; F5–F10) and its corrective is running in a separate lane; M2.1 remains the M4A prerequisite.",
       "No claim that Opus 5.5 was used; the source model clause is conditional and not applicable in this environment."
+    ]
+  },
+  "binding_2026_11_20_w2b_evidence": {
+    "date": "2026-11-20",
+    "scope": "MOD-ACL-UX-01 M4A W2b evidence-only rows: MAC-S5-TAB-02/03/04/05/07, MAC-S15-14",
+    "map_level": {
+      "previous": {
+        "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+        "deployed_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
+        "version": "2.58.214"
+      },
+      "current": {
+        "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+        "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+        "version": "2.58.220",
+        "content_commit": "8e05e9a4",
+        "schema": 48,
+        "ddl": 0,
+        "branch": "release/time03-natural-2.58.220"
+      },
+      "why": "Production-линия 2.58.220 @ d03027b1 — фактическая база evidence шести W2b-строк. Map-level переведён на неё как точка сверки леджера; historical evidence сохраняет собственные candidate_commit (2.58.214/213/212/211/210), полного rebind и VERIFIED нет."
+    },
+    "product_candidate": {
+      "commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "version": "2.58.220",
+      "content_commit": "8e05e9a4",
+      "schema": 48,
+      "ddl": 0,
+      "evidence": "plans/workflow_state.md (2.58.220 live; content 8e05e9a4; schema 48, DDL 0); test-only commit base d03027b1"
+    },
+    "test_only": {
+      "commit": "c6514c26cc24cbab960c912ba1889b5fd18c0b13",
+      "branch": "evidence/mod-acl-w2b-rows-2026-11-20",
+      "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "diff": "2 files +849; product/API/DDL/flags diff empty; e2e + node guard only",
+      "artifacts": [
+        {
+          "path": "tests/js/mod_acl_ux_m4a_w2b_evidence_guard_test.js",
+          "sha256": "ed734851fe4303c9d1322c899bd5d0aabf36735f87e0909b1fe8fb4298a4ef4a",
+          "role": "27 node assertions for TAB-07 advanced/hidden and S15-14 tab composition"
+        },
+        {
+          "path": "tools/ui_mod_acl_m4_catalog_e2e.py",
+          "sha256": "f647cfa98ecfa17c317accc83a688aa6409bc485a2a0fd3f9e49d3c6023c5ddb",
+          "role": "extended 5-viewport M4A catalog e2e; 17 W2b evidence flows"
+        }
+      ],
+      "not_in_product": "test-only branch is not merged; product candidate remains d03027b1"
+    },
+    "docs": {
+      "commit": "63e4762487106c07798165fa46c3709bf2c671f1",
+      "branch": "master",
+      "artifacts": [
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-02.md",
+          "sha256": "1f569728972f2474568cc8d33f5f0ecdaa464933eb0e60f6ea15ac7df9bdf2a2"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-03.md",
+          "sha256": "dfa6227d97289b501829ed4dc8f59aacc38195fbd7431f3ecfcf90aece07aac5"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-04.md",
+          "sha256": "828cb36c1c97caf768fb1c9c296a72e387e8b6086dd68fb91c0d2593cba4455d"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-05.md",
+          "sha256": "17eec232d529abe19cdaf2e377eb16015d6ce3eba886ec2eab382cfe560c5713"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s5-tab-07.md",
+          "sha256": "a066d714f7e356328cbc622d0e918b40307af030ea930c6efc0a63d01306a9d5"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/mac-s15-14.md",
+          "sha256": "f995a9164d609c353e405aa348a3dbb57b9af6387eb1eb39c27f747e6bfdc984"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2b-evidence/w2b-evidence-run.json",
+          "sha256": "18900e9ab2686ddcba92318a29203ad84c52a98e98807c9507681be54b03a194"
+        }
+      ],
+      "note": "Docs commit 63e47624 на master не является ancestor test-only c6514c26 (ветка от d03027b1); binding обязан ссылаться на оба SHA. Docs-коммит — ancestor master HEAD и текущего binding."
+    },
+    "review": {
+      "commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/review-w2b-evidence.md",
+      "sha256": "a6d499afdeae71c26a7800eb439a44e143eb95dfc0f08100e1222086b250251d",
+      "reviewer_role": "Reviewer",
+      "verdict": "Approved for PM binding",
+      "scope": "read-only по product/tests; без commit/deploy/map/status; evidence-only; W2c не реализуется",
+      "checks": "1030 node (6 files), 19 M3/M4/M4A pytest, 47 webapp JS, 386 mandatory, M4A e2e 0 failures, product diff empty, mutations A-D load-bearing"
+    },
+    "changed_rows": [
+      "MAC-S5-TAB-02",
+      "MAC-S5-TAB-03",
+      "MAC-S5-TAB-04",
+      "MAC-S5-TAB-05",
+      "MAC-S5-TAB-07",
+      "MAC-S15-14"
+    ],
+    "status_change": "PENDING -> REVIEW (6 rows); not VERIFIED",
+    "evidence_semantics": "Evidence-only; covers_row_acceptance=false for every entry. Per-row MDs cover the observed UI behavior, but W2c (NAV-01/LAY-01/WF-01) is still PENDING and the rows are not full acceptance/VERIFIED.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 86,
+        "REVIEW": 18,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 177
+      },
+      "m4a": {
+        "VERIFIED": 21,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 12
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 10,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 118
+      },
+      "manual": {
+        "VERIFIED": 33,
+        "REVIEW": 8,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 59
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 86,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 171
+      },
+      "m4a": {
+        "VERIFIED": 21,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 6
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 33,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 54
+      }
+    },
+    "gates": {
+      "plan": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage plan",
+        "result": "stage=plan inventory=279 manual=102 scoped=0 errors=0",
+        "exit": 0
+      },
+      "review_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage review --slice M4A --candidate d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+        "result": "stage=review inventory=279 manual=102 scoped=35 errors=29",
+        "exit": 1,
+        "why_red": "29 errors: legacy rows with evidence bound to older candidate SHAs (no evidence bound to reviewed candidate), plus open PENDING W2c/W3/S2-90/M4-01. The six newly bound rows produce no errors."
+      },
+      "deploy_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage deploy --slice M4A --candidate d03027b1bc3811a0614c5a2e38342eb9e77c4ea5 --deployed-commit d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+        "result": "stage=deploy inventory=279 manual=102 scoped=35 errors=78",
+        "exit": 1,
+        "why_red": "78 errors: M1/M3 dependency closure (not evidenced VERIFIED), legacy candidate bindings, and open PENDING W2c/W3/S2-90/M4-01. The six newly bound rows produce no errors; no green gate is claimed."
+      }
+    },
+    "w2c_next": "W2c (MAC-S5-NAV-01/LAY-01/WF-01) is the next implementation. Base/rollback d03027b1/2.58.220, target 2.58.221, branch release/mod-acl-w2c-2.58.221; Builder. W2b evidence rows are REVIEW, not VERIFIED; W2c remains PENDING.",
+    "not_claimed": [
+      "No row is VERIFIED; six rows are REVIEW only.",
+      "Evidence-only: W2c/W3 are not implemented; W2c remains PENDING.",
+      "Test-only commit c6514c26 is not merged; product candidate is d03027b1.",
+      "Docs commit 63e47624 is not an ancestor of test-only c6514c26; both are bound.",
+      "No product code, tests, SSH, configuration or deployment changed by this planning binding.",
+      "No owner QA; no calendar estimates."
     ]
   }
 }
