@@ -1,0 +1,44 @@
+{
+ "assertions": [
+  {
+   "actual": {
+    "reason": "[Errno 2] No such file or directory: '/tmp/time03-effective.json'"
+   },
+   "expected": "measured effective config",
+   "id": "CONFIG-PROVENANCE",
+   "status": "not_executed"
+  }
+ ],
+ "chat_id": -1002661910336,
+ "code_root": "/tmp/time03-cand",
+ "code_root_head": "65edc92dc9b06b1589e68c98ed51e2fc1a1e4f5c",
+ "effective_config": {
+  "effective": null,
+  "file_sha256": null,
+  "hot_config_measured": null,
+  "measurement_source": null,
+  "pg_status": null,
+  "sources": null
+ },
+ "generated_at": 1795105808,
+ "limitations": [
+  "Read-only snapshot; not the live process.",
+  "LLM/embedding clients are failing stubs; no Writer prose.",
+  "Vector leg may be compat_not_proven; lexical path is measured.",
+  "One chat, one run per variant; no statistical generalization.",
+  "S1-S7 references are archive-derived by deterministic rules.",
+  "No year-share metric; no one-episode success rule."
+ ],
+ "mode": "snapshot",
+ "product_sha": "65edc92dc9b06b1589e68c98ed51e2fc1a1e4f5c",
+ "scenarios": [],
+ "schema": "vmq-time03-scenarios/1",
+ "snapshot": {
+  "exists": false,
+  "sha256": null
+ },
+ "snapshot_sha256_after": null,
+ "status": "not_executed",
+ "technical_reason": "[Errno 2] No such file or directory: '/tmp/time03-effective.json'",
+ "variant": "candidate"
+}
