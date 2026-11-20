@@ -3,19 +3,19 @@
 Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/C1/B approved; C2 implementation preserved, third narrow finish/evidence run; 30 C2 tests green; B2 bound
+Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/C1/B approved; C2 complete (`927896521`), independent review running; B2 bound
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: Builder P0-C2 finish/evidence `ses_e0587ee2affeau6Caqc6ztXxTq`; prior C2 sessions `ses_e05a4c032ffee7aaogYrandeBg`/`ses_e0596cd9effe4W7vir9HcGj0U7` terminated, worktree preserved; C2 tests 30/0; A/C1/B approved
+Active lanes: Reviewer P0-C2 `ses_e063c995dffectGTqAXWIIz1ea`; Builder C2 done (`927896521`); A/C1/B approved; prior C2 sessions terminated but work preserved/committed; DevOps deploy done
 Join barriers: none
 Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 59.6 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
 Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (P0 C2 call-site; then C2 review/ACCEPT)
-Review: P0 B r2 `555558c5…` APPROVED; A r3/C1 approved; P0 convergence new digest 1 review STABLE/no Arbiter; C2 building.
+Next execution: awaiting_children (P0 C2 review; then ACCEPT/release)
+Review: P0 C2 review running (`927896521`); A r3/C1/B r2 approved; P0 convergence new digest 1 review STABLE/no Arbiter; C2 evidence ready.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T07:42:00+12:00
+Updated: 2026-11-21T08:05:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
@@ -957,3 +957,5 @@ Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact)
 **P0 C2 recovery (2026-11-21 07:15 +12:00):** prior C2 session `ses_e05a4c032ffee7aaogYrandeBg` terminated after preserving worktree `...-683cfa06` (branch `p0/hc-c2`, HEAD `743286354` C1 merge). Uncommitted C2 work is preserved: `direct_chat_service.py` +25 (import + `decide_markup`/`render_telegram_html`/`send_structured` early path), new `tests/test_p0_hc_egress_c2.py`, and 5 test-oracle edits. No reset/discard. Replacement Builder `ses_e0596cd9effe4W7vir9HcGj0U7` is validating/completing the call-site (plain parity, HTML only when decided, rich/lore/summary untouched, remember/ledger/no duplicate), the stale test oracle, and tests/evidence; commit/push from the same worktree. No bump/deploy; ACCEPT still pending.
 
 **P0 C2 second termination + preserved final work (2026-11-21 07:42 +12:00):** replacement `ses_e0596cd9effe4W7vir9HcGj0U7` also terminated, but the worktree now contains the complete-looking C2 call-site (`direct_chat_service.py` +31 with `sanitize_outgoing`/`decide_markup`/`render_telegram_html`/`send_structured`/trace/first-id), new `tests/test_p0_hc_egress_c2.py` (30/0 independently run by Orchestrator), 5 test-oracle edits, and evidence `c2-red-at-b-tip.txt`/`c2-red-at-c1-head.txt`/`c2-mutations.txt` (M1–M7 killed). Nothing was reset. A third **narrow** Builder `ses_e0587ee2affeau6Caqc6ztXxTq` is finishing validation/evidence/commit from the same worktree; no reimplementation. After commit — C2 review, then ACCEPT on read-only real archive and release.
+
+**P0 C2 finished (`ses_e0587ee2affeau6Caqc6ztXxTq`, product `927896521`, tip `9b68c01e2`, base B tip `d8c8db4b`, C1 merge `743286354`):** only `direct_chat_service.py` `_send_direct_answer` +31; plain via existing `send_chunked_reply` byte parity, `telegram_html` via `send_structured` with decide/render/sanitize, trace html/egress, first id, fallback only failed chunk, no duplicate/LLM; document/plain_text/message_id preserved; rich/lore/deep_research, `/summary`, defaults, prompts untouched. Tests: C2 30, C1 78, mandatory 386, A/B focused 62/64/35/21/24, edited oracles 61/17/3; RED B tip ImportError, C1 head 17F/13P; 7/7 mutations killed; payload proof plain no parse_mode / HTML parse_mode=HTML / long 2 chunks reply first / partial fallback failed chunk only. Evidence `evidence/egress/c2-implementation.md` etc. Pre-existing 5 `test_direct_chat.py` thread-oracle and verbilizer env errors are baseline, not C2. Independent review is running; ACCEPT still pending.
