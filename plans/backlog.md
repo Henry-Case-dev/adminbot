@@ -716,3 +716,7 @@ lacks evidence for stage release» — провайдерские/UI-доказ�
 ## Дополнения 2026-11-20 (MOD-ACL W2b evidence review: nonblocking precision)
 
 - [MOD-ACL-UX-01 / `BL-MAC-W2BEV-PRECISION`, evidence precision, severity **low (non-blocking)**] Reviewer Approved W2b evidence (TAB-02/03/04/05/07, S15-14) с пятью nonblocking замечаниями: (1) TAB-07 формулировка «все модульные вкладки прогона» шире фактического скана `limits_summary`; (2) статический `INDEX_HTML.indexOf(...)` guard глобален и не привязан к generic-шаблону; (3) TAB-02 assert `len >= 1`, а в отчёте 8 secret-полей; (4) `commands.e2e.evidence_flows: 17` при 18 flow-ключах; (5) команда в MD не указывает `MOD_ACL_M4A_SHOTS`. Исправить при следующем evidence-касании; product-дефектов нет, статусы не затронуты.
+
+## Дополнения 2026-11-20 (MOD-ACL W2c review r2: pre-existing/tooling residuals)
+
+- [MOD-ACL-UX-01 / `BL-MAC-W2C-RESIDUALS`, W2c release-prep residuals, severity **low (non-blocking)**] B-1: topbar/breadcrumb «Статус / <страница>» на module-route вместо design §3.3/§10 «Модули / <раздел>»; воспроизведено на 1024/1200 и в base. B-2: каталог 1152–1199 px показывает 3 колонки вместо design §4.1 (2); R2 не менял, parity-диф 0.318 % только чипы. B-3: `ui_mod_acl_m4_catalog_serve.py` отдаёт пустой `/api/oversight/runs` для summary (Browser Use 0 vs Playwright 5) — tooling, не продукт. Процедурное: webapp-suite в candidate-worktree перегенерирует tracked `plans/features/evol/audit/evidence/*`; не включать в сборку 2.58.221. W2c не блокируют.

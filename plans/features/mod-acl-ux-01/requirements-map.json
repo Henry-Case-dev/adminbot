@@ -4,7 +4,7 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+  "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
   "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
   "deployed_version": "2.58.220",
   "deployed_branch": "release/time03-natural-2.58.220",
@@ -78,6 +78,12 @@
       "version": "2.58.214",
       "until": "2026-11-20",
       "why_replaced": "map-level приведён к фактической production-линии 2.58.220 @ d03027b1 (content 8e05e9a4, schema 48); 2.58.214 остаётся исторической точкой W2b B3, evidence-записи строк сохраняют собственные candidate_commit."
+    },
+    {
+      "value": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "version": "2.58.220",
+      "until": "2026-11-20",
+      "why_replaced": "W2c candidate 67ef30cd120163132a2f2e894a0fe474bba9623d переведён в candidate_commit для scoped review/binding; deployed_commit остаётся d03027b1/2.58.220, 2.58.221 не собран и не выкачен."
     }
   ],
   "deployed_commit_history": [
@@ -1301,8 +1307,57 @@
       "acceptance": "Навигация Каталог → Модуль → подраздел с прямым deep link; разные смысловые классы данных не смешаны на одном полотне.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2c candidate 67ef30cd: README + e2e + node + parity (evidence/m4a/w2c/); review r2 Approved",
+          "observation": "Кандидат 67ef30cd (base d03027b1): parent_id DTO → чип-ссылка владельца у 4 подмодулей (stories/experience/random → #/memory/rag, character → #/permsoc) на карточке и в шапке; клик по чипу не открывает карточку; на #/memory/rag/#/permsoc — строка «Настраивается в «<Модуль>» →» с deep link; ссылки Обзора — реальные <a href>; e2e 6 viewport 0 failures. Deployed 2.58.221/live TMA не заявлены.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "candidate_evidence": [
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/README.md",
+              "sha256": "770af9779433f8aa1f651416d8ab8859c7c1640b70c8bc5fb13089fe989ac733"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/e2e-w2c.json",
+              "sha256": "898ecbddbb20fdc769c160eaa72dd80475eda50368a3ccc355df7db1179d0ec5"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/node-tests-candidate.txt",
+              "sha256": "7df7586e630eb16b9d2ca91a55cfc80544cf6e1f4a0d33446d5af7c44d3fb1d7"
+            }
+          ],
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_navigation": "covered: parent chips, owner deep links, real <a href>, e2e 6 viewport 0 failures",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        },
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer r2: plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md §2–§7",
+          "observation": "Reviewer r2 Approved for release preparation: F1-F3 closed with three independent mutations; 83 W2c node checks, 6 viewport e2e 0 failures, broad JS 124/4 same as base, webapp 34/1473 same as base; parity surfaces 0.318/0.000/0.000; B-1/B-2/B-3 pre-existing. Not VERIFIED; 2.58.221 assembly/delta/deploy pending.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_ui": "covered: review approved the candidate and evidence",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1421,8 +1476,57 @@
       "acceptance": "Desktop: панель 190–220 px, рабочая область 1360–1440 px, колонки 8/12 и 4/12, простые вкладки 900–1000 px; tablet и mobile раскладка, touch targets ≥44 px, тёмный стеклянный стиль сохранён.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2c candidate 67ef30cd: README + e2e + parity (evidence/m4a/w2c/); review r2 Approved",
+          "observation": "Кандидат 67ef30cd: sidebar 216; complex/infra до 1440 (1680→1432), small 900–1000 (фактически 1000), 8/4 только opt-in mod_direct/models; 1024/1152/1199 одна колонка, 1200/1680 8/4; touch 44, overflow 0; e2e 6 viewport 0 failures. Deployed 2.58.221/live TMA не заявлены.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "candidate_evidence": [
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/README.md",
+              "sha256": "770af9779433f8aa1f651416d8ab8859c7c1640b70c8bc5fb13089fe989ac733"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/e2e-w2c.json",
+              "sha256": "898ecbddbb20fdc769c160eaa72dd80475eda50368a3ccc355df7db1179d0ec5"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/visual-parity-surfaces.json",
+              "sha256": "a878b34f69557206432bfb11452ff83c1c37c4b030bbc6e139cd868ec0a1d78a"
+            }
+          ],
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_layout": "covered: sidebar 216, 1440/1000 widths, opt-in 8/4, breakpoints 1199/1200, touch 44, overflow 0",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        },
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer r2: plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md §2–§7",
+          "observation": "Reviewer r2 Approved for release preparation: F2 touch and F3 1199 split closed with independent Playwright/Browser Use geometry and mutations; 6 viewport e2e 0 failures; widths 1432/1000, split 8/4, touch 0 violations. Not VERIFIED; 2.58.221 assembly/delta/deploy pending.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_layout": "covered: review approved candidate geometry and touch evidence",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -1962,8 +2066,57 @@
       "acceptance": "Каталог и три класса модулей (сложный, малый, инфраструктурный) реализованы по нормативным wireframes с реальными пропорциями, а не декоративным эскизом.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "ui",
+          "ref": "W2c candidate 67ef30cd: README + e2e + parity (evidence/m4a/w2c/); review r2 Approved",
+          "observation": "Кандидат 67ef30cd: один [data-workspace-head]/H1; Overview сложного модуля — 5 реальных событий; классы complex/small/infrastructure/maintenance размечены в DOM; подписи «Расширенные системные (N)»; parity surfaces catalog 0.318/0.000, summary 0.000; e2e/Browser Use без overflow. Deployed 2.58.221/live TMA не заявлены.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "candidate_evidence": [
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/README.md",
+              "sha256": "770af9779433f8aa1f651416d8ab8859c7c1640b70c8bc5fb13089fe989ac733"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/e2e-w2c.json",
+              "sha256": "898ecbddbb20fdc769c160eaa72dd80475eda50368a3ccc355df7db1179d0ec5"
+            },
+            {
+              "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/visual-parity-surfaces.json",
+              "sha256": "a878b34f69557206432bfb11452ff83c1c37c4b030bbc6e139cd868ec0a1d78a"
+            }
+          ],
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_wireframe": "covered: one head/H1, 5 Overview events, class markers, Advanced labels, parity",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        },
+        {
+          "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+          "base_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "Independent Reviewer r2: plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md §2–§7",
+          "observation": "Reviewer r2 Approved for release preparation: one head/H1, Overview 5 events, class markers and Advanced labels confirmed; parity surfaces 0.318/0.000/0.000; B-1/B-2/B-3 pre-existing. Not VERIFIED; 2.58.221 assembly/delta/deploy pending.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+          "artifact_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+          "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+          "partial": true,
+          "covers_row_acceptance": {
+            "candidate_wireframe": "covered: review approved candidate wireframe evidence",
+            "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
+            "live_tma": "not covered"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -5478,6 +5631,28 @@
       "PENDING": 6
     },
     "note": "counts_2026_11_17_w2b3_2_58_214 остаётся историческим блоком 2.58.214."
+  },
+  "counts_2026_11_20_w2c": {
+    "recorded_at": "2026-11-20",
+    "total": 288,
+    "VERIFIED": 86,
+    "REVIEW": 27,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 168,
+    "changed_rows": {
+      "MAC-S5-NAV-01": "PENDING→REVIEW (W2c candidate 67ef30cd; r2 Approved for release prep)",
+      "MAC-S5-LAY-01": "PENDING→REVIEW (W2c candidate 67ef30cd; r2 Approved for release prep)",
+      "MAC-S5-WF-01": "PENDING→REVIEW (W2c candidate 67ef30cd; r2 Approved for release prep)"
+    },
+    "why": "W2c preprod live rows bound at REVIEW to candidate 67ef30cd/base d03027b1; review r2 Approved for release preparation. No VERIFIED; 2.58.221 assembly/delta/deploy pending.",
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 21,
+      "REVIEW": 9,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 3
+    },
+    "note": "counts_2026_11_20_w2b_evidence остаётся историческим блоком W2b evidence binding."
   },
   "n1_summary_source_correction_2026_11_17": {
     "at": "2026-11-17",
@@ -13348,6 +13523,27 @@
       "review_commit": "6adaad1c9e9672e4c1ee282c43bf1a87e20bdaaa",
       "note": "Evidence-only binding: 6 rows PENDING -> REVIEW, not VERIFIED; covers_row_acceptance=false; W2c (NAV-01/LAY-01/WF-01) remains PENDING and is the next implementation."
     },
+    "m4a_w2c_2_58_221": {
+      "at": "2026-11-20",
+      "release": "2.58.221 (assembly pending)",
+      "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+      "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "branch": "release/mod-acl-w2c-2.58.221",
+      "rows": [
+        "MAC-S5-NAV-01",
+        "MAC-S5-LAY-01",
+        "MAC-S5-WF-01"
+      ],
+      "rows_status_raised": [
+        "MAC-S5-NAV-01",
+        "MAC-S5-LAY-01",
+        "MAC-S5-WF-01"
+      ],
+      "rows_status_raised_to": "REVIEW",
+      "review_commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+      "review_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+      "note": "Candidate not deployed; APP_VERSION stays 2.58.220; 2.58.221 assembly/delta/deploy pending; rows are REVIEW, not VERIFIED. Residual B-1/B-2/B-3 are pre-existing/tooling and non-blocking."
+    },
     "m4a_w2b_2_58_213": {
       "at": "2026-11-17",
       "release": "2.58.213",
@@ -14212,6 +14408,7 @@
   "binding_2026_11_20_w2b_evidence": {
     "date": "2026-11-20",
     "scope": "MOD-ACL-UX-01 M4A W2b evidence-only rows: MAC-S5-TAB-02/03/04/05/07, MAC-S15-14",
+    "superseded_by": "binding_2026_11_20_w2c",
     "map_level": {
       "previous": {
         "candidate_commit": "ea9f760f398a5859c5e8b981c1710b1c8bf9e787",
@@ -14391,6 +14588,163 @@
       "Docs commit 63e47624 is not an ancestor of test-only c6514c26; both are bound.",
       "No product code, tests, SSH, configuration or deployment changed by this planning binding.",
       "No owner QA; no calendar estimates."
+    ]
+  },
+  "binding_2026_11_20_w2c": {
+    "date": "2026-11-20",
+    "scope": "MOD-ACL-UX-01 M4A W2c: MAC-S5-NAV-01, MAC-S5-LAY-01, MAC-S5-WF-01",
+    "candidate": {
+      "commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+      "branch": "release/mod-acl-w2c-2.58.221",
+      "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "base_version": "2.58.220",
+      "base_content": "8e05e9a4",
+      "deployed": false,
+      "app_version": "2.58.220 (not bumped)",
+      "schema": 48,
+      "ddl": 0,
+      "product_delta": "web/app.js, web/index.html, web/static/app.css; backend/API/DDL/flags/prompts/storage unchanged"
+    },
+    "review": {
+      "r1": {
+        "verdict": "Needs Fixes",
+        "status": "superseded by r2; historical review artifact was not committed to master"
+      },
+      "r2": {
+        "commit": "38a2ecf4443d4552f809969174af5c97e368b5ce",
+        "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/review-w2c-r2.md",
+        "sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
+        "verdict": "Approved for release preparation",
+        "reviewer_role": "Reviewer",
+        "findings": "R1-F1/F2/F3 closed with three independent mutations; no new IN_SCOPE/CRITICAL findings",
+        "limits": "Not VERIFIED; live TMA and deployed 2.58.221 not checked"
+      }
+    },
+    "evidence": {
+      "note": "Candidate-branch evidence under plans/features/mod-acl-ux-01/evidence/m4a/w2c/; the durable master artifact is review r2. Rows use review r2 as gate-verifiable artifact and record candidate evidence paths/shas here.",
+      "artifacts": [
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/README.md",
+          "sha256": "770af9779433f8aa1f651416d8ab8859c7c1640b70c8bc5fb13089fe989ac733"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/e2e-w2c.json",
+          "sha256": "898ecbddbb20fdc769c160eaa72dd80475eda50368a3ccc355df7db1179d0ec5"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/node-tests-candidate.txt",
+          "sha256": "7df7586e630eb16b9d2ca91a55cfc80544cf6e1f4a0d33446d5af7c44d3fb1d7"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/visual-parity-surfaces.json",
+          "sha256": "a878b34f69557206432bfb11452ff83c1c37c4b030bbc6e139cd868ec0a1d78a"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/red-node-d03027b1b.txt",
+          "sha256": "09afe6e2ff7da940ffc92e7961331207a91a13331cdcb672cefdcdf935bc6f61"
+        },
+        {
+          "path": "tests/js/mod_acl_ux_m4a_w2c_navigation_layout_test.js",
+          "sha256": "143dfaa2f7313c5cc3e29cd17bb94aed9a0f5d573782b658aa00ad795685f778"
+        },
+        {
+          "path": "tools/ui_mod_acl_m4a_w2c_e2e.py",
+          "sha256": "7a7d200b12fae16f5c60d5169c71bde6cf73e04bfa1e7ba79d713ed833c8090c"
+        }
+      ]
+    },
+    "changed_rows": [
+      "MAC-S5-NAV-01",
+      "MAC-S5-LAY-01",
+      "MAC-S5-WF-01"
+    ],
+    "status_change": "PENDING -> REVIEW (3 rows); not VERIFIED",
+    "why_review": "Rows are live_required=true/live_when=preprod; predeploy review/deploy allow REVIEW, not READY_FOR_LIVE (RFL is only for postdeploy). Candidate 67ef30cd has implementation evidence and independent r2 approval; 2.58.221 is not assembled/deployed.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 86,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 171
+      },
+      "m4a": {
+        "VERIFIED": 21,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 6
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 33,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 54
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 86,
+        "REVIEW": 27,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 168
+      },
+      "m4a": {
+        "VERIFIED": 21,
+        "REVIEW": 9,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 3
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 33,
+        "REVIEW": 16,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 51
+      }
+    },
+    "gates": {
+      "plan": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage plan",
+        "result": "stage=plan inventory=279 manual=102 scoped=0 errors=0",
+        "exit": 0
+      },
+      "review_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage review --slice M4A --candidate 67ef30cd120163132a2f2e894a0fe474bba9623d",
+        "result": "stage=review inventory=279 manual=102 scoped=35 errors=32",
+        "exit": 1,
+        "why_red": "32 errors: older rows with evidence bound to previous candidate SHAs (legacy candidate bindings), open W3/S2-90/M4-01, and the pre-existing M4A shape. No W2c row binding error; W2c rows pass ui+review evidence."
+      },
+      "deploy_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage deploy --slice M4A --candidate 67ef30cd120163132a2f2e894a0fe474bba9623d --deployed-commit d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+        "result": "stage=deploy inventory=279 manual=102 scoped=35 errors=81",
+        "exit": 1,
+        "why_red": "81 errors: 2.58.221 is not deployed (candidate 67ef30cd != deployed d03027b1), M1/M3 dependency closure, legacy candidate bindings and open W3/S2-90/M4-01. No W2c row binding error; no green gate is claimed."
+      }
+    },
+    "residual": {
+      "B-1": "pre-existing: topbar/breadcrumb 'Статус / <страница>' on module-route; design §3.3/§10 expects 'Модули / <раздел>'; reproduced on 1024/1200 and in base. Non-blocking backlog.",
+      "B-2": "pre-existing: catalog 1152-1199 shows 3 columns; design §4.1 expects 2 at 768-1199; R2 did not change it; parity diff 0.318% only chips. Non-blocking backlog.",
+      "B-3": "tooling: ui_mod_acl_m4_catalog_serve.py returns empty /api/oversight/runs for summary (Browser Use 0 vs Playwright 5); outside product, non-blocking."
+    },
+    "next": "2.58.221 assembly: branch release/mod-acl-w2c-2.58.221 at 67ef30cd, bump APP_VERSION/30 pins to 2.58.221, manifest before restart, 83 node + 6-viewport e2e + regressions, independent delta review, then deploy exact SHA with base/rollback d03027b1, schema 48/DDL 0, backup/health/identity/disk checks. W2c rows move to VERIFIED only after deployed-byte evidence; no owner QA.",
+    "not_claimed": [
+      "No W2c row is VERIFIED; all three are REVIEW.",
+      "2.58.221 is not assembled, bumped, delta-reviewed or deployed.",
+      "Live TMA, real Telegram initData and production backend were not checked.",
+      "B-1/B-2/B-3 are pre-existing/tooling and not fixed in W2c.",
+      "No product code, tests, SSH, configuration, map statuses beyond REVIEW, or deployment changed by this planning binding."
     ]
   }
 }
