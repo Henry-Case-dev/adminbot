@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T03:40:00+12:00",
+  "updated": "2026-11-21T03:45:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2760,7 +2760,7 @@
       "id": "p0-history-coverage-temporal-egress-01",
       "ticket": "P0-CORRECTIVE-HISTORY-COVERAGE-TEMPORAL-EGRESS",
       "title": "P0 corrective: history coverage, temporal evidence, Telegram rendering",
-      "status": "PENDING",
+      "status": "BUILDING",
       "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
       "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
       "maps": [
@@ -2770,13 +2770,9 @@
       "queue_position": 46,
       "priority": "P0",
       "priority_label": "owner_directed_next_corrective",
-      "blocked_by": [
-        "mod-acl-m4b2-2.58.225"
-      ],
-      "blocker_sources": {
-        "mod-acl-m4b2-2.58.225": "plans/features/mod-acl-ux-01/evidence/m4b/m4b-m4c-brief.md"
-      },
-      "execution_state": "queued",
+      "blocked_by": [],
+      "blocker_sources": {},
+      "execution_state": "active",
       "position_status": "fixed",
       "position_basis": "owner 2026-11-21: register now, implement after active mod-acl B2/2.58.225 and a real write-scope audit; append-only queue position to avoid manual backlog reorder; P0 owner-directed next corrective before ordinary independent tasks.",
       "write_scope": [
@@ -2806,9 +2802,11 @@
       "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
       "nonblocking": false,
       "created": "2026-11-21",
-      "updated": "2026-11-21T03:40:00+12:00",
+      "updated": "2026-11-21T03:45:00+12:00",
       "map_bound_at": "2026-11-21T01:15:00+12:00",
-      "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof."
+      "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof.",
+      "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
+      "active_work": "2026-11-21: 2.58.225 deployed/verified; start gate satisfied. Slice A coverage (p0/hc-a) and C1 telegram_markup.py (p0/hc-c1) started in parallel on disjoint files from base 1b7d43333. B temporal follows A; C2 call-site follows B."
     }
   ],
   "owner_inputs": [
