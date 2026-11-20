@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-20T22:00:00+12:00",
+  "updated": "2026-11-21T01:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2690,6 +2690,50 @@
       "result_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
       "result_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
       "review_note": "Research doc produced; independent review not yet performed; nonblocking P3."
+    },
+    {
+      "id": "p0-history-coverage-temporal-egress-01",
+      "ticket": "P0-CORRECTIVE-HISTORY-COVERAGE-TEMPORAL-EGRESS",
+      "title": "P0 corrective: history coverage, temporal evidence, Telegram rendering",
+      "status": "PENDING",
+      "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
+      "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
+      "maps": [],
+      "coverage_complete": false,
+      "queue_position": 46,
+      "priority": "P0",
+      "priority_label": "owner_directed_next_corrective",
+      "blocked_by": [
+        "mod-acl-m4b2-2.58.225"
+      ],
+      "blocker_sources": {
+        "mod-acl-m4b2-2.58.225": "plans/features/mod-acl-ux-01/evidence/m4b/m4b-m4c-brief.md"
+      },
+      "execution_state": "queued",
+      "position_status": "fixed",
+      "position_basis": "owner 2026-11-21: register now, implement after active mod-acl B2/2.58.225 and a real write-scope audit; append-only queue position to avoid manual backlog reorder; P0 owner-directed next corrective before ordinary independent tasks.",
+      "write_scope": [
+        "services/direct_chat_service.py",
+        "services/direct_l1.py",
+        "services/tool_router.py",
+        "services/tool_schemas.py",
+        "services/canonical_context.py",
+        "services/chat_prompts.py",
+        "services/telegram_send.py",
+        "services/mca_retrieval_context.py",
+        "services/database.py (only with proven minimal read-only temporal field; no DDL without justification)",
+        "tests/test_history_pages.py",
+        "tests/test_history_segments.py",
+        "tests/test_p0_history_depth_round1029.py",
+        "tests/test_*history*.py",
+        "tests/test_*telegram*.py",
+        "tests/test_*direct*.py",
+        "plans/features/p0-history-coverage-temporal-egress/**"
+      ],
+      "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
+      "nonblocking": false,
+      "created": "2026-11-21",
+      "updated": "2026-11-21T01:05:00+12:00"
     }
   ],
   "owner_inputs": [
@@ -6231,6 +6275,17 @@
           ]
         }
       ]
+    },
+    {
+      "id": "OI-2026-11-21-P0-HISTORY-COVERAGE",
+      "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
+      "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
+      "kind": "new_task",
+      "target_task_ids": [
+        "p0-history-coverage-temporal-egress-01"
+      ],
+      "reconciled": false,
+      "note": "Exact excerpt of current_task.md lines 14705-14800 (P0-CORRECTIVE). Registered as P0; PM map/slice graph pending; implementation blocked by active mod-acl B2/2.58.225 and write-scope audit."
     }
   ],
   "source_inventory": {
@@ -8335,6 +8390,16 @@
           14668,
           14702
         ]
+      },
+      {
+        "id": "H1:a4985348a25b:1",
+        "sha256": "a08181c25326105d38117991afd609a4712f897197eb9e84385201ed798690a3",
+        "disposition": "unreviewed",
+        "target_task_ids": [
+          "p0-history-coverage-temporal-egress-01"
+        ],
+        "coverage_refs": [],
+        "reason": "Registered from current_task.md 14705-14800; PM requirements map and slice graph pending; no claims of coverage yet."
       }
     ]
   },
