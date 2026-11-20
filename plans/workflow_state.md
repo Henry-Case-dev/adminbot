@@ -3,19 +3,19 @@
 Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; P0 A APPROVED (`a58104f6`); B temporal building from A tip; C1 approved; B2 bound
+Primary phase: 2.58.225 live @ `1b7d43333`; P0 A approved (`a58104f6`); B temporal implemented (`24f0f766`), independent review running; C1 approved; B2 bound
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: Builder P0-B temporal `ses_e05ed84a3ffeSanNA8Omqluvcf`; Reviewer A r3 done Approved; Builder A done (`a58104f6`); C1 approved; PM B2 binding done; DevOps deploy done; Architect contracts done
+Active lanes: Reviewer P0-B `ses_e062ace21ffemxzjNg1VQO174h`; Builder B done (`24f0f766`); Reviewer A r3 approved; C1 approved; PM B2 binding done; DevOps deploy done; Architect contracts done
 Join barriers: none
 Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 59.6 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
 Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (P0 B temporal; then B review/C2)
-Review: A r3 `32a2425d…` APPROVED; C1 `f610db25` APPROVED; B temporal building from A tip; P0 convergence 4 reviews STABLE/no Arbiter.
+Next execution: awaiting_children (P0 B review; then C2 egress/ACCEPT)
+Review: P0 B review running (`24f0f766`); A r3 `32a2425d…` APPROVED; C1 `f610db25` APPROVED; P0 convergence 4 reviews STABLE/no Arbiter.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T05:50:00+12:00
+Updated: 2026-11-21T06:25:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
@@ -943,3 +943,5 @@ Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact)
 **P0 A error/retry fix (`ses_e0666b564ffe8c1aGQHv7l5ami`, product `a58104f6`, tip `65866171`):** `_history_window_error_page` persists `range_status="unread"` + `reason`; `_history_range_bound_page` recognizes unread/error and returns `status=error` with original reason, never empty; `_ensure_history_range_coverage` gives `range_read=0/range_complete=0/reason`; `collect_history_segments` unread coverage even with empty last page; retry with new valid `time_window` clears old error-bound and captures new range; repeat `{}` stays error; valid empty range stays `range_empty`. Tests 62/188/386; RED on `5eed2776` 1F/61P; mutation unread→range_empty killed. Evidence `review-fixes-r2.md`; no bump/deploy/B/C. r3 targeted review is running.
 
 **P0 A r3 (`ses_e062ace21ffemxzjNg1VQO174h`, `review-a-r3.md` sha `32a2425d…`): APPROVED_FOR_RELEASE_PREPARATION.** HC-A-R2-F1 closed: error-bound preserves `db_error`, no empty masking, retry/new window correct, valid empty stays `range_empty`; 62/188/386, RED 1F/61P, independent mutation killed, diff only error/retry seam, F1/F2/F3/F5/core F4 untouched. Non-blocking F6/F7/F8/F10 remain. P0 convergence 4 reviews, STABLE, no Arbiter. B temporal started from A tip `65866171`/product `a58104f6`, branch `p0/hc-b`; C2 after B; C1 approved.
+
+**P0 B implemented (`ses_e05ed84a3ffeSanNA8Omqluvcf`, branch `p0/hc-b`, product `24f0f766`, evidence tip `a94b82576`, base A tip `65866171`):** 8 product/test files; taxonomy source/recorded/event/unknown, additive `RetrievalCandidate` fields (valid_* defaults 0 honest), storage→Writer SELECT additions for `sent_at/edited_at/reply_to_author_id`, reply/edit segments in raw/speech, RAG fact 8th `time_origin` with `дата записи`, UTC `_ha_fmt_ts`/`_format_timestamp`, `_fmt_ts` byte-identical and one UTC legend, no ranking/rag_ts/DDL/flags. Payload proof `evidence/time/payloads/writer-payload.json` shows reply `tg:11 (uid 8)`, edit `01.01.2024 00:05 UTC`, `| дата записи |`, one legend, one chat block. Tests: 30 new, isolation 21, focused 739/2 deselected, mandatory 386, TIME-03/NEXT-02 108; RED on A tip 22F/29P; 6 mutations killed. Residuals: `test_history_segments::test_intra_page_cut_reply_keeps_connection` shifts 121|122→120|121 due additive reply segment (outside B write scope; Reviewer to decide test-only update vs blocker), `test_ur_c_clock` pre-existing, episode facade lacks event_start/end, valid_* defaults 0, legacy 7-tuple. Independent review is running; no bump/deploy.
