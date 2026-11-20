@@ -1,0 +1,296 @@
+{
+ "release": {
+  "version": "2.58.223",
+  "feature": "MOD-ACL-UX-01 M4A W3/F-1 (MAC-S10-16)",
+  "branch": "release/mod-acl-w3-503-2.58.223",
+  "deployed_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "content_bump_sha": "9138f2ee821aceb897cd69d3a768d5969852751c",
+  "merge_sha": "6057bd5bbc791c78ae8102c3d143ea4de1c7a186",
+  "base_rollback_sha": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+  "base_version": "2.58.222",
+  "delta_review": "delta-review-r1.md APPROVED_FOR_DEPLOY exact 40fe603f",
+  "product_delta": {
+   "web/app.js": [
+    16,
+    7
+   ],
+   "web/index.html": [
+    14,
+    3
+   ],
+   "config/settings.py": [
+    1,
+    1
+   ]
+  },
+  "backend_api_ddl_migrations_delta_files": 0,
+  "schema": 48,
+  "ddl": 0
+ },
+ "deploy": {
+  "host": "192.255.209.205 (vps159032-gqg)",
+  "repo": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "manifest_written_at": "2026-11-20T07:44:04.188197Z",
+  "manifest": {
+   "deployed_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+   "version": "2.58.223",
+   "release_branch": "release/mod-acl-w3-503-2.58.223",
+   "effect": "deploy",
+   "previous_sha": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+   "previous_version": "2.58.222",
+   "dirty_tracked": false,
+   "schema": 1
+  },
+  "restart_utc": "2026-11-20T07:44:04Z",
+  "restart_rc": 0,
+  "unit_state": "active/running",
+  "nrestarts": 0,
+  "main_pid": 2608588,
+  "active_enter": "2026-11-20 07:44:09 UTC",
+  "checkout_after": {
+   "head": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+   "branch": "release/mod-acl-w3-503-2.58.223",
+   "dirty_tracked": 0
+  }
+ },
+ "health": {
+  "local": {
+   "http": 200,
+   "body": {
+    "status": "ok",
+    "version": "2.58.223"
+   }
+  },
+  "public": {
+   "http": 200,
+   "body": {
+    "status": "ok",
+    "version": "2.58.223"
+   }
+  }
+ },
+ "schema_post": {
+  "user_version": 48,
+  "tables": 130,
+  "quick_check": "ok",
+  "migrations": "complete"
+ },
+ "identity": {
+  "code": "verified_deployed",
+  "deployed_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "checkout_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "dirty": false,
+  "previous_sha": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+  "previous_version": "2.58.222",
+  "version_provenance": {
+   "runtime": "2.58.223",
+   "manifest": "2.58.223",
+   "consistent": true
+  },
+  "process_started_at": "2026-11-20T07:44:09Z",
+  "deployed_at": "2026-11-20T07:44:04.188197Z",
+  "artifact_branch": "release/mod-acl-w3-503-2.58.223",
+  "upstream_ref": "refs/remotes/origin/release/mod-acl-w3-503-2.58.223",
+  "upstream_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "artifact_schema_version": null
+ },
+ "backup": {
+  "path": "backups/predeploy-258223-20261120T071920Z.db",
+  "bytes": 4626583552,
+  "sha256": "78ef23d6ed7114538ebdadb40eccc7eaa850c7ffcacdc53995b57a35bee79d9f",
+  "integrity_check": "ok",
+  "quick_check": "ok",
+  "user_version": 48,
+  "tables": 130,
+  "reused": true,
+  "duplicate_removed": "backups/predeploy-258223-20261120T070943Z.db"
+ },
+ "preservation": {
+  "pg_compare": "unchanged",
+  "bot_settings": {
+   "count": 548,
+   "max_updated_at": "2026-11-18 07:40:08.346848+00:00",
+   "sha256": "2fdb96e5bb0d2e42f774d0f5265540a787043624a3ba4a8476d74282f6d07f0f",
+   "keys_count": 18,
+   "random_key_len": 42,
+   "random_key_sha12": "dc04700393dc",
+   "models.llm_timeout": "180.0",
+   "models.llm_total_budget": "360.0"
+  },
+  "chat_profiles": {
+   "count": 3,
+   "sha256": "c3e3bbc4c2f62eb109a786245e79b88a9b11ab097fa7990041daf2bff8193bbe"
+  },
+  "prompt_revisions": {
+   "count": 192,
+   "sha256": "d6b3bf97c7c7f8e6793ac23818375a09c9042335d8e4fc3b4f828c1b9d8d9328"
+  },
+  "prompt_activations": {
+   "count": 190,
+   "max_activation_id": 2946,
+   "sha256": "df9153980230c6d05bd70936080bcb537977560d6b215a75f7de6521ffb95e11"
+  },
+  "bot_roles": {
+   "count": 4,
+   "sha256": "4402f4fda67230634465a646516d615e51daf8bf762913f89ecc5bae68bcfb7b"
+  },
+  "bot_admins": {
+   "count": 3,
+   "sha256": "e1d8b546829a72e00a23c88c54907e568c5256771c7ecbeb5f9fa267e22bea64"
+  },
+  "chat_admins": {
+   "count": 1,
+   "sha256": "4320fd3b66dfaa75a559372b157c683fc878800a05fbb296ffad88b426558566"
+  }
+ },
+ "journal": {
+  "window": "2026-11-20T07:44:04Z..07:53:20Z",
+  "lines": 996,
+  "traceback": 0,
+  "error_critical_total": 2,
+  "error_critical_other_than_anticliche": 0,
+  "anticliche_errors": [
+   {
+    "ts": "2026-11-20T07:49:13.062Z",
+    "step": "fetch",
+    "reason": "sources_unavailable"
+   },
+   {
+    "ts": "2026-11-20T07:49:13.065Z",
+    "step": "refresh",
+    "reason": "wikipedia fetch_error"
+   }
+  ],
+  "anticliche_errors_24h": 10,
+  "anticliche_prior_occurrences": [
+   "2026-11-20T02:35:10Z pid 2499726",
+   "2026-11-20T04:27:24Z pid 2523325"
+  ],
+  "api_status_403": 0,
+  "api_status_503": 0,
+  "tma_auth_valid_true": 0,
+  "classification": "recurring external source errors in unchanged worker; not release-related"
+ },
+ "served_bytes": {
+  "web/app.js": {
+   "checkout_sha256": "108f440f245a46d0a8dee0e4fc58947d47a563c5769af55fa027744bef5f32ea",
+   "served_sha256": "108f440f245a46d0a8dee0e4fc58947d47a563c5769af55fa027744bef5f32ea",
+   "bytes": 2462378,
+   "equal": true
+  },
+  "web/index.html": {
+   "checkout_blob_sha256": "c3ceb1b5f619ee25c8a19eea0a1ccf2d28534e956a79bc6058836d5a9b610418",
+   "expected_after_version_substitution_sha256": "22b39a62aa2b5d2262c08ae952170f78367423c8244a767e23e2ef6e78fcd4aa",
+   "served_sha256": "22b39a62aa2b5d2262c08ae952170f78367423c8244a767e23e2ef6e78fcd4aa",
+   "bytes": 1431713,
+   "equal_after_substitution": true
+  }
+ },
+ "w3_matrix": {
+  "tool": "tools/ui_mod_acl_m4_catalog_e2e.py",
+  "result": "M4A-CATALOG-E2E OK",
+  "failures": [],
+  "viewports": [
+   "1440x900",
+   "1280x800",
+   "768x1024",
+   "390x844",
+   "320x568"
+  ],
+  "empty": {
+   "state": "empty",
+   "text": "Записей пока нет."
+  },
+  "denied": {
+   "state": "denied",
+   "text": "Журнал недоступен: нет доступа (403)."
+  },
+  "unavailable_503": {
+   "state": "unavailable",
+   "text": "Журнал временно недоступен (503). Повторите попытку."
+  },
+  "off_disabled": {
+   "state": "off",
+   "text": "Журнал недоступен: функция выключена."
+  },
+  "stale_409": {
+   "state": "stale(409-banner)",
+   "marker": "data-workspace-conflict",
+   "text": "Настройка изменилась в другом окне\\nВаше: Выключить\\nНа сервере: Включить\\nПрименить свою\\nЗагрузить серверное"
+  },
+  "deep_link_503": {
+   "hash": "#/modules/sleep/history",
+   "panel": true,
+   "panelState": "unavailable",
+   "panelStateText": "История временно недоступна (503). Повторите попытку.",
+   "refreshDisabled": false
+  },
+  "pending_memory": {
+   "seen": true,
+   "held": true
+  }
+ },
+ "browser_use": {
+  "channel": "real Chrome via CDP, public URL, no Telegram context",
+  "desktop_1440": {
+   "banner": "Миниапп открыт без Telegram-контекста",
+   "api_config": 401,
+   "journal_panel": false,
+   "scrollWidth": 1440,
+   "innerWidth": 1440
+  },
+  "mobile_390": {
+   "banner": "Миниапп открыт без Telegram-контекста",
+   "api_config": 401,
+   "journal_panel": false,
+   "scrollWidth": 390,
+   "innerWidth": 390
+  },
+  "authenticated_channel": false,
+  "limitation": "no legitimate authenticated TMA session; no initData fabricated; live 403/503/stale/disabled not observed",
+  "mac_s2_84": "RFL (no can_read=false rows, no real non-editor session)"
+ },
+ "disk": {
+  "cleanup_apply": "deleted=1 bytes_freed=4592140288 skipped=0 errors=0",
+  "removed": "predeploy-258221-20261120T021702Z.db",
+  "retained_deploy_backups": [
+   "predeploy-258223-20261120T071920Z.db",
+   "predeploy-258222-20261120T041615Z.db"
+  ],
+  "free_bytes_after": 64269193216,
+  "free_h": "60G (36% used)",
+  "tmp_258223_left": 0,
+  "deploy_procs": 0
+ },
+ "repo_repair": {
+  "pack_permission_fix": "pack-a9825ef3d50791f4203727f5b6d737beb9833dc6 (938193771 B) 0640 root:root -> a+r; adminbot could not read delta bases",
+  "stale_tmp_pack_removed": "tmp_pack_qpdXyj",
+  "git_ownership_normalized": ".git and tracked dirs (config web tests tools plans services handlers docs) -> adminbot:adminbot; fetch/checkout previously Permission denied",
+  "partial_checkout_recovery": [
+   "config/settings.py",
+   "plans/docs/param-registry-round1025.meta.md"
+  ],
+  "partial_checkout_rule": "restored from HEAD only after git diff 40fe603f -- <file> was empty (worktree bytes identical to target commit); no other tracked modifications",
+  "service_uninterrupted": "PID 2523325 / health 2.58.222 until correct checkout; no restart before manifest"
+ },
+ "rollback": {
+  "used": false,
+  "target": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+  "target_version": "2.58.222",
+  "schema_both_sides": 48,
+  "ddl": 0
+ },
+ "ssh": {
+  "logins_total": 10,
+  "parallel": false,
+  "failed_auth": false,
+  "fail2ban_triggered": false,
+  "deviation_reason": "real fetch/checkout failures required short sequential repair sessions"
+ },
+ "verdict": {
+  "deploy": "OK",
+  "verified_claim": false,
+  "note": "deployed-byte evidence only; VERIFIED is Reviewer/PM decision"
+ }
+}
