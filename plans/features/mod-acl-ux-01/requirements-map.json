@@ -2678,6 +2678,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S6-FEED-01": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -2744,6 +2758,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S6-FEED-02": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -2830,6 +2858,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S6-FEED-03": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -6436,8 +6478,11 @@
       "MAC-S6-346"
     ],
     "basis": "Deployed-byte B2 e2e на served-байтах 2.58.225 (байт-в-байт = checkout 1b7d43333) и APPROVED_FOR_DEPLOY exact 1b7d43333; незакрытым остаётся только натуральное image-only событие, а не дефект кандидата.",
-    "reviewer_artifact": null,
-    "note": "Reviewer r1/delta review прямо назвали S6-346 RFL, но структурированного review-артефакта с approved_postrelease_wait для этой строки нет. requirements_gate ожидает такой артефакт и остаётся красным по строке (1 ошибка 'missing candidate-bound independent Reviewer approval'). Зафиксировано честно, не обойдено; явный addendum — отдельный шаг, как это было сделано для B1."
+    "reviewer_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/review-r1-wait-addendum.md",
+      "sha256": "8bf826d97cff66a3a49b93d31f0217c7d8ea5dcfd2ff0bce6adcb0dd03f0a019"
+    },
+    "note": "Reviewer addendum 2026-11-21 даёт структурированный review-level approved_postrelease_wait для MAC-S6-346 на exact 1b7d43333; статус остаётся READY_FOR_LIVE. Ошибка 'missing candidate-bound independent Reviewer approval' по этой строке исчезает. Для трёх B1 RFL-строк (S6-307/FEED-03/S15-03) их approved wait относится к 275a1b7c; после добавления кандидат-привязанной re-evidence на 1b7d43333 гейт сообщает про approval на новом кандидате — это честное состояние, старые доказательства не переписаны."
   },
   "current_production_2026_11_21_m4b_b2": {
     "at": "2026-11-21",
@@ -6529,7 +6574,7 @@
     "branch": "release/mod-acl-m4b2-2.58.225",
     "binding_artifact": {
       "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/binding-2026-11-21.md",
-      "sha256": "3965e7f72d026d279e5e0aaa6d6d97db2a06cdca3967f8a55c598bf64a65a69f"
+      "sha256": "311c8e296f7e24b06ec8addc582ae9bc5178e3b2760f378032f2d22b00cf6791"
     },
     "changed_rows": [
       "MAC-S6-306",
@@ -6629,7 +6674,28 @@
       "LIVE-TMA": "Аутентифицированной TMA-сессии нет (/api/config 401, initData не фабриковался) — живая матрица на реальной странице не наблюдалась.",
       "NB-3/NB-4/NB-5/NB-6/BL-1": "Non-blocking/backlog по review-r1: дубль фразы image-only, explain при intents>0, ложная причина до первого ответа, пустая карточка correlation-only, кэш `_funnels_cached` без chat_id (pre-existing).",
       "OBS": "OBS-320-HEALTH-WRAP (перенос строки на 320) и OBS-EMPTY-TOP-CARD (pre-existing пустая карточка 390/320) — BACKLOG_ONLY.",
-      "GATE-WAIT": "Для S6-346 нет review-артефакта с approved_postrelease_wait → deploy/review-гейт даёт 1 ошибку approval по строке."
+      "GATE-WAIT": "Закрыто Reviewer addendum 2026-11-21 (review-r1-wait-addendum.md, sha256 8bf826d9…): review-level approved_postrelease_wait для MAC-S6-346 добавлен в review evidence, ошибка approval по строке исчезает. Строка остаётся READY_FOR_LIVE."
+    },
+    "reviewer_wait_addendum": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/review-r1-wait-addendum.md",
+      "sha256": "8bf826d97cff66a3a49b93d31f0217c7d8ea5dcfd2ff0bce6adcb0dd03f0a019",
+      "at": "2026-11-21"
+    },
+    "b1_reevidence_2026_11_21": {
+      "rows": [
+        "MAC-S6-307",
+        "MAC-AC-16",
+        "MAC-S15-03",
+        "MAC-S15-15",
+        "MAC-S6-FEED-01",
+        "MAC-S6-FEED-02",
+        "MAC-S6-FEED-03"
+      ],
+      "artifact": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+        "sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c"
+      },
+      "note": "B1 e2e перезапущен на served-байтах 2.58.225 (138/0) и добавлен как кандидат-привязанная evidence на 1b7d43333; статусы (4 VERIFIED + 3 READY_FOR_LIVE) и acceptance не менялись, исходные доказательства на 275a1b7c сохранены."
     }
   },
   "counts_2026_11_21_m4b_b2": {
@@ -10432,6 +10498,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S6-307": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -11242,6 +11322,26 @@
           "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
           "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
           "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "review-level approved_postrelease_wait (addendum)",
+          "reviewer_role": "Reviewer",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Acceptance требует натурального image-only последнего вызова; такое событие не наблюдалось, а image-only проверен только детерминированным stub на served-байтах. Легитимной TMA-сессии нет (/api/config 401, initData length 0, initData не фабриковался).",
+            "trigger": "Реальный вызов изображения становится последним LLM-вызовом в production, и «Статус» открывается в легитимной TMA-сессии.",
+            "next_check": "Read-only: вызов изображения назван отдельно, «изображений 0/0» не выдаётся за LLM-вызов, per-chat стоимость не смешивается с global; строка компактна, без переполнения.",
+            "owner": "agents",
+            "contract_ref": "Вызов изображения назван отдельно; «изображений 0/0» не выдаётся за последний LLM-вызов, per-chat данные не смешиваются с global costs."
+          },
+          "ref": "Independent Reviewer B2 wait addendum (exact 1b7d43333/2.58.225): approves only the nonblocking postrelease wait; NOT VERIFIED, status and acceptance unchanged",
+          "observation": "Addendum 2026-11-21: review-level approved_postrelease_wait для MAC-S6-346 (nonblocking, owner agents); строка остаётся READY_FOR_LIVE. Натуральное image-only событие не наблюдалось, image-only проверен детерминированным stub на served-байтах; VERIFIED не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/review-r1-wait-addendum.md",
+          "artifact_sha256": "8bf826d97cff66a3a49b93d31f0217c7d8ea5dcfd2ff0bce6adcb0dd03f0a019"
         },
         {
           "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
@@ -14277,6 +14377,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-AC-16": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -14766,6 +14880,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S15-03": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
@@ -15215,6 +15343,20 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "re_evidence_of": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "ref": "Deploy rerun of B1 status e2e on served 2.58.225 bytes (B1 contract unchanged by B2)",
+          "observation": "B1 e2e 138 checks / 0 failures на served-байтах 2.58.225 (app.js f64f7c29… = checkout 1b7d43333), 6 viewport, console 0: пять лент, person-досье, сетка 3+2/2+2+1/1, detail/provenance, cross-scope rows=0. Кандидат-привязанная re-evidence на 1b7d43333: исходное доказательство строки на 275a1b7c/2.58.224 сохранено, статус и acceptance не менялись.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+          "artifact_sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c",
+          "covers_row_acceptance": {
+            "MAC-S15-15": "B1-контракт строки не изменён; 138/0 на served-байтах 2.58.225"
+          }
         }
       ],
       "expected_evidence": [
