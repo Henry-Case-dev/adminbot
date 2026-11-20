@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T04:30:00+12:00",
+  "updated": "2026-11-21T05:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2818,6 +2818,58 @@
             "contract_digest": "c34eb98a4781b005bff57fa16a4396c097da8cfe546b6bdacf5774f32ed865b5",
             "verdict": "Approved",
             "blocking_findings": []
+          },
+          {
+            "candidate": "596f5e38d2de345df96f56509980527886e69ec0",
+            "review_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#sha256=5239e030c86b2342bace3711f5fc3085637e6d46e3b61139dda33e1afa2781e8",
+            "reviewer_session": "ses_e062ace21ffemxzjNg1VQO174h",
+            "contract_digest": "c34eb98a4781b005bff57fa16a4396c097da8cfe546b6bdacf5774f32ed865b5",
+            "verdict": "Needs Fixes",
+            "blocking_findings": [
+              {
+                "id": "HC-A-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-DIAG-HONEST"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F1"
+              },
+              {
+                "id": "HC-A-F2",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-CHAIN",
+                  "HC-COV-DIAG-HONEST"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F2"
+              },
+              {
+                "id": "HC-A-F3",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-SCOPE-RANGE",
+                  "HC-COV-REUSE-ENGINE"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F3"
+              },
+              {
+                "id": "HC-A-F4",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-TIME-WINDOW",
+                  "HC-COV-DIAG-HONEST"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F4"
+              },
+              {
+                "id": "HC-A-F5",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-TIME-WINDOW"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F5"
+              }
+            ]
           }
         ]
       }
