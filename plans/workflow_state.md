@@ -3,19 +3,19 @@
 Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; P0 A approved; B HC-B-F1 fixed (`1fe684d3`), r2 targeted review running; C1 approved
+Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/C1/B approved; C2 Telegram call-site building from B tip; B2 bound
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: Reviewer P0-B r2 `ses_e062ace21ffemxzjNg1VQO174h`; Builder B fix done (`1fe684d3`); PM B scope amendment done; A/C1 approved; DevOps deploy done
+Active lanes: Builder P0-C2 `ses_e05a4c032ffee7aaogYrandeBg`; Reviewer B r2 approved; A/C1 approved; PM B2 binding done; DevOps deploy done; Architect contracts done
 Join barriers: none
 Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 59.6 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
 Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (P0 B r2; then C2 egress/ACCEPT)
-Review: P0 B r2 running (`1fe684d3` HC-B-F1 fix); A r3/C1 approved; P0 convergence new digest `2a37b9c3…`, no reviews yet; old 5 in previous_contracts.
+Next execution: awaiting_children (P0 C2 call-site; then C2 review/ACCEPT)
+Review: P0 B r2 `555558c5…` APPROVED; A r3/C1 approved; P0 convergence new digest 1 review STABLE/no Arbiter; C2 building.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T07:02:00+12:00
+Updated: 2026-11-21T07:10:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
@@ -951,3 +951,5 @@ Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact)
 **P0-B scope amendment r1 (`ses_e06c991caffeKltcmptgeSWhbU`):** `HC-TIME` write scope adds `services/thread_chain.py` (only reply/edit propagation) and `tests/test_history_segments.py` (test-only cut-boundary shift); payload-proof acceptance adds `<Conversation_Thread>`/`<Conversation_Branch>`; plan gate 0; 37 required/54 rows. Acceptance change reset P0 convergence digest to `2a37b9c3…` with old reviews preserved in `previous_contracts`; new series starts at B r2.
 
 **P0 B F1 fix (`ses_e05ed84a3ffeSanNA8Omqluvcf`, product `1fe684d3`, tip `d8c8db4b`):** `ChainItem` additive `edited_at/reply_to_author_id`; `collect_thread_chain` fills from existing `get_smart_message_by_tg_id` (no new SQL/DDL); `format_chain_line` raw Thread/Branch gets `ответ на tg:<parent> [(uid N)]` + `ред. … UTC`, old bytes when absent; `render_speech_line` keeps `↳ Reply M…` + edit clause without raw tg/uid; `_context_row_line` speech leak fixed; final payload includes `<Conversation_Thread>`/`<Conversation_Branch>` with reply/edit. Test addendum uses real post-B 120|121 cut and preserves second cross-cut reply. Tests 35/21/745/386/157; RED on `24f0f766` 3F/1P; 3 F1 mutations killed. Residual: `test_evol015_quote_pipeline::test_d_plain_reply_byte_parity` fails against a pre-B oracle without reply arg (Reviewer to decide stale test update vs blocker); `test_ur_c_clock` pre-existing. r2 targeted review is running; C2 after B.
+
+**P0 B r2 (`ses_e062ace21ffemxzjNg1VQO174h`, `review-b-r2.md` sha `555558c5…`): APPROVED_FOR_RELEASE_PREPARATION.** HC-B-F1 closed: ChainItem fields, raw/speech reply/edit, final Thread/Branch payload, no new SQL/DDL, no-reply bytes unchanged; 35/21/745/386/157, RED 3F/1P, 3 mutation killed. `test_evol015` is a stale pre-B oracle (candidate contains reply; base passed; no-reply bytes unchanged) — conscious test-only update required, nonblocking. `test_ur_c_clock` pre-existing. P0 convergence new digest `2a37b9c3…`, 1 review, STABLE, no Arbiter; old series preserved. C2 call-site started from B tip `d8c8db4b`/product `1fe684d3`, branch `p0/hc-c2`, merging C1 `f610db25`; ACCEPT after C2.
