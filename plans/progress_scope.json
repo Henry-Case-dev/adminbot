@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T02:00:00+12:00",
+  "updated": "2026-11-21T03:40:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2782,26 +2782,33 @@
       "write_scope": [
         "services/direct_chat_service.py",
         "services/direct_l1.py",
+        "services/direct_execution.py (seam only)",
         "services/tool_router.py",
         "services/tool_schemas.py",
+        "services/prompt_style_blocks.py",
         "services/canonical_context.py",
-        "services/chat_prompts.py",
-        "services/telegram_send.py",
         "services/mca_retrieval_context.py",
-        "services/database.py (only with proven minimal read-only temporal field; no DDL without justification)",
+        "services/direct_context_composer.py (audit only)",
+        "services/summary_memory.py",
+        "services/database.py (read-only SELECT lists only; no DDL/indices/ORDER BY)",
+        "services/telegram_markup.py",
+        "services/response_document.py (only proven additive hint)",
         "tests/test_history_pages.py",
         "tests/test_history_segments.py",
         "tests/test_p0_history_depth_round1029.py",
-        "tests/test_*history*.py",
-        "tests/test_*telegram*.py",
-        "tests/test_*direct*.py",
+        "tests/test_p0_hc_coverage.py",
+        "tests/test_p0_hc_temporal.py",
+        "tests/test_history_isolation.py",
+        "tests/test_p0_hc_telegram_egress.py",
+        "tests/test_p0_hc_acceptance.py",
         "plans/features/p0-history-coverage-temporal-egress/**"
       ],
       "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
       "nonblocking": false,
       "created": "2026-11-21",
-      "updated": "2026-11-21T01:15:00+12:00",
-      "map_bound_at": "2026-11-21T01:15:00+12:00"
+      "updated": "2026-11-21T03:40:00+12:00",
+      "map_bound_at": "2026-11-21T01:15:00+12:00",
+      "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof."
     }
   ],
   "owner_inputs": [
