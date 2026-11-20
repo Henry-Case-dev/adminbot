@@ -3,19 +3,19 @@
 Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/C1/B/C2 approved; ACCEPT harness building; B2 bound
+Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/B/C1/C2 approved; ACCEPT inputs pinned (snapshot `b907d4c1…`, config `150627be…`); harness building
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: Builder P0-ACCEPT harness `ses_e05653cabffeQFp4eTKClc6wLL` (branch `p0/hc-accept`); DevOps read-only ACCEPT inputs/snapshot `ses_e056353dfffekp40gTlD2hEgll`; C2 approved (`927896521`, Reviewer `ses_e063c995dffectGTqAXWIIz1ea`); A/C1/B approved; Memory sync `ses_e05648e73ffekN8obV378XHgHY`
+Active lanes: Builder P0-ACCEPT harness `ses_e05653cabffeQFp4eTKClc6wLL` (branch `p0/hc-accept`); DevOps inputs done (`556fb91c3`); C2 approved (`927896521`, Reviewer `ses_e063c995dffectGTqAXWIIz1ea`); A/C1/B approved; Memory sync done (semantic index degraded)
 Join barriers: none
-Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 59.6 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
+Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 60 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. **ACCEPT inputs (2026-11-21):** read-only local snapshot sha `b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7`, schema 48, as-of `2026-11-20T15:14:26Z`, chat `-1002661910336` (2 087 571 msgs) + secondary `-1004482340693`; effective config sha `150627be…` (prod `deepseek-v4-flash`/`gemini-embedding-001`, tz Asia/Yekaterinburg); 2 SSH, 0 failures, 0 prod writes. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
 Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (P0 ACCEPT harness; then real-archive ACCEPT/release)
+Next execution: awaiting_children (P0 ACCEPT harness; then paired real-archive ACCEPT/release)
 Review: P0 C2 `927896521` APPROVED_FOR_RELEASE_PREPARATION (2 reviews, STABLE/no Arbiter); A r3/C1/B r2 approved; 8 NB-C2 findings in backlog; ACCEPT harness next.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T08:25:00+12:00
+Updated: 2026-11-21T08:50:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
