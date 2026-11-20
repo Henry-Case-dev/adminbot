@@ -1,0 +1,147 @@
+{
+ "url": "http://127.0.0.1:8831/web/index.html#/modules",
+ "scope": "Audit Chat",
+ "viewports": {
+  "1680": {
+   "cards": 21,
+   "docW": 1665,
+   "innerW": 1680,
+   "items": {
+    "mod_transcribe": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Транскрипт голосовых и видеосообщений",
+     "titleText": "Транскрипт голосовых и видеосообщений",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_video_summary": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Выжимка видео по ссылкам и файлам",
+     "titleText": "Выжимка видео по ссылкам и файлам",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_media_download": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Скачивание медиа и видео по ссылке",
+     "titleText": "Скачивание медиа и видео по ссылке",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_images": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Генерация изображений по описанию",
+     "titleText": "Генерация изображений по описанию",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    }
+   }
+  },
+  "1440": {
+   "cards": 21,
+   "docW": 1425,
+   "innerW": 1440,
+   "items": {
+    "mod_transcribe": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Транскрипт голосовых и видеосообщений",
+     "titleText": "Транскрипт голосовых и видеосообщений",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_video_summary": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Выжимка видео по ссылкам и файлам",
+     "titleText": "Выжимка видео по ссылкам и файлам",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_media_download": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Скачивание медиа и видео по ссылке",
+     "titleText": "Скачивание медиа и видео по ссылке",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_images": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Генерация изображений по описанию",
+     "titleText": "Генерация изображений по описанию",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    }
+   }
+  },
+  "320": {
+   "cards": 21,
+   "docW": 320,
+   "innerW": 320,
+   "items": {
+    "mod_transcribe": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Транскрипт голосовых и видеосообщений",
+     "titleText": "Транскрипт голосовых и видеосообщений",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_video_summary": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Выжимка видео по ссылкам и файлам",
+     "titleText": "Выжимка видео по ссылкам и файлам",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_media_download": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Скачивание медиа и видео по ссылке",
+     "titleText": "Скачивание медиа и видео по ссылке",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    },
+    "mod_images": {
+     "h": 160.76,
+     "titleH": 17.5,
+     "titleAttr": "Генерация изображений по описанию",
+     "titleText": "Генерация изображений по описанию",
+     "descH": 32.4,
+     "labelH": 13.2,
+     "labelScroll": 13,
+     "labelClient": 13
+    }
+   }
+  }
+ }
+}
