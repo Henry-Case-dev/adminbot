@@ -3,19 +3,19 @@
 Task: 2.58.223 live at 40fe603f; W3/F-1 deployed and matrix verified; M4B B1 implementing; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.223 live @ `40fe603f`; W3 VERIFIED; M4B B1 corrective F01-F03 (test sweep + cross-scope stale) on `release/mod-acl-m4b1-2.58.224`
-Active feature: mod-acl-ux-01 (queue 8, P0; W3 VERIFIED, M4B B1 corrective/2.58.224) + llm-vision-scheduler-p0 (queue 1, postdeploy acceptance mostly closed) + voice-transcription-recovery-01 (queue 2, delivered_awaiting_evidence) + vmq-onto-01 TIME-09 2.58.219 @ 0fce97a14, RFL with approved wait (queue 7)
-Active lanes: Builder B1 corrective `ses_e0808f310ffeLzs1nCm0OFOaXF`; Reviewer B1 r1 done NEEDS_FIXES; PM W3 binding done; Memory sync done; Architect M4C done (`e2f9bd45`)
+Primary phase: 2.58.223 live @ `40fe603f`; W3 VERIFIED; M4B B1 corrective done (`b360cd8a`, product `5f8026b2`), targeted re-review F01-F03 running
+Active feature: mod-acl-ux-01 (queue 8, P0; W3 VERIFIED, M4B B1 re-review/2.58.224) + llm-vision-scheduler-p0 (queue 1, postdeploy acceptance mostly closed) + voice-transcription-recovery-01 (queue 2, delivered_awaiting_evidence) + vmq-onto-01 TIME-09 2.58.219 @ 0fce97a14, RFL with approved wait (queue 7)
+Active lanes: Reviewer B1 re-review `ses_e07e60c1bffeXqtnLac9SSFuzX`; Builder B1 corrective done (`b360cd8a`); PM W3 binding done; Memory sync done; Architect M4C done (`e2f9bd45`)
 Join barriers: none
 Last verified: **2.58.223 deployed at `40fe603f`** (content `9138f2ee`, branch `release/mod-acl-w3-503-2.58.223`, rollback `26b8880c`); health 200/2.58.223 local+public; schema 48/DDL 0, 130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258223-20261120T071920Z.db` sha `78ef23d6…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal 0 Traceback, 2 pre-existing anticliche ERROR; disk cleanup freed 4.3 GiB, keep 258223+258222, free 60G; served app.js `108f440f…` == checkout; W3 matrix empty/403/503/409/disabled distinct, e2e 0; Browser Use authenticated session unavailable (401, RFL). Previous: 2.58.222 @ `26b8880c` (W2c), 2.58.220 @ `d03027b1` (TIME-03), 2.58.219 @ `0fce97a14` (TIME-09), 2.58.218 @ `e6239230` (QRNG), 2.58.207–2.58.214 approved/deployed.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 VERIFIED / 1 REVIEW (REPORT-01) / 9 RFL / 3 PENDING (IBM); VMQ parent 15 VERIFIED / 8 REVIEW / 7 RFL / 39 PENDING (MEM-05/MEM-08 verified; MEM-06 verified; TIME-05 PENDING; TIME-09 RFL); F-01 fixed/deployed; llm-vision 28/28/11; mod-acl **90 VERIFIED / 24 REVIEW / 7 RFL / 167 PENDING** (M4A 25/6/2/2; `MAC-S10-16` VERIFIED on 2.58.223, `MAC-S2-84` RFL).
 Next unlocks: M4B B1 review/release 2.58.224; then B2/B3 and Architect M4C C1; `MAC-S2-84` RFL; VMQ residuals; research follow-ups. No owner QA.
-Next execution: awaiting_children (B1 corrective F01-F03; then targeted re-review)
-Review: needs_fixes (B1 r1: F01 14 Python regressions, F02 e2e tools, F03 cross-scope stale; W3/2.58.223 Approved; B1 convergence 1 review STABLE/no Arbiter)
+Next execution: awaiting_children (B1 targeted re-review F01-F03; then release 2.58.224)
+Review: B1 re-review running (`b360cd8a`, product `5f8026b2`); r1 F01-F03 corrected; W3/2.58.223 Approved; B1 convergence 1 review STABLE/no Arbiter
 Deployment: **2.58.223 @ `40fe603f`** (content `9138f2ee`, branch `release/mod-acl-w3-503-2.58.223`, rollback `26b8880c`), schema 48/DDL 0; deploy evidence `deploy-2.58.223.md`; previous 2.58.222 @ `26b8880c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-20T21:12:00+12:00
+Updated: 2026-11-20T21:35:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
@@ -897,3 +897,5 @@ Global policy **Lean v3.3** is active from the next safe handoff; no new epic wa
 - **B1-R1-F02:** e2e/tools `ui_evol_w10_sections_e2e.py` (`dossier=0`), `ui_evol_w15_composition_e2e.py` and `asap6_wave2_ux_tabs_test.js` still query removed ticker selectors; update to the fifth-feed contract.
 - **B1-R1-F03 (MAC-S15-03):** chat switch on another tab and return to Status shows old-scope dossier rows until the new response; `_resetDossierFeedScope` only runs on the status tab. Fix shared `dossierFeed`/busy/error to be scope-keyed/reset on any scope change, with an in-flight epoch guard.
 Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact), docs/comment, broad count 126 vs 125, mobile tab wrapping, 503 status vs history copy, dirty evol evidence (don't commit), busy boolean, visual parity not run. Convergence series switched to B1 contract `cb531afa…`; W3 series preserved under `previous_contracts`; 1 review, STABLE, no Arbiter. Builder corrective is running on the same branch; no release/deploy yet.
+
+**B1 corrective F01-F03 (`ses_e0808f310ffeLzs1nCm0OFOaXF`, tip `b360cd8a`, product `5f8026b2`):** product delta r0→r1 only `web/app.js` +37/−16. F03: `_resetDossierFeedScope` on any `setActiveChat` after `scopeEpoch++`; new `dossierFeedSeq` drops old in-flight rows and prevents old `finally` clearing new busy; repro shows 0 old rows/names, honest empty, old chat rows restored; RED on `95e4c101`/base. F01: 14 Python nodeids + `asap6` consciously updated/renamed to 5-section/person/no-ticker contract; base+updated tests 26F/154P vs candidate 9F/171P, 0 new vs base, 14 review failures green; mandatory 386. F02: w10/w15 e2e updated to `data-intel-section="dossier"`; no dossier/record failures, remaining pre-existing named. Broad JS 125 → 122/3 (asap6 no longer baseline); B1 e2e 138/0; W2a 141/W2c 84/W2b 397; node/diff check clean. Evidence `evidence/m4b/b1/review-fixes.md` + logs. Targeted re-review is running; no bump/deploy.
