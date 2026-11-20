@@ -1,21 +1,21 @@
 # Workflow State
 
-Task: 2.58.225 live at 1b7d43333; B2 binding; P0 history/temporal/egress A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
+Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; B2 binding; P0-CORRECTIVE slice A coverage and C1 telegram_markup building in parallel
+Primary phase: 2.58.225 live @ `1b7d43333`; B2 bound; P0-CORRECTIVE A coverage and C1 telegram_markup building in parallel
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: PM B2 binding `ses_e07223227ffegab8MKk6UL5mxX`; Builder P0-A `ses_e0666b564ffe8c1aGQHv7l5ami`; Builder P0-C1 `ses_e0666b563ffeU9MMxFKnJvYfV7`; DevOps deploy done; Architect contracts done
+Active lanes: Builder P0-A `ses_e0666b564ffe8c1aGQHv7l5ami`; Builder P0-C1 `ses_e0666b563ffeU9MMxFKnJvYfV7`; Reviewer S6-346 wait `ses_e06de2f09ffeB6GzpoC3crI5Q2`; PM B2 binding done; DevOps deploy done; Architect contracts done
 Join barriers: none
 Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 59.6 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
-Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 VERIFIED / 1 REVIEW (REPORT-01) / 9 RFL / 3 PENDING (IBM); VMQ parent 15 VERIFIED / 8 REVIEW / 7 RFL / 39 PENDING (MEM-05/08/06 verified; TIME-05 PENDING; TIME-09 RFL); F-01 fixed/deployed; llm-vision 28/28/11; mod-acl **94 VERIFIED / 24 REVIEW / 10 RFL / 160 PENDING** (M4B 4/0/3/34, M4A 25/6/2/2; B1 4 verified, 3 RFL, 2 partial).
-Next unlocks: B2 binding (bookkeeping); P0 A review/B temporal/C2 egress; then B3 and M4C C1; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (P0 A+C1; B2 binding)
-Review: 2.58.225 delta `2824372f…` APPROVED_FOR_DEPLOY exact `1b7d43333`; B2 r1 `e8b957b8…` Approved; B2 convergence 2 reviews STABLE/no Arbiter; P0 A/C1 pending.
+Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
+Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
+Next execution: awaiting_children (P0 A+C1; S6-346 wait addendum)
+Review: B2 bound on `1b7d43333`/2.58.225 (16 verified, 2 partial, S6-346 RFL); B2 r1 `e8b957b8…` Approved; B2 convergence 2 reviews STABLE/no Arbiter; P0 A/C1 pending.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T03:45:00+12:00
+Updated: 2026-11-21T03:50:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
