@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T01:18:00+12:00",
+  "updated": "2026-11-21T01:30:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -1670,9 +1670,113 @@
         }
       },
       "convergence": {
-        "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
-        "contract_ref": "M4B B1: MAC-S6-307, MAC-AC-16, MAC-S6-FEED-01, MAC-S6-FEED-02, MAC-S6-FEED-03, MAC-S15-03, MAC-S15-04, MAC-S0-11, MAC-S15-15; brief sha256 94c023edb8979971509977c9ecc033ebcef0fa743b77d69afc91ade9aae0ea9b; design sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692; owner input sha256 ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
+        "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+        "contract_ref": "M4B B2: MAC-S6-306, MAC-S6-309, MAC-S6-331, MAC-S6-332, MAC-S6-333, MAC-S6-334, MAC-S6-335, MAC-S6-336, MAC-S6-FUN-01, MAC-S6-FUN-02, MAC-AC-14, MAC-S15-02, MAC-S6-344, MAC-S6-345, MAC-S6-346, MAC-S6-347, MAC-AC-15, MAC-S15-01, MAC-S0-11; brief sha256 94c023edb8979971509977c9ecc033ebcef0fa743b77d69afc91ade9aae0ea9b; design sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692; owner input sha256 ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
         "previous_contracts": [
+          {
+            "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
+            "contract_ref": "M4B B1: MAC-S6-307, MAC-AC-16, MAC-S6-FEED-01, MAC-S6-FEED-02, MAC-S6-FEED-03, MAC-S15-03, MAC-S15-04, MAC-S0-11, MAC-S15-15; brief sha256 94c023edb8979971509977c9ecc033ebcef0fa743b77d69afc91ade9aae0ea9b; design sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692; owner input sha256 ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
+            "previous_contracts": [
+              {
+                "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
+                "contract_ref": "MAC-S10-16 source_line 585; design-m3-2026-11-16.md sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692",
+                "reviews": [
+                  {
+                    "candidate": "35c8329963fd22cc5d3730f3b6412ceb36e63429",
+                    "review_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/review-r1.md#sha256=7168897934fb400cc6dd3eb7eead17ebacdb1385ecc6dbcb9eadb3240cd02619",
+                    "reviewer_session": "ses_e0884cf2effevkJzeoIYDYs55n",
+                    "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
+                    "verdict": "Needs Fixes",
+                    "blocking_findings": [
+                      {
+                        "id": "W3-F1-R1-EVID-01",
+                        "classification": "IN_SCOPE",
+                        "contract_refs": [
+                          "MAC-S10-16"
+                        ],
+                        "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/review-r1.md#W3-F1-R1-EVID-01"
+                      }
+                    ]
+                  },
+                  {
+                    "candidate": "afe9beb2478fb19f435319cb07e0aa3264b2bb87",
+                    "review_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/review-r1-hash-addendum.md#sha256=7e7751f1134cd93fbc1a2f88b563ca56efc2a326b84ba069cdb9a92262ef278d",
+                    "reviewer_session": "ses_e0884cf2effevkJzeoIYDYs55n",
+                    "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
+                    "verdict": "Approved",
+                    "blocking_findings": []
+                  },
+                  {
+                    "candidate": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+                    "review_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/delta-review-r1.md#sha256=4dc871369ad8a17e26f4e366c995668432ae46ba264ad0efb1c5e2b979743811",
+                    "reviewer_session": "ses_e08564d97ffeouciK9JpuIeM6m",
+                    "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
+                    "verdict": "Approved",
+                    "blocking_findings": []
+                  }
+                ]
+              }
+            ],
+            "reviews": [
+              {
+                "candidate": "95e4c101095a17e7fa58866f091ee1001bd83d56",
+                "product_candidate": "333b18da3a4e45e99b7e50b2f947d0c40ffe1953",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#sha256=6fc1e0ea55363ee75c1597f26b4f8ac416d25fc8233ffc206bc092a7822d2344",
+                "reviewer_session": "ses_e07e60c1bffeXqtnLac9SSFuzX",
+                "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
+                "verdict": "Needs Fixes",
+                "blocking_findings": [
+                  {
+                    "id": "B1-R1-F01",
+                    "classification": "IN_SCOPE",
+                    "contract_refs": [
+                      "MAC-S6-307",
+                      "MAC-AC-16",
+                      "MAC-S6-FEED-01",
+                      "MAC-S6-FEED-02",
+                      "MAC-S6-FEED-03"
+                    ],
+                    "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F01"
+                  },
+                  {
+                    "id": "B1-R1-F02",
+                    "classification": "IN_SCOPE",
+                    "contract_refs": [
+                      "MAC-S6-307",
+                      "MAC-AC-16"
+                    ],
+                    "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F02"
+                  },
+                  {
+                    "id": "B1-R1-F03",
+                    "classification": "IN_SCOPE",
+                    "contract_refs": [
+                      "MAC-S15-03"
+                    ],
+                    "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F03"
+                  }
+                ]
+              },
+              {
+                "candidate": "b360cd8aa866a7892ede1754eaae23c6ebceb997",
+                "product_candidate": "5f8026b2fb9a1509c09df834b2154d8c3c71d393",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r2.md#sha256=9c5005663e58b4e140c5323144ed4ca681ed358c8beb092e367c567e79dd7e34",
+                "reviewer_session": "ses_e07e60c1bffeXqtnLac9SSFuzX",
+                "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
+                "verdict": "Approved",
+                "blocking_findings": []
+              },
+              {
+                "candidate": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+                "product_candidate": "5f8026b2fb9a1509c09df834b2154d8c3c71d393",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/delta-review-r1.md#sha256=aa8f7b9ce492facae5bbb4eeee4a791faa47255301b5149b3dd50e6f0f3fc1b6",
+                "reviewer_session": "ses_e08564d97ffeouciK9JpuIeM6m",
+                "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
+                "verdict": "Approved",
+                "blocking_findings": []
+              }
+            ]
+          },
           {
             "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
             "contract_ref": "MAC-S10-16 source_line 585; design-m3-2026-11-16.md sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692",
@@ -1715,59 +1819,11 @@
         ],
         "reviews": [
           {
-            "candidate": "95e4c101095a17e7fa58866f091ee1001bd83d56",
-            "product_candidate": "333b18da3a4e45e99b7e50b2f947d0c40ffe1953",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#sha256=6fc1e0ea55363ee75c1597f26b4f8ac416d25fc8233ffc206bc092a7822d2344",
-            "reviewer_session": "ses_e07e60c1bffeXqtnLac9SSFuzX",
-            "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
-            "verdict": "Needs Fixes",
-            "blocking_findings": [
-              {
-                "id": "B1-R1-F01",
-                "classification": "IN_SCOPE",
-                "contract_refs": [
-                  "MAC-S6-307",
-                  "MAC-AC-16",
-                  "MAC-S6-FEED-01",
-                  "MAC-S6-FEED-02",
-                  "MAC-S6-FEED-03"
-                ],
-                "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F01"
-              },
-              {
-                "id": "B1-R1-F02",
-                "classification": "IN_SCOPE",
-                "contract_refs": [
-                  "MAC-S6-307",
-                  "MAC-AC-16"
-                ],
-                "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F02"
-              },
-              {
-                "id": "B1-R1-F03",
-                "classification": "IN_SCOPE",
-                "contract_refs": [
-                  "MAC-S15-03"
-                ],
-                "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r1.md#B1-R1-F03"
-              }
-            ]
-          },
-          {
-            "candidate": "b360cd8aa866a7892ede1754eaae23c6ebceb997",
-            "product_candidate": "5f8026b2fb9a1509c09df834b2154d8c3c71d393",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r2.md#sha256=9c5005663e58b4e140c5323144ed4ca681ed358c8beb092e367c567e79dd7e34",
-            "reviewer_session": "ses_e07e60c1bffeXqtnLac9SSFuzX",
-            "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
-            "verdict": "Approved",
-            "blocking_findings": []
-          },
-          {
-            "candidate": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
-            "product_candidate": "5f8026b2fb9a1509c09df834b2154d8c3c71d393",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/delta-review-r1.md#sha256=aa8f7b9ce492facae5bbb4eeee4a791faa47255301b5149b3dd50e6f0f3fc1b6",
-            "reviewer_session": "ses_e08564d97ffeouciK9JpuIeM6m",
-            "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
+            "candidate": "09ef444d83eb6b3e6b1fcb89928c99c629c0a415",
+            "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md#sha256=e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
+            "reviewer_session": "ses_e06de2f09ffeB6GzpoC3crI5Q2",
+            "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
             "verdict": "Approved",
             "blocking_findings": []
           }
