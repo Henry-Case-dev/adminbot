@@ -1,0 +1,79 @@
+{
+  "schema": "openworkflow-slices-v1",
+  "base_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+  "base_release": "2.58.224 (deployed)",
+  "start_gate": {
+    "blocked_by": "mod-acl-m4b2-2.58.225",
+    "rule": "No product/test write starts until mod-acl M4B B2 (release/mod-acl-m4b2-2.58.225, tip 09ef444d8) is safely completed, its branch/release/review is untouched, and the actual production/release SHA is fixed with runtime evidence.",
+    "recheck": "Read-only write-scope audit against the then-current branch before first build; if new overlap appears, serialize instead of sharing writers.",
+    "audit": "plans/features/p0-history-coverage-temporal-egress/evidence/conflict-audit-2026-11-21.md"
+  },
+  "slices": [
+    {
+      "id": "HC-COV",
+      "depends_on": [],
+      "write_scope": [
+        "services/direct_chat_service.py",
+        "services/direct_l1.py",
+        "services/direct_execution.py",
+        "services/tool_router.py",
+        "services/tool_schemas.py",
+        "services/chat_prompts.py",
+        "tests/test_history_pages.py",
+        "tests/test_history_segments.py",
+        "tests/test_p0_history_depth_round1029.py",
+        "tests/test_p0_hc_coverage.py",
+        "plans/features/p0-history-coverage-temporal-egress/evidence/cov/**"
+      ],
+      "acceptance": "Root-cause карта и regression-тесты доказывают: обычный Direct period-question исполняет существующий get_recent_history со структурированным time_window по полной хронологии и всем доступным страницам/сегментам; покрытие запрошенного периода отделено от оперативного окна L1/L2 и от доступности хранилища; диагностика называет реальную причину и область; второго history/summary engine, индекса и LLM-супервизора нет.",
+      "notes": "A. Reuses P0-HISTORY-ANALYSIS cursor/segments/range-isolation and sample_id/anchor/has_next/incomplete. chat_prompts.py change is limited to the L2 knowledge-boundary rule and must go through the standard versioned prompt ladder; user overrides untouched."
+    },
+    {
+      "id": "HC-TIME",
+      "depends_on": [
+        "HC-COV"
+      ],
+      "write_scope": [
+        "services/canonical_context.py",
+        "services/mca_retrieval_context.py",
+        "services/direct_context_composer.py",
+        "services/direct_chat_service.py",
+        "tests/test_history_isolation.py",
+        "tests/test_p0_hc_temporal.py",
+        "plans/features/p0-history-coverage-temporal-egress/evidence/time/**"
+      ],
+      "acceptance": "Матрица каналов и реальные final payload (не DTO) доказывают: source_time/event_time/recorded_at/valid_at и идентичность источника (author/speaker, chat_id, message_id/source_ref, reply/forward) доходят до L1/Writer; tz чата/UTC/DST/местная полночь/relative phrases корректны; неизвестное время честно помечается unknown; recency-квот, годовых приоритетов и глобального rerank-переворота нет; NEXT-02/TIME-03 сохранены.",
+      "notes": "B. Shares services/direct_chat_service.py with A and C on purpose; the dependency edges are the serial write join, not functional rework. Any storage adjustment must be minimal, backward compatible, justified and tested (no new memory-store, no DDL by default)."
+    },
+    {
+      "id": "HC-EGRESS",
+      "depends_on": [
+        "HC-TIME"
+      ],
+      "write_scope": [
+        "services/direct_chat_service.py",
+        "services/telegram_send.py",
+        "services/response_document.py",
+        "services/telegram_markup.py",
+        "tests/test_p0_hc_telegram_egress.py",
+        "plans/features/p0-history-coverage-temporal-egress/evidence/egress/**"
+      ],
+      "acceptance": "Обычный Direct со структурной разметкой доставляется поддерживаемым parse_mode/entities без сырых Markdown-маркеров и дублей; plain сохраняется для болтовни и намеренного буквализма; длинный текст чанкуется без разрыва разметки и незакрытых entities; при отказе Rich/parse-mode — fallback того же содержания; /summary, специальные send-paths, генерация и prompt Core не изменены.",
+      "notes": "C. Independent review/candidate boundary, separate from A/B. Serialized after B only because all three edit _send_direct_answer/_history_partial in services/direct_chat_service.py; if a later audit proves the change is confined to telegram_send.py/telegram_markup.py with zero overlap, Orchestrator may drop the HC-TIME→HC-EGRESS edge with recorded evidence. Do not modify smartmodule_utils.send_chunked_reply defaults (shared with /summary); markup-aware chunking belongs in the new helper."
+    },
+    {
+      "id": "HC-ACCEPT",
+      "depends_on": [
+        "HC-COV",
+        "HC-TIME",
+        "HC-EGRESS"
+      ],
+      "write_scope": [
+        "tests/test_p0_hc_acceptance.py",
+        "plans/features/p0-history-coverage-temporal-egress/evidence/accept/**"
+      ],
+      "acceptance": "Paired baseline/candidate на read-only изолированной архивной копии (фиксированные настройки, provider/model identity, as-of) проходит батареи История/Время/Каналы/Telegram/Свобода речи; обязательный кейс «metadata есть в storage, но теряется при сборке для Writer» закрыт регрессионным тестом; дифф укладывается в A/B/C без второго retrieval/summary/store, без необоснованного DDL, без обязательных действий владельца.",
+      "notes": "Acceptance and compatibility/conformance rows. Verification artifacts live in evidence/accept; per-slice evidence stays in its own subtree so reviewers can bind proof to the exact slice."
+    }
+  ]
+}

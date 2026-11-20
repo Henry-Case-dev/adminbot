@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T01:05:00+12:00",
+  "updated": "2026-11-21T01:18:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2698,8 +2698,10 @@
       "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
       "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
-      "maps": [],
-      "coverage_complete": false,
+      "maps": [
+        "plans/features/p0-history-coverage-temporal-egress/requirements-map.json"
+      ],
+      "coverage_complete": true,
       "queue_position": 46,
       "priority": "P0",
       "priority_label": "owner_directed_next_corrective",
@@ -2733,7 +2735,8 @@
       "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
       "nonblocking": false,
       "created": "2026-11-21",
-      "updated": "2026-11-21T01:05:00+12:00"
+      "updated": "2026-11-21T01:15:00+12:00",
+      "map_bound_at": "2026-11-21T01:15:00+12:00"
     }
   ],
   "owner_inputs": [
@@ -6284,8 +6287,54 @@
       "target_task_ids": [
         "p0-history-coverage-temporal-egress-01"
       ],
-      "reconciled": false,
-      "note": "Exact excerpt of current_task.md lines 14705-14800 (P0-CORRECTIVE). Registered as P0; PM map/slice graph pending; implementation blocked by active mod-acl B2/2.58.225 and write-scope audit."
+      "reconciled": true,
+      "note": "Exact excerpt of current_task.md lines 14705-14800 (P0-CORRECTIVE). Registered as P0; PM map/slice graph pending; implementation blocked by active mod-acl B2/2.58.225 and write-scope audit.",
+      "coverage_refs": [
+        {
+          "task_id": "p0-history-coverage-temporal-egress-01",
+          "map": "plans/features/p0-history-coverage-temporal-egress/requirements-map.json",
+          "req_ids": [
+            "HC-COV-TRACE",
+            "HC-COV-SOURCE-LAYERS",
+            "HC-COV-NO-LIVE-QA",
+            "HC-COV-CHAIN",
+            "HC-COV-PARTIAL-CAUSE",
+            "HC-COV-SCOPE-OPERATIONAL",
+            "HC-COV-SCOPE-RANGE",
+            "HC-COV-SCOPE-STORED",
+            "HC-COV-TIME-WINDOW",
+            "HC-COV-REUSE-ENGINE",
+            "HC-COV-DIAG-HONEST",
+            "HC-TIME-MATRIX",
+            "HC-TIME-SMART-CONTEXT",
+            "HC-TIME-HISTORY-TOOL",
+            "HC-TIME-RETRIEVAL",
+            "HC-TIME-EVIDENCE-WRITER",
+            "HC-TIME-PAYLOAD-PROOF",
+            "HC-TIME-FMT-PRECISION",
+            "HC-TIME-CANDIDATE-FIELDS",
+            "HC-TIME-CLOCK-TZ",
+            "HC-TIME-EVENT-VS-RECORDED",
+            "HC-TIME-TAXONOMY",
+            "HC-TIME-RANGE-SEMANTICS",
+            "HC-EGRESS-STRUCTURED",
+            "HC-EGRESS-CHANNEL-CHOICE",
+            "HC-EGRESS-SAFE-CHUNKING",
+            "HC-ACC-PAIRED",
+            "HC-ACC-HISTORY",
+            "HC-ACC-TIME",
+            "HC-ACC-CHANNELS",
+            "HC-ACC-TELEGRAM",
+            "HC-ACC-FREE-SPEECH",
+            "HC-ACC-NO-OBJECTIVITY",
+            "HC-COMPAT-REUSE",
+            "HC-SCOPE-BOUNDS",
+            "HC-SEQ-ADMISSION",
+            "HC-PROC-SCOPED"
+          ]
+        }
+      ],
+      "reconciled_at": "2026-11-21T01:15:00+12:00"
     }
   ],
   "source_inventory": {
@@ -8340,7 +8389,7 @@
       },
       {
         "id": "H1:f3253001a7f4:1",
-        "sha256": "54c7d92e4d942b1d90d6174b017d9051fabdbcd64bc6b9a0b8801396447cfa50",
+        "sha256": "a3e1e6086a9929655093dda3e47620144f62c0fe0370d7bfc658eadbf047a39c",
         "disposition": "mapped",
         "target_task_ids": [
           "smart-execution-reliability-01"
@@ -8348,7 +8397,7 @@
         "coverage_refs": [
           "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json"
         ],
-        "reason": "Итоговые 16 инвариантов (§15) — сводная формулировка уже разложенных обязательств: строки помечены duplicate с указанием канонических req_id; новых требований раздел не вводит.",
+        "reason": "Итоговые 16 инвариантов (§15) — сводная формулировка уже разложенных обязательств: строки помечены duplicate с указанием канонических req_id; новых требований раздел не вводит. Граница раздела пересчитана после добавления P0-CORRECTIVE (стр. 14705); текст инвариантов не изменён, новые требования не вводились.",
         "requirement_refs": [
           {
             "task_id": "smart-execution-reliability-01",
@@ -8388,18 +8437,20 @@
         ],
         "section_range": [
           14668,
-          14702
+          14704
         ]
       },
       {
         "id": "H1:a4985348a25b:1",
         "sha256": "a08181c25326105d38117991afd609a4712f897197eb9e84385201ed798690a3",
-        "disposition": "unreviewed",
+        "disposition": "mapped",
         "target_task_ids": [
           "p0-history-coverage-temporal-egress-01"
         ],
-        "coverage_refs": [],
-        "reason": "Registered from current_task.md 14705-14800; PM requirements map and slice graph pending; no claims of coverage yet."
+        "coverage_refs": [
+          "plans/features/p0-history-coverage-temporal-egress/requirements-map.json"
+        ],
+        "reason": "P0 corrective current_task.md 14705-14800 mapped to 37 required rows in the new requirements map; implementation remains blocked by active mod-acl-m4b2-2.58.225 and the owner sequencing gate."
       }
     ]
   },
