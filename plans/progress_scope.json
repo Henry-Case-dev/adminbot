@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T05:05:00+12:00",
+  "updated": "2026-11-21T05:30:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2868,6 +2868,24 @@
                   "HC-COV-TIME-WINDOW"
                 ],
                 "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r1.md#HC-A-F5"
+              }
+            ]
+          },
+          {
+            "candidate": "5eed27762456e34e5748d1fd3e3ba6b01c386f75",
+            "review_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r2.md#sha256=31f89692ccc53bf9abb85a8670c6f6ef876998193dfd402cfa081be73fe7946b",
+            "reviewer_session": "ses_e062ace21ffemxzjNg1VQO174h",
+            "contract_digest": "c34eb98a4781b005bff57fa16a4396c097da8cfe546b6bdacf5774f32ed865b5",
+            "verdict": "Needs Fixes",
+            "blocking_findings": [
+              {
+                "id": "HC-A-R2-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-COV-TIME-WINDOW",
+                  "HC-COV-DIAG-HONEST"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r2.md#HC-A-R2-F1"
               }
             ]
           }
