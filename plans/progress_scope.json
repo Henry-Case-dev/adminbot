@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T03:45:00+12:00",
+  "updated": "2026-11-21T04:30:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2806,7 +2806,21 @@
       "map_bound_at": "2026-11-21T01:15:00+12:00",
       "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof.",
       "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
-      "active_work": "2026-11-21: 2.58.225 deployed/verified; start gate satisfied. Slice A coverage (p0/hc-a) and C1 telegram_markup.py (p0/hc-c1) started in parallel on disjoint files from base 1b7d43333. B temporal follows A; C2 call-site follows B."
+      "active_work": "2026-11-21: 2.58.225 deployed/verified; start gate satisfied. Slice A coverage (p0/hc-a) and C1 telegram_markup.py (p0/hc-c1) started in parallel on disjoint files from base 1b7d43333. B temporal follows A; C2 call-site follows B.",
+      "convergence": {
+        "contract_digest": "c34eb98a4781b005bff57fa16a4396c097da8cfe546b6bdacf5774f32ed865b5",
+        "contract_ref": "P0-CORRECTIVE 37 rows; map sha256 696f02f85df39fe95e5e22bf0662a8b1088c0b440046f6fb19028d3a9c64f18f; owner input sha256 961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285; arch contract sha256 6626e7ddee290367323801370e7ea22c8516e14cce36bed1d11bb37b37c3d3da",
+        "reviews": [
+          {
+            "candidate": "f610db25921d8739ca60d602c5a2bf9c623eff6b",
+            "review_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/review-c1-r1.md#sha256=5a0af71114e3094e65d938d5b266db0daadb34d180344d70affeab6aa58997ba",
+            "reviewer_session": "ses_e063c995dffectGTqAXWIIz1ea",
+            "contract_digest": "c34eb98a4781b005bff57fa16a4396c097da8cfe546b6bdacf5774f32ed865b5",
+            "verdict": "Approved",
+            "blocking_findings": []
+          }
+        ]
+      }
     }
   ],
   "owner_inputs": [
