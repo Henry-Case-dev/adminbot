@@ -1,0 +1,400 @@
+{
+  "release": {
+    "version": "2.58.225",
+    "feature": "MOD-ACL-UX-01 M4B B2 — observer KPI/decisions + compact last call",
+    "branch": "release/mod-acl-m4b2-2.58.225",
+    "deployed_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "content_bump_sha": "75b92f31d17c11ff111708b19564cb9fef978f8f",
+    "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+    "base_rollback_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "base_version": "2.58.224",
+    "schema": 48,
+    "ddl": 0,
+    "delta_review": {
+      "file": "delta-review-r1.md",
+      "sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+    }
+  },
+  "deploy": {
+    "host": "192.255.209.205",
+    "repo": "/var/www/admin_bot",
+    "unit": "admin_bot",
+    "deployer": "devops-258225",
+    "attempts": [
+      {
+        "attempt": 1,
+        "utc": "2026-11-20T15:14Z",
+        "result": "OK"
+      }
+    ],
+    "started_utc": "2026-11-20T15:12:43Z",
+    "restart_utc": "2026-11-20T15:18:41Z",
+    "restart_rc": 0,
+    "unit_state": "active/running",
+    "nrestarts": 0,
+    "main_pid": 2703648,
+    "active_enter": "2026-11-20 15:18:44 UTC",
+    "healthy_after_s": 8,
+    "pre_head_guard": "275a1b7c verified before checkout; populate abort guard not triggered",
+    "checkout_after": {
+      "head": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "branch": "release/mod-acl-m4b2-2.58.225",
+      "dirty_tracked": 0,
+      "untracked": 0
+    },
+    "origin_ref_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "compile_check": "python -m py_compile bot.py manage.py config/settings.py web/api/analytics.py web/api/memory_overview.py -> COMPILE_OK; node absent on host",
+    "diffstat_base_to_head": {
+      "config/settings.py": [1, 1],
+      "web/api/analytics.py": [39, 1],
+      "web/api/memory_overview.py": [38, 0],
+      "web/app.js": [262, 78],
+      "web/index.html": [249, 107],
+      "web/static/app.css": [32, 15]
+    },
+    "backend_ddl_delta_files": 0,
+    "backend_ddl_scope": "services handlers database.py migrations prompts -> 0 files"
+  },
+  "pre_state": {
+    "head": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "branch": "release/mod-acl-m4b1-2.58.224",
+    "version": "2.58.224",
+    "health_local": "200 2.58.224",
+    "main_pid": 2661360,
+    "nrestarts": 0,
+    "manifest": {
+      "deployed_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+      "version": "2.58.224",
+      "previous_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+      "previous_version": "2.58.223"
+    },
+    "db_main_bytes": 4721729536,
+    "db_wal_bytes": 12384752,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "free_bytes": 64104796160
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258225-20261120T151434Z.db",
+    "bytes": 4721844224,
+    "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+    "integrity_check": "ok",
+    "quick_check": "ok",
+    "user_version": 48,
+    "tables": 130,
+    "method": "sqlite3.Connection.backup, source mode=ro",
+    "created_utc": "2026-11-20T15:14:45Z",
+    "seconds": 11.0,
+    "created_before_checkout": true,
+    "retained_deploy_backups": [
+      "predeploy-258225-20261120T151434Z.db",
+      "predeploy-258224-20261120T113840Z.db"
+    ]
+  },
+  "health": {
+    "local": {
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "version": "2.58.225"
+      }
+    },
+    "public": {
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "version": "2.58.225"
+      }
+    }
+  },
+  "identity": {
+    "code": "verified_deployed",
+    "deployed_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "checkout_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "dirty": false,
+    "previous_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "previous_version": "2.58.224",
+    "process_started_at": "2026-11-20T15:18:44Z",
+    "deployed_at": "2026-11-20T15:18:41.932780Z",
+    "version_provenance": {
+      "consistent": true,
+      "manifest": "2.58.225",
+      "runtime": "2.58.225"
+    },
+    "artifact": {
+      "kind": "git_checkout",
+      "release_branch": "release/mod-acl-m4b2-2.58.225",
+      "schema_version": null
+    },
+    "upstream_head": {
+      "ref": "refs/remotes/origin/release/mod-acl-m4b2-2.58.225",
+      "sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "observed_utc": "2026-11-20T15:26Z"
+    }
+  },
+  "manifest": {
+    "deployed_at": "2026-11-20T15:18:41.932780Z",
+    "deployed_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "deployer": "devops-258225",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "previous_version": "2.58.224",
+    "release_branch": "release/mod-acl-m4b2-2.58.225",
+    "schema": 1,
+    "version": "2.58.225"
+  },
+  "schema_post": {
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_max": 48,
+    "schema_migrations_rows": 37,
+    "schema_migrations_rows_sha256": "76ec3637c4a257e5a1b82e1c053f113816cc573f9329a340a7d2a4226b969730",
+    "pre_rows_sha256": "76ec3637c4a257e5a1b82e1c053f113816cc573f9329a340a7d2a4226b969730",
+    "rows_identical_pre_post": true,
+    "startup_log": "[database] migrations: start | current user_version=48 | pending=[] ; complete | user_version=48 | total 0.0s",
+    "ddl_applied": 0,
+    "quick_check": "ok",
+    "task_jobs_running": 0
+  },
+  "preservation": {
+    "pg_compare": "unchanged",
+    "pre_equal_post": true,
+    "bot_settings": {
+      "count": 548,
+      "md5_pre": "ecb33edcd2417e34d38ff6b8f8e60214",
+      "md5_post": "ecb33edcd2417e34d38ff6b8f8e60214",
+      "max_updated_at": "2026-11-18 07:40:08.346848+00:00"
+    },
+    "keys": {
+      "keys_count": 18,
+      "random_key_len": 40,
+      "random_key_sha12": "ccc30b640bbc",
+      "status": "PRESERVED"
+    },
+    "models": {
+      "models.llm_timeout": "180.0",
+      "models.llm_total_budget": "360.0",
+      "status": "UNCHANGED"
+    },
+    "chat_profiles": {
+      "count": 3,
+      "md5_pre": "1f5040a0fde223475d360373b04eddb0",
+      "md5_post": "1f5040a0fde223475d360373b04eddb0"
+    },
+    "prompt_revisions": {
+      "count": 192,
+      "md5_pre": "dc543aba8235586bddf1a4c0c6aff290",
+      "md5_post": "dc543aba8235586bddf1a4c0c6aff290",
+      "max_created_at": "2026-11-17 10:20:58.239941+00:00"
+    },
+    "prompt_activations": {
+      "count": 190,
+      "md5_pre": "295998acd2d5bb63e25953eb0c64f7be",
+      "md5_post": "295998acd2d5bb63e25953eb0c64f7be"
+    },
+    "roles": {
+      "bot_roles": {"count": 4, "md5": "5446e7d4e1b3dbbb2620b900e3bd976f"},
+      "bot_admins": {"count": 3, "md5": "894309cda0acae0c1b48b54769e164ab"},
+      "chat_admins": {"count": 1, "md5": "31d503dd97f6dff2649b6b18d25bd7c3"}
+    },
+    "env_file": {
+      "mtime": "2026-11-07 00:54:08.246138519 +0000",
+      "sha256": "a490fc0c814143a7e710b03d70ffe6bc13b7b4165cfebd6a8ba59f422a9fe916",
+      "status": "UNCHANGED"
+    },
+    "method": "asyncpg BEGIN READ ONLY, md5(string_agg(row::text)) per table, pre (2.58.224) vs post (2.58.225)"
+  },
+  "served_bytes": {
+    "web/app.js": {
+      "checkout_sha256": "f64f7c293b2e350958f91713c7a59d1f48e25356d440a980fdc21ff508a60001",
+      "checkout_bytes": 2482235,
+      "served_public_sha256": "f64f7c293b2e350958f91713c7a59d1f48e25356d440a980fdc21ff508a60001",
+      "served_public_bytes": 2482235,
+      "equal": true
+    },
+    "web/static/app.css": {
+      "checkout_sha256": "48407b92c7e482aa33c7833a2991f2c43afe3d31b3ba80dc9b19c402702bce7e",
+      "checkout_bytes": 510022,
+      "served_public_sha256": "48407b92c7e482aa33c7833a2991f2c43afe3d31b3ba80dc9b19c402702bce7e",
+      "served_public_bytes": 510022,
+      "equal": true
+    },
+    "web/index.html": {
+      "checkout_sha256": "c36720b17ff658df54bd697f7a4977a3aeecfe11305be5c692c4d67c83698b4c",
+      "checkout_bytes": 1441344,
+      "served_public_sha256": "2a81c59b99a63da07f6f269d04229499d74b9c11a4e05acc3846b0f6281d9169",
+      "served_public_bytes": 1441218,
+      "expected_after_version_substitution": {
+        "placeholder": "__APP_VERSION__",
+        "occurrences": 18,
+        "value": "2.58.225",
+        "sha256": "2a81c59b99a63da07f6f269d04229499d74b9c11a4e05acc3846b0f6281d9169",
+        "bytes": 1441218,
+        "byte_equal_to_served": true
+      }
+    }
+  },
+  "b2_e2e": {
+    "tool": "tools/ui_mod_acl_m4b2_status_e2e.py",
+    "target": "served bytes (downloaded from public HTTPS, sha equal to checkout) in a throwaway worktree at 1b7d43333",
+    "checks": 92,
+    "failed": 0,
+    "status": "M4B-B2-STATUS-E2E-OK",
+    "ok": true,
+    "viewports": ["desktop_1920", "desktop_1440", "desktop_1280", "tablet_768", "mobile_390", "mobile_320"],
+    "covered_core": [
+      "six_kpis", "no_funnel", "two_entities", "top_reasons", "recent_decisions",
+      "no_conversion_note", "domains_explain", "exec_state_ok", "no_h_overflow",
+      "health_observed", "reason_click_shows_code", "check_mock_note",
+      "check_no_publication", "data_latency", "data_error", "data_cost_known",
+      "data_cost_unknown", "data_tokens", "data_model", "data_scope_global",
+      "data_correlation_id", "data_trace_gap_honest", "empty_state",
+      "empty_checked_at", "empty_reason", "empty_compact", "empty_not_stretched",
+      "empty_no_zero_zero", "fail_state", "fail_checked_at", "fail_reason_honest",
+      "fail_no_zero_zero", "image_state_ok", "image_named_separately",
+      "image_cost_visible", "image_no_zero_zero", "scope_chat_named",
+      "scope_active_intents", "scope_console_clean"
+    ],
+    "report": "test-output/deploy-2.58.225-b2-served-e2e.json"
+  },
+  "b1_e2e": {
+    "tool": "tools/ui_mod_acl_m4b_status_e2e.py",
+    "checks": 138,
+    "failed": 0,
+    "status": "M4B-STATUS-E2E-OK",
+    "ok": true,
+    "report": "test-output/deploy-2.58.225-b1-served-e2e.json"
+  },
+  "w3_e2e": {
+    "tool": "tools/ui_asap8_v63_w3_status_e2e.py",
+    "status": "W3-STATUS-E2E-OK",
+    "observer_kpis": true,
+    "observer_no_funnel": true,
+    "initiative_observed_420": true,
+    "initiative_no_conversion": true,
+    "initiative_domains_explain": true,
+    "initiative_liveness": true,
+    "initiative_entities": true,
+    "no_h_overflow_mobile_390": true,
+    "no_h_overflow_narrow_320": true,
+    "console_errors": []
+  },
+  "live_readonly": {
+    "api_auth_gate": {
+      "/api/analytics/usage/latest": {"http": 401, "body": "{\"detail\":\"missing init data\"}"},
+      "/api/memory/intel-funnels": {"http": 401, "body": "{\"detail\":\"missing init data\"}"}
+    },
+    "d1": {
+      "method": "deployed web.api.analytics SQL + _step_row on production PG (read-only transaction)",
+      "latest_correlation_present": true,
+      "latest_steps": 1,
+      "latency_none": 1,
+      "latency_zero": 0,
+      "latency_positive": 0,
+      "l1_failure_modes": [],
+      "l1_finish_reasons_count": 0,
+      "recent_300": {"total": 300, "no_plan_meta": 280, "meta_without_latency": 0, "with_latency": 20},
+      "helper_discrimination": {
+        "missing": null, "empty": null, "malformed": null, "valid_123.5": 123.5, "zero_string": 0.0
+      },
+      "note": "old rows without plan_meta render null, not 0; a real zero stays 0.0"
+    },
+    "d3": {
+      "method": "deployed web.api.memory_overview._initiative_domains on real task_jobs counters + mca_events windows (read-only)",
+      "same_cohort": false,
+      "explain_len": 381,
+      "counters": {
+        "observed": 206589, "opportunities": 270, "intents_created": 0,
+        "sent": 164, "evals": 592, "errors": 0
+      },
+      "events_24h": {"initiative_observer_scan": 1936, "initiative_opportunity": 1, "initiative_observer_diagnostic": 1},
+      "events_7d": {"initiative_observer_scan": 10950, "initiative_opportunity": 29, "initiative_decided": 5, "initiative_observer_diagnostic": 7},
+      "mca_events_total": 455866,
+      "note": "domains block + false same_cohort + explain present on live data; the literal '0 intents vs N publications' combination is not observable now (initiative_sent in 7d = 0), so N>0 was not fabricated"
+    },
+    "authenticated_http": "not performed — no legitimate TMA initData; no fabrication"
+  },
+  "browser_use": {
+    "channel": "real Chrome via CDP, public URL, no Telegram context",
+    "url": "https://admin-bot.duckdns.org/web/#/",
+    "title": "🐴 AdminBot — Админка",
+    "telegram_webapp_object": true,
+    "init_data_length": 0,
+    "api_config_status": 401,
+    "intel_widget_present": false,
+    "banner": "Миниапп открыт без Telegram-контекста — откройте админку через кнопку меню в боте",
+    "overflow": {"1440": [1440, 1440], "390": [390, 390]},
+    "screenshots": "temporary run dir only, not committed",
+    "authenticated_channel": false,
+    "limitation": "no legitimate TMA session; live B2 matrix not observable on the real page"
+  },
+  "journal": {
+    "restart_window": {
+      "utc": "2026-11-20T15:18:41Z..15:22Z",
+      "lines": 399,
+      "critical": 0,
+      "traceback": 2,
+      "error_lines": 2
+    },
+    "attribution": {
+      "old_process_2661360_shutdown": {
+        "traceback": 2,
+        "error": 2,
+        "text": "asyncio.exceptions.CancelledError in SummarySchedulerService._tick (services/summary_scheduler.py:197) and NostalgiaWorker._tick (services/nostalgia_worker.py:980/1071) during SIGTERM scheduler shutdown; shutdown completed normally ([shutdown] bye | elapsed_ms=1002)",
+        "release_components_touched": 0
+      },
+      "new_process_2703648": {
+        "utc": "2026-11-20T15:18:44Z..15:31Z",
+        "lines": 677,
+        "critical": 0,
+        "traceback": 0,
+        "error_lines": 2,
+        "error_cause": "external anticliche fetch (sources_unavailable, wikipedia) in unchanged backend",
+        "warning_lines": 13
+      }
+    },
+    "baseline_24h_traceback_pre": 192,
+    "baseline_24h_traceback_post": 192
+  },
+  "disk": {
+    "free_bytes_pre": 64104796160,
+    "audit_post": "deploy_backup 3 (13.1 GiB), db_backup 1 (4.0 GiB), total 17.1 GiB",
+    "cleanup_apply": "deleted=1 bytes_freed=4626616320 skipped=0 errors=0 (predeploy-258223, deploy_keep_newest_2)",
+    "free_bytes_after": 64009154560,
+    "df_after": "99G 34G 60G 37% /",
+    "tmp_left": 0,
+    "deploy_processes": 0
+  },
+  "rollback": {
+    "used": false,
+    "target": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "target_version": "2.58.224",
+    "target_object": "commit present (git cat-file -t -> commit)",
+    "data_action": "none"
+  },
+  "ssh": {
+    "logins_total": 5,
+    "parallel": false,
+    "failed_auth": false,
+    "fail2ban_triggered": false,
+    "rate_note": "strictly sequential; one pair (verify2 -> verify3) ~16 s apart — deviation from ~1/min, no auth failure and no ban",
+    "sessions": ["recon", "deploy", "verify", "verify2", "verify3"]
+  },
+  "limitations": [
+    "Live authenticated TMA matrix not observable: /api/config 401, initData length 0; initData not fabricated.",
+    "Served-byte e2e uses the synthetic API stand, not production data.",
+    "node is absent on the production host; JS syntax covered by served==checkout byte equality and e2e.",
+    "The 2 Tracebacks in the restart window are CancelledError from the old process during graceful shutdown (unchanged code); the new process logs 0 traceback.",
+    "NB-3/NB-4/NB-5/NB-6/BL-1 remain open nonblocking; OBS-320-HEALTH-WRAP and OBS-EMPTY-TOP-CARD are backlog only.",
+    "MAC-S6-345/MAC-AC-15 remain partial (no full trace page); MAC-S6-346 natural image-only event is RFL."
+  ],
+  "verdict": {
+    "deploy": "OK",
+    "verified_deployed": true,
+    "verified_claim": false,
+    "note": "deployed-byte evidence only; VERIFIED is a Reviewer/PM decision"
+  }
+}
