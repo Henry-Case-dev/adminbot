@@ -1,0 +1,471 @@
+{
+ "release": {
+  "version": "2.58.224",
+  "feature": "MOD-ACL-UX-01 M4B B1 — Status five ribbons + person-centric dossier",
+  "branch": "release/mod-acl-m4b1-2.58.224",
+  "deployed_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+  "content_bump_sha": "57e123db7c6c2a34d1fb873fe2cb595878bd2566",
+  "product_candidate": "5f8026b2fb9a1509c09df834b2154d8c3c71d393",
+  "base_rollback_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "base_version": "2.58.223",
+  "schema": 48,
+  "ddl": 0,
+  "delta_review": {
+   "file": "delta-review-r1.md",
+   "sha256": "aa8f7b9ce492facae5bbb4eeee4a791faa47255301b5149b3dd50e6f0f3fc1b6",
+   "verdict": "APPROVED_FOR_DEPLOY",
+   "authorized_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa"
+  }
+ },
+ "deploy": {
+  "host": "192.255.209.205",
+  "repo": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "deployer": "devops-258224",
+  "final_attempt": 3,
+  "attempts": [
+   {
+    "attempt": 1,
+    "utc": "2026-11-20T11:43Z",
+    "result": "ABORTED_BY_DEVOPS_GUARD_THEN_ROLLED_BACK",
+    "cause": "guard used `import app`, but the entry module is bot.py; ModuleNotFoundError, no product problem",
+    "rollback_manifest_utc": "2026-11-20T11:43:59.943176Z",
+    "post_rollback_health": "200 2.58.223"
+   },
+   {
+    "attempt": 2,
+    "utc": "2026-11-20T11:50Z",
+    "result": "DEPLOY_HEALTHY_BUT_GUARD_FALSE_NEGATIVE_THEN_ROLLED_BACK",
+    "cause": "identity guard passed a spaced systemd timestamp as one argv token (local_unverified/no_process_start); schema guard expected 48 applied rows while production has 37 applied rows (max=48, pending=[]) — both guard bugs, health/served bytes/schema were fine",
+    "manifest": {
+     "deployed_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+     "version": "2.58.224",
+     "previous_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+     "deployed_at": "2026-11-20T11:50:40.571700Z"
+    },
+    "health_during_attempt": "200 2.58.224 (local+public)",
+    "rollback_manifest_utc": "2026-11-20T11:51:24.441040Z",
+    "post_rollback_health": "200 2.58.223"
+   },
+   {
+    "attempt": 3,
+    "utc": "2026-11-20T11:56Z",
+    "result": "OK"
+   }
+  ],
+  "restart_utc": "2026-11-20T11:56:27Z",
+  "restart_rc": 0,
+  "unit_state": "active/running",
+  "nrestarts": 0,
+  "main_pid": 2661360,
+  "active_enter": "2026-11-20 11:56:38 UTC",
+  "checkout_after": {
+   "head": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+   "branch": "release/mod-acl-m4b1-2.58.224",
+   "dirty_tracked": 0,
+   "untracked": 0
+  },
+  "compile_check": "python -m py_compile bot.py manage.py config/settings.py -> COMPILE_OK; node absent on host (node --check ran on served app.js locally: rc=0)",
+  "diffstat_base_to_head": "config/settings.py |   2 +-\n web/app.js         | 351 +++++++++++++++++++++++++++++++++++++++++------------\n web/index.html     | 139 ++++++++++-----------\n web/static/app.css | 173 ++++++--------------------\n 4 files changed, 370 insertions(+), 295 deletions(-)",
+  "backend_delta_files": 0,
+  "origin_ref_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa"
+ },
+ "health": {
+  "local": {
+   "http": 200,
+   "body": {
+    "status": "ok",
+    "version": "2.58.224"
+   }
+  },
+  "public": {
+   "http": 200,
+   "body": {
+    "status": "ok",
+    "version": "2.58.224"
+   }
+  },
+  "public_recheck_from_windows": "200 {\"status\": \"ok\", \"version\": \"2.58.224\"}"
+ },
+ "identity": {
+  "code": "verified_deployed",
+  "deployed_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+  "checkout_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+  "dirty": false,
+  "previous_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "previous_version": "2.58.223",
+  "process_started_at": "2026-11-20T11:56:38Z",
+  "deployed_at": "2026-11-20T11:56:25.736687Z",
+  "version_provenance": {
+   "consistent": true,
+   "manifest": "2.58.224",
+   "runtime": "2.58.224"
+  },
+  "artifact": {
+   "kind": "git_checkout",
+   "release_branch": "release/mod-acl-m4b1-2.58.224",
+   "schema_version": null
+  },
+  "upstream_head": {
+   "observed_at": "2026-11-20T11:43:49.745595Z",
+   "reason": "",
+   "ref": "refs/remotes/origin/release/mod-acl-m4b1-2.58.224",
+   "sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa"
+  },
+  "local_source_verification": "verified_deployed"
+ },
+ "manifest": {
+  "deployed_at": "2026-11-20T11:56:25.736687Z",
+  "deployed_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+  "deployer": "devops-258224",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "previous_version": "2.58.223",
+  "release_branch": "release/mod-acl-m4b1-2.58.224",
+  "schema": 1,
+  "version": "2.58.224"
+ },
+ "schema_post": {
+  "user_version": 48,
+  "tables": 130,
+  "schema_migrations_max": 48,
+  "schema_migrations_rows": 37,
+  "schema_migrations_rows_sha256": "ccd19e0d4e2a93f52523d331b673df9598a32ecd6b2978f22d62b94867f264d3",
+  "pre_rows_sha256": "ccd19e0d4e2a93f52523d331b673df9598a32ecd6b2978f22d62b94867f264d3",
+  "rows_identical_pre_post": true,
+  "startup_log": "migrations: start | current user_version=48 | pending=[] -> complete",
+  "ddl_applied": 0,
+  "quick_check_after_deploy": "ok (verify2)"
+ },
+ "backup": {
+  "path": "/var/www/admin_bot/backups/predeploy-258224-20261120T113840Z.db",
+  "bytes": 4678070272,
+  "sha256": "04833ebafa0362570effbde69ac073d3b0e2d5caed8d9ada76ba1079fb4fcd89",
+  "integrity_check": "ok",
+  "quick_check": "ok",
+  "user_version": 48,
+  "tables": 130,
+  "method": "sqlite3.Connection.backup, source mode=ro",
+  "created_utc": "2026-11-20T11:38:40Z",
+  "reused": true,
+  "reused_note": "created before the first checkout attempt and re-verified (sha256 + integrity_check + quick_check) before attempts 2 and 3; no DDL/schema change occurred in between, no duplicate 258224 copy made",
+  "pool_258224": [
+   "predeploy-258224-20261120T113840Z.db"
+  ],
+  "retained_deploy_backups": [
+   "predeploy-258224-20261120T113840Z.db",
+   "predeploy-258223-20261120T071920Z.db"
+  ]
+ },
+ "preservation": {
+  "pg_compare": "unchanged",
+  "pre_equal_post": true,
+  "bot_settings": {
+   "count": 548,
+   "keys_count": 18,
+   "random_key_len": 40,
+   "random_key_sha12": "ccc30b640bbc",
+   "max_updated_at": "2026-11-18 07:40:08.346848+00:00",
+   "sha256_pre": "cfabe264f0634c7e81b627f18fd3acf2f145f0a87f2f2deb0f02aa1e48cced7e",
+   "sha256_post": "cfabe264f0634c7e81b627f18fd3acf2f145f0a87f2f2deb0f02aa1e48cced7e"
+  },
+  "models": {
+   "models.llm_timeout": "180.0",
+   "models.llm_total_budget": "360.0"
+  },
+  "chat_profiles": {
+   "count": 3,
+   "sha256": "1833aee83ee989c1f98eb0d82063c7fddae992daa4b2dcc9fab5e10ae4dedafb"
+  },
+  "prompt_revisions": {
+   "count": 192,
+   "max_created_at": "2026-11-17 10:20:58.239941+00:00",
+   "sha256": "cb1e3bd62226ec8a2ea3e415ad76de5cf148a804be8b0706b75fa825633df21b"
+  },
+  "prompt_activations": {
+   "count": 190,
+   "sha256": "f23473515ac3e2667ff8e0926882b8429483d413d1f683fc5d229cdf4440353e"
+  },
+  "roles": {
+   "bot_roles": 4,
+   "bot_admins": 3,
+   "chat_admins": 1
+  },
+  "method": "asyncpg BEGIN READ ONLY, full-row stable projection sha256, pre (2.58.223) vs post (2.58.224)"
+ },
+ "journal": {
+  "baseline_24h_traceback_or_critical_lines": 181,
+  "baseline_24h_measured_utc": "2026-11-20T11:38Z (attempt 1, before deploy)",
+  "baseline_24h_later": 187,
+  "baseline_24h_later_utc": "2026-11-20T12:05Z (post-deploy recheck)",
+  "baseline_note": "187 Traceback lines in 24h at 12:05Z — recurring, driven by embedding/LLM transport failures and shutdown races in unchanged backend code",
+  "deploy_window_11_56_27_to_12_04": {
+   "lines": 302,
+   "traceback": 3,
+   "critical": 0,
+   "error_lines": 1
+  },
+  "attribution": {
+   "old_process_2660062_shutdown": {
+    "traceback": 3,
+    "error": 1,
+    "text": "sqlite3.ProgrammingError: Cannot operate on a closed database at services.database rollback, op=task_jobs_finish during SIGTERM shutdown (11:56:37Z, before the new process started)",
+    "recurrence_24h": 1,
+    "components_touched_by_release": 0
+   },
+   "new_process_2661360": {
+    "critical": 0,
+    "traceback": 2,
+    "traceback_cause": "embedding transport to provider (LLMServerError/status=503) in services/embedding_control_plane.py + llm_client.py",
+    "error_lines": 4,
+    "error_cause": "2 incident_opened events logged at ERROR (vision.media, asap8b01) + 2 anticliche external fetch errors (sources_unavailable, wikipedia)",
+    "release_related": false
+   }
+  },
+  "task_jobs_after": "DB_JSON {\"quick_check\": \"ok\", \"user_version\": 48, \"tables\": 130, \"task_jobs_columns\": [\"job_id\", \"owner\", \"kind\", \"coalesce_key\", \"payload\", \"status\", \"reason_code\", \"result_ref\", \"error_code\", \"attempt\", \"max_attempts\", \"deadline_at\", \"heartbeat_at\", \"generation\", \"fencing_token\", \"created_at\", \"updated_at\", \"finished_at\", \"pipeline_run_id\", \"span_id\", \"parent_span_id\", \"causation_id\", \"attempt_id\", \"progress_at\", \"next_retry_at\", \"checkpoint_ref\"], \"task_jobs_status\": [[\"cancelled\", \"32\"], [\"completed\", \"48818\"], [\"failed\", \"1014\"], [\"finished\", \"643\"], [\"interrupted\", \"34\"], [\"succeeded\", \"36\"], [\"validation_failed\", \"1\"]]}"
+ },
+ "served_bytes": {
+  "web/app.js": {
+   "checkout_sha256": "88d3dd2a749d4bb34528051c4b9a625c835cd5d45794e542c83543429d8afa74",
+   "checkout_bytes": 2472377,
+   "served_local_sha256": "88d3dd2a749d4bb34528051c4b9a625c835cd5d45794e542c83543429d8afa74",
+   "served_local_bytes": 2472377,
+   "served_public_sha256": "88d3dd2a749d4bb34528051c4b9a625c835cd5d45794e542c83543429d8afa74",
+   "served_public_bytes": 2472377
+  },
+  "web/index.html": {
+   "checkout_sha256": "b4c71f83d063e89c57bc6f9b9d9989e74ae1fd462a302ae343bdb4e4aa49d4fd",
+   "checkout_bytes": 1431270,
+   "served_local_sha256": "dbc38cb4df242895aca77c550a20f9f4d56c7a6609784c87070970d66d69649d",
+   "served_local_bytes": 1431144,
+   "served_public_sha256": "dbc38cb4df242895aca77c550a20f9f4d56c7a6609784c87070970d66d69649d",
+   "served_public_bytes": 1431144,
+   "expected_after_version_substitution": {
+    "placeholder": "__APP_VERSION__",
+    "occurrences": 18,
+    "value": "2.58.224",
+    "sha256": "dbc38cb4df242895aca77c550a20f9f4d56c7a6609784c87070970d66d69649d",
+    "bytes": 1431144,
+    "equal_to_served": true
+   }
+  },
+  "web/static/app.css": {
+   "checkout_sha256": "5f2079e5d4be8bd57f09b98025c8212dd3b8516ec84801547b7e2eef0ff7f5fa",
+   "checkout_bytes": 509131,
+   "served_local_sha256": "5f2079e5d4be8bd57f09b98025c8212dd3b8516ec84801547b7e2eef0ff7f5fa",
+   "served_local_bytes": 509131,
+   "served_public_sha256": "5f2079e5d4be8bd57f09b98025c8212dd3b8516ec84801547b7e2eef0ff7f5fa",
+   "served_public_bytes": 509131
+  }
+ },
+ "b1_e2e": {
+  "tool": "tools/ui_mod_acl_m4b_status_e2e.py",
+  "target": "served bytes: served index.html + served app.js/app.css (sha256 equal to checkout); unchanged static/vendor from the same checkout, delta touched only web/app.css under web/static",
+  "checks": 138,
+  "failed": 0,
+  "failures": [],
+  "status": "M4B-STATUS-E2E-OK",
+  "ok": true,
+  "viewports": [
+   "desktop_1920",
+   "desktop_1440",
+   "desktop_1280",
+   "tablet_768",
+   "mobile_390",
+   "mobile_320"
+  ],
+  "check_groups": {
+   "viewport_desktop": {
+    "total": 51,
+    "failed": 0
+   },
+   "viewport_tablet": {
+    "total": 17,
+    "failed": 0
+   },
+   "viewport_mobile": {
+    "total": 48,
+    "failed": 0
+   },
+   "pause_autoplay_runs": {
+    "total": 1,
+    "failed": 0
+   },
+   "pause_holds_after_wheel": {
+    "total": 1,
+    "failed": 0
+   },
+   "pause_resumes_autoplay": {
+    "total": 1,
+    "failed": 0
+   },
+   "pause_console_clean": {
+    "total": 1,
+    "failed": 0
+   },
+   "scope_empty_no_foreign_rows": {
+    "total": 1,
+    "failed": 0
+   },
+   "scope_empty_honest_text": {
+    "total": 1,
+    "failed": 0
+   },
+   "scope_empty_no_foreign_name": {
+    "total": 1,
+    "failed": 0
+   },
+   "scope_back_returns_rows": {
+    "total": 1,
+    "failed": 0
+   },
+   "scope_console_clean": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_seed_rows": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_no_old_rows": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_no_old_names": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_honest_empty": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_stays_empty": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_back_returns_rows": {
+    "total": 1,
+    "failed": 0
+   },
+   "cross_scope_console_clean": {
+    "total": 1,
+    "failed": 0
+   },
+   "reduced_motion_no_scroll": {
+    "total": 1,
+    "failed": 0
+   },
+   "reduced_motion_content_present": {
+    "total": 1,
+    "failed": 0
+   },
+   "reduced_motion_console_clean": {
+    "total": 1,
+    "failed": 0
+   },
+   "dossier_503_error_visible": {
+    "total": 1,
+    "failed": 0
+   },
+   "dossier_503_not_zero": {
+    "total": 1,
+    "failed": 0
+   },
+   "dossier_503_console_clean": {
+    "total": 1,
+    "failed": 0
+   }
+  },
+  "ports": 8856,
+  "shots": "temporary run dir only (10 PNG, not committed)",
+  "pre_deploy_reference_run": "138 checks / 0 failures on the release worktree"
+ },
+ "browser_use": {
+  "channel": "real Chrome via CDP, public URL, no Telegram context",
+  "url": "https://admin-bot.duckdns.org/web/#/",
+  "title": "AdminBot — Админка",
+  "telegram_webapp_object": true,
+  "init_data_length": 0,
+  "api_config_status": 401,
+  "api_oversight_summary_status": 401,
+  "intel_widget_present": false,
+  "banner": "Миниапп открыт без Telegram-контекста — откройте админку через кнопку меню в боте",
+  "overflow": {
+   "1440": [
+    1440,
+    1440
+   ],
+   "390": [
+    390,
+    390
+   ]
+  },
+  "screenshots": {
+   "1440": "1440x900 png",
+   "390": "390x844 png",
+   "kept": "temporary run dir only, not committed"
+  },
+  "authenticated_channel": false,
+  "limitation": "no legitimate TMA session available; initData not fabricated; live B1 matrix (S6-307/S15-03) not observable on the real page"
+ },
+ "live_matrix": {
+  "MAC-S6-307": "NOT VERIFIED live — served-byte e2e covers 5 feeds + 3+2/2+2+1/1, real authenticated page blocked by 401 auth gate",
+  "MAC-S15-03": "NOT VERIFIED live — cross-scope covered by served-byte e2e (delayed cross-scope rows=0, restore), live chat switch needs TMA",
+  "MAC-S15-04": "remains B3",
+  "MAC-S0-11": "remains partial B2",
+  "real_503_empty_chat": "RFL — not fabricated"
+ },
+ "disk": {
+  "free_bytes_pre": 64216010752,
+  "cleanup_dry": "disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)\n  (удаление не выполнялось; добавьте --apply)",
+  "cleanup_apply": "disk cleanup: APPLY deleted=0 bytes_freed=0 (0.0 B) skipped=0 errors=0",
+  "note_cleanup": "the pre-deploy pool trim (deploy_backup keep=2) was applied during attempt 2: deleted predeploy-258222 (4,603,088,896 B), retained 258224+258223; attempt 3 found 0 candidates",
+  "free_bytes_after": 64214052864,
+  "df_after": "64214052864\n/dev/vda1        99G   34G   60G  36% /",
+  "audit_post": "disk audit (READ-ONLY)\n  dir: backups\n  db_backup: count=1 bytes=4304887808 (4.0 GiB)\n  deploy_backup: count=2 bytes=9304653824 (8.7 GiB)\n  facts_export: count=1 bytes=6940748 (6.6 MiB)\n  jsonl_retention: count=5 bytes=32570 (31.8 KiB)\n  other: count=7 bytes=129780 (126.7 KiB)\n  immutable_bytes=0 (0.0 B)\n  total_bytes=13616644730 (12.7 GiB)\n  log_retention_days=7 (journald: docs/runbook-disk-retention.md)\n  top: predeploy-258224-20261120T113840Z.db bytes=4678070272 category=deploy_backup\n  top: predeploy-258223-20261120T071920Z.db bytes=4626583552 category=deploy_backup\n  top: local_database_20261120.db bytes=4304887808 category=db_backup\n  top: facts_20261120.txt bytes=6940748 category=facts_export\n  top: config-tables-2.58.205.json.gz bytes=92356 category=other\n  top: predeploy-258223-20261120T071920Z.db-shm bytes=32768 category=other\n  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention\n  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention\n  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention\n  top: cancelled_a33a636d87a686444f3b83874a34b505.jsonl bytes=2821 category=jsonl_retention\n  forecast: bytes_per_day=3145918457 projected_30d=94377553710 (87.9 GiB) files=10 immutable_bytes=0 span_days=4.328\n  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)",
+  "backups_list": "predeploy-258224-20261120T113840Z.db\npredeploy-258223-20261120T071920Z.db-shm\npredeploy-258223-20261120T071920Z.db-wal\npredeploy-258223-20261120T071920Z.db\nfacts_20261120.txt\nlocal_database_20261120.db\nm0-acl-config-2.58.205-20261116T040424Z\ndossier_jobs\n---\n13G\t/var/www/admin_bot/backups",
+  "tmp_258224_left": 0,
+  "deploy_processes": 0
+ },
+ "rollback": {
+  "used": false,
+  "target": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "target_version": "2.58.223",
+  "executed_in_attempts": [
+   1,
+   2
+  ],
+  "verification": "both internal rollbacks returned HTTP 200 2.58.223 with HEAD=40fe603f and a rollback manifest",
+  "data_action": "none"
+ },
+ "ssh": {
+  "logins_total": 7,
+  "parallel": false,
+  "failed_auth": false,
+  "fail2ban_triggered": false,
+  "rate": "~1 connection per 4 minutes, strictly sequential",
+  "sessions": [
+   "recon read-only",
+   "attempt 1",
+   "attempt 2",
+   "post-deploy journal classification",
+   "traceback detail",
+   "verify (db timeout)",
+   "verify2"
+  ]
+ },
+ "limitations": [
+  "Live authenticated TMA matrix not observable: /api/config 401, no initData; no fabricated dev initData.",
+  "Served-byte e2e uses the synthetic API stand; it does not exercise production data.",
+  "node is absent on the production host; JS syntax was checked locally on served app.js.",
+  "The 3 Traceback + 1 ERROR inside the restart window belong to the old process shutdown (unchanged code); the new process logs 2 provider-503 tracebacks.",
+  "MAC-S6-307/MAC-S15-03 remain not VERIFIED live; a real 503/empty chat is RFL."
+ ],
+ "verdict": {
+  "deploy": "OK",
+  "verified_deployed": true,
+  "verified_claim": false,
+  "note": "deployed-byte evidence only; VERIFIED is a Reviewer/PM decision"
+ }
+}
