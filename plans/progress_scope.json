@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-20T18:10:00+12:00",
+  "updated": "2026-11-20T18:16:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -1689,6 +1689,14 @@
                 "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/review-r1.md#W3-F1-R1-EVID-01"
               }
             ]
+          },
+          {
+            "candidate": "afe9beb2478fb19f435319cb07e0aa3264b2bb87",
+            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/review-r1-hash-addendum.md#sha256=7e7751f1134cd93fbc1a2f88b563ca56efc2a326b84ba069cdb9a92262ef278d",
+            "reviewer_session": "ses_e0884cf2effevkJzeoIYDYs55n",
+            "contract_digest": "b19d4156fd4765fb79f64b68ceeb10885e4ce464dc59afc26da730bb40ee3d4c",
+            "verdict": "Approved",
+            "blocking_findings": []
           }
         ]
       }
