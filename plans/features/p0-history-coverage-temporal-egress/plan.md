@@ -43,12 +43,20 @@ A read-only conflict audit already exists (`evidence/conflict-audit-2026-11-21.m
 - `services/summary_memory.py` is the real RAG-fact owner (origin tuple, `_fact_prefix`/`_format_origin_labeled_line`); `services/prompt_style_blocks.py` owns the one additive Writer sentence; `services/chat_prompts.py` leaves A's unconditional scope.
 - `services/direct_context_composer.py` remains audit-only; voice/video notes already live in `smart_messages.text` and need verification, not a new link.
 
+### Scope amendment r1 (Reviewer verdict `NEEDS_FIXES`, blocker `HC-B-F1`)
+
+Evidence: `evidence/time/review-b-r1.md` (sha256 `6287eb5a…`). No new requirement, no new map row, C2 unchanged.
+
+- **B product scope:** `+ services/thread_chain.py`, only for reply/edit propagation — `ChainItem` carries `edited_at` and `format_chain_line`/`render_speech_line` pass `reply_to`/`edited_at` into the canonical line. No ranking change, no format rewrite, no new Writer block. Rationale: `_render_thread`/`_render_branch` call `thread_chain.format_chain_line`/`render_speech_line`, so the new `get_messages_around` SELECT fields are otherwise not consumed and `<Conversation_Thread>`/`<Conversation_Branch>` still lose reply/edit.
+- **B test-only scope:** `+ tests/test_history_segments.py`, a conscious fixture shape update for `test_intra_page_cut_reply_keeps_connection`: the additive reply segment shifts the cut boundary `121|122 → 120|121` (segment 3 now starts at 121). The slot must be recomputed from the actual rendered lines and the test must keep a genuine second cross-segment reply connection; deleting, deselecting or weakening it is not acceptable.
+- **Payload proof (map `HC-TIME-PAYLOAD-PROOF`):** the final Writer payload must include `<Conversation_Thread>`/`<Conversation_Branch>` reply/edit lines, not only raw messages; storage/DTO evidence alone does not close this row.
+
 ## Slices (machine source: `slice-graph.json`)
 
 | ID | Work | Write scope (files/globs) | Depends on |
 |---|---|---|---|
 | `HC-COV` | A: trace + requested-period coverage via added structured `time_window`, full pages/segments, cause/scope diagnostics | `services/direct_chat_service.py`, `direct_l1.py`, `direct_execution.py`, `tool_router.py`, `tool_schemas.py`, `prompt_style_blocks.py` (one phrase), three existing history tests, `tests/test_p0_hc_coverage.py`, `evidence/cov/**` | — |
-| `HC-TIME` | B: temporal/source identity to Writer across existing channels, `turn_as_of`, tz/DST/unknown, taxonomy | `services/canonical_context.py`, `mca_retrieval_context.py`, `summary_memory.py`, `database.py` (read-only SELECT lists), `tool_router.py` (`_format_timestamp`, reply/edit in `_history_lines`), `direct_chat_service.py` (not `_send_direct_answer`), `direct_context_composer.py` (audit), `tests/test_history_isolation.py`, `tests/test_p0_hc_temporal.py`, `evidence/time/**` | `HC-COV` |
+| `HC-TIME` | B: temporal/source identity to Writer across existing channels, `turn_as_of`, tz/DST/unknown, taxonomy | `services/canonical_context.py`, `mca_retrieval_context.py`, `summary_memory.py`, `database.py` (read-only SELECT lists), `tool_router.py` (`_format_timestamp`, reply/edit in `_history_lines`), `thread_chain.py` (reply/edit propagation only), `direct_chat_service.py` (not `_send_direct_answer`), `direct_context_composer.py` (audit), `tests/test_history_isolation.py`, `tests/test_history_segments.py` (test-only fixture shape), `tests/test_p0_hc_temporal.py`, `evidence/time/**` | `HC-COV` |
 | `HC-EGRESS-C1` | C1: new markup module — decide/render/split/send, tag-safe chunking, partial-failure fallback | new `services/telegram_markup.py`, `tests/test_p0_hc_telegram_egress.py`, `evidence/egress/**` | — (parallel with A) |
 | `HC-EGRESS` | C2: call-site in `_send_direct_answer` for ordinary Direct | `services/direct_chat_service.py` (`_send_direct_answer` only), `services/response_document.py` (only with proven additive hint), `evidence/egress/**` | `HC-TIME`, `HC-EGRESS-C1` |
 | `HC-ACCEPT` | Paired baseline/candidate batteries, mandatory storage→Writer regression, compatibility and scope checks | `tests/test_p0_hc_acceptance.py`, `evidence/accept/**` | `HC-COV`, `HC-TIME`, `HC-EGRESS` |
