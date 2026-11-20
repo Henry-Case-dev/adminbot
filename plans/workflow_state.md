@@ -3,7 +3,7 @@
 Task: 2.58.225 live at 1b7d43333; B2 bound (110/24/11/143); P0 A+C1 building; TIME-03 delivered; self-diag PASS (40 deferred); MEM-07 Needs Evidence; TIME-09 RFL
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
 Status: in_progress
-Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/B/C1/C2 approved; ACCEPT round1 `36 pass/3 fail/1 n/e`; 2 acceptance gaps (TIME relative, TG literal) + real-text endpoint diagnosis; independent harness review running
+Primary phase: **PROD LLM-balance outage** (59 HTTP 402/24h, 0 replies since 2026-11-20T19:18Z, 265 incoming/h; owner top-up needed) + P0 A/B/C1/C2 approved; ACCEPT fixes F1/F2/F5/F6 running
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
 Active lanes: Builder harness F5/F6 `ses_e05653cabffeQFp4eTKClc6wLL`; Builder product F1/F2 `ses_e05200d68ffeVAD3mEnjYT8Wo9` (`fix/p0-hc-accept`); Reviewer harness r1 done (`NEEDS_FIXES`); DevOps inputs done; C2 approved
 Join barriers: none
@@ -13,9 +13,9 @@ Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL 
 Next execution: awaiting_children (product F1/F2 + harness F5/F6; then re-review and paired rerun)
 Review: ACCEPT harness `NEEDS_FIXES` (`review-harness-r1.md`): product F1 bare «час/минуту назад», F2 plain `\*`; harness F5 HISTORY partial semantics + HIST-PARTIAL, F6 TIME-TODAY + forwarded old quote; free-speech static proof insufficient for owner wording (402 key). Product fix `fix/p0-hc-accept` and harness fix running; then re-review + paired rerun. C2 `927896521` approved; A r3/C1/B r2 approved; 8 NB-C2 in backlog.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
-Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
+Human gate: **owner top-up of nano-gpt balance** (production functional outage: 59 `LLM HTTP 402`/24h, `insufficient_balance` 37, no `[direct] reply sent`/bot-output since `2026-11-20T19:18:12Z` while 265 incoming/h; service alive, NRestarts 0, health 200). This is the only owner-only action; P0 code fixes continue in parallel.
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T09:50:00+12:00
+Updated: 2026-11-21T10:00:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
@@ -39,6 +39,7 @@ Release 2.58.220 after the critical pass; residuals go to `plans/backlog.md` wit
 - Owner resumed the whole project queue: SMART-CORRECTIVE-01 is engineering-complete and parked with 22 approved live observations; VMQ-ONTO-01 is the next named task; no new epic or audit under the old finalization mode.
 - The permanent PROJECT CONTINUITY AND ANTI-LOOP rule is now appended to the project AGENTS.md (the instruction file actually loaded by agents): finish a task -> record evidence -> next dependency-ready task; `Next execution: none` only for a real whole-project pause/no available work; findings classified blocking/follow-up/procedural/missing-evidence; no repetitive cycles.
 - **P0 ACCEPT gaps (2026-11-21):** `TIME-HOUR-AGO`/`TIME-MINUTE-AGO` fail because `_HISTORY_AGO_RE` requires digits and `_HISTORY_UNRESOLVED_RES` catches bare units; `TG-LITERAL` fails because C2's plain branch sends raw `text` instead of C1 `render_plain` (escaped `\*` leaks). Both baseline+candidate, owner acceptance explicitly requires them. Fix lane `fix/p0-hc-accept` from `9b68c01e2`; harness `p0/hc-accept` tip `53a7b10d5`; real-text r9 402 (`insufficient_balance`), low-token retry running. ACCEPT remains REVIEW, not VERIFIED.
+- **PROD LLM-balance incident (2026-11-21 09:39 +12:00):** production journal 24h window `2026-11-19T21:39Z…2026-11-20T21:39Z`: `LLM HTTP 402` 59 rows, `insufficient_balance` 37, `LLMBadResponseError` 111; no `[direct] reply sent`/`mca_bot_outputs` since `2026-11-20T19:18:12Z` while 265 incoming messages in the last hour. Unit active/NRestarts 0, `/api/health` ok, disk 60G — outage is provider balance, not process. Owner top-up is the only unblock; do not mask by disabling LLM or rerouting model. Local `.env` key also 402 at ≥96-token reservations; after top-up run one bounded real-text ACCEPT call.
 - VMQ queue state: position 5, P0, blocked_by empty; self-diag-01 at position 4 is acceptance-parked (170 VERIFIED / 41 READY_FOR_LIVE / 1 PENDING) and does not block VMQ engineering.
 - VMQ map: 70 required rows (63 PENDING, 6 REVIEW, 1 VERIFIED), 16 slices; approved candidates M1 cfec9a1a (M-01..M-03) and NEXT2 96c8bc72 (NEXT-02/05); both are ancestors of c97c06e4 via the 2.58.199 train, so their code is already in production 2.58.203; the map's deployed=false must be reconciled, not re-released.
 - Later SMART deltas in the deployed line: mca_episode_jobs.py fencing-token terminal writes (S5A/W-07) and mca_retrieval_context.py SXR-C2 preview-cap relocation; Builder is checking that M1 watermark/rebuild semantics and the NEXT2 period/preview contracts still hold on the exact c97c06e4 tree.
