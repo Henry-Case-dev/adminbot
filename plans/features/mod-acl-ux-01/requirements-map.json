@@ -4,10 +4,10 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
-  "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
-  "deployed_version": "2.58.220",
-  "deployed_branch": "release/time03-natural-2.58.220",
+  "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+  "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+  "deployed_version": "2.58.222",
+  "deployed_branch": "release/mod-acl-w2c-2.58.222",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -84,6 +84,12 @@
       "version": "2.58.220",
       "until": "2026-11-20",
       "why_replaced": "W2c candidate 67ef30cd120163132a2f2e894a0fe474bba9623d переведён в candidate_commit для scoped review/binding; deployed_commit остаётся d03027b1/2.58.220, 2.58.221 не собран и не выкачен."
+    },
+    {
+      "value": "67ef30cd120163132a2f2e894a0fe474bba9623d",
+      "version": "2.58.220",
+      "until": "2026-11-20",
+      "why_replaced": "2.58.222 @ 26b8880c выкачен (content 03abd668, card-height corrective + W2c); map candidate/deployed переведены на deployed tip, W2c-строки VERIFIED по deployed-byte evidence."
     }
   ],
   "deployed_commit_history": [
@@ -135,6 +141,12 @@
       "version": "2.58.214",
       "until": "2026-11-20",
       "why_replaced": "фактическая production-линия 2.58.220 @ d03027b1 (content 8e05e9a4, schema 48, release/time03-natural-2.58.220); 2.58.214 остаётся исторической точкой W2b B3, evidence-записи строк сохраняют собственные candidate_commit."
+    },
+    {
+      "value": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "version": "2.58.220",
+      "until": "2026-11-20",
+      "why_replaced": "2.58.222 @ 26b8880c выкачен (content 03abd668, branch release/mod-acl-w2c-2.58.222); base/rollback = d03027b1/2.58.220, schema 48/DDL 0; W2c + card-height deployed-byte evidence."
     }
   ],
 
@@ -1307,7 +1319,7 @@
       "acceptance": "Навигация Каталог → Модуль → подраздел с прямым deep link; разные смысловые классы данных не смешаны на одном полотне.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
@@ -1356,6 +1368,55 @@
             "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
             "live_tma": "not covered"
           }
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "production",
+          "ref": "Deploy 2.58.222 §4.2 (W2c 6 viewports) / §3 (health/schema/identity/journal/settings/disk)",
+          "observation": "Deployed 26b8880c/2.58.222 (content 03abd668): W2c 6 viewports 0 failures; 21 cards; parent chips 16/44; hrefs #/memory/rag ×3, #/permsoc ×1; deep links/flows pass; no overflow. Health 200, schema 48, identity verified_deployed, 0 journal errors, settings preserved, disk keep=2; Browser Use local serve stub only (not live authenticated TMA).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222.md",
+          "artifact_sha256": "c0a773063f18f15d90dbad1c52e91fb9b489bfc50c94175b8a65643b9de96447",
+          "deploy_evidence_commit": "0a673147a6908d388b4d66ba086fdfdd2a162185",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed W2c Playwright JSON: release-2.58.222/deploy-2.58.222-w2c.json",
+          "observation": "Deployed W2c JSON: parents mod_stories/mod_experience/mod_random → #/memory/rag, mod_character → #/permsoc; chips 16 px desktop, 44 at 768/390/320; 21 cards; 6 viewports failures=0; no overflow.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-w2c.json",
+          "artifact_sha256": "cd085de7d811b2974fb57dae5e7754e5a445a322dff1470be9220248560c3d5d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed M4A catalog e2e JSON: release-2.58.222/deploy-2.58.222-m4a.json",
+          "observation": "Deployed M4A JSON: M4A-CATALOG-E2E OK failures=0, 5 viewports; 21 cards; 409/touch/D2/denied green; card heights 162.06.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-m4a.json",
+          "artifact_sha256": "ee437157902d1200515681f523ada1a48bb5921853a9af957164f75918751844",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_DEPLOY",
+          "ref": "Delta review r1: plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md §1–§5",
+          "observation": "Delta review APPROVED_FOR_DEPLOY exact 26b8880c (content 03abd668): merge tree equals approved fix, product delta 3 web files, backend/API/DDL/flags/prompts/storage 0; no blocking findings; N-1/EVID-1/TEST-1/EVID-2/UX-1/B-1/B-2/B-3 nonblocking. W2c rows were REVIEW pending this deployed evidence; now bound.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md",
+          "artifact_sha256": "88ca0d305d104334507ee513632a043618ceb5c3508fb45725797c4ad18e2851",
+          "review_commit": "f89856a0e8a59dc3952728cdd00fd5514bd2ae9b",
+          "covers_row_acceptance": true
         }
       ],
       "expected_evidence": [
@@ -1476,7 +1537,7 @@
       "acceptance": "Desktop: панель 190–220 px, рабочая область 1360–1440 px, колонки 8/12 и 4/12, простые вкладки 900–1000 px; tablet и mobile раскладка, touch targets ≥44 px, тёмный стеклянный стиль сохранён.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
@@ -1525,6 +1586,93 @@
             "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
             "live_tma": "not covered"
           }
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "production",
+          "ref": "Deploy 2.58.222 §4.1 card-height / §4.2 W2c / §4.4 Browser Use",
+          "observation": "Deployed 26b8880c/2.58.222: card-height 162.06 at 1680/1440/320 (titleH 18, descH 32, labelH 13); W2c 6/0; split 1024/1152/1199 one column, 1200/1680 8/4; sidebar 216; chips 44 at touch; no overflow. Health 200, schema 48, identity verified_deployed, 0 journal errors, settings preserved, disk keep=2. Browser Use real Chrome on same web bytes 160.76/titleH 17.5, local serve stub only.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222.md",
+          "artifact_sha256": "c0a773063f18f15d90dbad1c52e91fb9b489bfc50c94175b8a65643b9de96447",
+          "deploy_evidence_commit": "0a673147a6908d388b4d66ba086fdfdd2a162185",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed W2c Playwright JSON: release-2.58.222/deploy-2.58.222-w2c.json",
+          "observation": "Deployed W2c JSON: sidebar 216; complex/infra widths up to 1440; simple widths 1000; split 1024/1152/1199 one column, 1200 629/307, 1680 949/467; parent chips 16 desktop / 44 touch; doc overflow 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-w2c.json",
+          "artifact_sha256": "cd085de7d811b2974fb57dae5e7754e5a445a322dff1470be9220248560c3d5d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed card-height JSON: release-2.58.222/deploy-2.58.222-cardheight.json",
+          "observation": "Deployed card-height JSON: mod_transcribe/mod_video_summary/mod_media_download/mod_images = 162.06 at 1680/1440/320; titleH 18, descH 32, labelH 13; full long title in DOM.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-cardheight.json",
+          "artifact_sha256": "1c188267b3bc4634fb0ca2a61a75a7c6c63405e93eadb2765f5f0056c5c2a83f",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed Browser Use JSON: release-2.58.222/deploy-2.58.222-browseruse.json",
+          "observation": "Browser Use real Chrome (same release web bytes, local serve stub with TMA audit stub): 160.76 at 1680/1440/320, titleH 17.5, full :title, labels 13/13, docW==innerW (no overflow). Limitation: not a live authenticated TMA session.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-browseruse.json",
+          "artifact_sha256": "64719b0923fd75cf8be79fde2e71e1b068b76e8b13bc94b5ff6e95d9929eb2b8",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed M4A catalog e2e JSON: release-2.58.222/deploy-2.58.222-m4a.json",
+          "observation": "Deployed M4A JSON: M4A-CATALOG-E2E OK failures=0, 5 viewports; 21 cards; 162.06 at 1680/1440/1280; touch/409/D2/denied green.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-m4a.json",
+          "artifact_sha256": "ee437157902d1200515681f523ada1a48bb5921853a9af957164f75918751844",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_DEPLOY",
+          "ref": "Delta review r1: plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md §1–§5",
+          "observation": "Delta review APPROVED_FOR_DEPLOY exact 26b8880c (content 03abd668): card fix + W2c merged; no blocking findings; N-1/EVID-1/TEST-1/EVID-2/UX-1/B-1/B-2/B-3 nonblocking. Deployed evidence now bound.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md",
+          "artifact_sha256": "88ca0d305d104334507ee513632a043618ceb5c3508fb45725797c4ad18e2851",
+          "review_commit": "f89856a0e8a59dc3952728cdd00fd5514bd2ae9b",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_RELEASE_PREPARATION",
+          "reviewed_candidate": "51bad063ff47750798b6419456862f83f7db3ca5",
+          "ref": "Card-height targeted review: plans/features/mod-acl-ux-01/evidence/m4a/w2c/fix-card-height/review-card-height-r1.md",
+          "observation": "Card-height targeted review at 51bad063 (product fix 809550008) Approved for release preparation; delta review confirms merge tree of 26b8880c equals the approved fix. CSS clamp mutation killed: 24 failures/179.56/titleH 35. EVID-1/TEST-1/EVID-2/UX-1 nonblocking.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/fix-card-height/review-card-height-r1.md",
+          "artifact_sha256": "96438228d80369bd2bd132d1e1abf73eca7c9d9e2fb858be16c5ca7c48a3b1fc",
+          "review_commit": "dc552b0092dac746ec0a32e8de39ae5cc372ef49",
+          "covers_row_acceptance": true
         }
       ],
       "expected_evidence": [
@@ -2066,7 +2214,7 @@
       "acceptance": "Каталог и три класса модулей (сложный, малый, инфраструктурный) реализованы по нормативным wireframes с реальными пропорциями, а не декоративным эскизом.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
@@ -2115,6 +2263,55 @@
             "deployed_2_58_221": "not covered: assembly/delta/deploy pending",
             "live_tma": "not covered"
           }
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "production",
+          "ref": "Deploy 2.58.222 §4.2 W2c / §4.3 M4A / §3 health-schema-identity",
+          "observation": "Deployed 26b8880c/2.58.222: W2c 6 viewports 0 failures; one head/H1, Overview 5 real events, class markers and Advanced labels; M4A 0 failures; no overflow. Health 200, schema 48, identity verified_deployed, 0 journal errors, settings preserved, disk keep=2. Browser Use local serve stub only.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222.md",
+          "artifact_sha256": "c0a773063f18f15d90dbad1c52e91fb9b489bfc50c94175b8a65643b9de96447",
+          "deploy_evidence_commit": "0a673147a6908d388b4d66ba086fdfdd2a162185",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed W2c Playwright JSON: release-2.58.222/deploy-2.58.222-w2c.json",
+          "observation": "Deployed W2c JSON: one [data-workspace-head]/H1; Overview 5 events; class markers complex/small/infrastructure/maintenance; Advanced labels; 6 viewports failures=0; no overflow.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-w2c.json",
+          "artifact_sha256": "cd085de7d811b2974fb57dae5e7754e5a445a322dff1470be9220248560c3d5d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "ui",
+          "ref": "Deployed M4A catalog e2e JSON: release-2.58.222/deploy-2.58.222-m4a.json",
+          "observation": "Deployed M4A JSON: M4A-CATALOG-E2E OK failures=0, 5 viewports; 21 cards; card heights 162.06; touch/409/D2/denied green.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222-m4a.json",
+          "artifact_sha256": "ee437157902d1200515681f523ada1a48bb5921853a9af957164f75918751844",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+          "deployed_version": "2.58.222",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_DEPLOY",
+          "ref": "Delta review r1: plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md §1–§5",
+          "observation": "Delta review APPROVED_FOR_DEPLOY exact 26b8880c (content 03abd668): merge tree equals approved fix, product delta 3 web files, backend/API/DDL/flags/prompts/storage 0; no blocking findings; N-1/EVID-1/TEST-1/EVID-2/UX-1/B-1/B-2/B-3 nonblocking. Deployed evidence now bound.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md",
+          "artifact_sha256": "88ca0d305d104334507ee513632a043618ceb5c3508fb45725797c4ad18e2851",
+          "review_commit": "f89856a0e8a59dc3952728cdd00fd5514bd2ae9b",
+          "covers_row_acceptance": true
         }
       ],
       "expected_evidence": [
@@ -5653,6 +5850,28 @@
       "PENDING": 3
     },
     "note": "counts_2026_11_20_w2b_evidence остаётся историческим блоком W2b evidence binding."
+  },
+  "counts_2026_11_20_w2c_deploy": {
+    "recorded_at": "2026-11-20",
+    "total": 288,
+    "VERIFIED": 89,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 168,
+    "changed_rows": {
+      "MAC-S5-NAV-01": "REVIEW→VERIFIED (deployed 26b8880c/2.58.222)",
+      "MAC-S5-LAY-01": "REVIEW→VERIFIED (deployed 26b8880c/2.58.222)",
+      "MAC-S5-WF-01": "REVIEW→VERIFIED (deployed 26b8880c/2.58.222)"
+    },
+    "why": "2.58.222 @ 26b8880c deployed (content 03abd668); W2c 6/0, M4A 0, card-height 162.06 at 1680/1440/320, Browser Use 160.76, health/schema/identity/journal/settings/disk clean. W2c rows bound at VERIFIED on deployed-byte evidence; no other row changed.",
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 24,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 3
+    },
+    "note": "counts_2026_11_20_w2c остаётся историческим блоком candidate-REVIEW."
   },
   "n1_summary_source_correction_2026_11_17": {
     "at": "2026-11-17",
@@ -13544,6 +13763,30 @@
       "review_sha256": "7cc44434802b648654b16aacff2a698958259f605a1ff6cf706a885d83749f0b",
       "note": "Candidate not deployed; APP_VERSION stays 2.58.220; 2.58.221 assembly/delta/deploy pending; rows are REVIEW, not VERIFIED. Residual B-1/B-2/B-3 are pre-existing/tooling and non-blocking."
     },
+    "m4a_w2c_2_58_222": {
+      "at": "2026-11-20",
+      "release": "2.58.222",
+      "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+      "content_commit": "03abd668d76befe8bc36c47c41a8e8666d47e107",
+      "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+      "branch": "release/mod-acl-w2c-2.58.222",
+      "rows": [
+        "MAC-S5-NAV-01",
+        "MAC-S5-LAY-01",
+        "MAC-S5-WF-01"
+      ],
+      "rows_status_raised": [
+        "MAC-S5-NAV-01",
+        "MAC-S5-LAY-01",
+        "MAC-S5-WF-01"
+      ],
+      "rows_status_raised_to": "VERIFIED",
+      "review_commit": "f89856a0e8a59dc3952728cdd00fd5514bd2ae9b",
+      "review_sha256": "88ca0d305d104334507ee513632a043618ceb5c3508fb45725797c4ad18e2851",
+      "deploy_evidence": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222.md",
+      "deploy_sha256": "c0a773063f18f15d90dbad1c52e91fb9b489bfc50c94175b8a65643b9de96447",
+      "note": "Deployed-byte W2c 6/0, M4A 0, card-height 162.06 at 1680/1440/320, Browser Use 160.76; health/schema/identity/journal/settings/disk clean. Rows VERIFIED; residuals B-1/B-2/B-3/O-1/O-2/N-1/EVID-1/TEST-1/EVID-2/UX-1 non-blocking."
+    },
     "m4a_w2b_2_58_213": {
       "at": "2026-11-17",
       "release": "2.58.213",
@@ -14593,6 +14836,7 @@
   "binding_2026_11_20_w2c": {
     "date": "2026-11-20",
     "scope": "MOD-ACL-UX-01 M4A W2c: MAC-S5-NAV-01, MAC-S5-LAY-01, MAC-S5-WF-01",
+    "superseded_by": "binding_2026_11_20_w2c_deploy",
     "candidate": {
       "commit": "67ef30cd120163132a2f2e894a0fe474bba9623d",
       "branch": "release/mod-acl-w2c-2.58.221",
@@ -14745,6 +14989,170 @@
       "Live TMA, real Telegram initData and production backend were not checked.",
       "B-1/B-2/B-3 are pre-existing/tooling and not fixed in W2c.",
       "No product code, tests, SSH, configuration, map statuses beyond REVIEW, or deployment changed by this planning binding."
+    ]
+  },
+  "current_production_2026_11_20_w2c": {
+    "at": "2026-11-20",
+    "commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+    "version": "2.58.222",
+    "content_commit": "03abd668d76befe8bc36c47c41a8e8666d47e107",
+    "branch": "release/mod-acl-w2c-2.58.222",
+    "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+    "base_version": "2.58.220",
+    "schema": 48,
+    "ddl": 0,
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/deploy-2.58.222.md",
+      "sha256": "c0a773063f18f15d90dbad1c52e91fb9b489bfc50c94175b8a65643b9de96447",
+      "commit": "0a673147a6908d388b4d66ba086fdfdd2a162185"
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/release-2.58.222/delta-review-r1.md",
+      "sha256": "88ca0d305d104334507ee513632a043618ceb5c3508fb45725797c4ad18e2851",
+      "commit": "f89856a0e8a59dc3952728cdd00fd5514bd2ae9b",
+      "verdict": "APPROVED_FOR_DEPLOY"
+    },
+    "card_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w2c/fix-card-height/review-card-height-r1.md",
+      "sha256": "96438228d80369bd2bd132d1e1abf73eca7c9d9e2fb858be16c5ca7c48a3b1fc",
+      "commit": "dc552b0092dac746ec0a32e8de39ae5cc372ef49",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION"
+    },
+    "postdeploy": {
+      "health": "local/public 200 2.58.222",
+      "identity": "verified_deployed; deployed/checkout 26b8880c; runtime/manifest 2.58.222 consistent",
+      "journal": "0 ERROR/CRITICAL, 0 Traceback, 0 startup errors",
+      "schema": "user_version=48, 130 tables, pending/DDL 0",
+      "settings": "PG_COMPARE=unchanged (bot_settings 548, chat_profiles 3, prompt revisions 192, activations 190, key rows 1, timeout 180/360)",
+      "disk": "keep=2 (258221+258222); free ~61.3 GB; production temp removed",
+      "rollback": "not used; base d03027b1 available",
+      "ssh": "3 sequential logins (recon, deploy+acceptance, final cleanup); no retries",
+      "w2c_playwright": "6 viewports failures=0; 21 cards; columns 4/4/3/2/1/1; chips 16/44; hrefs #/memory/rag x3, #/permsoc x1; split 1024/1152/1199 one column, 1200/1680 8/4; overflow 0",
+      "m4a_e2e": "M4A-CATALOG-E2E OK failures=0; 5 viewports; 409/touch/D2/denied green",
+      "card_height": "162.06 at 1680/1440/320; titleH 18, descH 32, labelH 13",
+      "browser_use": "real Chrome on same release web bytes: 160.76 at 1680/1440/320, titleH 17.5, full :title, labels 13/13, docW==innerW; local serve stub with TMA audit stub, not live authenticated TMA",
+      "artifacts": {
+        "w2c_json": "cd085de7d811b2974fb57dae5e7754e5a445a322dff1470be9220248560c3d5d",
+        "m4a_json": "ee437157902d1200515681f523ada1a48bb5921853a9af957164f75918751844",
+        "cardheight_json": "1c188267b3bc4634fb0ca2a61a75a7c6c63405e93eadb2765f5f0056c5c2a83f",
+        "browseruse_json": "64719b0923fd75cf8be79fde2e71e1b068b76e8b13bc94b5ff6e95d9929eb2b8"
+      }
+    }
+  },
+  "binding_2026_11_20_w2c_deploy": {
+    "date": "2026-11-20",
+    "scope": "MOD-ACL-UX-01 M4A W2c deployed binding: MAC-S5-NAV-01, MAC-S5-LAY-01, MAC-S5-WF-01",
+    "candidate": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+    "deployed": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+    "content": "03abd668d76befe8bc36c47c41a8e8666d47e107",
+    "base": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+    "base_version": "2.58.220",
+    "branch": "release/mod-acl-w2c-2.58.222",
+    "changed_rows": [
+      "MAC-S5-NAV-01",
+      "MAC-S5-LAY-01",
+      "MAC-S5-WF-01"
+    ],
+    "status_change": "REVIEW -> VERIFIED (3 rows); no other row changed",
+    "evidence_semantics": "Deployed-byte evidence on exact 26b8880c: W2c 6/0, M4A 0, card-height 162.06, Browser Use 160.76. covers_row_acceptance=true for deployed UI checks; Browser Use local serve stub limitation recorded; live authenticated TMA not claimed.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 86,
+        "REVIEW": 27,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 168
+      },
+      "m4a": {
+        "VERIFIED": 21,
+        "REVIEW": 9,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 3
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 33,
+        "REVIEW": 16,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 51
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 89,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 168
+      },
+      "m4a": {
+        "VERIFIED": 24,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 3
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 36,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 51
+      }
+    },
+    "gates": {
+      "plan": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage plan",
+        "result": "stage=plan inventory=279 manual=102 scoped=0 errors=0",
+        "exit": 0
+      },
+      "review_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage review --slice M4A --candidate 26b8880c64283457434fdbec58f65e0dd3eafd25",
+        "result": "stage=review inventory=279 manual=102 scoped=35 errors=32",
+        "exit": 1,
+        "why_red": "32 errors: older rows with evidence bound to previous candidate SHAs, plus open W3/S2-90/M4-01. No W2c row error; W2c rows pass production/ui/review evidence at 26b8880c."
+      },
+      "deploy_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage deploy --slice M4A --candidate 26b8880c64283457434fdbec58f65e0dd3eafd25 --deployed-commit 26b8880c64283457434fdbec58f65e0dd3eafd25",
+        "result": "stage=deploy inventory=279 manual=102 scoped=35 errors=81",
+        "exit": 1,
+        "why_red": "81 errors: M1/M3 dependency closure (not evidenced VERIFIED), legacy candidate bindings of older rows, and open W3/S2-90/M4-01. No W2c row error; no green gate is claimed."
+      },
+      "release_M4A": {
+        "cmd": "python C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage release --slice M4A --candidate 26b8880c64283457434fdbec58f65e0dd3eafd25 --deployed-commit 26b8880c64283457434fdbec58f65e0dd3eafd25",
+        "result": "stage=release inventory=279 manual=102 scoped=35 errors=81",
+        "exit": 1,
+        "why_red": "81 errors: same M1/M3 dependency closure, legacy candidate bindings and open W3/S2-90/M4-01. No W2c row error; release of the M4A slice is not claimed."
+      }
+    },
+    "residual": {
+      "B-1": "pre-existing: topbar/breadcrumb 'Статус / <страница>' on module-route; design §3.3/§10 expects 'Модули / <раздел>'; reproduced 1024/1200 and in base.",
+      "B-2": "pre-existing: catalog 1152-1199 shows 3 columns vs design §4.1 (2); R2 unchanged; parity diff 0.318% only chips.",
+      "B-3": "tooling: ui_mod_acl_m4_catalog_serve.py returns empty /api/oversight/runs for summary (Browser Use 0 vs Playwright 5); outside product.",
+      "O-1": "cosmetic: 'Проверено: …' truncation on 4-column catalog 1440/1680; title preserves the value.",
+      "O-2": "cosmetic: transparent chip padding at 390 overlaps ~6 px of a non-interactive row.",
+      "N-1": "docs precision: assembly.md says app.css +6/-1; actual +5/-1 plus index.html +1/-1; bytes/behavior correct.",
+      "EVID-1": "committed card-height screenshots are top-of-page, not the media row; card-height JSON is the primary measurement.",
+      "TEST-1": "node assert checks CSS clamp but not :title; harness reads textContent, not the attribute.",
+      "EVID-2": "exact historical affected-Python 304/6 batch composition not published; 15-file set 346/6 base-identical.",
+      "UX-1": "on touch the full long title is available via opening the card/workspace; design §4.1 allows it."
+    },
+    "next": "W3 is the next M4A slice: MAC-S10-16 live matrix 403/503/stale/disabled on deployed 26b8880c; MAC-S2-84 real non-editor/can_read=false role remains RFL with approved wait if no such production user exists. Compare with active queue 1/3/7; no owner QA.",
+    "not_claimed": [
+      "No unrelated row is VERIFIED; only the three W2c rows moved.",
+      "Live authenticated TMA was not checked; Browser Use used the local serve stub with TMA audit stub.",
+      "B-1/B-2/B-3/O-1/O-2/N-1/EVID-1/TEST-1/EVID-2/UX-1 are non-blocking and not fixed here.",
+      "No product code, tests, SSH, configuration or deployment changed by this planning binding.",
+      "No owner QA."
     ]
   }
 }
