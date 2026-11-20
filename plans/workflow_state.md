@@ -5,17 +5,17 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: 2.58.224 live @ `275a1b7c`; B1 bound on deployed bytes (4 VERIFIED / 3 RFL / 2 partial); B2 implementing; wait addendum running
 Active feature: mod-acl-ux-01 (queue 8, P0; W3 VERIFIED, M4B B1 bound on 2.58.224, B2 2.58.225) + llm-vision-scheduler-p0 (queue 1, postdeploy acceptance mostly closed) + voice-transcription-recovery-01 (queue 2, delivered_awaiting_evidence) + vmq-onto-01 TIME-09 2.58.219 @ 0fce97a14, RFL with approved wait (queue 7)
-Active lanes: Builder M4B B2 `ses_e0710d718ffeXB7z82FPy40ZzG`; Reviewer B1 RFL wait addendum `ses_e07e60c1bffeXqtnLac9SSFuzX`; PM B1 binding done; DevOps deploy done; Memory done; Architect M4C done
+Active lanes: Builder M4B B2 `ses_e0710d718ffeXB7z82FPy40ZzG`; B1 binding + RFL wait addendum done; PM/Reviewer/DevOps/Memory/Architect idle
 Join barriers: none
 Last verified: **2.58.224 deployed at `275a1b7c`** (content `57e123db`, branch `release/mod-acl-m4b1-2.58.224`, rollback `40fe603f`); health 200/2.58.224 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258224-20261120T113840Z.db` 4 678 070 272 B sha `04833eba…` integrity/quick ok; settings/keys/profiles/prompts/180-360 unchanged; journal 0 CRITICAL, 3 Traceback/4 ERROR pre-existing external/shutdown patterns; disk cleanup keep=2 (258224+258223), free 59.8 GiB; served app.js `88d3dd2a…` == checkout; B1 e2e 138/0; Browser Use 1440/390 401 (no TMA, initData not fabricated). Previous: 2.58.223 @ `40fe603f` (W3), 2.58.222 @ `26b8880c` (W2c), 2.58.220 @ `d03027b1` (TIME-03).
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 VERIFIED / 1 REVIEW (REPORT-01) / 9 RFL / 3 PENDING (IBM); VMQ parent 15 VERIFIED / 8 REVIEW / 7 RFL / 39 PENDING (MEM-05/08/06 verified; TIME-05 PENDING; TIME-09 RFL); F-01 fixed/deployed; llm-vision 28/28/11; mod-acl **94 VERIFIED / 24 REVIEW / 10 RFL / 160 PENDING** (M4B 4/0/3/34, M4A 25/6/2/2; B1 4 verified, 3 RFL, 2 partial).
 Next unlocks: B2 review/release 2.58.225; B3; M4C C1 after B3; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (B2 implementation + B1 RFL wait addendum)
-Review: B1 bound on `275a1b7c`/2.58.224 (r2 `9c500566…`, delta `aa8f7b9c…`); RFL wait addendum running for MAC-S6-307/S6-FEED-03/S15-03; B1 convergence 3 reviews STABLE/no Arbiter; W3/2.58.223 approved.
+Next execution: awaiting_children (B2 implementation; then review/release 2.58.225)
+Review: B1 bound on `275a1b7c`/2.58.224; RFL wait addendum `e981c072…` bound (review 37→34, deploy 96→93, no new errors); B1 convergence 3 reviews STABLE/no Arbiter; B2 pending.
 Deployment: **2.58.224 @ `275a1b7c`** (content `57e123db`, branch `release/mod-acl-m4b1-2.58.224`, rollback `40fe603f`), schema 48/DDL 0; deploy evidence `deploy-2.58.224.md`; previous 2.58.223 @ `40fe603f`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T00:30:00+12:00
+Updated: 2026-11-21T00:42:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
