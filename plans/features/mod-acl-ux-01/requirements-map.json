@@ -4,10 +4,10 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
-  "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
-  "deployed_version": "2.58.222",
-  "deployed_branch": "release/mod-acl-w2c-2.58.222",
+  "candidate_commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "deployed_commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+  "deployed_version": "2.58.223",
+  "deployed_branch": "release/mod-acl-w3-503-2.58.223",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -90,6 +90,12 @@
       "version": "2.58.220",
       "until": "2026-11-20",
       "why_replaced": "2.58.222 @ 26b8880c выкачен (content 03abd668, card-height corrective + W2c); map candidate/deployed переведены на deployed tip, W2c-строки VERIFIED по deployed-byte evidence."
+    },
+    {
+      "value": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+      "version": "2.58.222",
+      "until": "2026-11-20",
+      "why_replaced": "2.58.223 @ 40fe603f выкачен (content 9138f2ee, W3/F-1); map candidate/deployed переведены на deployed tip, MAC-S10-16 VERIFIED по deployed-byte matrix, MAC-S2-84 остаётся READY_FOR_LIVE."
     }
   ],
   "deployed_commit_history": [
@@ -147,6 +153,12 @@
       "version": "2.58.220",
       "until": "2026-11-20",
       "why_replaced": "2.58.222 @ 26b8880c выкачен (content 03abd668, branch release/mod-acl-w2c-2.58.222); base/rollback = d03027b1/2.58.220, schema 48/DDL 0; W2c + card-height deployed-byte evidence."
+    },
+    {
+      "value": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+      "version": "2.58.222",
+      "until": "2026-11-20",
+      "why_replaced": "2.58.223 @ 40fe603f выкачен (content 9138f2ee, merge 6057bd5b, branch release/mod-acl-w3-503-2.58.223); base/rollback = 26b8880c/2.58.222, schema 48/DDL 0; W3/F-1 deployed-byte matrix (served app.js 108f440f…)."
     }
   ],
 
@@ -11780,8 +11792,47 @@
       "acceptance": "Пустота различается по причине: 0 событий, 403, 503, stale и disabled показываются по-разному.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "produced_on": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "type": "ui",
+          "ref": "Deployed-byte M4A e2e на 40fe603f/2.58.223 (deploy-2.58.223-m4a.json)",
+          "observation": "M4A-CATALOG-E2E OK | failures=0 на 5 viewports 1440x900/1280x800/768x1024/390x844/320x568 (3 pages, 58 shots). Матрица w2b_s10_16_matrix: empty «Записей пока нет.», denied «Журнал недоступен: нет доступа (403).», unavailable «Журнал временно недоступен (503). Повторите попытку.», off «Журнал недоступен: функция выключена.» (без 503), stale(409-banner) data-workspace-conflict «Настройка изменилась в другом окне…»; 5 различных текстов из 5. Deep link #/modules/sleep/history при 503 остаётся: panel=true, panelState=unavailable, refreshDisabled=false, «История временно недоступна (503). Повторите попытку.»; pending-память вкладок seen/held. Статусы 403/503/409 индуцированы route-stub'ом Playwright, а не отданы production-backend.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/deploy-2.58.223-m4a.json",
+          "artifact_sha256": "3632dfae57f603cab1859803b5c6184cdf0635471bd1b10327ca6f9669cd2437",
+          "covers_row_acceptance": {
+            "MAC-S10-16": "пять причин пустоты различаются DOM-state и текстом на выкаченных байтах; 503 не смешан с disabled; deep link 503 сохранён"
+          }
+        },
+        {
+          "candidate_commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "produced_on": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "type": "production",
+          "ref": "Deploy 2.58.223 §5 identity/health, §9.1 served bytes, §9.2 postdeploy matrix",
+          "observation": "Манифест до рестарта: deployed_sha 40fe603f, version 2.58.223, previous 26b8880c/2.58.222, branch release/mod-acl-w3-503-2.58.223; identity verified_deployed; /healthz local+public 200 2.58.223; schema 48/DDL 0, 130 таблиц, NRestarts 0. Served web/app.js sha256 108f440f… 2 462 378 B совпадает с checkout, web/index.html 22b39a62… 1 431 713 B = блоб checkout + подстановка __APP_VERSION__→2.58.223. PM-перепроверка 2026-11-20 по публичному HTTPS: /healthz 200 2.58.223, /web/app.js 108f440f… 2 462 378 B, /web/index.html 22b39a62… 1 431 713 B.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/deploy-2.58.223.md",
+          "artifact_sha256": "0e3a4c592d4174e9ec9092ac74c52f4fec20d1743d7bcb348c4b436aa7141980",
+          "covers_row_acceptance": {
+            "MAC-S10-16": "матрица снята на байтах, которые production реально отдаёт (sha256 сверены loopback+public)"
+          }
+        },
+        {
+          "candidate_commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "produced_on": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+          "type": "review",
+          "ref": "Independent delta review r1: delta-review-r1.md — APPROVED_FOR_DEPLOY exact 40fe603f (сессия ses_e08564d97ffeouciK9JpuIeM6m — по записи Orchestrator в plans/workflow_state.md; сам артефакт сессию не называет)",
+          "observation": "Verdict артефакта APPROVED_FOR_DEPLOY на 40fe603f (content 9138f2ee, merge 6057bd5b, база 26b8880c): продуктовая дельта ровно web/app.js +16/−7 и web/index.html +14/−3 плюс APP_VERSION/changelog; schema 48/DDL 0; e2e 0 failures с различной матрицей; мутация 503→off убита 18 failures (states [empty,denied,off,off], deep link уведён, «503 без честной причины»). Non-blocking: пометка (CRLF) фактически LF; постдеплойные live/production проверки остаются. Лимит: живой TMA-сессии нет, подделка initData запрещена. В карте verdict нормализован в «Approved», как у остальных строк.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/delta-review-r1.md",
+          "artifact_sha256": "4dc871369ad8a17e26f4e366c995668432ae46ba264ad0efb1c5e2b979743811",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "covers_row_acceptance": {
+            "MAC-S10-16": "независимая проверка различимости 5 причин и убивающая мутация 503→off"
+          }
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -11789,7 +11840,25 @@
           "description": "наблюдаемый артефакт проверки MAC-S10-16"
         }
       ],
-      "pending_condition": "Стенд различает четыре причины пустоты (no-data/scope/filtered/none). Требование строки шире: 0 событий, 403, 503, stale и disabled должны выглядеть по-разному. Условие закрытия: живой прогон с искусственным 403/503/stale на задеплоенном SHA."
+      "pending_condition": "Стенд различает четыре причины пустоты (no-data/scope/filtered/none). Требование строки шире: 0 событий, 403, 503, stale и disabled должны выглядеть по-разному. Условие закрытия: живой прогон с искусственным 403/503/stale на задеплоенном SHA.",
+      "w3_2026_11_20": {
+        "at": "2026-11-20",
+        "status": "VERIFIED",
+        "deployed": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+        "version": "2.58.223",
+        "functional_fix": "0a8571acc9f3bfff3fcf5f6f8ce8b53a0c2ff8c8 — 503 → unavailable во всех пяти history-загрузчиках; off только из parsed.off (200 available:false/enabled:false)",
+        "basis": "deployed-byte matrix: 5 состояний и 5 разных текстов на 5 viewports, failures=0; deep link 503 сохранён; манифест/identity/health/served-bytes сходятся",
+        "limitations": [
+          "403/503/409 индуцированы Playwright route-stub'ом на локальном сервере тех же байтов; production-backend не отдавал их в валидной TMA-сессии",
+          "Легитимной TMA-сессии нет: Browser Use на реальной странице получил только 401 (нет Telegram-контекста), initData не фабриковался; живая матрица на проде не наблюдалась",
+          "Реальный non-editor/can_read=false (403 по правам) остаётся в MAC-S2-84 (READY_FOR_LIVE)"
+        ],
+        "test_tool_delta": "tools/ui_mod_acl_m4_catalog_e2e.py изменён в fix-коммите 0a8571acc (+109/−32): добавлены матрица пяти причин, отдельные проверки 503-текста и deep link; дискриминация доказана мутацией 503→off (18 failures), а не совпадением с реализацией",
+        "not_claimed": [
+          "живая TMA-матрица на production",
+          "реальный 403 по правам (MAC-S2-84)"
+        ]
+      }
     },
     {
       "source_id": "L00586",
@@ -15153,6 +15222,189 @@
       "B-1/B-2/B-3/O-1/O-2/N-1/EVID-1/TEST-1/EVID-2/UX-1 are non-blocking and not fixed here.",
       "No product code, tests, SSH, configuration or deployment changed by this planning binding.",
       "No owner QA."
+    ]
+  },
+  "counts_2026_11_20_w3_deploy": {
+    "recorded_at": "2026-11-20",
+    "total": 288,
+    "VERIFIED": 90,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 7,
+    "PENDING": 167,
+    "changed_rows": {
+      "MAC-S10-16": "PENDING→VERIFIED (deployed 40fe603f/2.58.223; deployed-byte матрица empty/denied/unavailable/off/stale на 5 viewports, failures=0; deep link 503 сохранён)"
+    },
+    "why": "2.58.223 @ 40fe603f выкачен (content 9138f2ee, база/откат 26b8880c, schema 48/DDL 0). W3/F-1 закрыт: 503 → unavailable с собственным текстом, off без 503. Матрица снята на байтах, которые production реально отдаёт (served app.js 108f440f… = checkout). MAC-S2-84 остаётся READY_FOR_LIVE: реального non-editor/can_read=false пользователя нет.",
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "note": "counts_2026_11_20_w2c_deploy остаётся историческим блоком 2.58.222."
+  },
+  "current_production_2026_11_20_w3": {
+    "at": "2026-11-20",
+    "commit": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+    "version": "2.58.223",
+    "content_commit": "9138f2ee821aceb897cd69d3a768d5969852751c",
+    "merge_commit": "6057bd5bbc791c78ae8102c3d143ea4de1c7a186",
+    "branch": "release/mod-acl-w3-503-2.58.223",
+    "base": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+    "base_version": "2.58.222",
+    "schema": 48,
+    "ddl": 0,
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/deploy-2.58.223.md",
+      "sha256": "0e3a4c592d4174e9ec9092ac74c52f4fec20d1743d7bcb348c4b436aa7141980",
+      "commit": "ac5b55fb8",
+      "machine_summary": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/deploy-2.58.223.json",
+        "sha256": "bc2b1f8a6dc4e258c0ae2bbd6005708d93d5e8ab81787b5712f96d8ac2d844a1",
+        "commit": "ac5b55fb8"
+      },
+      "e2e_report": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/deploy-2.58.223-m4a.json",
+        "sha256": "3632dfae57f603cab1859803b5c6184cdf0635471bd1b10327ca6f9669cd2437",
+        "commit": "ac5b55fb8"
+      }
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/delta-review-r1.md",
+      "sha256": "4dc871369ad8a17e26f4e366c995668432ae46ba264ad0efb1c5e2b979743811",
+      "commit": "894cded0e",
+      "verdict": "APPROVED_FOR_DEPLOY"
+    },
+    "postdeploy": {
+      "health": "local/public 200 2.58.223",
+      "identity": "verified_deployed; deployed/checkout 40fe603f; runtime/manifest 2.58.223 consistent; NRestarts 0",
+      "schema": "user_version=48, 130 таблиц, DDL 0, quick_check ok",
+      "served_bytes": "app.js 108f440f… 2 462 378 B = checkout; index.html 22b39a62… 1 431 713 B = блоб checkout + __APP_VERSION__",
+      "pm_recheck_2026_11_20": "публичный HTTPS: /healthz 200 2.58.223; /web/app.js 108f440f… 2 462 378 B; /web/index.html 22b39a62… 1 431 713 B",
+      "w3_matrix": "empty/denied/unavailable/off/stale различны; 5 viewports; failures=0; deep link 503 остаётся unavailable с retry",
+      "browser_use": "real Chrome без Telegram-контекста → только 401; легитимной TMA-сессии нет, initData не фабриковался; live 403/503/stale/disabled не наблюдались",
+      "journal": "0 Traceback; 2 внешних anticliche ERROR (повторяющийся дефект источника)",
+      "settings": "PG_COMPARE=unchanged (bot_settings 548, profiles 3, prompts 192/190, key, 180/360)",
+      "disk": "keep=2 (258223+258222), freed 4.3 GiB, free ~60G",
+      "rollback": "не использован; база 26b8880c доступна",
+      "ssh": "10 последовательных логинов (ремонт pack/прав); fail2ban не срабатывал"
+    }
+  },
+  "binding_2026_11_20_w3_deploy": {
+    "date": "2026-11-20",
+    "scope": "MOD-ACL-UX-01 M4A W3/F-1 deployed binding: MAC-S10-16",
+    "candidate": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+    "deployed": "40fe603f0aac853af99656bac1934ec5f3d160f9",
+    "content": "9138f2ee821aceb897cd69d3a768d5969852751c",
+    "merge": "6057bd5bbc791c78ae8102c3d143ea4de1c7a186",
+    "base": "26b8880c64283457434fdbec58f65e0dd3eafd25",
+    "base_version": "2.58.222",
+    "branch": "release/mod-acl-w3-503-2.58.223",
+    "changed_rows": [
+      "MAC-S10-16"
+    ],
+    "status_change": "PENDING -> VERIFIED (1 row); MAC-S2-84 stays READY_FOR_LIVE; no other row changed",
+    "evidence_semantics": "Приёмка строки — различие причин пустоты в UI. Матрица снята реальным Chromium на байтах 40fe603f, которые production отдаёт byte-identical (sha256 сверены loopback+public и перепроверены PM). Статусы 403/503/409 индуцированы route-stub'ом Playwright, поэтому это deployed-byte доказательство, а не наблюдение production-backend в живой TMA-сессии.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 89,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 168
+      },
+      "m4a": {
+        "VERIFIED": 24,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 3
+      },
+      "items": {
+        "VERIFIED": 53,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 117
+      },
+      "manual": {
+        "VERIFIED": 36,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 51
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 90,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 167
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 54,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 116
+      },
+      "manual": {
+        "VERIFIED": 36,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 51
+      }
+    },
+    "gates": {
+      "plan": {
+        "cmd": "requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --repo C:/Code/Python/adminbot --stage plan",
+        "result": "stage=plan inventory=279 manual=102 scoped=0 errors=0",
+        "exit": 0
+      },
+      "review_M4A": {
+        "cmd": "... --stage review --slice M4A --candidate 40fe603f… --deployed-commit 40fe603f…",
+        "result": "stage=review inventory=279 manual=102 scoped=35 errors=34",
+        "exit": 1,
+        "why_red": "Все 34 ошибки — legacy-строки с evidence на прежних кандидатах (MAC-S0-06, S2-49/82/83/84, S5-196…199, S5-289…292, AC-07/08, S15-14, NAV/LAY/WF/TAB/EMPTY/CAT/SAVE/BLD) плюс открытые MAC-S2-90 и MAC-M4-01. MAC-S10-16 в списке ошибок отсутствует."
+      },
+      "deploy_M4A": {
+        "cmd": "... --stage deploy --slice M4A --candidate 40fe603f… --deployed-commit 40fe603f…",
+        "result": "stage=deploy inventory=279 manual=102 scoped=35 errors=83",
+        "exit": 1,
+        "why_red": "83 ошибки: 49 dependency-closure (M1/M2/M2.1/M3 не evidenced VERIFIED) и legacy candidate bindings старых строк; печать обрезана на 50. Отдельный probe на копии карты, где в M4A оставлена только MAC-S10-16, даёт для неё 0 ошибок на review/deploy/release."
+      },
+      "row_probe": {
+        "cmd": "temp-копия карты, все прочие M4A-строки вне scope; --stage review|deploy|release --slice M4A --candidate 40fe603f…",
+        "result": "errors только 'required slice has no graph node: ZZZ-IGNORED' (артефакт probe) + 49 dependency-closure; ни одной ошибки, называющей MAC-S10-16",
+        "held": true
+      }
+    },
+    "residual": {
+      "CH-1": "403/503/409 индуцированы Playwright route-stub'ом на локальном сервере тех же байтов; production-backend не отдавал их в валидной TMA-сессии",
+      "CH-2": "легитимной TMA-сессии нет (tma-auth valid=True = 0); Browser Use на реальной странице получил только 401; initData не фабриковался",
+      "S2-84": "реальный non-editor/can_read=false остаётся READY_FOR_LIVE с approved wait; не менялся",
+      "F-2": "канонический копирайт design §7.3 не реализован дословно; acceptance строки требует различия, не дословности; вне W3/F-1",
+      "F-3": "404 остаётся toast без экрана; в перечень причин строки не входит",
+      "TOOL": "tools/ui_mod_acl_m4_catalog_e2e.py изменён в fix-коммите 0a8571acc (+109/−32): добавлена матрица 5 причин; дискриминация доказана убивающей мутацией 503→off (18 failures)",
+      "DEPLOY-SSH": "10 последовательных логинов вместо '1 recon + 1 main' из-за реального ремонта pack/прав; записано как процедурное отклонение"
+    },
+    "next": "M4B B1 на базе 40fe603f (2.58.223); MAC-S2-84 остаётся RFL без нового evidence; M4A release gate остаётся красным на legacy-привязках и зависимостях M1/M2/M2.1/M3, не на W3.",
+    "binding_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4a/w3-503-fix/release-2.58.223/binding-2026-11-20.md",
+      "sha256": "a054649fc7febd970adad23eebf94f4cd6e7840b79be5cb61d1a9c910695f6f4",
+      "note": "sha256 на момент записи PM; правки этого файла после привязки требуют обновления значения"
+    },
+    "not_claimed": [
+      "Живая TMA-матрица 403/503/stale/disabled на production не наблюдалась.",
+      "Реальный 403 по правам (non-editor/can_read=false) не проверен — это MAC-S2-84.",
+      "Канонический копирайт §7.3 и экран 404 не заявляются.",
+      "Ни один другой ряд не повышался; M4A release gate не зелёный.",
+      "PM не менял продукт, тесты, настройки, прод; без коммита и без owner QA."
     ]
   }
 }
