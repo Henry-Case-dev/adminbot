@@ -5,17 +5,17 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: 2.58.225 live @ `1b7d43333`; P0 A/B/C1/C2 approved; ACCEPT round1 `36 pass/3 fail/1 n/e`; 2 acceptance gaps (TIME relative, TG literal) + real-text endpoint diagnosis; independent harness review running
 Active feature: mod-acl-ux-01 (queue 8, P0; W3/B1/B2 deployed) + p0-history-coverage-temporal-egress-01 (queue 46, P0; A+C1 building) + llm-vision-scheduler-p0 (queue 1) + voice-transcription-recovery-01 (queue 2) + vmq-onto-01 TIME-09 (queue 7)
-Active lanes: Builder P0-ACCEPT harness `ses_e05653cabffeQFp4eTKClc6wLL` (real-text low-token retry); Reviewer harness `ses_e052ea5d9ffeWVpLCgvSHUQ1E1`; Builder fix `ses_e05200d68ffeVAD3mEnjYT8Wo9` (branch `fix/p0-hc-accept`: bare ago + plain literal); DevOps inputs done; C2 approved
+Active lanes: Builder harness F5/F6 `ses_e05653cabffeQFp4eTKClc6wLL`; Builder product F1/F2 `ses_e05200d68ffeVAD3mEnjYT8Wo9` (`fix/p0-hc-accept`); Reviewer harness r1 done (`NEEDS_FIXES`); DevOps inputs done; C2 approved
 Join barriers: none
 Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 60 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. **ACCEPT inputs (2026-11-21):** read-only local snapshot sha `b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7`, schema 48, as-of `2026-11-20T15:14:26Z`, chat `-1002661910336` (2 087 571 msgs) + secondary `-1004482340693`; effective config sha `150627be…` (prod `deepseek-v4-flash`/`gemini-embedding-001`, tz Asia/Yekaterinburg); 2 SSH, 0 failures, 0 prod writes. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
 Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
 Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (harness review + real-text retry; exact fix `fix/p0-hc-accept`; then re-run ACCEPT)
-Review: ACCEPT harness round1 = 36 pass/3 fail/1 not_executed/2 n/a; real gaps `TIME-HOUR-AGO`/`TIME-MINUTE-AGO` (relative phrase unresolved, baseline+candidate) and `TG-LITERAL` (`\*` leaks in plain, baseline+candidate); real-text `LLMBadResponseError` is endpoint construction (nano-gpt `/api/v1` works), Builder rerunning; Reviewer `ses_e052ea5d9ffeWVpLCgvSHUQ1E1` validating harness/oracles. C2 `927896521` APPROVED_FOR_RELEASE_PREPARATION; A r3/C1/B r2 approved; 8 NB-C2 in backlog.
+Next execution: awaiting_children (product F1/F2 + harness F5/F6; then re-review and paired rerun)
+Review: ACCEPT harness `NEEDS_FIXES` (`review-harness-r1.md`): product F1 bare «час/минуту назад», F2 plain `\*`; harness F5 HISTORY partial semantics + HIST-PARTIAL, F6 TIME-TODAY + forwarded old quote; free-speech static proof insufficient for owner wording (402 key). Product fix `fix/p0-hc-accept` and harness fix running; then re-review + paired rerun. C2 `927896521` approved; A r3/C1/B r2 approved; 8 NB-C2 in backlog.
 Deployment: **2.58.225 @ `1b7d43333`** (content `75b92f31d`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`), schema 48/DDL 0; deploy evidence `deploy-2.58.225.md`; previous 2.58.224 @ `275a1b7c`; rollback not used.
 Human gate: none (owner direction received 2026-11-20; A/B/C closed and superseded).
 Progress scope: plans/progress_scope.json | mapping_incomplete
-Updated: 2026-11-21T09:35:00+12:00
+Updated: 2026-11-21T09:50:00+12:00
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
