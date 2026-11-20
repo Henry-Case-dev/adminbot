@@ -4,10 +4,10 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
-  "deployed_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
-  "deployed_version": "2.58.224",
-  "deployed_branch": "release/mod-acl-m4b1-2.58.224",
+  "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+  "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+  "deployed_version": "2.58.225",
+  "deployed_branch": "release/mod-acl-m4b2-2.58.225",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -106,8 +106,14 @@
     {
       "value": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
       "version": "2.58.224",
+      "until": "2026-11-21",
+      "why_replaced": "2.58.225 @ 1b7d43333 выкачен (M4B B2); указатели карты переведены на новый deployed tip, 275a1b7c/2.58.224 остаётся базой и целью отката 2.58.225."
+    },
+    {
+      "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "version": "2.58.225",
       "until": "current",
-      "why_replaced": "current: 2.58.224 @ 275a1b7c выкачен (content 57e123db, product 5f8026b2, M4B B1 «пять лент»); base/rollback 40fe603f/2.58.223, schema 48/DDL 0. M4B B1 привязан по deployed-byte evidence; S6-307/FEED-03/S15-03 — READY_FOR_LIVE, S15-04/S0-11 — partial."
+      "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
     }
   ],
   "deployed_commit_history": [
@@ -181,8 +187,14 @@
     {
       "value": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
       "version": "2.58.224",
+      "until": "2026-11-21",
+      "why_replaced": "2.58.225 @ 1b7d43333 выкачен (M4B B2); указатели карты переведены на новый deployed tip, 275a1b7c/2.58.224 остаётся базой и целью отката 2.58.225."
+    },
+    {
+      "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "version": "2.58.225",
       "until": "current",
-      "why_replaced": "current: 2.58.224 @ 275a1b7c выкачен (content 57e123db, product 5f8026b2, branch release/mod-acl-m4b1-2.58.224); served app.js 88d3dd2a… = checkout, B1 e2e 138/0, Browser Use 401 (нет TMA)."
+      "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
     }
   ],
 
@@ -2872,8 +2884,52 @@
       "acceptance": "Числа воронки не рисуются как линейная конверсия без доказанного совпадения окна, набора событий, chat_id, единицы подсчёта и связи parent→child.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Числа не конверсия: у каждого KPI подписаны окно/единица, funnel=0, same_cohort=false; псевдоконверсия publications (sent+created) убита мутацией.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -2894,8 +2950,52 @@
       "acceptance": "Воронка — StatusPanel с заголовком и диапазоном, KPI-row, одной смысловой диаграммой и отдельной секцией причин; проблемное состояние подсвечивается токенами ошибок без перекраски всей страницы.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. StatusPanel: заголовок с диапазоном, KPI-row (6) и отдельная секция причин; линейная диаграмма намеренно не рисуется — доказанной единой когорты нет (design B2), проблемные состояния текстом/токенами без перекраски страницы.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -6329,6 +6429,254 @@
     },
     "note": "counts_2026_11_20_w3_deploy остаётся историческим блоком 2.58.223."
   },
+  "postrelease_wait_disposition_2026_11_21_m4b_b2": {
+    "approved_by": "Orchestrator dispatch 2026-11-21 (PM binding task M4B B2): nonblocking future evidence, не owner QA; строка паркуется, работа очереди не блокируется.",
+    "approved_postrelease_wait": true,
+    "scope": [
+      "MAC-S6-346"
+    ],
+    "basis": "Deployed-byte B2 e2e на served-байтах 2.58.225 (байт-в-байт = checkout 1b7d43333) и APPROVED_FOR_DEPLOY exact 1b7d43333; незакрытым остаётся только натуральное image-only событие, а не дефект кандидата.",
+    "reviewer_artifact": null,
+    "note": "Reviewer r1/delta review прямо назвали S6-346 RFL, но структурированного review-артефакта с approved_postrelease_wait для этой строки нет. requirements_gate ожидает такой артефакт и остаётся красным по строке (1 ошибка 'missing candidate-bound independent Reviewer approval'). Зафиксировано честно, не обойдено; явный addendum — отдельный шаг, как это было сделано для B1."
+  },
+  "current_production_2026_11_21_m4b_b2": {
+    "at": "2026-11-21",
+    "commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "version": "2.58.225",
+    "content_commit": "75b92f31d17c11ff111708b19564cb9fef978f8f",
+    "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+    "merge_commit": null,
+    "branch": "release/mod-acl-m4b2-2.58.225",
+    "base": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "base_version": "2.58.224",
+    "schema": 48,
+    "ddl": 0,
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.md",
+      "sha256": "725e9bffa63809bfe02610d02fa3f161dfd56b49b62447c1893aefd31ef2688a",
+      "machine_summary": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+        "sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+      },
+      "b2_e2e": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+        "sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361"
+      },
+      "b1_regression_e2e": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b1-served-e2e.json",
+        "sha256": "e49d3d9b8a495b543d858ded2b8babb833cba9f74bc00f84848545c02dd3b78c"
+      }
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+      "sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+    },
+    "row_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+      "sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION"
+    },
+    "postdeploy": {
+      "health": "local/public 200 2.58.225",
+      "identity": "verified_deployed; deployed=checkout=1b7d43333; dirty=false; runtime=manifest=2.58.225; NRestarts=0; MainPID 2703648",
+      "schema": "user_version=48, 130 таблиц, schema_migrations max 48, DDL 0, quick_check ok, rows sha pre==post",
+      "served_bytes": "app.js f64f7c29… 2 482 235 B = checkout; app.css 48407b92… 510 022 B = checkout; index.html 2a81c59b… 1 441 218 B = блоб c36720b1… + 18 подстановок 2.58.225",
+      "pm_recheck_2026_11_21": "публичный HTTPS: /healthz 200 2.58.225; /web/app.js f64f7c29… 2 482 235 B; /web/static/app.css 48407b92… 510 022 B; /web/index.html 2a81c59b… 1 441 218 B",
+      "b2_e2e": "92 checks / 0 failures; 6 viewport; 6 KPI, funnel=0, entities=2, reasons=5, decisions=5, empty/unavailable/image, console 0",
+      "b1_regression": "138 checks / 0 failures (пять лент не сломаны)",
+      "w3": "W3-STATUS-E2E-OK: observer 6 KPI, no funnel, observed 420, liveness, domains explain, entities, console_errors=[]",
+      "d1_live": "deployed analytics SQL на production PG (read-only): latency_ms=None (не 0) при отсутствии plan_meta; 20/300 с latency; 0 meta-without-latency; '0' → 0.0",
+      "d3_live": "deployed _initiative_domains на production counters (read-only): same_cohort=false, explain 381 симв., observed 206589 / sent 164 / intents_created 0 / evals 592 / errors 0",
+      "browser_use": "real Chrome 1440/390 на публичной странице: /api/config 401, initData length 0, виджета нет; initData не фабриковался → живая TMA-матрица B2 не наблюдалась",
+      "journal": "окно рестарта 0 CRITICAL; 2 Traceback = CancelledError старого процесса при SIGTERM; новый процесс 677 строк, 0 Traceback, 2 внешних anticliche ERROR",
+      "settings": "PG_COMPARE=unchanged: bot_settings 548, keys 18, profiles 3, prompts 192/190, roles 4/3/1, .env sha unchanged, llm_timeout 180.0 / total 360.0",
+      "disk": "free ~64.0 GB; cleanup apply deleted=1 (predeploy-258223) freed 4.63 GB, keep=2; tmp 0; deploy processes 0",
+      "rollback": "не использован; 275a1b7c/2.58.224 доступен как цель отката"
+    },
+    "live_matrix": {
+      "MAC-S6-306": "VERIFIED deployed-byte (health: версия + проверено)",
+      "MAC-S6-309": "VERIFIED deployed-byte (6 KPI, funnel=0, причины/решения)",
+      "MAC-S6-331": "VERIFIED deployed-byte (6 KPI с окном/scope/снимком)",
+      "MAC-S6-332": "VERIFIED deployed-byte (нет линейного пути, параллельные счётчики)",
+      "MAC-S6-333": "VERIFIED deployed-byte + live D3 (две сущности, explain)",
+      "MAC-S6-334": "VERIFIED deployed-byte (топ-5 кликабельных причин + code)",
+      "MAC-S6-335": "VERIFIED deployed-byte (5 решений + ledger в раскрытии)",
+      "MAC-S6-336": "VERIFIED deployed-byte (mock vs real, dry-run ≠ send)",
+      "MAC-S6-FUN-01": "VERIFIED deployed-byte (нет псевдоконверсии)",
+      "MAC-S6-FUN-02": "VERIFIED deployed-byte (KPI-row + секция причин; линейная диаграмма не рисуется)",
+      "MAC-AC-14": "VERIFIED deployed-byte (причина без ledger, решения с датой)",
+      "MAC-S15-02": "VERIFIED deployed-byte + live D3 (domains/explain на реальных counters)",
+      "MAC-S6-344": "VERIFIED deployed-byte (compact unknown, checked-at, причина)",
+      "MAC-S6-345": "PENDING partial (D2 gap: нет страницы полной трассы)",
+      "MAC-S6-346": "READY_FOR_LIVE (натуральное image-only событие не наблюдалось)",
+      "MAC-S6-347": "VERIFIED deployed-byte (независимые высоты, без min-height)",
+      "MAC-AC-15": "PENDING partial (D2 gap: нет страницы полной трассы)",
+      "MAC-S15-01": "VERIFIED deployed-byte (compact unknown, не «0/0»)",
+      "MAC-S0-11": "VERIFIED (B1 досье + B2 пустой последний вызов/объяснимая воронка)"
+    }
+  },
+  "binding_2026_11_21_m4b_b2": {
+    "date": "2026-11-21",
+    "scope": "MOD-ACL-UX-01 M4B B2 deployed binding: observer KPI/причины/решения/проверка + компактный «Последний вызов»",
+    "candidate": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "deployed": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "content": "75b92f31d17c11ff111708b19564cb9fef978f8f",
+    "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+    "base": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+    "base_version": "2.58.224",
+    "branch": "release/mod-acl-m4b2-2.58.225",
+    "binding_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/binding-2026-11-21.md",
+      "sha256": "3965e7f72d026d279e5e0aaa6d6d97db2a06cdca3967f8a55c598bf64a65a69f"
+    },
+    "changed_rows": [
+      "MAC-S6-306",
+      "MAC-S6-309",
+      "MAC-S6-331",
+      "MAC-S6-332",
+      "MAC-S6-333",
+      "MAC-S6-334",
+      "MAC-S6-335",
+      "MAC-S6-336",
+      "MAC-S6-FUN-01",
+      "MAC-S6-FUN-02",
+      "MAC-AC-14",
+      "MAC-S15-02",
+      "MAC-S6-344",
+      "MAC-S6-345",
+      "MAC-S6-346",
+      "MAC-S6-347",
+      "MAC-AC-15",
+      "MAC-S15-01",
+      "MAC-S0-11"
+    ],
+    "status_change": "16 VERIFIED (306, 309, 331–336, FUN-01/02, AC-14, S15-02, 344, 347, S15-01, S0-11); 2 PENDING partial (S6-345, AC-15 — D2 gap); 1 READY_FOR_LIVE (S6-346 — RFL). Статусы двух partial не повышены; acceptance не менялся.",
+    "evidence_semantics": "Приёмка — на байтах, которые production отдаёт: served app.js/app.css/index.html побайтно равны checkout 1b7d43333 (sha256 сверены DevOps и повторно PM 2026-11-21). B2 e2e — Playwright по этим байтам с синтетическим API-стендом; D1/D3 дополнительно проверены живым read-only прогоном deployed-кода на production PG. Это deployed-byte/live-API доказательство, а не наблюдение backend в живой TMA-сессии; Browser Use получает 401.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 94,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 10,
+        "PENDING": 160
+      },
+      "m4b": {
+        "VERIFIED": 4,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 3,
+        "PENDING": 34
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 56,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 7,
+        "PENDING": 112
+      },
+      "manual": {
+        "VERIFIED": 38,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 3,
+        "PENDING": 48
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 110,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 11,
+        "PENDING": 143
+      },
+      "m4b": {
+        "VERIFIED": 20,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 17
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 70,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 97
+      },
+      "manual": {
+        "VERIFIED": 40,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 3,
+        "PENDING": 46
+      }
+    },
+    "gates": {
+      "note": "фактические exit/errors записаны после прогона 2026-11-21 в binding §6; зелёный не форсировался"
+    },
+    "residual": {
+      "D2": "MAC-S6-345/AC-15: полной страницы трассы нет (D2 — нет источника); UI даёт correlation_id + ссылку в Аналитику и честно подписывает gap. Строки остаются PENDING.",
+      "RFL-346": "Натуральное image-only событие не наблюдалось; state проверен детерминированным stub на served-байтах.",
+      "LIVE-TMA": "Аутентифицированной TMA-сессии нет (/api/config 401, initData не фабриковался) — живая матрица на реальной странице не наблюдалась.",
+      "NB-3/NB-4/NB-5/NB-6/BL-1": "Non-blocking/backlog по review-r1: дубль фразы image-only, explain при intents>0, ложная причина до первого ответа, пустая карточка correlation-only, кэш `_funnels_cached` без chat_id (pre-existing).",
+      "OBS": "OBS-320-HEALTH-WRAP (перенос строки на 320) и OBS-EMPTY-TOP-CARD (pre-existing пустая карточка 390/320) — BACKLOG_ONLY.",
+      "GATE-WAIT": "Для S6-346 нет review-артефакта с approved_postrelease_wait → deploy/review-гейт даёт 1 ошибку approval по строке."
+    }
+  },
+  "counts_2026_11_21_m4b_b2": {
+    "recorded_at": "2026-11-21",
+    "total": 288,
+    "VERIFIED": 110,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 11,
+    "PENDING": 143,
+    "changed_rows": {
+      "MAC-S6-306": "PENDING→VERIFIED (health: version + checked-at на 6 viewport)",
+      "MAC-S6-309": "PENDING→VERIFIED (observer: 6 KPI, funnel=0, причины/решения)",
+      "MAC-S6-331": "PENDING→VERIFIED (6 KPI с окном/scope/снимком)",
+      "MAC-S6-332": "PENDING→VERIFIED (нет линейного пути; параллельные счётчики)",
+      "MAC-S6-333": "PENDING→VERIFIED (две сущности + explain; live D3)",
+      "MAC-S6-334": "PENDING→VERIFIED (топ-5 кликабельных причин + code)",
+      "MAC-S6-335": "PENDING→VERIFIED (5 решений + полный ledger в раскрытии)",
+      "MAC-S6-336": "PENDING→VERIFIED (mock vs real; dry-run не выдан за отправку)",
+      "MAC-S6-FUN-01": "PENDING→VERIFIED (числа не конверсия; same_cohort=false)",
+      "MAC-S6-FUN-02": "PENDING→VERIFIED (KPI-row + секция причин; без псевдо-диаграммы)",
+      "MAC-AC-14": "PENDING→VERIFIED (причина без ledger; решения с датой/источником)",
+      "MAC-S15-02": "PENDING→VERIFIED (domains/explain + live D3 на реальных counters)",
+      "MAC-S6-344": "PENDING→VERIFIED (compact unknown + checked-at + причина)",
+      "MAC-S6-347": "PENDING→VERIFIED (независимые высоты; без min-height)",
+      "MAC-S15-01": "PENDING→VERIFIED (compact unknown, не «0/0»)",
+      "MAC-S0-11": "PENDING→VERIFIED (B1 досье + B2 пустой вызов/объяснимая воронка)",
+      "MAC-S6-345": "PENDING без изменения статуса (partial: D2 — нет страницы полной трассы)",
+      "MAC-AC-15": "PENDING без изменения статуса (partial: D2 — нет страницы полной трассы)",
+      "MAC-S6-346": "PENDING→READY_FOR_LIVE (RFL: натуральное image-only событие не наблюдалось)"
+    },
+    "why": "2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, база/откат 275a1b7c/2.58.224, schema 48/DDL 0). B2 закрывает observer-часть M4B и «Последний вызов»: 6 KPI с окном/scope/снимком, никакой линейной воронки, две сущности, топ-5 кликабельных причин, 5 последних решений, mock vs real, компактные состояния last call; D1/D3 добавлены аддитивно и проверены живым read-only прогоном на production PG. Partial-строки 345/AC-15 не повышены из-за D2, S6-346 остаётся RFL.",
+    "m4b": {
+      "total": 41,
+      "VERIFIED": 20,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 17
+    },
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "note": "counts_2026_11_21_m4b_b1 остаётся историческим блоком 2.58.224."
+  },
   "items": [
     {
       "source_id": "L00002",
@@ -6766,7 +7114,7 @@
       "acceptance": "«Статус» — информационная панель: пустой «Последний вызов» сворачивается, воронка объяснима, досье рядом с живыми лентами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
@@ -6789,6 +7137,49 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. «Статус» как информационная панель: пустой «Последний вызов» — компактная строка (execHeight 96) с checked-at и причиной, соседний «Сон» (355 px) не задаёт высоту; воронка объяснима (6 KPI, no pseudo-conversion, причины, решения); досье у живых лент — из B1 (5-я секция).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
         }
       ],
       "expected_evidence": [
@@ -6798,7 +7189,8 @@
           "description": "наблюдаемый артефакт проверки MAC-S0-11"
         }
       ],
-      "b1_partial_2026_11_21": "B1 закрыл только «досье рядом с живыми лентами»; пустой «Последний вызов» и воронка — B2/B3."
+      "b1_partial_2026_11_21": "B1 закрыл только «досье рядом с живыми лентами»; пустой «Последний вызов» и воронка — B2/B3.",
+      "b2_rest_2026_11_21": "B2 закрыл остаток: пустой «Последний вызов» — компактная строка с checked-at и причиной без min-height; воронка объяснима (6 KPI, no pseudo-conversion, причины и решения). Досье у живых лент закрыто B1."
     },
     {
       "source_id": "L00027",
@@ -9919,8 +10311,52 @@
       "acceptance": "Первый блок — компактная лента top-level health: бот/процесс, сервер, ошибки, deployed revision и момент наблюдения.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Первый блок health: «Версия: 2.58.225 · проверено: <ts>» на 6 viewport (health_observed); версия читается из statusData.bot.version, момент — uptime.generated_at; отдельная компактная лента, не в KPI-строке.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10050,8 +10486,52 @@
       "acceptance": "Блок инициативы и наблюдателя — краткая сводка с корректной воронкой и причинами отклонения, без простыни строк.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Наблюдатель: 6 KPI, funnel-grid=0, reasons=5, decisions=5, noConversion=true, domains explain=true на 6 viewport; компактная сводка вместо простыни строк.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10161,8 +10641,52 @@
       "acceptance": "KPI-строка воронки содержит не более 5–6 чисел, каждое с окном «за 24 ч/всего/сейчас», scope и timestamp.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Ровно 6 KPI-ячеек (≤6), у каждой окно/scope/снимок: «всего (durable) · чат -1001234567890 · снимок 14.10.2026, 02:00:00», «24ч: 40», «7д: 5», «сейчас (снимок)»; ячейки 377×84 px на 1440, 2 колонки по 167 px на 390, горизонтального скролла нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10183,8 +10707,52 @@
       "acceptance": "Путь «Увидел → Нашёл повод → Принял решение → Подготовил текст → Доставил» строится только для одной когорты с корреляционными ID; иначе параллельные счётчики без псевдоконверсии.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Линейный путь не рисуется (funnels=0): показаны параллельные счётчики и подпись «Это независимые числа из разных окон и единиц, а не конверсия…»; API отдаёт same_cohort=false.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10205,8 +10773,62 @@
       "acceptance": "Активные долговременные намерения и инициатива/публикация показаны как две независимые сущности; «0 намерений» при доставках объяснён.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Две независимые сущности: «Активные намерения» (снимок «сейчас», created durable) и публикации/инициатива; explain выводится; на живых counters intents_created=0 при sent=164.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "live",
+          "ref": "Deployed web.api code on production PG, read-only (deploy-2.58.225.json: live_readonly); no authenticated HTTP — 401, initData not fabricated",
+          "observation": "D3 на production counters (deployed web.api.memory_overview._initiative_domains, read-only): same_cohort=false, explain 381 симв., observed=206589, opportunities=270, intents_created=0, sent=164, evals=592, errors=0; литеральная комбинация «0 намерений vs N публикаций» в 7д-окне сейчас не наблюдаема (initiative_sent=0), N>0 не фабриковался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10227,8 +10849,52 @@
       "acceptance": "Топ причин молчания — 3–5 кликабельных строк с количествами в окне, остальное под «Все причины»; блок «Почему сейчас ничего не опубликовано?» даёт человеческую причину и code/ref в деталях.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Топ-5 кликабельных причин (details) с code (`код: min_gap`), остальное под «Все причины»; блок «Что происходит с публикациями?» — activity.title/warning/recommendation.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10249,8 +10915,52 @@
       "acceptance": "Последние решения/публикации — 3–5 строк с датой, action, причиной и статусом доставки; полный ledger в раскрытии, без технических кодов на основном экране.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Последние 5 решений с датой, action, причиной и статусом доставки; полный ledger (решения/отказы/доставки) — в раскрытии; raw-кодов на основном экране нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10271,8 +10981,52 @@
       "acceptance": "Операция «Проверить инициативу» объясняет, что проверяет, и показывает различие mock и real send.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. «Проверить инициативу»: «Проверка без отправки в чат (mock): реальная отправка выключена настройкой владельца», «Реплика без публикации», observer_scan ok; dry-run не выдан за отправку.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10308,8 +11062,52 @@
       "acceptance": "Без достоверно зарегистрированного LLM-вызова карточка показывает компактную строку «нет зарегистрированных данных» с временем проверки и причиной, без min-height 300–500 px.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. no-data: state=empty, компактная строка «нет зарегистрированных LLM-данных… Причина: сервер вернул пустой ответ…», checked-at; execHeight 96 vs sleepHeight 355, без «0/0».",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -10331,14 +11129,72 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. data-состояние: «21.11.2026, 00:00:00 · direct_chat · deepseek-v4 · финиш: stop · 812.5 мс · вход 4 000 / выход 600 · стоимость: $0.00174» и error-строка timeout; cost unknown честно, correlation_id + ссылка в Аналитику; отдельной страницы трассы нет (data_trace_gap_honest).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1: строка partial (D2 gap) — latency/error/finish и correlation_id есть, отдельной страницы полной трассы нет; acceptance в части «ссылка на трассу» не закрыт. Delta review r1 подтвердил partial и запретил заявлять VERIFIED.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
+          "partial": true,
+          "remaining": "D2: отдельной страницы полной трассы нет; в UI correlation_id + ссылка в существующую Аналитику. Строка не закрывается без нового контракта трассы (вне M4B)."
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "live",
+          "ref": "Deployed web.api code on production PG, read-only (deploy-2.58.225.json: live_readonly); no authenticated HTTP — 401, initData not fabricated",
+          "observation": "D1 на живом production PG (read-only, deployed web.api.analytics SQL + _step_row): последний вызов отдаёт latency_ms=None (не 0) там, где plan_meta отсутствует; в последних 300 строках 20 с latency, 0 meta-without-latency, 0 latency_zero; helper discrimination: missing/empty/malformed → None, valid 123.5 → 123.5, строка '0' → 0.0. Реальный zero остаётся нулём.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-345.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-345"
         }
-      ]
+      ],
+      "pending_condition": "D2 gap: «ссылка на трассу» из acceptance не реализована — есть только correlation_id и переход в существующую Аналитику; deployed-byte данные/латентность/ошибки/стоимость проверены, но строка не VERIFIED.",
+      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы."
     },
     {
       "source_id": "L00346",
@@ -10351,16 +11207,69 @@
       "slice": "M4B",
       "acceptance": "Вызов изображения назван отдельно; «изображений 0/0» не выдаётся за последний LLM-вызов, per-chat данные не смешиваются с global costs.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. image-only: вызов изображения назван отдельно («Это вызов изображения, а не текстовый LLM-вызов»), стоимость $0.04, «0/0» за LLM не выдаётся; per-chat/global не смешиваются (data_scope_global). Натуральное событие не наблюдалось (NB-3: фраза дублируется — non-blocking).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1: RFL — image-only состояние проверено детерминированным stub, натуральное событие не фабриковалось; delta review r1 подтвердил RFL и postdeploy-границу.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-346.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-346"
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Acceptance требует натурального image-only последнего вызова; такое событие не наблюдалось, а image-only проверен только детерминированным stub на served-байтах. Легитимной TMA-сессии нет (/api/config 401, initData length 0, initData не фабриковался).",
+        "trigger": "Реальный вызов изображения становится последним LLM-вызовом в production, и «Статус» открывается в легитимной TMA-сессии.",
+        "next_check": "Read-only: вызов изображения назван отдельно, «изображений 0/0» не выдаётся за LLM-вызов, per-chat стоимость не смешивается с global; строка компактна, без переполнения.",
+        "owner": "agents",
+        "contract_ref": "Вызов изображения назван отдельно; «изображений 0/0» не выдаётся за последний LLM-вызов, per-chat данные не смешиваются с global costs."
+      },
+      "live_requirement_rebind_2026_11_21": "live_when preprod→postdeploy: натуральное image-only событие возможно только на выкаченном релизе; acceptance не менялся. Тот же приём, что у MAC-S2-84 и B1-строк."
     },
     {
       "source_id": "L00347",
@@ -10374,8 +11283,52 @@
       "acceptance": "Сетка «Сон / Последний вызов» строится по независимым высотам: пустой блок не растягивается под соседний.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. execHeight 96 (empty) / 144–164 (data) vs sleepHeight 355 на 6 viewport; align-self:start; пустой блок не растягивается под соседний.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -13134,8 +14087,52 @@
       "acceptance": "Воронка наблюдателя не содержит псевдоконверсий из разных окон и единиц, причина молчания понятна без raw ledger, последние решения раскрывают дату и источник.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Нет псевдоконверсий (funnel=0); причина молчания понятна без ledger (title/warning/recommendation + топ-5); последние решения с датой и источником.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -13157,14 +14154,72 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Без данных — компактная строка с checked-at и причиной (execHeight 96), не пустой квадрат; с данными — модель/время/латентность 812.5 мс/токены 4000+600, стоимость unknown честно; страницы полной трассы нет (D2 gap).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1: строка partial (D2 gap) — latency/error/finish и correlation_id есть, отдельной страницы полной трассы нет; acceptance в части «ссылка на трассу» не закрыт. Delta review r1 подтвердил partial и запретил заявлять VERIFIED.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
+          "partial": true,
+          "remaining": "D2: отдельной страницы полной трассы нет; в UI correlation_id + ссылка в существующую Аналитику. Строка не закрывается без нового контракта трассы (вне M4B)."
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "live",
+          "ref": "Deployed web.api code on production PG, read-only (deploy-2.58.225.json: live_readonly); no authenticated HTTP — 401, initData not fabricated",
+          "observation": "D1 на живом production PG (read-only, deployed web.api.analytics SQL + _step_row): последний вызов отдаёт latency_ms=None (не 0) там, где plan_meta отсутствует; в последних 300 строках 20 с latency, 0 meta-without-latency, 0 latency_zero; helper discrimination: missing/empty/malformed → None, valid 123.5 → 123.5, строка '0' → 0.0. Реальный zero остаётся нулём.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-ac-15.md",
           "description": "наблюдаемый артефакт проверки MAC-AC-15"
         }
-      ]
+      ],
+      "pending_condition": "D2 gap: «ссылка на трассу» из acceptance не реализована — есть только correlation_id и переход в существующую Аналитику; deployed-byte данные/латентность/ошибки/стоимость проверены, но строка не VERIFIED.",
+      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы."
     },
     {
       "source_id": "L00631",
@@ -13505,8 +14560,52 @@
       "acceptance": "Без истории вызовов «Последний вызов» показывает compact unknown, а не крупный «0/0».",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. Без истории: compact unknown с причиной и временем проверки, а не крупный «0/0» (empty_compact, empty_no_zero_zero).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: node MOD-ACL-UX-M4B-B2-LASTCALL-OK; mandatory 24 файла 386/0; D1/D3 Python 94/0 (nullable latency_ms, cost known/unknown, tokens_estimated, image-ветка); RED на базе 275a1b7c (KeyError latency_ms) и мутации null→0/malformed→0 убиты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -13527,8 +14626,62 @@
       "acceptance": "При «0 намерений» и N публикациях backend объясняет разницу доменов, а не выводит ошибку арифметикой.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "ui",
+          "ref": "Deployed-byte B2 e2e 2.58.225 (served bytes = checkout 1b7d43333; synthetic API stand)",
+          "observation": "Deployed-byte 2.58.225 (served app.js f64f7c29… = checkout 1b7d43333; throwaway worktree): 92 проверки / 0 падений, 6 viewport (1920/1440/1280/768/390/320), console 0. UI выводит domains.explain; live-прогон deployed `_initiative_domains` на production counters: intents_created=0, sent=164, same_cohort=false, explain 381 симв.; 7д-окно initiative_sent=0 — N>0 не фабриковался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/test-output/deploy-2.58.225-b2-served-e2e.json",
+          "artifact_sha256": "0b359b7abfe436bab181bb6f131c61ea6fa5693c51d275494cb73e11e4a3c361",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "test",
+          "ref": "tests-2.58.225.json на точном 1b7d43333",
+          "observation": "tests-2.58.225.json: mandatory 24 файла 386 passed / 0 failed; targeted node 6/6 (MOD-ACL-UX-M4B-B2-OBSERVER-OK, LASTCALL, W3-STATUS-UNIT-OK, SOUL1-W5-PANEL-OK, F6-ANALYTICS-MEMORY-OK, B1-FEEDS-OK); D1/D3 Python 94/0; RED на базе 275a1b7c и мутации (KPI slice, возврат funnel-grid, min-height 320, scope global→чат, лимит 5 причин, псевдоконверсия sent+created, D1 null→0, D3 same_cohort=True) убиты. Broad JS 124/127, 3 падения воспроизведены на базе.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/tests-2.58.225.json",
+          "artifact_sha256": "67180c92c5a751d2478b092f188d0af2af70ea7940d68bf71d84906ff29ea237"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent review r1 (row level, APPROVED_FOR_RELEASE_PREPARATION) + delta review r1 (literal APPROVED_FOR_DEPLOY) for exact 1b7d43333/2.58.225",
+          "observation": "review-r1 (independent Reviewer, APPROVED_FOR_RELEASE_PREPARATION): строка полностью проверена по коду, тестам и отрисованному UI; blockers 0. Delta review r1: APPROVED_FOR_DEPLOY exact 1b7d43333 (content 75b92f31d, product db92c73ce, base 275a1b7c/2.58.224), blockers 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md",
+          "artifact_sha256": "2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+          "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md",
+          "row_review_sha256": "e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "live",
+          "ref": "Deployed web.api code on production PG, read-only (deploy-2.58.225.json: live_readonly); no authenticated HTTP — 401, initData not fabricated",
+          "observation": "D3 на production counters (deployed web.api.memory_overview._initiative_domains, read-only): same_cohort=false, explain 381 симв., observed=206589, opportunities=270, intents_created=0, sent=164, evals=592, errors=0; литеральная комбинация «0 намерений vs N публикаций» в 7д-окне сейчас не наблюдаема (initiative_sent=0), N>0 не фабриковался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        },
+        {
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "produced_on": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "type": "production",
+          "ref": "Deploy 2.58.225 @ 1b7d43333 + независимая PM-перепроверка served bytes 2026-11-21",
+          "observation": "Deploy 2.58.225: identity verified_deployed (deployed=checkout=1b7d43333, dirty=false, NRestarts=0, MainPID 2703648), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.225\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, новый процесс 0 CRITICAL и 0 Traceback (2 Traceback окна — CancelledError старого процесса при SIGTERM). Served bytes = checkout: app.js f64f7c29… 2 482 235 B, app.css 48407b92… 510 022 B, index.html 2a81c59b… 1 441 218 B (блоб c36720b1… + 18 подстановок 2.58.225). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.225, /web/app.js f64f7c29…, /web/static/app.css 48407b92…, /web/index.html 2a81c59b…. Rollback не использован; settings/keys/profiles/prompts/env PG_COMPARE=unchanged.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/deploy-2.58.225.json",
+          "artifact_sha256": "af05df13668380649a2d587b3e6902f846ff6343b154775bcd92d73391c50416"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
