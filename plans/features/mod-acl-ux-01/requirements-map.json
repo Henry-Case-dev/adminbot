@@ -2791,6 +2791,26 @@
         },
         {
           "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "produced_on": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "review-level approved_postrelease_wait (addendum)",
+          "reviewer_role": "Reviewer",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Acceptance строки требует реального production-состояния/аутентифицированной TMA-сессии, которой нет: Browser Use на публичной странице получает /api/config 401 при initData length 0, initData не фабрикуется. Deployed-byte доказательство (served-байты 2.58.224 байт-в-байт = checkout 275a1b7c) снято и сохранено; натуральное событие не имитировалось.",
+            "trigger": "Та же сессия: досье в выбранном чате и в global отвечает реальным dossier_feed под действующим ACL; пустой чат показывает информативную строку.",
+            "next_check": "Read-only: 5 секций в порядке facts/beliefs/paradigms/traits/dossier; person-строки с датой created_at и provenance; пустой чат — честная строка без чужих имён; при переключении scope старые строки не появляются; 5 viewport без горизонтального скролла.",
+            "owner": "agents",
+            "contract_ref": "Досье читается через /api/oversight/dossier_feed с действующими ACL без shadow-проекции; пустая лента по чату показывает информативную строку, а чатовый фильтр действительно работает."
+          },
+          "ref": "Independent Reviewer wait addendum 2026-11-21 (exact candidate 275a1b7c/2.58.224, base 40fe603f/2.58.223): auxiliary review artifact approving only the postrelease wait; NOT VERIFIED, statuses and acceptance unchanged",
+          "observation": "Reviewer addendum 2026-11-21: review-level approved_postrelease_wait для этой строки (nonblocking, owner agents); статус остаётся READY_FOR_LIVE. Живой dossier_feed под ACL не наблюдался (401); deployed-byte пустой чат/фильтр/503 остаются доказанными, acceptance не ослаблен.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/review-r2-wait-addendum.md",
+          "artifact_sha256": "e981c0724ce6c09fd40e90bfbec8086d354d5f7907f52fe282e184fccf8f1d4c"
+        },
+        {
+          "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "deployed_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "produced_on": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "type": "production",
@@ -6085,7 +6105,7 @@
     "not_rewritten": "История не переписана: старые mention'ы summary.window остаются как исторические; поправка живёт в erratum + этом блоке."
   },
   "postrelease_wait_disposition_2026_11_21_m4b_b1": {
-    "approved_by": "Orchestrator dispatch 2026-11-21 (PM binding task): nonblocking future evidence, не owner QA; строки паркуются, работа очереди не блокируется.",
+    "approved_by": "Orchestrator nonblocking disposition 2026-11-21 + independent Reviewer wait addendum 2026-11-21 (review-level approved_postrelease_wait; NOT VERIFIED, acceptance не ослаблен).",
     "approved_postrelease_wait": true,
     "scope": [
       "MAC-S6-307",
@@ -6093,7 +6113,11 @@
       "MAC-S15-03"
     ],
     "basis": "Deployed-byte evidence на served-байтах 2.58.224 (байт-в-байт = checkout 275a1b7c) и APPROVED_FOR_DEPLOY exact 275a1b7c; живое наблюдение упирается в отсутствие легитимной TMA-сессии (401, initData не фабриковался), а не в дефект кандидата.",
-    "note": "Reviewer r2 назвал живые S6-307/S15-03 postdeploy и natural 503/empty chat RFL, но структурированного review-артефакта с approved_postrelease_wait нет: requirements_gate deploy/review ожидает такой артефакт и остаётся красным по этим строкам. Это зафиксировано честно, а не обойдено; явное решение Reviewer/Orchestrator — отдельный шаг."
+    "note": "Reviewer addendum даёт структурированный review-level approved_postrelease_wait для трёх строк на exact candidate 275a1b7c; статусы остаются READY_FOR_LIVE. Гейт перестаёт выдавать 3 ошибки 'missing candidate-bound independent Reviewer approval' (review 37→34, deploy 96→93); PENDING B2/B3 и dependency-closure остаются красными и не обнуляются.",
+    "reviewer_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/review-r2-wait-addendum.md",
+      "sha256": "e981c0724ce6c09fd40e90bfbec8086d354d5f7907f52fe282e184fccf8f1d4c"
+    }
   },
   "current_production_2026_11_21_m4b_b1": {
     "at": "2026-11-21",
@@ -6168,7 +6192,7 @@
     "branch": "release/mod-acl-m4b1-2.58.224",
     "binding_artifact": {
       "path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/binding-2026-11-21.md",
-      "sha256": "6f2387e3d8cb1fe903f836eb9e42034e7b09b50625bcd40f1e9ebfddd1a80126"
+      "sha256": "19121d4fe3381cd1b87f215ea81079c29f7b11f5b3345686b0da42f874e8c435"
     },
     "changed_rows": [
       "MAC-AC-16",
@@ -6262,7 +6286,12 @@
       "TZ-1": "Кросс-TZ прогон не выполнялся; формат даты использует локальную Date из unix ts (строкового парсинга нет).",
       "N09": "tools/ui_cmv_perf_parity.py не запускался: сетка B1 меняется намеренно (release-lane решение).",
       "N01/N04/N05/N06/N11/N12": "backend kill-switch DOSSIER_LIVE_FEED_ENABLED не читан UI; 5 мобильных вкладок в 2 строки; заголовок окна «Новые факты»; общий error-блок при 503; data-experience-windows; w15 variance — non-blocking.",
-      "GATE-WAIT": "Структурированного review-артефакта с approved_postrelease_wait для трёх RFL-строк нет → deploy/review-гейт остаётся красным по ним."
+      "GATE-WAIT": "Закрыто Reviewer addendum 2026-11-21 (review-r2-wait-addendum.md, sha256 e981c072…): review-level approved_postrelease_wait для S6-307/FEED-03/S15-03 добавлен в per-row review evidence; 3 ошибки 'missing Reviewer approval' исчезают (review 37→34, deploy 96→93). Строки остаются READY_FOR_LIVE — addendum не заменяет живое наблюдение и не даёт VERIFIED."
+    },
+    "reviewer_wait_addendum": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/review-r2-wait-addendum.md",
+      "sha256": "e981c0724ce6c09fd40e90bfbec8086d354d5f7907f52fe282e184fccf8f1d4c",
+      "at": "2026-11-21"
     }
   },
   "counts_2026_11_21_m4b_b1": {
@@ -9940,6 +9969,26 @@
         },
         {
           "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "produced_on": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "review-level approved_postrelease_wait (addendum)",
+          "reviewer_role": "Reviewer",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Acceptance строки требует реального production-состояния/аутентифицированной TMA-сессии, которой нет: Browser Use на публичной странице получает /api/config 401 при initData length 0, initData не фабрикуется. Deployed-byte доказательство (served-байты 2.58.224 байт-в-байт = checkout 275a1b7c) снято и сохранено; натуральное событие не имитировалось.",
+            "trigger": "Легитимная TMA-сессия открывает «Статус» на 2.58.224: пять лент с реальными данными «Мониторинга интеллекта».",
+            "next_check": "Read-only: 5 секций в порядке facts/beliefs/paradigms/traits/dossier; person-строки с датой created_at и provenance; пустой чат — честная строка без чужих имён; при переключении scope старые строки не появляются; 5 viewport без горизонтального скролла.",
+            "owner": "agents",
+            "contract_ref": "Мониторинг интеллекта содержит пять живых потоков: факты, убеждения, парадигмы, эволюция характера и досье; досье перенесено сюда без второго API."
+          },
+          "ref": "Independent Reviewer wait addendum 2026-11-21 (exact candidate 275a1b7c/2.58.224, base 40fe603f/2.58.223): auxiliary review artifact approving only the postrelease wait; NOT VERIFIED, statuses and acceptance unchanged",
+          "observation": "Reviewer addendum 2026-11-21: review-level approved_postrelease_wait для этой строки (nonblocking, owner agents); статус остаётся READY_FOR_LIVE, acceptance не ослаблен. Живая TMA-сессия по-прежнему отсутствует (401, initData не фабриковался), поэтому live наблюдение паркуется как future evidence, а не объявляется VERIFIED.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/review-r2-wait-addendum.md",
+          "artifact_sha256": "e981c0724ce6c09fd40e90bfbec8086d354d5f7907f52fe282e184fccf8f1d4c"
+        },
+        {
+          "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "deployed_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "produced_on": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
           "type": "production",
@@ -13534,6 +13583,26 @@
           "artifact_sha256": "aa8f7b9ce492facae5bbb4eeee4a791faa47255301b5149b3dd50e6f0f3fc1b6",
           "row_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b1/review-r2.md",
           "row_review_sha256": "9c5005663e58b4e140c5323144ed4ca681ed358c8beb092e367c567e79dd7e34"
+        },
+        {
+          "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "produced_on": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "review-level approved_postrelease_wait (addendum)",
+          "reviewer_role": "Reviewer",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Acceptance строки требует реального production-состояния/аутентифицированной TMA-сессии, которой нет: Browser Use на публичной странице получает /api/config 401 при initData length 0, initData не фабрикуется. Deployed-byte доказательство (served-байты 2.58.224 байт-в-байт = checkout 275a1b7c) снято и сохранено; натуральное событие не имитировалось.",
+            "trigger": "Та же сессия: переключение между чатом с досье и чатом без досье (или global) не показывает строки прежнего чата.",
+            "next_check": "Read-only: 5 секций в порядке facts/beliefs/paradigms/traits/dossier; person-строки с датой created_at и provenance; пустой чат — честная строка без чужих имён; при переключении scope старые строки не появляются; 5 viewport без горизонтального скролла.",
+            "owner": "agents",
+            "contract_ref": "Переключение scope не смешивает чаты с досье и без него и не показывает чужую личную историю."
+          },
+          "ref": "Independent Reviewer wait addendum 2026-11-21 (exact candidate 275a1b7c/2.58.224, base 40fe603f/2.58.223): auxiliary review artifact approving only the postrelease wait; NOT VERIFIED, statuses and acceptance unchanged",
+          "observation": "Reviewer addendum 2026-11-21: review-level approved_postrelease_wait для этой строки (nonblocking, owner agents); статус остаётся READY_FOR_LIVE. Живое переключение чатов с досье/без досье не наблюдалось (нет TMA-сессии и натурального пустого чата); cross-scope доказан на стенде тех же байтов, acceptance не ослаблен.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/review-r2-wait-addendum.md",
+          "artifact_sha256": "e981c0724ce6c09fd40e90bfbec8086d354d5f7907f52fe282e184fccf8f1d4c"
         },
         {
           "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
