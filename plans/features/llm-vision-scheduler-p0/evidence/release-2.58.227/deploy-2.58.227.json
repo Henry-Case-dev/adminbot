@@ -1,0 +1,322 @@
+{
+  "release": {
+    "version": "2.58.227",
+    "feature": "LVS L1 discovery: partial NanoGPT catalog card",
+    "branch": "release/lvs-l1-discovery-2.58.227",
+    "deployed_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "content_tip_sha": "ef204bb8369f4e1d85db8670fb1ce8407a0dfc31",
+    "product_candidate": "77d863eb89c15f8dda27edd1568bf7e7a273896d",
+    "base_rollback_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "base_version": "2.58.226",
+    "schema": 48,
+    "ddl": 0,
+    "delta_review": {
+      "file": "delta-review-r1.md",
+      "sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+      "bytes": 22503,
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "reviewed_at_master": "3276e2eda18f7c9e11b371d3d34fa8f844ffb852"
+    },
+    "covered_ids": ["LVS-L1-07", "LVS-L1-08", "LVS-L1-10"],
+    "product_diff_base_to_tip": {
+      "files": 2,
+      "per_file": {
+        "services/model_capacity.py": [72, 19],
+        "tests/test_lvs_l1_discovery_partial.py": [243, 0]
+      },
+      "note": "numstat 1cc019ad5..c8cf54c1a; new test file is 243 lines (actual blob, not +91 for model_capacity)"
+    }
+  },
+  "deploy": {
+    "host": "192.255.209.205",
+    "repo": "/var/www/admin_bot",
+    "unit": "admin_bot",
+    "deployer": "devops-258227",
+    "attempts": [
+      {"attempt": 1, "utc": "2026-11-21T08:37:26Z", "result": "OK"}
+    ],
+    "pre_head_guard": "pre HEAD 1cc019ad5 verified, tracked dirty 0, APP_VERSION=2.58.226",
+    "free_space_guard": "free > 9 GB (63 327 641 600 B) before backup",
+    "restart_utc": "2026-11-21T08:44:44Z",
+    "restart_rc": 0,
+    "unit_state": "active/running",
+    "main_pid": 2917119,
+    "active_enter": "2026-11-21 08:44:45 UTC",
+    "nrestarts": 0,
+    "origin_ref": {
+      "ref": "refs/remotes/origin/release/lvs-l1-discovery-2.58.227",
+      "sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "observed_utc": "2026-11-21T08:40:08Z"
+    },
+    "checkout_after": {
+      "head": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "branch": "release/lvs-l1-discovery-2.58.227",
+      "dirty_tracked": 0,
+      "app_version": "2.58.227",
+      "head_equals_manifest_deployed_sha": true
+    },
+    "docs_only_tail": {
+      "check": "git diff --name-only ef204bb83..HEAD -- services config handlers web database.py migrations prompts",
+      "files": 0
+    },
+    "compile_check": "venv/bin/python -m py_compile services/model_capacity.py config/settings.py tests/test_lvs_l1_discovery_partial.py -> COMPILE_OK"
+  },
+  "manifest": {
+    "deployed_at": "2026-11-21T08:44:44.080904Z",
+    "deployed_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "deployer": "devops-258227",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "previous_version": "2.58.226",
+    "release_branch": "release/lvs-l1-discovery-2.58.227",
+    "schema": 1,
+    "version": "2.58.227",
+    "written_before_restart": true
+  },
+  "pre_state": {
+    "head": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "branch": "release/p0-hc-2.58.226",
+    "version": "2.58.226",
+    "health_local": "200 2.58.226",
+    "main_pid": 2894444,
+    "nrestarts": 0,
+    "manifest": {
+      "deployed_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "version": "2.58.226",
+      "previous_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "previous_version": "2.58.225"
+    },
+    "db_main_bytes": 4908290048,
+    "db_wal_bytes": 11099312,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "schema_migrations_rows_sha16": "38df78a0ca875bb0",
+    "free_bytes": 63327641600
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258227-20261121T084009Z.db",
+    "bytes": 4908417024,
+    "sha256": "9d5f828b2cd93b8b63b4c9f5feee6379450fedff8fdf343b989b1542cd8e02a7",
+    "integrity_check": "ok",
+    "quick_check": "ok",
+    "user_version": 48,
+    "tables": 130,
+    "method": "sqlite3.Connection.backup, source mode=ro",
+    "created_utc": "2026-11-21T08:40:09Z",
+    "seconds": 270.5,
+    "created_before_checkout": false,
+    "created_before_restart": true,
+    "rollback_copy_retained": "backups/predeploy-258226-20261121T065032Z.db"
+  },
+  "health": {
+    "local": {
+      "http": 200,
+      "body": {"status": "ok", "version": "2.58.227"},
+      "observed_utc": ["2026-11-21T08:44:50Z", "2026-11-21T08:50:16Z"]
+    },
+    "public": {
+      "http": 200,
+      "body": {"status": "ok", "version": "2.58.227"},
+      "url": "https://admin-bot.duckdns.org/healthz",
+      "observed_utc": "2026-11-21T08:50:14Z"
+    }
+  },
+  "schema_post": {
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "schema_migrations_rows_sha256_pre": "38df78a0ca875bb0",
+    "schema_migrations_rows_sha256_post": "38df78a0ca875bb0",
+    "rows_identical_pre_post": true,
+    "startup_log": "[database] migrations: start | current user_version=48 | pending=[] ; complete | user_version=48 | total 0.0s",
+    "ddl_applied": 0,
+    "quick_check": "ok",
+    "note": "schema_migrations has 37 rows with max version 48 (not 48 rows); identical to 2.58.224-2.58.226"
+  },
+  "identity": {
+    "code": "verified_deployed",
+    "deployed_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "checkout_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "dirty": false,
+    "previous_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "previous_version": "2.58.226",
+    "effect": "deploy",
+    "version_provenance": {"runtime": "2.58.227", "manifest": "2.58.227", "consistent": true},
+    "process_started_at": "2026-11-21T08:44:45.150000Z",
+    "deployed_at": "2026-11-21T08:44:44.080904Z",
+    "upstream_head": {
+      "ref": "refs/remotes/origin/release/lvs-l1-discovery-2.58.227",
+      "sha": "c8cf54c1ad92e8039928c531efe70efe141704bd"
+    },
+    "artifact": {"kind": "git_checkout", "release_branch": "release/lvs-l1-discovery-2.58.227"},
+    "reason": "",
+    "observed_at": "2026-11-21T08:50:16.556369Z",
+    "note": "first probe invocation without repo_root returned unavailable/root_missing (invocation error, not a fact mismatch); rerun read-only with repo_root=/var/www/admin_bot"
+  },
+  "preservation": {
+    "method": "asyncpg BEGIN READ ONLY; md5(coalesce(string_agg(x::text, chr(10) order by x::text),'')) per table; digest prefixes (16 hex)",
+    "pre_equal_post": true,
+    "bot_settings": {"rows": 548, "md5_pre": "ecb33edcd2417e34", "md5_post": "ecb33edcd2417e34"},
+    "chat_profiles": {"rows": 3, "md5_pre": "1f5040a0fde22347", "md5_post": "1f5040a0fde22347"},
+    "prompt_revisions": {"rows": 192, "md5_pre": "dc543aba8235586b", "md5_post": "dc543aba8235586b"},
+    "prompt_activations": {"rows": 190, "md5_pre": "295998acd2d5bb63", "md5_post": "295998acd2d5bb63"},
+    "roles": {
+      "bot_roles": {"rows": 4, "md5": "5446e7d4e1b3dbbb"},
+      "bot_admins": {"rows": 3, "md5": "894309cda0acae0c"},
+      "chat_admins": {"rows": 1, "md5": "31d503dd97f6dff2"}
+    },
+    "keys": {"status": "not_read", "reason": "to_regclass('public.keys') is null; delta does not touch keys/providers"},
+    "env_file": {
+      "mtime": "2026-11-07 00:54:08.246138519 +0000",
+      "bytes": 8184,
+      "sha256_prefix": "a490fc0c814143a7",
+      "pre_eq_post": true,
+      "status": "UNCHANGED"
+    },
+    "no_new_flags_models_prompts_ddl": true
+  },
+  "journal": {
+    "window_first": {
+      "since_utc": "2026-11-21T08:44:44Z",
+      "until_utc": "2026-11-21T08:48:22Z",
+      "lines": 332,
+      "critical": 0,
+      "traceback": 0,
+      "error_lines": 0,
+      "http_402": 0
+    },
+    "window_final": {
+      "since_utc": "2026-11-21T08:44:44Z",
+      "until_utc": "2026-11-21T08:50:30Z",
+      "lines": 435,
+      "critical": 0,
+      "traceback": 0,
+      "error_lines": 2,
+      "http_402": 0,
+      "error_attribution": [
+        "2026-11-21T08:49:49Z services.anticliche_worker ERROR [pipeline] event=pipeline_step component=anticliche step=fetch status=error reason=sources_unavailable problems=0 version=11",
+        "2026-11-21T08:49:49Z services.anticliche_worker ERROR [pipeline] event=pipeline_step component=anticliche step=refresh status=error reason=fetch_error reason=wikipedia count=0 version=11"
+      ],
+      "attribution": "external Wikipedia source unavailable; same pre-existing pattern as 2.58.225/2.58.226; not caused by this delta"
+    },
+    "old_process_shutdown": {
+      "pid": 2894444,
+      "text": "[shutdown] bye | elapsed_ms=373",
+      "traceback": 0,
+      "error": 0
+    },
+    "new_process": {
+      "pid": 2917119,
+      "startup": "migrations pending=[], user_version=48, total 0.0s"
+    }
+  },
+  "capacity_probe": {
+    "method": "read-only in-process on deployed checkout; venv/bin/python; services.model_capacity imported, _http_get_json monkeypatched (no network/LLM), caches cleared, record_proven_limit process-local only",
+    "observed_utc": "2026-11-21T08:45:00Z",
+    "live_precedence_enabled": true,
+    "unknown_id": {
+      "context_window": 1000000,
+      "source": "estimated_unknown",
+      "confidence": "estimated",
+      "window_verified": false,
+      "estimated": true,
+      "max_output": null,
+      "max_output_source": null,
+      "supports_reasoning": null,
+      "supports_tool_calling": null,
+      "supports_json_mode": null,
+      "window_estimated_event": true
+    },
+    "partial_card_output_only": {
+      "context_window": 1000000,
+      "source": "estimated_unknown",
+      "confidence": "estimated",
+      "window_verified": false,
+      "estimated": true,
+      "max_output": 4096,
+      "max_output_source": "provider_catalog",
+      "supports_reasoning": true,
+      "supports_tool_calling": true,
+      "supports_json_mode": true,
+      "window_estimated_event": true
+    },
+    "proven_limit_200k": {
+      "context_window": 200000,
+      "source": "proven_limit",
+      "confidence": "verified",
+      "window_verified": true,
+      "estimated": false,
+      "max_output": null,
+      "max_output_source": null,
+      "window_estimated_event": false
+    },
+    "proven_limit_value": 200000,
+    "real_catalog_queried": false
+  },
+  "disk": {
+    "free_bytes_pre": 63327641600,
+    "audit_pre_cleanup": "deploy_backup 3 (13.5 GiB) + db_backup 1 (4.2 GiB) + facts_export 6.8 MiB + other/jsonl ~0.2 GiB = 17.8 GiB total",
+    "cleanup_dry_candidates": 1,
+    "cleanup_apply": "deleted=1 bytes_freed=4721876992 skipped=0 errors=0 (predeploy-258225-20261120T151434Z.db, reason=deploy_keep_newest_2)",
+    "retained_deploy_backups_after": [
+      "predeploy-258227-20261121T084009Z.db",
+      "predeploy-258226-20261121T065032Z.db"
+    ],
+    "free_bytes_after": 63150215168,
+    "df_after": "99G 35G 59G 37% /",
+    "tmp_left": 0,
+    "deploy_processes_ppid1": 0
+  },
+  "rollback": {
+    "used": false,
+    "target": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "target_version": "2.58.226",
+    "target_branch_present": "release/p0-hc-2.58.226",
+    "rollback_backup": "backups/predeploy-258226-20261121T065032Z.db",
+    "data_action": "none"
+  },
+  "ssh": {
+    "logins_total": 4,
+    "sessions": [
+      "recon 2026-11-21T08:34:51Z (3.5s)",
+      "main 2026-11-21T08:37:26-08:48:22Z (659s)",
+      "identity verify 2026-11-21T08:50:16Z (3.4s, read-only)",
+      "journal attribution 2026-11-21T08:50:30Z (3.4s, read-only)"
+    ],
+    "parallel": false,
+    "background_pollers": false,
+    "failed_auth": false,
+    "fail2ban_triggered": false,
+    "credentials_source": "deploy_commands.txt (values not printed/committed)"
+  },
+  "findings": {
+    "blocking": [],
+    "nonblocking": [
+      "REL227-DR-N01: assembly.md says model_capacity.py (+91/-19); actual numstat 77d863eb8 is +72/-19 (plus 243-line new test). Docs-only; deploy/identity unaffected.",
+      "REL227-DR-N02: pre-existing level-0 proven-limit semantics drop catalog max_output/capabilities (probe: proven 200k -> max_output=null). Predates this delta; backlog.",
+      "LVS-L1-R1-N01..N04: BACKLOG_ONLY, no code change in this release."
+    ]
+  },
+  "limitations": [
+    "Post-deploy checks are read-only by runbook contract: no chat messages, no LLM calls, no live-chat probing; live rows LVS-L1-32/LVS-OUT-01..05/LVS-EXEC-09 are not covered here.",
+    "LLM HTTP 402 is an external provider limitation; 0 such lines in the deploy window, not a pass and not a rollback reason.",
+    "schema_migrations has 37 rows with max version 48 (not 48 rows); identical pre/post and consistent with previous releases.",
+    "Identity probe was rerun once with explicit repo_root because the first invocation returned unavailable/root_missing; all underlying facts (HEAD/manifest/version/process start) agree.",
+    "PG keys were not read: to_regclass('public.keys') is null; this delta does not touch keys, models or providers.",
+    "Capacity probe used an in-memory mocked catalog; the real provider catalog was not queried and the proven limit was not persisted.",
+    "VERIFIED is not claimed; deploy evidence is handed to Reviewer/PM."
+  ],
+  "artifacts": [
+    "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.md",
+    "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json"
+  ],
+  "verdict": {
+    "deploy": "OK",
+    "verified_deployed": true,
+    "verified_claim": false,
+    "note": "deployed-byte evidence only; VERIFIED is a Reviewer/PM decision"
+  }
+}
