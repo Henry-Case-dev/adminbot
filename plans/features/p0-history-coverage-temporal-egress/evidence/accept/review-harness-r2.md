@@ -195,3 +195,72 @@ On the plain path `render_plain` normalizes CRLF/CR to LF and interprets Markdow
 ## 12. Verdict
 
 F1, F2, F5 and F6 are fixed and independently verified; the paired round5 artifact is honest and not inflated. The only remaining blocker for ACCEPT is `HC-ACC-R2-F1`: five stale pre-B oracles in `tests/test_direct_chat.py` must be updated test-only to the approved Thread/Branch format (exact edits in section 8), then the file and only those assertions are re-reviewed.
+
+---
+
+# Addendum - delta re-review of HC-ACC-R2-F1 (test-only oracles)
+
+```json
+{
+  "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+  "review_id": "HC-ACC-R2-ADD1",
+  "supersedes": ["HC-ACC-R2-F1"],
+  "scope": "tests/test_direct_chat.py only (five oracles from section 8)",
+  "product_candidate_still": "4bb7e593c5d4b085290ff7f034f0f1b28b0233bb",
+  "test_delta_commit": "e26ebc16311f83d4df5ec265ce2933ee19e11440",
+  "test_delta_parent": "4bb7e593c5d4b085290ff7f034f0f1b28b0233bb",
+  "test_delta_files": ["tests/test_direct_chat.py"],
+  "test_delta_lines": "+12/-12",
+  "product_diff_in_delta": "empty (services config handlers web main.py requirements.txt)",
+  "runs": {"tests/test_direct_chat.py": "161 passed, 0 failed (15.13 s)", "collect": "161 tests collected (unchanged)", "targeted_five": "5 passed (4.00 s)", "related_trio": "test_evol015_quote_pipeline + test_p0_hc_egress_c2 + test_history_segments => 79 passed, 0 failed"},
+  "blocking": [],
+  "non_blocking_unchanged": ["HC-ACC-R2-N1", "HC-ACC-R2-N2", "HC-ACC-R2-N3", "HC-ACC-R2-N4", "HC-ACC-R1-N1 (carried)", "HC-ACC-R1-N2 (carried)"],
+  "external_open_rows": ["HC-ACC-FREE-SPEECH (402)", "HC-ACC-NO-OBJECTIVITY (402)"],
+  "verified_claim": false,
+  "deploy_or_db_or_llm": false
+}
+```
+
+## Delta actually reviewed
+
+- `git log --oneline 4bb7e593c..e26ebc163` = exactly one commit (`e26ebc163`, parent `4bb7e593c`).
+- `git diff --name-only 4bb7e593c e26ebc163` = `tests/test_direct_chat.py` only; 12 insertions / 12 deletions.
+- `git diff --name-only 4bb7e593c e26ebc163 -- services config handlers web main.py requirements.txt` = empty; product code is byte-identical to the reviewed candidate.
+- No harness, fixture, map, plan or ledger file is in the delta; no new worktree.
+
+## Diff review (against section 8 of this artifact)
+
+The diff contains exactly the five prescribed oracles and nothing else:
+
+1. `test_thread_renders_top_down_with_bot_reply` - `вася [10] | tg:100 | ответ на tg:50]`; bot line `tg:50` unchanged.
+2. `test_branch_block_rendered_for_reply_chain` - bot50 `| ответ на tg:40]`, row100 `| ответ на tg:50]`; row40 unchanged; block-order assertions intact.
+3. `test_branch_capped_by_hops` - row100 `| ответ на tg:50]`; the `вася`/`test_bot` absence assertion intact.
+4. `test_thread_full_chain_through_bot_replies` - bot40 `| ответ на tg:30]`, row50 `| ответ на tg:40]`, bot60 `| ответ на tg:50]`, row70 `| ответ на tg:60]`; row30 unchanged; strict `index` chain intact; `thread.count("[bot] |") == 2` intact.
+5. `test_thread_break_after_ttl_expiry` - row70 `| ответ на tg:60]`; TTL `+4000` (TTL 3600) and the `ты кто?`/`я твой кошмар` absence assertions intact.
+
+Cross-checks:
+
+- Programmatic presence check: all seven expected fragments introduced by the fix are present, and the seven pre-B fragments are absent.
+- The only remaining pre-B fragment is `test_thread_breaks_without_parent_link` (`test_bot [bot] | tg:40]: ...`), which is correct: in that fixture the bot reply has no parent link, the line carries no reply segment, the test is untouched and green, and it remains the no-reply byte-parity guard.
+- No `pytest.mark.skip` / `xfail` / `pytest.skip` added (count 0); `--collect-only` = 161 tests, same as before the fix (156 passed + 5 failed), so no test was added, removed or deselected.
+- Reply ids in the new expectations match the fixtures (`reply_to_id` and `remember_bot_reply(parent_tg_message_id=...)`); no `(uid N)` suffix appears because those fixtures set no `reply_to_author_id`, which matches the actual rendered lines.
+
+## Runs (this review, candidate worktree, Python 3.12)
+
+| Command | Result |
+|---|---|
+| `pytest tests/test_direct_chat.py -q` | **161 passed, 0 failed** in 15.13 s |
+| same five tests by node id | **5 passed** in 4.00 s |
+| `pytest tests/test_evol015_quote_pipeline.py tests/test_p0_hc_egress_c2.py tests/test_history_segments.py -q` | **79 passed, 0 failed** in 8.47 s (pre-existing aiosqlite-leak plugin note only) |
+| `pytest tests/test_direct_chat.py --collect-only -q` | 161 tests collected |
+
+These match the Builder evidence `accept-test-oracle-fix.md` (master `40b281d6b`) exactly.
+
+## Verdict and remaining items
+
+`HC-ACC-R2-F1` is closed: the failure was a stale pre-B oracle, the product was never at fault, and the applied test-only change equals the prescription in section 8 without removing or weakening any semantic assertion. With this delta, `4bb7e593c + e26ebc163` (product + test oracle) can proceed to release preparation.
+
+Still non-blocking and unchanged: `HC-ACC-R2-N1` (fixture flag not propagated to the paired summary), `HC-ACC-R2-N2` (TG-LITERAL has no exact-text assertion), `HC-ACC-R2-N3` (TIME-*-AGO rows are pure-function only), `HC-ACC-R2-N4` (CRLF and doubled-backslash normalization on the plain path), carried `HC-ACC-R1-N1` / `HC-ACC-R1-N2`. External: `HC-ACC-FREE-SPEECH` / `HC-ACC-NO-OBJECTIVITY` remain `not_executed` (provider 402).
+
+Limitations: this addendum re-verifies only the test delta; the product evidence of the main body and its limitations still apply. No VERIFIED claim, no deploy, no DB/flags/LLM change, no product or harness edit by the reviewer.
+
