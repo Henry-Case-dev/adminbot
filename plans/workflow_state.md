@@ -5,12 +5,12 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: **production 2.58.231 live**; embed postdeploy smoke wrote 200 real vectors via Google and KNN hit, then external Google 429 spend; C2 c3 re-review; P0/LVS parked external
 Active feature: mod-acl-ux-01 (queue 8, P0; M4C C2) + p0-embed-503-failover-postdeploy (queue 48, P0; repeated 503/fallback exhaustion) + p0-embed-503-failover (queue 47, VERIFIED original, postdeploy linked) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: Reviewer C2 c4 ses_dffdd8984ffeMFBMVKZMECP8en (candidate e20f58204); postdeploy binding REVIEW b1ef591ec; deploy 2.58.231 e60a7d611+295ad1b28; passive embed check after 00:10Z
+Active lanes: Release 2.58.232 Builder ses_dff802d3cffefGwmOZHaHC1WSv (C2 cherry-pick onto 7a4d5724d); C2 c4 approved a4d3ce033; postdeploy binding REVIEW b1ef591ec; passive embed check after 00:10Z
 Join barriers: none (C2 web/access vs embed services are disjoint; postdeploy fix is P0)
 Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
 Acceptance: mod-acl **142 VERIFIED / 24 REVIEW / 12 RFL / 110 PENDING** (M4C 18/0/0/10); P0 embed 13/13 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
-Next execution: awaiting_children (C2 c4 re-review; then C2 release 2.58.232; passive 00:10Z embed check is not an execution slot)
+Next execution: awaiting_children (2.58.232 assembly; then delta/deploy with preflight 6.4; passive 00:10Z embed check is not a slot)
 Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.230 @ d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c), schema 48/DDL 0; deploy evidence db/bb5b89415 + residual 7f20b10d5; previous 2.58.229 @ 94e227a2c.
 Human gate: none
