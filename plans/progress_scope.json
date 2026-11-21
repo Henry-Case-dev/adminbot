@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T23:35:00+12:00",
+  "updated": "2026-11-22T01:35:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -1499,7 +1499,7 @@
       "execution_state": "active",
       "position_basis": "owner decision + dependency order: next after VMQ-ONTO-01; no VMQ edge in the MOD-ACL slice graph",
       "queue_note": "2026-11-16 M0 bound: MAC-M0-01 = REVIEW (candidate bca18c1e/2.58.205), not VERIFIED — M0 evidence is now complete (read-only live effective-state 16 caps x 3 profiles = 48 pairs, config snapshot of both config tables with read-back), but no independent candidate-bound Reviewer approval exists yet; pg_dump is absent on the host, so no custom-format archive exists (documented limitation, not hidden). Map: 288 mandatory = 68 VERIFIED / 1 REVIEW / 219 PENDING; no VERIFIED added. Gates (pre-rebind, superseded by the 16:40 note below): plan inventory=279 manual=102 errors=0; review M0 --candidate bca18c1e errors=2 (stale map candidate 34213999 -> candidate mismatch; missing independent Reviewer approval), with --candidate 34213999 errors=1 (no evidence bound). File lock stays clear (MEMORY-08 S3 d0127c29 is an ancestor of bca18c1e; no active writer on the six files; memory-cognitive-02 paused). M1 false-403 and M5A are already in bca18c1e; MAC-EXP-08 stays PENDING pending independent candidate-bound evidence. Next dependency-ready slice: M3 design freeze (20 PENDING rows, no accepted design specification); M4A depends_on M3. The live Mini App with an owner session is an M4 check, not an M0 blocker. | 2026-11-16 rebind: map-level candidate/deployed aligned to bca18c1e (2.58.205) with a dated record (candidate_binding_2026_11_16; previous 34213999/2.58.175 kept in deployment_evidence and per-row evidence). M0 artifact sha256 rebound after Builder D1-D4 fixes (a4e1f12c, f300ecca): mac-m0-01 D3D00E38, effective-state md BCC1EBBE, json 9A0CBA41, snapshot inner 1c5312fe, gz unchanged 1cae602d. plan errors=0; scoped review M0 --candidate bca18c1e errors=1 (only the missing independent Reviewer approval; before the rebind the same run was errors=3). MAC-M0-01 stayed REVIEW at that moment. | 2026-11-16 closure: independent Reviewer Approved on bca18c1e; review entry (type=review, artifact mac-m0-01.md D3D00E38...AE50) bound in MAC-M0-01.evidence, row REVIEW -> VERIFIED, scoped review M0 errors=0. Map: 69 VERIFIED / 0 REVIEW / 219 PENDING of 288; no other row raised. Accepted limitations stay: pg_dump absent (two-table snapshot is not pg_dump), live Mini App is an M4 check, matrix is a single 2026-11-16 04:03Z slice. | 2026-11-16 M2.1 mapping: five existing PENDING rows moved M2 -> M2.1 (MAC-S2-TT-5, MAC-AC-04, MAC-S10-01, MAC-S15-12, MAC-S2-SHARED-01; acceptance and status unchanged) as the per-chat adapters slice for 12 modules + feature_gates nostalgia precedence; write scope 17 paths; depends_on M2 (the frozen design is the contract, not an M3 slice dependency); M4A depends_on [M3, M2.1]; M5B depends_on [M2.1, M5A] (shared services/mca_gates.py). Consumer-level evidence will be added to MAC-S0-01/TT-4/S2-91/S2-116/AC-02, which stay in M2 with their statuses: no downgrade, partial coverage of their universal wording on 2.58.205 is recorded. plan gate errors=0 including graph validation (14 nodes, no cycles/overlaps). No statuses raised. | 2026-11-16 M3 design binding: independent Reviewer Approved the design (docs ae937d9e, product base bca18c1e; D1-D12/E1 PASS). 18 of 20 M3 rows moved PENDING -> REVIEW with candidate-bound review evidence and strict artifact_sha256; MAC-S5-281 (Reviewer live-UI read) and MAC-AC-09 (real actions) stay PENDING with exact gaps. Map: 288 mandatory = 69 VERIFIED / 18 REVIEW / 201 PENDING; no VERIFIED added. plan errors=0; scoped review M3 --candidate bca18c1e scoped=20 errors=2 (the two PENDING rows). M4A depends_on [M3, M2.1]; M2.1 remains the mandatory predecessor; its review returned Needs Fixes and the corrective is running in a separate lane. F1-F3 are docs-accuracy debt, not blockers; artifacts were not rewritten. | 2026-11-16 M2.1 review binding: five M2.1 rows moved PENDING -> REVIEW on candidate 1a417917 (evidence tip 0585f238, base bca18c1e, branch acl/m2.1-perchat-adapters, 15 linear commits, not deployed) after independent Reviewer Approved (predeploy), D1-D4 PASS. Evidence bundle copied byte-identically into plans/features/mod-acl-ux-01/evidence/m21/ (8 files + PM review record m21-review-2026-11-16.md). Checks: 481 focused passed; D1/D2/D3 RED 4 failed/0 passed on bca18c1e; 3/3 mutations killed; 9 pre-existing identical to base; F1 test-debt closed in bd92838d. Map: 288 mandatory = 69 VERIFIED / 23 REVIEW / 196 PENDING; no VERIFIED added; top-level candidate/deployed stay bca18c1e (2.58.205) until the release is actually deployed. Gates: plan errors=0; review M2.1 --candidate 1a417917 scoped=5 errors=6 (candidate mismatch because the map candidate stays bca18c1e + five live-evidence positions; no binding errors); workflow_progress --require-queue exit 0, queue 41/41. M4A still depends_on [M3, M2.1]: the adapters are reviewed but not deployed, so the live pairs remain open.",
-      "active_work": "2026-11-17: M2.1 per-chat adapters deployed at 2.58.209 (37f6c76f, base/rollback a3262403); health/schema/identity and settings/prompt preservation verified, disk keep=2. Read-only postdeploy: no live chat with explicit CHAT OFF or GLOBAL OFF+CHAT ON exists, resolver-level synthetic outcomes are correct, and the deployed dry-run with CHAT OFF is status=disabled with 0 generations/sends, capability_off and no claim. Live Telegram OFF publication remains a background observation, not owner QA. M2.1 map binding is running; M3 design remains approved and M4A follows the bound M2.1 rows. | 2026-11-17: M2.1 map bound at 2.58.209 (69 VERIFIED / 18 REVIEW / 5 READY_FOR_LIVE / 196 PENDING; five live rows carry full postrelease_wait plus an Orchestrator nonblocking approval; review gate red only on the Reviewer-specific wait wording). M4A wave-1 brief persisted at plans/features/mod-acl-ux-01/evidence/m4a/wave1-brief.md (commit a649b093); Builder implements 15 wave-1 rows on base 37f6c76f under release/mod-acl-m4a-2.58.210, no bump yet; independent review and release 2.58.210 follow. | 2026-11-17: M4A wave 1 implemented at 44d3b6f6 on base 37f6c76f (one commit, 37 files +5051/-1813, no bump). DTO 21 visible + 1 hidden, catalog_order 1..21, groups 5/5/3/5/3, permissions as the only permission place; frontend MODULES removed (single DTO source), GLOBAL+CHAT tri-state, one POST, 409 without false success, unknown != OFF, a11y; CSS 4/3/2/1, card heights 132-164. Tests: 332 pytest, 206 JS assertions, Playwright 5 viewports with zero failures, real-Chrome Browser Use 21/21. Independent review is running; bump and release 2.58.210 follow only after approval. | 2026-11-17: independent review returned Needs Fixes on 44d3b6f6: D1 touch hit-area can write the wrong boolean at 390/320; D2 CH | 2026-11-21: M4B B3 deployed 2.58.228 @ 374dc6060 (content ff8a59636), served-byte identity matched, B1 138/0 B2 92/0 B3 131/131; PM bound 14 B3 rows VERIFIED -> M4B 34/0/5/2, epic 124/24/12/128. Next: M4C C1 architect revalidation on the current tree + security prerequisite BL-M4C-ACL-ESCALATION (which parts block C1 vs C2/C3). No owner QA.",
+      "active_work": "2026-11-17: M2.1 per-chat adapters deployed at 2.58.209 (37f6c76f, base/rollback a3262403); health/schema/identity and settings/prompt preservation verified, disk keep=2. Read-only postdeploy: no live chat with explicit CHAT OFF or GLOBAL OFF+CHAT ON exists, resolver-level synthetic outcomes are correct, and the deployed dry-run with CHAT OFF is status=disabled with 0 generations/sends, capability_off and no claim. Live Telegram OFF publication remains a background observation, not owner QA. M2.1 map binding is running; M3 design remains approved and M4A follows the bound M2.1 rows. | 2026-11-17: M2.1 map bound at 2.58.209 (69 VERIFIED / 18 REVIEW / 5 READY_FOR_LIVE / 196 PENDING; five live rows carry full postrelease_wait plus an Orchestrator nonblocking approval; review gate red only on the Reviewer-specific wait wording). M4A wave-1 brief persisted at plans/features/mod-acl-ux-01/evidence/m4a/wave1-brief.md (commit a649b093); Builder implements 15 wave-1 rows on base 37f6c76f under release/mod-acl-m4a-2.58.210, no bump yet; independent review and release 2.58.210 follow. | 2026-11-17: M4A wave 1 implemented at 44d3b6f6 on base 37f6c76f (one commit, 37 files +5051/-1813, no bump). DTO 21 visible + 1 hidden, catalog_order 1..21, groups 5/5/3/5/3, permissions as the only permission place; frontend MODULES removed (single DTO source), GLOBAL+CHAT tri-state, one POST, 409 without false success, unknown != OFF, a11y; CSS 4/3/2/1, card heights 132-164. Tests: 332 pytest, 206 JS assertions, Playwright 5 viewports with zero failures, real-Chrome Browser Use 21/21. Independent review is running; bump and release 2.58.210 follow only after approval. | 2026-11-17: independent review returned Needs Fixes on 44d3b6f6: D1 touch hit-area can write the wrong boolean at 390/320; D2 CH | 2026-11-21: M4B B3 deployed 2.58.228 @ 374dc6060 (content ff8a59636), served-byte identity matche | 2026-11-22: M4C C1 candidate c334b7578 reviewed NEEDS_FIXES: M4C1-R1-F01 (403/503 counters shown as 0 data), M4C1-R1-F02 (delete enabled for used custom role), F03 nonblocking 404 retry. Narrow c3 fix running; then targeted re-review.",
       "progress": {
         "records": 288,
         "unique": 288,
@@ -1697,8 +1697,8 @@
         }
       },
       "convergence": {
-        "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
-        "contract_ref": "M4B B3: 15 rows MAC-S6-308, MAC-S6-MEM-01, MAC-S6-REST-01, MAC-S7-FEED-01/02/03/04, MAC-AC-18, MAC-S6-311, MAC-S6-310, MAC-S15-04, MAC-S15-05, MAC-S15-07, MAC-S15-11, MAC-S6-SCN-01 (RFL); scope sha256 cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa; review addendum sha256 436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+        "contract_digest": "8ec1e5fe74e5173f02c729ca4fb3e69e86f8a166ed8b701455b27c41b7941c07",
+        "contract_ref": "M4C C1 (roles page, 14 rows VERIFIED-eligible after fix): contract evidence/m4c/c1-contract-2026-11-21.md sha256 8ec1e5fe74e5173f02c729ca4fb3e69e86f8a166ed8b701455b27c41b7941c07; review r1 sha256 bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
         "previous_contracts": [
           {
             "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
@@ -1868,28 +1868,65 @@
             ],
             "superseded_at": "2026-11-21T22:25:00+12:00",
             "reason": "M4B B2 contract closed by 2.58.225; M4B B3 starts a new frozen scope"
+          },
+          {
+            "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
+            "contract_ref": "M4B B3: 15 rows MAC-S6-308, MAC-S6-MEM-01, MAC-S6-REST-01, MAC-S7-FEED-01/02/03/04, MAC-AC-18, MAC-S6-311, MAC-S6-310, MAC-S15-04, MAC-S15-05, MAC-S15-07, MAC-S15-11, MAC-S6-SCN-01 (RFL); scope sha256 cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa; review addendum sha256 436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+            "reviews": [
+              {
+                "candidate": "237bf6103",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md#sha256=436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+                "reviewer_session": "ses_e02b91443fferWhYS40UyU2T1o",
+                "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
+                "verdict": "Approved",
+                "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+                "scope": "M4B B3 candidate (15 rows) + B3-R1-01 focused fix",
+                "blocking_findings": []
+              },
+              {
+                "candidate": "374dc60609986a9250170a34a48c93bf2ba85e29",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md#sha256=cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc",
+                "reviewer_session": "ses_e02675c35ffe3niasMcj3VWIpN",
+                "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
+                "verdict": "Approved",
+                "verdict_raw": "APPROVED_FOR_DEPLOY",
+                "scope": "release 2.58.228 delta review",
+                "blocking_findings": []
+              }
+            ],
+            "superseded_at": "2026-11-22T01:35:00+12:00",
+            "reason": "M4B B3 closed by 2.58.228; M4C C1 starts the next frozen contract"
           }
         ],
         "reviews": [
           {
-            "candidate": "237bf6103",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md#sha256=436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
-            "reviewer_session": "ses_e02b91443fferWhYS40UyU2T1o",
-            "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
-            "verdict": "Approved",
-            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
-            "scope": "M4B B3 candidate (15 rows) + B3-R1-01 focused fix",
-            "blocking_findings": []
-          },
-          {
-            "candidate": "374dc60609986a9250170a34a48c93bf2ba85e29",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md#sha256=cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc",
-            "reviewer_session": "ses_e02675c35ffe3niasMcj3VWIpN",
-            "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
-            "verdict": "Approved",
-            "verdict_raw": "APPROVED_FOR_DEPLOY",
-            "scope": "release 2.58.228 delta review",
-            "blocking_findings": []
+            "candidate": "c334b7578",
+            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md#sha256=bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "reviewer_session": "ses_e01c80db3ffeDks7gzypABhoRz",
+            "contract_digest": "8ec1e5fe74e5173f02c729ca4fb3e69e86f8a166ed8b701455b27c41b7941c07",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "M4C C1 candidate c334b7578",
+            "blocking_findings": [
+              {
+                "id": "M4C1-R1-F01",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "MAC-S4-175",
+                  "MAC-S5-294",
+                  "MAC-S8-SEC-01"
+                ],
+                "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md#sha256=bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a#M4C1-R1-F01"
+              },
+              {
+                "id": "M4C1-R1-F02",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "MAC-S8-501"
+                ],
+                "evidence_ref": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md#sha256=bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a#M4C1-R1-F02"
+              }
+            ]
           }
         ]
       },
