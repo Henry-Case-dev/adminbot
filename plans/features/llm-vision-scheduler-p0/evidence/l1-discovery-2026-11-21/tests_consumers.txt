@@ -1,0 +1,12 @@
+﻿WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable тАФ global value used | chat=1 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable тАФ source=error | key=limits.chat_global_key_budget_requests | chat=1
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable тАФ source=error | key=limits.chat_global_key_budget_tokens | chat=1
+WARNING  services.llm_client:llm_client.py:2480 LLM fallback attempt | primary_error=down | provider=fallback.example
+WARNING  services.llm_client:llm_client.py:2499 LLM fallback recompose invalid (shape) тАФ primary payload SENT AS-IS | oversized_risk=1 | adapted_type=dict
+=========================== short test summary info ===========================
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_recomposed_under_fallback_budget_tools_kept
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_no_adapter_primary_sized_payload_fallback
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_adapter_failure_loud_oversized_diagnostic
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_error_loud_and_payload_intact
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_invalid_shape_loud
+5 failed, 310 passed in 58.09s

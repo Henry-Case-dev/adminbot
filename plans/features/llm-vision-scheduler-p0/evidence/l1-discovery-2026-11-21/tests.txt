@@ -1,0 +1,87 @@
+# LVS-L1-07/08/10 — test evidence
+
+Все команды: `PYTHONDONTWRITEBYTECODE=1`, `PYTHONPATH=<worktree>`,
+интерпретатор `C:\Code\Python\adminbot\.venv\Scripts\python.exe`,
+pytest `-q -p no:cacheprovider`.
+
+## Base (1cc019ad5, deployed 2.58.226)
+
+```
+pytest tests/test_p0_l1_model_switch.py tests/test_capacity_resolver_asap31.py \
+  tests/test_capacity_nanogpt_asap32.py tests/test_capacity_stage_d_smart.py \
+  tests/test_asap42_step2c_image_capacity.py tests/test_summary_capacity_asap41.py \
+  tests/test_llm_client.py tests/test_asap7_direct_l1.py \
+  tests/test_direct_l1_l1d_contract.py
+=> 332 passed in 59.77s
+```
+
+RED (новый файл на base):
+
+```
+pytest tests/test_lvs_l1_discovery_partial.py
+=> 2 failed, 5 passed in 3.82s
+```
+
+Падения:
+- `test_partial_card_without_window_keeps_output_and_capabilities`:
+  `AssertionError: assert None == 4096` — output карточки потерян;
+- `test_partial_card_without_window_uses_exact_registry`:
+  `AssertionError: assert None == 2048` — output карточки потерян.
+Полный лог: `tests_red.txt`.
+
+Pre-existing проверка (чистый base-файл `services/model_capacity.py`):
+
+```
+pytest tests/test_direct_fallback_recompose_asap32.py
+=> 5 failed, 3 passed in 15.99s
+```
+
+Все 5 — `TypeError: ... fb_retries() got an unexpected keyword argument 'sent'`
+(тестовый двойник, не capacity). Лог: `tests_preexisting_base.txt`.
+
+## Candidate (77d863eb8)
+
+```
+pytest tests/test_lvs_l1_discovery_partial.py
+=> 7 passed in 3.64s
+```
+
+Обязательный набор (10 файлов, включая новый):
+
+```
+pytest tests/test_lvs_l1_discovery_partial.py tests/test_p0_l1_model_switch.py \
+  tests/test_capacity_resolver_asap31.py tests/test_capacity_nanogpt_asap32.py \
+  tests/test_capacity_stage_d_smart.py tests/test_asap42_step2c_image_capacity.py \
+  tests/test_summary_capacity_asap41.py tests/test_llm_client.py \
+  tests/test_asap7_direct_l1.py tests/test_direct_l1_l1d_contract.py
+=> 339 passed in 59.31s
+```
+
+Смежные потребители capacity:
+
+```
+pytest tests/test_auto_budget_asap31.py tests/test_bgs05_budgets.py \
+  tests/test_direct_context_capacity_asap3.py \
+  tests/test_direct_fallback_recompose_asap32.py tests/test_er08_limits_context.py \
+  tests/test_l2_budget_asap31.py tests/test_tool_router.py tests/test_ur_d_writer.py \
+  tests/test_ur_f_inspector_step1.py tests/test_summary_legacy_source_window_asap41.py \
+  tests/test_agentic_events_round1026.py tests/test_asap8_f2_summary_execution_input.py
+=> 310 passed, 5 failed
+```
+
+5 падений — ровно pre-existing из `test_direct_fallback_recompose_asap32.py`,
+воспроизведены на base (см. выше). Лог: `tests_consumers.txt`.
+
+## Компиляция и diff
+
+```
+python -m py_compile services/model_capacity.py tests/test_lvs_l1_discovery_partial.py
+=> OK
+git diff --name-only 1cc019ad5..77d863eb8
+=> services/model_capacity.py
+   tests/test_lvs_l1_discovery_partial.py
+git diff --name-only 1cc019ad5..77d863eb8 -- services config handlers web
+=> services/model_capacity.py
+```
+
+`APP_VERSION` не менялся (2.58.226); config/handlers/web не менялись.

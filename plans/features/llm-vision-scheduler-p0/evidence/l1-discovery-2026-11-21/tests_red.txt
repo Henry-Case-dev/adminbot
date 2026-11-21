@@ -1,0 +1,59 @@
+﻿.F.F...                                                                  [100%]
+================================== FAILURES ===================================
+_______ test_partial_card_without_window_keeps_output_and_capabilities ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017ED37648C0>
+
+    @pytest.mark.asyncio
+    async def test_partial_card_without_window_keeps_output_and_capabilities(
+            monkeypatch):
+        """LVS-L1-07: ╨║╨░╤А╤В╨╛╤З╨║╨░ ╤Б max_output/capabilities, ╨╜╨╛ ╨▒╨╡╨╖ context_length
+        ╨╛╤В╨┤╨░╤С╤В ╤А╨╡╨░╨╗╤М╨╜╤Л╨╡ ╨┤╨░╨╜╨╜╤Л╨╡ ╨║╨░╤В╨░╨╗╨╛╨│╨░; ╨╛╨║╨╜╨╛ ╨╛╤Б╤В╨░╤С╤В╤Б╤П planning-╨╛╤Ж╨╡╨╜╨║╨╛╨╣."""
+        payload = {"data": [{
+            "id": "vendor/partial-output",
+            "max_output_tokens": 4096,
+            "capabilities": {"reasoning": True, "tools": True, "json_mode": True},
+            "output_field": "max_completion_tokens",
+        }]}
+        monkeypatch.setattr(mc, "_http_get_json", _catalog(payload))
+        cap = await mc.resolve_model_capability(NANO, "vendor/partial-output")
+        assert cap.context_window == 1_000_000
+        assert cap.source == mc.SOURCE_ESTIMATED_UNKNOWN   # ╨╛╨║╨╜╨╛ тАФ ╨╛╤Ж╨╡╨╜╨║╨░
+        assert cap.confidence == mc.CONFIDENCE_ESTIMATED
+        assert cap.window_verified is False
+>       assert cap.max_output == 4096                      # output ╨╜╨╡ ╨┐╨╛╤В╨╡╤А╤П╨╜
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert None == 4096
+E        +  where None = ModelCapability(model='vendor/partial-output', provider='nanogpt', endpoint='nano-gpt.com', context_window=1000000, ma...e, supports_tool_calling=None, supports_json_mode=None, output_token_field='max_tokens', output_field_source='default').max_output
+
+tests\test_lvs_l1_discovery_partial.py:109: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  services.model_capacity:model_capacity.py:1989 MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=nanogpt | model=vendor/partial-output | planning_window=1000000 | source=estimated_unknown тАФ ╨Э╨Х provider-verified (╨║╨░╤В╨░╨╗╨╛╨│/╤А╨╡╨╡╤Б╤В╤А ╨╜╨╡ ╨┤╨░╨╗╨╕ ╨╖╨╜╨░╤З╨╡╨╜╨╕╤П)
+____________ test_partial_card_without_window_uses_exact_registry _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000017EDF7EB9E0>
+
+    @pytest.mark.asyncio
+    async def test_partial_card_without_window_uses_exact_registry(monkeypatch):
+        """LVS-L1-07: ╨╡╤Б╨╗╨╕ ╤В╨╛╤З╨╜╤Л╨╣ ╤А╨╡╨╡╤Б╤В╤А ╨╖╨╜╨░╨╡╤В ╨╛╨║╨╜╨╛, ╤З╨░╤Б╤В╨╕╤З╨╜╨░╤П ╨║╨░╤А╤В╨╛╤З╨║╨░ ╨╜╨╡
+        ╨┐╨╛╨╜╨╕╨╢╨░╨╡╤В ╨╡╨│╨╛ ╨┤╨╛ 1M-╨╛╤Ж╨╡╨╜╨║╨╕; output ╨╕╨╖ ╨║╨░╤А╤В╨╛╤З╨║╨╕ ╤Б╨╛╤Е╤А╨░╨╜╤П╨╡╤В╤Б╤П."""
+        payload = {"data": [{
+            "id": "deepseek-chat",
+            "max_output_tokens": 2048,
+            "capabilities": ["tools"],
+        }]}
+        monkeypatch.setattr(mc, "_http_get_json", _catalog(payload))
+        cap = await mc.resolve_model_capability(NANO, "deepseek-chat")
+        assert cap.context_window == 131072
+        assert cap.source == mc.SOURCE_REGISTRY
+        assert cap.confidence == mc.CONFIDENCE_VERIFIED
+        assert cap.window_verified is True
+>       assert cap.max_output == 2048
+E       AssertionError: assert None == 2048
+E        +  where None = ModelCapability(model='deepseek-chat', provider='nanogpt', endpoint='nano-gpt.com', context_window=131072, max_output=...e, supports_tool_calling=None, supports_json_mode=None, output_token_field='max_tokens', output_field_source='default').max_output
+
+tests\test_lvs_l1_discovery_partial.py:165: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_lvs_l1_discovery_partial.py::test_partial_card_without_window_keeps_output_and_capabilities
+FAILED tests/test_lvs_l1_discovery_partial.py::test_partial_card_without_window_uses_exact_registry
+2 failed, 5 passed in 3.82s
