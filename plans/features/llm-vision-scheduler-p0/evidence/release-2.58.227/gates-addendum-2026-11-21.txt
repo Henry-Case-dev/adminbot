@@ -1,0 +1,154 @@
+# Gates 2.58.227 after PM binding of Reviewer addendum 2026-11-21
+# generated: 2026-11-21T21:45:53+12:00
+# tool: C:/Users/main/.config/opencode/tools/requirements_gate.py
+# map: plans/features/llm-vision-scheduler-p0/requirements-map.json
+# candidate: c8cf54c1ad92e8039928c531efe70efe141704bd
+# repo: C:\Code\Python\adminbot
+# python: C:/Code/Python/adminbot/.venv/Scripts/python.exe
+# addendum: plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md
+# addendum sha256: 42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage plan --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot
+stage=plan inventory=55 manual=29 scoped=0 errors=0
+# exit=0
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice L1
+FAIL: LVS-L1-02: no evidence bound to reviewed candidate
+FAIL: LVS-L1-03: no evidence bound to reviewed candidate
+FAIL: LVS-L1-04: no evidence bound to reviewed candidate
+FAIL: LVS-L1-05: no evidence bound to reviewed candidate
+FAIL: LVS-L1-13: no evidence bound to reviewed candidate
+FAIL: LVS-L1-24: no evidence bound to reviewed candidate
+FAIL: LVS-L1-28: no evidence bound to reviewed candidate
+FAIL: LVS-L1-29: no evidence bound to reviewed candidate
+FAIL: LVS-L1-31: no evidence bound to reviewed candidate
+FAIL: LVS-L1-32: no evidence bound to reviewed candidate
+FAIL: LVS-L1-35: no evidence bound to reviewed candidate
+FAIL: LVS-L1-36: no evidence bound to reviewed candidate
+FAIL: LVS-L1-37: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-02: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-04: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-09: no evidence bound to reviewed candidate
+FAIL: LVS-L1-38: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=52 errors=22
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice VIS
+FAIL: LVS-OUT-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-01: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-03: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-05: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-06: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-07: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=9 errors=7
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage review --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice SCH
+FAIL: LVS-OUT-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-01: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-02: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-04: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-05: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=6 errors=6
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage deploy --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice L1
+FAIL: LVS-L1-02: no evidence bound to reviewed candidate
+FAIL: LVS-L1-03: no evidence bound to reviewed candidate
+FAIL: LVS-L1-04: no evidence bound to reviewed candidate
+FAIL: LVS-L1-05: no evidence bound to reviewed candidate
+FAIL: LVS-L1-13: no evidence bound to reviewed candidate
+FAIL: LVS-L1-24: no evidence bound to reviewed candidate
+FAIL: LVS-L1-28: no evidence bound to reviewed candidate
+FAIL: LVS-L1-29: no evidence bound to reviewed candidate
+FAIL: LVS-L1-31: no evidence bound to reviewed candidate
+FAIL: LVS-L1-32: no evidence bound to reviewed candidate
+FAIL: LVS-L1-35: no evidence bound to reviewed candidate
+FAIL: LVS-L1-36: no evidence bound to reviewed candidate
+FAIL: LVS-L1-37: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-02: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-04: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-09: no evidence bound to reviewed candidate
+FAIL: LVS-L1-38: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=52 errors=22
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage deploy --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice VIS
+FAIL: LVS-OUT-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-01: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-03: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-05: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-06: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-07: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=9 errors=7
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage deploy --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --slice SCH
+FAIL: LVS-OUT-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-01: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-02: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-04: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-05: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=6 errors=6
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage release --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --deployed-commit c8cf54c1ad92e8039928c531efe70efe141704bd --slice L1
+FAIL: LVS-L1-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-13: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-24: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-28: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-29: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-31: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-32: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-35: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-36: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-37: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-09: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-38: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-OUT-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=52 errors=22
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage release --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --deployed-commit c8cf54c1ad92e8039928c531efe70efe141704bd --slice VIS
+FAIL: LVS-OUT-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-06: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-07: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=9 errors=7
+# exit=1
+
+$ C:/Users/main/.config/opencode/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage release --candidate c8cf54c1ad92e8039928c531efe70efe141704bd --repo C:\Code\Python\adminbot --deployed-commit c8cf54c1ad92e8039928c531efe70efe141704bd --slice SCH
+FAIL: LVS-OUT-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=6 errors=6
+# exit=1

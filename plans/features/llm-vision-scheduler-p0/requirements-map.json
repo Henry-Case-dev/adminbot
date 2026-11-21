@@ -507,8 +507,8 @@
       "acceptance": "В обычном режиме L1 наследует актуальные параметры выбранного model/provider transport и общую политику исполнения, а не получает автоматически 15 s / 512 tokens; эти числа удалены как универсальный аварийный fallback из всех веток: main, dedicated, retry, repair и после неизвестной модели. Тест: каждая ветка на медленной/reasoning-модели не обрезается 15 s/512; значения приходят из transport/capability, а не из локального default.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: config/settings.py, services/direct_l1.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "config/settings.py",
         "services/direct_l1.py",
@@ -552,6 +552,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestL1RouteContract::test_no_universal_15s_and_512, test_route_inherits_transport_and_plan_budget; TestL1Turn::test_turn_source_has_no_local_15_second_wait, test_deadline_follows_transport_policy_not_15s."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: l1_timeout_seconds()/l1_max_output_tokens() по умолчанию None; тесты no_universal_15s_and_512, route_inherits_transport_and_plan_budget, turn_source_has_no_local_15_second_wait, deadline_follows_transport_policy_not_15s PASS; в L1-пути нет 15 s/512."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: l1_timeout_seconds()/l1_max_output_tokens() по умолчанию None; тесты no_universal_15s_and_512, route_inherits_transport_and_plan_budget, turn_source_has_no_local_15_second_wait, deadline_follows_transport_policy_not_15s PASS; в L1-пути нет 15 s/512."
         }
       ]
     },
@@ -647,8 +671,8 @@
       "acceptance": "Input context и output budget разделены: 1M контекста не означает 1M max_tokens для JSON-плана; размер ответа L1 выбирается по реальному контракту/схеме и параметрам модели с запасом на reasoning там, где он входит в completion budget. 512 не заменяется другим произвольным скрытым потолком; необоснованно гигантский max_completion_tokens не отправляется, если шлюз резервирует под него деньги или отказывает по бюджету.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/model_capacity.py",
@@ -693,6 +717,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestL1RouteContract::test_output_budget_reasoning_and_ceiling; TestL1Turn::test_length_truncated_empty_content_retried_with_budget (повтор меняет бюджет, не payload)."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: l1_plan_output_budget = 2048+2048+512=4608, потолок 8192 и max_output модели; owner_limit приоритетен; мутация reserve->0 даёт 2560; тесты output_budget_reasoning_and_ceiling и adjacent PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: l1_plan_output_budget = 2048+2048+512=4608, потолок 8192 и max_output модели; owner_limit приоритетен; мутация reserve->0 даёт 2560; тесты output_budget_reasoning_and_ceiling и adjacent PASS."
         }
       ]
     },
@@ -711,8 +759,8 @@
       "acceptance": "Дедлайн L1 учитывает фактическую модель, latencies и общую transport-политику и не превращает наследование в вечное зависание; per-attempt timeout, общий deadline, retry/backoff и пользовательская отзывчивость разведены и не конфликтуют, reasoning не обрывается до формирования финального ответа. Медленная модель получает управляемую корректную стратегию, а не молчаливый deterministic fallback через 15 s.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: config/settings.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "config/settings.py",
@@ -755,6 +803,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestL1Turn::test_deadline_follows_transport_policy_not_15s, test_dedicated_deadline_follows_policy_too; existing tests/test_p0_llm_transport_258206.py."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: deadline/timeout из transport-политики (180/360), отдельный per-attempt; dedicated-нога и provider fallback проверены тестами; локального wait(15) нет."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: deadline/timeout из transport-политики (180/360), отдельный per-attempt; dedicated-нога и provider fallback проверены тестами; локального wait(15) нет."
         }
       ]
     },
@@ -773,8 +845,8 @@
       "acceptance": "При недоступных capability metadata используется единый документированный безопасный путь без микролимита; источник/уверенность/эффективное значение наблюдаемы, несовместимые request-параметры автоматически корректируются по реальным сигналам, а основная модель не меняется без согласия владельца. Тест: неизвестная metadata + 4xx incompatible parameter -> compat repair на том же маршруте, модель не подменена.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/model_capacity.py",
         "services/llm_client.py"
@@ -816,6 +888,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestCapabilityLayer::test_estimated_1m_is_not_verified_window; TestL1RouteContract::test_context_budget_estimate_is_labelled; existing tests/test_er08_limits_context.py."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: 1M остаётся estimated_unknown/window_verified=false; incompatible-param repair на том же маршруте; модель не подменяется; тесты capability/context_budget + probe P2/P3."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: 1M остаётся estimated_unknown/window_verified=false; incompatible-param repair на том же маршруте; модель не подменяется; тесты capability/context_budget + probe P2/P3."
         }
       ]
     },
@@ -834,8 +930,8 @@
       "acceptance": "Расчёты и применение output budget согласованы между direct_l1, llm_client, model_capacity, общими бюджетами и dedicated маршрутом; единственный effective для конкретной попытки совпадает с реально отправленным payload и реальным deadline, а не только со значением в админке. Тест: трасса попытки показывает computed=effective=sent для main и dedicated.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/model_capacity.py",
         "services/llm_client.py",
@@ -878,6 +974,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestEffectiveConfiguration::test_route_budget_matches_capability_max_output; TestOutputFieldContract (3 теста: payload, ход, 4xx-повтор); TestL1RouteContract::test_dedicated_generate_uses_route_output_field."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: computed=effective=sent выводится из L1RouteSnapshot; max_output_tokens_sent читает фактически отправленный body; TestOutputFieldContract (3) и route-budget тесты PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: computed=effective=sent выводится из L1RouteSnapshot; max_output_tokens_sent читает фактически отправленный body; TestOutputFieldContract (3) и route-budget тесты PASS."
         }
       ]
     },
@@ -912,8 +1032,8 @@
       "acceptance": "Корректно классифицируются content: обычная строка, null, пустая строка, content-parts; каждый случай имеет определённый исход (валидный ответ, совместимый ремонт, retry или честный отказ), без падения и без «чёрной дыры».",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py",
@@ -956,6 +1076,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_content_shapes; TestConsumerParsers::test_generate_chat_parts_text_and_reasoning_separate."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: test_content_shapes PASS; probe P5: content-parts -> только текстовые части, пробельная строка -> empty, null -> явный kind; падений нет."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: test_content_shapes PASS; probe P5: content-parts -> только текстовые части, пробельная строка -> empty, null -> явный kind; падений нет."
         }
       ]
     },
@@ -974,8 +1118,8 @@
       "acceptance": "Reasoning-only (reasoning_content/reasoning/thinking без финального ответа) и finish_reason=length/обрыв именно на reasoning классифицируются как незавершённый вывод или несовместимый формат, а не как готовый L1-план; внутренний reasoning не публикуется как ответ и не складывается в prompt в обход контракта. Тест: reasoning-only не даёт success/plan и не утекает в пользовательский текст/логи.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py"
@@ -1017,6 +1161,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_reasoning_is_never_the_answer; TestConsumerParsers::test_generate_rejects_reasoning_only_with_reason; TestRetryMatrix::test_repair_prompt_does_not_carry_reasoning."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: reasoning никогда не content; reasoning-only/length -> truncated_reasoning; repair-prompt не несёт reasoning; тесты normalizer/consumer/retry PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: reasoning никогда не content; reasoning-only/length -> truncated_reasoning; repair-prompt не несёт reasoning; тесты normalizer/consumer/retry PASS."
         }
       ]
     },
@@ -1051,8 +1219,8 @@
       "acceptance": "Классифицируются usage по output/reasoning, finish_reason=stop/length, rate limit, 4xx incompatible parameter, 5xx, timeout и отмена; для каждого класса определён владелец повтора и допустимый исход, без сворачивания в один общий except.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_chat_service.py"
@@ -1094,6 +1262,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_failure_taxonomy, test_tool_calls_no_choices_and_http200_error; TestRawChoicesShapes (5 форм choices); existing tests/test_llm_client.py, tests/test_llm_completion_metadata_ur18.py."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: classify_llm_failure даёт rate_limit/auth/incompatible/bad_request/context_overflow/server_error/timeout/deadline/cancelled/bad_response/transport/no_key; usage разделяет completion/reasoning; тесты taxonomy/shapes/UR18 PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: classify_llm_failure даёт rate_limit/auth/incompatible/bad_request/context_overflow/server_error/timeout/deadline/cancelled/bad_response/transport/no_key; usage разделяет completion/reasoning; тесты taxonomy/shapes/UR18 PASS."
         }
       ]
     },
@@ -1205,8 +1397,8 @@
       "acceptance": "Проверены repair, повтор, provider-fallback и deterministic-fallback: что реально разрешено, кто владеет retry, нет удвоения попыток/двойной оплаты, старый payload с несовместимыми параметрами не отправляется в резервную модель. Артефакт содержит карту владения попытками и фактическое число оплаченных вызовов на сценарий.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_chat_service.py",
@@ -1249,6 +1441,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestL1Turn::test_attempt_ceiling_per_leg; TestRetryMatrix::test_transport_and_provider_classes_are_not_retried_here; TestL1Turn::test_failed_dedicated_attempt_is_provider_fallback."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: L1_MAX_CALLS_PER_LEG=3; transport/provider классы не ретраятся локально; dedicated-failure -> provider fallback; ownership map в implementation.md не переписан."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: L1_MAX_CALLS_PER_LEG=3; transport/provider классы не ретраятся локально; dedicated-failure -> provider fallback; ownership map в implementation.md не переписан."
         }
       ]
     },
@@ -1267,8 +1483,8 @@
       "acceptance": "Сохранено честное поведение silent, react, reply, force/gates и выбора capability; отказ планера не заставляет бота отвечать на всё и не ломает командную маршрутизацию. Тест: planner outage/пустой ответ не превращает silent в reply и не теряет доступные инструменты.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/direct_chat_service.py",
         "tests/test_asap7_direct_l1.py"
@@ -1310,6 +1526,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "existing:tests/test_asap7_direct_l1.py + TestL1Turn::test_plain_answer_is_success_not_fallback (валидный ответ = success, не fallback)."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: test_asap7_direct_l1.py (byte-identical) 37 passed; silent/react/reply и гейты сохранены; HC-COV force не трогает silent/react/clarify (probe P4)."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: test_asap7_direct_l1.py (byte-identical) 37 passed; silent/react/reply и гейты сохранены; HC-COV force не трогает silent/react/clarify (probe P4)."
         }
       ]
     },
@@ -1623,8 +1863,8 @@
       "acceptance": "Проверены неизвестный ID с metadata, неизвестный ID без metadata, проверенный физический предел меньше оценочного 1M и сохранённый ручной override; для каждого случая виден источник/уверенность/effective, 1M не становится жёстким лимитом, а override не перезаписан.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/model_capacity.py",
         "services/auto_budget.py",
@@ -1669,6 +1909,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestCapabilityLayer::test_proven_limit_beats_estimate, test_estimated_1m_is_not_verified_window; TestL1RouteContract::test_context_budget_estimate_is_labelled, test_owner_override_wins_and_is_reported."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: unknown -> 1M estimated_unknown; record_proven_limit(200k) -> proven_limit/verified; hot override 64000 остаётся developer_override; 1M не жёсткий лимит; тесты + probe P2/P3/P7."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: unknown -> 1M estimated_unknown; record_proven_limit(200k) -> proven_limit/verified; hot override 64000 остаётся developer_override; 1M не жёсткий лимит; тесты + probe P2/P3/P7."
         }
       ],
       "live_required_reconciliation": "2026-11-18: live_required true→false. Приёмка строки — детерминированная семантика precedence/уверенности/override; она полностью покрыта candidate-bound тестами (test_proven_limit_beats_estimate, test_estimated_1m_is_not_verified_window, test_context_budget_estimate_is_labelled, test_owner_override_wins_and_is_reported). Отдельного production-наблюдения строка не требует; реальные effective-значения выбранного маршрута принадлежат LVS-L1-02/03/05 (§D)."
@@ -1750,6 +2014,20 @@
           "observation": "Поверхность строки (три test-файла) не менялась после одобренного ревью; реализация нормализатора — services/llm_client.py — также байт-идентична. Кандидат-bound прогон на deployed SHA зелёный.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: три тест-файла байт-идентичны; матрица main+dedicated 168 passed (116+37+15)."
         }
       ],
       "live_required_reconciliation": "2026-11-18: live_required true→false. Приёмка строки — матрица детерминированных классов/исходов на main и dedicated; она покрыта candidate-bound тестами. Реальные 429/5xx конкретного шлюза на production намеренно не индуцируются (платное/рискованное внешнее воздействие), а нормальный/длинный/reasoning-путь реального шлюза проверяется отдельно в §D (LVS-L1-31/35/39)."
@@ -2102,6 +2380,20 @@
           "observation": "На deployed c8cf54c1a: product delta 2.58.227 — только services/model_capacity.py +72/−19 и новый тест; второго resolver/download/observability и переписывания большого модуля нет (delta review §1/§3); arch-audit 2026-11-17 фиксирует первичность существующих модулей.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: delta 2.58.227 = model_capacity.py + settings.py (версия + QRNG-дефолт); второго resolver/download/observability нет."
         }
       ]
     },
@@ -2254,6 +2546,20 @@
           "observation": "Аудит проведён и не переписан: arch-audit-2026-11-17.md покрывает layered timeouts, 15/512, token/window caps, retry/fallback, finish_reason/reasoning, 4xx, JSON-схемы и классифицирует дефект/обход/безопасное поведение; выводы воплощены в 2.58.215 и сохранены в deployed.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: arch-audit не переписан; caps имеют источник (contract 2048/ceiling 8192/reserve 2048/max_output модели; MAX_CALLS 3; transport 180/360); новые произвольные универсальные цифры не введены."
         }
       ]
     },
@@ -2352,8 +2658,8 @@
       "acceptance": "Безопасность и данные не нарушены: BYOK/ключи по endpoint, privacy, запрет хранения reasoning/приватных промптов в логах, SSRF, Telegram token paths, CAS, idempotency и delivery обязательны; retry/recovery не дублируют оплаченные действия/сообщения. Проверки фиксируют отсутствие утечек и дублей.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/media_download.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "AGENTS.md",
         "services/media_download.py",
@@ -2396,6 +2702,30 @@
           "artifact_sha256": "89713e805893ee117441efaa1403b4ddd3a9f1d61a7e52865bf71218015877d1",
           "candidate_commit": "642fa3cd",
           "observation": "tests-2.58.215.json batches: Vision 28 тестов (M5/M6 убивают redirect-тест), L1 test_r17_secret_not_in_logs, Scheduler 12 focused + 298 targeted; CAS/idempotency и отсутствие дублей оплаченных действий покрыты тестами слайсов."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: follow_redirects=False на getFile и файле, TLS не ослаблен, traversal guard _is_within_root, size/empty checks, R17 token-safe логи; media 19 + vision transport 29 passed; новый streaming-адаптер покрыт тестами."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: follow_redirects=False на getFile и файле, TLS не ослаблен, traversal guard _is_within_root, size/empty checks, R17 token-safe логи; media 19 + vision transport 29 passed; новый streaming-адаптер покрыт тестами."
         }
       ]
     },
@@ -2476,6 +2806,20 @@
           "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
           "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
           "observation": "Deploy 2.58.227 по правилам: manifest до restart, identity verified_deployed, health local/public 200, schema 48/DDL 0, PG digests pre==post (settings 548/profiles 3/prompts 192/190), .env unchanged, новых флагов нет, функционал не OFF/SHADOW, данные не сброшены; effective-state изменённой подсистемы подтверждён capacity-пробой (live_precedence_enabled=true). 2 pre-existing anticliche ERROR записаны, 402 не засчитан как pass."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: deploy-2.58.227.json - verified_deployed, health 200 local/public, schema 48/DDL 0, PG digests pre==post, .env unchanged; LVS-флаги default true, не OFF/SHADOW; capacity probe live_precedence_enabled=true. Проверено по артефакту DevOps, не по SSH."
         }
       ]
     },
@@ -2546,6 +2890,20 @@
           "observation": "Роли соблюдены: Builder реализовал и доказал, Reviewer независимо проверил RED/GREEN и негативные сценарии, DevOps выполнил read-only deploy и live-проверки; владельцу не назначено ни одной обязательной проверки. Owner QA не запрашивался.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: owner_optional строк нет; postrelease_wait.owner = DevOps/Reviewer (агенты); владельцу обязательных проверок не назначено."
         }
       ]
     },
@@ -2616,6 +2974,20 @@
           "observation": "Durable-очередь не перекроена: llm-vision-scheduler-p0 остаётся queue_position 1, priority P0, blocked_by пуст; дубля эпика нет, FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY не переписаны (проверено по progress_scope/workflow_state на момент binding).",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: карта - queue_position 1, priority P0, blocked_by []; дубля эпика нет, соседние эпики не переписаны."
         }
       ]
     },
@@ -2820,6 +3192,20 @@
           "observation": "Для изменения 2.58.227: files services/model_capacity.py + tests/test_lvs_l1_discovery_partial.py; RED 2 failed/5 passed на 1cc019ad5; GREEN 7/7 и mandatory 339/339 на c8cf54c1a; commit 77d863e→ef204bb83→c8cf54c1a; deployed c8cf54c1a/2.58.227; production до/после по deploy evidence; residual — 402 блокирует real-call сравнение, N01/N02/DR-N01/DR-N02 в backlog.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: close-out binding §5.1 сверен - model_capacity.py +72/-19 (numstat), RED 2 failed/5 passed, GREEN 7/7, commit 77d863e->ef204bb83->c8cf54c1a, deployed c8cf54c1a/2.58.227, residual 402/N01/N02/DR-N01/DR-N02."
         }
       ],
       "pm_note_2026_11_18": "Таблица «изменение → файлы/RED-тест/review/commit/deployed SHA/before-after/риски» не создана: без фактического deployed SHA она неполна. PENDING."
@@ -2905,6 +3291,20 @@
           "observation": "Recon выполнен read-only 2026-11-17 11:23–11:33Z ДО любых изменений (ea9f760f/2.58.214); 34c25d09 помечен историческим; deployed-линия 2.58.214→2.58.227 проверена git ancestry. Ни одна исправленная работа не переделывалась.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: recon 2026-11-17 не переписан (diff пусто); ea9f760f - предок c8cf54c1a (merge-base --is-ancestor exit 0); 34c25d09 остаётся историческим."
         }
       ]
     },
@@ -2969,6 +3369,20 @@
           "observation": "Проверено git diff 2b00ad03..c8cf54c1a -- plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.213.md plans/features/mod-acl-ux-01/evidence/release-2.58.213/binding-2026-11-17.md = пусто: исторические артефакты 2.58.213 не переписаны.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: deploy-2.58.213.md и binding-2026-11-17.md не менялись (git diff пусто)."
         }
       ]
     },
@@ -2986,9 +3400,9 @@
       ],
       "acceptance": "Прослежен и записан без секретов реальный маршрут от сохранённого выбора в админке до каждого исходящего HTTP-вызова: models.llm_model_name/endpoint/key → main slot → direct_chat_service → direct_l1 → llm_client → ответ провайдера → нормализация плана; отдельно dedicated L1 slot и два fallback (provider/model и deterministic). В артефакте видно, что source=main означает выбранный слот, а не доказательство ошибки распознавания модели или использования резерва.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Engineering/static route проверен на deployed c8cf54c1a (addendum §3.2: L1RouteSnapshot/resolve_l1_route/dedicated-нога/оба fallback и llm_client байт-идентичны), но acceptance требует записанного реального маршрута до каждого исходящего HTTP-вызова на deployed-байтах. Реальный вызов внешне блокирован LLM HTTP 402 insufficient_balance; прошедший recon относится к 2.58.214/иной модели. По рекомендации Reviewer N04 строка переведена в READY_FOR_LIVE/postdeploy с agent-owned wait: VERIFIED не присваивается, approval-entry для неё не добавлялся (§8), pass не заявляется.",
       "reuses": [
         "services/model_slots.py",
         "services/direct_l1.py",
@@ -3033,7 +3447,16 @@
           "candidate_commit": "642fa3cd",
           "observation": "Кандидат фиксирует маршрут единым immutable L1RouteSnapshot на ногу хода (model/provider/endpoint/key_slot/dedicated/per-attempt timeout/общий deadline/output field/limit/reserve + источник каждого), dedicated-нога и оба fallback разведены."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Acceptance требует реального L1-вызова на deployed 2.58.227 и записи фактического маршрута до каждого исходящего HTTP-вызова; сейчас провайдер отдаёт LLM HTTP 402 insufficient_balance (внешнее ограничение), а recon 2026-11-17 относится к 2.58.214 и другой модели. Статическая часть маршрута подтверждена на c8cf54c1a (addendum §3.2).",
+        "trigger": "После устранения внешнего 402 — один bounded agent-owned real L1-вызов на deployed 2.58.227 с записью фактического маршрута (model/endpoint/key_slot/dedicated/timeout/output field) до HTTP-вызова.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D; plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md §3.2"
+      },
+      "pm_note_2026_11_21": "Переклассификация REVIEW -> READY_FOR_LIVE/postdeploy по рекомендации Reviewer (N04): статус REVIEW маскировал внешнюю природу блокировки (402). Это не waiver и не pass: обязательная live-приёмка сохранена, release/deploy-гейт по строке остаётся красным, approval = Reviewer verdict после реального вызова."
     },
     {
       "source_id": "MAN-L1-06",
@@ -3102,6 +3525,20 @@
           "observation": "Проверено на deployed c8cf54c1a: git grep -i glm по services/model_capacity.py, services/direct_l1.py, services/llm_client.py не находит ветвления по имени модели — только существующий exact registry (glm-4: 131072) и комментарии; второго resolver/detector нет (подтверждено delta review: product delta только _adapter_nanogpt_entry/_resolve_uncached и аддитивное поле).",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: git grep -i glm даёт только комментарии и exact registry (glm-4/glm4), ветвления по имени модели и второго resolver нет."
         }
       ]
     },
@@ -3391,8 +3828,8 @@
       "acceptance": "Dedicated L1 проверяется по своему endpoint/ключу/лимитам и не наследует несоответствующую политику чужого провайдера; частичная конфигурация не смешивает base_url одного endpoint с ключом другого и не передаёт ключ одного endpoint другому под видом fallback. Тест-матрица частичных конфигураций: base only, model only, key only, полный набор; в payload только согласованные значения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/direct_l1.py"
       ],
@@ -3433,6 +3870,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestL1RouteContract::test_dedicated_key_never_crosses_endpoint и TestL1Turn::test_dedicated_without_key_skips_leg_never_leaks_key (skip-нога = success + l1_skipped_leg, ключ не утекает)."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: route/key-slot код байт-идентичен 2.58.215; test_dedicated_key_never_crosses_endpoint и test_dedicated_without_key_skips_leg_never_leaks_key PASS; probe P6: чужой endpoint без ключа -> key_slot=none/usable=false."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: route/key-slot код байт-идентичен 2.58.215; test_dedicated_key_never_crosses_endpoint и test_dedicated_without_key_skips_leg_never_leaks_key PASS; probe P6: чужой endpoint без ключа -> key_slot=none/usable=false."
         }
       ]
     },
@@ -3451,8 +3912,8 @@
       "acceptance": "Интерпретация ответов и совместимость запроса приведены к одному общему нормализатору/существующему сервису; третья копия парсера не создаётся, контракты Chat/Direct/Initiative/Factcheck/Summary не ухудшаются, адаптация выполняется в правильном слое, а не разбрасывается по режимам чата. Тест: все перечисленные потребители проходят свои contract-наборы на кандидате.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py",
@@ -3495,6 +3956,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestConsumerParsers::test_generate_chat_parts_text_and_reasoning_separate, test_generate_rejects_reasoning_only_with_reason; TestResponseNormalizer::test_content_shapes; existing tests/test_llm_client.py."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: llm_client.py байт-идентичен; единственный нормализатор classify_chat_response; consumer-матрица 168 passed (116+37+15)."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: llm_client.py байт-идентичен; единственный нормализатор classify_chat_response; consumer-матрица 168 passed (116+37+15)."
         }
       ]
     },
@@ -3513,8 +3998,8 @@
       "acceptance": "tool_calls/finish_reason=tool_calls без text content классифицируются отдельно; content=null при корректных tool_calls не маскируется как «провайдер сломан»; для L1, ожидающего JSON-план, tool calls обрабатываются в рамках разрешённого контракта, не исполняются бездумно и не считаются валидным планом. Тест: tool-call ответ даёт явный исход, а не пустой content/исключение.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py"
@@ -3556,6 +4041,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_tool_calls_no_choices_and_http200_error; TestRawChoicesShapes."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: tool_calls классифицируются отдельно (kind=tool_calls), content=null не выдаётся за provider_error, для L1-плана не валиден; TestRawChoicesShapes 5 форм PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: tool_calls классифицируются отдельно (kind=tool_calls), content=null не выдаётся за provider_error, для L1-плана не валиден; TestRawChoicesShapes 5 форм PASS."
         }
       ]
     },
@@ -3633,6 +4142,20 @@
           "observation": "Поверхность строки (services/llm_client.py) не менялась после одобренного ревью 2.58.215; deployed 2.58.227 содержит те же байты.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: llm_client.py байт-идентичен; provider_error/no_choices/invalid_payload и HTTP-200-error не success; test_llm_client.py 116 passed, tool_calls/http200 тест PASS."
         }
       ]
     },
@@ -3651,8 +4174,8 @@
       "acceptance": "Восстановление после reasoning-only или finish_reason=length учитывает первопричину (формат payload/поле output/reasoning budget/окончание), а не слепо повторяет идентичный запрос много раз; число попыток ограничено, и каждая следующая попытка отличается обоснованным изменением либо честно завершается отказом.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
+      "status": "VERIFIED",
+      "current_state": "VERIFIED на deployed c8cf54c1a по candidate-bound addendum Reviewer (2026-11-21): поверхность строки проверена diff/AST-инвентарём и независимыми тестами/probes на deployed-байтах; см. observation записи review-addendum-2026-11-21.md §3.1. Прежнее состояние (engineering 2.58.215, REVIEW из-за поздних изменений поверхности) остаётся историческим и не отменяет acceptance.",
       "reuses": [
         "services/direct_chat_service.py",
         "services/direct_l1.py"
@@ -3694,6 +4217,30 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestRetryMatrix::test_length_and_reasoning_get_correction_not_blind_repeat, test_incompatible_param_corrections; TestL1Turn::test_attempt_ceiling_per_leg."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: next_l1_correction выбирает коррекцию по первопричине (budget/output_field/drop_temperature/json-repair), слепой повтор запрещён; attempt ceiling тест PASS."
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (independent candidate-bound runs)",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "executed_by": "Reviewer (independent subagent, local venv, no production/LLM calls)",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "observation": "Independent run on c8cf54c1a (addendum §5): Deployed c8cf54c1a: next_l1_correction выбирает коррекцию по первопричине (budget/output_field/drop_temperature/json-repair), слепой повтор запрещён; attempt ceiling тест PASS."
         }
       ]
     },
@@ -3771,6 +4318,20 @@
           "observation": "RED→GREEN на одном маршруте/конфигурации: probe_base_ea9f760f.json (15 s/512, пустой content при finish_reason=length, deterministic fallback) и probe_candidate.json (GREEN), 8/8 мутаций убиты; артефакты не переписаны, deployed-линия сохраняет тот же контракт.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: RED->GREEN артефакты и mutations.json не переписаны (diff пусто); 7 мутаций убиты; test_p0_l1_model_switch.py 49 passed; отсутствие 15 s/512 перепроверено грепом."
         }
       ]
     },
@@ -4150,6 +4711,20 @@
           "observation": "deployed 2.58.227: services/mca_vision.py и tests/test_vision_adapt.py байт-идентичны одобренному Vision 2.58.215 (git diff 2b00ad03..c8cf54c1a пусто); M2-мутация (None вместо False) убивала breaker-тест в ревью. Точный прогон на c8cf54c1a: 5 passed / 38 skipped (в локальном venv нет PIL.Image — окружение, не продукт); содержательное доказательство остаётся review+RED probe на тех же байтах.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "Reviewer addendum 2.58.227 (candidate-bound re-review)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+          "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "review_session": "ses_e029fd23affe4U0d2mfB65wmdd",
+          "verdict": "Approved",
+          "verdict_exact": "Approved (candidate-bound row acceptance, addendum 2026-11-21)",
+          "verdict_scope": "Per-row acceptance on c8cf54c1a; not a release/delivery approval",
+          "recorded_by": "PM transcription of Reviewer addendum §3/§4",
+          "observation": "Deployed c8cf54c1a: mca_vision.py и test_vision_adapt.py байт-идентичны; прогон 5 passed/38 skipped (в venv нет PIL.Image) - ограничение окружения, не продукта."
         }
       ]
     },
@@ -4918,6 +5493,20 @@
         "PENDING": 2
       },
       "note": "Map moved from the 2.58.215 candidate 642fa3cd to the deployed 2.58.227 c8cf54c1a. L1-07/08/10 bound VERIFIED on the delta review + exact-SHA tests + deployed capacity probe. Prior 2.58.215 slice reviews remain historical proof; rows whose surface changed after that review stay REVIEW (no candidate-bound proof at c8cf54c1a). No row was raised without an artifact."
+    },
+    {
+      "at": "2026-11-21T23:40:00+12:00",
+      "event": "PM binding of Reviewer addendum 2.58.227 (lane llm-vision binding)",
+      "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "deployed_version": "2.58.227",
+      "status_counts": {
+        "VERIFIED": 32,
+        "READY_FOR_LIVE": 33,
+        "REVIEW": 0,
+        "PENDING": 2
+      },
+      "note": "16 REVIEW rows raised to VERIFIED per candidate-bound Reviewer addendum §3.1; the same addendum re-approved 13 existing VERIFIED rows on c8cf54c1a for the deploy gate. LVS-L1-01 moved to READY_FOR_LIVE/postdeploy by Reviewer N04 with an agent-owned wait (no approval entry, no pass). No RFL/PENDING row was touched."
     }
   ],
   "binding_2026_11_18": {
@@ -5143,22 +5732,22 @@
     "ddl": 0,
     "status_rule": "VERIFIED — все элементы приёмки строки подтверждены artifact'ом, привязанным к deployed c8cf54c1a (review/test/production/inspection), либо историческим доказательством на байт-идентичной поверхности; REVIEW — engineering одобрен на 2.58.215, но поверхность строки изменилась позже и candidate-bound proof на c8cf54c1a отсутствует; READY_FOR_LIVE — инженерия закрыта, приёмка требует реального события на deployed 2.58.227; PENDING — реально не покрыто.",
     "status_counts": {
-      "VERIFIED": 16,
-      "READY_FOR_LIVE": 32,
-      "REVIEW": 17,
+      "VERIFIED": 32,
+      "READY_FOR_LIVE": 33,
+      "REVIEW": 0,
       "PENDING": 2
     },
     "slice_counts": {
       "L1": {
-        "VERIFIED": 15,
-        "READY_FOR_LIVE": 19,
-        "REVIEW": 16,
+        "VERIFIED": 30,
+        "READY_FOR_LIVE": 20,
+        "REVIEW": 0,
         "PENDING": 2
       },
       "VIS": {
-        "VERIFIED": 1,
+        "VERIFIED": 2,
         "READY_FOR_LIVE": 7,
-        "REVIEW": 1,
+        "REVIEW": 0,
         "PENDING": 0
       },
       "SCH": {
@@ -5221,12 +5810,85 @@
         "from": "preprod",
         "to": "postdeploy",
         "reason": "Реальный lag/misfire/recovery замер возможен только на deployed 2.58.227."
+      },
+      {
+        "req_id": "LVS-L1-01",
+        "from": "preprod",
+        "to": "postdeploy",
+        "reason": "Реальный L1-вызов возможен только на deployed 2.58.227 (preprod-контура нет) и внешне блокирован 402; Reviewer addendum 2026-11-21 §7 N04 рекомендовал READY_FOR_LIVE/postdeploy с agent-owned wait. Pass не заявляется, approval-запись не добавлялась."
       }
     ],
     "owner_model_note": "Исходная постановка называет выбранной моделью GLM 5.3 Uncensored. Read-only production snapshot 2026-11-21 (P0 ACCEPT, effective config sha 150627be…) показывает prod main-модель deepseek-v4-flash. Это решение владельца, а не подмена агентом; live-строки L1-31/L1-32/EXEC-02/OUT-01 должны проверяться против фактически выбранной модели, GLM остаётся историческим маршрутом инцидента.",
     "gates_ref": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/gates-2026-11-21.txt",
     "binding_artifact": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
     "session": "PM subagent, 2026-11-21",
-    "note": "binding_2026_11_18 сохранён как исторический (candidate 642fa3cd, deployed=false)."
+    "note": "binding_2026_11_18 сохранён как исторический (candidate 642fa3cd, deployed=false).",
+    "binding_addendum_2026_11_21": {
+      "artifact": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/review-addendum-2026-11-21.md",
+      "artifact_sha256": "42a3edd38243bebf4ce916c6eefc3cf5581d1bf8333d9c13c4939a011b0954ff",
+      "verdict": "ADDENDUM_APPROVED_FOR_CANDIDATE_BINDING",
+      "map_verdict_value": "Approved",
+      "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "rows_moved_review_to_verified": [
+        "LVS-L1-11",
+        "LVS-L1-12",
+        "LVS-L1-14",
+        "LVS-L1-15",
+        "LVS-L1-16",
+        "LVS-L1-17",
+        "LVS-L1-18",
+        "LVS-L1-19",
+        "LVS-L1-20",
+        "LVS-L1-21",
+        "LVS-L1-23",
+        "LVS-L1-25",
+        "LVS-L1-26",
+        "LVS-L1-27",
+        "LVS-L1-33",
+        "LVS-EXEC-05"
+      ],
+      "rows_readdendum_on_existing_verified": [
+        "LVS-L1-06",
+        "LVS-L1-22",
+        "LVS-L1-30",
+        "LVS-L1-34",
+        "LVS-VIS-04",
+        "LVS-EXEC-01",
+        "LVS-EXEC-03",
+        "LVS-EXEC-06",
+        "LVS-EXEC-07",
+        "LVS-EXEC-08",
+        "LVS-BASE-01",
+        "LVS-BASE-02",
+        "LVS-OUT-04"
+      ],
+      "row_kept_from_verified": [],
+      "reclassified": {
+        "LVS-L1-01": "REVIEW -> READY_FOR_LIVE (live_when postdeploy, agent-owned postrelease_wait)"
+      },
+      "gates_ref": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/gates-addendum-2026-11-21.txt",
+      "note": "Reviewer addendum binds per-row acceptance to deployed c8cf54c1a. It is not a release/delivery approval; RFL rows and the 2 PENDING rows are untouched. L1-01 has no approval entry by Reviewer §8.",
+      "gates_measured": {
+        "plan": 0,
+        "review": {
+          "L1": 22,
+          "VIS": 7,
+          "SCH": 6
+        },
+        "deploy": {
+          "L1": 22,
+          "VIS": 7,
+          "SCH": 6
+        },
+        "release": {
+          "L1": 22,
+          "VIS": 7,
+          "SCH": 6
+        },
+        "basis": "measured with the same global requirements_gate.py on the edited map; see gates_ref"
+      },
+      "implementation_evidence_note": "Deploy stage also requires a candidate-bound implementation-type proof per mandatory row. For the 16 raised rows a second entry with type=test was bound to the same addendum: the artifact documents the independent runs on c8cf54c1a (§5), same pattern already used for LVS-L1-07/08/10.",
+      "projection_note": "Reviewer §6 projected deploy L1=21. Measured deploy L1=22: the extra error is LVS-L1-01's own 'no evidence bound' (its acceptance needs a real L1 call, blocked by 402). No row was forced to VERIFIED and no approval was fabricated for it."
+    }
   }
 }
