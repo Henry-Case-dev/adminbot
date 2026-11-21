@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T18:25:00+12:00",
+  "updated": "2026-11-21T19:20:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2760,7 +2760,7 @@
       "id": "p0-history-coverage-temporal-egress-01",
       "ticket": "P0-CORRECTIVE-HISTORY-COVERAGE-TEMPORAL-EGRESS",
       "title": "P0 corrective: history coverage, temporal evidence, Telegram rendering",
-      "status": "BUILDING",
+      "status": "WAITING_EXTERNAL",
       "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
       "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
       "maps": [
@@ -2772,7 +2772,7 @@
       "priority_label": "owner_directed_next_corrective",
       "blocked_by": [],
       "blocker_sources": {},
-      "execution_state": "active",
+      "execution_state": "waiting_external",
       "position_status": "fixed",
       "position_basis": "owner 2026-11-21: register now, implement after active mod-acl B2/2.58.225 and a real write-scope audit; append-only queue position to avoid manual backlog reorder; P0 owner-directed next corrective before ordinary independent tasks.",
       "write_scope": [
@@ -2807,7 +2807,7 @@
       "map_bound_at": "2026-11-21T01:15:00+12:00",
       "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof. 2026-11-21 17:05: test-only amendment `tests/test_direct_chat.py` - five stale pre-B oracles (HC-B-F1 reply segment `| ответ на tg:NN`) classified by independent review r2 HC-ACC-R2-F1 as blocking test-only; no product change, no weakened checks.",
       "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
-      "active_work": "2026-11-21: A/B/C1/C2 approved; ACCEPT F1/F2/F5/F6 closed and test-oracle delta approved (e26ebc163). Release 2.58.226 assembled (bump + evidence), delta review r1 found REL226-F1 (speech projection raw reply), fixed at product a7200eba / release 5dd588201, delta review r2 APPROVED_FOR_DEPLOY on tip 1cc019ad5 (RED 2 failed, 53/0, mandatory 358/0, runbook N3 closed). DevOps deploy running; PM binding after deployed evidence.",
+      "active_work": "2026-11-21: DONE ENGINEERING AND DEPLOYED 2.58.226 at 1cc019ad5 (content 5dd588201, branch release/p0-hc-2.58.226, rollback 1b7d43333). All slices A/B/C1/C2 approved; ACCEPT F1/F2/F5/F6 closed; REL226-F1 speech-reply leak found by delta review, fixed (a7200eba/5dd588201) and independently re-approved; PM bound 33 VERIFIED / 4 REVIEW / 0 PENDING. Remaining 4 REVIEW rows are external/future evidence only: HISTORY/PAIRED need a provable ingestion gap or approved fixture, FREE-SPEECH/NO-OBJECTIVITY need a funded real-text call (402). No owner QA; no new gates. Task parked WAITING_EXTERNAL; next queue lane per canonical order.",
       "convergence": {
         "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
         "contract_ref": "P0-CORRECTIVE 37 rows after B scope amendment r1 (thread_chain + Thread/Branch payload proof); map sha256 5829649194145d74034f5dfc9a1fece90cfd873364bef7758c657a2eefb1a86d; owner input sha256 961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285; arch contract sha256 6626e7ddee290367323801370e7ea22c8516e14cce36bed1d11bb37b37c3d3da",
@@ -3000,7 +3000,9 @@
             "blocking_findings": []
           }
         ]
-      }
+      },
+      "release_state": "2.58.226 deployed at 1cc019ad55bd26f465353ba97588cfc28ead859b (content 5dd588201, branch release/p0-hc-2.58.226, rollback 1b7d43333/2.58.225); health local/public 200, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal clean, settings/profiles/prompts pre==post, backup predeploy-258226 sha f9fe133e, disk 58.9 GiB free, deploy evidence deploy-2.58.226.md/.json (master 529dc467d).",
+      "acceptance_state": "33 VERIFIED / 4 REVIEW / 0 PENDING on the 37 required rows (HC-COV 11/0, HC-TIME 12/0, HC-EGRESS 3/0, HC-ACCEPT 7/4); open REVIEW: HC-ACC-HISTORY and HC-ACC-PAIRED (honest partial: read-only snapshot cannot prove an unknown ingestion gap), HC-ACC-FREE-SPEECH and HC-ACC-NO-OBJECTIVITY (not_executed: external LLM HTTP 402 insufficient_balance). Release gate errors=4 exactly those rows; plan/review/deploy gates 0. Delivery not claimed. Binding artifact evidence/release-2.58.226/binding-2026-11-21.md (master 77cc9ee05)."
     }
   ],
   "owner_inputs": [
