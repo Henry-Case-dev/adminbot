@@ -1,23 +1,34 @@
 # Workflow State
 
-Task: **2.58.229 live at 94e227a2c** (M4C C1 bound 18 rows; epic 142/24/12/110); 2.58.230 embedding failover assembling; 2.58.228 B3 (34/0/5/2); 2.58.227 LVS (32/33/0/2); 2.58.226 P0 (33/4/0); next M4C C2/C3; TIME-03 delivered; MEM-07 Needs Evidence; TIME-09 RFL
-Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; owner defect report 2026-11-16 (captured)
+Task: **2.58.230 live at d86bf66d4** (P0 EMBED 13/13 VERIFIED; failover fixed, apinet external); 2.58.229 C1 bound (epic 142/24/12/110); 2.58.228 B3 (34/0/5/2); 2.58.227 LVS (32/33/0/2); 2.58.226 P0 (33/4/0); next M4C C2
+Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md; plans/owner_inputs/2026-11-22-p0-embed-503-failover.md; plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md
 Status: in_progress
-Task: **2.58.230 live at d86bf66d4** (P0 embed 13/13 VERIFIED; failover fixed, apinet external); 2.58.229 C1 bound (epic 142/24/12/110); 2.58.228 B3 (34/0/5/2); 2.58.227 LVS (32/33/0/2); 2.58.226 P0 (33/4/0); next M4C C2; E-TRUNC/E-LAG amended PENDING
-Status: in_progress
-Primary phase: **production 2.58.230 live**; P0 EMBED DoD A closed with external boundaries; next queue lane M4C C2; P0/LVS parked external
-Active feature: mod-acl-ux-01 (queue 8, P0; C2 next) + p0-embed-503-failover (queue 47, P0; VERIFIED, passive backlog observation) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external 32/33/0/2) + voice-transcription-recovery-01 + vmq-onto-01 TIME-09; p0-history-coverage-temporal-egress-01 parked WAITING_EXTERNAL
-Active lanes: none (P0 embed closed; final report); next M4C C2 contract/implementation on a disjoint writer slot
-Join barriers: none
-Last verified: **2.58.225 deployed at `1b7d43333`** (content `75b92f31d`, product `db92c73ce`, branch `release/mod-acl-m4b2-2.58.225`, rollback `275a1b7c`); health 200 local+public; schema 48/DDL 0/130 tables, identity `verified_deployed`, NRestarts 0; backup `predeploy-258225-20261120T151434Z.db` 4 721 844 224 B sha `b907d4c1…` integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal new process 0 CRITICAL/Traceback, 2 pre-existing anticliche ERROR; disk keep=2 (258225+258224), free 60 GiB; served app.js `f64f7c29…` == checkout; B2 e2e 92/0, B1 138/0, W3 OK; D1 live None-not-0, D3 live same_cohort=false; Browser Use 401 no TMA. **ACCEPT inputs (2026-11-21):** read-only local snapshot sha `b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7`, schema 48, as-of `2026-11-20T15:14:26Z`, chat `-1002661910336` (2 087 571 msgs) + secondary `-1004482340693`; effective config sha `150627be…` (prod `deepseek-v4-flash`/`gemini-embedding-001`, tz Asia/Yekaterinburg); 2 SSH, 0 failures, 0 prod writes. Previous: 2.58.224 @ `275a1b7c`, 2.58.223 @ `40fe603f`, 2.58.222 @ `26b8880c`.
-Acceptance: voice 21 VERIFIED / 1 RFL; QAN-REC 21 / 1 REVIEW / 9 RFL / 3 PENDING; VMQ 15 / 8 / 7 / 39; F-01 fixed; llm-vision 28/28/11; mod-acl **110 VERIFIED / 24 REVIEW / 11 RFL / 143 PENDING** (M4B 20/0/4/17, M4A 25/6/2/2; B2 16 verified, 2 partial, S6-346 RFL).
-Next unlocks: P0 A review/B temporal/C2 egress; M4B B3 and M4C C1 after P0; ACL hardening before C3; VMQ residuals/research. No owner QA.
-Next execution: awaiting_children (B3 c4 focused fix + targeted re-review; LVS read-only re-review; then B3 release 2.58.228)
-Review: ACCEPT harness `NEEDS_FIXES` (`review-harness-r1.md`): product F1 bare «час/минуту назад», F2 plain `\*`; harness F5 HISTORY partial semantics + HIST-PARTIAL, F6 TIME-TODAY + forwarded old quote; free-speech static proof insufficient for owner wording (402 key). Product fix `fix/p0-hc-accept` and harness fix running; then re-review + paired rerun. C2 `927896521` approved; A r3/C1/B r2 approved; 8 NB-C2 in backlog.
-Deployment: **2.58.228 @ `374dc6060`** (branch `release/mod-acl-m4b3-2.58.228`, content `ff8a59636`, rollback `c8cf54c1a`/2.58.227), schema 48/DDL 0 (schema_migrations 37 rows/max 48), identity verified_deployed, NRestarts 0, journal clean, digests pre==post, served hashes match, backup `predeploy-258228-20261121T104920Z.db` sha `6a890d7e…`, disk keep=2/free 58.7 GiB; deploy evidence `deploy-2.58.228.md/.json` (master `b6880cc8a`); rollback not used. Previous: 2.58.227 @ `c8cf54c1a` (LVS), 2.58.226 @ `1cc019ad5` (P0), 2.58.225 @ `1b7d43333`.
-Human gate: **owner top-up of nano-gpt balance** remains the only owner-only action (external 402; after top-up one bounded real-text ACCEPT for FREE-SPEECH/NO-OBJECTIVITY). Not a blocker for engineering or deploy.
-Progress scope: plans/progress_scope.json | P0 task WAITING_EXTERNAL (waiting_external); queue complete 45/45, issues 0; convergence needs_arbiter [].
-Updated: 2026-11-21T19:25:00+12:00
+Primary phase: **production 2.58.230 live**; P0 EMBED closed with external boundaries; M4C C2 contract/implementation starting; P0/LVS parked external
+Active feature: mod-acl-ux-01 (queue 8, P0; M4C C2) + p0-embed-503-failover (queue 47, P0; VERIFIED, passive backlog observation) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external 32/33/0/2) + voice-transcription-recovery-01 + vmq-onto-01 TIME-09; p0-history-coverage-temporal-egress-01 parked WAITING_EXTERNAL
+Active lanes: Architect M4C C2 ses_e00221067ffe2vVlSPOoz8q2wf (contract revalidation on 2.58.230); Builder C2 after the contract; P0 embed closed
+Join barriers: none (C2 is the active lane; embedding 2.58.230 is live and passive)
+Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
+Acceptance: mod-acl **142 VERIFIED / 24 REVIEW / 12 RFL / 110 PENDING** (M4C 18/0/0/10); P0 embed 13/13 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
+Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
+Next execution: awaiting_children (Architect M4C C2 ses_e00221067ffe2vVlSPOoz8q2wf; then Builder C2)
+Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
+Deployment: **2.58.230 @ d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c), schema 48/DDL 0; deploy evidence db/bb5b89415 + residual 7f20b10d5; previous 2.58.229 @ 94e227a2c.
+Human gate: none
+External observation: nano-gpt/apinet owner top-up (HTTP 402) — external, not a blocking human gate; engineering and the queue continue.
+Progress scope: plans/progress_scope.json | queue complete 45/45, issues 0; P0 embed VERIFIED; convergence needs_arbiter [].
+Updated: 2026-11-22T07:20:00+12:00
+
+## Continuity defect and minimal fix (2026-11-22)
+
+After the P0 embed closure the next dispatch did not happen. Two durable-checkpoint defects caused it:
+1. `Human gate:` contained `owner top-up ... (external 402)` instead of `none`. The existing Continuation Guard treats any non-`none` human gate as blocking and stopped before examining the queue, even though the 402 top-up is an external observation, not an engineering gate.
+2. `workflow_state.md` was edited non-atomically, leaving duplicate `Task/Status` lines and a stale `Next execution: awaiting_children (B3 c4 ...)` while `Active lanes: none` and the durable queue already contained ready work (M4C C2). The guard reads the first `Next execution:` line, so it saw a non-runnable transition.
+
+Minimal fix (existing Lean workflow, no new epic/queue/agent):
+1. `workflow_state.md` header is one atomic block. Every closure must rewrite it with exactly one `Task`, `Status`, `Primary phase`, `Active feature`, `Active lanes`, `Join barriers`, `Next execution` and `Updated`; never append a second Task/Status block.
+2. Post-closure gate: after any task/release closure, run `workflow_progress.py --require-queue --json`; if ready tasks exist and no child is genuinely running, set `Next execution: runnable (<task with queue position>)` and dispatch that task BEFORE writing a final report. Use `awaiting_children (<task> <session>)` only while a real child is running; use `none` only when no ready task and no active child.
+3. Continue with the highest dependency-ready queue entry; a completed P0/release is not a whole-project pause. `Human gate: none` unless a real owner decision/authority blocks the whole work; external top-ups/observations are recorded separately and never stop the queue.
+4. The existing Continuation Guard was hardened (core.mjs, narrow rescue) to treat `Next execution: awaiting_children` + `Active lanes: none` + a certified ready queue as a contradictory checkpoint and resume a runnable turn; it still fails closed on a real non-`none` human gate. Regression test added; plugin suite 41/41 pass.
 
 ## TIME-03 release gate after r5 (owner instruction 2026-11-20)
 
