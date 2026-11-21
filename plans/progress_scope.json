@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T05:20:00+12:00",
+  "updated": "2026-11-22T05:40:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3187,7 +3187,7 @@
       "created": "2026-11-22",
       "updated": "2026-11-22T02:00:00+12:00",
       "map_bound_at": "2026-11-22T02:15:00+12:00",
-      "active_work": "2026-11-22: owner clarification adcc50d9 changes the admission contract: MSI (model/revision/dims/task/normalization/preprocessing) defines the space; PCI is only the connection. A working Google fallback with the same MSI/dims must not be blocked by a PCI-specific admission. Use existing index metadata; if proof is missing, one bounded canary on stored old-index vectors, then durable admission; otherwise text_only. Acceptance: apinet 503 -> Google fallback -> real vector in graph_facts_vec -> semantic hit; text-only backfill recovers; primary recovery loses nothing. Current candidate 4ace0a3ae/2.58.230 is insufficient under this clarification; c5 admission correction is running. 2.58.229 and other tasks are untouched.",
+      "active_work": "2026-11-22: owner clarification adcc50d9 changes the admission contract: MSI (model/revision/dims/task/normalization/preprocessing) defines the space; PCI is only the connection. A working Google fallback with the same MSI/dims must not be blocked by a PCI-specific admission. Use existing index metadata; if proof is missing, one bounded canary on stored old-index vectors, then durable admission; otherwise text_only. Acceptance: apinet 503 -> Google fallback -> real vector in graph_facts_vec -> semantic hit; text-only backfill recovers; primary recovery loses nothing. Current candidate 4ace0a3ae/2.58.230 is insufficient under this clarification; c5 admission correction is running. 2.58.229 and other tasks are untouched. | 2026-11-22: delta review r1 NEEDS_FIXES REL230-F1: current candidate still requires PCI-keyed admission (admission_valid conn==conn_now) and discards a working Google vector despite same MSI/dims. c5 must use space/MSI admission and the existing compat_probe on stored old-index vectors; tests currently codify graph_facts_vec==0 and must be corrected.",
       "convergence": {
         "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
         "contract_ref": "P0 EMBED-503-FAILOVER map 13 rows, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09; review r1 sha d65ce25095cdee8ad35a741d824383784d33086acf2c27663a64f08513eb1dd4",
@@ -3201,6 +3201,27 @@
             "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
             "scope": "embedding failover fix (3 files)",
             "blocking_findings": []
+          },
+          {
+            "candidate": "50e01523e2f82f58a5eb7fa48923e63e59627f89",
+            "review_ref": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md#sha256=340d88085d2e6e068e3b62ecd20a6a9673fdec248966ba61e67aac46aa39b788",
+            "reviewer_session": "ses_e00f4832affeAcpkJqMbPdRo4h",
+            "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "release 2.58.230 delta review under the MSI admission clarification",
+            "blocking_findings": [
+              {
+                "id": "REL230-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "E503-IDENTITY-01",
+                  "E503-FAILOVER-01",
+                  "E503-RECOVERY-01"
+                ],
+                "evidence_ref": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md#sha256=340d88085d2e6e068e3b62ecd20a6a9673fdec248966ba61e67aac46aa39b788#REL230-F1"
+              }
+            ]
           }
         ]
       },
