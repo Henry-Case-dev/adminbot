@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T02:00:00+12:00",
+  "updated": "2026-11-22T02:15:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2832,7 +2832,8 @@
       "coverage_complete": true,
       "maps": [
         "plans/features/smart-execution-reliability-01/requirements-map.json",
-        "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json"
+        "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json",
+        "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json"
       ],
       "amendment_factcheck": {
         "source": "plans/owner_inputs/2026-11-14-factcheck-request-integrity-v2-full.md",
@@ -2868,7 +2869,7 @@
           "summary": "lag_rows=2,045,946 is measured COUNT after cursor (43064), pending_rows=8000; diagnose real drain throughput, length/failed share, oldest unprocessed age and whether new events are processed while the tail lags; fix the concrete SXR-I2 drain cause; do not delete history, move the cursor fictitiously or zero the lag."
         }
       ],
-      "amended_at": "2026-11-22T02:00:00+12:00",
+      "amended_at": "2026-11-22T02:15:00+12:00",
       "amendment_note": "2026-11-22 owner P0 EMBED-503-FAILOVER section B: E-TRUNC/E-LAG added to the existing EXP-FIX/SXR-I2 track; no new epic, no new extractor/lesson queue. E-LAG may stay in the original E track and must not block the embedding failover."
     },
     {
@@ -3153,8 +3154,10 @@
       "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
       "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
-      "maps": [],
-      "coverage_complete": false,
+      "maps": [
+        "plans/features/p0-embed-503-failover/requirements-map.json"
+      ],
+      "coverage_complete": true,
       "queue_position": 47,
       "priority": "P0",
       "priority_label": "owner_directed_urgent_corrective",
@@ -3172,7 +3175,9 @@
       ],
       "queue_note": "Owner P0 EMBED-503-FAILOVER: verify actual primary/fallback_1/fallback_2 routes with the production adapter, then fix the existing Embedding Control Plane so a 5xx leg is excluded for the current operation and the next independent quota group is tried; bounded retry/backoff, 401/403/429 semantics, no second circuit breaker, no budget=4 workaround. Preserve embedding identity via existing MSI/canary/dimension/generation gates; incompatible or unproven -> text_only + FTS. Real recovery via embed_recovery_tick/backfill, no reindex/schema/UI/embedding-space changes. Experience E-TRUNC/E-LAG are amendments to smart-execution-reliability-01 (EXP-FIX/SXR-I2) and the existing E epic, not a new epic.",
       "created": "2026-11-22",
-      "updated": "2026-11-22T02:00:00+12:00"
+      "updated": "2026-11-22T02:00:00+12:00",
+      "map_bound_at": "2026-11-22T02:15:00+12:00",
+      "active_work": "2026-11-22: owner input registered; PM intake e5ab12e76 created a 13-row map (E503-ROUTE-01/FAILOVER-01/AUTH-01/IDENTITY-01/RECOVERY-01/DIAG-01/SCOPE-01/ACCEPT-MATRIX-01/EXCLUSIONS-01/REPORT-01) with plan gate 0. E-TRUNC/E-LAG are amendments, not a new epic: smart-execution-reliability-01 map-exp-amendment rows EXP-E-TRUNC-01/EXP-E-LAG-01/EXP-E-DOD-B-01/EXP-E-AMEND-STAMP-01 (amended 2026-11-22) and the existing epic-experience-learning-performance-help delegated them to EP-E-EXTRACT/EP-E-ACCEPT. Live route smoke (DevOps) and failover fix (Builder) are running on separate lanes; C1 is not touched."
     }
   ],
   "owner_inputs": [
