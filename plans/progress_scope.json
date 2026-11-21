@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T04:55:00+12:00",
+  "updated": "2026-11-22T05:20:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3161,7 +3161,7 @@
       "id": "p0-embed-503-failover",
       "ticket": "P0-EMBED-503-FAILOVER",
       "title": "P0: embedding 503 failover recovery + Experience E-TRUNC/E-LAG amendments",
-      "status": "PENDING",
+      "status": "BUILDING",
       "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
       "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
       "maps": [
@@ -3173,7 +3173,7 @@
       "priority_label": "owner_directed_urgent_corrective",
       "blocked_by": [],
       "blocker_sources": {},
-      "execution_state": "queued",
+      "execution_state": "active",
       "position_status": "fixed",
       "position_basis": "owner 2026-11-22: narrow P0 embeddings failover; start at the nearest safe boundary without interrupting the active C1 worktree; Experience findings amend existing tracks, no new epic.",
       "write_scope": [
@@ -3187,7 +3187,7 @@
       "created": "2026-11-22",
       "updated": "2026-11-22T02:00:00+12:00",
       "map_bound_at": "2026-11-22T02:15:00+12:00",
-      "active_work": "2026-11-22: owner input registered; PM map 13 rows; live-route evidence f2540ac60 (primary apinet 503, fallback_1/2 functional 3072 MSI e540…, formal Google PCI admission false); Builder fix 4ace0a3ae (code) / d00a01b07 (branch) with per-operation exclusion, 60s existing health parking, route-aware admission (unproven -> text_only, no cache); independent review 373a39615 APPROVED_FOR_RELEASE_PREPARATION (RED 6F/4P, 585 passed, mutations killed; live post-deploy failover and Google admission remain to be observed). Release waits for C1 2.58.229 base then 2.58.230.",
+      "active_work": "2026-11-22: owner clarification adcc50d9 changes the admission contract: MSI (model/revision/dims/task/normalization/preprocessing) defines the space; PCI is only the connection. A working Google fallback with the same MSI/dims must not be blocked by a PCI-specific admission. Use existing index metadata; if proof is missing, one bounded canary on stored old-index vectors, then durable admission; otherwise text_only. Acceptance: apinet 503 -> Google fallback -> real vector in graph_facts_vec -> semantic hit; text-only backfill recovers; primary recovery loses nothing. Current candidate 4ace0a3ae/2.58.230 is insufficient under this clarification; c5 admission correction is running. 2.58.229 and other tasks are untouched.",
       "convergence": {
         "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
         "contract_ref": "P0 EMBED-503-FAILOVER map 13 rows, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09; review r1 sha d65ce25095cdee8ad35a741d824383784d33086acf2c27663a64f08513eb1dd4",
@@ -3203,6 +3203,12 @@
             "blocking_findings": []
           }
         ]
+      },
+      "source_addendum": {
+        "path": "plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md",
+        "sha256": "adcc50d96c15aba8ffcdee13552ceebd6651df4aadf41ed592204a5391b4d468",
+        "kind": "urgent owner clarification: MSI is model space, PCI is connection; no false fallback block",
+        "received": "2026-11-22"
       }
     }
   ],
