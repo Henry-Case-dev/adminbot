@@ -4,10 +4,11 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
-  "deployed_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
-  "deployed_version": "2.58.225",
-  "deployed_branch": "release/mod-acl-m4b2-2.58.225",
+  "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "deployed_version": "2.58.228",
+  "release_version": "2.58.228",
+  "deployed_branch": "release/mod-acl-m4b3-2.58.228",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -29,7 +30,7 @@
     "historical_bindings_kept": "evidence-записи сохраняют собственные candidate_commit: 49 на 34213999, 36 на dd52cbf9, 9 на 4e07817e, 6 на c51933d0, 3 на 92070d0e, 2 на 721bab10, 5 на bca18c1e (M0: 4 доказательства + 1 review-запись). Перенос map-level поля их не покрывает и не аннулирует.",
     "must_not_be_read_as": "Не означает, что обязательные строки доказаны на 2.58.205, и не закрывает релиз MOD-ACL-UX-01: 288 обязательных = 68 VERIFIED / 1 REVIEW / 219 PENDING. Epic-wide release на bca18c1e потребует собственной привязки строк, доказанных на других SHA."
   },
-  "candidate_commit_history": [
+  "candidate_commit_history":   [
     {
       "value": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e",
       "version": "2.58.175",
@@ -114,9 +115,15 @@
       "version": "2.58.225",
       "until": "current",
       "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
+    },
+    {
+      "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "version": "2.58.225",
+      "until": "2026-11-21",
+      "why_replaced": "фактически выкачен 2.58.228 @ 374dc6060 (M4B B3); доказательства строк B1/B2 на 275a1b7c/1b7d43333 сохраняют собственные candidate_commit и не перепривязываются (продукт менялся в web/)."
     }
   ],
-  "deployed_commit_history": [
+  "deployed_commit_history":   [
     {
       "value": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e",
       "version": "2.58.175",
@@ -195,6 +202,12 @@
       "version": "2.58.225",
       "until": "current",
       "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
+    },
+    {
+      "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "version": "2.58.225",
+      "until": "2026-11-21",
+      "why_replaced": "фактически выкачен 2.58.228 @ 374dc6060 (M4B B3); доказательства строк B1/B2 на 275a1b7c/1b7d43333 сохраняют собственные candidate_commit и не перепривязываются (продукт менялся в web/)."
     }
   ],
 
@@ -436,6 +449,21 @@
     }
   ],
   "gate_status": {
+    "m4b_b3_2_58_228_gates_2026_11_21": {
+      "at": "2026-11-21",
+      "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+      "release": "2.58.228",
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0",
+      "review_slice_m4b": "check --stage review --slice M4B --candidate 374dc6060… --repo . -> scoped=41 errors=26. Все 26: 20 x 'no evidence bound to reviewed candidate' (прежние VERIFIED B1/B2 на 275a1b7c/1b7d43333), 4 x то же у прежних RFL (S6-307, S15-03, S6-FEED-03, S6-346), 2 x 'mandatory not [REVIEW, VERIFIED] (got PENDING)' (MAC-S6-345, MAC-AC-15 — D2). Ни одна из 14 B3-строк и SCN-01 не в FAIL.",
+      "deploy_slice_m4b": "check --stage deploy --slice M4B --candidate 374dc6060… --repo . -> scoped=41 errors=85 (гейт печатает 50 FAIL + '… and 35 more'). 59 = requirement-dependency closure графа (M1 14, M2 10, M2.1 5, M3 20, M4A 10 — в этих срезах есть не-VERIFIED строки); 26 = остаток M4B (20 прежних VERIFIED без re-evidence, 4 RFL, 2 D2 PENDING).",
+      "release_slice_m4b": "check --stage release --slice M4B --candidate 374dc6060… --deployed-commit 374dc6060… --repo . -> scoped=41 errors=86 ('… and 36 more'). 59 dependency + 20 прежних VERIFIED без re-evidence + 5 RFL (на release допустим только VERIFIED; к четырём прежним добавляется SCN-01) + 2 D2 PENDING. deployed_commit в карте совпал с аргументом — ошибки 'map deployed_commit…' нет.",
+      "deploy_epic": "check --stage deploy --candidate 374dc6060… --repo . -> scoped=288 errors=273 ('… and 223 more')",
+      "release_epic": "check --stage release --candidate 374dc6060… --deployed-commit 374dc6060… --repo . -> scoped=288 errors=274 ('… and 224 more')",
+      "own_rows_check": "Те же функции гейта (strict evidence) по 14 VERIFIED + SCN-01: bound=4, proofs=4, approval=True, impl=True, release_live_evidence=True у всех; future_wait=True у SCN-01. Красный цвет scoped-гейтов относится к остатку среза/зависимостям и кросс-кандидатной бухгалтерии, не к качеству 2.58.228.",
+      "why_red": "Scoped deploy/release по --slice требует, чтобы весь dependency closure (M0→M4A) был evidenced VERIFIED; в исторических срезах M1/M2/M3/M4A остались PENDING/REVIEW/старые кандидаты. Эпик-гейт красный, потому что M4C/M5/M6 ещё не реализованы, а прежние VERIFIED-строки не перепривязаны к 374dc6060. Это бухгалтерия карты, не регрессия B3.",
+      "not_forced": true,
+      "new_gates": 0
+    },
     "w2a_2_58_211_review_gate_2026_11_17": {
       "plan": "check --stage plan --repo . → stage=plan inventory=279 manual=102 scoped=0 errors=0",
       "review_planning_repo": "check --stage review --slice M4A --candidate 9de44231cd773951fb53670bf94cb626ffd7c1bb --deployed-commit 9de44231cd773951fb53670bf94cb626ffd7c1bb --repo . → stage=review inventory=279 manual=102 scoped=35 errors=33",
@@ -2892,7 +2920,7 @@
       },
       "live_requirement_rebind_2026_11_21": "live_when preprod→postdeploy: наблюдение возможно только на выкаченном релизе, в котором B1 впервые появился; acceptance не менялся. Тот же приём, что у MAC-S2-84 (rebind 2026-11-17)."
     },
-    {
+        {
       "source_id": "MAC-S6-MEM",
       "source_line": 323,
       "source_text_sha256": "a1c2936f25a267caf5a71017354d1eabfc93f7256baa858fefd80c841d77a944",
@@ -2904,15 +2932,66 @@
       "acceptance": "Мониторинг памяти: индикаторы «Активные факты», «Требуют перепроверки», «Просрочены», «Убеждения», «Последнее обновление» и ряды 24 ч/7 дней; техническое состояние раскрывается отдельно, «0» не заменяет невыполненный запрос.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "5 индикаторов + ряды 24ч/7д из аддитивных D6-полей существующего GET /api/memory/expired-overview (facts_confirmed / facts_last_created_at / facts_last_24h / facts_last_7d; read-only COUNT/MAX по graph_facts, fail-open null, DDL 0); null → «—» + причина, измеренный 0 остаётся 0 (empty_unknown_not_zero, facts_numbers); техсостояние (диск/WAL/дедуп/техсчётчики) отдельно в <details>. pytest TestFactsMetricsD6: shape/0/null/fail-open + bind chat_id, 4/4; focused pytest 65 passed.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-mem-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-MEM-01"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла MEM-01 через D6: 5 индикаторов с 24ч/7д, дата обновления, fail-open null вместо ложного 0."
     },
     {
       "source_id": "MAC-S6-FUN1",
@@ -3046,7 +3125,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "MAC-S6-REST",
       "source_line": 351,
       "source_text_sha256": "8211d9d1f0184f820f5c3851717ef44fe250a906bb79d61cd2c694f1b27d78b2",
@@ -3058,17 +3137,68 @@
       "acceptance": "Бюджеты, ключи, активность по часам, истории памяти, случайность и опыт не дублируют параметры; QRNG показывает выбранный/фактический провайдер, запас и последний успех, детали — во вкладке «Случайность» без поломки VMQ-ONTO-01.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "QRNG: «· последний квантовый батч: 14.10.2026, 01:58:00» (kind=batch) вместо ложного «успеха»; только откат → «· последний откат: 14.10.2026, 01:56:00» без слова «успех» (fallback_state, fallback_label_honest); нет батча → «—» (none_last_success_dash); ссылка #/modules/random (randomDetailsLink); панели MCA-10a/10b data-random-details/data-random-uses сохранены и открываются (random_draws_panel_kept, random_uses_panel_kept). Выбранный/фактический провайдер и запас — существующий блок MCA-10a, не сломан (panels kept).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-rest-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-REST-01"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла REST-01: честный «последний успех» QRNG, откат не называется успехом, детали не сломаны."
     },
-    {
+        {
       "source_id": "MAC-S6-SCN",
       "source_line": 355,
       "source_text_sha256": "f9bb4f66cdbf0d969e0ab23effda087c3b4f9b5b5bf87cef9787b18bb53974e7",
@@ -3079,16 +3209,83 @@
       "slice": "M4B",
       "acceptance": "Desktop 1440/1920 и mobile 390/360: полезные показатели в первом экране, пять лент без трёх вложенных скроллов, досье не в прежнем месте, нет горизонтальной прокрутки; каждый скриншот привязан к реальному API snapshot и scope.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228 на 1920/1440/390/360 (screen checks) — синтетический snapshot, не production-derived",
+          "observation": "1920/1440/390/360 на served-байтах: полезные показатели в первом экране (5 индикаторов памяти, observer-строки, health), пять лент без трёх вложенных скроллов (0/0 desktop, 1/1 mobile при пороге ≤1, no_nested_scrolls), досье не в прежнем месте (нижняя копия удалена B1), горизонтальной прокрутки нет (pageNoH). НО: скриншоты привязаны к синтетическому snapshot (snapshot_source=synthetic_stub, sha 9573eeb7…), а не к production-derived API snapshot; scope — фикстура global→chat. Поэтому RFL, не VERIFIED.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: Playwright + Browser Use на релизных байтах (4 viewport)",
+          "observation": "Независимая визуальная проверка Reviewer на релизных байтах: 1920/1440/390/360 без h-скролла страницы, окно ленты 144 px, 6 строк, 5 индикаторов памяти, правой ведомости чисел нет, техсчётчики в закрытом <details>; порядок сон→last call→бюджеты 2348<2717<2828 и высоты 353/95; 1 вложенный скролл на 360 — внешний scroll-area, не третий. Ограничение: стабы + TMA stub, production-derived snapshot не снимался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc",
+          "approved_postrelease_wait": {
+            "nonblocking": true,
+            "reason": "Acceptance требует привязки каждого скриншота к реальному production-derived API snapshot и реальному scope. B3 e2e прошёл на served-байтах 2.58.228, но с синтетическим snapshot (snapshot_source=synthetic_stub, sha256 9573eeb7…): production-derived snapshot и живая TMA-сессия в границе волны не снимались (SSH/prod запрещены задачей B3), initData не фабриковался.",
+            "trigger": "Agent-owned read-only снимок production GET /api/status + /api/memory/* (разрешённый доступ) либо появление аутентифицированной TMA-сессии; затем повторный прогон tools/ui_mod_acl_m4b3_status_e2e.py с MOD_ACL_M4B3_SNAPSHOT=<файл> — отчёт сам переключит snapshot_source и хеш.",
+            "next_check": "Снять production-derived snapshot и перепрогнать B3 e2e; убедиться, что snapshot_source=production_derived и screenshots привязаны к его sha256, а scope соответствует реальному чату/global.",
+            "owner": "Builder/Reviewer (agent-owned, не owner QA)",
+            "contract_ref": "MAC-S6-SCN-01 acceptance: «каждый скриншот привязан к реальному API snapshot и scope»"
+          }
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-scn-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-SCN-01"
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Acceptance требует привязки каждого скриншота к реальному production-derived API snapshot и реальному scope. B3 e2e прошёл на served-байтах 2.58.228, но с синтетическим snapshot (snapshot_source=synthetic_stub, sha256 9573eeb7…): production-derived snapshot и живая TMA-сессия в границе волны не снимались (SSH/prod запрещены задачей B3), initData не фабриковался.",
+        "trigger": "Agent-owned read-only снимок production GET /api/status + /api/memory/* (разрешённый доступ) либо появление аутентифицированной TMA-сессии; затем повторный прогон tools/ui_mod_acl_m4b3_status_e2e.py с MOD_ACL_M4B3_SNAPSHOT=<файл> — отчёт сам переключит snapshot_source и хеш.",
+        "next_check": "Снять production-derived snapshot и перепрогнать B3 e2e; убедиться, что snapshot_source=production_derived и screenshots привязаны к его sha256, а scope соответствует реальному чату/global.",
+        "owner": "Builder/Reviewer (agent-owned, не owner QA)",
+        "contract_ref": "MAC-S6-SCN-01 acceptance: «каждый скриншот привязан к реальному API snapshot и scope»"
+      },
+      "b3_2026_11_21": "SCN-01: экранная часть проверена на served-байтах (4 viewport), но каждый скриншот не привязан к реальному production-derived API snapshot — RFL с agent-owned wait, не VERIFIED."
     },
     {
       "source_id": "MAC-S7-BOUND",
@@ -3310,7 +3507,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "MAC-S7-FEED1",
       "source_line": 441,
       "source_text_sha256": "d99d730e291420506c41e4e8172d6f8107e88d957e030525da857ad473e88099",
@@ -3322,17 +3519,68 @@
       "acceptance": "Лента опыта и уроков находится в существующем блоке «Опыт» под показателями, две дорожки или общий поток с фильтром, высота 112–160 px, без горизонтальной прокрутки на mobile.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Одна лента «Опыт/Уроки» внутри существующей карточки «Опыт» под показателями (не отдельный экран); окно 144 px (диапазон 112–160) на 1920/1440/390/360 (feedBox.h=144, noH=true); страница без горизонтальной прокрутки (pageNoH, no_h_overflow); вложенных скроллов не больше одного внешнего (0/0 на desktop, 1/1 на 390/360 — внешний scroll-area, порог ≤1, no_nested_scrolls); две дорожки опыт/урок (tracks).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s7-feed-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-FEED-01"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла FEED-01: лента в существующем блоке «Опыт», окно 144 px, без h-скролла на mobile."
     },
-    {
+        {
       "source_id": "MAC-S7-FEED2",
       "source_line": 443,
       "source_text_sha256": "fb61ff04dac5499196ae9113023592c4d1bc3bc884b9485aa87c6b9f1f0570f1",
@@ -3344,17 +3592,68 @@
       "acceptance": "Запись опыта показывает время, тип, стадию и статус с доказательством; запись урока — правило, status, время, scope и число подтверждённых оснований; llm_hypothesis не выдаётся за действующее правило.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Запись опыта: время · тип · стадия · статус · исход — «опыт · … · 14.10 · применено · чат — · тип: tool_usage · исход: успех», опыт = только status.experience items kind='applied' (experience_rows_are_applied); запись урока: правило · статус · время · scope · основания · применения — «урок · … · 14.10 · действует · чат -1001234567890 · оснований: 4 · применений: 2», «приостановлен · глобально», «не проверен …» (lesson_rows_have_grounds); «действует» только при серверном applied===true (track_lesson_applied_only); llm_hypothesis не выдаётся за действующее (node §4 + мутация); деталь — существующее окно #record (detail_full_text, detail_provenance, detail_status_field).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s7-feed-02.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-FEED-02"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла FEED-02: поля опыта и урока по контракту, applied-only, llm_hypothesis не активен."
     },
-    {
+        {
       "source_id": "MAC-S7-FEED3",
       "source_line": 445,
       "source_text_sha256": "eba6ec2666380d32aedfa526adbef67d868ff9c0bc0e934e9399392f152da134",
@@ -3366,17 +3665,68 @@
       "acceptance": "Механика ленты — общий компонент остальных лент: вертикальное движение, pause/resume, раскрытие, provenance, без дублей при обновлении и без записи данных при отрисовке.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Тот же компонент SFeed (v-sfeed; ядро SFeed.step не менялось): автопрокрутка (feed_autoplay_runs), пауза колесом/тачем после ручного скролла (feed_wheel_pauses, feed_touch_pauses), возобновление (feed_resumes), reduced-motion (reduced_motion_no_motion), раскрытие — существующее окно #record (detail_*); без POST/PUT при отрисовке и дедуп по ключу (node §5/§6), provenance в detail.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s7-feed-03.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-FEED-03"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла FEED-03: общий SFeed, pause/resume, detail/provenance, read-only отрисовка."
     },
-    {
+        {
       "source_id": "MAC-S7-FEED4",
       "source_line": 447,
       "source_text_sha256": "74c735f9197752ca3ac3cd87e1009473162899305761f6eb2d3d695292d3dcc4",
@@ -3388,15 +3738,66 @@
       "acceptance": "Восьмиступенчатая воронка остаётся в настройках и аналитике опыта, на «Статусе» — 5 ключевых стадий со ссылкой «Развернуть цепочку» и метриками с периодом.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "«Статус»: 5 ключевых стадий серверного порядка (observation→candidate→validation→application→outcome) + «Развернуть цепочку» → #/modules/experience; полная 8-стадийная цепочка — в аналитике «Опыта» (chain.keys = observation, candidate, validation, activation, retrieval, application, outcome, utility; ровно один блок, без h-скролла); API по-прежнему 8 стадий (test_evol020_ui). Проверки five_key_stages, expand_link, analytics_full_chain, analytics_server_labels.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s7-feed-04.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-FEED-04"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла FEED-04: 5 стадий на «Статусе», 8 — в аналитике «Опыта», метрики с периодом."
     },
     {
       "source_id": "MAC-S8-PAGE1",
@@ -6742,6 +7143,273 @@
       "PENDING": 2
     },
     "note": "counts_2026_11_21_m4b_b1 остаётся историческим блоком 2.58.224."
+  },
+  "current_production_2026_11_21_m4b_b3": {
+    "at": "2026-11-21",
+    "commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "version": "2.58.228",
+    "content_commit": "ff8a596367dc2e576e7034b980f27cddfcbb4014",
+    "reviewed_candidate": "237bf6103d03cb603ca6e02b634c374431ef8654",
+    "branch": "release/mod-acl-m4b3-2.58.228",
+    "base": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "base_version": "2.58.227",
+    "schema": 48,
+    "ddl": 0,
+    "commits_base_to_tip": 7,
+    "merges": 0,
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+      "sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+      "human": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.md",
+        "sha256": "23573ebc4df8d07dd6910b2dd398dd99d9829c5f0483b754b34d7fbf5d9017d1"
+      }
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+      "sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc",
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "374dc60609986a9250170a34a48c93bf2ba85e29"
+    },
+    "row_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+      "sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "reviewed_tip": "237bf6103d03cb603ca6e02b634c374431ef8654",
+      "superseded": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+        "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+        "verdict": "NEEDS_FIXES"
+      }
+    },
+    "postdeploy": {
+      "health": "local/public 200 {status ok, version 2.58.228}",
+      "identity": "verified_deployed; deployed=checkout=HEAD=374dc6060; dirty=false; NRestarts=0; MainPID 2944369",
+      "schema": "user_version=48, 130 таблиц, schema_migrations 37/max 48, DDL 0, quick_check ok, row sha pre==post",
+      "served_bytes": "app.js 37fd2f0c… 2 518 012 B; index.html reverse → d3e3d2b0… (18×?v=2.58.228); app.css b6675a10… 513 835 B",
+      "journal": "518 строк окна: 0 CRITICAL/Traceback/402; 2 pre-existing anticliche ERROR (Wikipedia)",
+      "settings": "PG digests pre==post (bot_settings 548, chat_profiles 3); .env не менялся",
+      "backup": "predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok",
+      "disk": "cleanup keep=2 (258228+258227), удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0",
+      "rollback": "не использован; цель c8cf54c1a/2.58.227 (schema 48, DDL 0)"
+    },
+    "rows": {
+      "verified": [
+        "MAC-S6-308",
+        "MAC-S6-MEM-01",
+        "MAC-S6-REST-01",
+        "MAC-S7-FEED-04",
+        "MAC-S7-FEED-01",
+        "MAC-S7-FEED-02",
+        "MAC-S7-FEED-03",
+        "MAC-AC-18",
+        "MAC-S6-311",
+        "MAC-S6-310",
+        "MAC-S15-04",
+        "MAC-S15-05",
+        "MAC-S15-07",
+        "MAC-S15-11"
+      ],
+      "ready_for_live_rfl": [
+        "MAC-S6-SCN-01"
+      ],
+      "pending_d2": [
+        "MAC-S6-345",
+        "MAC-AC-15"
+      ],
+      "rfl_untouched": [
+        "MAC-S6-307",
+        "MAC-S15-03",
+        "MAC-S6-FEED-03",
+        "MAC-S6-346"
+      ]
+    },
+    "evidence_semantics": "Приёмка — на байтах, которые production реально отдаёт: served app.js/app.css и reverse-подстановка index.html побайтно равны reviewed/checkout 374dc6060. B3 e2e (131/131) и B1/B2 (138/0, 92/0) прогонялись на этих байтах с синтетическим API-стендом и TMA stub; живая TMA-сессия и production-derived snapshot не снимались. Это deployed-byte доказательство, а не живое наблюдение backend в TMA."
+  },
+  "binding_2026_11_21_m4b_b3":   {
+    "date": "2026-11-21",
+    "scope": "MOD-ACL-UX-01 M4B B3 deployed binding: «Статус» — компактная память, QRNG last success, лента опыта/уроков, 5/8 стадий, resilience, 503/unknown",
+    "candidate": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "deployed": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "content": "ff8a596367dc2e576e7034b980f27cddfcbb4014",
+    "reviewed_candidate": "237bf6103d03cb603ca6e02b634c374431ef8654",
+    "base": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "base_version": "2.58.227",
+    "branch": "release/mod-acl-m4b3-2.58.228",
+    "changed_rows": [
+      "MAC-S6-308",
+      "MAC-S6-MEM-01",
+      "MAC-S6-REST-01",
+      "MAC-S7-FEED-04",
+      "MAC-S7-FEED-01",
+      "MAC-S7-FEED-02",
+      "MAC-S7-FEED-03",
+      "MAC-AC-18",
+      "MAC-S6-311",
+      "MAC-S6-310",
+      "MAC-S15-04",
+      "MAC-S15-05",
+      "MAC-S15-07",
+      "MAC-S15-11",
+      "MAC-S6-SCN-01",
+      "MAC-S6-345",
+      "MAC-AC-15"
+    ],
+    "status_change": "14 VERIFIED (308, MEM-01, REST-01, S7-FEED-01..04, AC-18, 310, 311, S15-04/05/07/11); 1 READY_FOR_LIVE (SCN-01, agent-owned wait: production-derived snapshot/TMA); 2 PENDING без изменения (S6-345, AC-15 — D2 нет страницы полной трассы); 4 прежних RFL (S6-307, S15-03, S6-FEED-03, S6-346) не тронуты.",
+    "evidence_semantics": "Приёмка — на байтах, которые production реально отдаёт: served app.js/app.css и reverse-подстановка index.html побайтно равны reviewed/checkout 374dc6060. B3 e2e (131/131) и B1/B2 (138/0, 92/0) прогонялись на этих байтах с синтетическим API-стендом и TMA stub; живая TMA-сессия и production-derived snapshot не снимались. Это deployed-byte доказательство, а не живое наблюдение backend в TMA.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 110,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 11,
+        "PENDING": 143
+      },
+      "m4b": {
+        "VERIFIED": 20,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 17
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 70,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 97
+      },
+      "manual": {
+        "VERIFIED": 40,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 3,
+        "PENDING": 46
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 124,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 12,
+        "PENDING": 128
+      },
+      "m4b": {
+        "VERIFIED": 34,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 2
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 78,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 89
+      },
+      "manual": {
+        "VERIFIED": 46,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 39
+      }
+    },
+    "residual": {
+      "D2": "MAC-S6-345/AC-15: страницы полной трассы нет (D2 — нет источника/контракта вне M4B); строки PENDING.",
+      "SCN-01": "Экранная часть проверена на served-байтах, но screenshots не привязаны к production-derived API snapshot; RFL с agent-owned wait.",
+      "RFL-untouched": "MAC-S6-307, MAC-S15-03, MAC-S6-FEED-03, MAC-S6-346 сохраняют прежние approved wait на 275a1b7c/1b7d43333; кандидат-привязанной re-evidence на 374dc6060 нет по решению задачи.",
+      "LIVE-TMA": "Аутентифицированной TMA-сессии нет (/api/config 401, initData не фабриковался) — живая матрица на реальной странице не наблюдалась.",
+      "BROAD-SWEEP": "Broad sweep 3033 passed / 40 failed — те же падения на базе c8cf54c1a; 35 из 40 поштучно на базе не перепрогонялись."
+    },
+    "gate_ref": "gate_status.m4b_b3_2_58_228_gates_2026_11_21",
+    "backlog_ref": "plans/backlog.md — раздел «MOD-ACL-UX-01 / 2.58.228 (B3)»: BL-REL228-DR-01..05 дедуп с BL-M4B3-R1-NB*, BL-LVS-RV227-N02 уже в общем backlog.",
+    "binding_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/binding-2026-11-21.md",
+      "sha256": "39fa62bd6c65172045d6aa0fda815a081464efe456b422fa2b31167d81138850"
+    }
+  },
+  "counts_2026_11_21_m4b_b3": {
+    "recorded_at": "2026-11-21",
+    "total": 288,
+    "VERIFIED": 124,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 12,
+    "PENDING": 128,
+    "changed_rows": {
+      "MAC-S6-308": "PENDING→VERIFIED",
+      "MAC-S6-MEM-01": "PENDING→VERIFIED",
+      "MAC-S6-REST-01": "PENDING→VERIFIED",
+      "MAC-S7-FEED-04": "PENDING→VERIFIED",
+      "MAC-S7-FEED-01": "PENDING→VERIFIED",
+      "MAC-S7-FEED-02": "PENDING→VERIFIED",
+      "MAC-S7-FEED-03": "PENDING→VERIFIED",
+      "MAC-AC-18": "PENDING→VERIFIED",
+      "MAC-S6-311": "PENDING→VERIFIED",
+      "MAC-S6-310": "PENDING→VERIFIED",
+      "MAC-S15-04": "PENDING→VERIFIED",
+      "MAC-S15-05": "PENDING→VERIFIED",
+      "MAC-S15-07": "PENDING→VERIFIED",
+      "MAC-S15-11": "PENDING→VERIFIED",
+      "MAC-S6-SCN-01": "PENDING→READY_FOR_LIVE (RFL)",
+      "MAC-S6-345": "PENDING без изменения статуса (D2 gap)",
+      "MAC-AC-15": "PENDING без изменения статуса (D2 gap)"
+    },
+    "why": "2.58.228 @ 374dc6060 выкачен (content ff8a59636, reviewed candidate 237bf6103, база/откат c8cf54c1a/2.58.227, schema 48/DDL 0). B3 закрывает «Статус» M4B: компактная память с D6-рядами 24ч/7д, честный последний успех QRNG, лента опыта/уроков под метриками (общий SFeed), 5/8 стадий воронки, resilience пяти лент, 503/unknown, scoping уроков. SCN-01 остаётся RFL (production-derived snapshot не снимался), D2 (345/AC-15) — PENDING.",
+    "m4b": {
+      "total": 41,
+      "VERIFIED": 34,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 2
+    },
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "items": {
+      "total": 186,
+      "VERIFIED": 78,
+      "REVIEW": 11,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 89
+    },
+    "manual": {
+      "total": 102,
+      "VERIFIED": 46,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 39
+    },
+    "note": "counts_2026_11_21_m4b_b2 остаётся историческим блоком 2.58.225; counts_2026_11_21_m4b_b1 — 2.58.224."
+  },
+  "postrelease_wait_disposition_2026_11_21_m4b_b3": {
+    "approved_by": "PM binding 2026-11-21 по задаче Orchestrator (M4B B3): passive future evidence, agent-owned, не owner QA; строка паркуется, очередь не блокируется.",
+    "approved_postrelease_wait": true,
+    "scope": [
+      "MAC-S6-SCN-01"
+    ],
+    "basis": "Reviewer review-r1 addendum row_disposition.ready_for_live_rfl=[MAC-S6-SCN-01] и limitation «Production-derived snapshot не снимался; SCN-01 — READY_FOR_LIVE/RFL, не VERIFIED»; delta review r1 повторяет ready_for_live_rfl=[MAC-S6-SCN-01]. Экранная часть проверена на served-байтах 2.58.228 (131/131), незакрытым остаётся только production-derived snapshot/живая TMA, а не дефект кандидата.",
+    "reviewer_artifact": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+      "sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+      "delta_review": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+        "sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+      }
+    },
+    "note": "postrelease_wait в строке и approved_postrelease_wait в review-записи — machine-readable запись уже заявленного Reviewer'ом RFL-вердикта и его limitation, а не новое одобрение. Ни одна строка не VERIFIED без реального deployed-byte доказательства; SCN-01 не VERIFIED."
   },
   "items": [
     {
@@ -10532,7 +11200,7 @@
       },
       "live_requirement_rebind_2026_11_21": "live_when preprod→postdeploy: наблюдение возможно только на выкаченном релизе, в котором B1 впервые появился; acceptance не менялся. Тот же приём, что у MAC-S2-84 (rebind 2026-11-17)."
     },
-    {
+        {
       "source_id": "L00308",
       "source_line": 308,
       "source_text_sha256": "2c142d9166eb2b5d31616ace5da756a5fb7785a12d92446b8d129c6183d7d442",
@@ -10544,15 +11212,66 @@
       "acceptance": "Сводка здоровья памяти компактна и ведёт к причинам и истории; нет вертикальной ведомости чисел, прижатых к правому краю.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "5 смысловых индикаторов вместо вертикальной ведомости: «Активные факты · 42 · 24ч: 6 · 7д: 19», «Требуют перепроверки · 3», «Просрочены · 7», «Убеждения · 4», «Последнее обновление · 14.10.2026, 01:55:00»; техсчётчики — в закрытом <details> (techOpen=false, techHasRows=5); правой «ведомости чисел» нет (no_right_number_ledger); ссылки на причины/историю #/memory/rag и #/oversight?tab=runs (memory_links). Проверки на 1920/1440/390/360: five_indicators, tech_in_details, no_right_number_ledger, memory_links.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-308.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-308"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла MAC-S6-308: 5 индикаторов, техсчётчики в details, ссылки на причины/историю."
     },
     {
       "source_id": "L00309",
@@ -10620,7 +11339,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "L00310",
       "source_line": 310,
       "source_text_sha256": "b3a43ea575531150a86f3afc8259317ce02bf71a14c9402aacaae138b3a52fb2",
@@ -10632,17 +11351,68 @@
       "acceptance": "Блоки сна, последнего LLM-вызова с динамической высотой и бюджетов идут в заданном порядке.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Порядок сон → последний LLM-вызов → бюджеты: offsetTop 2364 < 2735 < 2847 (1920), 3467 < 3972 < 4156 (390) — order_sleep_exec_budgets; высота last call динамическая и не равна карточке сна (355 vs 96 px на 1920; 365 vs 168 на 390) — dynamic_heights, без инлайновых фиксов высоты.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-310.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-310"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла S6-310: порядок сон→last call→бюджеты и динамическая высота last call."
     },
-    {
+        {
       "source_id": "L00311",
       "source_line": 311,
       "source_text_sha256": "7a99d47c6348bcbd5d716971478e4dbc6dfffe70e9bc0e7fa19a28f93d382f2b",
@@ -10654,15 +11424,66 @@
       "acceptance": "Аналитические ряды, истории памяти, QRNG и опыт идут по смысловым связям без повторов; опыт содержит компактную живую ленту под метриками.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Ровно один блок каждого вида (single_blocks на 4 viewport): data-experience=1, data-random-source=1, data-expired-block=1, #status-logs=1, stories-блок на «Статусе»=1, лента «Опыт»=1, полная цепочка в аналитике=1; лента стоит под метриками, блоки не дублируются; QRNG-ссылка ведёт в #/modules/random.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s6-311.md",
           "description": "наблюдаемый артефакт проверки MAC-S6-311"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла S6-311: инвентарь одиночных блоков, лента под метриками, смысловые связи без повторов."
     },
     {
       "source_id": "L00313",
@@ -11196,7 +12017,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "L00345",
       "source_line": 345,
       "source_text_sha256": "590a2dee8c1fcd79c7ed7e889e5ec934c1327d60ab3a63f45156cfe654a241b7",
@@ -11274,7 +12095,8 @@
         }
       ],
       "pending_condition": "D2 gap: «ссылка на трассу» из acceptance не реализована — есть только correlation_id и переход в существующую Аналитику; deployed-byte данные/латентность/ошибки/стоимость проверены, но строка не VERIFIED.",
-      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы."
+      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы.",
+      "b3_2026_11_21": "В релиз 2.58.228 не входит: acceptance требует страницу полной трассы (D2), нового контракта вне M4B; поля latency_ms/l1_failure_mode/l1_finish_reason уже выкачены B2 (D1) и не переизобретались (b3-scope §3.2). Статус PENDING сохранён, причина — честный gap D2."
     },
     {
       "source_id": "L00346",
@@ -14241,7 +15063,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "L00630",
       "source_line": 630,
       "source_text_sha256": "e62769110167fb30876725d996102e3097ce602ab88d5b4e65c6a9b772ad6f8a",
@@ -14319,7 +15141,8 @@
         }
       ],
       "pending_condition": "D2 gap: «ссылка на трассу» из acceptance не реализована — есть только correlation_id и переход в существующую Аналитику; deployed-byte данные/латентность/ошибки/стоимость проверены, но строка не VERIFIED.",
-      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы."
+      "b2_partial_2026_11_21": "B2 закрыл всё, кроме ссылки на полную трассу (D2). D1 даёт latency_ms/error/finish, UI честно подписывает отсутствие страницы трассы.",
+      "b3_2026_11_21": "В релиз 2.58.228 не входит: acceptance требует страницу полной трассы (D2), нового контракта вне M4B; поля latency_ms/l1_failure_mode/l1_finish_reason уже выкачены B2 (D1) и не переизобретались (b3-scope §3.2). Статус PENDING сохранён, причина — честный gap D2."
     },
     {
       "source_id": "L00631",
@@ -14423,7 +15246,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "L00633",
       "source_line": 633,
       "source_text_sha256": "992e8020bd68dcbf12f6eded23f40a083d198ab684ec28ed90257d6d7e555bb8",
@@ -14435,15 +15258,66 @@
       "acceptance": "Компактная лента опыта и уроков под индикаторами читает реальные события, разделяет опыт и урок, показывает backlog/partial и причины нуля, принимает ручную прокрутку.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Реальные события: status.experience.items (только kind='applied') + read-only GET /api/memory/lessons?chat_id=<active>&limit=20; разные дорожки опыт/урок (track_experience_only, track_lesson_only, feed_rows_both_tracks); честные нули и причины: «недостаточно доказательств — кандидатов не отобрано (отклонено: 40, дубликатов: 12, LLM недоступен: 3 раз)» и «semantic backlog 250, worker: failed (llm_timeout) — техническая причина, а не «нет доказательств»» (empty_evidence_reason, worker_backlog_reason, worker_not_evidence_reason); ручная прокрутка держит позицию (feed_no_jump_to_start); fake outcomes не рисуются (track_lesson_applied_only).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-ac-18.md",
           "description": "наблюдаемый артефакт проверки MAC-AC-18"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла AC-18: реальные события, разделение опыт/урок, backlog/partial и причины нуля, без fake outcomes."
     },
     {
       "source_id": "L00634",
@@ -14914,7 +15788,7 @@
       },
       "live_requirement_rebind_2026_11_21": "live_when preprod→postdeploy: наблюдение возможно только на выкаченном релизе, в котором B1 впервые появился; acceptance не менялся. Тот же приём, что у MAC-S2-84 (rebind 2026-11-17)."
     },
-    {
+        {
       "source_id": "L00670",
       "source_line": 670,
       "source_text_sha256": "43562e82fb394b62dd3be3c95ae84f0cbb7f61ff37d9c9cd41c8a1e2b5da6fb2",
@@ -14926,7 +15800,7 @@
       "acceptance": "Пять лент выдерживают длинные имена, неизвестные даты, ручную прокрутку, hover, touch, reduced motion, потерю фокуса и новые элементы без скачков в начало.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
@@ -14949,6 +15823,55 @@
           "observation": "Deploy 2.58.224: identity verified_deployed (deployed=checkout=275a1b7c, dirty=false, NRestarts=0, MainPID 2661360), health local/public 200 {\"status\":\"ok\",\"version\":\"2.58.224\"}, schema user_version=48 / 130 таблиц / DDL 0 / schema_migrations rows sha pre==post, journal 0 CRITICAL в новом процессе (2 Traceback — провайдерский embedding 503). Served bytes = checkout: app.js 88d3dd2a… 2 472 377 B, app.css 5f2079e5… 509 131 B, index.html dbc38cb4… 1 431 144 B (блоб b4c71f83… + 18 подстановок 2.58.224). PM-перепроверка 2026-11-21 по публичному HTTPS: /healthz 200 2.58.224, /web/app.js 88d3dd2a…, /web/static/app.css 5f2079e5…, /web/index.html dbc38cb4…. Rollback не использован (две внутренние попытки 1-2 откатились на 40fe603f/2.58.223 из-за багов DevOps-guard, не продукта).",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b1/release-2.58.224/deploy-2.58.224.json",
           "artifact_sha256": "32ed41114573a59fb1b59e56b1c5d10d0b7b29d7ca6e8d1ef51f7569a3fbdfb2"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Полный resilience-набор: длинные имена, ts=null (неизвестные даты), ручная прокрутка во время автоанимации, pointer hover, touch drag, потеря фокуса, приход новых элементов, modal-пауза, reduced-motion — позиция не сбрасывается в начало (node mod_acl_ux_m4b_feeds_test.js §8a–8h, 8 сценариев; e2e feed_no_jump_to_start, feed_wheel_pauses, feed_touch_pauses, reduced_motion_no_motion, reduced_motion_rows_present); B1 138/0 подтверждает, что прежний компонентный набор не сломан.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
         }
       ],
       "expected_evidence": [
@@ -14958,9 +15881,10 @@
           "description": "наблюдаемый артефакт проверки MAC-S15-04"
         }
       ],
-      "b1_partial_2026_11_21": "B1 закрыл компонентную часть (44 px, tablist/aria, keyboard, reduced motion, pause/resume, позиция); полный набор resilience-сценариев остаётся за B3."
+      "b1_partial_2026_11_21": "B1 закрыл компонентную часть (44 px, tablist/aria, keyboard, reduced motion, pause/resume, позиция); полный набор resilience-сценариев остаётся за B3.",
+      "b3_2026_11_21": "B3 закрыла S15-04: resilience-набор пяти лент (длинные имена, даты, hover/touch, фокус, новые элементы, reduced-motion) без скачков."
     },
-    {
+        {
       "source_id": "L00671",
       "source_line": 671,
       "source_text_sha256": "844760f16813f1381cde3cb6dbb00406a65dd2903d6bd7b81647a3556583b87c",
@@ -14972,15 +15896,66 @@
       "acceptance": "При 1000 эпизодов и 0 кандидатов UI отличает недостаточную доказательность от технического молчания worker.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "1000 эпизодов / 0 кандидатов: (a) rejected/duplicates>0 → «недостаточно доказательств — кандидатов не отобрано (отклонено: 40, дубликатов: 12, LLM недоступен: 3 раз)»; (b) pending>0 + job null/failed → «semantic backlog 250, worker: failed (llm_timeout) — техническая причина, а не «нет доказательств»»; (c) null ≠ [] (успешный пустой ответ → «Записей опыта пока нет … это не ошибка»); выключенная функция — отдельная причина. empty_evidence_reason, worker_backlog_reason, worker_not_evidence_reason; node §7.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s15-05.md",
           "description": "наблюдаемый артефакт проверки MAC-S15-05"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла S15-05: UI различает недостаточную доказательность и техническое молчание worker."
     },
     {
       "source_id": "L00672",
@@ -15004,7 +15979,7 @@
         }
       ]
     },
-    {
+        {
       "source_id": "L00673",
       "source_line": 673,
       "source_text_sha256": "782132e97431303f212383f0489e5de8462163490bff1c66b1a858ce04f2cff9",
@@ -15016,15 +15991,66 @@
       "acceptance": "Урок другого чата не показывается в статусе этого чата как активный.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "Клиентский фильтр по scope_chat_id/scope==='global': чужой урок не показывается в статусе этого чата (lesson_hidden_foreign, scope_no_foreign_lesson); negative fixture — сервер вернул чужой урок, UI не показывает его активным; Python scoping обоих источников test_s15_07_foreign_lesson_never_active_in_status_or_api (tests/test_mca16_experience_block_e_round1039.py); scope чата подписан (scope_chat_named, 6 строк в раскрытии).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s15-07.md",
           "description": "наблюдаемый артефакт проверки MAC-S15-07"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла S15-07: чужой урок не активен в статусе этого чата (UI + negative fixture + Python scoping)."
     },
     {
       "source_id": "L00674",
@@ -15093,7 +16119,7 @@
       ],
       "pending_condition": "Wildcard и global admin имеют одинаковый доступ (тесты), но «без обхода прав чужого личного чата» живым прогоном не проверялось. Условие: живой негативный прогон по чужому DM с валидной сессией второго (не-админского) аккаунта; имперсонация запрещена."
     },
-    {
+        {
       "source_id": "L00677",
       "source_line": 677,
       "source_text_sha256": "0ccff5ffcc7acfded634fe2152c2c76bd782fc55c894c5a8b8d6444308abb6af",
@@ -15105,15 +16131,66 @@
       "acceptance": "503 не превращается в «нулевой опыт» или «нет последнего вызова»; unknown показывает время последнего успеха.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "ui",
+          "ref": "Deployed-byte B3 e2e 2.58.228: served-байты production байт-в-байт = reviewed/checkout 374dc6060; 131/131, 4 viewport, синтетический API-стенд + TMA stub",
+          "observation": "503 на /api/status → «Не удалось получить статус сервера (HTTP 503). последний успешный ответ экрана: 21.11.2026, 21:27:53. Показанные ранее данные не обнуляются — текущее состояние неизвестно» (fail_unknown_state, fail_last_success_time, fail_not_zero_experience); дорожка уроков: 503 → «Состояние уроков неизвестно … это не «уроков нет»», loading → «Уроки загружаются…», после успеха и повторного 503 — «последний успешный ответ ленты уроков: 21.11.2026, 21:27:48» (lesson_503_*, lesson_loading_*, lesson_after_ok_*); вечного спиннера нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+          "artifact_sha256": "3bf37d3e7d80572c347ea661a49e71d719df80d1b585b8f36a782975c53eca6e",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "test",
+          "ref": "Independent delta review r1: node 12/12, focused pytest 65, B3 e2e 131/131, B1 138/0, B2 92/0 на tip 374dc6060",
+          "observation": "Независимые прогоны Reviewer на tip 374dc6060 (delta-review-r1 §3): node 12/12 rc=0 (в т.ч. m4b3_experience_feed_test.js MOD-ACL-UX-M4B3-EXPERIENCE-OK, mod_acl_ux_m4b_feeds_test.js B1-FEEDS-OK, evol001_005_widgets_test.js EVOL-001-005-OK); focused pytest 65 passed (memory_overview_api, evol020_ui, asap8_v63_b03_memory, mca16_block_e, oversight_api, oversight); B3 e2e 131/131 M4B-B3-STATUS-E2E-OK; B1 138/0; B2 92/0; pin-guard 856/4 и broad sweep 3033/40 — те же падения на базе c8cf54c1a (pre-existing).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "artifact_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "Independent B3 review-r1 addendum (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY) for exact 374dc6060/2.58.228",
+          "observation": "review-r1 (NEEDS_FIXES, B3-R1-01) заменён addendum'ом для exact 237bf6103: APPROVED_FOR_RELEASE_PREPARATION, блокер закрыт (503/loading/idle не выдают «Уроков пока нет»; last success из experienceLessonsAt; EB-1 title/aria), новых блокеров нет; строка входит в row_disposition.candidate_bound_review. Delta review r1: APPROVED_FOR_DEPLOY exact 374dc6060 (content ff8a59636, base/rollback c8cf54c1a/2.58.227), blockers 0; product bytes = reviewed candidate (11/12 B3-файлов byte-identical, отличие только version pin tools/ui_mod_acl_m4b3_status_e2e.py), 0 merges, cherry-pick patch-id 5/5, product web delta empty.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md",
+          "artifact_sha256": "436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1.md",
+            "sha256": "1210de293c8e4e3b5b03a6f24de1a600a5c7167a615c5efc6e316d5924b60f2e",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по B3-R1-01; вердикт заменён addendum'ом для 237bf6103, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+          "delta_review_sha256": "cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc"
+        },
+        {
+          "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "produced_on": "374dc60609986a9250170a34a48c93bf2ba85e29",
+          "type": "production",
+          "ref": "Deploy 2.58.228 @ 374dc6060 (production identity, served-byte identity, schema/DDL, journal, settings, backup)",
+          "observation": "Deploy 2.58.228: identity verified_deployed (deployed_sha=checkout_sha=HEAD=374dc6060, dirty=false, previous c8cf54c1a/2.58.227, NRestarts=0, MainPID 2944369, process_started 10:56:30Z > deployed_at 10:56:28Z); health local+public 200 {version 2.58.228}; schema user_version=48, 130 таблиц, schema_migrations 37 строк/max 48, row sha16 pre==post, DDL 0; served bytes = reviewed: /web/app.js 37fd2f0c… 2 518 012 B, обратная подстановка index.html → d3e3d2b0… (18×?v=2.58.228, 0 placeholder), /web/static/app.css b6675a10… 513 835 B; PG digests pre==post (bot_settings 548, chat_profiles 3), .env не менялся; journal окна рестарта 518 строк: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258228-20261121T104920Z.db 4 930 584 576 B sha 6a890d7e… integrity/quick ok, rollback copy 258227 сохранена; disk cleanup keep=2, удалён 258226, free 58.7 GiB, temp 0, stray ppid1 0; rollback не использован (цель c8cf54c1a/2.58.227, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/deploy-2.58.228.json",
+          "artifact_sha256": "c40b2b5f7eb4fb6f9cd38a339ca160e1fc4898b430105f5e7b9e0f32b66f9eec",
+          "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4b/mac-s15-11.md",
           "description": "наблюдаемый артефакт проверки MAC-S15-11"
         }
-      ]
+      ],
+      "b3_2026_11_21": "B3 закрыла S15-11: 503 → unknown с временем последнего успеха, без обнуления и ложного «нет»."
     },
     {
       "source_id": "L00678",
