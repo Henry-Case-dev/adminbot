@@ -9,12 +9,13 @@
   },
   "candidate": {
     "branch": "feat/mod-acl-m4b3",
-    "sha": "933ffc4e26ff1855794c39bef3688fa0b0627175",
+    "sha": "237bf6103d03cb603ca6e02b634c374431ef8654",
     "commits": {
       "c1": "35f4fd882",
       "c2": "153825aa4",
       "c3": "39cb1f5e3",
-      "c3_1": "933ffc4e2"
+      "c3_1": "933ffc4e2",
+      "c4": "237bf6103"
     },
     "app_version_unchanged": "2.58.226",
     "ddl": 0,
@@ -40,29 +41,151 @@
     "web/static/app.css": "b6675a106df226c0468c7cda3bd3a70ce31dcbabca4b02d53738382731eb1a10"
   },
   "rows": {
-    "MAC-S6-308": {"status": "closed", "class": "UI+CSS", "evidence": ["node:m4b3_experience_feed_test.js#10", "e2e:b3#five_indicators/tech_in_details/no_right_number_ledger", "node:asap8_v63_w3_status_logs_test.js#3"]},
-    "MAC-S6-MEM-01": {"status": "closed", "class": "UI+D6", "evidence": ["pytest:test_webapp_memory_overview_api.py::TestFactsMetricsD6 (4)", "e2e:b3#facts_numbers/empty_unknown_not_zero"], "ddl": 0, "fail_open": "null"},
-    "MAC-S6-REST-01": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#9", "e2e:b3#random_last_success/fallback_label_honest/none_last_success_dash/random_draws_panel_kept/random_uses_panel_kept"]},
-    "MAC-S7-FEED-04": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#3", "pytest:test_evol020_ui.py::test_ui_full_chain_stays_in_experience_analytics", "e2e:b3#five_key_stages/expand_link/analytics_full_chain"]},
-    "MAC-S7-FEED-01": {"status": "closed", "class": "UI+CSS", "evidence": ["node:m4b3_experience_feed_test.js#1", "e2e:b3#feed_window(144px)/feed_rows_both_tracks/no_h_overflow/no_nested_scrolls(4 viewport)"]},
-    "MAC-S7-FEED-02": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#4", "e2e:b3#experience_rows_are_applied/lesson_rows_have_grounds/track_lesson_applied_only"]},
-    "MAC-S7-FEED-03": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#5/#6", "e2e:b3#feed_autoplay_runs/feed_wheel_pauses/feed_resumes/feed_touch_pauses/detail_*"]},
-    "MAC-AC-18": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#4", "e2e:b3#feed_rows_both_tracks/empty_evidence_reason"]},
-    "MAC-S6-311": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#11", "e2e:b3#single_blocks"]},
-    "MAC-S6-310": {"status": "closed", "class": "evidence", "evidence": ["node:m4b3_experience_feed_test.js#12", "e2e:b3#order_sleep_exec_budgets/dynamic_heights/no_nested_scrolls"]},
-    "MAC-S15-04": {"status": "closed", "class": "UI+test", "evidence": ["node:mod_acl_ux_m4b_feeds_test.js#8a-8h", "e2e:b3#feed_wheel_pauses/feed_touch_pauses/feed_no_jump_to_start/reduced_motion_no_motion", "e2e:B1 138/0"]},
-    "MAC-S15-05": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#7", "e2e:b3#empty_evidence_reason/worker_backlog_reason/worker_not_evidence_reason"]},
-    "MAC-S15-07": {"status": "closed", "class": "UI+PYTEST", "evidence": ["pytest:test_mca16_experience_block_e_round1039.py::test_s15_07_foreign_lesson_never_active_in_status_or_api", "node:m4b3_experience_feed_test.js#4(L8 filtered)", "e2e:b3#lesson_hidden_foreign/scope_no_foreign_lesson"]},
-    "MAC-S15-11": {"status": "closed", "class": "UI", "evidence": ["node:m4b3_experience_feed_test.js#8", "e2e:b3#fail_unknown_state/fail_last_success_time/fail_not_zero_experience"]},
-    "MAC-S6-SCN-01": {"status": "ready_for_live", "class": "LIVE", "evidence": ["e2e:b3 112/112", "shots:12"], "limitation": "production-derived snapshot not taken (no SSH/prod by task boundary); synthetic fixture clearly labelled in report"}
+    "MAC-S6-308": {
+      "status": "closed",
+      "class": "UI+CSS",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#10",
+        "e2e:b3#five_indicators/tech_in_details/no_right_number_ledger",
+        "node:asap8_v63_w3_status_logs_test.js#3"
+      ]
+    },
+    "MAC-S6-MEM-01": {
+      "status": "closed",
+      "class": "UI+D6",
+      "evidence": [
+        "pytest:test_webapp_memory_overview_api.py::TestFactsMetricsD6 (4)",
+        "e2e:b3#facts_numbers/empty_unknown_not_zero"
+      ],
+      "ddl": 0,
+      "fail_open": "null"
+    },
+    "MAC-S6-REST-01": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#9",
+        "e2e:b3#random_last_success/fallback_label_honest/none_last_success_dash/random_draws_panel_kept/random_uses_panel_kept"
+      ]
+    },
+    "MAC-S7-FEED-04": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#3",
+        "pytest:test_evol020_ui.py::test_ui_full_chain_stays_in_experience_analytics",
+        "e2e:b3#five_key_stages/expand_link/analytics_full_chain"
+      ]
+    },
+    "MAC-S7-FEED-01": {
+      "status": "closed",
+      "class": "UI+CSS",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#1",
+        "e2e:b3#feed_window(144px)/feed_rows_both_tracks/no_h_overflow/no_nested_scrolls(4 viewport)"
+      ]
+    },
+    "MAC-S7-FEED-02": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#4",
+        "e2e:b3#experience_rows_are_applied/lesson_rows_have_grounds/track_lesson_applied_only"
+      ]
+    },
+    "MAC-S7-FEED-03": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#5/#6",
+        "e2e:b3#feed_autoplay_runs/feed_wheel_pauses/feed_resumes/feed_touch_pauses/detail_*"
+      ]
+    },
+    "MAC-AC-18": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#4",
+        "e2e:b3#feed_rows_both_tracks/empty_evidence_reason"
+      ]
+    },
+    "MAC-S6-311": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#11",
+        "e2e:b3#single_blocks"
+      ]
+    },
+    "MAC-S6-310": {
+      "status": "closed",
+      "class": "evidence",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#12",
+        "e2e:b3#order_sleep_exec_budgets/dynamic_heights/no_nested_scrolls"
+      ]
+    },
+    "MAC-S15-04": {
+      "status": "closed",
+      "class": "UI+test",
+      "evidence": [
+        "node:mod_acl_ux_m4b_feeds_test.js#8a-8h",
+        "e2e:b3#feed_wheel_pauses/feed_touch_pauses/feed_no_jump_to_start/reduced_motion_no_motion",
+        "e2e:B1 138/0"
+      ]
+    },
+    "MAC-S15-05": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#7",
+        "e2e:b3#empty_evidence_reason/worker_backlog_reason/worker_not_evidence_reason"
+      ]
+    },
+    "MAC-S15-07": {
+      "status": "closed",
+      "class": "UI+PYTEST",
+      "evidence": [
+        "pytest:test_mca16_experience_block_e_round1039.py::test_s15_07_foreign_lesson_never_active_in_status_or_api",
+        "node:m4b3_experience_feed_test.js#4(L8 filtered)",
+        "e2e:b3#lesson_hidden_foreign/scope_no_foreign_lesson"
+      ]
+    },
+    "MAC-S15-11": {
+      "status": "closed",
+      "class": "UI",
+      "evidence": [
+        "node:m4b3_experience_feed_test.js#8",
+        "e2e:b3#fail_unknown_state/fail_last_success_time/fail_not_zero_experience"
+      ]
+    },
+    "MAC-S6-SCN-01": {
+      "status": "ready_for_live",
+      "class": "LIVE",
+      "evidence": [
+        "e2e:b3 131/131",
+        "shots:12"
+      ],
+      "limitation": "production-derived snapshot not taken (no SSH/prod by task boundary); synthetic fixture clearly labelled in report"
+    }
   },
-  "parked_d2": ["MAC-S6-345", "MAC-AC-15"],
-  "rfl_untouched": ["MAC-S6-307", "MAC-S15-03", "MAC-S6-FEED-03", "MAC-S6-346"],
+  "parked_d2": [
+    "MAC-S6-345",
+    "MAC-AC-15"
+  ],
+  "rfl_untouched": [
+    "MAC-S6-307",
+    "MAC-S15-03",
+    "MAC-S6-FEED-03",
+    "MAC-S6-346"
+  ],
   "tests": {
     "node": {
       "files": 12,
       "failed": 0,
-      "new": ["tests/js/m4b3_experience_feed_test.js"]
+      "new": [
+        "tests/js/m4b3_experience_feed_test.js"
+      ]
     },
     "pytest_scoped": {
       "files": 6,
@@ -77,11 +200,26 @@
       "base_reproduction": "identical failure set on 1cc019ad5 (Compare-Object empty)"
     },
     "e2e": {
-      "b1": {"checks": 138, "failed": 0},
-      "b2": {"checks": 92, "failed": 0},
-      "b3": {"checks": 112, "failed": 0, "report": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json", "screenshots": 12}
+      "b1": {
+        "checks": 138,
+        "failed": 0
+      },
+      "b2": {
+        "checks": 92,
+        "failed": 0
+      },
+      "b3": {
+        "checks": 131,
+        "failed": 0,
+        "report": "plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json",
+        "screenshots": 16,
+        "report_screenshots": 8
+      }
     },
-    "syntax": {"node_check_app_js": "ok", "py_compile": "ok"}
+    "syntax": {
+      "node_check_app_js": "ok",
+      "py_compile": "ok"
+    }
   },
   "configuration_checked": {
     "experience_disabled": "compact feed shows honest disabled reason",
@@ -95,5 +233,25 @@
     "No live TMA session / natural 503 / natural foreign-lesson event was produced.",
     "Production-derived API snapshot not captured (task boundary: no SSH/prod); e2e supports it via MOD_ACL_M4B3_SNAPSHOT.",
     "MAC-S6-SCN-01 remains READY_FOR_LIVE with served-byte screenshots and an explicit limitation."
-  ]
+  ],
+  "b3_r1_01": {
+    "finding": "review-r1.md B3-R1-01 (IN_SCOPE, MAC-S15-11/AC-18/S7-FEED-01)",
+    "fixed_in": "237bf6103",
+    "red": {
+      "lesson_503": "Уроков пока нет — уроки недоступны (temporarily unavailable) — это не «уроков нет»",
+      "lesson_busy": "Уроков пока нет — лента уроков ещё не запрашивалась"
+    },
+    "green": {
+      "kind_loading": "Уроки загружаются…",
+      "kind_unavailable": "Состояние уроков неизвестно + последний успешный ответ ленты уроков / «ещё не было»",
+      "kind_idle": "Уроки ещё не загружались",
+      "kind_empty": "Уроков пока нет (только успешный пустой ответ)",
+      "kind_partial_unavailable": "Состояние ленты неизвестно"
+    },
+    "tests": {
+      "node": "tests/js/m4b3_experience_feed_test.js#8b (6 подкейсов + мутация)",
+      "e2e": "lesson503 / lessonloading / lessonempty / lessonline; lesson_503_*, lesson_loading_*, lesson_empty_*, lesson_after_ok_*"
+    },
+    "nb1": "title/aria на плитках памяти — полный timestamp доступен; mobile-обрезка сохранена (backlog-риск не расширялся)"
+  }
 }

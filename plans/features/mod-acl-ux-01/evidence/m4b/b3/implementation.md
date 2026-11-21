@@ -2,8 +2,8 @@
 
 - Дата: **2026-11-21**. Ветка `feat/mod-acl-m4b3` от production-базы
   `1cc019ad55bd26f465353ba97588cfc28ead859b` (**2.58.226**).
-- Кандидат (HEAD ветки): **`933ffc4e26ff1855794c39bef3688fa0b0627175`**
-  (`c1 35f4fd882` → `c2 153825aa4` → `c3 39cb1f5e3` → `933ffc4e2` nested-scroll guard).
+- Кандидат (HEAD ветки): **`237bf6103d03cb603ca6e02b634c374431ef8654`**
+  (`c1 35f4fd882` → `c2 153825aa4` → `c3 39cb1f5e3` → `933ffc4e2` nested-scroll guard → `237bf6103` B3-R1-01 fix).
 - Роль артефакта: отчёт Builder по 15 B3-строкам scope
   `evidence/m4b/b3-scope-2026-11-21.md`. Версия **не поднималась**, релиз не
   собирался, deploy не выполнялся, prod/SSH/БД/LLM не трогались.
@@ -34,7 +34,7 @@ DDL 0 (`git diff -U0 1cc019ad5..HEAD` не содержит `CREATE/ALTER/DROP T
 
 | Строка | Итог | Доказательство |
 |---|---|---|
-| MAC-S6-308 | закрыта | 5 смысловых плиток вместо вертикальной ведомости; раскладка «Просрочено» и техсчётчики — в `<details>`; ссылки `#/memory/rag`, `#/oversight?tab=runs`; node §10/§7, e2e `*_five_indicators`, `*_tech_in_details`, `*_no_right_number_ledger` (4 viewport + 112 проверок, включая «нет трёх вложенных скроллов») |
+| MAC-S6-308 | закрыта | 5 смысловых плиток вместо вертикальной ведомости; раскладка «Просрочено» и техсчётчики — в `<details>`; ссылки `#/memory/rag`, `#/oversight?tab=runs`; node §10/§7, e2e `*_five_indicators`, `*_tech_in_details`, `*_no_right_number_ledger` (4 viewport + 131 проверка, включая «нет трёх вложенных скроллов» и 4 состояния дорожки «Уроки») |
 | MAC-S6-MEM-01 | закрыта (D6) | `facts_confirmed`/`facts_last_created_at`/`facts_last_24h`/`facts_last_7d` аддитивно, fail-open `null`, DDL 0; 5 индикаторов «Активные факты (+24ч/7д) / Требуют перепроверки / Просрочены / Убеждения / Последнее обновление»; `null → «—» + причина`, измеренный `0` остаётся `0` (pytest `TestFactsMetricsD6` 4/4; e2e `*_facts_numbers`, `empty_unknown_not_zero`) |
 | MAC-S6-REST-01 | закрыта | «последний успех» = `last_batch.created_at` («последний квантовый батч»); только откат → «последний откат» без слова «успех»; нет батча → «—»; ссылка `#/modules/random`; `data-random-details`/`data-random-uses` (MCA-10a/10b) сохранены и открываются (e2e `random_draws_panel_kept`, `random_uses_panel_kept`, `fallback_label_honest`, `none_last_success_dash`) |
 | MAC-S7-FEED-04 | закрыта | «Статус»: 5 ключевых стадий (порядок сервера) + «Развернуть цепочку» → `#/modules/experience`; API по-прежнему 8 стадий; полная 8-стадийная цепочка — в аналитике «Опыта» (та же проекция, один вызов API) |
@@ -48,7 +48,7 @@ DDL 0 (`git diff -U0 1cc019ad5..HEAD` не содержит `CREATE/ALTER/DROP T
 | MAC-S15-05 | закрыта | (a) 1000/0 при rejected/duplicates → «недостаточно доказательств…»; (b) `pending>0` + job null/failed → «semantic backlog N, worker …»; (c) `null ≠ []`; выключено — отдельная причина (node §7; e2e `empty_evidence_reason`, `worker_backlog_reason`, `worker_not_evidence_reason`) |
 | MAC-S15-07 | закрыта | клиентский фильтр по `scope_chat_id`/`scope==='global'` + negative fixture (сервер вернул чужой урок — не активен); Python scoping обоих источников (`test_s15_07_...`), e2e `*_lesson_hidden_foreign`, `scope_no_foreign_lesson` |
 | MAC-S15-11 | закрыта | 503 → «неизвестно» + «последний успешный ответ экрана: …», данные не обнуляются; вечный спиннер убран; «Записей опыта пока нет» при ошибке не показывается (node §8; e2e `fail_unknown_state`, `fail_last_success_time`, `fail_not_zero_experience`) |
-| MAC-S6-SCN-01 | **READY_FOR_LIVE** | Playwright на served-байтах 1920/1440/390/360: 112/112 проверок, скриншоты привязаны к sha256 served-байт + snapshot-хешу + scope global→chat. Production-derived snapshot **не снимался** (SSH/prod запрещены границей задачи) — фикстура синтетическая, limitation записан в отчёте; натуральное TMA-наблюдение остаётся за Reviewer/Release-волной |
+| MAC-S6-SCN-01 | **READY_FOR_LIVE** | Playwright на served-байтах 1920/1440/390/360: 131/131 проверок, скриншоты привязаны к sha256 served-байт + snapshot-хешу + scope global→chat. Production-derived snapshot **не снимался** (SSH/prod запрещены границей задачи) — фикстура синтетическая, limitation записан в отчёте; натуральное TMA-наблюдение остаётся за Reviewer/Release-волной |
 
 Паркуется по D2 (не реализовывалось): **MAC-S6-345**, **MAC-AC-15** —
 acceptance требует страницу полной трассы (новый контракт вне M4B); поля
@@ -80,7 +80,7 @@ RFL (не B3, пассивное ожидание, не занимают сло�
 4. **B1 e2e (served bytes, 6 viewport)**: `138/0` — `M4B-STATUS-E2E-OK`
    (отчёт и скриншоты писались в temp; принятые артефакты B1 не менялись).
 5. **B2 e2e**: `92/0` — `M4B-B2-STATUS-E2E-OK` (temp).
-6. **B3 e2e (новый)**: `112/112`, `M4B-B3-STATUS-E2E-OK`;
+6. **B3 e2e (новый)**: `131/131`, `M4B-B3-STATUS-E2E-OK`;
    `plans/.../b3/e2e-report.json` (served sha256 `app.js 9e4cfd6f…`,
    `index.html d7f293dd…`, `app.css b6675a10…`; snapshot `9573eeb7…`).
 7. `node --check web/app.js` → OK; `py_compile` изменённых модулей/тестов/
@@ -108,3 +108,14 @@ RFL (не B3, пассивное ожидание, не занимают сло�
 Изменение чисто UI + один аддитивный read-only ответ API; откат — возврат
 деплоя на `1cc019ad5` (2.58.226). Данные/схема не меняются (DDL 0), поэтому
 откат не требует миграций и не теряет пользовательских настроек.
+
+## 6. B3-R1-01 (focused fix r1)
+
+Блокер `review-r1.md` (`d5b5cfa78`) исправлен коммитом **`237bf6103`**:
+«Уроков пока нет» — только после успешного пустого ответа; 503/недоступность —
+«Состояние уроков неизвестно» + `experienceLessonsAt` (время последнего
+успешного ответа ленты или «ещё не было»); busy — «Уроки загружаются…»;
+idle — «Уроки ещё не загружались»; «Всё» при недоступных уроках —
+«Состояние ленты неизвестно». Детали RED/GREEN, DOM-тексты и тесты —
+`b3-r1-01.md`. NB-1 закрыт доступностью полного timestamp (title/aria);
+NB-2/NB-3/NB-4 остаются backlog ревью.

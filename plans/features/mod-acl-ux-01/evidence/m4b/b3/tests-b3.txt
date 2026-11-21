@@ -1,4 +1,4 @@
-M4B B3 — фактические прогоны (candidate 933ffc4e2, base 1cc019ad5, 2.58.226)
+M4B B3 — фактические прогоны (candidate 237bf6103, base 1cc019ad5, 2.58.226)
 ==========================================================================
 cwd всех прогонов: корень worktree кандидата
 C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-ux-01-1e46be007668-6da579bb
@@ -50,8 +50,8 @@ B1: python tools/ui_mod_acl_m4b_status_e2e.py
 B2: python tools/ui_mod_acl_m4b2_status_e2e.py
     => {"ok": true, "checks": 92, "failures": []}   M4B-B2-STATUS-E2E-OK
 
-B3: python tools/ui_mod_acl_m4b3_status_e2e.py  (112 checks: + no_nested_scrolls per viewport)
-    => {"ok": true, "checks": 112, "failures": [], "screenshots": 4}
+B3: python tools/ui_mod_acl_m4b3_status_e2e.py  (131 checks: + no_nested_scrolls + 4 lesson-track states)
+    => {"ok": true, "checks": 131, "failures": [], "screenshots": 8}
        M4B-B3-STATUS-E2E-OK
     report: plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json
     served sha256: app.js 9e4cfd6f…, index.html d7f293dd…, app.css b6675a10…
@@ -67,3 +67,13 @@ py_compile web/api/memory_overview.py + tests + tools/ui_mod_acl_m4b3_status_e2e
 git diff --name-only 1cc019ad5..HEAD -- services config handlers  -> пусто
 git diff -U0 1cc019ad5..HEAD | grep CREATE/ALTER/DROP TABLE        -> пусто (DDL 0)
 APP_VERSION = 2.58.226 (не менялся), релиз не собирался, deploy не выполнялся
+
+B3-R1-01 (focused fix 237bf6103) — RED -> GREEN на served-байтах
+---------------------------------------------------------------
+RED  503 lessons:  "Уроков пока нет — уроки недоступны (temporarily unavailable) — это не «уроков нет»"
+RED  busy:         "Уроков пока нет — лента уроков ещё не запрашивалась"
+GREEN loading:     kind=loading      "Уроки загружаются… — идёт запрос ленты уроков · успешных ответов ленты уроков ещё не было"
+GREEN unavailable: kind=unavailable  "Состояние уроков неизвестно — уроки недоступны (…) · успешных ответов ленты уроков ещё не было — это не «уроков нет»"
+GREEN after ok:    kind=unavailable  "… · последний успешный ответ ленты уроков: 21.11.2026, 21:27:48 — это не «уроков нет»"
+GREEN empty ok:    kind=empty        "Уроков пока нет — активных или проверенных уроков нет — это не ошибка"
+Проверки: node 12/12, focused pytest 65/0, B1 138/0, B2 92/0, B3 131/131.
