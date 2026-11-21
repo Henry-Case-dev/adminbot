@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T08:10:00+12:00",
+  "updated": "2026-11-21T17:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2797,16 +2797,17 @@
         "tests/test_history_isolation.py",
         "tests/test_p0_hc_telegram_egress.py",
         "tests/test_p0_hc_acceptance.py",
-        "plans/features/p0-history-coverage-temporal-egress/**"
+        "plans/features/p0-history-coverage-temporal-egress/**",
+        "tests/test_direct_chat.py"
       ],
       "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
       "nonblocking": false,
       "created": "2026-11-21",
       "updated": "2026-11-21T07:15:00+12:00",
       "map_bound_at": "2026-11-21T01:15:00+12:00",
-      "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof.",
+      "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof. 2026-11-21 17:05: test-only amendment `tests/test_direct_chat.py` - five stale pre-B oracles (HC-B-F1 reply segment `| ответ на tg:NN`) classified by independent review r2 HC-ACC-R2-F1 as blocking test-only; no product change, no weakened checks.",
       "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
-      "active_work": "2026-11-21: A approved (r3, product a58104f6), C1 approved (f610db25), B approved (r2, product 1fe684d3). C2 prior session terminated after preserving worktree ...-683cfa06 (branch p0/hc-c2, C1 merge 743286354; uncommitted call-site + tests); replacement Builder recovering/completing C2 without reset. ACCEPT pending after C2 review.",
+      "active_work": "2026-11-21: A approved (r3, product a58104f6), C1 approved (f610db25), B approved (r2, product 1fe684d3), C2 approved (927896521); ACCEPT F1/F2 fixed at product 4bb7e593c, harness F5/F6 at f0406347a, paired round5 40 pass / 1 honest partial / 0 fail. Independent review r2 closed F1/F2/F5/F6 and left one blocking test-only finding HC-ACC-R2-F1 (5 stale pre-B oracles in tests/test_direct_chat.py). Narrow test-only fix running; then targeted re-review of that delta and release 2.58.226.",
       "convergence": {
         "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
         "contract_ref": "P0-CORRECTIVE 37 rows after B scope amendment r1 (thread_chain + Thread/Branch payload proof); map sha256 5829649194145d74034f5dfc9a1fece90cfd873364bef7758c657a2eefb1a86d; owner input sha256 961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285; arch contract sha256 6626e7ddee290367323801370e7ea22c8516e14cce36bed1d11bb37b37c3d3da",
@@ -2938,6 +2939,25 @@
             "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
             "verdict": "Approved",
             "blocking_findings": []
+          },
+          {
+            "candidate": "4bb7e593c5d4b085290ff7f034f0f1b28b0233bb",
+            "review_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md#sha256=0eed1c9c8c66a0dbe253161abbb7f57d0f0b724a923136412495d14ac51928fc",
+            "reviewer_session": "ses_e038f4209ffecWGr8B5KjeP088",
+            "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
+            "verdict": "Needs Fixes",
+            "blocking_findings": [
+              {
+                "id": "HC-ACC-R2-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-ACC-PAIRED",
+                  "HC-TIME-PAYLOAD-PROOF"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md#sha256=0eed1c9c8c66a0dbe253161abbb7f57d0f0b724a923136412495d14ac51928fc#HC-ACC-R2-F1"
+              }
+            ],
+            "verdict_raw": "NEEDS_FIXES"
           }
         ]
       }
