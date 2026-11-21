@@ -154,3 +154,60 @@ C2/C3, S1/S2/S3 — не тронуты.
 - `requirements_gate.py check --stage plan` на release-дереве не запускался: `requirements-map.json` есть только в planning
   master; это ограничение линии, не C1.
 - Deploy не выполнялся; release SHA/2.58.229 — отдельная стадия; этот addendum не является production-подтверждением.
+
+## 9. c4: routes byte-freeze re-pin (REL-229-PIN-01)
+
+- Кандидат c4: `4618a3be2` (`feat/mod-acl-m4c1`, parent `83a38a5be`), evidence tip `a7bf0da1f`; master evidence `1aed19bab`/`3740453e2`.
+- Дельта c4: только `tests/test_round1025_f8_registry.py` (+6/-1) и `tests/test_mca23_planned_vs_actual.py` (+5/-1) —
+  осознанный re-pin `ROUTES_SHA256_F11` + rationale; продукт с `eb305b6fe` не менялся, APP_VERSION candidate 2.58.228.
+- Пин: старый `4faa0a5379a9943d7b0f11403a051777eb779a033c3bc069a1b3300cb7392ee7` = sha256(base `374dc6060`);
+  фактический/новый `70875819c728e9da618194476a6d063cc291de375935ae1cc64f405b94cf56c2` = sha256(`web/api/routes.py`,
+  blob `2f0ff2ab1a7e1ae452dbf1bbd9d90221541aa438`); оба файла обновлены; `tools/_pins_258152_reissue_routes.py --check`
+  = `CHECK OK`; routes-инвентарь 76/63 не менялся; diff `routes.py` от base — ровно +12 строк (три honest 503-guard'а),
+  не рефакторинг, без новых endpoint'ов/полей/флагов/DDL.
+- Проверки: 2 целевых pin-теста (`test_mca17c...::test_routes_py_byte_freeze_pin_intact`,
+  `test_round1025_f8_registry...::test_routes_file_unchanged`) — **2 passed**; полный 24-file pin-guard на candidate —
+  **856 passed / 4 failed**, на base `374dc6060` — **856/4 с теми же 4 node-id** (`tool_coordinator` x2,
+  `unified_image` x2); новых падений нет. C1 Playwright — PASS 0 (7 viewport + error/non-global/used-role);
+  Python focused 320/1 (pre-existing `test_r4_custom_modules_removed`); JS 128/131 (3 pre-existing);
+  `node --check`/`py_compile` OK; B1 138/0, B2 92/0, B3 131/131 (product bytes совпадают с `eb305b6fe`, prior-прогоны
+  применимы; Builder также перезапускал).
+- Release integration: `release/mod-acl-m4c1-2.58.229` (`39a5a2593`) содержит product blobs C1, идентичные `eb305b6fe`
+  (`app.js 6b597665e`, `index.html aeadcc7d8`, `services/access.py aa085d479`, `web/api/access.py 2d51bb330`,
+  `web/api/routes.py 2f0ff2ab1`), кроме `config/settings.py` (APP_VERSION 2.58.229). `sha256(routes.py)` на release =
+  новый пин; c4 patch (tests-only) `git apply --check` на release-worktree = **OK**. Текущий release pin-guard по
+  assembly — 854/6 (4 pre-existing + 2 stale-pin); после c4 ожидается **856/4**. Порядок: C1 product commits уже в
+  release, затем cherry-pick c4, затем повторный 24-file pin-guard на release-ветке; deploy — только после зеленого
+  pin-guard и preflight 6.4.
+- Условие: пин валиден только для `routes.py` blob `2f0ff2ab1`; любой последующий Δ routes (C2/C3) требует нового
+  осознанного re-pin. c4 — tests-only, version bump 2.58.229 остается валидным.
+- Вердикт: **APPROVED_FOR_RELEASE_PREPARATION**; REL-229-PIN-01 закрыт; блокеров нет. SCN-01 — RFL; C2/C3 — вне scope;
+  deploy/LLM/SSH/прод не вызывались.
+
+```json
+{
+  "artifact": "REL-229-PIN-01 review (c4)",
+  "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+  "candidate": "4618a3be2",
+  "evidence": "a7bf0da1f",
+  "master_evidence": "1aed19bab / 3740453e2",
+  "base": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "old_pin": "4faa0a5379a9943d7b0f11403a051777eb779a033c3bc069a1b3300cb7392ee7",
+  "new_pin": "70875819c728e9da618194476a6d063cc291de375935ae1cc64f405b94cf56c2",
+  "routes_blob": "2f0ff2ab1a7e1ae452dbf1bbd9d90221541aa438",
+  "route_inventory": "76/63 unchanged",
+  "pin_tool_check": "CHECK OK",
+  "target_pin_tests": "2 passed",
+  "pin_guard_candidate": "856 passed / 4 failed",
+  "pin_guard_base": "856 passed / 4 failed, same node ids",
+  "release_branch": "release/mod-acl-m4c1-2.58.229",
+  "release_head": "39a5a2593",
+  "release_routes_blob": "2f0ff2ab1a7e1ae452dbf1bbd9d90221541aa438",
+  "release_apply_check": "OK",
+  "release_pin_guard_before": "854 passed / 6 failed (4 pre-existing + 2 stale pin)",
+  "release_pin_guard_expected_after_c4": "856 passed / 4 failed",
+  "new_findings": [],
+  "scn_01": "RFL",
+  "c2_c3": "OUT_OF_SCOPE"
+}
+```
