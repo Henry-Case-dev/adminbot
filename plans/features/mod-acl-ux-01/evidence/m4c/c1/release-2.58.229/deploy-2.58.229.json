@@ -1,0 +1,408 @@
+{
+ "schema": "deploy-evidence-v1",
+ "release": "2.58.229",
+ "feature": "MOD-ACL-UX-01 M4C C1",
+ "role": "DevOps",
+ "host": "192.255.209.205",
+ "repo_root": "/var/www/admin_bot",
+ "unit": "admin_bot",
+ "result": "DEPLOY_OK",
+ "verified_claim": false,
+ "authorization": {
+  "delta_review": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+  "verdict": "APPROVED_FOR_DEPLOY",
+  "review_master": "d93f0b979",
+  "authorized_deploy_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "runbook": "deploy-runbook-2.58.229.md from release branch 94e227a2c (absent on origin/master)"
+ },
+ "git": {
+  "branch": "release/mod-acl-m4c1-2.58.229",
+  "deployed_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "content_tip": "f8834c44609ef0d6463f219d7c5fd1b879d3aec6",
+  "base_rollback_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "base_version": "2.58.228",
+  "pre_head": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "pre_branch": "release/mod-acl-m4b3-2.58.228",
+  "origin_release_ref": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "tracked_dirty_after": 0,
+  "diff_content_tip_to_head_product_paths": [],
+  "commits_base_to_head": 14,
+  "merges_base_to_head": 0,
+  "compile": "COMPILE_OK",
+  "compiled_files": [
+   "config/settings.py",
+   "web/api/access.py",
+   "web/api/routes.py",
+   "services/access.py"
+  ],
+  "compile_note": "py_compile of the 4 files at 94e227a2c blobs (same commit range; deploy-window line lost by transport)"
+ },
+ "version": "2.58.229",
+ "db_schema": 48,
+ "ddl_applied": 0,
+ "timestamps": {
+  "recon_started_utc": "2026-11-21T16:14:16Z",
+  "recon_finished_utc": "2026-11-21T16:17:18Z",
+  "deploy_started_utc": "2026-11-21T16:19:32Z",
+  "manifest_deployed_at": "2026-11-21T16:24:04.415148Z",
+  "restart_utc": "2026-11-21T16:24:04Z",
+  "process_started_at": "2026-11-21T16:24:05.820Z",
+  "verify_finished_utc": "2026-11-21T16:31:26Z",
+  "finished_local": "2026-11-22T04:32:00+12:00"
+ },
+ "preflight_6_4": {
+  "method": "PostgreSQL BEGIN READ ONLY",
+  "bot_roles_count": 4,
+  "bot_roles": [
+   {
+    "role_name": "admin",
+    "is_custom": false,
+    "role_type": "global_admin",
+    "permissions": {
+     "wildcard": true
+    }
+   },
+   {
+    "role_name": "local_admin",
+    "is_custom": false,
+    "role_type": "local_admin",
+    "permissions": {
+     "actions": [],
+     "sections": [
+      "limits",
+      "flags",
+      "reactions",
+      "content",
+      "chat_lore"
+     ]
+    }
+   },
+   {
+    "role_name": "moderator",
+    "is_custom": false,
+    "role_type": "moderator",
+    "permissions": {
+     "actions": [
+      "control.restart",
+      "control.stop",
+      "control.start"
+     ],
+     "sections": [
+      "limits"
+     ]
+    }
+   },
+   {
+    "role_name": "user",
+    "is_custom": false,
+    "role_type": "user",
+    "permissions": {}
+   }
+  ],
+  "bot_admins_total": 3,
+  "custom_roles_with_access": 0,
+  "s1_required": false
+ },
+ "manifest": {
+  "deployed_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "version": "2.58.229",
+  "effect": "deploy",
+  "dirty_tracked": false,
+  "previous_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "previous_version": "2.58.228",
+  "release_branch": "release/mod-acl-m4c1-2.58.229",
+  "deployer": "devops-258229",
+  "schema": 1,
+  "rel_229_dr_01": "manifest records actual HEAD 94e227a2c, not evidence content tip f8834c446"
+ },
+ "process": {
+  "pre_main_pid": 2944369,
+  "pre_nrestarts": 0,
+  "main_pid": 3012610,
+  "exec_main_start": "2026-11-21T16:24:06Z",
+  "active_state": "active",
+  "sub_state": "running",
+  "nrestarts": 0
+ },
+ "backup": {
+  "file": "/var/www/admin_bot/backups/predeploy-258229-20261121T161932Z.db",
+  "bytes": 4991950848,
+  "sha256": "68ce39fec830c6ce35a8cc15e47c9736b7e2d4eb57638eebd4f3cb21ae776feb",
+  "integrity_check": "ok",
+  "quick_check": "ok",
+  "user_version": 48,
+  "tables": 129,
+  "tables_incl_internal": 130,
+  "method": "sqlite3.Connection.backup from file:local_database.db?mode=ro",
+  "rollback_copy_kept": "backups/predeploy-258228-20261121T104920Z.db",
+  "rollback_copy_bytes": 4930584576,
+  "sidecars_removed": true
+ },
+ "db_before": {
+  "main_bytes": 4991561728,
+  "wal_bytes": 13958592,
+  "shm_bytes": 32768,
+  "user_version": 48,
+  "tables": 129,
+  "tables_incl_internal": 130,
+  "schema_migrations_rows": 37,
+  "schema_migrations_max": 48,
+  "schema_migrations_sha16": "38df78a0ca875bb0",
+  "quick_check": "ok"
+ },
+ "db_after": {
+  "user_version": 48,
+  "tables": 129,
+  "tables_incl_internal": 130,
+  "schema_migrations_rows": 37,
+  "schema_migrations_max": 48,
+  "schema_migrations_sha16": "38df78a0ca875bb0",
+  "schema_migrations_sha16_pre_equal": true,
+  "quick_check": "ok"
+ },
+ "migrations_log": {
+  "start": "migrations: start | current user_version=48 | pending=[]",
+  "complete": "migrations: complete | user_version=48 | total 0.0s",
+  "ddl": 0
+ },
+ "health": {
+  "local": {
+   "status": 200,
+   "version": "2.58.229",
+   "url": "http://127.0.0.1:8000/healthz"
+  },
+  "public": {
+   "status": 200,
+   "version": "2.58.229",
+   "url": "https://admin-bot.duckdns.org/healthz",
+   "verified_from": [
+    "host",
+    "windows-client"
+   ]
+  }
+ },
+ "served_bytes": {
+  "expected_reviewed_sha256": {
+   "app.js": "59a583fca1b514e6bdb5f791faa268ffef6af16692aad1d199e14c4cb3f288ef",
+   "index.html_git_blob": "db30ba904d60ab2cba5331089a880f00713f89c0ad2ad46eb7977fc8d385b79b",
+   "app.css_git_blob": "8a55ed9db3ed74e3605588daaf09ac5a2a44515817f920feed48074350ec008d"
+  },
+  "local_sha256": {
+   "/web/app.js": "59a583fca1b514e6bdb5f791faa268ffef6af16692aad1d199e14c4cb3f288ef",
+   "/web/index.html": "105d391de0c469913d6dc9ca0af3be11bc277e1eec589875b36d884bcd7e2e77",
+   "/web/static/app.css": "8a55ed9db3ed74e3605588daaf09ac5a2a44515817f920feed48074350ec008d",
+   "/static/app.css": "020adc627b8c036e29c3ee74274523a6779529cff52733c256540120144af0ed"
+  },
+  "public_sha256": {
+   "/web/app.js": "59a583fca1b514e6bdb5f791faa268ffef6af16692aad1d199e14c4cb3f288ef",
+   "/web/index.html": "105d391de0c469913d6dc9ca0af3be11bc277e1eec589875b36d884bcd7e2e77",
+   "/web/static/app.css": "8a55ed9db3ed74e3605588daaf09ac5a2a44515817f920feed48074350ec008d",
+   "/static/app.css": "020adc627b8c036e29c3ee74274523a6779529cff52733c256540120144af0ed"
+  },
+  "bytes": {
+   "/web/app.js": 2551600,
+   "/web/index.html": 1469545,
+   "/web/static/app.css": 520929,
+   "/static/app.css": 520915
+  },
+  "index_version_substitutions": 18,
+  "index_placeholder_leftover": 18,
+  "static_css_version_substitutions": 2,
+  "reverse_substitution_index_sha256": "db30ba904d60ab2cba5331089a880f00713f89c0ad2ad46eb7977fc8d385b79b",
+  "reverse_substitution_index_matches_git": true,
+  "reverse_substitution_static_css_sha256": "8a55ed9db3ed74e3605588daaf09ac5a2a44515817f920feed48074350ec008d",
+  "reverse_substitution_static_css_matches_git": true,
+  "static_css_size_delta_explained": "__APP_VERSION__ (15) -> 2.58.229 (8) x2 = -14 B in a CSS comment",
+  "index_refs": [
+   "/static/app.css?v=2.58.229",
+   "/web/app.js?v=2.58.229"
+  ],
+  "identity_conclusion": "production serves exact tip bytes with documented __APP_VERSION__ substitution"
+ },
+ "identity": {
+  "code": "verified_deployed",
+  "reason": "",
+  "deployed_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "checkout_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "head_equal": true,
+  "dirty": false,
+  "previous_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "previous_version": "2.58.228",
+  "version_provenance": {
+   "runtime": "2.58.229",
+   "manifest": "2.58.229",
+   "consistent": true
+  },
+  "process_started_at": "2026-11-21T16:24:05.820000Z",
+  "deployed_at": "2026-11-21T16:24:04.415148Z",
+  "process_after_deploy": true,
+  "upstream_head": {
+   "sha": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+   "ref": "refs/remotes/origin/release/mod-acl-m4c1-2.58.229",
+   "reason": ""
+  },
+  "sources": [
+   "release_manifest",
+   "git_head",
+   "git_cli",
+   "runtime_app_version",
+   "process_start"
+  ],
+  "conflict": []
+ },
+ "journal": {
+  "deploy_window": "2026-11-21T16:24:04Z..2026-11-21T16:27:05Z",
+  "deploy_window_lines": 413,
+  "deploy_window_errors": 0,
+  "verify_window": "2026-11-21T16:24:04Z..2026-11-21T16:31:26Z",
+  "verify_window_lines": 653,
+  "critical": 0,
+  "traceback": 0,
+  "http_402": 0,
+  "errors": 2,
+  "error_entries": [
+   {
+    "component": "anticliche",
+    "step": "fetch",
+    "status": "error",
+    "reason": "sources_unavailable",
+    "problems": 0,
+    "at": "2026-11-21T16:29:10Z",
+    "classification": "pre-existing external source (Wikipedia), same pattern as 2.58.225-228"
+   },
+   {
+    "component": "anticliche",
+    "step": "refresh",
+    "status": "error",
+    "reason": "fetch_error",
+    "detail": "wikipedia",
+    "count": 0,
+    "at": "2026-11-21T16:29:10Z",
+    "classification": "pre-existing external source (Wikipedia), same pattern as 2.58.225-228"
+   }
+  ],
+  "shutdown_old_pid": 2944369,
+  "shutdown": "graceful, elapsed_ms=419, no traceback"
+ },
+ "preservation": {
+  "method": "PostgreSQL BEGIN READ ONLY; md5(string_agg(x::text, chr(10) order by x::text))",
+  "digests_pre_equals_post": true,
+  "tables": {
+   "bot_settings": {
+    "rows": 548,
+    "md5_pre": "ecb33edcd2417e34d38ff6b8f8e60214",
+    "md5_post": "ecb33edcd2417e34d38ff6b8f8e60214"
+   },
+   "chat_profiles": {
+    "rows": 3,
+    "md5_pre": "f176da8ebc20418ce31f8b69399dad29",
+    "md5_post": "f176da8ebc20418ce31f8b69399dad29"
+   },
+   "prompt_revisions": {
+    "rows": 192,
+    "md5_pre": "dc543aba8235586bddf1a4c0c6aff290",
+    "md5_post": "dc543aba8235586bddf1a4c0c6aff290"
+   },
+   "prompt_activations": {
+    "rows": 190,
+    "md5_pre": "295998acd2d5bb63e25953eb0c64f7be",
+    "md5_post": "295998acd2d5bb63e25953eb0c64f7be"
+   },
+   "bot_roles": {
+    "rows": 4,
+    "md5_pre": "5446e7d4e1b3dbbb2620b900e3bd976f",
+    "md5_post": "5446e7d4e1b3dbbb2620b900e3bd976f"
+   },
+   "bot_admins": {
+    "rows": 3,
+    "md5_pre": "894309cda0acae0c1b48b54769e164ab",
+    "md5_post": "894309cda0acae0c1b48b54769e164ab"
+   },
+   "chat_admins": {
+    "rows": 1,
+    "md5_pre": "31d503dd97f6dff2649b6b18d25bd7c3",
+    "md5_post": "31d503dd97f6dff2649b6b18d25bd7c3"
+   }
+  },
+  "keys_table_present": false,
+  "env_file": {
+   "bytes": 8184,
+   "mtime": "2026-11-07T00:54:08.246Z",
+   "sha16_pre": "a490fc0c814143a7",
+   "sha16_post": "a490fc0c814143a7",
+   "changed": false
+  },
+  "new_flags": [],
+  "new_prompts": [],
+  "new_models": [],
+  "ddl": 0
+ },
+ "disk": {
+  "audit_before_cleanup_total_bytes": 19385089975,
+  "audit_categories": {
+   "deploy_backup": 3,
+   "db_backup": 1,
+   "facts_export": 1,
+   "jsonl_retention": 5,
+   "other": 7
+  },
+  "cleanup_dry_candidates": 1,
+  "cleanup_apply": {
+   "deleted": 1,
+   "bytes_freed": 4908417024,
+   "skipped": 0,
+   "errors": 0,
+   "file": "predeploy-258227-20261121T084009Z.db"
+  },
+  "deploy_backups_kept": [
+   "backups/predeploy-258229-20261121T161932Z.db (4991950848)",
+   "backups/predeploy-258228-20261121T104920Z.db (4930584576) rollback copy"
+  ],
+  "free_before_bytes": 62936190976,
+  "free_after_bytes": 62841458688,
+  "df_after": "/dev/vda1 99G 35G 59G 38% /",
+  "temp_cleanup": "/tmp/.r229* removed; backup -shm/-wal sidecars removed; no agent ppid=1 processes"
+ },
+ "ssh": {
+  "connections": 4,
+  "sequence": [
+   "recon 16:14-16:17Z",
+   "deploy 16:19-16:27Z",
+   "read-only verify 16:27-16:31Z",
+   "sidecar cleanup ~16:32Z"
+  ],
+  "parallel": false,
+  "auth_failures": 0,
+  "fail2ban_triggered": false
+ },
+ "rollback": {
+  "used": false,
+  "base_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "base_version": "2.58.228",
+  "rollback_copy_kept": "backups/predeploy-258228-20261121T104920Z.db",
+  "data_action": "none"
+ },
+ "findings": {
+  "closed_for_deploy": [
+   "REL-229-DR-01 (manifest records actual HEAD)"
+  ],
+  "backlog_not_fixed": [
+   "REL-229-DR-02",
+   "BL-REL-229-01",
+   "BL-REL-229-02"
+  ],
+  "resolved_prior": [
+   "REL-229-PIN-01",
+   "C1 r1 F01/F02/F03"
+  ]
+ },
+ "limitations": [
+  "no live Telegram/TMA/LLM check; no messages in chats",
+  "/api/roles, /api/roles/tree, /api/admins not called (TMA auth); roles verified via read-only SQL and served bytes",
+  "no production UI smoke; C1 behavior stays backed by reviewed tests/e2e on identical bytes",
+  "MAC-S8-SCN-01 remains RFL",
+  "transport truncated the first ~100 lines of the main run output; missing backup/manifest/health values recovered by read-only verification and identity output",
+  "pre-existing failures (4 pin-guard, 3 JS, 1 Python) not rerun; not counted as passes",
+  "VERIFIED not claimed; rows stay VERIFIED-eligible for Reviewer/PM"
+ ]
+}
