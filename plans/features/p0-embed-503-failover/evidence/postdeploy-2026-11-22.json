@@ -1,0 +1,303 @@
+{
+  "task": "p0-embed-503-failover",
+  "kind": "postdeploy_readonly_analysis",
+  "date_utc": "2026-11-21T21:20:01Z",
+  "date_utc_end": "2026-11-21T21:22:11Z",
+  "host": "192.255.209.205",
+  "hostname": "vps159032-gqg",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+  "identity": {
+    "deployed_sha": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "branch": "release/p0-embed-503-failover-2.58.230",
+    "app_version": "2.58.230",
+    "tracked_dirty": 0,
+    "main_pid": 3041591,
+    "active_state": "active",
+    "sub_state": "running",
+    "n_restarts": 0,
+    "exec_main_start": "2026-11-21T18:39:27Z",
+    "invocation_id": "be49a16f665641ee9d2a6eceea7c2a69",
+    "healthz": {"status": "ok", "version": "2.58.230", "http": 200, "checked": ["21:20:01Z", "21:22:11Z"]},
+    "expected_pid_in_task": "~3012610 (not confirmed; actual 3041591)"
+  },
+  "processes": {
+    "bot_processes": [
+      {"pid": 3041591, "ppid": 1, "lstart": "2026-11-21T18:39:26Z", "args": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py"}
+    ],
+    "duplicate_worker": false,
+    "journal_pids": {
+      "3041591": 9544,
+      "3040657": 390,
+      "systemd[1]": 68,
+      "3040556": 10,
+      "3040533": 10
+    },
+    "old_pid_note": "3040657 = 2.58.229 process until 18:39:25; emitted 2 pre-restart embed transport errors at 18:36:35 and 18:37:04, not owner window",
+    "failed_deploy_pids_note": "3040533/3040556/... = short-lived PIDs of 18:35 deploy attempts (10 lines each)"
+  },
+  "journal": {
+    "window": "2026-11-21T18:35:00Z..2026-11-21T21:35:00Z",
+    "lines": 10122,
+    "counts": {
+      "embed transport error": 113,
+      "LLMServerError": 137,
+      "EmbeddingRetriesExhausted_raw_lines": 33,
+      "graph backfill": 13,
+      "deferred": 34,
+      "embed leg unavailable": 1,
+      "embed fallback served": 2,
+      "embed rate limit": 2,
+      "embed credential auth_failed": 0,
+      "re-embedded": 1,
+      "embed recovery tick_info": 0,
+      "503_any": 129,
+      "ERROR": 7
+    },
+    "first_last": {
+      "embed transport error": {"first": "2026-11-21T18:36:35.513412", "first_pid": 3040657, "last": "2026-11-21T21:09:49.210903", "last_pid": 3041591},
+      "EmbeddingRetriesExhausted": {"first": "2026-11-21T18:37:04.067141", "first_pid": 3040657, "last": "2026-11-21T21:09:49.211083", "last_pid": 3041591},
+      "embed fallback served": {"first": "2026-11-21T18:39:40.435650", "last": "2026-11-21T18:39:45.221911"},
+      "embed rate limit": {"first": "2026-11-21T18:39:43.900161", "last": "2026-11-21T18:39:49.353352"},
+      "embed leg unavailable": {"first": "2026-11-21T18:39:38.300391", "last": "2026-11-21T18:39:38.300391"}
+    },
+    "owner_window_2026_11_21T20_34_20_48": {
+      "embed_transport_error": 40,
+      "all_alias": "primary",
+      "all_provider": "apinet.cloud",
+      "all_pid": 3041591,
+      "per_minute": {"20:34": 11, "20:35": 8, "20:36": 1, "20:39": 4, "20:47": 4, "20:48": 12},
+      "logical_operations_estimate": 10,
+      "attempts_per_operation": 4,
+      "intra_operation_gaps_s": [2.3, 3.3, 5.3],
+      "facts_saved_text_only": [37348, 37349, 37350, 37351, 37352],
+      "fts_fallback": ["20:34:26", "20:47:49"],
+      "backfill_tick_deferred": "20:39:47-20:39:58 processed=0"
+    },
+    "restart_or_second_process": false,
+    "old_code_lines_in_owner_window": 0
+  },
+  "failed_operations": [
+    {
+      "id": 1,
+      "time": "18:39:38-18:41:47",
+      "kind": "startup graph backfill",
+      "sequence": [
+        "primary 503",
+        "embed leg unavailable primary cooldown_s=60",
+        "fallback_1 200 (50 items)",
+        "google_free_1 429 kind=spend -> parked until 2026-11-22T00:05Z",
+        "fallback_2 200 (50 items)",
+        "google_free_2 429 kind=spend -> parked until 2026-11-22T00:05Z",
+        "18:41:23 primary 503",
+        "18:41:28 primary 503",
+        "18:41:38 primary 503",
+        "18:41:47 primary 503",
+        "EmbeddingRetriesExhausted budget=4",
+        "graph backfill deferred processed=100"
+      ],
+      "result": "100 facts written via both Google legs; third batch deferred; both Google groups blocked until 00:05Z"
+    },
+    {
+      "id": 2,
+      "time": "20:34:15-20:34:26",
+      "kind": "live write/query",
+      "sequence": ["primary 503 x4 (gaps 2.34/3.35/5.36)", "EmbeddingRetriesExhausted", "graphrag RAG FTS fallback"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 3,
+      "time": "20:34:32-20:34:43",
+      "kind": "live write",
+      "sequence": ["primary 503 x4", "EmbeddingRetriesExhausted"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 4,
+      "time": "20:34:53-20:35:17",
+      "kind": "live write (two adjacent operations)",
+      "sequence": ["primary 503 x8", "EmbeddingRetriesExhausted x2"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 5,
+      "time": "20:35:51-20:36:02",
+      "kind": "live fact",
+      "sequence": ["primary 503 x4", "fact_id=37348 saved text-only"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 6,
+      "time": "20:39:47-20:39:58",
+      "kind": "600s embed-recovery tick",
+      "sequence": ["primary 503 x4", "graph backfill deferred processed=0"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 7,
+      "time": "20:47:38-20:49:11",
+      "kind": "live facts/query (five adjacent operations)",
+      "sequence": ["primary 503 x20", "FTS fallback 20:47:49", "fact_ids 37349-37352 saved text-only"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 8,
+      "time": "20:59:38-20:59:49",
+      "kind": "600s embed-recovery tick",
+      "sequence": ["primary 503 x4", "graph backfill deferred processed=0"],
+      "fallback_attempted": false
+    },
+    {
+      "id": 9,
+      "time": "21:09:38-21:09:49",
+      "kind": "600s embed-recovery tick",
+      "sequence": ["primary 503 x4", "graph backfill deferred processed=0"],
+      "fallback_attempted": false
+    }
+  ],
+  "effective_config": {
+    "source": "PG bot_settings read-only + process environ + deployed code",
+    "hot_drift_after_process_start": false,
+    "hot_max_updated_at": "2026-10-22T17:15:00Z",
+    "profiles": {
+      "primary": {"base_url": "https://apinet.cloud/v1", "model": "gemini-embedding-001", "quota_group": "apinet_paid", "group_source": "explicit", "key_source": "hot", "key_present": true, "inherited": false},
+      "fallback_1": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-embedding-001", "quota_group": "google_free_1", "group_source": "explicit", "key_source": "hot", "key_present": true, "inherited": false},
+      "fallback_2": {"base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "model": "gemini-embedding-001", "quota_group": "google_free_2", "group_source": "explicit", "key_source": "hot", "key_present": true, "inherited": false}
+    },
+    "pool_size": 3,
+    "flags": {
+      "control_plane_enabled": true,
+      "quota_group_cooldown_enabled": true,
+      "quota_kind_parking_enabled": true,
+      "resume_backoff_enabled": true,
+      "priority_scheduler_enabled": true,
+      "adaptive_concurrency_enabled": true,
+      "async_batch_enabled": false,
+      "adoption_enabled": true
+    },
+    "attempt_budget": 4,
+    "provider_unavailable_cooldown_s": 60.0,
+    "env": {
+      "EMBEDDING_BASE_URL": "https://apinet.cloud/v1",
+      "EMBEDDING_MODEL_NAME": "gemini-embedding-001",
+      "EMBED_CONTROL_PLANE_ENABLED": "unset (default ON)",
+      "fallback_keys_from_hot": true
+    }
+  },
+  "health_quota": {
+    "credential_health_table": "absent; credential health is in-memory only (QuotaGroupRegistry._cred_health)",
+    "persistent_table": "embedding_quota_state",
+    "quota_state": [
+      {"group": "google_free_1", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T18:39:43Z"},
+      {"group": "google_free_2", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T18:39:49Z"},
+      {"group": "primary", "state": "exhausted", "next_allowed_at": "2026-10-23T00:05:00Z", "note": "historical (past)", "updated_at": "2026-10-22T00:14:55Z"},
+      {"group": "fallback_1", "state": "exhausted", "next_allowed_at": "2026-10-23T00:05:00Z", "note": "historical (past)", "updated_at": "2026-10-22T00:14:59Z"},
+      {"group": "fallback_2", "state": "exhausted", "next_allowed_at": "2026-10-23T00:05:00Z", "note": "historical (past)", "updated_at": "2026-10-22T00:15:06Z"},
+      {"group": "unknown", "state": "exhausted", "next_allowed_at": "2026-10-13T00:05:00Z", "note": "historical (past)", "updated_at": "2026-10-12T00:05:08Z"}
+    ],
+    "rate_limit_lines": [
+      "18:39:43.900 embed rate limit | group=google_free_1 | state=exhausted | kind=spend | retry_after=None | cooldown_s=19516.1 | parked=1 | 429_last_10m=1",
+      "18:39:49.353 embed rate limit | group=google_free_2 | state=exhausted | kind=spend | retry_after=None | cooldown_s=19510.6 | parked=1 | 429_last_10m=2"
+    ],
+    "runtime_parking_events": [{"alias": "primary", "time": "18:39:38.300391", "cooldown_s": 60.0}],
+    "auth_failed": 0
+  },
+  "why_fallback_did_not_serve": [
+    "Both Google legs served one 50-item batch each at 18:39:40/45, then each received 429 kind=spend and was group-parked until 2026-11-22T00:05Z.",
+    "_pick_credential skips blocked groups, leaving primary as the only candidate.",
+    "Primary returns 503; _mark_transport_failure sees no next_available after excluding primary and excluded is empty, so it returns False without parking/excluding primary.",
+    "The same primary is selected again by the next loop iteration, burning all 4 attempts; the next logical operation repeats this because primary was never parked.",
+    "Journal proof: 113 transport errors but only 1 embed leg unavailable line (primary, 18:39:38); after 18:40:38 no further primary parking despite 33 raw exhausted lines and 13 backfill events."
+  ],
+  "code_reference": {
+    "file": "services/embedding_control_plane.py",
+    "deployed_sha": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "function": "_mark_transport_failure",
+    "confirmed_defect": true,
+    "early_return": "if not next_available and not excluded: return False",
+    "effect": "failed primary is not excluded and not cooldown-parked when all other legs are temporarily group-blocked; _pick_credential returns it again",
+    "single_leg_note": "pool has 3 credentials; this is not a true single-credential pool"
+  },
+  "backlog": {
+    "t2": {"ts": "2026-11-21T18:39:53Z", "graph_facts_total": 36068, "eligible": 29220, "vec_rows": 31814, "eligible_missing_vec": 4367, "recent_24h_missing_vec": 1185, "facts_text_only_24h": 154, "embed_api_deferred_24h": 36},
+    "now": {"ts": "2026-11-21T21:20:01Z/21:22:11Z", "graph_facts_total": 36561, "eligible": 29708, "vec_rows": 31814, "eligible_missing_vec": 4860, "recent_24h_missing_vec": 1463, "new_facts_24h": 1477, "facts_text_only_24h_rolling": 148, "embed_api_deferred_24h_rolling": 37, "deferred_last_ts": "2026-11-21T20:02:53Z"},
+    "delta": {"graph_facts_total": 493, "eligible": 488, "vec_rows": 0, "eligible_missing_vec": 493, "recent_24h_missing_vec": 278},
+    "backfill_ticks": ["20:29:38", "20:39:47", "20:59:38", "21:09:38"],
+    "backfill_processed": 0,
+    "vec_writes_since_deploy": 0,
+    "growing": true
+  },
+  "functional_check": {
+    "live_alias_probes": [
+      {"alias": "primary", "http": 503, "latency_ms": 1678.5, "error": "LLMServerError", "url": "https://apinet.cloud/v1/embeddings"},
+      {"alias": "fallback_1", "http": 200, "dims": 3072, "l2": 1.0, "msi": "e540d4ad890e121d", "latency_ms": 352.1},
+      {"alias": "fallback_2", "http": 200, "dims": 3072, "l2": 1.0, "msi": "e540d4ad890e121d", "latency_ms": 269.2}
+    ],
+    "executor_failover": {
+      "ok": true,
+      "registry": "fresh in-process registry (not live process registry)",
+      "primary_transport": "real 503",
+      "served_alias": "fallback_1",
+      "http_calls": 2,
+      "attempts": 2,
+      "deferred": 0,
+      "credentials_used": ["primary", "fallback_1"],
+      "vectors": 2,
+      "dims": [3072, 3072],
+      "elapsed_ms": 3031.7
+    },
+    "temp_sqlite_vec": {
+      "ok": true,
+      "rows": 2,
+      "dims": 3072,
+      "knn_a": [{"fact_id": 1, "distance": 0.0}, {"fact_id": 2, "distance": 0.029726}],
+      "knn_b": [{"fact_id": 2, "distance": 0.0}, {"fact_id": 1, "distance": 0.029726}],
+      "top1_a": true,
+      "top1_b": true
+    },
+    "identity_gate": {
+      "msi_gemini_3072": "e540d4ad890e121d",
+      "msi_text_embedding_004_3072": "4475296c46861187",
+      "different_dims": "INCOMPATIBLE_DIMENSION",
+      "different_msi": "REINDEX_REQUIRED"
+    },
+    "live_process_can_use_google_now": false,
+    "live_process_google_blocked_until": "2026-11-22T00:05:00Z"
+  },
+  "classification": {
+    "confirmed_code_defect": "_mark_transport_failure early-return when no next_available and excluded empty",
+    "requires_fix": true,
+    "external": [
+      "apinet 503 (live 21:22, unchanged)",
+      "Google 429 kind=spend at 18:39:43/49; groups parked until 00:05Z"
+    ],
+    "process_or_duplicate": false,
+    "msi_or_admission": false,
+    "separate_observation": "kind=spend parking to UTC day end outlives actual quota recovery: both Google keys return 200 at 21:22 but live process will not retry them until 00:05Z; probe-recovery/classifier needs separate design review, not a failover-routing defect",
+    "not_verified": [
+      "Google 429 response body/headers (kind=spend comes from deployed classifier log only)",
+      "live-process in-memory registry state directly (inferred from persisted quota state and absence of fallback attempts)"
+    ]
+  },
+  "limitations": [
+    "credential_health is in-memory only; no SQL table to read",
+    "no request-id/trace-id in embed logs",
+    "per-line reconstruction for 18:41:47-20:29:38 not printed; 50 of 113 transport attempts inferred by arithmetic (113 - 56 clusters - 7 known early lines), consistent with 600s ticks x4",
+    "functional failover used a fresh registry, not the live process registry",
+    "one live run: 3 alias POSTs + 2 failover HTTP calls; no LLM chat calls",
+    "rolling 24h facts_text_only/EMBED_API_DEFERRED counters are window-shifted vs T2; not claimed as improvement"
+  ],
+  "safety": {
+    "prod_writes": false,
+    "prod_db_writes": false,
+    "restarts": 0,
+    "config_changes": 0,
+    "sqlite_mode": "ro + query_only",
+    "pg_mode": "SELECT only",
+    "temp_artifacts_cleaned": true,
+    "secrets_logged": false,
+    "user_texts_logged": false,
+    "ssh_sessions": "recon attempt with default key denied (publickey), immediate retry with dedicated adminbot_vps key succeeded; then one main + one short verify; no passwords/bruteforce, no background pollers"
+  }
+}
