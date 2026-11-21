@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T02:30:00+12:00",
+  "updated": "2026-11-22T03:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3187,7 +3187,23 @@
       "created": "2026-11-22",
       "updated": "2026-11-22T02:00:00+12:00",
       "map_bound_at": "2026-11-22T02:15:00+12:00",
-      "active_work": "2026-11-22: owner input registered; PM intake e5ab12e76 created a 13-row map (E503-ROUTE-01/FAILOVER-01/AUTH-01/IDENTITY-01/RECOVERY-01/DIAG-01/SCOPE-01/ACCEPT-MATRIX-01/EXCLUSIONS-01/REPORT-01) with plan gate 0. E-TRUNC/E-LAG are amendments, not a new epic: smart-execution-reliability-01 map-exp-amendment rows EXP-E-TRUNC-01/EXP-E-LAG-01/EXP-E-DOD-B-01/EXP-E-AMEND-STAMP-01 (amended 2026-11-22) and the existing epic-experience-learning-performance-help delegated them to EP-E-EXTRACT/EP-E-ACCEPT. Live route smoke (DevOps) and failover fix (Builder) are running on separate lanes; C1 is not touched."
+      "active_work": "2026-11-22: owner input registered; PM map 13 rows; live-route evidence f2540ac60 (primary apinet 503, fallback_1/2 functional 3072 MSI e540…, formal Google PCI admission false); Builder fix 4ace0a3ae (code) / d00a01b07 (branch) with per-operation exclusion, 60s existing health parking, route-aware admission (unproven -> text_only, no cache); independent review 373a39615 APPROVED_FOR_RELEASE_PREPARATION (RED 6F/4P, 585 passed, mutations killed; live post-deploy failover and Google admission remain to be observed). Release waits for C1 2.58.229 base then 2.58.230.",
+      "convergence": {
+        "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
+        "contract_ref": "P0 EMBED-503-FAILOVER map 13 rows, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09; review r1 sha d65ce25095cdee8ad35a741d824383784d33086acf2c27663a64f08513eb1dd4",
+        "reviews": [
+          {
+            "candidate": "4ace0a3ae52c321edfd2ef425d933198b6d08377",
+            "review_ref": "plans/features/p0-embed-503-failover/evidence/review-r1.md#sha256=d65ce25095cdee8ad35a741d824383784d33086acf2c27663a64f08513eb1dd4",
+            "reviewer_session": "ses_e01610368ffe8kLOVY92teXUBf",
+            "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+            "scope": "embedding failover fix (3 files)",
+            "blocking_findings": []
+          }
+        ]
+      }
     }
   ],
   "owner_inputs": [
