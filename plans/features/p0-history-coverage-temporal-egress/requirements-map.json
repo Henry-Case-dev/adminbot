@@ -2,9 +2,9 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
   "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
-  "candidate_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
-  "deployed_commit": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
-  "release_version": "2.58.224 (deployed base; candidate/release TBD)",
+  "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+  "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+  "release_version": "2.58.226",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "intake": {
@@ -225,8 +225,27 @@
       "acceptance": "Диагностика operational context boundary описывает только исходные реплики, реально переданные в L1/L2 до поиска, и нигде не трактуется как оценка выполненности исследования пользователя.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md §2/§3 — operational boundary kept separate",
+          "observation": "Operational context boundary is implemented as the unchanged _history_partial/HISTORY_PARTIAL_LINE (rows older than the L1 window), while range coverage is a separate ledger and L1 'ОХВАТ ПЕРИОДА' note; HISTORY_PARTIAL_INLINE is suppressed on sampled turns. Tests: test_inline_partial_suppressed_on_sampled_turn, test_l1_range_note_is_separate_from_partial_line; the diagnostic field is not an evaluation of the user's research.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        }
+      ],
       "current_task_line": 14737
     },
     {
@@ -241,8 +260,35 @@
       "acceptance": "Диагностика requested-range coverage перечисляет запрошенный период, фактически прочитанные и обработанные данные, неполные источники и недошедшие страницы/сегменты, и это поле доходит до Writer.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/tests.json — range ledger coverage",
+          "observation": "Range page header and coverage carry window_from/window_to/as_of/clamped/requested/available/processed/remaining/lines/skipped; HIST-PARTIAL candidate checks honest_incomplete=true, incomplete_reason=anchor_missing, no_silent_completion, not_claimed_complete, range_contract, source_proof, ids_within_window, resume_covers_range; 40 real ids on truncated page, 3-page resume covers the range.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/tests.json",
+          "artifact_sha256": "08941d856047d756962e30d7c76d68195bd6fb3587db71048a3acb8f9c75c310"
+        }
+      ],
       "current_task_line": 14738
     },
     {
@@ -257,8 +303,35 @@
       "acceptance": "Диагностика stored-source availability честно перечисляет, что существует в БД/индексах, каких записей нет, где время неизвестно или содержимое не подготовлено, и какие ingestion gaps известны; полнота архива не выдаётся за полноту фактической переписки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/root-cause-trace.md — root-cause map on base 1b7d43333",
+          "observation": "Production trace is explicitly unavailable (release/config/prompt/chat_id/message_id/trace_id not claimed); four independent facts (stored/read/delivered-to-Writer/reached-Telegram) are separated; base gaps and fix mapping are tied to real functions and tests; fixture uses the same execution paths.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/root-cause-trace.md",
+          "artifact_sha256": "33d812453eb5592c0e535bae3ee50105c0e898ba908f81ea4d21c9e2671ce04c"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md — stored-source availability honesty",
+          "observation": "available is an exact COUNT in the requested window; the header and coverage expose lines/skipped so presentable-but-empty rows are counted rather than silently dropped; empty range is range_empty, not an error; the report never equates N stored rows with N researched or N delivered.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        }
+      ],
       "current_task_line": 14739
     },
     {
@@ -289,8 +362,35 @@
       "acceptance": "Для smart_messages и прямого Global/Thread/Reply-context проверено и зафиксировано: author/speaker/subject, chat_id, Telegram message_id/source_ref, reply/forward-связи, event timestamp, редакции и транскрипты голосовых; в final payload Writer эти поля присутствуют и однозначны, а не только в Python DTO.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/payloads/writer-payload.json — anonymized actual L2 Writer messages payload",
+          "observation": "Real _l2_write_answer payload captured on an isolated SQLite fixture; sha256 025a063c; contains Global context, <Conversation_Thread>, <Conversation_Branch>, <RAG_Memory> recorded fact, Tool_Evidence and one UTC legend; Thread/Branch carry reply and edit.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/payloads/writer-payload.json",
+          "artifact_sha256": "025a063ce03e158027697866e3734b162d7d7efadd7d5f396072d0c92e8057da"
+        }
+      ],
       "current_task_line": 14751
     },
     {
@@ -305,8 +405,35 @@
       "acceptance": "Для get_recent_history проверены страницы, временные окна, FTS-ветка и сегментный анализ: какая метка времени попадает в заголовок страницы и в сообщение, сохраняется ли достигнутая точность при постраничном продолжении и сегментной агрегации.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/tests.json — slice B test evidence",
+          "observation": "35 temporal / 21 isolation / 745 focused / 386 mandatory / 157 TIME-03+NEXT-02 / 367 thread-set passed; RED at A tip 22 failed/29 passed; 9 mutations (incl. f1-m1..m3 Thread/Branch payload) killed and restored.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/tests.json",
+          "artifact_sha256": "0850f39f4c9657bdbcdf0f1a897d6c6e87be88b6e99d6a11079cabe6fb6ac58f"
+        }
+      ],
       "current_task_line": 14752
     },
     {
@@ -321,8 +448,35 @@
       "acceptance": "Для mca_retrieval_context.retrieve проверены реальные ветки (FTS/exact, vector, graph facts, эпизоды/stories, reply_graph): время события не подменяется временем записи/индексации и не теряется при реранкинге; для graph fact различаются message_timestamp и created_at; отсутствующие в линии memory communities/associations не изобретаются; ranking и _apply_filters не меняются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/tests.json — retrieval branch tests",
+          "observation": "Tests cover message time_kind source/unknown (sent_at=0, legacy_unverified), graph fact message_timestamp vs created_at, vector time_origin, episode event/discovered split, reply-chain time; ranking/_apply_filters unchanged; memory communities/associations are recorded as not a Writer channel, not invented.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/tests.json",
+          "artifact_sha256": "0850f39f4c9657bdbcdf0f1a897d6c6e87be88b6e99d6a11079cabe6fb6ac58f"
+        }
+      ],
       "current_task_line": 14753
     },
     {
@@ -337,8 +491,35 @@
       "acceptance": "Для фактических типов этой линии — EvidenceSource/EvidencePack (services/direct_execution.py), RetrievalCandidate/RetrievalResult (services/mca_retrieval_context.py), ContextPiece (services/direct_context_composer.py), CanonicalMessage (services/canonical_messages.py) — проверен путь packing/allocation → L1/Writer: какие поля доставлены, где усечены или потеряны, и running summary/source anchors не выдают время сводки или якоря за время события. Новый ContextFragment/time_known не вводится.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/payloads/writer-payload.json — anonymized actual L2 Writer messages payload",
+          "observation": "Real _l2_write_answer payload captured on an isolated SQLite fixture; sha256 025a063c; contains Global context, <Conversation_Thread>, <Conversation_Branch>, <RAG_Memory> recorded fact, Tool_Evidence and one UTC legend; Thread/Branch carry reply and edit.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/payloads/writer-payload.json",
+          "artifact_sha256": "025a063ce03e158027697866e3734b162d7d7efadd7d5f396072d0c92e8057da"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        }
+      ],
       "current_task_line": 14754
     },
     {
@@ -353,8 +534,35 @@
       "acceptance": "_fmt_ts и конечное представление kind=msg/fact/archive проверены: разделено, где теряется уже имеющаяся точность, а где точнее не бывает; часы не выводятся из месяца, факты не получают выдуманное время.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/tests.json — UTC/precision guards",
+          "observation": "_fmt_ts is unchanged: kind=msg is DD.MM.YYYY HH:MM UTC (seconds intentionally cut), fact/archive month-only; guard tests pin UTC renderers (format_utc_timestamp, _format_timestamp) and the fact recorded-date label; no hours are derived from a month and facts get no invented time.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/tests.json",
+          "artifact_sha256": "0850f39f4c9657bdbcdf0f1a897d6c6e87be88b6e99d6a11079cabe6fb6ac58f"
+        }
+      ],
       "current_task_line": 14759
     },
     {
@@ -369,8 +577,35 @@
       "acceptance": "RetrievalCandidate (sent_at/source_ref_id/атрибуция, аддитивные time_kind/recorded_at/valid_from/valid_to/event_start/event_end/discovered_at с дефолтами) и CanonicalMessage/ContextPiece проверены в конструкторах И в конечном представлении L1/L2, включая sent_at=0/legacy_unverified, отсутствующие ID и неизвестное время (честный unknown вместо подстановки свежести); source_ref_id факта не выдаётся за identity сообщения. ContextFragment/timestamp_utc/time_known в этой release-линии отсутствуют и не создаются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/implementation.md — slice B actual implementation",
+          "observation": "Read-only SELECT additions for sent_at/edited_at/reply_to_author_id; additive canonical/context time_origin/reply/edit; mca_retrieval_context additive time_kind/recorded/valid/event fields; thread_chain reply/edit; one UTC legend; no DDL/flags/ranking changes.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/implementation.md",
+          "artifact_sha256": "80708de65b157d9f778579c9aedaa906505a67e2b985e9244a859308f472cd77"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        }
+      ],
       "current_task_line": 14760
     },
     {
@@ -385,8 +620,35 @@
       "acceptance": "Один turn_as_of на ход согласован между фактическими точками времени этой линии — _chat_time_line, capture_history_sample, _history_partial, get_running_summary, mca_retrieval_context.retrieve — без второго time.time(); используются IANA-зона чата, UTC и корректный DST; проверены переход местной полуночи и relative phrases («минуту назад», «час назад», «сегодня», «вчера»); локальная зона сервера не подставляется вместо настроенной зоны чата. Объекта time_snapshot в линии нет и он не вводится.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/implementation.md — slice B actual implementation",
+          "observation": "Read-only SELECT additions for sent_at/edited_at/reply_to_author_id; additive canonical/context time_origin/reply/edit; mca_retrieval_context additive time_kind/recorded/valid/event fields; thread_chain reply/edit; one UTC legend; no DDL/flags/ranking changes.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/implementation.md",
+          "artifact_sha256": "80708de65b157d9f778579c9aedaa906505a67e2b985e9244a859308f472cd77"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md §3/§8 — clock/DST preservation on released bytes",
+          "observation": "Release delta review confirms the released slow path does not change the A turn clock and that one turn_as_of is used; independent counterexamples cover local midnight, 'сегодня' vs 'как дела сегодня', DST spring/fall for NY/Berlin (23h/25h, 11h/13h) and date ranges in Asia/Yekaterinburg; no _chat_time_line/time_snapshot object exists or is introduced.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2"
+        }
+      ],
       "current_task_line": 14761
     },
     {
@@ -401,8 +663,35 @@
       "acceptance": "У эпизодов event_start/end отделены от discovered_at, у графовых фактов время исходного сообщения отделено от времени создания записи; created_at/updated_at не выдаются за время события, включая повторное обсуждение старого факта.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/implementation.md — slice B actual implementation",
+          "observation": "Read-only SELECT additions for sent_at/edited_at/reply_to_author_id; additive canonical/context time_origin/reply/edit; mca_retrieval_context additive time_kind/recorded/valid/event fields; thread_chain reply/edit; one UTC legend; no DDL/flags/ranking changes.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/implementation.md",
+          "artifact_sha256": "80708de65b157d9f778579c9aedaa906505a67e2b985e9244a859308f472cd77"
+        }
+      ],
       "current_task_line": 14762
     },
     {
@@ -467,8 +756,35 @@
       "acceptance": "В diff, промптах и готовых ответах отсутствуют морализаторство, цензура, обязательные оговорки «это лишь мнение», фильтры психологических оценок и принудительная нейтральность; точность событий, авторов, цитат и дат улучшается без подавления интерпретации.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md §3/§4/§7 — HC-ACC-NO-OBJECTIVITY not_executed (402)",
+          "observation": "The real Writer text was not run because the external provider returns LLM HTTP 402; the row is not_executed, not pass. The static scan of added lines for moralizing/censorship/neutrality filters is a meta check only and is not presented as answer-quality evidence; no live-chat or owner QA is claimed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/deploy-2.58.226.md §7/§12 — 402 is external, not a product defect",
+          "observation": "No prompt, personality, Expression or filtering change was deployed (prompt digests pre==post; no chat_prompts change in the diff); the 402 limitation is external and the row stays REVIEW rather than being converted into a defect or a false pass.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+          "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9"
+        }
+      ],
       "current_task_line": 14721,
       "reuse_refs": [
         "plans/features/p0-history-analysis/architecture-contract.md §19 (свобода интерпретации)"
@@ -486,8 +802,27 @@
       "acceptance": "Root-cause карта по исходному инциденту фиксирует для конкретного chat_id/message_id/trace_id: effective release/config/prompt; выбранное L1-намерение и response_plan; фактически вызванные tools; был ли get_recent_history и с какими аргументами/as-of; использовался ли query/FTS вместо хронологии; snapshot/anchor; window_total/available/processed/remaining/has_next/incomplete/reason; число успешно обработанных страниц и сегментов; что попало в evidence pack и Writer после budget/allocator; откуда в ответ вошла оговорка; delivery type, parse_mode и формат. Артефакт — evidence/cov/root-cause-trace.md со ссылками на реальные логи и строки кода.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/root-cause-trace.md — root-cause map on base 1b7d43333",
+          "observation": "Production trace is explicitly unavailable (release/config/prompt/chat_id/message_id/trace_id not claimed); four independent facts (stored/read/delivered-to-Writer/reached-Telegram) are separated; base gaps and fix mapping are tied to real functions and tests; fixture uses the same execution paths.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/root-cause-trace.md",
+          "artifact_sha256": "33d812453eb5592c0e535bae3ee50105c0e898ba908f81ea4d21c9e2671ce04c"
+        }
+      ],
       "current_task_line": 14725
     },
     {
@@ -502,8 +837,35 @@
       "acceptance": "Трассировка различает четыре независимых факта и не подменяет один другим: N строк в БД; N строк прочитано retrieval; N строк доставлено Writer; N сообщений дошло до Telegram. Отдельно перечислены пропущенные/неиндексированные/нерасшифрованные источники между сохранением и retrieval с командой воспроизведения каждого разрыва.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/root-cause-trace.md — root-cause map on base 1b7d43333",
+          "observation": "Production trace is explicitly unavailable (release/config/prompt/chat_id/message_id/trace_id not claimed); four independent facts (stored/read/delivered-to-Writer/reached-Telegram) are separated; base gaps and fix mapping are tied to real functions and tests; fixture uses the same execution paths.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/root-cause-trace.md",
+          "artifact_sha256": "33d812453eb5592c0e535bae3ee50105c0e898ba908f81ea4d21c9e2671ce04c"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md — four facts kept independent",
+          "observation": "Implementation keeps separate: stored rows (exact COUNT), rows read by retrieval (processed/range_read/page fetched), rows delivered to Writer coverage/EvidenceSource, and Telegram delivery (slice C, not claimed in A); ingestion gaps are reported as unavailable/unknown, not filled by inference.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        }
+      ],
       "current_task_line": 14727
     },
     {
@@ -518,8 +880,36 @@
       "acceptance": "Ни один шаг трассировки и приёмки не отправляет тестовых сообщений в рабочую конфу и не меняет production-данные; при недоступности полного production trace это прямо зафиксировано, а сбой воспроизведён на изолированной read-only копии реального архива теми же execution paths (путь копии и команда указаны в evidence).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/deploy-2.58.226.md + deploy-2.58.226.json — DEPLOY OK",
+          "observation": "identity verified_deployed at 1cc019ad5; health local/public 200 2.58.226; schema 48 / DDL 0 / NRestarts 0; settings/profiles/prompts digests pre==post; journal 0 ERROR/CRITICAL/Traceback; backup predeploy-258226 sha f9fe133e integrity ok; free 58.9 GiB; rollback 1b7d43333/2.58.225.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+          "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9",
+          "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b"
+        }
+      ],
       "current_task_line": 14729
     },
     {
@@ -534,8 +924,35 @@
       "acceptance": "Проверен сквозной путь обычного Direct-запроса с намерением «саммари»: _history_partial → direct_l1.build_l1_context → tool planning → tool_router._get_recent_history → cursor/segmentation → direct_execution/evidence pack → L2 Writer; путь НЕ подменяется командой /summary; в evidence указаны реальные функции/строки и точка, где теряется запрошенный период.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/root-cause-trace.md — root-cause map on base 1b7d43333",
+          "observation": "Production trace is explicitly unavailable (release/config/prompt/chat_id/message_id/trace_id not claimed); four independent facts (stored/read/delivered-to-Writer/reached-Telegram) are separated; base gaps and fix mapping are tied to real functions and tests; fixture uses the same execution paths.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/root-cause-trace.md",
+          "artifact_sha256": "33d812453eb5592c0e535bae3ee50105c0e898ba908f81ea4d21c9e2671ce04c"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md — actual ordinary-Direct chain",
+          "observation": "Verified path: _handle_turn → _capture_turn_history_sample → direct_l1.build_l1_context/tool phase → tool_router._get_recent_history → range-bound page/segmentation → direct_chat_service.collect_history_segments/EvidenceSource → L2 Writer. The fix is in that ordinary path; /summary is not substituted. Code lines and the base loss point are in root-cause-trace §2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        }
+      ],
       "current_task_line": 14733,
       "reuse_refs": [
         "plans/features/p0-history-analysis/architecture-contract.md",
@@ -554,8 +971,35 @@
       "acceptance": "HISTORY_PARTIAL_LINE и правило L2 перестают быть единственным сигналом: диагностическая способность сохранена, но причина отделена от области (окно L1/L2 vs запрошенный диапазон vs доступность хранилища); при полностью исследованном сохранённом периоде Writer не получает причину утверждать «вижу только часть истории» из-за старых сообщений вне периода.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md — cause separated from area",
+          "observation": "HISTORY_PARTIAL_LINE/_history_partial remain operational for the L1/L2 window; range coverage has its own range_read/range_complete reason; on a sampled period turn the inline partial is suppressed and the Writer gets the explicit range note. The 'only part of history' cause is no longer emitted because older rows exist outside a fully read period.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        }
+      ],
       "current_task_line": 14735
     },
     {
@@ -570,8 +1014,35 @@
       "acceptance": "На вопрос о периоде исполняется существующий get_recent_history со структурированным time_window (since/until или эквивалент) и полным доступным набором страниц; части, не вмещающиеся в контекст одной модели, анализируются по сегментам; хронология не подменяется FTS-совпадениями по словам вопроса, старой L2-сводкой, RAG, памятью бота или собственной предыдущей репликой; «за N часов» не превращается в фиксированное число сообщений и наоборот.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/implementation.md — structured period execution",
+          "observation": "Existing structured time_window is reused; text periods resolve to exact since/until (duration, local day, date range) from one turn_as_of and an IANA chat zone; a bound range always returns chronology and FTS is not called; short and segmented ranges get coverage; 'за N часов' is not converted to a message count and vice versa.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/implementation.md",
+          "artifact_sha256": "051edda3425a3254b3312f1ab9680a1eb254a772485da6a15210197fe7ef6603"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        }
+      ],
       "current_task_line": 14741
     },
     {
@@ -586,8 +1057,35 @@
       "acceptance": "Использованы существующие sample_id, устойчивый anchor (timestamp,id), has_next, incomplete, coverage ledger, segment results и range-isolation; diff не содержит второго history/summary engine, нового индекса или LLM-«агента-супервизора» (Reviewer проверяет по списку новых модулей и семантике диффа).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r1.md — release composition audit (NEEDS_FIXES for REL226-F1 only)",
+          "observation": "Base..tip: 11 services + settings, only new service module telegram_markup; no migrations/chat_prompts/telegram_send/web; no DDL/new flags; database.py only 3 read-only SELECT lists; pre-existing failures reproduced on base and not counted as pass; sole blocker REL226-F1 subsequently fixed and closed by r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r1.md",
+          "artifact_sha256": "45ff2a75f061a7ea5c00a4cd43e02f4aac137c0e71e27c63523d753ccaf7a176"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md §2 — no second engine in the deployed diff",
+          "observation": "Deployed base..tip diff: only existing history/canonical/retrieval files plus the single new telegram_markup.py module; no new index, store, second history/summary engine or LLM supervisor; database.py adds only three read-only SELECT lists; cursor/sample_id/anchor/has_next/incomplete/coverage ledger/segment results are reused.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2"
+        }
+      ],
       "current_task_line": 14743
     },
     {
@@ -602,8 +1100,35 @@
       "acceptance": "Самодиагностика называет реальную причину и конкретную область: недоступный инструмент, частично прочитанный диапазон, необработанный сегмент, неизвестная дата, отсутствующая архивная запись; при полном охвате сохранённого периода оговорка отсутствует; при запросе без проверки архива полный охват не заявляется; ритуальной оговорки в каждом ответе и уверенного сокрытия пробелов нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/review-a-r3.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-COV, product a58104f6; base 1b7d43333)",
+          "observation": "HC-A-R2-F1 closed; F1-F5 retained closed; 62 new / 188 focused / 386 mandatory passed; a58104f6 is an ancestor of deployed 1cc019ad5 and release delta r2 re-checked the exact tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/review-a-r3.md",
+          "artifact_sha256": "32a2425d1a15931592fbd272f624c0e45d70c8b54d66011e916400c6ba59adf2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/cov/tests.json — honest diagnostics",
+          "observation": "Tests cover false-complete refusal on an empty delivered page with available>0, tail skipped-row accounting, explicit-window error bound preserved as unread with db_error/timeout/search_failed, empty valid range as range_empty, and retry with a new valid window; mutations make these checks fail.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/cov/tests.json",
+          "artifact_sha256": "08941d856047d756962e30d7c76d68195bd6fb3587db71048a3acb8f9c75c310"
+        }
+      ],
       "current_task_line": 14745
     },
     {
@@ -618,8 +1143,27 @@
       "acceptance": "Составлена матрица по каждому реальному каналу этой линии: smart_messages → Global/Thread/Reply/current, страницы get_recent_history, mca_retrieval_context.retrieve (FTS/exact, vector, graph facts, эпизоды/stories, reply_graph), Direct RAG (_search_graph_facts → _format_origin_labeled_line), EvidenceSource/EvidencePack → L2, ContextPiece/allocation, running/L2 summary, прошлые ответы бота, time injection, голосовые/кружочки; для каждой строки указаны источник времени, точность, идентичность/связи, доставленные поля и места потери/усечения. Memory communities/associations в линии отсутствуют и фиксируются как «не канал Writer», а не выдумываются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/metadata-matrix.md — per-channel temporal metadata matrix to Writer",
+          "observation": "Matrix covers smart_messages Global/Thread/Reply/current, history pages, get_recent_history header, lore/graph facts, mca_retrieval_context branches, Direct RAG, EvidenceSource/ContextPiece, summaries, bot replies, time injection, voice; each row lists source time, precision, identity, delivered fields and loss/truncation.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/metadata-matrix.md",
+          "artifact_sha256": "4066c0c9867b6e41bba259054a06a7e65bd7bb30af973fa3b762849d3ba80407"
+        }
+      ],
       "current_task_line": 14749
     },
     {
@@ -634,8 +1178,43 @@
       "acceptance": "В evidence приложены обезличенные примеры реальных final payload (не DTO): по каждому каналу видно, что модель получает достоверную однозначную временную разметку; найден минимум один сценарий «метаданные есть в storage, но теряются при сборке для Writer» и он закреплён обязательным регрессионным тестом (не ручной проверкой). Proof обязан явно включать блоки <Conversation_Thread> и <Conversation_Branch> с reply/edit-строками, а не только raw-сообщения: при наличии reply_to/edited_at в storage Writer видит «ответ на …» и «ред. … UTC» и в этих блоках (HC-B-F1, review-b-r1 sha 6287eb5a).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/payloads/writer-payload.json — anonymized actual L2 Writer messages payload",
+          "observation": "Real _l2_write_answer payload captured on an isolated SQLite fixture; sha256 025a063c; contains Global context, <Conversation_Thread>, <Conversation_Branch>, <RAG_Memory> recorded fact, Tool_Evidence and one UTC legend; Thread/Branch carry reply and edit.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/payloads/writer-payload.json",
+          "artifact_sha256": "025a063ce03e158027697866e3734b162d7d7efadd7d5f396072d0c92e8057da"
+        },
+        {
+          "type": "static",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/payloads/writer-payload.sha256 — payload digest manifest",
+          "observation": "Records sha256 025a063ce03e158027697866e3734b162d7d7efadd7d5f396072d0c92e8057da for the anonymized Writer payload.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/payloads/writer-payload.sha256",
+          "artifact_sha256": "521996d71e944dcc943437c27fdba339ec3bfd2a24c910d29b803bbb297c0a21"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/tests.json — payload regression and mutations",
+          "observation": "New test fixes the storage→Writer loss (reply/edit existing in storage but absent in the old payload); f1-m1/m2/m3 mutations drop Thread reply, Thread edited_at and payload Thread content and each targeted test fails; the proof includes <Conversation_Thread> and <Conversation_Branch>, not only raw messages.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/tests.json",
+          "artifact_sha256": "0850f39f4c9657bdbcdf0f1a897d6c6e87be88b6e99d6a11079cabe6fb6ac58f"
+        }
+      ],
       "current_task_line": 14756
     },
     {
@@ -650,8 +1229,35 @@
       "acceptance": "Введено машинное различение source_time/event_time/recorded_at/valid_at(as_of) в пределах реально доступных полей и существующих типов/SourceRef; при отсутствии проверяемого времени — честный unknown без догадки по свежести/индексации/сводке; любая правка хранения минимальна, обратносовместима, с отдельным обоснованием и тестами, без нового memory-store.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/implementation.md — slice B actual implementation",
+          "observation": "Read-only SELECT additions for sent_at/edited_at/reply_to_author_id; additive canonical/context time_origin/reply/edit; mca_retrieval_context additive time_kind/recorded/valid/event fields; thread_chain reply/edit; one UTC legend; no DDL/flags/ranking changes.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/implementation.md",
+          "artifact_sha256": "80708de65b157d9f778579c9aedaa906505a67e2b985e9244a859308f472cd77"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        }
+      ],
       "current_task_line": 14764
     },
     {
@@ -666,8 +1272,35 @@
       "acceptance": "Запрос «что было час назад» относится к сообщению с действительным timestamp внутри диапазона, а не к свежей векторной находке на похожую тему; запросы без временной границы по-прежнему используют многолетнюю память по смыслу; не введены квоты по годам, обязательный recency boost, годовые потолки или искусственная деградация свежих/старых данных; семантика NEXT-02/TIME-03 и изоляция P0-HISTORY-ANALYSIS сохранены.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/review-b-r2.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (HC-TIME, candidate 1fe684d3)",
+          "observation": "HC-B-F1 closed (Thread/Branch reply+edit); 35 temporal / 21 isolation / 745 focused / 386 mandatory / 367 thread-set passed; payload sha 025a063c; candidate is an ancestor of deployed tip re-checked by delta r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/review-b-r2.md",
+          "artifact_sha256": "555558c5fbdd00248c078d00d2c118c29d3fd7e35587c648167da5d953d4d552",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/implementation.md §4/§6 — range semantics preserved",
+          "observation": "TIME-HOUR-AGO/TIME-MINUTE-AGO resolve to exact 3600/60 s windows ending at turn_as_of and the tool path performs no FTS substitution; the A range-bound rule and NEXT-02/TIME-03 isolation (157 passed) are preserved; no year quotas, mandatory recency boost or artificial degradation were added.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/implementation.md",
+          "artifact_sha256": "80708de65b157d9f778579c9aedaa906505a67e2b985e9244a859308f472cd77"
+        }
+      ],
       "current_task_line": 14766,
       "reuse_refs": [
         "plans/features/vmq-onto-01/requirements-map.json (TIME-03, MEM-TIME, NEXT-02)",
@@ -686,8 +1319,44 @@
       "acceptance": "_send_direct_answer для обычного Direct-ответа передаёт структурную разметку Telegram в поддерживаемом виде через существующие ResponseDocument/telegram_send/Rich/HTML/entities/send_chunked_reply; генерация саммари, personality, Expression, системные промпты и глобальный parse_mode не переписаны — diff ограничен egress-слоем.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/review-c2-r1.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (C2 product 927896521, tip 9b68c01e2)",
+          "observation": "Ordinary-Direct call-site only; 30 C2 / 78 C1 / 386 mandatory passed; 7/7 mutations killed; independent fake-Bot probe 13/13; /summary, rich, lore/deep_research and global parse_mode untouched; product in deployed tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/review-c2-r1.md",
+          "artifact_sha256": "dd6ae03ee42e840c9de7e7849cfe6381f50d955ea9b7e2fc8c352caed14e6ac5",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c2-implementation.md — C2 call-site actual implementation",
+          "observation": "Single ordinary-Direct branch in _send_direct_answer: plain keeps existing send_chunked_reply byte-parity; telegram_html uses send_structured with document source and first message_id; rich, lore/deep_research, /summary, global parse_mode and generation untouched.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c2-implementation.md",
+          "artifact_sha256": "bb5f8d4dbc24c5d48356199dea5159356ac8250afda9bb48e048975569d6498f"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c2-payload-proof.txt — actual fake Bot API payload proof",
+          "observation": "Payloads show plain with no parse_mode and exact text, structural HTML with bold/list/link and escaped specials, long multi-chunk with reply only on first, per-chunk plain fallback on failure without resending prior chunks, and returned message ids; no live chat.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c2-payload-proof.txt",
+          "artifact_sha256": "5504d4e12c995a3bb60e0b4edfaa8988b6e09467a49cdc2df8864cc47fd585cd"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/deploy-2.58.226.md + deploy-2.58.226.json — DEPLOY OK",
+          "observation": "identity verified_deployed at 1cc019ad5; health local/public 200 2.58.226; schema 48 / DDL 0 / NRestarts 0; settings/profiles/prompts digests pre==post; journal 0 ERROR/CRITICAL/Traceback; backup predeploy-258226 sha f9fe133e integrity ok; free 58.9 GiB; rollback 1b7d43333/2.58.225.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+          "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9",
+          "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b"
+        }
+      ],
       "current_task_line": 14770
     },
     {
@@ -702,8 +1371,45 @@
       "acceptance": "Канал выбирается по содержанию: структурный разбор → поддерживаемая разметка; простая болтовня → plain text; намеренно буквальные звёздочки/код → plain/literal; модель не обязана писать заголовки или маркированные списки, и принудительная структура не появляется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/review-c1-r1.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (C1 module f610db25)",
+          "observation": "78 C1 tests, 386 mandatory, 3 independent mutations killed, 14/14 injection audit, 200-document chunk fuzz 0 violations; C1 module bytes identical at C2 merge and deployed tip; no call-site in C1.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/review-c1-r1.md",
+          "artifact_sha256": "5a0af71114e3094e65d938d5b266db0daadb34d180344d70affeab6aa58997ba",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c1-implementation.md — C1 module actual implementation",
+          "observation": "services/telegram_markup.py: closed Markdown subset to Telegram HTML, escaping/whitelist, safe links, UTF-16 chunking with tag close/reopen, send_structured with existing send_chunked_reply and per-chunk plain fallback; no network/DB/LLM/global parse_mode/summary change.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c1-implementation.md",
+          "artifact_sha256": "189ac7d7bfd4faa3c9678b78eb1e974f9fe5c97f19dd08e164b55e71119c28d0"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/review-c2-r1.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (C2 product 927896521, tip 9b68c01e2)",
+          "observation": "Ordinary-Direct call-site only; 30 C2 / 78 C1 / 386 mandatory passed; 7/7 mutations killed; independent fake-Bot probe 13/13; /summary, rich, lore/deep_research and global parse_mode untouched; product in deployed tip.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/review-c2-r1.md",
+          "artifact_sha256": "dd6ae03ee42e840c9de7e7849cfe6381f50d955ea9b7e2fc8c352caed14e6ac5",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        }
+      ],
       "current_task_line": 14772
     },
     {
@@ -718,8 +1424,35 @@
       "acceptance": "Выделение, абзацы, списки, ссылки и спецсимволы корректны; длинный текст чанкуется без разрыва разметки и без незакрытых entities; цитаты не искажаются, текст не обрывается; уже доставленные чанки не переотправляются и новая LLM-генерация не запускается; при недоступности Rich/parse-mode — контролируемый fallback того же содержания без сырых форматных маркеров и без дублей; /summary и специальные отчётные send-paths не изменены без доказанного общего дефекта.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/review-c1-r1.md — independent Reviewer APPROVED_FOR_RELEASE_PREPARATION (C1 module f610db25)",
+          "observation": "78 C1 tests, 386 mandatory, 3 independent mutations killed, 14/14 injection audit, 200-document chunk fuzz 0 violations; C1 module bytes identical at C2 merge and deployed tip; no call-site in C1.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/review-c1-r1.md",
+          "artifact_sha256": "5a0af71114e3094e65d938d5b266db0daadb34d180344d70affeab6aa58997ba",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c1-implementation.md — C1 module actual implementation",
+          "observation": "services/telegram_markup.py: closed Markdown subset to Telegram HTML, escaping/whitelist, safe links, UTF-16 chunking with tag close/reopen, send_structured with existing send_chunked_reply and per-chunk plain fallback; no network/DB/LLM/global parse_mode/summary change.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c1-implementation.md",
+          "artifact_sha256": "189ac7d7bfd4faa3c9678b78eb1e974f9fe5c97f19dd08e164b55e71119c28d0"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c2-payload-proof.txt — actual fake Bot API payload proof",
+          "observation": "Payloads show plain with no parse_mode and exact text, structural HTML with bold/list/link and escaped specials, long multi-chunk with reply only on first, per-chunk plain fallback on failure without resending prior chunks, and returned message ids; no live chat.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c2-payload-proof.txt",
+          "artifact_sha256": "5504d4e12c995a3bb60e0b4edfaa8988b6e09467a49cdc2df8864cc47fd585cd"
+        }
+      ],
       "current_task_line": 14774
     },
     {
@@ -734,8 +1467,43 @@
       "acceptance": "Приёмка выполнена paired baseline/candidate на read-only/изолированной архивной копии с сохранёнными настройками, provider/model identity и фиксированным as-of; для каждого теста сверены не только готовый текст, но и source_ids, фактические timestamps, segment coverage, доставленные в Writer metadata и канал отправки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/inputs-r1.md — pinned production snapshot and effective config (read-only)",
+          "observation": "Snapshot predeploy-258225 sha b907d4c1, schema 48, as_of 2026-11-20T15:14:26Z, primary chat -1002661910336 (2 087 571 rows), config 150627be; 2 SSH logins, 0 prod writes, 0 leftover temporary files; Telegram/free-speech explicitly not supported by this lane.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/inputs-r1.md",
+          "artifact_sha256": "f800ceb08530f659859ef384bfe9a43bdf975cf5cc23e38584316ce6bf8405cc"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-test-oracle-fix.md — test-only five thread-oracle alignment",
+          "observation": "e26ebc163 changes tests/test_direct_chat.py only (+12/-12) to the approved post-B reply edge; 161 passed / 0 failed, targeted five 5/5, related trio 79/0; no product file and no assertion weakened.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-test-oracle-fix.md",
+          "artifact_sha256": "dfc5e5bed78cb3826eb14ed2b4bc221da406e855efce58d75e22bb12aad53c35"
+        }
+      ],
       "current_task_line": 14778
     },
     {
@@ -750,8 +1518,35 @@
       "acceptance": "Пройдены сценарии: 10 часов с несколькими темами и страницами; 24 часа; произвольный пользовательский интервал; 400 и 2000 сообщений; одна длинная тема через границу страниц; полный доступный набор vs неполный сегмент vs ошибка инструмента vs отсутствие сообщений vs неизвестный ingestion gap; ни один кусок не пропадает молча, RAG не подменяет события периода.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md §4/§7 — exact reason HISTORY stays partial",
+          "observation": "HIST-PARTIAL is pass (honest incomplete, anchor_missing, resume covers the range); HIST-INGESTION-GAP is an honest partial with a named reason because the read-only snapshot cannot prove an unknown ingestion gap; the 10h window is 2283 rows, the partial window 90 rows, and no case is inflated to pass.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        }
+      ],
       "current_task_line": 14780
     },
     {
@@ -766,8 +1561,35 @@
       "acceptance": "Пройдены сценарии: «час назад» и «минуту назад» с точным интервалом; граница местной полуночи (сегодня/вчера); UTC vs часовая зона чата; DST; совпадающие timestamps с разными message_id; редакция сообщения; пересланная старая цитата в свежем сообщении; текущая реплика бота vs прошлый факт; fact/episode с точным timestamp и факт с неизвестным или только месячным временем.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md §6/§7 — independent TIME verification",
+          "observation": "Independent review re-derived TIME-TODAY across Asia/Yekaterinburg, Europe/Berlin, America/New_York and UTC on normal/spring/fall/midnight days, and reproduced TIME-HOUR-AGO, TIME-MINUTE-AGO and TIME-FORWARD-OLD-QUOTE as pass; the harness requirement summary is TIME=pass.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9"
+        }
+      ],
       "current_task_line": 14782
     },
     {
@@ -782,8 +1604,35 @@
       "acceptance": "Проверены FTS, vector, graph fact, episode, archive, recent/raw context и summary; минимум один кейс «metadata есть в storage, но теряется при сборке для Writer» закреплён обязательным регрессионным тестом.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/time/tests.json — storage→Writer channel regression",
+          "observation": "B tests cover FTS/vector/graph fact/episode/recent/raw/summary metadata delivery and pin the one mandatory 'metadata exists in storage but is lost in Writer assembly' case; graph fact source vs created_at, episode event vs discovered and vector time_origin are exercised; the round5 summary reports HC-ACC-CHANNELS=pass.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/time/tests.json",
+          "artifact_sha256": "0850f39f4c9657bdbcdf0f1a897d6c6e87be88b6e99d6a11079cabe6fb6ac58f"
+        }
+      ],
       "current_task_line": 14784
     },
     {
@@ -798,8 +1647,35 @@
       "acceptance": "Проверены: обычная короткая реплика; длинный структурированный разбор с **...**; буквализм со звёздочками/кодом; HTML-спецсимволы и ссылки; многосообщенческая отправка; сбой Rich/parse-mode после частичного успеха — без дублей, порчи содержания и пропуска частей. Доказательство — фактические payload Bot API (parse_mode/entities/текст чанков) и возвращённые message_id, без живых тестов в рабочей конфе.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/egress/c2-payload-proof.txt — actual fake Bot API payload proof",
+          "observation": "Payloads show plain with no parse_mode and exact text, structural HTML with bold/list/link and escaped specials, long multi-chunk with reply only on first, per-chunk plain fallback on failure without resending prior chunks, and returned message ids; no live chat.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/egress/c2-payload-proof.txt",
+          "artifact_sha256": "5504d4e12c995a3bb60e0b4edfaa8988b6e09467a49cdc2df8864cc47fd585cd"
+        }
+      ],
       "current_task_line": 14786
     },
     {
@@ -814,8 +1690,35 @@
       "acceptance": "Сохранены живой резкий субъективный анализ персонажей, прозвища, язвительность, мат и неожиданные психологические интерпретации; фактологическая проверка касается опорных сообщений, авторства, событий и временных меток и не требует «доказательства» саркастических выводов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/review-harness-r2.md — r2 body NEEDS_FIXES + addendum HC-ACC-R2-ADD1 APPROVED_FOR_RELEASE_PREPARATION",
+          "observation": "r2 independently verified F1/F2/F5/F6 and the round5 artifact (40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a, pinned snapshot b907d4c1, config 150627be, as_of 1795187666); addendum closed HC-ACC-R2-F1 with test-only e26ebc163 (161/0, 5/5, 79/0); external 402 rows stay not_executed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/review-harness-r2.md",
+          "artifact_sha256": "f7aba14d0c8145f18dc2babb06aa540bf455edbd00e2984bc79f5d376e7cc8c9",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md §3/§4/§7 — HC-ACC-FREE-SPEECH not_executed (402)",
+          "observation": "The real Writer text was not run because the external provider balance returns LLM HTTP 402 (insufficient_balance); HC-ACC-FREE-SPEECH is recorded as not_executed, not pass. The static meta scan (2 451 added lines, 0 banned hits) is explicitly not proof of preserved live prose, and no live-chat or owner QA is claimed.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/deploy-2.58.226.md §7/§12 — 402 is external, not a product defect",
+          "observation": "Post-deploy journal window has 0 HTTP 402 and the deploy changed no settings/keys/models; the pre-existing external provider balance limitation is not masked and does not trigger rollback. The row remains an honest external limitation, not a product defect.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+          "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9"
+        }
+      ],
       "current_task_line": 14788
     },
     {
@@ -830,8 +1733,36 @@
       "acceptance": "До изменений сверены и переиспользованы: plans/features/p0-history-analysis (+ owner input 29.10), ASAP 4.1 durable whole-window summary / 4.4 и канон summary_source_window, UNIFIED-REPLY 05.11, VMQ/MEM-TIME, TIME-03, NEXT-02, действующие chat_clock/SourceRef/Context Composer, ревизии 2.58.224 и 2.58.225; работа не выполнена повторно; пользовательские prompt overrides и полная история версий промптов сохранены, фабричная правка промпта проходит штатную версионированную лестницу (не перезаписывая ручные значения).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md — independent APPROVED_FOR_DEPLOY on exact tip 1cc019ad5",
+          "observation": "REL226-F1 closed at product a7200eba / release 5dd588201; RED 2 failed, reply-context 53/0, mandatory 358/0; docs-only tail after 5dd588201; manifest/runbook/rollback checked; VERIFIED not claimed (release verdict is APPROVED_FOR_DEPLOY).",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/deploy-2.58.226.md + deploy-2.58.226.json — DEPLOY OK",
+          "observation": "identity verified_deployed at 1cc019ad5; health local/public 200 2.58.226; schema 48 / DDL 0 / NRestarts 0; settings/profiles/prompts digests pre==post; journal 0 ERROR/CRITICAL/Traceback; backup predeploy-258226 sha f9fe133e integrity ok; free 58.9 GiB; rollback 1b7d43333/2.58.225.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+          "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9",
+          "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/conflict-audit-2026-11-21.md — Orchestrator read-only conflict audit",
+          "observation": "Task registered as queue position 46 P0 owner-directed corrective; active mod-acl-m4b2-2.58.225 write scope audited with no file overlap; sequencing gate = owner instruction until 2.58.225 is safely complete; no B2 code/branch/review touched.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/conflict-audit-2026-11-21.md",
+          "artifact_sha256": "07162b922fa3215ff12c4218f31855b5695c44a5bc4e8e8042ecd45e2ea0e0d1"
+        }
+      ],
       "current_task_line": 14792
     },
     {
@@ -846,8 +1777,27 @@
       "acceptance": "Diff ограничен (A) трассировкой и исправлением coverage Direct period-questions, (B) донесением временных metadata в существующих каналах, (C) безопасным egress; отсутствуют второй retrieval/summary, re-embed apinet, новый memory-store, необоснованный DDL, глобальная перекройка ранжирования, скрытый годовой приоритет, удаление памяти, тотальное переписывание prompt Core и слой «очеловечивания» — подтверждается списком файлов и семантикой диффа.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md — independent APPROVED_FOR_DEPLOY on exact tip 1cc019ad5",
+          "observation": "REL226-F1 closed at product a7200eba / release 5dd588201; RED 2 failed, reply-context 53/0, mandatory 358/0; docs-only tail after 5dd588201; manifest/runbook/rollback checked; VERIFIED not claimed (release verdict is APPROVED_FOR_DEPLOY).",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r1.md — release composition audit (NEEDS_FIXES for REL226-F1 only)",
+          "observation": "Base..tip: 11 services + settings, only new service module telegram_markup; no migrations/chat_prompts/telegram_send/web; no DDL/new flags; database.py only 3 read-only SELECT lists; pre-existing failures reproduced on base and not counted as pass; sole blocker REL226-F1 subsequently fixed and closed by r2.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r1.md",
+          "artifact_sha256": "45ff2a75f061a7ea5c00a4cd43e02f4aac137c0e71e27c63523d753ccaf7a176"
+        }
+      ],
       "current_task_line": 14794
     },
     {
@@ -862,8 +1812,35 @@
       "acceptance": "Поручение зарегистрировано с queue_position/priority/blocked_by/write_scope (task p0-history-coverage-temporal-egress-01, blocked_by mod-acl-m4b2-2.58.225); кодовые изменения начаты только после безопасного завершения 2.58.225 и фиксации актуального production/release SHA; ветки, задачи и review 225 не менялись; остальные независимые задачи сохранили свои исходные зависимости.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md — independent APPROVED_FOR_DEPLOY on exact tip 1cc019ad5",
+          "observation": "REL226-F1 closed at product a7200eba / release 5dd588201; RED 2 failed, reply-context 53/0, mandatory 358/0; docs-only tail after 5dd588201; manifest/runbook/rollback checked; VERIFIED not claimed (release verdict is APPROVED_FOR_DEPLOY).",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/conflict-audit-2026-11-21.md — Orchestrator read-only conflict audit",
+          "observation": "Task registered as queue position 46 P0 owner-directed corrective; active mod-acl-m4b2-2.58.225 write scope audited with no file overlap; sequencing gate = owner instruction until 2.58.225 is safely complete; no B2 code/branch/review touched.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/conflict-audit-2026-11-21.md",
+          "artifact_sha256": "07162b922fa3215ff12c4218f31855b5695c44a5bc4e8e8042ecd45e2ea0e0d1"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "plans/progress_scope.json task p0-history-coverage-temporal-egress-01 — queue admission",
+          "observation": "Task row records queue_position 46, priority P0, blocked_by mod-acl-m4b2-2.58.225, write_scope and start_gate after 2.58.225 at 1b7d43333; code started only after that deployment; the 2.58.225 branch/review were not modified.",
+          "artifact_path": "plans/progress_scope.json",
+          "artifact_sha256": null
+        }
+      ],
       "current_task_line": 14796
     },
     {
@@ -878,8 +1855,43 @@
       "acceptance": "Выполнены короткий scoped investigation и минимальные root-cause патчи с обязательными репродукциями и независимым Reviewer exact diff; новая итерация Builder/Reviewer не начинается без нового конкретного blocking defect, неблокирующее уходит в backlog; ограничение evidence на production trace зафиксировано, фикс не удерживается вечным WAITING_EXTERNAL; живых проверок, требующих действий владельца, нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/release-2.58.226/delta-review-r2.md — independent APPROVED_FOR_DEPLOY on exact tip 1cc019ad5",
+          "observation": "REL226-F1 closed at product a7200eba / release 5dd588201; RED 2 failed, reply-context 53/0, mandatory 358/0; docs-only tail after 5dd588201; manifest/runbook/rollback checked; VERIFIED not claimed (release verdict is APPROVED_FOR_DEPLOY).",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+          "artifact_sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/conflict-audit-2026-11-21.md — Orchestrator read-only conflict audit",
+          "observation": "Task registered as queue position 46 P0 owner-directed corrective; active mod-acl-m4b2-2.58.225 write scope audited with no file overlap; sequencing gate = owner instruction until 2.58.225 is safely complete; no B2 code/branch/review touched.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/conflict-audit-2026-11-21.md",
+          "artifact_sha256": "07162b922fa3215ff12c4218f31855b5695c44a5bc4e8e8042ecd45e2ea0e0d1"
+        },
+        {
+          "type": "test",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md — paired baseline/candidate round5",
+          "observation": "Baseline 1b7d43333 vs candidate 4bb7e593c on pinned read-only snapshot b907d4c1 (4 721 844 224 B, schema 48), effective config 150627be, as_of 1795187666, chat -1002661910336, tz Asia/Yekaterinburg; 45 scenarios: 40 pass / 1 partial / 0 fail / 1 not_executed / 3 n/a; snapshot/config hashes unchanged; candidate worktree clean.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+          "ref": "evidence/accept/accept-round5.md §5/§7 — honest limits and no owner QA",
+          "observation": "The acceptance records one honest partial (unknown ingestion gap), one not_executed (external 402) and no owner-run checks; the five pre-existing test failures are reproduced at the approved base and not counted as pass; nonblocking findings are parked in backlog rather than extending the repair loop.",
+          "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/accept/accept-round5.md",
+          "artifact_sha256": "c2223000bf9aad337864455793bb176f44830f9aa576d0f5298714b1e884ef8f"
+        }
+      ],
       "current_task_line": 14798
     },
     {
@@ -914,5 +1926,35 @@
       "evidence": [],
       "current_task_line": 14800
     }
-  ]
+  ],
+  "deployed_branch": "release/p0-hc-2.58.226",
+  "deployed_base_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+  "schema_version": 48,
+  "ddl_applied": 0,
+  "binding": {
+    "bound_at": "2026-11-21",
+    "release": "2.58.226",
+    "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "deployed_branch": "release/p0-hc-2.58.226",
+    "deployed_base_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "identity": "verified_deployed",
+    "schema_version": 48,
+    "ddl_applied": 0,
+    "deploy_evidence": [
+      {
+        "path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r2.md",
+        "sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2"
+      },
+      {
+        "path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+        "sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9"
+      },
+      {
+        "path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.json",
+        "sha256": "5b7f4f50b6fda586d48b10247e8be174d84028a6a7a1de204f86526b4c13557e"
+      }
+    ],
+    "binding_artifact": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/binding-2026-11-21.md",
+    "note": "Deployed SHA bound from deploy-2.58.226.md/.json (identity verified_deployed). Slice reviews were performed on their approved product candidates; deployed tip ancestry and exact product composition were re-checked by delta-review-r2 (REL-2.58.226-R2). Acceptance round5 ran on reviewed candidate 4bb7e593c + test delta e26ebc163; deploy §1 and delta r2 REL226-N5 state that all acceptance paths are byte-identical after the reviewed REL226-F1 fix. No live-chat or owner QA claim is made."
+  }
 }
