@@ -250,5 +250,82 @@ backfill задеферрен, но 200 строк уже записаны.
 
 Не использовался: health/version/schema/identity совпали, новых fatal нет. Целевая точка
 отката — `d86bf66d4` (2.58.230, schema 48, DDL 0); её pre-deploy копия сохранена (§3, §10).
-SSH: 9 последовательных одиночных логинов (1 recon + upload/run пары + 1 финальный read-only),
+SSH: 10 последовательных одиночных логинов (1 recon + upload/run пары + 2 read-only follow-up),
 без параллельных коннектов, без неудачных auth, fail2ban не срабатывал.
+
+## 14. ADDENDUM — read-only follow-up после tick #2 (23:15:54Z)
+
+Один read-only SSH-сеанс, окно `23:13:00–23:15:54Z`. Без рестарта, изменений, настроек,
+групп, массовых вызовов и LLM. `HEAD=7a4d5724d`, dirty 0, `NRestarts=0`,
+`ActiveEnterTimestamp=22:53:48Z`, `/healthz` 200 / 2.58.231. Journal за окно: 167 строк,
+0 ERROR, 0 Traceback.
+
+### 14.1 Tick #2 — фактические строки
+
+```
+23:13:52.873 INFO  embed cache | hits=0 misses=50
+23:13:54.964 WARNING embed transport error | alias=primary | provider=apinet.cloud | error=LLMServerError
+23:13:54.964 WARNING embed leg parked (no alternative) | alias=primary | provider=apinet.cloud | cooldown_s=60.0
+23:13:54.965 WARNING SmartModule graph backfill: embed failed — deferred (EmbeddingRetriesExhausted) | processed=0
+```
+
+Счётчики за окно: `embed transport error`=1, `embed leg parked`=1, `embed group probe recovered`=0,
+`embed group probe failed/skipped`=**0**, `embed rate limit`=0, `re-embedded`=0,
+`EmbeddingGroupCoolingDown`=0, `EmbeddingRetriesExhausted`=1, `embed recovery tick`=0 (лог только при
+`processed>0`), 402=0. То есть во втором тике **не было ни одной попытки к Google** (ни пробы, ни батча).
+
+### 14.2 Почему пробы не было (уточнение к §6/§12)
+
+Код 2.58.231: 429 в `_on_error` паркует **и группу**, и **credential** на один и тот же
+`delay` (`mark_credential(..., cooldown_s=delay)`) — для `kind=spend` без Retry-After это
+≈4256 с, до `2026-11-22T00:05:00Z`. Поэтому:
+
+- tick #1 (23:03:54): не прошло ни 900 s с прошлой пробы группы (`22:54:05 + 900 = 23:09:05`),
+  ни credential cooldown;
+- tick #2 (23:13:54): 900 s throttle уже истёк, но **credential cooldown ещё активен** →
+  `_pick_credential()` не возвращает Google, а `_pick_group_probe()` отсеивает credential по
+  `credential_health` до проверки троттла (поэтому строки `group probe skipped` нет) →
+  честный терминал без HTTP.
+
+Это ровно **N01** (same-process 429: проба не обходит credential cooldown), а не дефект
+релиза: спина нет, лишних запросов нет, каждая логическая операция делает **одну** попытку
+primary и завершается.
+
+### 14.3 Состояние групп и backlog (read-only)
+
+| Объект | Значение |
+|---|---|
+| `google_free_1` | `exhausted`, `next_allowed_at=2026-11-22T00:05:00Z`, note `parked kind=spend est=utc_day_end`, `updated_at=2026-11-21T22:54:04Z` |
+| `google_free_2` | то же, `updated_at=2026-11-21T22:54:13Z` |
+
+`updated_at` совпадают с моментом live-429 → ручных правок не было.
+
+| Метрика | T2 `23:06:26Z` | сейчас `23:15:54Z` | Δ |
+|---|---:|---:|---:|
+| `graph_facts_vec` rows | 32 014 | 32 014 | 0 |
+| eligible без vec | 4 660 | 4 660 | 0 |
+| recent 24 h без vec | 1 454 | 1 454 | 0 |
+| `EMBED_API_DEFERRED` 24 h (события / facts_text_only) | 34 / 139 | 34 / 139 | 0 |
+| `EMBED_API_FAILED` 24 h | 0 | 0 | 0 |
+| `vec_max_rowid` | 32 692 | 32 692 | 0 |
+
+(`154` из evidence 2.58.230 — тот же счётчик `facts_text_only` на 18:39Z другого дня трафика;
+текущее значение — 139 и оно не растёт.)
+
+### 14.4 KNN
+
+Новых векторов после T2 **нет** (`rowid > 32692` → 0 строк), поэтому повторный KNN не выполнялся,
+и ни одного embed-вызова к провайдеру в этом сеансе не делалось (экономия квоты). Доказательство
+§8 (self-hit `fact_id=32493`, rank 1, distance 0.0) остаётся в силе: данные с тех пор не менялись.
+
+### 14.5 Классификация
+
+- **Product mechanics: OK.** Одна попытка primary на логическую операцию, ноль обращений к
+  Google при активном cooldown, ноль повторов/спина, ноль дублей записи; счётчики стабильны.
+- **Backfill упёрт во внешний 429** (консервативная оценка `kind=spend` ≈71 мин), а не в дефект
+  продукта. Ограничение снимется само: в `00:05Z` истекают одновременно group window и
+  credential cooldown, `group_blocked()` авто-восстанавливает группу (`cooldown_expired`), и
+  следующий maintenance-tick пойдёт в Google напрямую (без пробы).
+- **Нужен ли ещё один passive check:** да, один — read-only после `00:10Z`, чтобы зафиксировать
+  факт возобновления backfill/отсутствие 429. Это фоновая эксплуатация, не гейт и не действие
+  владельца; релизных блокеров нет.
