@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T20:20:00+12:00",
+  "updated": "2026-11-21T21:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -37,7 +37,7 @@
     },
     {
       "id": "llm-vision-scheduler-p0",
-      "status": "PENDING",
+      "status": "REVIEW",
       "source_path": "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md",
       "source_sha256": "51D321C03B7345B74FCE96D3524BAC583FB38F1D44F32DF16931898251B8E0F2",
       "maps": [
@@ -51,8 +51,8 @@
       "blocked_by": [],
       "position_status": "fixed",
       "blocker_sources": {},
-      "execution_state": "active",
-      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exa | 2026-11-21: release 2.58.227 assembled at c8cf54c1a (bump + evidence); delta review APPROVED_FOR_DEPLOY; deploying exact tip, rollback 1cc019ad5.",
+      "execution_state": "review",
+      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exa | 2026-11-21: release 2.58.227 assembled at c8cf54c1a (bump + evidence); delta review APPROVED_FOR_ | 2026-11-21: 2.58.227 deployed at c8cf54c1a (L1 discovery, capacity probe verified); PM rebound 16 VERIFIED / 32 RFL / 17 REVIEW / 2 PENDING; read-only delta re-review on c8cf54c1a for the 17 REVIEW rows running to confirm history-coverage/voice hunks did not change their acceptance and to bind candidate-bound approval.",
       "position_basis": "owner decision",
       "queue_note": "Operational P0 ahead of the parked queue. Three slices: L1/model switch, Vision download, APScheduler. Existing architecture only: no second resolver, download service or observability; no per-model hardcodes.",
       "progress": {
@@ -88,7 +88,8 @@
           }
         ],
         "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
-      }
+      },
+      "acceptance_state": "Bound on 2.58.227 @ c8cf54c1a (content ef204bb83): 16 VERIFIED / 32 READY_FOR_LIVE / 17 REVIEW / 2 PENDING of 67 mandatory rows (L1 15/19/16/2, VIS 1/7/1/0, SCH 0/6/0/0). L1-07/08/10 VERIFIED by candidate review + RED/GREEN + deployed capacity probe. RFL need live provider/file/event (402 external); REVIEW rows need a candidate-bound re-review on c8cf54c1a because direct_l1/direct_chat_service/media_download/settings changed after 2.58.215; EXEC-09 cleanup and OUT-05 aggregate remain PENDING. PM binding 867a682dc; gates: plan 0, review/deploy/release red only on unbound/live rows (no bad paths/SHA mismatch)."
     },
     {
       "id": "soul-1",
