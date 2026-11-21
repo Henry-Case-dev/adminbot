@@ -1,0 +1,69 @@
+M4B B3 — фактические прогоны (candidate 39cb1f5e3, base 1cc019ad5, 2.58.226)
+==========================================================================
+cwd всех прогонов: корень worktree кандидата
+C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-ux-01-1e46be007668-6da579bb
+Python: C:\Code\Python\adminbot\.venv\Scripts\python.exe
+
+NODE (exit code / маркер)
+-------------------------
+[0] node tests/js/mod_acl_ux_m4b_feeds_test.js        :: MOD-ACL-UX-M4B-B1-FEEDS-OK
+[0] node tests/js/m4b3_experience_feed_test.js        :: MOD-ACL-UX-M4B3-EXPERIENCE-OK
+[0] node tests/js/m4b_lastcall_test.js                :: MOD-ACL-UX-M4B-B2-LASTCALL-OK
+[0] node tests/js/m4b_observer_test.js                :: MOD-ACL-UX-M4B-B2-OBSERVER-OK
+[0] node tests/js/asap8_v63_w3_status_logs_test.js    :: W3-STATUS-UNIT-OK
+[0] node tests/js/round1025_f11_status_grid_test.js   :: F11-HEARTBEAT-OK
+[0] node tests/js/round1025_f6_analytics_memory_test.js :: F6-ANALYTICS-MEMORY-OK
+[0] node tests/js/round1024_dossier_feed_test.js      :: DOSSIER-FEED-OK
+[0] node tests/js/asap_ui02_status_ribbons_test.js    :: ASAP-UI02-RIBBONS-OK
+[0] node tests/js/soul1_w5_initiative_panel_test.js   :: SOUL1-W5-PANEL-OK
+[0] node tests/js/round1020_ui_test.js                :: JS-UNIT-OK
+[0] node tests/js/evol001_005_widgets_test.js         :: EVOL-001-005-OK
+
+PYTEST — затронутые наборы
+--------------------------
+pytest tests/test_webapp_memory_overview_api.py tests/test_evol020_ui.py \
+       tests/test_asap8_v63_b03_memory.py \
+       tests/test_mca16_experience_block_e_round1039.py \
+       tests/test_webapp_oversight_api.py tests/test_oversight.py -q
+=> 65 passed, 1 warning
+
+PYTEST — широкий web/память sweep (135 файлов по маске)
+-------------------------------------------------------
+pytest <tests/test_*{oversight,memory,asap8_v63,evol020,mca16,mca17c,mod_acl,webapp}*.py> -q
+=> 3033 passed, 40 failed, 1 warning in 293.21s
+
+Проверка pre-existing (база 1cc019ad5, отдельный временный worktree):
+те же 40 node-id прогнаны на базе -> 40 failed; Compare-Object списков
+candidate/base => пусто (идентичные падения). Примеры:
+  test_webapp_round108_ui.py::test_app_version_matches_readme
+  test_webapp_round1024_nodeflow.py::test_no_english_jargon
+  test_webapp_round1020_ui.py::TestNavigationSnapshot::*
+  test_webapp_f4_round1025.py::test_module_titles_renamed_only_in_watch_case
+(детальный список — в истории прогона; B3 эти файлы не меняет)
+
+E2E (Playwright, served bytes кандидата)
+----------------------------------------
+B1: python tools/ui_mod_acl_m4b_status_e2e.py
+    => {"ok": true, "checks": 138, "failures": []}  M4B-STATUS-E2E-OK
+    (report/shots писались в temp, принятые артефакты B1 не менялись)
+
+B2: python tools/ui_mod_acl_m4b2_status_e2e.py
+    => {"ok": true, "checks": 92, "failures": []}   M4B-B2-STATUS-E2E-OK
+
+B3: python tools/ui_mod_acl_m4b3_status_e2e.py
+    => {"ok": true, "checks": 108, "failures": [], "screenshots": 4}
+       M4B-B3-STATUS-E2E-OK
+    report: plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json
+    served sha256: app.js 9e4cfd6f…, index.html d7f293dd…, app.css b6675a10…
+    snapshot_sha256: 9573eeb7… (synthetic_stub; production-derived файл не снимался)
+
+СИНТАКСИС
+---------
+node --check web/app.js                      -> ok (exit 0)
+py_compile web/api/memory_overview.py + tests + tools/ui_mod_acl_m4b3_status_e2e.py -> ok
+
+ГРАНИЦЫ
+-------
+git diff --name-only 1cc019ad5..HEAD -- services config handlers  -> пусто
+git diff -U0 1cc019ad5..HEAD | grep CREATE/ALTER/DROP TABLE        -> пусто (DDL 0)
+APP_VERSION = 2.58.226 (не менялся), релиз не собирался, deploy не выполнялся
