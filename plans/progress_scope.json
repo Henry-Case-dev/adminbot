@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T19:55:00+12:00",
+  "updated": "2026-11-21T20:20:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -52,7 +52,7 @@
       "position_status": "fixed",
       "blocker_sources": {},
       "execution_state": "active",
-      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exact registry or estimated_unknown; max_output_source=provider_catalog); L1-08/L1-10 confirmed already satisfied by probes. Candidate 77d863eb8 (base deployed 1cc019ad5) reviewed APPROVED_FOR_RELEASE_PREPARATION (RED 2/5, GREEN 7, mandatory 339, adjacent 135, 5 pre-existing reproduced). Release 2.58.227 assembly running; live rows L1-32/OUT-01..05/EXEC-09 remain.",
+      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exa | 2026-11-21: release 2.58.227 assembled at c8cf54c1a (bump + evidence); delta review APPROVED_FOR_DEPLOY; deploying exact tip, rollback 1cc019ad5.",
       "position_basis": "owner decision",
       "queue_note": "Operational P0 ahead of the parked queue. Three slices: L1/model switch, Vision download, APScheduler. Existing architecture only: no second resolver, download service or observability; no per-model hardcodes.",
       "progress": {
@@ -75,6 +75,16 @@
             "scope": "LVS-L1-07/08/10 discovery candidate (one product file + test)",
             "blocking_findings": [],
             "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
+          },
+          {
+            "candidate": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+            "review_ref": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md#sha256=3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+            "reviewer_session": "ses_e02d8863fffeTb83nNncdRyLF3",
+            "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_DEPLOY",
+            "scope": "release 2.58.227 delta review",
+            "blocking_findings": []
           }
         ],
         "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
