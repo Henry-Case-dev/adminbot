@@ -208,3 +208,105 @@ tracked-файлы как `root:root` с mode 600, а unit работает по
 - `SCN-01`/402-сценарии LLM к этому релизу не относятся и не смешивались.
 - Evidence-коммит сделан в локальный planning-master; `origin/master` — другая линия
   (`24ca634be`, 2.58.128), push не выполнялся.
+
+## 11. ADDENDUM — Residual check после выката (read-only)
+
+Окно `2026-11-21T18:39:27Z` → `18:48:23Z` (≈9 мин после рестарта). Один read-only SSH-сеанс:
+только `journalctl`, `systemctl show`, локальный `/healthz` и SQLite `mode=ro` + `query_only`
+с deployed `sqlite_vec`. Записей в прод, рестартов, вызовов провайдеров и ручного recovery **не было**.
+Тот же checkout `d86bf66d4`, dirty 0, `NRestarts=0`, pid 3041591, `/healthz` 200 / 2.58.230.
+Journal за окно: 516 строк.
+
+### 11.1 Journal counts (окно после рестарта)
+
+| Метрика | Кол-во |
+|---|---:|
+| `LLMServerError` | 5 |
+| `embed transport error` | 5 (все `alias=primary`, `provider=apinet.cloud`) |
+| `503` | 5 |
+| `apinet` | 6 (5 transport + 1 park) |
+| `EmbeddingRetriesExhausted` | 1 |
+| `embed leg unavailable` | 1 (`alias=primary`, `cooldown_s=60.0`, `18:39:38Z`) |
+| `embed fallback served` | 2 (`fallback_1` ×1, `fallback_2` ×1) |
+| `graph backfill` | 2 |
+| `re-embedded` | 1 (`re-embedded 100 facts`, `18:41:47Z`) |
+| `credential auth_failed` | 0 |
+| `route not admitted` / `not admitted` | 0 |
+| `embed recovery tick` | 0 (первый tick ещё не наступил, см. §11.4) |
+| `402` | 0 |
+| `mca_event=INCIDENT` | 0 |
+
+### 11.2 apinet: сколько реальных попыток и был ли burst
+
+- Реальных HTTP-попыток к apinet после рестарта — **ровно 5**, каждая один POST (`max_retries=0`,
+  `retry_statuses=()`), все `LLMServerError` 503: первая `18:39:38Z`, последняя `18:41:47Z`.
+- Первая же неудача дала `embed leg unavailable | alias=primary … cooldown_s=60.0` (`18:39:38Z`),
+  т.е. нога была припаркована на 60 s.
+- После парковки primary пробовали **ещё 4 раза** (`18:39:38Z`–`18:41:47Z`) — это ожидаемое
+  поведение: cooldown временный, нога снова становится кандидатом после его истечения. Это не
+  «обход парковки» и не возврат дефекта c1.
+- После `18:41:47Z` — **ноль** новых обращений к apinet в течение следующих ~6.5 мин: burst
+  закончился вместе со startup-backfill'ом, новых embed-запросов не было.
+- Атрибуция: 5 попыток = 1 probe-embed при инициализации vec + startup-backfill батчи;
+  один логический батч исчерпал attempt-бюджет (`EmbeddingRetriesExhausted` ×1) и был отложен.
+
+### 11.3 Provenance записанных векторов и текущий backlog
+
+| Источник записи | Строк | Провенанс |
+|---|---:|---|
+| Startup-backfill бота (2 батча × 50) | 100 | `embed fallback served`: `fallback_1` (1 батч) + `fallback_2` (1 батч), `graph backfill: re-embedded 100 facts` `18:41:47Z` |
+| Bounded tick выката (`--max-facts 10`) | 10 | `serving_meta.alias=fallback_1`, `google_free_1` |
+| **Итого прирост после T1** | **110** | ни одной записи через primary |
+
+Текущие read-only counts (`18:48:23Z`) **совпадают с T2** — новых записей за 9 мин нет:
+
+| Метрика | T2 `18:39:53Z` | сейчас `18:48:23Z` |
+|---|---:|---:|
+| `graph_facts_vec` rows | 31 814 | 31 814 |
+| eligible missing | 4 367 | 4 367 |
+| recent 24 h missing | 1 185 | 1 185 |
+| `facts_text_only` 24 h | 154 | 154 |
+| `graph_facts` total / eligible | 36 068 / 29 220 | 36 068 / 29 220 |
+| `EMBED_API_DEFERRED` 24 h (батчи) | 36 | 36 (последний `18:32:41Z`, до деплоя) |
+| `smart_archive` facts / vec | 0 / 0 | 0 / 0 |
+
+### 11.4 Штатный 600 s tick: расписание и наблюдаемость
+
+- `MemoryMaintenance` регистрирует `_tick_embed_recovery` **безусловно** (вне флагов) через
+  `IntervalTrigger(seconds=_EMBED_RECOVERY_TICK_SECONDS=600)`, `max_instances=1`, `coalesce=True`.
+  При `IntervalTrigger` без `start_date` первый запуск = старт планировщика + 600 s, т.е. ≈`18:49:3xZ`.
+- В окне проверки (`18:48:23Z`) первый tick **ещё не был должен**, поэтому 0 строк
+  `embed recovery tick` — это отсутствие запуска по расписанию, а **не** признак зависания.
+  Косвенная liveness: `NRestarts=0`, `/healthz` 200, сторонние джобы тикают (`VisionMediaWorker._tick`
+  каждые 5 s), после `18:41:47Z` в журнале нет ERROR/Traceback.
+- Ручной recovery/backfill **не запускался** (по условию). Подтверждение следующего tick —
+  пассивное наблюдение в штатном окне; отдельного гейта или действия владельца не создаётся.
+
+### 11.5 Классификация
+
+**Это штатная bounded деградация, не residual burst.**
+
+- Вся embed-активность уложилась в ~2.3 мин startup-фазы (probe + 2 батча backfill), затем тишина.
+- 5 реальных 503 — это ровно «одна попытка на батч к мёртвой ноге», а не цикл/шторм; ни одного
+  успешного ответа apinet и ни одной попытки после `18:41:47Z`.
+- Записи ограничены 110 строками, счётчики стабильны 9 мин, дублей нет (`vec` 31 814 без роста).
+- Остановка backfill — штатный `deferred (EmbeddingRetriesExhausted)` с продолжением на следующем
+  tick (600 s, потолок 500/вызов), а не отказ релиза.
+
+**Backlog-фикс не требуется как обязательный.** Неблокирующие кандидаты в существующий backlog
+(не корректива, не блокер выката, код в этом прогоне не менялся):
+
+1. Backfill останавливается на первом исчерпанном батче (`break` → `deferred`), поэтому остаток
+   4 367 строк ждёт tick-каденцию, хотя fallback допущен и работоспособен. Оптимизация пропускной
+   способности, не корректности.
+2. Каждый батч всё ещё тратит одну попытку на припаркованный primary (cooldown 60 s < cadence 600 s):
+   мелкий оверхед и шум в логах; можно исключать припаркованную ногу для repair-приоритета.
+
+### 11.6 Что осталось неразрешённым этим окном
+
+- 2 строки журнала содержат подстроку `embed rate limit` **без** `alias=`; их точный класс/группа
+  в этом прогоне не сняты, 429 не подтверждён и не опровергнут. На классификацию не влияет:
+  primary-отказы — 503, а deferral вызван `EmbeddingRetriesExhausted`, не rate-limit'ом.
+  Если понадобится — отдельная read-only выборка этих двух строк и `embedding_quota_state`.
+- Запуск следующего 600 s tick и фактическое продолжение backfill в этом окне не наблюдались
+  (не наступили).

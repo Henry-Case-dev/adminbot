@@ -215,5 +215,68 @@
     "schema_migrations rows=37 with max=48 is historical; invariant max=user_version=48 holds",
     "origin/master is a different lineage (24ca634be, 2.58.128); evidence commit stays local"
   ],
+  "residual_check": {
+    "window": {"since_utc": "2026-11-21T18:39:27Z", "until_utc": "2026-11-21T18:48:23Z", "journal_lines": 516},
+    "mode": "read-only: journalctl, systemctl show, loopback /healthz, sqlite mode=ro + query_only with deployed sqlite_vec; no writes, no restart, no provider call, no manual recovery",
+    "state": {"head": "d86bf66d408266c928e24714c2f5779a4ddf8ebe", "dirty": 0, "nrestarts": 0, "main_pid": 3041591, "healthz": {"status": "ok", "version": "2.58.230"}},
+    "journal_counts": {
+      "LLMServerError": 5,
+      "embed_transport_error": 5,
+      "err_503": 5,
+      "apinet": 6,
+      "embed_leg_unavailable": 1,
+      "embed_fallback_served": 2,
+      "graph_backfill": 2,
+      "re_embedded": 1,
+      "EmbeddingRetriesExhausted": 1,
+      "credential_auth_failed": 0,
+      "route_not_admitted": 0,
+      "embed_recovery_tick": 0,
+      "llm_402": 0,
+      "mca_incident": 0
+    },
+    "lines_with_alias": {"primary": 6, "fallback_1": 1, "fallback_2": 1},
+    "transport_error_by_alias": {"primary": 5, "fallback_1": 0, "fallback_2": 0},
+    "fallback_served_by_alias": {"fallback_1": 1, "fallback_2": 1},
+    "apinet": {
+      "real_http_attempts": 5,
+      "first_utc": "2026-11-21T18:39:38Z",
+      "last_utc": "2026-11-21T18:41:47Z",
+      "park_events": 1,
+      "park_first_utc": "2026-11-21T18:39:38Z",
+      "attempts_after_first_park": 4,
+      "attempts_after_last_utc": 0,
+      "burst_ended_utc": "2026-11-21T18:41:47Z"
+    },
+    "write_provenance": {
+      "startup_backfill_facts": 100,
+      "startup_backfill_batches": 2,
+      "startup_backfill_aliases": ["fallback_1", "fallback_2"],
+      "probe_tick_facts": 10,
+      "probe_tick_alias": "fallback_1",
+      "total_written_after_T1": 110,
+      "written_via_primary": 0
+    },
+    "counts_now": {"utc": "2026-11-21T18:48:23Z", "graph_facts_vec_rows": 31814, "eligible_missing": 4367, "recent_24h_missing": 1185, "facts_text_only_24h": 154, "graph_facts_total": 36068, "graph_facts_eligible": 29220, "mca_embed_deferred_batches": 36, "smart_archive_facts": 0, "smart_archive_vec_rows": 0},
+    "counts_equal_to_T2": true,
+    "tick": {
+      "registration": "unconditional _tick_embed_recovery, IntervalTrigger(seconds=600), max_instances=1, coalesce=True",
+      "first_due_utc_approx": "2026-11-21T18:49:3xZ",
+      "observed_runs_in_window": 0,
+      "hang_signal": false,
+      "liveness_indicators": ["nrestarts=0", "healthz 200", "VisionMediaWorker._tick every 5 s", "no ERROR after 18:41:47Z"],
+      "manual_recovery_run": false
+    },
+    "classification": "normal bounded degradation, not a residual burst",
+    "backlog_fix_required": false,
+    "nonblocking_backlog_candidates": [
+      "backfill stops at the first exhausted batch instead of continuing on the admitted fallback; remaining 4367 rows wait for the 600 s tick (throughput, not correctness)",
+      "each backfill batch still spends one attempt on the parked primary (60 s cooldown < 600 s cadence); minor overhead/log noise"
+    ],
+    "unresolved_in_window": [
+      "2 journal lines contain 'embed rate limit' without alias=; class/group not sampled, 429 neither confirmed nor excluded; does not affect the classification",
+      "next 600 s tick and actual backfill continuation were not observable (not yet due)"
+    ]
+  },
   "verified": true
 }
