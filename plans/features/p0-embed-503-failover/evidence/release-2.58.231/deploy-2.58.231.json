@@ -1,0 +1,214 @@
+{
+  "artifact": "P0-EMBED-503-FAILOVER deploy 2.58.231 (postdeploy park + bounded spend-group probe)",
+  "task": "p0-embed-503-failover",
+  "release": "2.58.231",
+  "release_branch": "release/p0-embed-postdeploy-2.58.231",
+  "deployed_sha": "7a4d5724da04fd34821584717d63657f6fc53a50",
+  "content_tip": "08d213b5f4456d609ffb01d2528d34d43de74c6d",
+  "previous_sha": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+  "previous_version": "2.58.230",
+  "version": "2.58.231",
+  "schema": 48,
+  "ddl": 0,
+  "app_version_ast": "2.58.231",
+  "app_version_import_adminbot": "2.58.231",
+  "review": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md (APPROVED_FOR_DEPLOY, master 08047c805)",
+  "host": "vps159032-gqg / 192.255.209.205",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "window_utc": ["2026-11-21T22:39:00Z", "2026-11-21T23:13:09Z"],
+  "deployed": true,
+  "rollback_used": false,
+  "manifest": {
+    "deployed_sha": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "version": "2.58.231",
+    "effect": "deploy",
+    "dirty_tracked": false,
+    "previous_sha": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "previous_version": "2.58.230",
+    "deployed_at": "2026-11-21T22:53:45.754283Z",
+    "deployer": "devops-258231",
+    "release_branch": "release/p0-embed-postdeploy-2.58.231"
+  },
+  "product_diff_from_content": 0,
+  "content_diff_files": 18,
+  "health": {
+    "local": {"http": 200, "body": {"status": "ok", "version": "2.58.231"}},
+    "public": {"http": 200, "body": {"status": "ok", "version": "2.58.231"}},
+    "recheck_utc": "2026-11-21T23:13:09Z"
+  },
+  "identity": {
+    "code": "verified_deployed",
+    "reason": "",
+    "deployed_sha": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "checkout_sha": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "head_matches": true,
+    "dirty": false,
+    "deployed_at": "2026-11-21T22:53:45.754283Z",
+    "process_started_at": "2026-11-21T22:53:48.650985Z",
+    "version_provenance": {"runtime": "2.58.231", "manifest": "2.58.231", "consistent": true},
+    "sources": ["release_manifest", "git_head", "git_cli", "runtime_app_version", "process_start"],
+    "conflict": []
+  },
+  "process": {"pid": 3094919, "active": "active", "sub": "running", "nrestarts": 0, "started_utc": "2026-11-21T22:53:48Z"},
+  "preflight": {
+    "user_version": 48,
+    "schema_migrations": {"max": 48, "rows": 37},
+    "migrations_pending": [],
+    "profiles": {
+      "primary": {"host": "apinet.cloud", "model": "gemini-embedding-001", "quota_group": "apinet_paid", "pci": "a93485483697c3c3", "msi": "e540d4ad890e121d", "key_present": true, "key_source": "hot"},
+      "fallback_1": {"host": "generativelanguage.googleapis.com", "model": "gemini-embedding-001", "quota_group": "google_free_1", "pci": "6b7e0a69d0bf080d", "msi": "e540d4ad890e121d", "key_present": true, "key_source": "hot"},
+      "fallback_2": {"host": "generativelanguage.googleapis.com", "model": "gemini-embedding-001", "quota_group": "google_free_2", "pci": "63488c34c6e08127", "msi": "e540d4ad890e121d", "key_present": true, "key_source": "hot"}
+    },
+    "flags": {"control_plane": true, "quota_group_cooldown": true, "quota_kind_parking": true, "resume_backoff": true, "priority_scheduler": true, "adaptive_concurrency": true, "async_batch": false},
+    "active_generation": {"index": "graph_facts_vec", "generation": 1, "status": "active", "provider": "generativelanguage.googleapis.com", "model": "gemini-embedding-001", "dims": 3072, "fingerprint": "96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d"},
+    "quota_state_before": [
+      {"group": "google_free_1", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T18:39:43Z"},
+      {"group": "google_free_2", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T18:39:49Z"}
+    ],
+    "checkout_before": {"sha": "d86bf66d408266c928e24714c2f5779a4ddf8ebe", "branch": "release/p0-embed-503-failover-2.58.230", "dirty": 0, "health_version": "2.58.230"},
+    "disk_before": {"root_bytes_total": 99, "used_g": 35, "avail_g": 59, "used_pct": 38, "unit": "GiB approx from df -h"}
+  },
+  "backup": {
+    "name": "backups/predeploy-258231-20261121T224900Z.db",
+    "method": "sqlite3 backup API (live DB, read-only source connection)",
+    "bytes": 5064642560,
+    "sha256": "06c1fe332be865887737fa2aff5124875767e874d6eefe09fc50b453c9999faa",
+    "quick_check": "ok",
+    "integrity_check": "not_run",
+    "user_version": 48,
+    "pages": 1236485,
+    "page_size": 4096,
+    "owner": "adminbot:adminbot",
+    "mode": "640",
+    "rollback_copy_retained": "backups/pre_deploy_2.58.230_20261121T182912Z.db (5018116096 B)"
+  },
+  "digests": {
+    "env": {"sha256": "a490fc0c814143a7e710b03d70ffe6bc13b7b4165cfebd6a8ba59f422a9fe916", "bytes": 8184, "mtime": "2026-11-07T00:54:08Z", "pre_eq_post": true},
+    "bot_settings": {"rows": 548, "digest": "946595c525c656f783bcf531aa430fda9c141babc473be2717ceb29af297cd67", "pre_eq_post": true},
+    "prompt_like": {"rows": 39, "digest": "b319c95dee06b91fbfb8877e1e1f40b085d36aa4cb94967d6b01eccec14b2f8f", "pre_eq_post": true},
+    "chat_profiles": {"rows": 3, "digest": "25f6183fc978c29344bc5039c451d197ce5ea58baa5880cf457f33b2b0d2c36a", "pre_eq_post": true},
+    "profiles_struct_pre_eq_post": true,
+    "method": "sha256 over sorted (key, sha256(value)); values never printed (R17)"
+  },
+  "journal": {
+    "since_utc": "2026-11-21 22:53:45",
+    "lines_at_23_06": 906,
+    "traceback": 0,
+    "critical": 0,
+    "fatal": 0,
+    "permission_denied": 0,
+    "error": 2,
+    "error_lines": [
+      "22:58:52.485 anticliche_worker ERROR step=fetch reason=sources_unavailable (pre-existing external Wikipedia)",
+      "22:58:52.488 anticliche_worker ERROR step=refresh reason=fetch_error wikipedia count=0 (pre-existing)"
+    ],
+    "startup_migrations": {"pending": [], "user_version": 48}
+  },
+  "recovery_proof": {
+    "startup_probe": {
+      "primary_503_attempts": 1,
+      "primary_parked": true,
+      "park_cooldown_s": 60.0,
+      "group_probe_google_free_1": {"recovered": true, "items": 50, "http": 200, "at": "2026-11-21T22:53:56.220Z"},
+      "group_probe_google_free_2": {"recovered": true, "items": 50, "http": 200, "at": "2026-11-21T22:54:05.515Z"},
+      "rate_limits_after_recovery": [
+        {"group": "google_free_1", "at": "2026-11-21T22:54:04.127Z", "kind": "spend", "retry_after": null, "cooldown_s": 4255.9, "parked": 1},
+        {"group": "google_free_2", "at": "2026-11-21T22:54:13.615Z", "kind": "spend", "retry_after": null, "cooldown_s": 4246.4, "parked": 1}
+      ],
+      "backfill": {"processed": 200, "deferred_reason": "EmbeddingGroupCoolingDown", "log": "re-embedded 200 facts at 22:54:13.616Z"}
+    },
+    "maintenance_tick_1": {
+      "at": "2026-11-21T23:03:54Z",
+      "scheduled_delay_s": 600,
+      "primary_503_attempts": 1,
+      "primary_parked": true,
+      "group_probe_skipped_reason": "per-group 900s throttle (last probes 22:53:56 / 22:54:05)",
+      "processed": 0,
+      "terminal_logged": "EmbeddingRetriesExhausted (existing 'all independent legs failed' path)",
+      "tick_backfill_log_absent_reason": "log emitted only when processed>0"
+    },
+    "quota_state_after": [
+      {"group": "google_free_1", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T22:54:04Z"},
+      {"group": "google_free_2", "state": "exhausted", "next_allowed_at": "2026-11-22T00:05:00Z", "note": "parked kind=spend est=utc_day_end", "updated_at": "2026-11-21T22:54:13Z"}
+    ],
+    "manual_group_state_edits": 0
+  },
+  "backlog": {
+    "t0": {"utc": "2026-11-21T22:49:00Z", "graph_facts_total": 36561, "graph_facts_eligible": 29690, "graph_facts_vec_rows": 31814, "eligible_missing_vec": 4860, "recent_24h_missing_vec": 1454, "vec_max_rowid": 32492, "smart_archive_facts": 0, "smart_archive_vec": 0, "deferred_events_24h": 34, "deferred_facts_24h": 139, "failed_events_24h": 0},
+    "t1": {"utc": "2026-11-21T22:53:53Z", "graph_facts_total": 36561, "graph_facts_eligible": 29690, "graph_facts_vec_rows": 31814, "eligible_missing_vec": 4860, "recent_24h_missing_vec": 1454, "vec_max_rowid": 32492},
+    "t2": {"utc": "2026-11-21T23:06:26Z", "graph_facts_total": 36561, "graph_facts_eligible": 29690, "graph_facts_vec_rows": 32014, "eligible_missing_vec": 4660, "recent_24h_missing_vec": 1454, "vec_max_rowid": 32692, "deferred_events_24h": 34, "deferred_facts_24h": 139},
+    "recheck": {"utc": "2026-11-21T23:13:09Z", "graph_facts_vec_rows": 32014, "eligible_missing_vec": 4660, "recent_24h_missing_vec": 1454, "stable_since_t2": true},
+    "delta_t0_t2": {"vec_rows": 200, "eligible_missing": -200, "recent_24h_missing": 0}
+  },
+  "vector_knn": {
+    "method": "fresh bounded Google fallback_1 embed of the same stored fact text, then sqlite-vec MATCH k=5 on production DB (read-only)",
+    "fact_id": 32493,
+    "picked": "backfilled_since_t0",
+    "t0_max_rowid": 32492,
+    "new_vec_rows_since_t0": 200,
+    "origin": "chat_history",
+    "chat_id": -1002661910336,
+    "text_len": 67,
+    "embed": {"alias": "fallback_1", "host": "generativelanguage.googleapis.com", "http_ok": true, "vec_len": 3072, "l2": 1.0, "msi": "e540d4ad890e121d", "ms": 402, "max_retries": 0},
+    "knn": [
+      {"rank": 1, "fact_id": 32493, "distance": 0.0},
+      {"rank": 2, "fact_id": 2075, "distance": 0.200127},
+      {"rank": 3, "fact_id": 29775, "distance": 0.206383},
+      {"rank": 4, "fact_id": 3627, "distance": 0.213878},
+      {"rank": 5, "fact_id": 30785, "distance": 0.219249}
+    ],
+    "hit_self": true,
+    "rank_self": 1,
+    "text_or_keys_printed": false
+  },
+  "live_alias_probe": {
+    "neutral_text_len": 33,
+    "max_retries": 0,
+    "retry_statuses": [],
+    "results": [
+      {"alias": "primary", "host": "apinet.cloud", "group": "apinet_paid", "http_ok": false, "error": "LLMServerError", "ms": 1653},
+      {"alias": "fallback_1", "host": "generativelanguage.googleapis.com", "group": "google_free_1", "http_ok": true, "vec_len": 3072, "l2": 1.0, "msi": "e540d4ad890e121d", "ms": 309},
+      {"alias": "fallback_2", "host": "generativelanguage.googleapis.com", "group": "google_free_2", "http_ok": true, "vec_len": 3072, "l2": 1.0, "msi": "e540d4ad890e121d", "ms": 311}
+    ],
+    "admission": {"state": "compatible", "class": "ADMITTED_COMPATIBLE", "space": "e540d4ad890e121d", "conn": "a93485483697c3c3", "serviceable": true, "needs_probe": false},
+    "apinet_fixed": false
+  },
+  "disk": {
+    "audit_before_cleanup": {"deploy_backup": {"count": 3, "bytes": 15074709504}, "db_backup": {"count": 1, "bytes": 4546883584}, "facts_export": {"count": 1, "bytes": 7091593}, "total_bytes": 19628814263},
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 4991950848, "skipped": 0, "errors": 0, "removed": "predeploy-258229-20261121T161932Z.db"},
+    "deploy_backups_kept": ["predeploy-258231-20261121T224900Z.db", "pre_deploy_2.58.230_20261121T182912Z.db"],
+    "df_after": {"used_g": 36, "avail_g": 59, "used_pct": 38},
+    "temp_removed": "/tmp/rel231",
+    "orphan_processes": 0
+  },
+  "incidents": [
+    {"id": "DEPLOY-258231-MECH-01", "kind": "mechanics", "what": "VACUUM INTO on a read-only connection failed (attempt to write a readonly database)", "effect": "attempt 1 aborted before checkout/manifest/restart; production untouched (2.58.230, NRestarts 0, health 200)", "fix": "sqlite3 backup API used for the real pre-deploy copy"},
+    {"id": "DEPLOY-258231-MECH-02", "kind": "mechanics", "what": "read gate ast.parse without utf-8-sig failed on BOM in config/settings.py", "effect": "attempt 2 checked out 7a4d5724d but did not write the manifest or restart for about 4.5 min (22:49:2x-22:53:45Z); process kept 2.58.230, health 200, NRestarts 0, no observed errors", "fix": "gate reads utf-8-sig; version verified by AST and by adminbot import; deploy completed"},
+    {"id": "DEPLOY-258231-MECH-03", "kind": "harness-cosmetic", "what": "PowerShell here-string joined a trailing ls line with the next marker", "effect": "one harmless ls error in the log", "fix": "none needed; backup verified in the same run"}
+  ],
+  "limitations": [
+    "Google returned 429 kind=spend after 100 fallback items; kind/next_allowed_at (00:05Z) are heuristics without Retry-After; one bounded probe at 23:06 still got 200, so keys are not hard-consumed (burst/frequency limit)",
+    "Recovery after the 900s per-group probe throttle (next maintenance tick >=23:13:54Z) and behaviour after 00:05Z were not observed in this window",
+    "N01: same-process post-429 probe does not bypass credential cooldown; recovery here relied on the restart",
+    "N02: multi-key-per-group probing not exercised live (one key per Google group in production)",
+    "apinet primary remains 503 (external), not fixed",
+    "REL231-NB02/NB03 observed indirectly (tick without probe), not forced",
+    "Full integrity_check of the backup copy not run (quick_check=ok)",
+    "schema_migrations rows=37 with max=48 is the historical table; invariant max=user_version=48 and no DDL verified",
+    "Observation window 22:53:48-23:13:09Z (T2 counters at 23:06:26Z, final recheck at 23:13:09Z); later ticks / continued backfill are background operation, not a gate"
+  ],
+  "constraints_honored": {
+    "no_manual_group_state_edit": true,
+    "no_model_or_key_change": true,
+    "no_settings_change": true,
+    "no_reindex_or_mass_backfill": true,
+    "no_forced_503": true,
+    "secrets_or_user_texts_printed": false,
+    "progress_scope_or_workflow_state_changed": false
+  },
+  "ssh": {"sequential_single_logins": 9, "parallel": false, "failed_auth": 0, "fail2ban_triggered": false},
+  "evidence": {"md": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md", "json": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.json"},
+  "verified": false,
+  "verified_note": "Deploy + production smoke for this release are recorded; overall task VERIFIED is not claimed by DevOps"
+}
