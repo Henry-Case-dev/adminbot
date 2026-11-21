@@ -1,0 +1,248 @@
+{
+  "schema": "deploy-evidence-v1",
+  "release": "2.58.228",
+  "feature": "MOD-ACL-UX-01 M4B B3",
+  "role": "DevOps",
+  "host": "192.255.209.205",
+  "repo_root": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "result": "DEPLOY_OK",
+  "verified_claim": false,
+  "authorization": {
+    "delta_review": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md",
+    "verdict": "APPROVED_FOR_DEPLOY",
+    "review_master": "bb37cc2b745e16fd21b199e25a16ca2df6c0809e",
+    "authorized_deploy_sha": "374dc60609986a9250170a34a48c93bf2ba85e29"
+  },
+  "git": {
+    "branch": "release/mod-acl-m4b3-2.58.228",
+    "deployed_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "content_bump_tip": "ff8a596367dc2e576e7034b980f27cddfcbb4014",
+    "base_rollback_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "base_version": "2.58.227",
+    "pre_head": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "pre_head_source": "manifest pre-state + git reflog 2026-11-21 08:40:08 +0000",
+    "origin_release_ref": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "tracked_dirty_after": 0,
+    "diff_content_tip_to_head_product_paths": [],
+    "diff_base_to_head_services_handlers_migrations_prompts": [],
+    "diff_base_to_head_config": ["config/settings.py (APP_VERSION pin)"],
+    "compile": "COMPILE_OK",
+    "compiled_files": ["config/settings.py", "web/api/memory_overview.py"]
+  },
+  "version": "2.58.228",
+  "app_version_env": "2.58.228",
+  "db_schema": 48,
+  "ddl_applied": 0,
+  "timestamps": {
+    "started_utc": "2026-11-21T10:49:20Z",
+    "manifest_deployed_at": "2026-11-21T10:56:28.907426Z",
+    "restart_utc": "2026-11-21T10:56:28Z",
+    "process_started_at": "2026-11-21T10:56:30.170Z",
+    "finished_utc": "2026-11-21T11:10:00Z",
+    "finished_local": "2026-11-21T23:10:00+12:00"
+  },
+  "manifest": {
+    "deployed_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "version": "2.58.228",
+    "effect": "deploy",
+    "dirty_tracked": false,
+    "previous_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "previous_version": "2.58.227",
+    "release_branch": "release/mod-acl-m4b3-2.58.228",
+    "deployer": "devops-258228",
+    "schema": 1
+  },
+  "process": {
+    "main_pid": 2944369,
+    "exec_main_start": "2026-11-21T10:56:30Z",
+    "active_state": "active",
+    "sub_state": "running",
+    "nrestarts": 0,
+    "nrestarts_note": "pre-restart NRestarts not captured (recon output truncated by transport); post-restart value 0 at 11:02:00Z"
+  },
+  "backup": {
+    "file": "/var/www/admin_bot/backups/predeploy-258228-20261121T104920Z.db",
+    "bytes": 4930584576,
+    "sha256": "6a890d7e767b058abfbd163120c3d515359dc182367e132844eb2f6afc8f14f3",
+    "integrity_check": "ok",
+    "quick_check": "ok",
+    "user_version": 48,
+    "tables": 130,
+    "method": "sqlite3.Connection.backup from file:...?mode=ro",
+    "seconds": 24.1,
+    "rollback_copy_kept": "backups/predeploy-258227-20261121T084009Z.db",
+    "rollback_copy_bytes": 4908417024
+  },
+  "db_before": {
+    "main_bytes": 4930371584,
+    "wal_bytes": 13933872,
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "schema_migrations_sha16": "f2ccecf2bc0feb76",
+    "quick_check": "ok"
+  },
+  "db_after": {
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "schema_migrations_sha16": "f2ccecf2bc0feb76",
+    "schema_migrations_sha16_pre_equal": true,
+    "quick_check": "ok"
+  },
+  "migrations_log": {
+    "start": "migrations: start | current user_version=48 | pending=[]",
+    "complete": "migrations: complete | user_version=48 | total 0.0s",
+    "ddl": 0
+  },
+  "health": {
+    "local": {"status": 200, "version": "2.58.228", "url": "http://127.0.0.1:8000/healthz"},
+    "public": {"status": 200, "version": "2.58.228", "url": "https://admin-bot.duckdns.org/healthz"}
+  },
+  "served_bytes": {
+    "expected_reviewed_sha256": {
+      "app.js": "37fd2f0ccdcd120447bb59b4c8e95872bd1c82c20022f2187ea8f3c470db58c5",
+      "index.html": "d3e3d2b04e37ff4a192d360d90c1c5eb5263f93cc15601a5f04f41a25aba65db",
+      "app.css": "b6675a106df226c0468c7cda3bd3a70ce31dcbabca4b02d53738382731eb1a10"
+    },
+    "local_sha256": {
+      "/web/app.js": "37fd2f0ccdcd120447bb59b4c8e95872bd1c82c20022f2187ea8f3c470db58c5",
+      "/web/index.html": "cb4e0458d62da6cb9e273a299ae141dc6fd8b67f394dddb19eb3c93844cbb4d9",
+      "/web/static/app.css": "b6675a106df226c0468c7cda3bd3a70ce31dcbabca4b02d53738382731eb1a10",
+      "/static/app.css": "f2a9cb4c853e3e76feaa13f0c87663e164a657f9e9ada1655f7e6edb4a92b02c"
+    },
+    "public_sha256": {
+      "/web/app.js": "37fd2f0ccdcd120447bb59b4c8e95872bd1c82c20022f2187ea8f3c470db58c5",
+      "/web/index.html": "cb4e0458d62da6cb9e273a299ae141dc6fd8b67f394dddb19eb3c93844cbb4d9",
+      "/web/static/app.css": "b6675a106df226c0468c7cda3bd3a70ce31dcbabca4b02d53738382731eb1a10",
+      "/static/app.css": "f2a9cb4c853e3e76feaa13f0c87663e164a657f9e9ada1655f7e6edb4a92b02c"
+    },
+    "bytes": {
+      "/web/app.js": 2518012,
+      "/web/index.html": 1456166,
+      "/web/static/app.css": 513835,
+      "/static/app.css": 513821
+    },
+    "index_version_substitutions": 18,
+    "index_placeholder_leftover": 0,
+    "static_css_version_substitutions": 2,
+    "reverse_substitution_index_sha256": "d3e3d2b04e37ff4a192d360d90c1c5eb5263f93cc15601a5f04f41a25aba65db",
+    "reverse_substitution_index_matches_reviewed": true,
+    "reverse_substitution_static_css_sha256": "b6675a106df226c0468c7cda3bd3a70ce31dcbabca4b02d53738382731eb1a10",
+    "reverse_substitution_static_css_matches_reviewed": true,
+    "locally_computed_from_tip": {
+      "/web/index.html": "cb4e0458d62da6cb9e273a299ae141dc6fd8b67f394dddb19eb3c93844cbb4d9",
+      "/static/app.css": "f2a9cb4c853e3e76feaa13f0c87663e164a657f9e9ada1655f7e6edb4a92b02c"
+    },
+    "identity_conclusion": "production serves exact tip bytes with documented __APP_VERSION__ substitution"
+  },
+  "identity": {
+    "code": "verified_deployed",
+    "reason": "",
+    "deployed_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "checkout_sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+    "head_equal": true,
+    "dirty": false,
+    "previous_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "previous_version": "2.58.227",
+    "version_provenance": {"runtime": "2.58.228", "manifest": "2.58.228", "consistent": true},
+    "process_started_at": "2026-11-21T10:56:30.170Z",
+    "deployed_at": "2026-11-21T10:56:28.907426Z",
+    "process_after_deploy": true,
+    "upstream_head": {
+      "sha": "374dc60609986a9250170a34a48c93bf2ba85e29",
+      "ref": "refs/remotes/origin/release/mod-acl-m4b3-2.58.228",
+      "reason": ""
+    },
+    "sources": ["release_manifest", "git_head", "git_cli", "runtime_app_version", "process_start"],
+    "conflict": []
+  },
+  "journal": {
+    "window": "2026-11-21T10:56:28Z..2026-11-21T11:02:00Z",
+    "lines": 518,
+    "critical": 0,
+    "traceback": 0,
+    "http_402": 0,
+    "errors": 2,
+    "error_entries": [
+      {"component": "anticliche", "step": "fetch", "status": "error", "reason": "sources_unavailable", "problems": 0, "at": "2026-11-21T11:01:34Z", "classification": "pre-existing external source (Wikipedia), same pattern as 2.58.225-227"},
+      {"component": "anticliche", "step": "refresh", "status": "error", "reason": "fetch_error", "detail": "wikipedia", "count": 0, "at": "2026-11-21T11:01:34Z", "classification": "pre-existing external source (Wikipedia), same pattern as 2.58.225-227"}
+    ],
+    "shutdown_old_pid": 2917119,
+    "shutdown": "graceful, elapsed_ms=478, no traceback"
+  },
+  "preservation": {
+    "method": "PostgreSQL BEGIN READ ONLY; md5(coalesce(string_agg(x::text, chr(10) order by x::text),'')); digest prefixes",
+    "digests_pre_equals_post": true,
+    "tables": {
+      "bot_settings": {"rows": 548, "md5_pre": "ecb33edcd2417e34", "md5_post": "ecb33edcd2417e34"},
+      "chat_profiles": {"rows": 3, "md5_pre": "1f5040a0fde22347", "md5_post": "1f5040a0fde22347"},
+      "prompt_revisions": {"rows": 192, "md5_pre": "dc543aba8235586b", "md5_post": "dc543aba8235586b"},
+      "prompt_activations": {"rows": 190, "md5_pre": "295998acd2d5bb63", "md5_post": "295998acd2d5bb63"},
+      "bot_roles": {"rows": 4, "md5_pre": "5446e7d4e1b3dbbb", "md5_post": "5446e7d4e1b3dbbb"},
+      "bot_admins": {"rows": 3, "md5_pre": "894309cda0acae0c", "md5_post": "894309cda0acae0c"},
+      "chat_admins": {"rows": 1, "md5_pre": "31d503dd97f6dff2", "md5_post": "31d503dd97f6dff2"}
+    },
+    "keys_table_present": false,
+    "env_file": {"bytes": 8184, "mtime": "2026-11-07T00:54:08.246Z", "sha16_pre": "a490fc0c814143a7", "sha16_post": "a490fc0c814143a7", "changed": false},
+    "new_flags": [],
+    "new_prompts": [],
+    "new_models": [],
+    "ddl": 0
+  },
+  "disk": {
+    "audit_before_cleanup_total_bytes": 19289419703,
+    "audit_categories": {"deploy_backup": 3, "db_backup": 1, "facts_export": 1, "jsonl_retention": 5, "other": 7},
+    "cleanup_dry_candidates": 1,
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 4896313344, "skipped": 0, "errors": 0, "deleted_file": "predeploy-258226-20261121T065032Z.db", "reason": "deploy_keep_newest_2"},
+    "kept": ["predeploy-258228-20261121T104920Z.db", "predeploy-258227-20261121T084009Z.db"],
+    "free_bytes_after": 63080841216,
+    "free_after_human": "58.7 GiB",
+    "fs_after": "99G total, 35G used, 59G avail, 38%",
+    "temp_artifacts_left": 0,
+    "stray_ppid1_processes": 0
+  },
+  "rollback": {
+    "used": false,
+    "target_sha": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "target_version": "2.58.227",
+    "branch_available": "release/lvs-l1-discovery-2.58.227",
+    "rollback_copy": "backups/predeploy-258227-20261121T084009Z.db",
+    "data_action": "none (schema 48, DDL 0)"
+  },
+  "ssh": {
+    "connections": 4,
+    "sequential": true,
+    "parallel": false,
+    "background_pollers": false,
+    "auth_failures": 0,
+    "fail2ban_triggered": false
+  },
+  "findings": [
+    {
+      "id": "REL228-DR-01",
+      "severity": "nonblocking",
+      "class": "evidence accuracy (docs-only)",
+      "status": "open-correction (docs)",
+      "corrected_formulation": "git diff c8cf54c1a..374dc6060 -- services handlers database.py migrations prompts IS empty; services/model_capacity.py (+72/-19) is 2.58.227 content present on the base and absent from the B3 branch, therefore not part of the B3 delta. assembly.md sec.1 range 237bf6103..ff8a59636 is not empty for services; deployed services remain byte-identical to base 2.58.227.",
+      "code_change": false
+    },
+    {"id": "REL228-DR-02", "severity": "nonblocking", "status": "backlog", "summary": "manifest dry-run bound to content tip / seeded previous"},
+    {"id": "REL228-DR-03", "severity": "nonblocking", "status": "backlog", "summary": "B3 e2e report PNG path hardcoded to repo-relative; cosmetic"},
+    {"id": "REL228-DR-04", "severity": "nonblocking", "status": "backlog", "summary": "generic #record detail for feed row (pre-existing)"},
+    {"id": "REL228-DR-05", "severity": "nonblocking", "status": "backlog", "summary": "truncated <последнее обновление> at 390/360; full value in title/aria"}
+  ],
+  "limitations": [
+    "post-deploy strictly read-only: no chat messages, no LLM calls, no live-chat check, no TMA session",
+    "B3 behavior accepted via deployed-byte identity + reviewed tests/Browser Use on identical bytes",
+    "MAC-S6-SCN-01 remains READY_FOR_LIVE / RFL; no live row claimed",
+    "schema_migrations is 37 rows with max version 48 (not 48 rows), same as 2.58.224-2.58.227",
+    "LLM HTTP 402 is external provider constraint; 0 such lines in deploy window; not a pass, not a rollback reason",
+    "pre-restart NRestarts/MainPID not captured (recon output truncated); post-restart NRestarts=0 and ExecMainStart match the deploy restart",
+    "VERIFIED not claimed by DevOps; evidence handed to Reviewer/PM"
+  ],
+  "secrets_in_evidence": false
+}
