@@ -1,0 +1,262 @@
+{
+  "release": {
+    "version": "2.58.226",
+    "feature": "P0-HC: history coverage / temporal evidence / Telegram egress",
+    "branch": "release/p0-hc-2.58.226",
+    "deployed_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "content_tip_sha": "5dd588201c27419d93f9414c66b9aac5557e34b9",
+    "product_candidate": "4bb7e593c5d4b085290ff7f034f0f1b28b0233bb",
+    "reviewed_test_delta": "e26ebc16311f83d4df5ec265ce2933ee19e11440",
+    "release_fix_commit": "5dd588201c27419d93f9414c66b9aac5557e34b9",
+    "base_rollback_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "base_version": "2.58.225",
+    "schema": 48,
+    "ddl": 0,
+    "delta_review": {
+      "file": "delta-review-r2.md",
+      "sha256": "86734e58935aaeb609253f6c488b4425a3a7e8a81e24fc7f714f6caede17efe2",
+      "bytes": 11994,
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "reviewed_at_master": "21d17cf1d"
+    }
+  },
+  "provenance": {
+    "acceptance_candidate": "4bb7e593c5d4b085290ff7f034f0f1b28b0233bb",
+    "acceptance_test_delta": "e26ebc16311f83d4df5ec265ce2933ee19e11440",
+    "deployed_content_tip": "5dd588201c27419d93f9414c66b9aac5557e34b9",
+    "note": "deployed tip additionally contains the reviewed REL226-F1 fix; acceptance paths in _history_lines are byte-identical (harness runs without projection/SpeechProjection); the changed speech branch is covered by regression tests and the review r2 payload probe (REL226-N5 wording).",
+    "docs_only_tail": {
+      "check": "git diff --name-only 5dd588201..HEAD -- services config handlers web database.py migrations prompts",
+      "files": 0
+    }
+  },
+  "deploy": {
+    "host": "192.255.209.205",
+    "repo": "/var/www/admin_bot",
+    "unit": "admin_bot",
+    "deployer": "devops-258226",
+    "attempts": [{ "attempt": 1, "utc": "2026-11-21T06:50:32Z", "result": "OK" }],
+    "pre_head_guard": "pre HEAD 1b7d43333 verified, tracked dirty 0",
+    "free_space_guard": "free > 8 GB (63 478 407 168 B) before backup",
+    "restart_utc": "2026-11-21T06:55:14Z",
+    "restart_rc": 0,
+    "unit_state": "active/running",
+    "main_pid": 2894444,
+    "active_enter": "2026-11-21 06:55:16 UTC",
+    "nrestarts": 0,
+    "origin_ref": {
+      "ref": "refs/remotes/origin/release/p0-hc-2.58.226",
+      "sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "observed_utc": "2026-11-21T06:50:40Z"
+    },
+    "checkout_after": {
+      "head": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "branch": "release/p0-hc-2.58.226",
+      "dirty_tracked": 0,
+      "app_version": "2.58.226",
+      "head_equals_manifest_deployed_sha": true
+    },
+    "compile_check": "venv/bin/python -m py_compile on 12 product files -> COMPILE_OK",
+    "product_diff_base_to_tip": {
+      "files": 12,
+      "insertions": 2467,
+      "deletions": 100,
+      "per_file": {
+        "config/settings.py": [1, 1],
+        "services/canonical_context.py": [53, 5],
+        "services/database.py": [4, 1],
+        "services/direct_chat_service.py": [562, 41],
+        "services/direct_l1.py": [13, 1],
+        "services/mca_retrieval_context.py": [104, 10],
+        "services/prompt_style_blocks.py": [6, 1],
+        "services/summary_memory.py": [44, 6],
+        "services/telegram_markup.py": [849, 0],
+        "services/thread_chain.py": [37, 2],
+        "services/tool_router.py": [791, 31],
+        "services/tool_schemas.py": [3, 1]
+      }
+    },
+    "full_diff_base_to_tip": "143 files changed, 9477 insertions(+), 167 deletions(-)"
+  },
+  "manifest": {
+    "deployed_at": "2026-11-21T06:55:14.526155Z",
+    "deployed_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "deployer": "devops-258226",
+    "dirty_tracked": false,
+    "effect": "deploy",
+    "previous_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "previous_version": "2.58.225",
+    "release_branch": "release/p0-hc-2.58.226",
+    "schema": 1,
+    "version": "2.58.226",
+    "written_before_restart": true
+  },
+  "pre_state": {
+    "head": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "branch": "release/mod-acl-m4b2-2.58.225",
+    "version": "2.58.225",
+    "health_local": "200 2.58.225",
+    "main_pid": 2703648,
+    "nrestarts": 0,
+    "manifest": {
+      "deployed_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "version": "2.58.225",
+      "previous_sha": "275a1b7cd320f67e0ac089d8d5c4b14ca31dbcfa",
+      "previous_version": "2.58.224"
+    },
+    "db_main_bytes": 4896145408,
+    "db_wal_bytes": 13558952,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "free_bytes": 63478407168
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258226-20261121T065032Z.db",
+    "bytes": 4896280576,
+    "sha256": "f9fe133e0dda6d2b36c23b14b18f905562b833132d79a3c412ced71d94625168",
+    "integrity_check": "ok",
+    "quick_check": "ok",
+    "user_version": 48,
+    "tables": 130,
+    "method": "sqlite3.Connection.backup, source mode=ro",
+    "created_utc": "2026-11-21T06:50:32Z",
+    "seconds": 276.5,
+    "created_before_checkout": true,
+    "rollback_copy_retained": "backups/predeploy-258225-20261120T151434Z.db",
+    "retained_deploy_backups": [
+      "predeploy-258226-20261121T065032Z.db",
+      "predeploy-258225-20261120T151434Z.db"
+    ],
+    "sidecar_note": "predeploy-258226-...db-shm 32768 B left by the read-only copy verification (same pattern as the retained predeploy-258225), category other"
+  },
+  "health": {
+    "local": { "http": 200, "body": { "status": "ok", "version": "2.58.226" }, "api_health_http": 200 },
+    "public": {
+      "http": 200,
+      "body": { "status": "ok", "version": "2.58.226" },
+      "url": "https://admin-bot.duckdns.org/healthz",
+      "observed_utc": "2026-11-21T06:58:30Z"
+    }
+  },
+  "schema_post": {
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "schema_migrations_rows_sha256_pre": "711b9737c5da396c",
+    "schema_migrations_rows_sha256_post": "711b9737c5da396c",
+    "rows_identical_pre_post": true,
+    "startup_log": "[database] migrations: start | current user_version=48 | pending=[] ; complete | user_version=48 | total 0.0s",
+    "ddl_applied": 0,
+    "quick_check": "ok"
+  },
+  "identity": {
+    "code": "verified_deployed",
+    "deployed_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "checkout_sha": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "dirty": false,
+    "previous_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "previous_version": "2.58.225",
+    "version_provenance": { "runtime": "2.58.226", "manifest": "2.58.226", "consistent": true },
+    "process_started_at": "2026-11-21T06:55:16.130000Z",
+    "deployed_at": "2026-11-21T06:55:14.526155Z",
+    "upstream_head": {
+      "ref": "refs/remotes/origin/release/p0-hc-2.58.226",
+      "sha": "1cc019ad55bd26f465353ba97588cfc28ead859b"
+    },
+    "reason": ""
+  },
+  "preservation": {
+    "method": "asyncpg BEGIN READ ONLY; md5(coalesce(string_agg(x::text, chr(10) order by x::text),'')) per table; digest prefixes (16 hex)",
+    "pre_equal_post": true,
+    "bot_settings": { "rows": 548, "md5_pre": "ecb33edcd2417e34", "md5_post": "ecb33edcd2417e34" },
+    "chat_profiles": { "rows": 3, "md5_pre": "1f5040a0fde22347", "md5_post": "1f5040a0fde22347" },
+    "prompt_revisions": { "rows": 192, "md5_pre": "dc543aba8235586b", "md5_post": "dc543aba8235586b" },
+    "prompt_activations": { "rows": 190, "md5_pre": "295998acd2d5bb63", "md5_post": "295998acd2d5bb63" },
+    "roles": {
+      "bot_roles": { "rows": 4, "md5": "5446e7d4e1b3dbbb" },
+      "bot_admins": { "rows": 3, "md5": "894309cda0acae0c" },
+      "chat_admins": { "rows": 1, "md5": "31d503dd97f6dff2" }
+    },
+    "keys": { "rows": 18, "values_read": false, "status": "PRESERVED" },
+    "env_file": {
+      "mtime": "2026-11-07 00:54:08.246138519 +0000",
+      "bytes": 8184,
+      "sha256_prefix": "a490fc0c814143a7",
+      "pre_eq_post": true,
+      "status": "UNCHANGED"
+    },
+    "no_new_flags_models_prompts_ddl": true
+  },
+  "journal": {
+    "window_first": {
+      "since_utc": "2026-11-21T06:55:14Z",
+      "lines": 357,
+      "critical": 0,
+      "traceback": 0,
+      "error_lines": 0,
+      "http_402": 0
+    },
+    "window_second": {
+      "since_utc": "2026-11-21T06:55:14Z",
+      "until_utc": "2026-11-21T06:59:26Z",
+      "lines": 384,
+      "critical": 0,
+      "traceback": 0,
+      "error_lines": 0,
+      "http_402": 0
+    },
+    "old_process_shutdown": {
+      "pid": 2703648,
+      "text": "[shutdown] summary: stopped accepting new work ; [shutdown] polling stop | graceful=True | elapsed_ms=252",
+      "traceback": 0,
+      "error": 0
+    },
+    "new_process": { "pid": 2894444, "startup": "migrations pending=[] , user_version=48, total 0.0s" }
+  },
+  "disk": {
+    "free_bytes_pre": 63478407168,
+    "audit_post": "deploy_backup 3 (13.3 GiB) + db_backup 1 (4.2 GiB) + facts_export 6.8 MiB + other/jsonl ~0.1 GiB = 17.6 GiB total",
+    "cleanup_apply": "deleted=1 bytes_freed=4678070272 skipped=0 errors=0 (predeploy-258224, reason=deploy_keep_newest_2)",
+    "retained_deploy_backups_after": [
+      "predeploy-258226-20261121T065032Z.db",
+      "predeploy-258225-20261120T151434Z.db"
+    ],
+    "free_bytes_after": 63266873344,
+    "df_after": "99G 35G 59G 37% /",
+    "tmp_left": 0,
+    "deploy_processes_ppid1": 0
+  },
+  "rollback": {
+    "used": false,
+    "target": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "target_version": "2.58.225",
+    "target_branch_present": "release/mod-acl-m4b2-2.58.225",
+    "rollback_backup": "backups/predeploy-258225-20261120T151434Z.db",
+    "data_action": "none"
+  },
+  "ssh": {
+    "logins_total": 3,
+    "sessions": ["recon 2026-11-21T06:46:25Z", "deploy 2026-11-21T06:50-06:57Z", "verify 2026-11-21T06:59:26Z"],
+    "parallel": false,
+    "background_pollers": false,
+    "failed_auth": false,
+    "fail2ban_triggered": false,
+    "credentials_source": "deploy_commands.txt (values not printed/committed)"
+  },
+  "limitations": [
+    "Post-deploy checks are read-only by runbook contract: no test messages, no LLM calls, no probes in working chats; P0 behaviour is covered by the pre-deploy round-5 acceptance plus deployed-byte identity (0 product files between content tip and HEAD).",
+    "HC-ACC-FREE-SPEECH / HC-ACC-NO-OBJECTIVITY remain not_executed because the external provider returns LLM HTTP 402; not a release defect, no settings were changed.",
+    "VERIFIED is not claimed; deploy evidence is handed to Reviewer/PM.",
+    "REL226-N1/N2/N4/N5 remain non-blocking backlog and were not fixed here.",
+    "manifest artifact.schema_version is not written; the actual schema was verified separately (48, 130 tables, 37 rows, DDL 0).",
+    "Live TMA, live Writer and real Telegram delivery were not exercised (no authorized session, external 402)."
+  ],
+  "verdict": {
+    "deploy": "OK",
+    "verified_deployed": true,
+    "verified_claim": false,
+    "note": "deployed-byte evidence only; VERIFIED is a Reviewer/PM decision"
+  }
+}
