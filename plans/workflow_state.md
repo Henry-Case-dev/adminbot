@@ -16,6 +16,7 @@ Deployment: **2.58.230 @ d86bf66d4** (branch release/p0-embed-503-failover-2.58.
 Human gate: none
 External observation: nano-gpt/apinet owner top-up (HTTP 402) — external, not a blocking human gate; engineering and the queue continue.
 Progress scope: plans/progress_scope.json | queue complete 46/46, issues 0; P0 embed postdeploy corrective active; original P0 verdict not a whole-project claim; convergence needs_arbiter [].
+Checkpoint audit 2026-11-22: `workflow_checkpoint.py --repo C:\Code\Python\adminbot` returned `safe=true`, `reason=certified-ready-handoff`, `duplicate_status=1`, `duplicate_next_execution=1`, `changed=true`; repair was NOT applied because its canonical rewrite would set `Next execution: runnable` while three native children are actively running (DevOps embed forensic, Builder embed fix, Builder C2). `awaiting_children` is the correct machine state; there are no duplicate Status/Next execution fields in the header. Native child facts take precedence over queue-only handoff.
 Updated: 2026-11-22T07:20:00+12:00
 
 ## Continuity defect and minimal fix (2026-11-22)
