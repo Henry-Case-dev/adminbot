@@ -6,6 +6,47 @@
   "deployed_commit": "",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph-epic-parity.json",
+  "delegated_amendments_2026_11_22": {
+    "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+    "owner_input_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+    "amended": true,
+    "amended_at": "2026-11-22",
+    "status": "PENDING",
+    "delegated_to": "smart-execution-reliability-01",
+    "delegated_map": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+    "no_new_epic": true,
+    "note": "Раздел B owner-поручения P0 EMBED-503-FAILOVER: адресное дополнение к существующему E-треку, а не новый эпик. Строки ниже уже заведены как amendments в smart-execution-reliability-01; здесь фиксируется только связь со слайсами этой карты, дубликат не создаётся.",
+    "items": [
+      {
+        "id": "E-TRUNC",
+        "req_id": "EXP-E-TRUNC-01",
+        "applies_to_slices": [
+          "EP-E-EXTRACT"
+        ],
+        "relates_to": [
+          "EXP-FIX-02",
+          "EXP-FIX-03",
+          "SXR-I2-01"
+        ],
+        "summary": "truncated_reasoning/finish_reason=length: SEMANTIC_BATCH_MAX_TOKENS=1500 без учёта модели и размера батча; нужен контролируемый retry с подходящим output budget или деление батча, только валидный контент, сохранение typed parse/SourceRef/идемпотентности."
+      },
+      {
+        "id": "E-LAG",
+        "req_id": "EXP-E-LAG-01",
+        "applies_to_slices": [
+          "EP-E-EXTRACT",
+          "EP-E-ACCEPT"
+        ],
+        "relates_to": [
+          "EXP-FIX-01",
+          "EXP-FIX-02",
+          "EXP-FIX-03",
+          "SXR-I2-01"
+        ],
+        "summary": "lag_rows=2 045 946 (COUNT после курсора), pending_rows=8000, cursor_rowid=43064: проверить реальный throughput, долю length/failed, возраст самой старой записи и обработку новых событий при отстающем хвосте; реализация остаётся в исходном E-треке и не задерживает P0 embeddings."
+      }
+    ]
+  },
   "additional_requirements": [
     {
       "source_id": "M-L00013",

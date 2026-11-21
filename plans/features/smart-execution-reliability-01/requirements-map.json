@@ -7,8 +7,37 @@
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "amendment_maps": [
-    "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json"
+    "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json",
+    "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json"
   ],
+  "experience_amendments_2026_11_22": {
+    "map": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+    "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+    "owner_input_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+    "amended": true,
+    "amended_at": "2026-11-22",
+    "status": "PENDING",
+    "rows": [
+      "EXP-E-TRUNC-01",
+      "EXP-E-LAG-01",
+      "EXP-E-DOD-B-01",
+      "EXP-E-AMEND-STAMP-01"
+    ],
+    "relates_to": {
+      "E-TRUNC": [
+        "EXP-FIX-02",
+        "EXP-FIX-03",
+        "SXR-I2-01"
+      ],
+      "E-LAG": [
+        "EXP-FIX-01",
+        "EXP-FIX-02",
+        "EXP-FIX-03",
+        "SXR-I2-01"
+      ]
+    },
+    "note": "Адресное дополнение к существующему E-треку; новых эпиков/экстракторов/очередей нет, прежний scope не отменён."
+  },
   "additional_requirements": [
     {
       "source_id": "MAN-SXR-0-01-14",

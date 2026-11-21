@@ -6,6 +6,9 @@
   `slice_graph_path: slice-graph.json`) — 99 требований.
 - Карта дополнения: `requirements-map-fc-amendment.json` (`strict_evidence: true`, тот же
   `slice-graph.json`) — 87 требований FACTCHECK-REQUEST-INTEGRITY v2 (см. §11).
+- Карта addressного дополнения Experience: `requirements-map-exp-amendment.json`
+  (`strict_evidence: true`, тот же `slice-graph.json`, срез `S9-EVENT-PIPELINE`) — 4 требования
+  E-TRUNC/E-LAG (см. §12; owner input 2026-11-22, `amended=true`).
 - Граф: `slice-graph.json` (`openworkflow-slices-v1`, 18 срезов: S0–S17).
 - Статус: карты построены, реализация идёт по волнам. Срез C1 (`SXR-C1-01…03`) и F (`SXR-F1-01`,
   `SXR-F3-01`) — `REVIEW` с candidate-bound evidence; `SXR-F2-01`, `SXR-F4-01` — `READY_FOR_LIVE`;
@@ -524,3 +527,30 @@ stage=plan inventory=509 manual=359 scoped=0 errors=0
    сохранённых настройках — тогда происхождение не угадывается, а фиксируется в отчёте (SFC-5-09).
 4. Дополнение не создаёт новых owner-вопросов: все продуктовые решения зафиксированы владельцем в
    источнике (границы §10, значения §5.2, приёмка §12).
+
+## 12. Адресное дополнение Experience 2026-11-22: E-TRUNC / E-LAG (amendment, не новый эпик)
+
+Owner input: `plans/owner_inputs/2026-11-22-p0-embed-503-failover.md` (sha256
+`d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09`), раздел **B**. Зарегистрировано
+как amendment существующего трека: `amended=true`, дата `2026-11-22`, статус `PENDING`.
+Карта: `requirements-map-exp-amendment.json` (`strict_evidence: true`, тот же `slice-graph.json`,
+срез `S9-EVENT-PIPELINE`, 4 обязательные строки). Новый эпик, второй экстрактор уроков и отдельная
+очередь **не созданы**; ранее согласованный scope не отменяется.
+
+Связи с существующими обязательствами: `EXP-FIX-02` (интервал review vs темп дренажа backlog) и
+`EXP-FIX-03` (учёт прочитанных строк / продвижение checkpoint) из §7.1 `plans/current_task.md`
+(существующий слайс M5A в `mod-acl-ux-01`), `SXR-I2-01` (fresh stream/cursor/lag в S9) и
+`EP-E-EXTRACT` / `EP-E-ACCEPT` (`requirements-map-epic-parity.json`).
+
+| ID | Что фиксирует | Приёмка (кратко) |
+|---|---|---|
+| `EXP-E-TRUNC-01` | `truncated_reasoning, finish_reason=length`; `SEMANTIC_BATCH_MAX_TOKENS=1500` применяется без учёта модели и размера батча; один вызов на батч, курсор не сдвигается | reasoning-only воспроизводится; контролируемый retry с подходящим output budget или деление батча; валидный контент вместо reasoning; типизированный parse, SourceRef, идемпотентность; отказавшее окно не повторяется вечно |
+| `EXP-E-LAG-01` | `lag_rows=2 045 946` — измеренный COUNT после курсора, `pending_rows=8000`, `cursor_rowid=43064` | измерены throughput, доля length/failed, возраст самой старой необработанной записи и обработка новых событий при отстающем хвосте; исправлена конкретная причина несходимости SXR-I2-дренажа; история не удалена, курсор не двигается фиктивно, lag не подменён нулём |
+| `EXP-E-DOD-B-01` | DoD B owner-текста | воспроизведение reasoning-only/length → корректное восстановление; durable-курсор/restart; до/после успешность батчей, throughput, доступность новых событий; непроверенный спад lag = `REVIEW`/RFL, не `VERIFIED` |
+| `EXP-E-AMEND-STAMP-01` | требование «сверить task IDs и отметить `amended`, а не завести дубль» | `amended=true` + дата + owner input ref/sha + связи `EXP-FIX-02/03`, `SXR-I2-01`, `EP-E-EXTRACT`/`EP-E-ACCEPT`; без нового эпика/очереди, прежний scope не отменён |
+
+Правила исполнения: E-LAG может остаться в исходном E-треке и **не задерживает** P0 embeddings;
+E-TRUNC/E-LAG не превращаются в отдельную задачу очереди; понижение assertion, подмена lag нулём и
+удаление истории запрещены как способ «закрыть» приёмку. Gate:
+`requirements_gate.py check --map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json --stage plan`
+→ `stage=plan inventory=15 manual=2 scoped=0 errors=0`.

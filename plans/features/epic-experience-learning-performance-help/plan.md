@@ -149,3 +149,24 @@ candidate SHA.
 4. **P7 (R4, байты) намеренно не открыт** — требует решения по шагу сборки; не может подменять измеренное ускорение.
 5. **Трек H:** гейт не изменён. H нельзя считать готовым раньше, чем весь трек P получит одновременно доказанные
    метрики **и** паритет, а также E и вся очередь задач выше H.
+
+## 9. Делегированные amendments 2026-11-22 (E-TRUNC / E-LAG)
+
+Owner input: `plans/owner_inputs/2026-11-22-p0-embed-503-failover.md` (sha256
+`d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09`), раздел **B** — «только amendment
+существующего трека E, без нового эпика». Реализация и приёмка живут в
+`plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json`
+(`EXP-E-TRUNC-01`, `EXP-E-LAG-01`, `EXP-E-DOD-B-01`, `EXP-E-AMEND-STAMP-01`; статус `PENDING`,
+`amended=true`, дата `2026-11-22`). В этой карте отмечена только связь со слайсами
+`EP-E-EXTRACT` (`E-TRUNC`; `E-LAG` также `EP-E-ACCEPT`) в ключе
+`delegated_amendments_2026_11_22`; новых строк и дублей не создано.
+
+- `E-TRUNC` — `truncated_reasoning, finish_reason=length`: универсальный
+  `SEMANTIC_BATCH_MAX_TOKENS=1500` и один вызов на батч; нужен контролируемый retry с подходящим
+  output budget или деление батча, валидный контент вместо reasoning, сохранение typed parse/SourceRef/
+  идемпотентности.
+- `E-LAG` — `lag_rows=2 045 946` (измеренный `COUNT` после курсора), `pending_rows=8000`,
+  `cursor_rowid=43064`: измеряемый throughput/доля `length/failed`/возраст самой старой записи и
+  обработка новых событий при отстающем хвосте; история не удаляется, курсор не двигается фиктивно,
+  lag не подменяется нулём. Если нужны более широкие изменения Experience, реализация остаётся в
+  исходном E-треке и не задерживает P0 embeddings.
