@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T17:40:00+12:00",
+  "updated": "2026-11-21T18:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2807,7 +2807,7 @@
       "map_bound_at": "2026-11-21T01:15:00+12:00",
       "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof. 2026-11-21 17:05: test-only amendment `tests/test_direct_chat.py` - five stale pre-B oracles (HC-B-F1 reply segment `| ответ на tg:NN`) classified by independent review r2 HC-ACC-R2-F1 as blocking test-only; no product change, no weakened checks.",
       "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
-      "active_work": "2026-11-21: A approved (r3, product a58104f6), C1 approved (f610db25), B approved (r2, product 1fe684d3), C2 approved (927896521); ACCEPT F1/F2 fixed at product 4bb7e593c, harness F5/F6 at f0406347a, paired round5 40 pass / 1 honest partial / 0 fail. Review r2 closed F1/F2/F5/F6; blocking test-only HC-ACC-R2-F1 fixed at e26ebc163 (5 thread oracles, 161/0) and approved by targeted delta re-review. Release 2.58.226 assembly running from e26ebc163.",
+      "active_work": "2026-11-21: A/B/C1/C2 approved; ACCEPT F1/F2/F5/F6 closed and test-oracle delta approved (e26ebc163). Release 2.58.226 assembled at e7c9a2e66 (31-file bump, evidence/runbook, 306/161/856+4/6 JS, pre-existing reproduced). Delta review r1 NEEDS_FIXES: one in-scope REL226-F1 - speech projection in tool_router._history_lines passed raw reply tg:/uid; narrow fix + reply test running, then release cherry-pick and targeted delta re-review.",
       "convergence": {
         "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
         "contract_ref": "P0-CORRECTIVE 37 rows after B scope amendment r1 (thread_chain + Thread/Branch payload proof); map sha256 5829649194145d74034f5dfc9a1fece90cfd873364bef7758c657a2eefb1a86d; owner input sha256 961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285; arch contract sha256 6626e7ddee290367323801370e7ea22c8516e14cce36bed1d11bb37b37c3d3da",
@@ -2968,6 +2968,26 @@
             "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
             "scope": "delta only: five thread oracles aligned with approved HC-B-F1 reply segment",
             "blocking_findings": []
+          },
+          {
+            "candidate": "e7c9a2e66f3bf98d4f31bc0cbf847e8f65754612",
+            "review_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r1.md#sha256=45ff2a75f061a7ea5c00a4cd43e02f4aac137c0e71e27c63523d753ccaf7a176",
+            "reviewer_session": "ses_e0354fc7affeieobwF9vB7LEXy",
+            "contract_digest": "2a37b9c32da7414b933fd95e2dece45005cb1939a6fea20f603c843901cb588c",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "release 2.58.226 delta review",
+            "blocking_findings": [
+              {
+                "id": "REL226-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "HC-TIME-SMART-CONTEXT",
+                  "HC-TIME-HISTORY-TOOL"
+                ],
+                "evidence_ref": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/delta-review-r1.md#sha256=45ff2a75f061a7ea5c00a4cd43e02f4aac137c0e71e27c63523d753ccaf7a176#REL226-F1"
+              }
+            ]
           }
         ]
       }
