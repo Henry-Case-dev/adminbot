@@ -1,4 +1,4 @@
-M4B B3 — фактические прогоны (candidate 39cb1f5e3, base 1cc019ad5, 2.58.226)
+M4B B3 — фактические прогоны (candidate 933ffc4e2, base 1cc019ad5, 2.58.226)
 ==========================================================================
 cwd всех прогонов: корень worktree кандидата
 C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-ux-01-1e46be007668-6da579bb
@@ -50,8 +50,8 @@ B1: python tools/ui_mod_acl_m4b_status_e2e.py
 B2: python tools/ui_mod_acl_m4b2_status_e2e.py
     => {"ok": true, "checks": 92, "failures": []}   M4B-B2-STATUS-E2E-OK
 
-B3: python tools/ui_mod_acl_m4b3_status_e2e.py
-    => {"ok": true, "checks": 108, "failures": [], "screenshots": 4}
+B3: python tools/ui_mod_acl_m4b3_status_e2e.py  (112 checks: + no_nested_scrolls per viewport)
+    => {"ok": true, "checks": 112, "failures": [], "screenshots": 4}
        M4B-B3-STATUS-E2E-OK
     report: plans/features/mod-acl-ux-01/evidence/m4b/b3/e2e-report.json
     served sha256: app.js 9e4cfd6f…, index.html d7f293dd…, app.css b6675a10…
