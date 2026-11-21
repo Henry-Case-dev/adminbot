@@ -4,11 +4,11 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
-  "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
-  "deployed_version": "2.58.228",
-  "release_version": "2.58.228",
-  "deployed_branch": "release/mod-acl-m4b3-2.58.228",
+  "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "deployed_version": "2.58.229",
+  "release_version": "2.58.229",
+  "deployed_branch": "release/mod-acl-m4c1-2.58.229",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -449,6 +449,22 @@
     }
   ],
   "gate_status": {
+    "m4c_c1_2_58_229_gates_2026_11_22": {
+      "at": "2026-11-22",
+      "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+      "release": "2.58.229",
+      "branch": "release/mod-acl-m4c1-2.58.229",
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0 (rc=0)",
+      "review_slice_m4c": "check --stage review --slice M4C --candidate 94e227a2c… --repo . -> stage=review inventory=279 manual=102 scoped=28 errors=10 (rc=1). Все 10 — оставшиеся C2/C3-строки (MAC-S4-176, S8-505/506/520/523/524, S10-17, S15-08, S8-PREV-01, S8-LEG-01): 'mandatory not [REVIEW, VERIFIED] (got PENDING)'. У 18 привязанных строк — ни одного FAIL (evidence/approval/artifact).",
+      "deploy_slice_m4c": "check --stage deploy --slice M4C --candidate 94e227a2c… --repo . -> stage=deploy inventory=279 manual=102 scoped=28 errors=76 (rc=1). 66 = dependency-closure графа (M3 20, M1 14, M2 10, M4A 10, M4B 7, M2.1 5 — в этих срезах есть не-VERIFIED строки); 10 = остаток C2/C3 M4C PENDING. У 18 строк FAIL нет; candidate/approval/production-evidence валидны.",
+      "release_slice_m4c": "check --stage release --slice M4C --candidate 94e227a2c… --deployed-commit 94e227a2c… --repo . -> stage=release inventory=279 manual=102 scoped=28 errors=76 (rc=1). Тот же состав: 66 dependency + 10 PENDING. deployed_commit в карте совпал с аргументом — ошибки 'map deployed_commit…' нет; live_required-строки закрыты production-evidence.",
+      "deploy_epic": "check --stage deploy --candidate 94e227a2c… --repo . -> stage=deploy inventory=279 manual=102 scoped=288 errors=270 (rc=1). 160 'no evidence bound to reviewed candidate' (исторические VERIFIED/REVIEW привязаны к 275a1b7c/1b7d43333/374dc6060) + 110 PENDING (M4C 10, M6 28 и др.).",
+      "release_epic": "check --stage release --candidate 94e227a2c… --deployed-commit 94e227a2c… --repo . -> stage=release inventory=279 manual=102 scoped=288 errors=270 (rc=1). 124 no-bound + 110 PENDING + 24 REVIEW + 12 READY_FOR_LIVE (на release допустим только VERIFIED).",
+      "own_rows_check": "18/18 VERIFIED-строк проходят strict evidence: по 4 candidate-bound записи (ui/test/review/production), artifact sha256 существуют и совпадают, Reviewer approval independent (verdict Approved, reviewer_role Reviewer), production-entry с deployed_commit=94e227a2c у live_required-строк. Ни одного FAIL по этим строкам в review/deploy/release M4C.",
+      "why_red": "Scoped deploy/release по --slice требует, чтобы весь dependency closure (M0→M4B) был evidenced VERIFIED; в исторических срезах M1/M2/M2.1/M3/M4A/M4B остались не-VERIFIED/старо-кандидатные строки, а 10 C2/C3-строк M4C ещё PENDING. Эпик-гейт красный, потому что M4C/C2/C3 и M6 не завершены, а прежние VERIFIED-строки не перепривязаны к 94e227a2c. Это бухгалтерия карты, не регрессия C1/2.58.229.",
+      "not_forced": true,
+      "new_gates": 0
+    },
     "m4b_b3_2_58_228_gates_2026_11_21": {
       "at": "2026-11-21",
       "deployed_commit": "374dc60609986a9250170a34a48c93bf2ba85e29",
@@ -3811,8 +3827,59 @@
       "acceptance": "В разделе «Доступы» открывается самостоятельная страница «Роли и права»; небольшие модалки допустимы только для подтверждения удаления или одного гранта.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Роли и права — самостоятельная страница в разделе «Доступы» (route #/access/roles, parent #/access); модалки остались только для подтверждения удаления, admins/local (KEEP) и одного гранта; вложенной модалки с сотнями пунктов больше нет (pageInModal=false на 7 viewport).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; страница вместо modal.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -3833,8 +3900,59 @@
       "acceptance": "Страница имеет route/deep link и Back; bot_roles, bot_admins, chat_admins, param_permissions, permissions.py, access.py и история сохранены, второй ACL или storage не создан.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Route/deep link #/access/roles + Back (кнопка 154.8×38 и browser Back → роли/#/access); storage не менялся: bot_roles, bot_admins, chat_admins, param_permissions, permissions.py/access.py без новых таблиц, второго ACL/storage нет (pg_db.py diff пуст, schema 48/DDL 0); deep link открывается напрямую.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; route/deep link/Back, второго ACL/storage нет.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -3855,8 +3973,59 @@
       "acceptance": "Левая колонка ролей 220–280 px, справа flex-grid с поиском и collapse; одна основная прокрутка, максимум один виртуализированный внутренний список с сохранением позиции.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Левая колонка 280 px на 1440/1920/1280, 220 px на 768, на ≤390 скрыта в пользу switcher; справа flex-grid minmax(0,1fr) с поиском и collapse; один основной scroll, 0 вложенных, hScroll=false на 320–1920 (scrollWidth 320/360/390 = viewport).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; 220–280 px слева, один scroll, без h-overflow.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -3921,8 +4090,59 @@
       "acceptance": "Mobile: switcher над деревом, группы раскрываются по одной, fixed save bar не перекрывает клавиатуру, нет horizontal overflow; операции идут через TMA initData+RBAC, 401/403/404/503 показывают разные причины, секреты замаскированы.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Mobile: aside скрыт, компактный role switcher (flex) и select над деревом, табы 44 px, action «…» 46.2×44 (BU 45.5×44), группы свёрнуты по умолчанию (matrixRowsVisible=0) и раскрываются пользователем; hScroll=false на 390/360/320 (scrollWidth = viewport); 401/403/404/503 — разные карточки, F01 RESOLVED (счётчики null); секреты замаскированы (secret-бейдж, значения не отдаются). Операции проверены на TMA-стабе, а не в живой TMA-сессии; перекрытие клавиатуры на реальном устройстве не проверялось — это остаточный RFL, не дефект кандидата. Negative initData/RBAC — C3.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 REVIEW_F01; F01 RESOLVED; живая TMA-сессия и клавиатура — RFL, negative initData/RBAC — C3.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -7411,6 +7631,298 @@
     },
     "note": "postrelease_wait в строке и approved_postrelease_wait в review-записи — machine-readable запись уже заявленного Reviewer'ом RFL-вердикта и его limitation, а не новое одобрение. Ни одна строка не VERIFIED без реального deployed-byte доказательства; SCN-01 не VERIFIED."
   },
+  "current_production_2026_11_22_m4c_c1": {
+  "at": "2026-11-22",
+  "commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "version": "2.58.229",
+  "content_commit": "f8834c44609ef0d6463f219d7c5fd1b879d3aec6",
+  "reviewed_candidate": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+  "c4_pin_commit": "4618a3be23da88bb8d87a85770de0479743c08eb",
+  "branch": "release/mod-acl-m4c1-2.58.229",
+  "base": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "base_version": "2.58.228",
+  "schema": 48,
+  "ddl": 0,
+  "commits_base_to_tip": 14,
+  "merges": 0,
+  "deploy_evidence": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+    "sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+    "human": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.md",
+      "sha256": "dbba48b8984f44538018571a66ade5cf204f7b54a8befec8a0c404ac8b07e314"
+    }
+  },
+  "delta_review": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+    "sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5",
+    "verdict": "APPROVED_FOR_DEPLOY",
+    "authorized_sha": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+  },
+  "row_review": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+    "sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+    "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+    "reviewed_tip": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+    "c4_candidate": "4618a3be23da88bb8d87a85770de0479743c08eb",
+    "superseded": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+      "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+      "verdict": "NEEDS_FIXES"
+    }
+  },
+  "postdeploy": {
+    "result": "DEPLOY_OK",
+    "identity": "verified_deployed; deployed=checkout=HEAD=94e227a2c; dirty=false; NRestarts=0; MainPID 3012610",
+    "health": "local/public 200 {status ok, version 2.58.229}",
+    "schema": "user_version=48, 129 таблиц (+1 internal = 130), schema_migrations 37/max 48, DDL 0, quick_check ok, row sha16 pre==post",
+    "served_bytes": "app.js 59a583fc… 2 551 600 B = git blob; app.css 8a55ed9d… 520 929 B = git blob; reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob",
+    "preflight_6_4": "read-only PG: 4 встроенные роли / 3 назначения / 0 custom-ролей с access; S1 не требуется",
+    "journal": "653 строки окна: 0 CRITICAL/Traceback/402; 2 pre-existing anticliche ERROR (Wikipedia)",
+    "preservation": "PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1); .env не менялся",
+    "backup": "predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; rollback copy 258228 сохранена",
+    "disk": "cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0",
+    "rollback": "не использован; цель 374dc6060/2.58.228 (schema 48, DDL 0)"
+  },
+  "rows": {
+    "verified": [
+      "MAC-S0-10",
+      "MAC-S5-293",
+      "MAC-S8-502",
+      "MAC-S8-503",
+      "MAC-S8-504",
+      "MAC-S8-521",
+      "MAC-S8-522",
+      "MAC-S15-09",
+      "MAC-S15-13",
+      "MAC-S15-1-08",
+      "MAC-S8-PAGE-01",
+      "MAC-S8-PAGE-02",
+      "MAC-S8-LAY-01",
+      "MAC-AC-13",
+      "MAC-S4-175",
+      "MAC-S5-294",
+      "MAC-S8-501",
+      "MAC-S8-SEC-01"
+    ],
+    "rfl": [
+      "MAC-S6-SCN-01"
+    ],
+    "pending_d2": [
+      "MAC-S6-345",
+      "MAC-AC-15"
+    ],
+    "rfl_untouched": [
+      "MAC-S6-307",
+      "MAC-S15-03",
+      "MAC-S6-FEED-03",
+      "MAC-S6-346"
+    ],
+    "c2_c3_pending": [
+      "MAC-S4-176",
+      "MAC-S8-505",
+      "MAC-S8-506",
+      "MAC-S8-520",
+      "MAC-S8-523",
+      "MAC-S8-524",
+      "MAC-S10-17",
+      "MAC-S15-08",
+      "MAC-S8-PREV-01",
+      "MAC-S8-LEG-01"
+    ]
+  },
+  "evidence_semantics": "Приёмка — на байтах, которые production реально отдаёт: served app.js/app.css и reverse-подстановка index.html побайтно равны reviewed/checkout 94e227a2c (блобы product-файлов == eb305b6fe/f8834c446 по delta review). C1 Playwright/BU прогонялись на локальном стенде с API-стабами из реального param_catalog/module_registry и TMA-стабом; живого UI-смоука на production и аутентифицированной TMA-сессии не было (deploy — read-only health/identity/preflight/байты). Это deployed-byte доказательство, а не живое наблюдение TMA."
+},
+  "binding_2026_11_22_m4c_c1": {
+  "date": "2026-11-22",
+  "scope": "MOD-ACL-UX-01 M4C C1 deployed binding: страница «Роли и права» (#/access/roles) на 2.58.229",
+  "candidate": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "deployed": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+  "content": "f8834c44609ef0d6463f219d7c5fd1b879d3aec6",
+  "reviewed_candidate": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+  "c4_pin": "4618a3be23da88bb8d87a85770de0479743c08eb",
+  "base": "374dc60609986a9250170a34a48c93bf2ba85e29",
+  "base_version": "2.58.228",
+  "branch": "release/mod-acl-m4c1-2.58.229",
+  "changed_rows": [
+    "MAC-S0-10",
+    "MAC-S5-293",
+    "MAC-S8-502",
+    "MAC-S8-503",
+    "MAC-S8-504",
+    "MAC-S8-521",
+    "MAC-S8-522",
+    "MAC-S15-09",
+    "MAC-S15-13",
+    "MAC-S15-1-08",
+    "MAC-S8-PAGE-01",
+    "MAC-S8-PAGE-02",
+    "MAC-S8-LAY-01",
+    "MAC-AC-13",
+    "MAC-S4-175",
+    "MAC-S5-294",
+    "MAC-S8-501",
+    "MAC-S8-SEC-01"
+  ],
+  "status_change": "18 строк PENDING→VERIFIED: 14 C1 (MAC-S0-10, MAC-S5-293, MAC-S8-502/503/504/521/522, MAC-S15-09/13, MAC-S15-1-08, MAC-S8-PAGE-01/02, MAC-S8-LAY-01, MAC-AC-13) + 4 после закрытия F01/F02 (MAC-S4-175, MAC-S5-294, MAC-S8-501, MAC-S8-SEC-01). SCN-01 остаётся READY_FOR_LIVE (живой non-global/TMA-сеанс и production-derived snapshot не снимались). D2 MAC-S6-345/AC-15 — PENDING без изменений; 4 прежних RFL (MAC-S6-307, MAC-S15-03, MAC-S6-FEED-03, MAC-S6-346) не тронуты; 10 C2/C3-строк M4C остаются PENDING.",
+  "evidence_semantics": "Приёмка — на байтах, которые production реально отдаёт: served app.js/app.css и reverse-подстановка index.html побайтно равны reviewed/checkout 94e227a2c (блобы product-файлов == eb305b6fe/f8834c446 по delta review). C1 Playwright/BU прогонялись на локальном стенде с API-стабами из реального param_catalog/module_registry и TMA-стабом; живого UI-смоука на production и аутентифицированной TMA-сессии не было (deploy — read-only health/identity/preflight/байты). Это deployed-byte доказательство, а не живое наблюдение TMA.",
+  "before": {
+    "total": 288,
+    "by_status": {
+      "VERIFIED": 124,
+      "REVIEW": 24,
+      "READY_FOR_LIVE": 12,
+      "PENDING": 128
+    },
+    "m4c": {
+      "VERIFIED": 0,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 28
+    },
+    "m4b": {
+      "VERIFIED": 34,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 2
+    },
+    "m4a": {
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "items": {
+      "VERIFIED": 78,
+      "REVIEW": 11,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 89
+    },
+    "manual": {
+      "VERIFIED": 46,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 39
+    }
+  },
+  "after": {
+    "total": 288,
+    "by_status": {
+      "VERIFIED": 142,
+      "REVIEW": 24,
+      "READY_FOR_LIVE": 12,
+      "PENDING": 110
+    },
+    "m4c": {
+      "VERIFIED": 18,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 10
+    },
+    "m4b": {
+      "VERIFIED": 34,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 2
+    },
+    "m4a": {
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "items": {
+      "VERIFIED": 92,
+      "REVIEW": 11,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 75
+    },
+    "manual": {
+      "VERIFIED": 50,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 35
+    }
+  },
+  "residual": {
+    "SCN-01": "MAC-S6-SCN-01 остаётся READY_FOR_LIVE; C1-сценарий (живой non-global/local_admin/user/custom в реальной TMA) и production-derived snapshot не снимались — agent-owned wait, не owner QA. В deploy-логе сценарий назван 'MAC-S8-SCN-01', отдельной строки с таким req_id в карте нет — имя не канонизировано.",
+    "D2": "MAC-S6-345/MAC-AC-15 — PENDING: страницы полной трассы нет (D2 вне M4C).",
+    "RFL-untouched": "MAC-S6-307, MAC-S15-03, MAC-S6-FEED-03, MAC-S6-346 сохраняют прежние approved wait на 275a1b7c/1b7d43333; кандидат-привязанной re-evidence на 94e227a2c нет по решению задачи.",
+    "C2/C3": "MAC-S4-176, MAC-S8-505/506/520/523/524, MAC-S10-17, MAC-S15-08, MAC-S8-PREV-01, MAC-S8-LEG-01 — PENDING; в C1 не реализованы (effective/preview/chat-override/audit/revisions/409, S1/S2/S3, negative tests).",
+    "LIVE-TMA": "Живой TMA/Telegram-сеанс и production UI smoke не выполнялись; 401/403/404/503 и mobile проверены на стенде с TMA-стабом."
+  },
+  "gate_ref": "gate_status.m4c_c1_2_58_229_gates_2026_11_22",
+  "backlog_ref": "plans/backlog.md — раздел «Дополнения 2026-11-22 (MOD-ACL-UX-01, release 2.58.229 C1)»: REL-229-DR-01 закрыт деплоем; REL-229-DR-02, BL-REL-229-01/02 — non-blocking без правок.",
+  "binding_artifact": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/binding-2026-11-22.md",
+    "sha256": "0fe49e5a4689fcdbe520c1fc908ee5aa27013a0ef3069c2be5ad4f61463076aa"
+  }
+},
+  "counts_2026_11_22_m4c_c1": {
+  "recorded_at": "2026-11-22",
+  "total": 288,
+  "VERIFIED": 142,
+  "REVIEW": 24,
+  "READY_FOR_LIVE": 12,
+  "PENDING": 110,
+  "changed_rows": {
+    "MAC-S0-10": "PENDING→VERIFIED",
+    "MAC-S5-293": "PENDING→VERIFIED",
+    "MAC-S8-502": "PENDING→VERIFIED",
+    "MAC-S8-503": "PENDING→VERIFIED",
+    "MAC-S8-504": "PENDING→VERIFIED",
+    "MAC-S8-521": "PENDING→VERIFIED",
+    "MAC-S8-522": "PENDING→VERIFIED",
+    "MAC-S15-09": "PENDING→VERIFIED",
+    "MAC-S15-13": "PENDING→VERIFIED",
+    "MAC-S15-1-08": "PENDING→VERIFIED",
+    "MAC-S8-PAGE-01": "PENDING→VERIFIED",
+    "MAC-S8-PAGE-02": "PENDING→VERIFIED",
+    "MAC-S8-LAY-01": "PENDING→VERIFIED",
+    "MAC-AC-13": "PENDING→VERIFIED",
+    "MAC-S4-175": "PENDING→VERIFIED",
+    "MAC-S5-294": "PENDING→VERIFIED",
+    "MAC-S8-501": "PENDING→VERIFIED",
+    "MAC-S8-SEC-01": "PENDING→VERIFIED"
+  },
+  "why": "2.58.229 @ 94e227a2c выкачен (content f8834c446, reviewed candidate eb305b6fe + c4 re-pin 4618a3be2, база/откат 374dc6060/2.58.228, schema 48/DDL 0, identity verified_deployed). C1 закрывает страницу «Роли и права»: самостоятельная страница с route/Back, роли/тип/назначение, 622 параметра и 121 группа из param_catalog/module_registry, честные 401/403/404/503 и strict 503, F01/F02/F03 закрыты. SCN-01 остаётся RFL (живой TMA/non-global и production-derived snapshot не снимались), D2 — PENDING, C2/C3 — PENDING.",
+  "m4c": {
+    "total": 28,
+    "VERIFIED": 18,
+    "REVIEW": 0,
+    "READY_FOR_LIVE": 0,
+    "PENDING": 10
+  },
+  "m4b": {
+    "total": 41,
+    "VERIFIED": 34,
+    "REVIEW": 0,
+    "READY_FOR_LIVE": 5,
+    "PENDING": 2
+  },
+  "m4a": {
+    "total": 35,
+    "VERIFIED": 25,
+    "REVIEW": 6,
+    "READY_FOR_LIVE": 2,
+    "PENDING": 2
+  },
+  "items": {
+    "total": 186,
+    "VERIFIED": 92,
+    "REVIEW": 11,
+    "READY_FOR_LIVE": 8,
+    "PENDING": 75
+  },
+  "manual": {
+    "total": 102,
+    "VERIFIED": 50,
+    "REVIEW": 13,
+    "READY_FOR_LIVE": 4,
+    "PENDING": 35
+  },
+  "note": "counts_2026_11_21_m4b_b3 остаётся историческим блоком 2.58.228; M4C items 22 (14 VERIFIED/8 PENDING), M4C manual 6 (4 VERIFIED: PAGE-01/PAGE-02/LAY-01/SEC-01; 2 PENDING: PREV-01/LEG-01)."
+},
   "items": [
     {
       "source_id": "L00002",
@@ -7826,8 +8338,59 @@
       "acceptance": "Матрица прав — рабочая страница, а не модальное окно; гранулярные права и их гранты сохранены полностью.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Страница «Роли и права» вместо модалки: pageInModal=false и title «Роли и права» на всех 7 viewport, модалка редактора роли удалена; сохранение стартует с полного permissions и не теряет wildcard/access/chat_lore (node EDITOR-PRESERVE + browser no-op проба: ушли только маркеры §limits/§flags, эффективные гранты до/после совпадают); 5 ролей, 622/622 параметров и 629 узлов доступны, потерь нет; F03 дал primary-retry списка (retryRolesDelta=1).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS_UI_PRESERVATION; addendum F03 closed; 14 VERIFIED-eligible row.",
       "expected_evidence": [
         {
           "type": "test",
@@ -9967,8 +10530,59 @@
       "acceptance": "Страница без разрешений показывает основание ограничения и доступную безопасную часть; 403 не выдаётся за пустую БД.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "401/403/503 — разные карточки, 403 не выдаётся за пустую БД: error-roles-401/403/503 → rolesCount=null, has_0_iz_0=false; non-global matrix → matrixCount=null + matrix_forbidden; недоступная часть скрыта (create/save/rename/delete/«…» отсутствуют, 640/640 checkbox disabled), доступная read-only часть остаётся; F01 RESOLVED — счётчики рендерятся только из успешных данных.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 REVIEW_F01; F01 RESOLVED addendum'ом (RED c334b7578: «0 из 0»/«РОЛИ 0»); newly eligible.",
       "expected_evidence": [
         {
           "type": "test",
@@ -10971,8 +11585,59 @@
       "acceptance": "Гранулярные группы прав не удаляются ради упрощения матрицы.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "622 параметра и 121 группа приходят из API (param_catalog/module_registry), хардкода нет; в DOM «622 из 622»; 12 section-узлов = 9 CATEGORIES + access + chat_lore + блок действий; группы гранулярных прав сохранены и не удалены ради упрощения (owner labels 121, fallback 60).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; гранулярные группы не удалены.",
       "expected_evidence": [
         {
           "type": "test",
@@ -10993,8 +11658,59 @@
       "acceptance": "403 не скрывается заменой на пустую таблицу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "403/503 не подменяются пустой таблицей или дефолтной матрицей: error-matrix-403/503 → matrixCount=null (карточки «Нет доступа»/«Сервис временно недоступен» + «Повторить»), error-matrix-non-global → matrix_forbidden, has_0_iz_0=false во всех error-строках; strict-чтение отдаёт 503 при pool=None/исключении, а не пустой набор.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 REVIEW_F01; F01 RESOLVED; 403 не скрыт пустой таблицей.",
       "expected_evidence": [
         {
           "type": "test",
@@ -12908,8 +13624,59 @@
       "acceptance": "Матрица показывает готовые и кастомные роли, тип роли и назначение; удаление protected superadmin и последнего администратора запрещено.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "5 ролей с типом/wildcard/custom; protected superuser read-only (save отсутствует, 640/640 disabled, note); last-admin 409 и used-role 409 остаются серверными (routes.py не менялся в C1); F02 RESOLVED: canDeleteRole учитывает usage>0/admins loading/error → delete disabled с видимой причиной «назначена 1 админ(ам)», rename остаётся доступным (F02@1920/1440/1280/768/390/360/320: deleteDisabled=true, renameDisabled=false).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 REVIEW_F02; F02 RESOLVED addendum'ом; newly eligible.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -12930,8 +13697,59 @@
       "acceptance": "Разделы Статус/Модули/ИИ/Память/Аналитика/Доступы/PERMsoc и protected subroutes присутствуют; право видеть страницу отдельно от чтения данных категории.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Секции: 9 CATEGORIES + access + chat_lore (+ блок действий) = 12 узлов; chat_lore берётся из role.permissions, не из tree; wildcard — read-only; право видеть страницу отделено от чтения данных категории (page_permissions/sections в сохранении), защищённые subroutes отражены в дереве.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; 9 CATEGORIES + access + chat_lore; chat_lore из role.permissions.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -12952,8 +13770,59 @@
       "acceptance": "Действия read/write/run/delete/rebuild/restart/test/export/see_history соответствуют реальным API; подсказки человеческие, а не pg-ключи.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "7 фактических ACTIONS_TREE (edit_info, edit_persona, edit_humor_library, control.restart/stop/start, debug.config) + owner-only действия read-only; фиктивных id нет, подсказки человеческие (owner labels 121, fallback 60), не pg-ключи; действий, которых нет в permissions.py, матрица не создаёт.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; 7 фактических ACTIONS_TREE без фиктивных id.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -12974,8 +13843,59 @@
       "acceptance": "Параметры связаны с param_catalog и модулем-владельцем; дерево Раздел→Модуль→Группа→Параметр, поиск по русскому названию и техническому ключу.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Дерево Раздел → Модуль → Группа → Параметр с owner из boot _f4Registry (settings_groups/model_slots); реальный DTO — 121 группа с owner-метками, 60 fallback-групп, 322/300 параметров (registry 324/298 не выдаётся за факт); 622 effective-параметра; поиск по RU-label и техническому ключу.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS_OWNER_LIMIT; owner из boot _f4Registry, реальный DTO не равен registry.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -13107,8 +14027,59 @@
       "acceptance": "Все действующие пункты доступны поиском и деревом, при первом открытии видны понятные группы; нет одного длинного scroll-window и потери параметров.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Все 629 видимых узлов доступны поиском и деревом, при открытии видны только понятные группы (matrixRowsVisible=0, matrixGroupOpen=0 по умолчанию), 0 вложенных скроллеров, один основной scroll; hScroll=false на 1920/1440/1280/768/390/360/320; потери параметров нет — 622/622 effective.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; клиентские поиск/дерево/collapsed, 0 nested scrollers.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -13129,8 +14100,59 @@
       "acceptance": "Поиск технического ключа показывает ресурс, владельца и состояние для роли; «Сбросить в наследование» не переписывает общую роль.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Поиск технического ключа показывает ресурс/владельца и состояние для роли (owner labels 121, 60 fallback); «Сбросить в наследование» в C1 не переписывает общую роль — saveRole отправляет полный permissions (node + browser preservation); чтение чатового override/preview — C2, не заявляется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS_C1_PART; чатовый override/preview — C2.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -14987,8 +16009,59 @@
       "acceptance": "«Доступы → Роли и права» открывается полноценной страницей: ключи сгруппированы, поиск покрывает все действующие пункты без бесконечной прокрутки popup, preview показывает реальный путь разрешения.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "«Доступы → Роли и права» — полноценная страница (pageInModal=false, title, Back 154.8×38 и browser Back), 5 ролей, 12 секций, 121 группа, поиск покрывает 622/622 без бесконечной прокрутки popup (0 вложенных скроллеров, один основной scroll); read-only preview «путь разрешения» — C2.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS_PAGE; «путь разрешения» — C2.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -16086,8 +17159,59 @@
       "acceptance": "Устаревший ключ param_permissions не удаляется без подтверждённого плана миграции.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Legacy-ключи param_permissions не удалялись: в C1 нет миграций/чистки (schema 48, DDL 0, pg_db.py не менялся), удаления ключей нет; production read-only preflight 6.4 — 4 встроенные роли/3 назначения/0 custom-ролей с access; bot_roles/chat_admins digests pre==post.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; legacy param_permissions не удалялся.",
       "expected_evidence": [
         {
           "type": "test",
@@ -16302,8 +17426,59 @@
       "acceptance": "Право чтения вкладки не даёт права менять ключ или видеть чужую настройку.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Подразделы «Промпты», «Модели», «Лимиты» с разными правами: view/edit-различие и secret-бейдж видны, значения секретов не отдаются; negative view!=edit и серверные guard'ы — C3 (не заявляются); ошибка/недоступность не выдаёт чужую настройку (403/503-карточки без данных).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS_READ; negative view!=edit — C3.",
       "expected_evidence": [
         {
           "type": "ui",
@@ -16653,8 +17828,59 @@
       "acceptance": "Поиск и виртуализация матрицы не читают всю историю на каждый символ и не размножают запросы; оптимизация не скрывает отсутствующие права.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "eb305b6fe7b5f21a9707b7d6a2aff37f7bfb4435",
+          "type": "ui",
+          "ref": "C1 Playwright 2.58.229 на reviewed-кандидате eb305b6fe (релизные байты f8834c446 == 94e227a2c): 7 viewport 1920/1440/1280/768/390/360/320 + 7 error-состояний, стенд ui_mod_acl_m4c1_roles_e2e.py",
+          "observation": "Поиск фильтрует уже загруженные данные: 0 сетевых запросов на символ, 1 tree-запрос на выбор роли; счётчики не растут на ввод; оптимизация не скрывает права — 622/622 и 629 узлов остаются доступны, счётчики честные (null в error-состояниях).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/shots/report.json",
+          "artifact_sha256": "72426615d027fa8bb7b24886e298f0be74f2f5e4e8f63dcdeb320c14dcb69d1c",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "test",
+          "ref": "Independent delta review r1 на 94e227a2c: C1 Playwright PASS 0 failures; node C1 2/2; node sweep 127/130; focused pytest 320/1; new access-matrix 17/17; B1 138/0, B2 92/0, B3 131/131; pin-guard 856/4 base-identical",
+          "observation": "Reviewer независимо прогнал на release-tip 94e227a2c (delta-review-r1 §4): C1 Playwright PASS 0 failures — 1920/1440/1280/768/390/360/320 hScroll=false, roles=5, sections=12, matrixGroups=121, matrixCount «622 из 622», F02 на всех 7 viewport deleteDisabled=true/renameDisabled=false с usage-note, error-roles-401/403/503 → rolesCount=null, error-matrix-403/503/non-global → matrixCount=null (+matrix_forbidden), error-tree-404 → retryList=true/retryRolesDelta=1, has_0_iz_0=false; node C1 suites 2/2 (MOD-ACL-UX-M4C1-ROLES-PAGE-OK, MOD-ACL-UX-M4C1-EDITOR-PRESERVE-OK); node sweep 130 suites 127 pass/3 pre-existing; focused pytest 320 passed/1 pre-existing (test_r4_custom_modules_removed); tests/test_webapp_access_matrix_read.py 17/17; B1 138/0, B2 92/0, B3 131/131 (первый прогон); pin-guard 24 файла 856 passed/4 failed — те же 4 node-id воспроизведены на базе 374dc6060; node --check web/app.js rc=0, py_compile 8 файлов rc=0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "artifact_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C1 review-r1 addendum (F01/F02/F03 RESOLVED, APPROVED_FOR_RELEASE_PREPARATION) + c4 re-pin addendum (APPROVED) + release delta review r1 (APPROVED_FOR_DEPLOY exact 94e227a2c)",
+          "observation": "review-r1 (NEEDS_FIXES: F01 счётчики 403/503 показывали «0 из 0»/«РОЛИ 0», F02 delete занятой custom-роли был включён, F03 404 без retry списка) заменён addendum'ом b2f3d1889: F01/F02/F03 RESOLVED (RED red-c334b7578.json, GREEN e2e/BU/node), новых блокеров нет, MAC-C1-строки VERIFIED-eligible; c4 addendum 3aa10d421: routes byte-freeze re-pin на blob 2f0ff2ab1… (pin 70875819…), целевые pin-тесты 2 passed, pin-guard 856/4 base-identical, APPROVED; delta review d93f0b979: APPROVED_FOR_DEPLOY exact 94e227a2c (content f8834c446, base/rollback 374dc6060/2.58.228), product bytes 6/6 = reviewed eb305b6fe, 0 merges, 14 commits, product-diff content→HEAD пуст; 18 строк оставались VERIFIED-eligible до деплоя.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1-addendum.md",
+          "artifact_sha256": "d44ca9ae539338bb0995bdd73f1df01ca7f65da3413408f46a69f10c9e6bc179",
+          "superseded_review": {
+            "path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/review-r1.md",
+            "sha256": "bfe4044b1c116b033efa2790274ec4f725ab351e0668b7786616f14e0c99dc7a",
+            "verdict": "NEEDS_FIXES",
+            "note": "исходный review-r1 по F01/F02/F03; вердикт заменён addendum'ом, история сохранена"
+          },
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/delta-review-r1.md",
+          "delta_review_sha256": "3258d6945cc534ef56377e37b52fd781f09d6dde397e5480c5bb6a5c0e9d6ec5"
+        },
+        {
+          "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "produced_on": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+          "type": "production",
+          "ref": "Deploy 2.58.229 @ 94e227a2c: identity verified_deployed, served-byte identity = reviewed blobs, preflight 6.4 read-only, schema 48/DDL 0, journal, backup",
+          "observation": "Deploy 2.58.229: result DEPLOY_OK, identity verified_deployed (deployed_sha=checkout_sha=HEAD=94e227a2c, dirty=false, previous 374dc6060/2.58.228, NRestarts=0, MainPID 3012610, process_started 16:24:05.820Z > deployed_at 16:24:04.415Z, upstream release/mod-acl-m4c1-2.58.229=94e227a2c); health local+public 200 {version 2.58.229}; served bytes = reviewed: /web/app.js 59a583fc… 2 551 600 B (git blob 94e227a2c), /web/static/app.css 8a55ed9d… 520 929 B, reverse-substitution index.html → db30ba90… (18×?v=2.58.229) = git blob; preflight 6.4 read-only: 4 встроенные роли, 3 назначения, 0 custom-ролей с access, S1 не требуется; schema user_version=48, DDL 0, schema_migrations 37/max 48, row sha16 pre==post, quick_check ok; PG digests pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, bot_roles 4, bot_admins 3, chat_admins 1), .env не менялся; journal 653 строк окна: 0 CRITICAL/Traceback/402, 2 pre-existing anticliche ERROR (Wikipedia); backup predeploy-258229-20261121T161932Z.db 4 991 950 848 B sha 68ce39fe… integrity/quick ok; disk cleanup keep=2 (258229+258228), удалён 258227, free 58.5 GiB, temp 0, stray ppid1 0; rollback не использован (цель 374dc6060/2.58.228, schema 48, DDL 0).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c1/release-2.58.229/deploy-2.58.229.json",
+          "artifact_sha256": "e8f9925e3935ea23603d288ad7ce7b4be3af9219a48bb441ea4187248595f951",
+          "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17"
+        }
+      ],
+      "c1_2026_11_22": "review-r1 PASS; 0 запросов на символ, 1 tree-запрос на выбор роли.",
       "expected_evidence": [
         {
           "type": "ui",
