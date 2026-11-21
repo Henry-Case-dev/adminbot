@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T07:05:00+12:00",
+  "updated": "2026-11-22T08:55:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3241,7 +3241,41 @@
         "kind": "urgent owner clarification: MSI is model space, PCI is connection; no false fallback block",
         "received": "2026-11-22"
       },
-      "acceptance_state": "DoD A CLOSED on 2.58.230 @ d86bf66d4: 13/13 required rows VERIFIED (10 unique req_id), 0 REVIEW/PENDING. Product failover verified by live probe (primary apinet 503, fallback_1/2 Google 200/3072/MSI e540…/ADMITTED_COMPATIBLE), deployed-code temp-DB same-MSI vec=1 + KNN hit, different MSI/dims -> text-only, 9+10 tests, 657/0, RED 6F/4P, mutations killed, schema 48/DDL 0. RECOVERY-01 VERIFIED with explicit boundary: 110 vectors via fallback (0 via primary), backlog 4477->4367, no duplicates; full backfill and next 600s tick are passive observation, not claimed. apinet 503 remains external; cabinet journal limitation BL-E503-APINET-JOURNAL. PM binding 38f6d005c."
+      "acceptance_state": "DoD A CLOSED on 2.58.230 @ d86bf66d4: 13/13 required rows VERIFIED (10 unique req_id), 0 REVIEW/PENDING. Product failover verified by live probe (primary apinet 503, fallback_1/2 Google 200/3072/MSI e540…/ADMITTED_COMPATIBLE), deployed-code temp-DB same-MSI vec=1 + KNN hit, different MSI/dims -> text-only, 9+10 tests, 657/0, RED 6F/4P, mutations killed, schema 48/DDL 0. RECOVERY-01 VERIFIED with explicit boundary: 110 vectors via fallback (0 via primary), backlog 4477->4367, no duplicates; full backfill and next 600s tick are passive observation, not claimed. apinet 503 remains external; cabinet journal limitation BL-E503-APINET-JOURNAL. PM binding 38f6d005c.",
+      "postdeploy_corrective": {
+        "task_id": "p0-embed-503-failover-postdeploy",
+        "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+        "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
+        "status": "BUILDING",
+        "note": "Narrow postdeploy corrective; original P0 verdict is not a whole-project claim."
+      }
+    },
+    {
+      "id": "p0-embed-503-failover-postdeploy",
+      "ticket": "P0-EMBED-503-FAILOVER-POSTDEPLOY",
+      "title": "P0 postdeploy: repeated primary 503 and fallback exhaustion",
+      "status": "BUILDING",
+      "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+      "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
+      "maps": [],
+      "coverage_complete": false,
+      "queue_position": 48,
+      "priority": "P0",
+      "priority_label": "owner_directed_postdeploy_corrective",
+      "blocked_by": [],
+      "blocker_sources": {},
+      "execution_state": "active",
+      "position_status": "fixed",
+      "position_basis": "owner 2026-11-22 postdeploy report: new primary 503/retry exhaustion after 2.58.230; narrow corrective, do not reopen the whole P0 or delay independent work.",
+      "write_scope": [
+        "services/embedding_control_plane.py",
+        "tests/test_embedding_control_plane*.py",
+        "tests/test_p0_embed_503_failover.py",
+        "plans/features/p0-embed-503-failover/evidence/postdeploy-2026-11-22/**"
+      ],
+      "queue_note": "Owner postdeploy corrective: verify deployed SHA/PID/process, reconstruct 3-5 failed attempt sequences, check _mark_transport_failure early-return (failed primary left without cooldown when other credentials temporarily unavailable), effective hot-config, credential health/quota/pool/process count, why Google fallback did not serve, real production write+KNN+backlog before/after. Fix only confirmed defect; no MSI admission change, no model/index/new breaker; honest degraded mode; E-TRUNC/E-LAG untouched.",
+      "created": "2026-11-22",
+      "updated": "2026-11-22T08:55:00+12:00"
     }
   ],
   "owner_inputs": [
