@@ -231,3 +231,130 @@ admission/write-path; без нового identity-механизма, без п
 - 2 pin-ID зависят от устаревших git-ref; полное воспроизведение «на базе» ограничено отсутствием `.git`
   в архивной копии.
 - Никакой VERIFIED / «apinet починен» / «память восстановлена» не заявляется.
+
+## 8. ADDENDUM — c5 re-review (2026-11-22, MSI admission)
+
+**Заменяет вердикт §0 для c5-кода.** §0–§7 остаются историческим ревью кандидата без c5 и
+служат доказательством исходного дефекта.
+
+- Reviewed c5: code `1b7d4bf0471a10aaff5d4f0c40eacd77f707727d`, branch head
+  `5fa47ec00eeb8f892abee13310f2ae48ea046bef` (parent `d00a01b07`); `1b7d4bf..5fa47ec` — evidence only.
+- Delta `d00a01b07..1b7d4bf`: 6 файлов — `services/embedding_control_plane.py` (+154/−…),
+  `services/summary_memory.py` (только docstring), `tests/test_p0_embed_admission_msi.py` (new, 10),
+  `tests/test_p0_embed_503_failover.py`, `tests/test_embed_identity_compat.py`,
+  `tests/test_embed_identity_compat_restart_legacy.py`. `config/web/migrations/handlers/prompts` — пусто;
+  `APP_VERSION`, модель, индексы, DDL, UI, настройки не тронуты. `summary_memory` после удаления docstring
+  AST-идентичен базе (`True`).
+
+```json
+{
+  "artifact": "P0-EMBED-503-FAILOVER delta-review r1 — addendum c5",
+  "reviewed_c5_code": "1b7d4bf0471a10aaff5d4f0c40eacd77f707727d",
+  "reviewed_branch_head": "5fa47ec00eeb8f892abee13310f2ae48ea046bef",
+  "c5_parent": "d00a01b07eec2143f355dcba6067f92074e3d064",
+  "release_candidate_tip": "50e01523e2f82f58a5eb7fa48923e63e59627f89",
+  "release_candidate_has_c5": false,
+  "verdict": "APPROVED_FOR_DEPLOY",
+  "approval_scope": "c5 code seam (MSI admission) — cherry-pick into 2.58.230",
+  "release_candidate_approved_as_is": false,
+  "rel230_f1": "CLOSED (c5 code); release branch must receive c5 and be re-run before deploy",
+  "blocking_findings": [],
+  "nonblocking": ["REL230-N01", "REL230-N02", "REL230-N03", "REL230-N04", "REL230-N05"],
+  "patch_applies_to_release_tip": true,
+  "verified": false
+}
+```
+
+### 8.1 Что именно изменилось (проверено по коду)
+
+1. `admission_valid` (`embedding_control_plane.py:2916-2940`): ключ допуска — `space` (MSI) +
+   `checked >= COMPAT_PROBE_MIN_SAMPLE`; сравнение `admission["conn"] != conn_now` **удалено**.
+   `conn_now` остался в сигнатуре как провенанс/диагностика. Исторический PCI-keyed admission
+   переиспользуется при совпадении MSI.
+2. `format_admission`: формат не менялся, `conn` по-прежнему пишется как провенанс (`:2878-2896`).
+3. `classify_identity_compatibility` (`:2477-2521`): dimension mismatch → `COMPAT_DIMENSION`;
+   `CANARY_DRIFT` → `COMPAT_REINDEX`; admission → `COMPAT_ADMITTED` только при совпадении
+   `admission.space`; равные MSI → `COMPAT_INSTANT` без требования canary; разные MSI → `COMPAT_REINDEX`.
+   Ветка без переданных MSI (`plan_identity_change`, `:4259`) не изменилась.
+4. `resolve_index_compat` (`:3604-3680`): при наличии ACTIVE и равном MSI →
+   `state=compatible`, `serviceable=true`, `class=ADMITTED_COMPATIBLE` (если admission по MSI валиден)
+   или `INSTANT_COMPATIBLE` (если нет), `action=none`, без probe/migration. Реальный mismatch MSI →
+   `incompatible` + controlled_migration.
+5. No-MSI путь (ACTIVE-строка без выводимого MSI): `needs_probe=true`, `reason_code=msi_unavailable`;
+   `ensure_index_compat` (`:3919-4075`) делает **одну** `compat_probe` на **старых** строках индекса
+   (cooldown + lock), при успехе пишет durable `format_admission(space, conn, …)` и adopt, при провале —
+   без admission, `serviceable=false` → text-only. Google-vs-Google не используется.
+6. Write/backfill гейты (`summary_memory.py:3180-3252, 5671-5679, ~3769/3855, ~7880`) логически не менялись:
+   они уже пропускают всё, что `resolve_index_compat` признал `serviceable + compatible`, и блокируют
+   остальное. `_vec_write_allowed` по-прежнему отдельно блокирует canary DRIFT для configured identity.
+
+### 8.2 Мои независимые прогоны (c5)
+
+| Проверка | Результат |
+|---|---|
+| New `tests/test_p0_embed_admission_msi.py` | **10 passed** |
+| 19-файловый профиль из evidence (`--deselect test_not_serviceable_warning_coalesced`) | **657 passed / 0 failed, 1 deselected**, 87.9 s — воспроизведено |
+| RED на базе `d00a01b07` (новый файл) | **6 failed / 4 passed**: падают same-MSI/write/KNN/backfill/no-MSI; проходят guard-тесты (live MSI, different MSI, dim mismatch, canary drift) |
+| Deselected test | падает и на tip, и на базе `d00a01b07` (superseded + source empty coalescing) — deselection честный |
+| Мутация M1: вернуть `conn` в `admission_valid` | **2 failed** (PCI-bound снова блокирует same-MSI) |
+| Мутация M2: `_serving_route_write_allowed` → `False` | **3 failed** (запись/backfill/KNN) |
+| Мутация M3: игнорировать `space` в admission | **1 failed** (wrong-space admission принят) |
+| `git apply --check` c5-патча на release tip | **rc=0**; байты всех 6 затронутых файлов на `50e01523e` равны `d00a01b07` |
+| Release branch | `50e01523e`; c5 **не** предок — текущий release-кандидат всё ещё PCI-bound |
+
+**Мой независимый пробник (только продуктовые API, real sqlite-vec KNN, детерминированные векторы):**
+
+```
+[probe] MSI(model,dims)        : e540d4ad890e121d
+[probe] MSI == live e540       : True
+# same MSI, different PCI (apinet -> google fallback)
+[probe] calls                  : ['k-primary', 'k-fb1']
+[probe] bases                  : ['https://apinet.test/v1', 'https://generativelanguage.test/v1beta/openai']
+[probe] graph_facts            : 1
+[probe] graph_facts_vec        : 1
+[probe] knn ids for new fact   : [1]
+[probe] serving meta           : {'alias': 'fallback_1', 'provider': 'generativelanguage.test', ...}
+[probe2] same-MSI/diff-PCI compat: {"state": "compatible", "reason_code": "", "class": "ADMITTED_COMPATIBLE",
+                                    "serviceable": true, "needs_probe": false, "action": "none"}
+[probe2] admission             : {"space": "e540d4ad890e121d", "conn": "ffffffffffffffff", "checked": 12, ...}
+# different MSI
+[probe] other-MSI compat       : {"state": "incompatible", "reason_code": "identity_changed",
+                                  "class": "REINDEX_REQUIRED", "serviceable": false}
+[probe] other-MSI write_allowed: False
+[probe] other-MSI vec rows     : 0
+```
+
+То есть REL230-F1 закрыт по существу: same MSI + another PCI → реальная векторная строка и
+semantic KNN hit; different MSI/dims/preprocessing → text-only; historical PCI admission
+переиспользуется по MSI; ложного `COMPATIBILITY_UNKNOWN` из-за смены шлюза больше нет.
+
+### 8.3 Nonblocking (дополнение)
+
+| ID | Класс | Суть |
+|---|---|---|
+| `REL230-N05` | hardening / backlog | Canary DRIFT по-прежнему покрывает только **configured** identity (`_schedule_canary_probe` → `self._identity_fingerprint()`). Для fallback-подключения отдельной canary нет: единственное доказательство — равенство MSI. Владелец явно требует не превращать PCI в гейт, поэтому это не блокер (live-проба дала cosine 1.0 и тот же MSI), но в backlog стоит зафиксировать: при желании — периодическая canary на каждый фактически обслуживающий alias; сейчас не требуется и не мешает деплою. |
+
+`REL230-N01..N04` из §4 остаются в силе, причём N01 обязателен к пересчёту: после cherry-pick c5 меняется
+content tip, значит `manifest-dry-run.json`/`assembly.md`/`tests-2.58.230.json` в release-ветке
+описывают уже другие байты.
+
+### 8.4 Условия деплоя (что должно произойти до выката)
+
+Деплой разрешён **не для текущего** `50e01523e`, а для release-ветки после c5:
+
+1. Cherry-pick `1b7d4bf` (code + tests) в `release/p0-embed-503-failover-2.58.230`; патч применяется чисто
+   (`git apply --check` rc=0, байты 6 файлов совпадают).
+2. Пересобрать evidence 2.58.230 под новые байты: `assembly.md` (новый content tip, 6 файлов, +657/0),
+   `tests-2.58.230.json/.txt`, `manifest-dry-run.json` (новый `deployed_sha`, previous остаётся
+   `94e227a2c`/2.58.229), `deploy-runbook-2.58.230.md` (identity/шаги не меняются, но SHA другой).
+   `APP_VERSION` остаётся 2.58.230 — bump не нужен.
+3. Повторить на release-tip: новый набор 10/10, профиль 657/0 (с тем же deselected), RED не требуется повторно;
+   зафиксировать фактический SHA.
+4. Деплой по runbook; в §5 post-deploy обязательно записать фактический `last_served_credential()`
+   alias/provider/host и **один semantic KNN-запрос**, подтверждающий, что новый факт находится вектором
+   (не только FTS), плюс T0/T1 text-only; apinet по-прежнему не объявлять починенным.
+5. После выката — VERIFIED только по реальному deployed SHA и этим наблюдениям; сейчас VERIFIED не заявляется.
+
+Ограничения addendum: деплой/SSH/прод/live-провайдеры не выполнялись; semantic hit доказан на локальном
+sqlite-vec с детерминированными векторами (функциональный путь), а не на production-данных; B3/`detail_closed`
+и pin-evidence замечания из §3–§4 не перепроверялись повторно (вне этого seam).
