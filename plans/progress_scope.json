@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T05:40:00+12:00",
+  "updated": "2026-11-22T07:05:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3161,7 +3161,7 @@
       "id": "p0-embed-503-failover",
       "ticket": "P0-EMBED-503-FAILOVER",
       "title": "P0: embedding 503 failover recovery + Experience E-TRUNC/E-LAG amendments",
-      "status": "BUILDING",
+      "status": "VERIFIED",
       "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
       "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
       "maps": [
@@ -3173,7 +3173,7 @@
       "priority_label": "owner_directed_urgent_corrective",
       "blocked_by": [],
       "blocker_sources": {},
-      "execution_state": "active",
+      "execution_state": "completed",
       "position_status": "fixed",
       "position_basis": "owner 2026-11-22: narrow P0 embeddings failover; start at the nearest safe boundary without interrupting the active C1 worktree; Experience findings amend existing tracks, no new epic.",
       "write_scope": [
@@ -3187,7 +3187,7 @@
       "created": "2026-11-22",
       "updated": "2026-11-22T02:00:00+12:00",
       "map_bound_at": "2026-11-22T02:15:00+12:00",
-      "active_work": "2026-11-22: owner clarification adcc50d9 changes the admission contract: MSI (model/revision/dims/task/normalization/preprocessing) defines the space; PCI is only the connection. A working Google fallback with the same MSI/dims must not be blocked by a PCI-specific admission. Use existing index metadata; if proof is missing, one bounded canary on stored old-index vectors, then durable admission; otherwise text_only. Acceptance: apinet 503 -> Google fallback -> real vector in graph_facts_vec -> semantic hit; text-only backfill recovers; primary recovery loses nothing. Current candidate 4ace0a3ae/2.58.230 is insufficient under this clarification; c5 admission correction is running. 2.58.229 and other tasks are untouched. | 2026-11-22: delta review r1 NEEDS_FIXES REL230-F1: current candidate still requires PCI-keyed admission (admission_valid conn==conn_now) and discards a working Google vector despite same MSI/dims. c5 must use space/MSI admission and the existing compat_probe on stored old-index vectors; tests currently codify graph_facts_vec==0 and must be corrected.",
+      "active_work": "2026-11-22: owner clarification adcc50d9 changes the admission contract: MSI (model/revision/dims/task/normalization/preprocessing) defines the space; PCI is only the connection. A working Google fallback with the same MSI/dims must not be blocked by a PCI-specific admission. Use existing index metadata; if proof is missing, one bounded canary on stored old-index vectors, then durable admission; otherwise text_only. Acceptance: apinet 503 -> Google fallback -> real vector in graph_facts_vec -> semantic hit; text-only backfill recovers; primary recovery loses nothing. Current candidate 4ace0a3ae/2.58.230 is insufficient under this clarification; c5 admission correction is running. 2.58.229 and other tasks are untouched. | 2026-11-22: delta review r1 NEEDS_FIXES REL230-F1: current candidate still requires PCI-keyed admission (admission_valid conn==conn_now) and discards a working Google vector despite same MSI/dims. c5 must use space/MSI admission and the existing compat_probe on stored old-index vectors; tests currently codify graph_facts_vec==0 and must be corrected. | 2026-11-22: 2.58.230 deployed at d86bf66d4 (c5 MSI admission; live primary 503, Google fallback 200/3072 admitted; 110 real vectors via fallback; residual check 5 apinet attempts, parking respected, no hammering; deploy permission incident auto-rolled back once and was fixed procedurally). DoD A closed by PM 38f6d005c: 13/13 VERIFIED with explicit external/partial-recovery boundaries. E-TRUNC/E-LAG remain PENDING amendments in smart-execution-reliability-01, not a new epic.",
       "convergence": {
         "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
         "contract_ref": "P0 EMBED-503-FAILOVER map 13 rows, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09; review r1 sha d65ce25095cdee8ad35a741d824383784d33086acf2c27663a64f08513eb1dd4",
@@ -3222,6 +3222,16 @@
                 "evidence_ref": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md#sha256=340d88085d2e6e068e3b62ecd20a6a9673fdec248966ba61e67aac46aa39b788#REL230-F1"
               }
             ]
+          },
+          {
+            "candidate": "1b7d4bf0471a10aaff5d4f0c40eacd77f707727d",
+            "review_ref": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md#sha256=11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+            "reviewer_session": "ses_e00f4832affeAcpkJqMbPdRo4h",
+            "contract_digest": "3e7036c588a7cfd858c4b7eaf690a6f3d0db617a4a649c5db440f35159572db6",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_DEPLOY",
+            "scope": "c5 MSI admission + release 2.58.230 deploy evidence",
+            "blocking_findings": []
           }
         ]
       },
@@ -3230,7 +3240,8 @@
         "sha256": "adcc50d96c15aba8ffcdee13552ceebd6651df4aadf41ed592204a5391b4d468",
         "kind": "urgent owner clarification: MSI is model space, PCI is connection; no false fallback block",
         "received": "2026-11-22"
-      }
+      },
+      "acceptance_state": "DoD A CLOSED on 2.58.230 @ d86bf66d4: 13/13 required rows VERIFIED (10 unique req_id), 0 REVIEW/PENDING. Product failover verified by live probe (primary apinet 503, fallback_1/2 Google 200/3072/MSI e540…/ADMITTED_COMPATIBLE), deployed-code temp-DB same-MSI vec=1 + KNN hit, different MSI/dims -> text-only, 9+10 tests, 657/0, RED 6F/4P, mutations killed, schema 48/DDL 0. RECOVERY-01 VERIFIED with explicit boundary: 110 vectors via fallback (0 via primary), backlog 4477->4367, no duplicates; full backfill and next 600s tick are passive observation, not claimed. apinet 503 remains external; cabinet journal limitation BL-E503-APINET-JOURNAL. PM binding 38f6d005c."
     }
   ],
   "owner_inputs": [
