@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T11:30:00+12:00",
+  "updated": "2026-11-22T11:45:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -3328,7 +3328,7 @@
         "task_id": "p0-embed-503-failover-postdeploy",
         "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
         "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
-        "status": "BUILDING",
+        "status": "REVIEW",
         "note": "Narrow postdeploy corrective; original P0 verdict is not a whole-project claim."
       }
     },
@@ -3336,17 +3336,19 @@
       "id": "p0-embed-503-failover-postdeploy",
       "ticket": "P0-EMBED-503-FAILOVER-POSTDEPLOY",
       "title": "P0 postdeploy: repeated primary 503 and fallback exhaustion",
-      "status": "BUILDING",
+      "status": "REVIEW",
       "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
       "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
-      "maps": [],
-      "coverage_complete": false,
+      "maps": [
+        "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json"
+      ],
+      "coverage_complete": true,
       "queue_position": 48,
       "priority": "P0",
       "priority_label": "owner_directed_postdeploy_corrective",
       "blocked_by": [],
       "blocker_sources": {},
-      "execution_state": "active",
+      "execution_state": "review",
       "position_status": "fixed",
       "position_basis": "owner 2026-11-22 postdeploy report: new primary 503/retry exhaustion after 2.58.230; narrow corrective, do not reopen the whole P0 or delay independent work.",
       "write_scope": [
@@ -3357,7 +3359,9 @@
       ],
       "queue_note": "Owner postdeploy corrective: verify deployed SHA/PID/process, reconstruct 3-5 failed attempt sequences, check _mark_transport_failure early-return (failed primary left without cooldown when other credentials temporarily unavailable), effective hot-config, credential health/quota/pool/process count, why Google fallback did not serve, real production write+KNN+backlog before/after. Fix only confirmed defect; no MSI admission change, no model/index/new breaker; honest degraded mode; E-TRUNC/E-LAG untouched.",
       "created": "2026-11-22",
-      "updated": "2026-11-22T08:55:00+12:00"
+      "updated": "2026-11-22T08:55:00+12:00",
+      "acceptance_state": "Bound on 2.58.231 @ 7a4d5724d: 11/12 mandatory rows VERIFIED, PD-BACKFILL-01 READY_FOR_LIVE with postrelease_wait. D1 park, D2 bounded P2 probe, D3 no-spin, production smoke (real fallback 200/3072/MSI e540 -> graph_facts_vec +200, missing 4860->4660, production KNN fact_id=32493 rank1 distance 0.0), provenance/scope/degraded mode all verified. External: apinet 503, Google 429 kind=spend; continuous backfill after 00:05Z not observed. Close condition: one read-only check after 2026-11-22T00:10Z showing vec>32014, missing<4660, no spin/new 503 series; if 429 persists, honest external degradation, not VERIFIED. PM binding b1ef591ec; release gate red only PD-BACKFILL-01, no fake approval.",
+      "active_work": "2026-11-22: postdeploy corrective REVIEW after production smoke. 200 real vectors via Google fallback (0 via primary), KNN hit, backlog down 200; then external Google 429 spend parked until 00:05Z, tick #2 no Google due to credential cooldown (N01), no spin. c5 park+probe fix is live in 2.58.231. One passive read-only check after 00:10Z remains; C2 is the next slot."
     }
   ],
   "owner_inputs": [
