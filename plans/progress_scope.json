@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T01:35:00+12:00",
+  "updated": "2026-11-22T02:00:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2163,6 +2163,27 @@
           "to": 27,
           "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
         }
+      ],
+      "amendments": [
+        {
+          "id": "E-TRUNC",
+          "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+          "delegated_to": "smart-execution-reliability-01",
+          "relates_to": [
+            "EP-E-EXTRACT"
+          ],
+          "status": "PENDING"
+        },
+        {
+          "id": "E-LAG",
+          "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+          "delegated_to": "smart-execution-reliability-01",
+          "relates_to": [
+            "EP-E-EXTRACT",
+            "EP-E-ACCEPT"
+          ],
+          "status": "PENDING"
+        }
       ]
     },
     {
@@ -2820,7 +2841,35 @@
         "status": "mapped",
         "order": "after the SMART core stages (owner chat instruction)"
       },
-      "slice_graph": "plans/features/smart-execution-reliability-01/slice-graph.json"
+      "slice_graph": "plans/features/smart-execution-reliability-01/slice-graph.json",
+      "amendments": [
+        {
+          "id": "E-TRUNC",
+          "relates_to": [
+            "EXP-FIX-02",
+            "EXP-FIX-03",
+            "SXR-I2-01"
+          ],
+          "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+          "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+          "status": "PENDING",
+          "summary": "truncated_reasoning/finish_reason=length in mca_experience_jobs: universal SEMANTIC_BATCH_MAX_TOKENS=1500, one call per batch, cursor not advanced; add model/batch-aware output budget or split batch, retry only valid content, keep typed parse/SourceRef/idempotency, no infinite same-window retry."
+        },
+        {
+          "id": "E-LAG",
+          "relates_to": [
+            "EXP-FIX-01",
+            "EXP-FIX-02",
+            "SXR-I2-01"
+          ],
+          "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+          "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+          "status": "PENDING",
+          "summary": "lag_rows=2,045,946 is measured COUNT after cursor (43064), pending_rows=8000; diagnose real drain throughput, length/failed share, oldest unprocessed age and whether new events are processed while the tail lags; fix the concrete SXR-I2 drain cause; do not delete history, move the cursor fictitiously or zero the lag."
+        }
+      ],
+      "amended_at": "2026-11-22T02:00:00+12:00",
+      "amendment_note": "2026-11-22 owner P0 EMBED-503-FAILOVER section B: E-TRUNC/E-LAG added to the existing EXP-FIX/SXR-I2 track; no new epic, no new extractor/lesson queue. E-LAG may stay in the original E track and must not block the embedding failover."
     },
     {
       "id": "vmq-memory-cognitive-research-01",
@@ -3096,6 +3145,34 @@
       },
       "release_state": "2.58.226 deployed at 1cc019ad55bd26f465353ba97588cfc28ead859b (content 5dd588201, branch release/p0-hc-2.58.226, rollback 1b7d43333/2.58.225); health local/public 200, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal clean, settings/profiles/prompts pre==post, backup predeploy-258226 sha f9fe133e, disk 58.9 GiB free, deploy evidence deploy-2.58.226.md/.json (master 529dc467d).",
       "acceptance_state": "33 VERIFIED / 4 REVIEW / 0 PENDING on the 37 required rows (HC-COV 11/0, HC-TIME 12/0, HC-EGRESS 3/0, HC-ACCEPT 7/4); open REVIEW: HC-ACC-HISTORY and HC-ACC-PAIRED (honest partial: read-only snapshot cannot prove an unknown ingestion gap), HC-ACC-FREE-SPEECH and HC-ACC-NO-OBJECTIVITY (not_executed: external LLM HTTP 402 insufficient_balance). Release gate errors=4 exactly those rows; plan/review/deploy gates 0. Delivery not claimed. Binding artifact evidence/release-2.58.226/binding-2026-11-21.md (master 77cc9ee05)."
+    },
+    {
+      "id": "p0-embed-503-failover",
+      "ticket": "P0-EMBED-503-FAILOVER",
+      "title": "P0: embedding 503 failover recovery + Experience E-TRUNC/E-LAG amendments",
+      "status": "PENDING",
+      "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+      "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+      "maps": [],
+      "coverage_complete": false,
+      "queue_position": 47,
+      "priority": "P0",
+      "priority_label": "owner_directed_urgent_corrective",
+      "blocked_by": [],
+      "blocker_sources": {},
+      "execution_state": "queued",
+      "position_status": "fixed",
+      "position_basis": "owner 2026-11-22: narrow P0 embeddings failover; start at the nearest safe boundary without interrupting the active C1 worktree; Experience findings amend existing tracks, no new epic.",
+      "write_scope": [
+        "services/embedding_control_plane.py",
+        "services/llm_client.py (adapter seam only if proven)",
+        "tests/test_embedding_control_plane*.py",
+        "tests/test_embedding*.py",
+        "plans/features/p0-embed-503-failover/**"
+      ],
+      "queue_note": "Owner P0 EMBED-503-FAILOVER: verify actual primary/fallback_1/fallback_2 routes with the production adapter, then fix the existing Embedding Control Plane so a 5xx leg is excluded for the current operation and the next independent quota group is tried; bounded retry/backoff, 401/403/429 semantics, no second circuit breaker, no budget=4 workaround. Preserve embedding identity via existing MSI/canary/dimension/generation gates; incompatible or unproven -> text_only + FTS. Real recovery via embed_recovery_tick/backfill, no reindex/schema/UI/embedding-space changes. Experience E-TRUNC/E-LAG are amendments to smart-execution-reliability-01 (EXP-FIX/SXR-I2) and the existing E epic, not a new epic.",
+      "created": "2026-11-22",
+      "updated": "2026-11-22T02:00:00+12:00"
     }
   ],
   "owner_inputs": [
