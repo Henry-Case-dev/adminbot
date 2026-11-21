@@ -248,5 +248,179 @@
     "Mutation RED/GREEN not independently re-run by Reviewer (requires temporary product edits); evidence file inspected; this is not proof for open findings.",
     "Full node sweep includes new C2 test (base 131; candidate 132); 3 failures are same pre-existing files reproduced on base.",
     "No SSH/deploy/LLM/owner QA; progress_scope.json and workflow_state.md not changed."
-  ]
+  ],
+  "addendum_c3": {
+    "reviewed_tip": "ece63acacbdc1966615e051381d3d20c42a5d862",
+    "parent": "ba8b931213cd4166a389f7d3111af0d786fbf533",
+    "base": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "verdict": "NEEDS_FIXES",
+    "closed_findings": [
+      "C2-R1-1",
+      "C2-R1-2",
+      "C2-R1-7",
+      "C2-R1-4"
+    ],
+    "open_findings": [
+      "C2-R1-3",
+      "C2-R1-9"
+    ],
+    "nonblocking": [
+      "C2-R1-10"
+    ],
+    "backlog": [
+      "C2-R1-5",
+      "C2-R1-6"
+    ],
+    "checks": [
+      {
+        "id": "scope-c3",
+        "result": "31 files changed: access_preview.py, app.js, C2 tests/tools/evidence only; routes/deps/permissions/pg_db/param_catalog/config_cache/settings unchanged; routes write count 9; no DDL/new ACL"
+      },
+      {
+        "id": "python",
+        "result": "tests/test_webapp_access_effective.py 115 passed (Reviewer re-run)"
+      },
+      {
+        "id": "c1",
+        "result": "tests/test_webapp_access_matrix_read.py 17/17"
+      },
+      {
+        "id": "focused",
+        "result": "334 passed, 2 failed: prompt_field_audit and hubs_matrix_ui; both pre-existing on base d86bf66d4"
+      },
+      {
+        "id": "node-c2",
+        "result": "mod_acl_ux_m4c2_preview_test.js PASS; mod_acl_ux_m4c2_admins_seed_test.js PASS; C1 roles node PASS"
+      },
+      {
+        "id": "node-sweep",
+        "result": "133 total, 130 pass, 3 fail (evol_cog_scene, round1025_ia_routing, ur_ui_settings); all 3 rc=1 on base; base 131, c3 adds 2 passing tests"
+      },
+      {
+        "id": "e2e",
+        "result": "C2 preview e2e PASS 0 failures incl. in-flight /api/admins 1440/1280; C1 roles e2e PASS 0 failures"
+      },
+      {
+        "id": "b1-b2-b3",
+        "result": "B1 138/0; B2 92/0; B3 131/0 (Reviewer re-run)"
+      },
+      {
+        "id": "pin",
+        "result": "24 version-pin files: 856 passed, 4 failed - same pre-existing node ids; routes.py unchanged, no re-pin"
+      },
+      {
+        "id": "syntax",
+        "result": "py_compile changed Python and node --check web/app.js rc=0"
+      },
+      {
+        "id": "browser-use",
+        "result": "real Chrome + TMA_STUB, local C2 stand: 1440/1280/390/320; in-flight admins delay 2.5 s at 1280: no noActor before/after, assigned admin actor present, run enabled; allowed section.access; no page h-scroll; no nested scrollers; 1-col mobile; run 44"
+      },
+      {
+        "id": "actual-key-parity",
+        "result": "TestClient actual /api/config: moderator sees non-secret random_quantum_endpoint, not hidden random_quantum_provider; preview now allowed non-secret, denied hidden view+edit; matches"
+      },
+      {
+        "id": "strict-retest",
+        "result": "cold/PG down 503, F-C2-1 statuses, no-leak sentinel, custom section.access mixed still pass in 115-test file"
+      }
+    ],
+    "challenges": [
+      {
+        "id": "CH-c3-1-stale",
+        "risk": "late response under new actor/scope",
+        "observed": "node preview test with deferred API passes: old effective ignored, loading cleared; late chat admins/overrides ignored by generation",
+        "finding": "C2-R1-1 closed"
+      },
+      {
+        "id": "CH-c3-2-key",
+        "risk": "key namespace parity",
+        "observed": "8 non-secret keys allowed for any auth; hidden key view+edit denied even admin; non-secret edit uses key/provider rules; actual /api/config parity confirmed",
+        "finding": "C2-R1-2 closed"
+      },
+      {
+        "id": "CH-c3-3-noactor",
+        "risk": "premature no-actor",
+        "observed": "fresh 1280 with delayed /api/admins: before response no noActor and run enabled; after response admin actor present and section.access allowed",
+        "finding": "C2-R1-7 closed"
+      },
+      {
+        "id": "CH-c3-4-actor-options",
+        "risk": "non-admin actor list",
+        "observed": "node test: previewRoleActors [] and actor options only self for non-admin; backend unchanged",
+        "finding": "C2-R1-4 closed"
+      },
+      {
+        "id": "CH-c3-5-section-coverage",
+        "risk": "section layer honesty",
+        "observed": "deps.user_has_permission(MODERATOR,'section.limits')=True and deps.can_edit_param(limits.search_max_symbols)=True; preview section.limits now decision=not_applicable with applies_to=ui_visibility and consumers=[]; test oracle changed from coverage to NA. Same for content.",
+        "finding": "C2-R1-3 remains open"
+      },
+      {
+        "id": "CH-c3-6-section-access-scope",
+        "risk": "section.access scoped preview",
+        "observed": "direct evaluate section.access chat_id=-100...: admin -> allowed, custom -> mixed with role+ceiling; contract 4.5 says other section.* in chat not_applicable and old behavior NA; no anti-drift/test for chat section.access",
+        "finding": "C2-R1-9"
+      },
+      {
+        "id": "CH-c3-7-cover-consumers",
+        "risk": "section.access consumers",
+        "observed": "role consumers include GET/POST /api/cover/*; actual POST /api/cover/prompt-limit, GET/POST /api/cover/connections, DELETE assets require_global_admin, not section.access",
+        "finding": "C2-R1-10"
+      }
+    ],
+    "findings": [
+      {
+        "id": "C2-R1-3",
+        "severity": "medium",
+        "status": "partially_fixed_open",
+        "source": "contract 3.2/4.5; services/access_preview.py _section_role_layers; tests _expected_decision and section tests",
+        "expected": "Fabricated <requires_permission(section)>/roles consumers removed; non-access section grants stay real coverage (applies_to=coverage, decision based on permissions matcher/deps.user_has_permission and can_edit_param coverage); no route guard invented. Chat section.access stays not_applicable.",
+        "actual": "Fabricated guard strings removed, but c3 changed all non-access/chat_lore global sections to ui_visibility/not_applicable and changed the anti-drift oracle from coverage to NA. deps.user_has_permission(MODERATOR,'section.limits')=True and can_edit_param(limits)=True, yet preview section.limits is not_applicable with ui_visibility and no consumers. The old test test_moderator_section_limits_coverage was replaced by visibility-only; assertion weakened against actual deps.",
+        "repro": "python direct: deps.user_has_permission(MODERATOR_ID,'section.limits') == True; deps.can_edit_param(...,'limits.search_max_symbols') == True; access_preview evaluate section.limits -> decision not_applicable, layer applies_to ui_visibility, consumers [].",
+        "fix": "Restore coverage layer for non-access global sections (no fabricated endpoint guard) and decision allowed/denied from actual permissions matcher; keep UI visibility separate if needed; add anti-drift cases asserting section.limits/content coverage vs deps.can_edit_param and do not weaken old assertions.",
+        "same_previous_finding": true,
+        "disposition": "IN_SCOPE blocking"
+      },
+      {
+        "id": "C2-R1-9",
+        "severity": "medium",
+        "status": "open",
+        "source": "contract 4.5; access_preview _section_role_layers sid==access before scope branch",
+        "expected": "section.access is global-only; in chat/DM scope there is no chat-scoped roles endpoint, so other section.* scope is not_applicable (old behavior; contract 4.5). section.access/chat_lore must remain correct.",
+        "actual": "New sid==access branch ignores scope_kind: admin section.access in chat -> allowed; custom section.access in chat -> mixed; DM similarly. No test/anti-drift case covers chat section.access; _expected_decision still returns not_applicable for it if exercised.",
+        "repro": "direct evaluate with chat_id=-1001234567890: admin -> allowed (role+ceiling), custom -> mixed; contract 4.5 says other section.* chat not_applicable.",
+        "fix": "Gate sid==access handling to global scope; chat/DM return an honest not_applicable/visibility layer. Add anti-drift case for chat section.access.",
+        "same_previous_finding": false,
+        "disposition": "IN_SCOPE blocking"
+      },
+      {
+        "id": "C2-R1-10",
+        "severity": "low",
+        "status": "open",
+        "source": "section.access role consumers; web/api/cover_styles.py",
+        "expected": "Consumers of section.access must list only endpoints actually gated by requires_permission('access'); global-admin-only cover endpoints belong to ceiling/global admin, not the section.access role layer.",
+        "actual": "Role consumers include 'GET/POST /api/cover/*'; actual POST /api/cover/prompt-limit (cover_styles.py:1028), GET/POST /api/cover/connections (1137/1149), DELETE /api/cover/assets (809) use requires_global_admin(), not section.access.",
+        "repro": "direct evaluate section.access -> role consumers include GET/POST /api/cover/*; inspect cover_styles decorators.",
+        "fix": "Use exact access-gated cover list or split global-admin-only cover endpoints into the ceiling layer; add consumer assertion.",
+        "same_previous_finding": false,
+        "disposition": "IN_SCOPE nonblocking"
+      }
+    ],
+    "rows": {
+      "MAC-S8-520": "PENDING (do not VERIFIED): R1-1/2/7 fixed, but R1-3 coverage regression remains",
+      "MAC-S8-PREV-01": "PENDING: R1-1/2/7 fixed; R1-3 and R1-9 (section.access scope) remain",
+      "MAC-S8-523": "PENDING C3 - unchanged",
+      "MAC-S8-505": "PENDING C3 audit - unchanged",
+      "MAC-S8-522": "C1 read VERIFIED remains; no downgrade",
+      "MAC-AC-13": "VERIFIED - not downgraded",
+      "BL-M4C-PREVIEW-FAILOPEN": "strict part remains closed"
+    },
+    "release": "NEEDS_FIXES - do not prepare/deploy 2.58.232 or mark C2 VERIFIED. Fix C2-R1-3 coverage and C2-R1-9 section.access scope; include C2-R1-10 consumers when touching section.access. Re-run targeted 115/focused/node/e2e/Browser Use and re-review only corrected seams. Live non-global TMA remains RFL, not owner QA; S1/S2/S3 remain C3.",
+    "limitations": [
+      "Browser Use and Playwright used local stand with deterministic API stubs/TMA_STUB, not live TMA/production DB.",
+      "Mutation RED/GREEN not independently re-run by Reviewer; evidence inspected only.",
+      "No SSH/deploy/LLM/owner QA; progress_scope.json and workflow_state.md unchanged."
+    ]
+  }
 }
