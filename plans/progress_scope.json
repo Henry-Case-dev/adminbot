@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T19:20:00+12:00",
+  "updated": "2026-11-21T19:55:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -52,7 +52,7 @@
       "position_status": "fixed",
       "blocker_sources": {},
       "execution_state": "active",
-      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1M arithmetic, L1-10 model-card discovery), 2 live-only model-switch rows (L1-09/L1-32, controlled postdeploy switch+restore) and 6 close-out rows (EXEC-09, OUT-01..05). No VERIFIED before postdeploy. | 2026-11-18: 2.58.215 deployed at f20645f13 (content 2b00ad03) via emergency SSH recovery; backup predeploy-258215 sha256 cd2698c1, integrity/quick ok; health 2.58.215, schema 47, NRestarts 0; disk freed 3.6 GiB keep=2. L1 real call PASS (glm-5.3-uncensored/nanogpt, 180/360 transport_policy, max_tokens 4608 reserve 2048, finish stop, attempt 1, fallback empty, failure_mode success). Vision: local Bot API ACL fixed (uid 101 rwx, snapshot for rollback), 7 files materialised, 5/9 analyses ready with real description/OCR and consumers success; 4 deadline_exceeded + 2 invalid_file_id remain open. Scheduler: 0 missed runs since deploy; full lag/reconcile now measured: Q2 fired=50/gaps=22/ok_one=28/dups=0, Q3=0 (all gaps historical 06-11.11; after 11.11 12:00 one run per fired slot), misfire WARN=0. Vision after 2.58.216: 4 deadline jobs re-armed -> 7/9 ready, 2 terminal invalid_file_id.",
+      "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exact registry or estimated_unknown; max_output_source=provider_catalog); L1-08/L1-10 confirmed already satisfied by probes. Candidate 77d863eb8 (base deployed 1cc019ad5) reviewed APPROVED_FOR_RELEASE_PREPARATION (RED 2/5, GREEN 7, mandatory 339, adjacent 135, 5 pre-existing reproduced). Release 2.58.227 assembly running; live rows L1-32/OUT-01..05/EXEC-09 remain.",
       "position_basis": "owner decision",
       "queue_note": "Operational P0 ahead of the parked queue. Three slices: L1/model switch, Vision download, APScheduler. Existing architecture only: no second resolver, download service or observability; no per-model hardcodes.",
       "progress": {
@@ -62,6 +62,22 @@
         "ready_for_live": 28,
         "pending": 11,
         "note": "Bound to 2.58.215 candidate 642fa3cd (content 2b00ad03); 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING (3 code gaps L1-07/08/10, 2 live model-switch rows, 6 close-out). Postdeploy 2.58.216: L1 real call PASS; Vision 7/9 ready (2 terminal invalid_file_id, 4 deadline re-armed); scheduler Q2 gaps historical only, dups=0, Q3=0, misfire WARN=0. VERIFIED 0."
+      },
+      "convergence": {
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/requirements-map.json#sha256=f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c",
+        "reviews": [
+          {
+            "candidate": "77d863eb89c15f8dda27edd1568bf7e7a273896d",
+            "review_ref": "plans/features/llm-vision-scheduler-p0/evidence/l1-discovery-2026-11-21/review-r1.md#sha256=2ff44c571c3aff4f3855bb6e8ee04e82d840ffb54455ce901356bb18f1f4714b",
+            "reviewer_session": "ses_e02f6c72cffekePttoiRMP1EaF",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+            "scope": "LVS-L1-07/08/10 discovery candidate (one product file + test)",
+            "blocking_findings": [],
+            "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
+          }
+        ],
+        "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
       }
     },
     {
