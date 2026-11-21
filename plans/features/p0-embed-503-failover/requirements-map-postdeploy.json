@@ -1,0 +1,762 @@
+{
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+  "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
+  "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+  "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+  "strict_evidence": true,
+  "epic": "P0-EMBED-503-FAILOVER",
+  "task_id": "p0-embed-503-failover",
+  "scope_kind": "postdeploy-corrective",
+  "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+  "source_origin": "Дословный owner-захват postdeploy-корректива 2026-11-22 (sha256 03436007…2fa3ec); узкое продолжение завершённого P0, не переоткрывает его и не дублирует E-TRUNC/E-LAG.",
+  "coverage_complete": true,
+  "coverage_note": "Инвентарь источника: 11 строк (4 симптома → context; 7 обязательных строк, из них L00031 разделена на два наблюдаемых контракта PD-PROD-SMOKE и PD-BACKFILL). Проза 9/11/17 учтена как context, проза 19/31/35/37/39 — пять ручных обязательных требований (L00031 продублирована как отдельный контракт непрерывности). Итого 19 записей: 12 обязательных строк / 12 уникальных req_id, 7 context. E-TRUNC/E-LAG адресно остаются в plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json (PENDING); новых строк/эпика/очереди нет. | BIND 2026-11-22: deployed 2.58.231 @ 7a4d5724d; 11 VERIFIED, 1 READY_FOR_LIVE (PD-BACKFILL, passive postrelease check после внешнего Google 429), 0 REVIEW/PENDING. Это заявление PM о полноте разметки и привязке; plans/progress_scope.json и plans/workflow_state.md обновляет Orchestrator.",
+  "intake": {
+    "registered_task": "p0-embed-503-failover",
+    "queue_position": 47,
+    "priority": "P0",
+    "owner_directive": "Короткий адресный postdeploy-разбор D1/D2/D3, минимальный фикс подтверждённого дефекта, независимое ревью, production smoke; не новый многодневный эпик, не прерывать независимые задачи, не перекладывать QA на владельца.",
+    "write_scope_owner": [
+      "services/embedding_control_plane.py",
+      "tests/test_p0_embed_503_failover.py",
+      "plans/features/p0-embed-503-failover/**"
+    ],
+    "status_note": "BIND 2026-11-22 по deployed 2.58.231: D1/D2/D3, production smoke core (200 реальных векторов + KNN) и границы диффа VERIFIED; непрерывный backfill после внешнего Google 429 до 00:05Z не наблюдался и вынесен в READY_FOR_LIVE с postrelease_wait. Исходная карта 2.58.230 не переписана; историческое intake-состояние сохраняется в git.",
+    "delegated_amendments": {
+      "map": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+      "rows": [
+        "EXP-E-TRUNC-01",
+        "EXP-E-LAG-01",
+        "EXP-E-DOD-B-01",
+        "EXP-E-AMEND-STAMP-01"
+      ],
+      "no_new_epic": true
+    },
+    "open_external_constraint": "apinet HTTP 503 и Google 429 kind=spend — внешние ограничения провайдеров. Продуктовый failover/fallback, запись вектора и KNN доказаны; непрерывный backfill после 00:05Z — пассивное наблюдение, не product defect."
+  },
+  "slice_catalog": {
+    "PD-DIAG": "Read-only postdeploy-диагностика: identity/process, реальные последовательности попыток, причина невызова Google fallback.",
+    "PD-FIX": "Минимальный фикс существующего Control Plane: D1 park, D2 bounded probe, D3 no-spin, неизменность MSI/модели/индексов, честный degraded mode.",
+    "PD-PROD": "Production smoke (fallback → вектор → KNN), backlog before/after, внешние границы, непрерывность backfill и итоговая сдача."
+  },
+  "items": [
+    {
+      "source_id": "L00012",
+      "source_line": 12,
+      "source_text_sha256": "b0fa30c4977d8ab11abe2598caa2b1308867c47122fb83ec1e8d709adb332987",
+      "source_excerpt": "- массовые `embed transport error | alias=primary | provider=apinet.cloud`;",
+      "disposition": "context",
+      "reason": "Симптом массовых transport error входит в подтверждённый D1 и в фактическую последовательность PD-SEQ-01; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00013",
+      "source_line": 13,
+      "source_text_sha256": "8f973e1e7e630d0d93853d1de211b0c94241a95e0b5f824ebb1469bc38202528",
+      "source_excerpt": "- `EmbeddingRetriesExhausted (budget=4)`;",
+      "disposition": "context",
+      "reason": "Симптом исчерпания retry разложен в PD-D1-01 (early-return, 4 попытки primary) и PD-DEGRADED-01 (честный терминал после фикса).",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00014",
+      "source_line": 14,
+      "source_text_sha256": "7ee85e2a1ff12b9fefecfd75284f10e3e9699ea1504edf52de916be36fa508c0",
+      "source_excerpt": "- `graph backfill: embed failed — deferred`;",
+      "disposition": "context",
+      "reason": "Симптом deferred входит в PD-DEGRADED-01 и PD-BACKFILL-01; отдельного требования не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00015",
+      "source_line": 15,
+      "source_text_sha256": "763b9302346a6a13c6395a5b6d93ad67788c299f0c2b7f2f1d08bed2062f3d2a",
+      "source_excerpt": "- сохранение новых фактов без векторов и деградация retrieval.",
+      "disposition": "context",
+      "reason": "Симптом text-only/retrieval-деградации покрыт production smoke PD-PROD-SMOKE-01 (реальная запись вектора и KNN) и PD-BACKFILL-01.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00021",
+      "source_line": 21,
+      "source_text_sha256": "67e2093821ed611638f9a759c1e81727f84876cefe36f66c9682c5521f76d24f",
+      "source_excerpt": "1. Сверить реальный deployed SHA, MainPID, время запуска и работающие процессы. Установить, каким кодом созданы новые ошибки. Не считать старые логи новыми и наоборот.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-PROV-01",
+      "slice": "PD-DIAG",
+      "acceptance": "Установлено фактическое состояние разбора: deployed SHA/ветка/APP_VERSION/MainPID/время старта/NRestarts/число процессов. Окно 20:34–20:48Z принадлежит deployed-процессу 2.58.230 (PID 3041591), старые строки 18:36–18:38Z — старому PID, новые с 18:39:38Z — deployed-коду; второго worker нет. После выката 2.58.231 identity verified_deployed (HEAD=checkout=manifest=7a4d5724d), один процесс, NRestarts 0. Вывод: новые ошибки созданы deployed-кодом, старые логи не выданы за новые.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.231 §1 — identity и процесс",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "executed_by": "DevOps deploy 2.58.231; PM transcription",
+          "observation": "HEAD=checkout=manifest=`7a4d5724d`, branch `release/p0-embed-postdeploy-2.58.231`, version 2.58.231, content tip `08d213b5f`, previous `d86bf66d4`/2.58.230, product-diff от content tip 0; process PID 3094919, start 22:53:48Z, NRestarts 0; identity `verified_deployed`, sources release_manifest/git_head/git_cli/runtime_app_version/process_start; health local+public 200."
+        },
+        {
+          "ref": "Postdeploy forensic 2.58.230 §1/§2 — старые и новые PID",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-2026-11-22.md",
+          "artifact_sha256": "c3ff4ed65c3a60892fb6aeaa3412045dd68ec6051f3c29ab23121be0d42e334e",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Deployed 2.58.230 `d86bf66d4`, PID 3041591, start 18:39:27Z, NRestarts 0, ровно один процесс. Все строки владельца 20:34–20:48 — PID 3041591; первый transport error старого PID 18:36:35, первый нового 18:39:38; 7 ERROR относятся к старому PID при остановке; дублирующего worker нет."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §1/§3 — точный кандидат",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "exact release tip 7a4d5724d (content 08d213b5f, code 8ca1371d3): lineage/scope/D1-D3/bump/manifest; production smoke is explicitly postdeploy, VERIFIED not claimed by review.",
+          "observation": "Reviewer подтвердил lineage 0 merges и product scope; process/production identity строка — postdeploy-факт deploy §1, не повторное утверждение ревью."
+        }
+      ],
+      "current_state": "VERIFIED на deployed 7a4d5724d: SHA/HEAD/manifest/process сходятся; forensic 2.58.230 доказал, что окно ошибок принадлежит deployed-коду, а не старому/второму процессу. Внешние 503 не смешаны с дефектом."
+    },
+    {
+      "source_id": "L00023",
+      "source_line": 23,
+      "source_text_sha256": "6b619b8f43e519fbd37c869b89bd1069c4ce1f6e68d5ec356fc16df103cf84d9",
+      "source_excerpt": "2. Для нескольких фактически отказавших embedding-операций восстановить последовательность попыток: primary → fallback_1 → fallback_2, состояние каждой ноги, quota group, cooldown и конечный результат. Без логирования ключей.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-SEQ-01",
+      "slice": "PD-DIAG",
+      "acceptance": "Для нескольких реальных отказавших операций восстановлена последовательность: alias/нога, quota group, состояние credential/группы, cooldown, HTTP-класс и конечный результат. Раздельно показаны до-фикс (primary ×4 за операцию, backoff 1/2/4 s) и после-фикс (primary ×1 → park → fb1 200/50 → 429 spend → fb2 200/50 → 429; тики #1/#2: primary ×1 → park → честный терминал, 0 Google-вызовов при credential cooldown). Ключи и пользовательские тексты не логировались.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Postdeploy forensic 2.58.230 §3/§5/§6 — реальные последовательности",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-2026-11-22.md",
+          "artifact_sha256": "c3ff4ed65c3a60892fb6aeaa3412045dd68ec6051f3c29ab23121be0d42e334e",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "9 реальных операций: 4 primary-попытки с gaps ~2.3/3.3/5.3 s; startup 18:39: primary 503 → leg unavailable 60 s → fb1 200/50 → 429 spend → fb2 200/50 → 429 spend → primary ×4 и deferred processed=100; 20:34–20:48 — серии primary ×4, fallback не вызывался; обе Google-группы spend-parked до 00:05Z; ключи/тексты не печатались."
+        },
+        {
+          "ref": "Deploy 2.58.231 §6/§9/§14.1 — последовательности после фикса",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Startup: primary 503 ×1 → park 60 s → fb1 200/50 (probe recovered) → 429 spend → fb2 200/50 (probe recovered) → 429 spend → deferred, re-embedded 200 facts. Тик #1 23:03:54 и тик #2 23:13:54: primary ×1 → park → deferred processed=0, 0 Google-вызовов; live alias probe 23:06: primary 503, fb1/fb2 200/3072/MSI e540; ключи не печатались."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §3/§5 — проверка последовательностей",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "D1/D2/D3 implementation and persisted-state probe; production sequences themselves are postdeploy evidence.",
+          "observation": "Ревью независимо подтвердило точные call sequences D1/D2/D3 на реальных классах; live-последовательности 2.58.231 — deploy §6/§14, не заявление ревью."
+        }
+      ],
+      "current_state": "VERIFIED: до-фикс последовательность (113 transport errors / 1 leg unavailable, 33 retries-exhausted) и после-фикс (1 primary attempt/op, probe recovery, 0 Google при cooldown) восстановлены по журналу; ключи не раскрыты."
+    },
+    {
+      "source_id": "L00025",
+      "source_line": 25,
+      "source_text_sha256": "03336d1d57109a9d096931cd8d3e1c0443d6c7bd79d88b0f40a660217ed3afe0",
+      "source_excerpt": "3. Проверить `_mark_transport_failure()`: ветка `if not next_available and not excluded: return False` может оставлять неисправный primary без cooldown, если другие credentials временно непригодны. Проверить на реальном сценарии и исправить",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-D1-01",
+      "slice": "PD-FIX",
+      "acceptance": "Ветка `if not next_available and not excluded: return False` проверена на реальном сценарии 2.58.230 (113 transport errors при 1 leg unavailable, 33 retries-exhausted) и исправлена: при наличии другой сконфигурированной ноги 5xx/timeout паркует отказавший credential на 60 s и исключает его для текущей операции, даже если альтернатива временно непригодна; реально единственная нога сохраняет bounded retry. Live 2.58.231: ровно одна primary-попытка на логическую операцию, повторных 503-серий между операциями нет; RED на базе 11F/8P, GREEN 19/19, мутация M1 убита; второй breaker не создан.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Postdeploy fix §1/§2.1/§3/§4 — D1 и дискриминирующие прогоны",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix.md",
+          "artifact_sha256": "8f600023ec6e8afecb373ff40e3ef316d90d55187c799fa3ad654bc4d54f8ab4",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "observation": "База: early-return оставлял primary healthy при group-blocked альтернативах → 4 попытки на операцию; кандидат паркует отказавший credential при наличии другой сконфигурированной ноги, single-leg сохраняет bounded retry; RED на базе 11 failed/8 passed, GREEN 19 passed, мутация M1 (вернуть early-return) даёт 3 targeted FAIL; второй breaker не создан."
+        },
+        {
+          "ref": "Postdeploy fix review r1 §2/§4 — независимая проверка D1",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix-review-r1.md",
+          "artifact_sha256": "951368262c217fad0666ac3b577b966dfc23f306a35af0e94d7be20304d62a09",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for release preparation",
+          "verdict_exact": "APPROVED_FOR_RELEASE_PREPARATION",
+          "verdict_scope": "D1/D2/D3 fix candidate 7171a227d; production smoke explicitly not run.",
+          "observation": "D1 CLOSED: при наличии другой сконфигурированной ноги 5xx/timeout паркуется сразу; single-credential pool сохраняет bounded retry; независимый probe подтвердил 1 primary-попытку и 0 HTTP на следующей операции."
+        },
+        {
+          "ref": "Deploy 2.58.231 §6/§14.1/§14.2 — live D1",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Startup/tick #1/#2: ровно одна primary-попытка на логическую операцию, затем park 60 s; повторных серий 503 нет; при credential cooldown Google не вызывается (0 HTTP), спина нет."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §3/§7 — D1 на точном релизе",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "D1/D2/D3 code and tests; live production mechanics are deploy evidence.",
+          "observation": "Код D1: `_mark_transport_failure` возвращает credential/deferred_park, `_park_transport_credential` использует существующий credential_health; single-leg park на терминале; RED 11F/8P воспроизведён."
+        }
+      ],
+      "current_state": "VERIFIED на deployed 7a4d5724d: подтверждённый D1 закрыт минимальным diff в `services/embedding_control_plane.py`; live — одна primary-попытка на операцию, без повторного штурма 503 и без второго breaker."
+    },
+    {
+      "source_id": "L00027",
+      "source_line": 27,
+      "source_text_sha256": "0d996af65f23ea96583c72adc5e0818a750fc23686bf6f0461d726d9099a2062",
+      "source_excerpt": "4. Установить, почему Google fallback, ранее подтвердивший HTTP 200 и совпадающий MSI, не обслужил конкретные операции, завершившиеся `EmbeddingRetriesExhausted`. Проверить effective hot-config, credential health, quota state, количество пр",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-FALLBACK-01",
+      "slice": "PD-DIAG",
+      "acceptance": "Установлена причина, почему Google fallback не обслужил операции 20:34–20:48Z: обе группы google_free_1/2 были spend-parked до 00:05Z, primary отвечал 503, early-return оставлял primary healthy; effective hot-config не дрейфовал, credential health/quota state/один процесс/пул 3 подтверждены. После 2.58.231 обе spend-parked группы восстановлены ровно одной P2-пробой каждая (fb1/fb2 200/3072/MSI e540), fallback реально записал 200 векторов; причина — внешний 429, а не сломанный fallback.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Postdeploy forensic 2.58.230 §4/§5/§6 — effective state и причина",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-2026-11-22.md",
+          "artifact_sha256": "c3ff4ed65c3a60892fb6aeaa3412045dd68ec6051f3c29ab23121be0d42e334e",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Hot-config: primary apinet_paid, fb1 google_free_1, fb2 google_free_2, один ключ на Google-группу, ключи не обновлялись после старта; pool 3, budget 4, cooldown 60 s. Обе Google-группы exhausted с note `parked kind=spend est=utc_day_end`, next_allowed 00:05Z; после 18:39:49 нет ни fallback served, ни leg unavailable — primary оставался healthy из-за early-return. Один процесс."
+        },
+        {
+          "ref": "Deploy 2.58.231 §2/§6/§9 — фактическое восстановление probe",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Preflight: обе spend-parked группы до 00:05Z, ключи present (hot). После рестарта: ровно одна проба google_free_1 → 200/50 → probe_ok; ровно одна проба google_free_2 → 200/50 → probe_ok; fb1/fb2 live probe 23:06 — 200/3072/MSI e540. 200 векторов записаны; 429 после 100 элементов — внешний spend/frequency, ключи не сожжены (одиночный probe 200)."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §3/§5 — persisted spend-parked probe",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "D2 persisted-state probe on real registry/scheduler/executor; live provider response is postdeploy.",
+          "observation": "Независимый probe подтвердил: spend/daily-parked группа после load_group_states поднимается ровно одной P2-пробой, success снимает park, второй P2 использует восстановленный fallback; 429/5xx оставляют группу parked."
+        }
+      ],
+      "current_state": "VERIFIED: причина невызова fallback — комбинация spend-park до 00:05Z + early-return, а не сломанный маршрут/ключи/конфиг; после фикса обе группы восстановлены одной пробой, fallback записал 200 реальных векторов. Остаточный 429 — внешний."
+    },
+    {
+      "source_id": "L00029",
+      "source_line": 29,
+      "source_text_sha256": "e218c03c30bf4ed997650688cd53b1db20b54b7db47a0cee979efa1c52c01192",
+      "source_excerpt": "5. Не трогать уже исправленный MSI admission, не менять `gemini-embedding-001`, не перестраивать индексы и не создавать новый retry/circuit-breaker.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-NOTOUCH-01",
+      "slice": "PD-FIX",
+      "acceptance": "MSI admission, модель `gemini-embedding-001`, индексы/generation, DDL/schema и ключи/настройки не менялись: product-diff только `services/embedding_control_plane.py`, `tests/test_p0_embed_503_failover.py` и version stamp; MSI suite 10/10; web/handlers/migrations/database/prompts/routes пусто; schema 48/DDL 0; новый retry/circuit-breaker не создан; `.env`, bot_settings, prompt-like и chat_profiles digests pre==post.",
+      "live_required": false,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Delta-review 2.58.231 §1/§3 — границы диффа",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "exact release tip: product files service+test+version; MSI/DDL/routes/UI unchanged.",
+          "observation": "Product delta: `services/embedding_control_plane.py` +253/-28, `tests/test_p0_embed_503_failover.py` +324/-4, `config/settings.py` version; routes/web/migrations/database.py/prompts/handlers/indexes пусто; MSI suite 10/10; новых флагов/эндпоинтов нет."
+        },
+        {
+          "ref": "Deploy 2.58.231 §1/§4/§5 — deployed-инварианты",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Product-diff от content tip `08d213b5f` до HEAD — 0; `.env` sha не изменён, bot_settings 548/prompt-like 39/chat_profiles 3 digests pre==post; embedding profiles alias/host/model/quota/PCI/MSI те же; schema 48/DDL 0; reindex/mass backfill/forced 503 не выполнялись."
+        },
+        {
+          "ref": "Postdeploy fix review r1 §1/§8 — scope кандидата",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix-review-r1.md",
+          "artifact_sha256": "951368262c217fad0666ac3b577b966dfc23f306a35af0e94d7be20304d62a09",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for release preparation",
+          "verdict_exact": "APPROVED_FOR_RELEASE_PREPARATION",
+          "verdict_scope": "fix candidate only: 2 files + evidence; config/DDL/UI/version/model/indexes unchanged.",
+          "observation": "Product scope only `services/embedding_control_plane.py` и `tests/test_p0_embed_503_failover.py`; MSI admission 10/10 не изменён; APP_VERSION/config/handlers/web/model/indexes не тронуты."
+        }
+      ],
+      "current_state": "VERIFIED: фикс не затрагивает MSI-допуск, модель, индексы, DDL и настройки; второго retry/circuit-breaker нет; deployed digests/schema подтверждают инварианты."
+    },
+    {
+      "source_id": "L00031",
+      "source_line": 31,
+      "source_text_sha256": "47c0777a2082150f5bfd7fe921b51c3429b63792db0068d32758a878322ec08f",
+      "source_excerpt": "6. Провести production-проверку: primary 503 → фактический Google fallback → запись вектора → semantic KNN hit. Отдельно проверить, что backfill продолжает уменьшать backlog. Представить реальные before/after, а не результаты только на врем",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-PROD-SMOKE-01",
+      "slice": "PD-PROD",
+      "acceptance": "На production выполнена реальная цепочка: primary 503 → фактический Google fallback 200 (3072/L2 1.0/MSI e540) → запись вектора в graph_facts_vec → semantic KNN hit на прод-строке: fact_id=32493, rank 1, distance 0.0. Before/after: vec 31 814→32 014 (+200), eligible missing 4 860→4 660, recent-24h 1 454 без изменений, 0 записей через primary; текст и ключи не печатались; доказательство на production DB, не на temp SQLite.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.231 §6/§8/§9/§14.3 — реальный fallback → вектор → KNN",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Startup fallback served fb1 200/50 + fb2 200/50; graph_facts_vec 31 814→32 014 (+200), eligible missing 4 860→4 660; fact 32493 (новый с T0) re-embedded via fb1: HTTP 200, 3072, L2 1.0, MSI e540, 402 ms; production sqlite-vec KNN rank 1 fact_id 32493 distance 0.0; recent-24h 1 454 не изменился; через primary записей 0; текст/ключи не печатались."
+        },
+        {
+          "ref": "Deploy 2.58.231 JSON — машинный дубль smoke",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.json",
+          "artifact_sha256": "33a3b8cc58cce70a0d820a35f967acaf1552fa819a2071af909bef184bc363e6",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "`vector_knn.hit_self=true`, `rank_self=1`, `new_vec_rows_since_t0=200`; `recovery_proof.startup_probe.backfill.processed=200`; `backlog.delta_t0_t2.vec_rows=200`; `live_alias_probe.apinet_fixed=false`; секретов/текстов нет."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §6/§8 — smoke остаётся postdeploy",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "runbook requires postdeploy real vec/KNN/backlog; review did not run or claim it.",
+          "observation": "Ревью одобрило deploy при условии обязательного postdeploy §5 (probe → реальная vec-строка → KNN → backlog); сам smoke — deploy-факт §8, не утверждение ревью."
+        }
+      ],
+      "current_state": "VERIFIED на production: реальный Google fallback записал 200 векторов, KNN по прод-строке дал self-hit rank 1 distance 0.0; before/after по backlog реальные, не temp-БД. Это ядро production smoke."
+    },
+    {
+      "source_id": "L00033",
+      "source_line": 33,
+      "source_text_sha256": "4a6d747e8ea07002bc4a946a5698843f0e65ea4ecdda8d08c651935290b53921",
+      "source_excerpt": "7. Если ошибка объясняется недоступностью всех резервных ног, зафиксировать конкретные причины. Система должна переходить в честный деградированный режим без бесконечного повторения запросов к отказавшему endpoint.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-DEGRADED-01",
+      "slice": "PD-FIX",
+      "acceptance": "При недоступности всех резервных ног система фиксирует конкретную причину (spend/daily park, credential cooldown, 503) и уходит в честный degraded-терминал без бесконечного повторения: после 2.58.231 тики #1/#2 сделали по одной primary-попытке, 0 Google-вызовов при активном cooldown, deferred processed=0, EmbeddingRetriesExhausted как существующий терминал «все независимые ноги недоступны», без спина, дублей и роста счётчиков.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.231 §6/§14.1/§14.2 — честный degraded mode",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Тики #1/#2: один embed transport error alias=primary, один leg parked 60 s, ноль group probe recovered/failed/skipped, ноль rate limit, один EmbeddingRetriesExhausted, deferred processed=0; при credential cooldown Google не вызывается; счётчики 32 014/4 660/1 454 стабильны."
+        },
+        {
+          "ref": "Postdeploy fix §2.3/§3/§4 — D3 no-spin",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix.md",
+          "artifact_sha256": "8f600023ec6e8afecb373ff40e3ef316d90d55187c799fa3ad654bc4d54f8ab4",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "observation": "D3: при отсутствии usable credential ожидается минимальная реально заблокированная группа, а не здоровая pool[0]; `EmbeddingGroupCoolingDown` без HTTP; probe только P2; RED/GREEN и тесты single-attempt подтверждают отсутствие спина; второй breaker не создан."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §3/§7 — D3",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "D3 code path and tests; live tick evidence is postdeploy.",
+          "observation": "D3: при `_pick_credential() is None` и пустом excluded выбирается минимальная заблокированная группа; при всех здоровых группах — `EmbeddingNoUsableCredential` без acquire; спина нет."
+        }
+      ],
+      "current_state": "VERIFIED: degraded mode честный — одна попытка на операцию, конкретная причина в журнале, 0 HTTP к Google при cooldown, без spin/дублей; EmbeddingRetriesExhausted — существующий терминал, а не 4-попыточный штурм."
+    }
+  ],
+  "additional_requirements": [
+    {
+      "source_id": "MAN-PD-09",
+      "source_line": 9,
+      "source_text_sha256": "9f33674757c342196110711dacd8b1454b7e30789ee2e303ff690b6c07f25516",
+      "source_excerpt": "После VERIFIED и деплоя 2.58.230 в production продолжаются ошибки, которые требуют повторной проверки фактической работы failover.",
+      "disposition": "context",
+      "reason": "Премиса корректива: повторные ошибки после 2.58.230. Сам corrective зарегистрирован в PD-INTAKE-01, а окно ошибок разложено в PD-PROV-01/PD-SEQ-01.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-PD-11",
+      "source_line": 11,
+      "source_text_sha256": "164bc341fb624c014f990f596ae5c2ecec8ea77722c332c739093b9fed8b071d",
+      "source_excerpt": "Новые логи за 21.11.2026, 20:34–20:48 UTC:",
+      "disposition": "context",
+      "reason": "Заголовок списка симптомов 20:34–20:48Z; сами симптомы классифицированы L00012–L00015, временная принадлежность — PD-PROV-01.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-PD-17",
+      "source_line": 17,
+      "source_text_sha256": "5b5831558a06d3b4227ebc5b3a202c3d5473e50ebb51223a0b907e8724d46641",
+      "source_excerpt": "Это происходит уже после заявленного прекращения обращений к apinet в 18:41:47 UTC.",
+      "disposition": "context",
+      "reason": "Временное разделение старых/новых логов входит в acceptance PD-PROV-01 (PID 3041591, первый новый transport error 18:39:38, последний 21:09:49); отдельной строки не требует.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "MAN-PD-19",
+      "source_line": 19,
+      "source_text_sha256": "458495d04a7a64a1db53a8868cba2632c6cf82985074d5a89f4e7bb2edbea574",
+      "source_excerpt": "**Не открывать заново весь завершённый P0. Провести короткий адресный postdeploy-разбор:**",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-INTAKE-01",
+      "slice": "PD-PROD",
+      "acceptance": "Корректив зарегистрирован как узкий postdeploy-разбор существующей задачи p0-embed-503-failover, без переоткрытия 15-строчного P0 и без нового эпика/очереди; границы — диагностика D1/D2/D3, минимальный фикс, независимое ревью, production smoke; исходная карта и очередь не переписаны.",
+      "live_required": false,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Postdeploy fix header/§6 — узкий scope",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix.md",
+          "artifact_sha256": "8f600023ec6e8afecb373ff40e3ef316d90d55187c799fa3ad654bc4d54f8ab4",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "observation": "Scope: только `services/embedding_control_plane.py` (+ тест/evidence); MSI admission, модель, индексы, DDL, config, UI и APP_VERSION не менялись; production/LLM/SSH в этой полосе не трогались; исходная карта не переписана."
+        },
+        {
+          "ref": "Deploy 2.58.231 §1/§4 — фактический состав выката",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Product-diff от content tip `08d213b5f` до задеплоенного HEAD — 0; выкат содержит только этот узкий фикс и evidence; исходная карта/очередь не переписаны, новых эпиков/задач не создано."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §1/§3 — отсутствие расширения P0",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "release candidate scope only; no new epic/queue.",
+          "observation": "Lineage 0 merges; product scope — только service/test/version; новых флагов/эндпоинтов/UI/промптов нет; C2 не затронут."
+        }
+      ],
+      "current_state": "VERIFIED: corrective остался адресным продолжением существующей задачи; P0 не переоткрыт, новые эпик/очередь не созданы."
+    },
+    {
+      "source_id": "MAN-PD-31",
+      "source_line": 31,
+      "source_text_sha256": "47c0777a2082150f5bfd7fe921b51c3429b63792db0068d32758a878322ec08f",
+      "source_excerpt": "6. Провести production-проверку: primary 503 → фактический Google fallback → запись вектора → semantic KNN hit. Отдельно проверить, что backfill продолжает уменьшать backlog. Представить реальные before/after, а не результаты только на врем",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-BACKFILL-01",
+      "slice": "PD-PROD",
+      "acceptance": "После внешнего Google 429 kind=spend (парковка до 2026-11-22T00:05:00Z) backfill продолжает уменьшать backlog после истечения cooldown: следующий maintenance-tick (≥00:05Z) пишет новые graph_facts_vec (>32 014) без ручных правок, eligible missing <4 660, без спина и новых 503-серий; журнал показывает fallback served/re-embedded. Наблюдение read-only после 00:10Z; если 429 сохраняется — честная внешняя деградация, не VERIFIED.",
+      "live_required": true,
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Непрерывный backfill после внешнего Google 429 до 00:05Z в окне выката не наблюдался; ядро smoke (+200 векторов и KNN) уже VERIFIED, поэтому это пассивное postrelease-наблюдение, не product defect.",
+        "trigger": "Истечение group window и credential cooldown в 2026-11-22T00:05:00Z; следующий maintenance-tick (каденция 600 s) после этого.",
+        "next_check": "Один read-only SSH/SQL/journal-чек после 2026-11-22T00:10:00Z: graph_facts_vec > 32 014, eligible missing < 4 660, отсутствие спина/новых серий 503; без рестарта, правок настроек, массовых вызовов и LLM.",
+        "owner": "Orchestrator/DevOps (agent-owned, read-only); не owner QA",
+        "contract_ref": "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json#PD-BACKFILL-01 + deploy-2.58.231.md §14.5"
+      },
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.231 §7/§14.3/§14.5 — стабильность и ожидаемый self-heal",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "После +200: T2 23:06 и recheck 23:13:09 / 23:15:54 — 32 014 / 4 660 / 1 454 без роста; обе Google-группы exhausted до 00:05Z (updated_at 22:54:04/22:54:13 совпадают с live-429); тик #2 без Google-вызова из-за credential cooldown; в 00:05Z одновременно истекают group window и credential cooldown, следующий tick идёт в Google напрямую. В окне не наблюдалось; нужен один passive check после 00:10Z."
+        },
+        {
+          "ref": "Deploy 2.58.231 JSON — followup_1 и limitations",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.json",
+          "artifact_sha256": "33a3b8cc58cce70a0d820a35f967acaf1552fa819a2071af909bef184bc363e6",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "`followup_1.backlog_now`: 32 014/4 660/1 454, `new_vec_rows_since_t2=0`; `needs_more_checks` — один optional passive read-only check после 00:10Z; `classification.release_blocker=false`; внешний 429 не объявлен дефектом."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §7/§8 — границы будущего наблюдения",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "recovery after provider cooldown explicitly postdeploy; no universal self-heal claim.",
+          "observation": "§7 N01: same-process spend-429 probe не обходит credential cooldown; §8: behaviour after 00:05Z не наблюдалось; VERIFIED не заявлялся. Это подтверждает необходимость отдельного passive check, а не product defect."
+        },
+        {
+          "ref": "Binding postdeploy 2.58.231 §5/§9 — точное условие и статус",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
+          "artifact_sha256": "7d98ee1b3d8e96013a1be989fd660ac813f471aba7a8a7d91338ffe30038c3f3",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Строка оставлена READY_FOR_LIVE, не VERIFIED; точное условие — read-only чек после 00:10Z (`graph_facts_vec > 32 014`, missing < 4 660, без спина/503-серий). До чека release-гейт красен ровно на этой строке."
+        }
+      ],
+      "current_state": "READY_FOR_LIVE: +200 векторов и стабильные счётчики подтверждены, но непрерывный backfill после 00:05Z не наблюдался. Ждёт один read-only чек после 00:10Z; до него VERIFIED не заявляется."
+    },
+    {
+      "source_id": "MAN-PD-35",
+      "source_line": 35,
+      "source_text_sha256": "e379e85c7a0b363542e3927dc43586ba9c06cca0c36fa8d5305d0d8913112307",
+      "source_excerpt": "`E-TRUNC` и `E-LAG` уже добавлены к существующим задачам Experience. Не дублировать их и не задерживать этот corrective из-за них.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-NODUP-01",
+      "slice": "PD-PROD",
+      "acceptance": "E-TRUNC/E-LAG не продублированы: остаются EXP-E-TRUNC-01/EXP-E-LAG-01 (+DOD-B/STAMP) в plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json со статусом PENDING (plan gate inventory=15 manual=2 scoped=0 errors=0); в backlog только dedup-указатель BL-E503-EXP-AMENDMENTS; corrective не задержан и не создал новую Experience-очередь.",
+      "live_required": false,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Read-only plan gate amendment-карты — E-TRUNC/E-LAG PENDING",
+          "type": "inspection",
+          "artifact_path": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+          "artifact_sha256": "95521e1d0bbd5267a2107522b867d3bd68d3f322aeda16c3534fe17c14ea1647",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "`requirements_gate.py check --stage plan` → `stage=plan inventory=15 manual=2 scoped=0 errors=0`; строки EXP-E-TRUNC-01/EXP-E-LAG-01 (+DOD-B/STAMP) присутствуют и остаются PENDING; новых Experience-строк corrective не добавил."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §1 — Experience вне релиза",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "release candidate contains no Experience changes.",
+          "observation": "В diff релиза нет Experience-файлов; замечания E-TRUNC/E-LAG не реализуются и не дублируются в этой полосе."
+        }
+      ],
+      "current_state": "VERIFIED: E-TRUNC/E-LAG остаются PENDING amendments существующего E-трека; corrective их не дублирует и не задерживается ими."
+    },
+    {
+      "source_id": "MAN-PD-37",
+      "source_line": 37,
+      "source_text_sha256": "75230ea3ecb56ec39607c7dc9675bfc625eba9c10c28bbd64330a7a0616f3683",
+      "source_excerpt": "**Важно:** HTTP 503 у самого apinet допустимо оставить внешним ограничением. Но неработающий fallback, повторное исчерпание retry и отсутствие восстановления векторизации — не допустимо объявлять VERIFIED.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-BOUNDARY-01",
+      "slice": "PD-PROD",
+      "acceptance": "Граница применена явно: apinet HTTP 503 и Google 429 kind=spend остаются внешними ограничениями; fallback работает (200 + 200 реальных векторов), повторного исчерпания retry нет (1 primary-попытка на операцию), векторизация реально восстановлена (+200 строк); поэтому эти пункты не объявляются «сломанными», а непрерывный backfill после 00:05Z паркуется как отдельное пассивное наблюдение PD-BACKFILL-01, не как product defect и не как VERIFIED.",
+      "live_required": false,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.231 §12/§14.5 — внешние границы и классификация",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "§12: apinet 503 остаётся внешним; Google 429 kind=spend — внешняя деградация, оценка 00:05Z без Retry-After; одиночный probe 23:06 дал 200, значит ключи не «сожжены». §14.5: product mechanics OK, backfill упёрт во внешний 429, self-heal ожидается в 00:05Z; релизных блокеров нет; VERIFIED для непрерывного backfill не заявлен."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §7/§8 — честные ограничения",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "honest limitations; no postdeploy VERIFIED claim.",
+          "observation": "N01/N02 и post-00:05 behaviour прямо перечислены как ограничения; ревью не объявляет универсальный self-heal и не превращает внешний 429 в дефект продукта."
+        }
+      ],
+      "current_state": "VERIFIED: граница «внешний 429/503 ≠ product defect, но отсутствие векторизации нельзя объявлять VERIFIED» соблюдена; непрерывный backfill вынесен в READY_FOR_LIVE, а не в фиктивный VERIFIED."
+    },
+    {
+      "source_id": "MAN-PD-39",
+      "source_line": 39,
+      "source_text_sha256": "8e3544f1199407f142dc852dd26cf1ad19657b88c0cb6752dac4df8f0b43f616",
+      "source_excerpt": "Минимальный фикс подтверждённого дефекта, независимое адресное ревью, production-smoke. Не создавать новый многодневный эпик, не прерывать независимые задачи очереди и не перекладывать QA на владельца.",
+      "disposition": "required",
+      "reason": "",
+      "req_id": "PD-SCOPE-01",
+      "slice": "PD-PROD",
+      "acceptance": "Минимальный фикс подтверждённого дефекта в существующем Control Plane; независимый Reviewer рассмотрел точный кандидат (delta-review-r1, APPROVED_FOR_DEPLOY, 7a4d5724d); production smoke выполнен агентами; новый многодневный эпик/очередь не созданы, независимые задачи (C2) не прерваны, QA владельцу не передан.",
+      "live_required": false,
+      "live_when": "postdeploy",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Postdeploy fix header/§6 — минимальный фикс",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix.md",
+          "artifact_sha256": "8f600023ec6e8afecb373ff40e3ef316d90d55187c799fa3ad654bc4d54f8ab4",
+          "candidate_commit": "7171a227d93fdb990c591a65fc0a33bd110ce092",
+          "observation": "Только service/test/evidence; MSI/модель/индексы/DDL/config/UI не менялись; production/LLM/SSH в полосе фикса не трогались; новый многодневный эпик не создавался."
+        },
+        {
+          "ref": "Delta-review 2.58.231 §1/§8 — независимое адресное ревью",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delta-review-r1.md",
+          "artifact_sha256": "53612780f369ada45445b246c2102dec38e1a3f3ecd99e29de549e83edecbf56",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "exact release candidate; production smoke explicitly postdeploy; no owner QA.",
+          "observation": "Reviewer рассмотрел exact tip `7a4d5724d` (content `08d213b5f`); production/SSH/LLM не трогал; VERIFIED не заявлял; C2 `feat/mod-acl-m4c2` не затронут."
+        },
+        {
+          "ref": "Deploy 2.58.231 §1/§5 — штатный выкат и агентский smoke",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+          "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "observation": "Deployed exact 7a4d5724d; health/identity/schema/NRestarts подтверждены; production smoke (200 vec + KNN) выполнен агентами; rollback не потребовался; QA владельцу не передавался."
+        }
+      ],
+      "current_state": "VERIFIED: минимальный фикс, независимое ревью точного кандидата и production smoke выполнены агентами; новый эпик/очередь не создан, C2 не прерван."
+    }
+  ],
+  "version": "2.58.231",
+  "release": {
+    "version": "2.58.231",
+    "branch": "release/p0-embed-postdeploy-2.58.231",
+    "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "content_tip": "08d213b5f4456d609ffb01d2528d34d43de74c6d",
+    "base_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "base_version": "2.58.230",
+    "deployed_at": "2026-11-21T22:53:45.754283Z",
+    "schema": 48,
+    "ddl": 0,
+    "identity": "verified_deployed",
+    "review_approval": "delta-review-r1.md (APPROVED_FOR_DEPLOY, master 08047c805)",
+    "binding_artifact": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
+    "binding_sha256": "7d98ee1b3d8e96013a1be989fd660ac813f471aba7a8a7d91338ffe30038c3f3",
+    "not_claimed": [
+      "apinet HTTP 503 repaired",
+      "Google spend quota fully restored",
+      "continuous backfill after 2026-11-22T00:05:00Z observed",
+      "universal same-process self-heal after spend-429 (N01)"
+    ]
+  },
+  "delivery_evidence": [
+    {
+      "ref": "Deploy 2.58.231 §1/§5 — production health/identity/schema at deployed SHA",
+      "type": "production",
+      "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.md",
+      "artifact_sha256": "6e9a516d2cd88c7d572deb228c2b5c03fe4ada8f3e4aaee4c9ebb77d58be852b",
+      "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+      "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+      "observation": "Health local+public 200/2.58.231; identity verified_deployed (HEAD=checkout=manifest); schema 48/DDL 0; NRestarts 0."
+    }
+  ],
+  "row_semantics": {
+    "status": "PENDING на intake; после binding — VERIFIED только при deployed/candidate-bound evidence на 7a4d5724d. READY_FOR_LIVE = postdeploy-only пассивное наблюдение с postrelease_wait; REVIEW = reviewed but not candidate-bound.",
+    "verified_limits": "PD-PROD-SMOKE-01 VERIFIED по ядру smoke (200 реальных векторов, KNN, before/after). PD-BACKFILL-01 READY_FOR_LIVE: непрерывный backfill после внешнего Google 429 до 00:05Z не наблюдался; ожидается один read-only чек после 00:10Z. apinet 503 и Google 429 — внешние.",
+    "review_binding": "delta-review-r1 (APPROVED_FOR_DEPLOY) рассмотрел exact tip 7a4d5724d; production smoke он явно оставил postdeploy. postdeploy-fix-review-r1 (APPROVED_FOR_RELEASE_PREPARATION) относится к fix candidate 7171a227d и сохранён как история.",
+    "report": "Итоговый артефакт — evidence/release-2.58.231/binding-postdeploy-2026-11-22.md (postdeploy-отчёт, не predeploy-review)."
+  }
+}
