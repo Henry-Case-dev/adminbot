@@ -1,0 +1,200 @@
+# Gates 2.58.227 — llm-vision-scheduler-p0 (requirements_gate.py)
+# tool: C:/Users/main/.config/opencode/tools/requirements_gate.py
+# map candidate/deployed: c8cf54c1ad92e8039928c531efe70efe141704bd
+# generated 2026-11-21 (PM binding lane); exact stdout below, nothing filtered
+
+## plan (exit=0)
+stage=plan inventory=55 manual=29 scoped=0 errors=0
+
+## review --slice L1 (exit=1)
+FAIL: LVS-L1-02: no evidence bound to reviewed candidate
+FAIL: LVS-L1-03: no evidence bound to reviewed candidate
+FAIL: LVS-L1-04: no evidence bound to reviewed candidate
+FAIL: LVS-L1-05: no evidence bound to reviewed candidate
+FAIL: LVS-L1-12: no evidence bound to reviewed candidate
+FAIL: LVS-L1-13: no evidence bound to reviewed candidate
+FAIL: LVS-L1-14: no evidence bound to reviewed candidate
+FAIL: LVS-L1-15: no evidence bound to reviewed candidate
+FAIL: LVS-L1-16: no evidence bound to reviewed candidate
+FAIL: LVS-L1-17: no evidence bound to reviewed candidate
+FAIL: LVS-L1-19: no evidence bound to reviewed candidate
+FAIL: LVS-L1-20: no evidence bound to reviewed candidate
+FAIL: LVS-L1-23: no evidence bound to reviewed candidate
+FAIL: LVS-L1-24: no evidence bound to reviewed candidate
+FAIL: LVS-L1-26: no evidence bound to reviewed candidate
+FAIL: LVS-L1-27: no evidence bound to reviewed candidate
+FAIL: LVS-L1-28: no evidence bound to reviewed candidate
+FAIL: LVS-L1-29: no evidence bound to reviewed candidate
+FAIL: LVS-L1-31: no evidence bound to reviewed candidate
+FAIL: LVS-L1-32: no evidence bound to reviewed candidate
+FAIL: LVS-L1-33: no evidence bound to reviewed candidate
+FAIL: LVS-L1-35: no evidence bound to reviewed candidate
+FAIL: LVS-L1-36: no evidence bound to reviewed candidate
+FAIL: LVS-L1-37: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-02: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-04: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-09: no evidence bound to reviewed candidate
+FAIL: LVS-L1-11: no evidence bound to reviewed candidate
+FAIL: LVS-L1-18: no evidence bound to reviewed candidate
+FAIL: LVS-L1-21: no evidence bound to reviewed candidate
+FAIL: LVS-L1-25: no evidence bound to reviewed candidate
+FAIL: LVS-L1-38: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=52 errors=37
+
+## review --slice VIS (exit=1)
+FAIL: LVS-EXEC-05: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-01: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-03: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-05: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-06: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-07: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=9 errors=8
+
+## review --slice SCH (exit=1)
+FAIL: LVS-OUT-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-01: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-02: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-04: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-05: no evidence bound to reviewed candidate
+stage=review inventory=55 manual=29 scoped=6 errors=6
+
+## deploy --slice L1 (exit=1)
+FAIL: LVS-L1-02: no evidence bound to reviewed candidate
+FAIL: LVS-L1-03: no evidence bound to reviewed candidate
+FAIL: LVS-L1-04: no evidence bound to reviewed candidate
+FAIL: LVS-L1-05: no evidence bound to reviewed candidate
+FAIL: LVS-L1-12: no evidence bound to reviewed candidate
+FAIL: LVS-L1-13: no evidence bound to reviewed candidate
+FAIL: LVS-L1-14: no evidence bound to reviewed candidate
+FAIL: LVS-L1-15: no evidence bound to reviewed candidate
+FAIL: LVS-L1-16: no evidence bound to reviewed candidate
+FAIL: LVS-L1-17: no evidence bound to reviewed candidate
+FAIL: LVS-L1-19: no evidence bound to reviewed candidate
+FAIL: LVS-L1-20: no evidence bound to reviewed candidate
+FAIL: LVS-L1-23: no evidence bound to reviewed candidate
+FAIL: LVS-L1-24: no evidence bound to reviewed candidate
+FAIL: LVS-L1-26: no evidence bound to reviewed candidate
+FAIL: LVS-L1-27: no evidence bound to reviewed candidate
+FAIL: LVS-L1-28: no evidence bound to reviewed candidate
+FAIL: LVS-L1-29: no evidence bound to reviewed candidate
+FAIL: LVS-L1-31: no evidence bound to reviewed candidate
+FAIL: LVS-L1-32: no evidence bound to reviewed candidate
+FAIL: LVS-L1-33: no evidence bound to reviewed candidate
+FAIL: LVS-L1-34: missing candidate-bound independent Reviewer approval
+FAIL: LVS-L1-35: no evidence bound to reviewed candidate
+FAIL: LVS-L1-36: no evidence bound to reviewed candidate
+FAIL: LVS-L1-37: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-01: missing candidate-bound independent Reviewer approval
+FAIL: LVS-EXEC-02: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-03: missing candidate-bound independent Reviewer approval
+FAIL: LVS-EXEC-04: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-06: missing candidate-bound independent Reviewer approval
+FAIL: LVS-EXEC-07: missing candidate-bound independent Reviewer approval
+FAIL: LVS-EXEC-08: missing candidate-bound independent Reviewer approval
+FAIL: LVS-EXEC-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-04: missing candidate-bound independent Reviewer approval
+FAIL: LVS-BASE-01: missing candidate-bound independent Reviewer approval
+FAIL: LVS-BASE-02: missing candidate-bound independent Reviewer approval
+FAIL: LVS-L1-01: no evidence bound to reviewed candidate
+FAIL: LVS-L1-06: missing candidate-bound independent Reviewer approval
+FAIL: LVS-L1-09: no evidence bound to reviewed candidate
+FAIL: LVS-L1-11: no evidence bound to reviewed candidate
+FAIL: LVS-L1-18: no evidence bound to reviewed candidate
+FAIL: LVS-L1-21: no evidence bound to reviewed candidate
+FAIL: LVS-L1-22: missing candidate-bound independent Reviewer approval
+FAIL: LVS-L1-25: no evidence bound to reviewed candidate
+FAIL: LVS-L1-30: missing candidate-bound independent Reviewer approval
+FAIL: LVS-L1-38: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-05: mandatory not ['READY_FOR_LIVE', 'REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=52 errors=49
+
+## deploy --slice VIS (exit=1)
+FAIL: LVS-EXEC-05: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-01: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-02: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-03: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-04: missing candidate-bound independent Reviewer approval
+FAIL: LVS-VIS-05: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-06: no evidence bound to reviewed candidate
+FAIL: LVS-VIS-07: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=9 errors=9
+
+## deploy --slice SCH (exit=1)
+FAIL: LVS-OUT-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-01: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-02: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-03: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-04: no evidence bound to reviewed candidate
+FAIL: LVS-SCH-05: no evidence bound to reviewed candidate
+stage=deploy inventory=55 manual=29 scoped=6 errors=6
+
+## release --slice L1 (exit=1)
+FAIL: LVS-L1-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-12: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-13: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-14: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-15: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-16: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-17: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-19: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-20: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-23: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-24: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-26: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-27: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-28: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-29: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-31: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-32: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-33: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-35: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-36: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-37: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: LVS-OUT-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-09: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-11: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-18: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-21: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-25: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-L1-38: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-OUT-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: LVS-L1-39: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=52 errors=37
+
+## release --slice VIS (exit=1)
+FAIL: LVS-EXEC-05: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: LVS-OUT-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-06: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-VIS-07: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=9 errors=8
+
+## release --slice SCH (exit=1)
+FAIL: LVS-OUT-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-SCH-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+stage=release inventory=55 manual=29 scoped=6 errors=6

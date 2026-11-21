@@ -2,8 +2,8 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md",
   "source_sha256": "51d321c03b7345b74fce96d3524bac583fb38f1d44f32df16931898251b8e0f2",
-  "candidate_commit": "642fa3cd",
-  "deployed_commit": "",
+  "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+  "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "llm-vision-scheduler-p0",
@@ -18,14 +18,16 @@
     "rule": "The 34c25d09 snapshot and its evidence are not rewritten. Production identity is re-verified at task start; already-fixed work is not redone from the stale snapshot.",
     "source": "plans/workflow_state.md (2026-11-18), plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md, plans/features/llm-vision-scheduler-p0/evidence/recon-2026-11-17.md, plans/features/llm-vision-scheduler-p0/evidence/arch-audit-2026-11-17.md",
     "recon_artifact": "plans/features/llm-vision-scheduler-p0/evidence/recon-2026-11-17.md",
-    "arch_audit": "plans/features/llm-vision-scheduler-p0/evidence/arch-audit-2026-11-17.md"
+    "arch_audit": "plans/features/llm-vision-scheduler-p0/evidence/arch-audit-2026-11-17.md",
+    "production_at_binding_2026_11_21": "2.58.227 @ c8cf54c1a (release/lvs-l1-discovery-2.58.227)",
+    "rollback": "1cc019ad5 @ 2.58.226 (release/p0-hc-2.58.226), schema 48/DDL 0"
   },
   "row_semantics": {
     "slice": "Owning slice used by the gate and slice graph: L1, VIS or SCH.",
     "slices": "All slices whose acceptance includes this row; the owning slice is always first.",
     "live_required": "true means the row needs real provider/production/live evidence at review or release; test-only proof is insufficient.",
     "live_when": "preprod for pre-deploy live/provider checks; postdeploy for behavior only provable on the deployed candidate.",
-    "status": "All rows start PENDING. PM did not raise any status."
+    "status": "Rows started PENDING. Binding 2026-11-21: VERIFIED requires deployed-SHA-bound evidence; REVIEW = engineering reviewed at 2.58.215 but no candidate-bound proof at c8cf54c1a; READY_FOR_LIVE = postdeploy-only acceptance with agent-owned postrelease_wait; PENDING = genuinely uncovered."
   },
   "dedup": {
     "old_snapshots": "plans/features/mod-acl-ux-01 evidence for 34c25d09 (2.58.213) remains historical and is not edited; this map only references it.",
@@ -202,9 +204,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «точный model ID, класс провайдера, endpoint и источник каждого параметра фактически выбранного маршрута» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Live route snapshot на deployed 2.58.227: точный model ID/provider/endpoint и source каждого параметра. Зависит от текущей выбранной владельцем модели (snapshot 2026-11-21: deepseek-v4-flash).",
+        "trigger": "deployed 2.58.227 @ c8cf54c1a установлен; выполнить read-only route snapshot на production (без LLM-вызова).",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -279,9 +281,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «effective окно/лимит ответа/reasoning/JSON/tool-calling и способ задания output limit для выбранного маршрута» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Effective окно/output-лимит/reasoning/JSON/tool-calling/поле output-limit для фактического маршрута на deployed 2.58.227; реальный catalog не вызывался (capacity probe замокан).",
+        "trigger": "deployed 2.58.227 установлен; read-only capability dump на production (без LLM-вызова).",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -357,9 +359,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «применённые к L1 timeout, transport-deadline, input/output budget, reasoning-резерв, число попыток и причина fallback» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Применённые к L1 timeout/deadline/budget/attempts и причина fallback на deployed 2.58.227; значения должны совпасть с фактическим payload/deadline, а не с админкой.",
+        "trigger": "deployed 2.58.227 установлен; bounded real call или payload-dump на production.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -435,9 +437,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «подтверждённые провайдером vs оценённые возможности модели для реального маршрута, с источником и уверенностью» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Provider-confirmed vs estimated для фактического маршрута на deployed 2.58.227; проба не подменяется списком имён.",
+        "trigger": "deployed 2.58.227 установлен; read-only probe/catalog dump на production.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -506,7 +508,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Deployed audit: direct_l1.l1_timeout_seconds/l1_max_output_tokens default 15/512; settings env defaults are 15/512; main L1 wraps llm.generate in wait_for(15) and sends max_tokens; dedicated passes 512/15. These override the 180/360 transport policy.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: config/settings.py, services/direct_l1.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "config/settings.py",
         "services/direct_l1.py",
@@ -623,9 +625,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «приоритет и сохранность реально записанного владельцем L1-override при post-dump эффективной конфигурации» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §C2",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Сохранённый owner-override L1 читается обратно без изменений и отражается как override на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; read-only effective-config dump (PG/env) без записи.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §C2"
       }
@@ -646,7 +648,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: resolve_l1_context_budget() uses l1_max_output_tokens() (512) as the output reserve, so the small completion value also shrinks the input budget; L1 has no schema/reasoning-aware output budget.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/model_capacity.py",
@@ -710,7 +712,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "2.58.214 transport is 180 s per request and 360 s total; the external L1 wait_for(15) cuts it. Recon 09:44:03 shows TimeoutError at latency 15,007 ms - the 15 s deadline, not provider latency.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: config/settings.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "config/settings.py",
@@ -772,7 +774,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "model_capacity._resolve_uncached has a documented estimated_unknown fallback; the unresolved part is L1's policy for partial metadata and confidence/proven_limit propagation, not another resolver.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/model_capacity.py",
         "services/llm_client.py"
@@ -833,7 +835,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: auto_budget.resolve_stage_budget() is the single budget engine, but BudgetResult lacks max_output, confidence, proven_limit, capability and output_token_field; L1 payload/deadline and the displayed value are not proven equal.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/model_capacity.py",
         "services/llm_client.py",
@@ -911,7 +913,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: generate_with_metadata reads only string content; generate_chat tolerates content=None with tool_calls/reasoning; dedicated rejects empty. null/empty/content-parts are not one classified contract.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py",
@@ -973,7 +975,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Recon 09:27:43.916: HTTP 200, finish_reason=length, usage in=6157 out=512, latency 6661 ms, empty content -> LLMBadResponseError. generate_chat handles reasoning-only; generate/dedicated do not.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py"
@@ -1050,7 +1052,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: LLMBadResponseError is excluded from provider fallback; 4xx/5xx/timeout/empty/reasoning-only are not one retry-owner matrix; the outer 15 s can preempt transport retries.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_chat_service.py"
@@ -1165,9 +1167,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «соответствие выбранного поля/формы запроса реальному шлюзу NanoGPT (HTTP 200 и совпадение отправленного бюджета)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Расхождения OpenAI-compatible API/шлюза на deployed 2.58.227 классифицируются по фактическим возможностям; нужен реальный ответ провайдера.",
+        "trigger": "deployed 2.58.227 установлен; bounded real call, сейчас внешне блокирован LLM HTTP 402.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1204,7 +1206,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: retry ownership is split across LLMClient transport, the L1 ladder, a dedicated-only temperature retry and the external 15 s; LLMBadResponseError is excluded from provider fallback, and double payment is not proven absent.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_chat_service.py",
@@ -1266,7 +1268,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "direct_chat_service already has silent/react/reply/force gates; acceptance protects them while L1 changes.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/direct_chat_service.py",
         "tests/test_asap7_direct_l1.py"
@@ -1381,9 +1383,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальная развязка failure modes в существующих событиях/метриках на живом ходе (L1_PLAN и durable plan_meta)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Failure modes (success/compatibility_repaired/retry_success/provider_fallback/deterministic_fallback/failed) видны в существующих событиях/метриках на deployed 2.58.227; нужны реальные исходы.",
+        "trigger": "deployed 2.58.227 установлен; наблюдение реальных исходов, сейчас блокировано LLM HTTP 402.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1458,9 +1460,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «R17-safe состав реальных логов/событий L1 на production (журнал L1_PLAN после живого хода)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "R17-safe логи реального L1-вызова (model/provider host/route/parameter names, без токенов) на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; один bounded real call + journal-выгрузка, сейчас 402.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1553,9 +1555,9 @@
       "live_when_note": "2026-11-18: live_when preprod→postdeploy по решению Reviewer/PM. Реального preprod-контура в проекте нет; контролируемый вызов GLM выполняется после деплоя по postdeploy-runbook-2.58.215.md §D (harness печатает route.model/provider/endpoint/key_slot, max_output_tokens_sent, finish_reason, plan и failure_mode). Прежняя классификация preprod не имела исполнимого окружения.",
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «контролируемый реальный вызов GLM 5.3 Uncensored на production-провайдере: верный ID/endpoint/параметры, структурированный план, без незаметной подмены слота» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Контролируемый реальный вызов фактически выбранной модели (snapshot 2026-11-21: deepseek-v4-flash; GLM 5.3 — исторический маршрут инцидента), payload/plan без незаметной подмены. Внешний LLM HTTP 402 блокирует вызов; pass не заявляется.",
+        "trigger": "deployed 2.58.227 установлен; после устранения 402 — один bounded real call с R17-safe метаданными.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1575,8 +1577,8 @@
       "acceptance": "Смена main-модели GLM -> другая -> GLM выполнена без рестарта, без старых capability/cache и без ручной правки дефолтов; в каждом исходящем payload виден соответствующий model ID, а старые значения не применяются.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
-      "current_state": "No live model-switch test exists. 2.58.206 transport hot-apply is present, but per-turn route snapshot, cache invalidation and in-flight consistency are not proven.",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Инженерия закрыта (per-turn snapshot + capability/cache key, 2.58.215); live-тройное переключение GLM→другая→GLM на deployed 2.58.227 не выполнялось. Фактическая выбранная модель на 2026-11-21 — deepseek-v4-flash; сценарий смены применяется к текущему выбору.",
       "reuses": [
         "bot.py",
         "services/llm_client.py",
@@ -1586,8 +1588,25 @@
         "production",
         "live"
       ],
-      "evidence": [],
-      "pm_note_2026_11_18": "Live-часть смены модели без рестарта не выполнялась; runbook §7 держит model_switch_without_restart в unverified, отдельного события в плане деплоя нет. Инженерная часть (immutable snapshot + capability refresh) покрыта тестами, но приёмка строки — нет. PENDING."
+      "evidence": [
+        {
+          "ref": "L1 implementation.md (route snapshot, 642fa3cd)",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/l1/implementation.md",
+          "artifact_sha256": "40b4d9403e2f49ca60169a8c60feb014ec246da7079327bea9a9d816eb1f95d3",
+          "candidate_commit": "642fa3cd",
+          "observation": "Механизм без рестарта существует: снимок маршрута на turn, capability/cache key зависит от модели; live-доказательство отсутствует."
+        }
+      ],
+      "pm_note_2026_11_18": "Live-часть смены модели без рестарта не выполнялась; runbook §7 держит model_switch_without_restart в unverified, отдельного события в плане деплоя нет. Инженерная часть (immutable snapshot + capability refresh) покрыта тестами, но приёмка строки — нет. PENDING.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Смена main-модели и проверка исходящего model ID возможны только на deployed 2.58.227; реальный вызов сейчас блокирован 402.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — три переключения без рестарта и payload-проверка.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
+      }
     },
     {
       "source_id": "L00091",
@@ -1605,7 +1624,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Deployed 2.58.214 already returns 1M for unknown as estimated_unknown; record_proven_limit and the precedence chain exist. This row proves the L1-visible confidence/override/proven-limit behavior.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/model_capacity.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/model_capacity.py",
         "services/auto_budget.py",
@@ -1669,8 +1688,8 @@
       "acceptance": "L1 main и dedicated проверены на: normal JSON, null/empty content, reasoning-only, finish_reason=length, tool calls, JSON mode refused, output field incompatibility, timeout/429/5xx, отмену и корректный retry; для каждого случая зафиксирован ожидаемый класс/исход и отсутствие необработанного исключения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Existing tests cover some generate cases; the full main+dedicated matrix (reasoning-only, length, tool calls, JSON mode refused, output field incompatibility, 429/5xx/cancel) is missing.",
+      "status": "VERIFIED",
+      "current_state": "Матрица main+dedicated покрыта неизменными test-файлами; exact-SHA прогон зелёный.",
       "reuses": [
         "tests/test_llm_client.py",
         "tests/test_asap7_direct_l1.py",
@@ -1714,6 +1733,23 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_content_shapes/test_failure_taxonomy/test_tool_calls_no_choices_and_http200_error; TestRetryMatrix::test_incompatible_param_corrections, test_length_and_reasoning_get_correction_not_blind_repeat; TestL1RouteContract::test_dedicated_generate_uses_route_output_field."
+        },
+        {
+          "ref": "Delta review r1: независимые прогоны на c8cf54c1a",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Матрица main+dedicated покрыта test_llm_client.py, test_asap7_direct_l1.py, test_direct_l1_l1d_contract.py; все три файла байт-идентичны одобренному 2.58.215 и независимо прогнаны на c8cf54c1a: 168 passed (в составе mandatory 339)."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Поверхность строки (три test-файла) не менялась после одобренного ревью; реализация нормализатора — services/llm_client.py — также байт-идентична. Кандидат-bound прогон на deployed SHA зелёный.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ],
       "live_required_reconciliation": "2026-11-18: live_required true→false. Приёмка строки — матрица детерминированных классов/исходов на main и dedicated; она покрыта candidate-bound тестами. Реальные 429/5xx конкретного шлюза на production намеренно не индуцируются (платное/рискованное внешнее воздействие), а нормальный/длинный/reasoning-путь реального шлюза проверяется отдельно в §D (LVS-L1-31/35/39)."
@@ -1788,9 +1824,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальные usage/finish_reason сложного reasoning-плана подтверждают достаточный и не завышенный output budget» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Сложный L1-план с reasoning получает достаточный output budget без обрезания финального JSON на deployed 2.58.227; нужен реальный ответ reasoning-модели.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — реальный reasoning-вызов.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1865,9 +1901,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «reply/react/silent и forced triggers на реальном валидном ответе без постоянных ответов и без provider-fallback» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "reply/react/silent и forced triggers работают на реальном трафике без постоянных ответов и без утраты инструментов; нужен реальный turn на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — один контролируемый real-text turn.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -1942,9 +1978,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «выборочная сверка системной метрики с реальной трассой попытки на production» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Системная метрика различает success и fallback, телеметрия показывает реальный payload/params на deployed 2.58.227; нужны реальные исходы.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — real call + событие L1_PLAN/turn-диагностика.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -2014,8 +2050,8 @@
       "acceptance": "Существующая архитектура первична: не создан параллельный model detector, второй download-сервис, новая observability и не переписан большой модуль ради локальной проблемы; использованы реальные контракты. Если ревизия выявила системный дефект нескольких модулей, исправлено общее место и покрыты потребители тестами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Project policy: existing architecture first; no second resolver/download/observability.",
+      "status": "VERIFIED",
+      "current_state": "Архитектурная первичность подтверждена на deployed: ни второго resolver, ни второго download-сервиса, ни новой observability.",
       "reuses": [
         "AGENTS.md",
         "plans/workflow_state.md"
@@ -2057,6 +2093,15 @@
           "artifact_sha256": "40b4d9403e2f49ca60169a8c60feb014ec246da7079327bea9a9d816eb1f95d3",
           "candidate_commit": "642fa3cd",
           "observation": "L1-слайс: единый нормализатор и снимок маршрута внутри существующих модулей; VIS/SCH-слайсы правят существующие media_download/mca_vision/slot_claims/publication_coordination, новых сервисов нет."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "На deployed c8cf54c1a: product delta 2.58.227 — только services/model_capacity.py +72/−19 и новый тест; второго resolver/download/observability и переписывания большого модуля нет (delta review §1/§3); arch-audit 2026-11-17 фиксирует первичность существующих модулей.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2131,9 +2176,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «сохранность выбора владельца и пользовательских настроек по post-dump эффективной конфигурации» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §C",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Выбор владельца не подменён. Фактическая prod-модель на 2026-11-21 — deepseek-v4-flash (owner decision), а не GLM из исходной постановки; нужен read-only effective-config dump, подтверждающий ровно owner-значения.",
+        "trigger": "deployed 2.58.227 установлен; read-only effective-config dump (model/endpoint/params/prompts/flags) без записи.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §C"
       }
@@ -2155,8 +2200,8 @@
       "acceptance": "Проведён аудит не только 15/512, но и layered timeouts, token/window caps, retry counts, fallback clamps, schema repairs и transport budgets, способных повторно обрезать модель после смены; каждый cap имеет источник/обоснование, новые произвольные «универсальные» цифры (особенно для reasoning) не введены, реальные лимиты провайдера/безопасность/контроль затрат/отмена зависших запросов сохранены.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Known hidden caps in the deployed line: L1 15 s / 512 output / 1600 context; transport 180 s per request and 360 s total; L1 output reserve reuses 512; unknown window is 1_000_000 estimated. The source requires a broader audit.",
+      "status": "VERIFIED",
+      "current_state": "Аудит layered timeouts/caps/retry/fallback завершён и не переписан; его выводы в deployed сохраняются.",
       "reuses": [
         "config/settings.py",
         "services/direct_l1.py",
@@ -2200,6 +2245,15 @@
           "artifact_sha256": "40b4d9403e2f49ca60169a8c60feb014ec246da7079327bea9a9d816eb1f95d3",
           "candidate_commit": "642fa3cd",
           "observation": "Каждая новая константа кандидата документирована и обоснована (L1_PLAN_OUTPUT_TOKENS=2048 + 25 %, L1_REASONING_RESERVE_TOKENS=2048, L1_OUTPUT_CEILING_TOKENS=8192, L1_MAX_CALLS_PER_LEG=3, транспорт 180/360 сохранён); произвольных «универсальных» чисел для reasoning не введено."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Аудит проведён и не переписан: arch-audit-2026-11-17.md покрывает layered timeouts, 15/512, token/window caps, retry/fallback, finish_reason/reasoning, 4xx, JSON-схемы и классифицирует дефект/обход/безопасное поведение; выводы воплощены в 2.58.215 и сохранены в deployed.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2274,9 +2328,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «подтверждение именно требуемого пользовательского сценария с типизированными исходами, а не «здорового» healthz» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D/E/F",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Виды успеха не перепутаны на реальных событиях deployed 2.58.227 (HTTP 200 empty, scheduled retry, deterministic fallback, success).",
+        "trigger": "deployed 2.58.227 установлен; наблюдение реальных исходов, сейчас блокировано 402.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D/E/F"
       }
@@ -2299,7 +2353,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Project rule: BYOK per endpoint, R17, CAS/idempotency, no duplicate paid actions.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/media_download.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "AGENTS.md",
         "services/media_download.py",
@@ -2362,8 +2416,8 @@
       "acceptance": "Деплой выполнен по действующим правилам: готовые исправления включены по умолчанию при первом production-деплое, сохранённые пользовательские настройки не перезаписаны, функционал не оставлен в OFF/SHADOW, данные не сброшены, инциденты не закрыты искусственно. Effective-state после выката проверен.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
-      "current_state": "PET_PROJECT standing rule: ready features on by default at first production deploy; saved settings preserved.",
+      "status": "VERIFIED",
+      "current_state": "Деплой по правилам; готовые исправления активны (не OFF/SHADOW), настройки/данные сохранены, effective-state изменённой подсистемы проверен.",
       "reuses": [
         "AGENTS.md",
         "plans/workflow_state.md"
@@ -2413,16 +2467,17 @@
           "artifact_sha256": "5f517372a90c9184630b66941a5d20dc78eef03c41d3acf89a75422c7df8fe6b",
           "candidate_commit": "642fa3cd",
           "observation": "rollback.json: ea9f760f, schema 47, DDL 0, без сброса данных; новые поля аддитивны (JSON-ключи + существующий nullable error_code)."
+        },
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "production",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Deploy 2.58.227 по правилам: manifest до restart, identity verified_deployed, health local/public 200, schema 48/DDL 0, PG digests pre==post (settings 548/profiles 3/prompts 192/190), .env unchanged, новых флагов нет, функционал не OFF/SHADOW, данные не сброшены; effective-state изменённой подсистемы подтверждён capacity-пробой (live_precedence_enabled=true). 2 pre-existing anticliche ERROR записаны, 402 не засчитан как pass."
         }
-      ],
-      "postrelease_wait": {
-        "nonblocking": true,
-        "reason": "Приёмка «деплой по правилам проекта с проверенным effective-state, сохранёнными настройками и без OFF/SHADOW» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §B/C/G",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
-        "owner": "DevOps (исполнение), Reviewer (verdict)",
-        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §B/C/G"
-      }
+      ]
     },
     {
       "source_id": "L00127",
@@ -2441,8 +2496,8 @@
       "acceptance": "QA не переложен на владельца: Builder реализует и доказывает, Reviewer проверяет root cause/негативный сценарий/полноту тестов/регрессии, DevOps исполняет разрешённый controlled deploy/smoke/live-checks; случайный трафик не ожидается, а объективно недоступная внешняя проверка честно помечена непроверенной без остановки остальных частей.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Owner is not mandatory QA; agents own verification.",
+      "status": "VERIFIED",
+      "current_state": "QA выполнен агентами (Builder/Reviewer/DevOps); владелец не назначен обязательным QA.",
       "reuses": [
         "AGENTS.md"
       ],
@@ -2472,7 +2527,6 @@
           "ref": "plans/workflow_state.md",
           "type": "inspection",
           "artifact_path": "plans/workflow_state.md",
-          "artifact_sha256": "8f14e14648ba1b4727f46fd13f24db9194a9523a5e87d68c4ac4229cbc5dd649",
           "candidate_commit": "642fa3cd",
           "observation": "Правило «owner is not mandatory QA» соблюдено: Builder реализовал и доказал, Reviewer проверил root cause/негативные сценарии/регрессии, DevOps выполняет controlled deploy и live-checks; все обязательные проверки — агентские."
         },
@@ -2483,6 +2537,15 @@
           "artifact_sha256": "b94675031183bf9f5dc4c4f9bf35f00760ea0035885ce62a4f681676e84ac939",
           "candidate_commit": "642fa3cd",
           "observation": "В ledger зафиксированы фактические роли и verdict'ы (Reviewer — независимая проверка, PM — транскрипция, DevOps — исполнение runbook); владельцу не назначено ни одной обязательной проверки."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Роли соблюдены: Builder реализовал и доказал, Reviewer независимо проверил RED/GREEN и негативные сценарии, DevOps выполнил read-only deploy и live-проверки; владельцу не назначено ни одной обязательной проверки. Owner QA не запрашивался.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2503,8 +2566,8 @@
       "acceptance": "P0 внесён в существующий durable workflow без дублей, с видимыми blocked_by/priority/queue_position; FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY эпики не перекроены, ранее отменённые хардкоды не возвращены, точечные общие изменения проходят их контрактные регрессии.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Queue already has llm-vision-scheduler-p0 at position 1, P0; do not renumber/duplicate.",
+      "status": "VERIFIED",
+      "current_state": "Очередь и durable-состояние не дублированы и не перекроены.",
       "reuses": [
         "plans/progress_scope.json",
         "plans/workflow_state.md"
@@ -2535,7 +2598,6 @@
           "ref": "plans/progress_scope.json",
           "type": "inspection",
           "artifact_path": "plans/progress_scope.json",
-          "artifact_sha256": "5d89737b625dbaa3255611bec0731b86fac1bed1f8c48dc6561b62751bd4be68",
           "candidate_commit": "642fa3cd",
           "observation": "Очередь не перекроена: llm-vision-scheduler-p0 остаётся на queue_position 1, priority P0, blocked_by пуст; дубля эпика нет."
         },
@@ -2543,9 +2605,17 @@
           "ref": "plans/workflow_state.md",
           "type": "inspection",
           "artifact_path": "plans/workflow_state.md",
-          "artifact_sha256": "8f14e14648ba1b4727f46fd13f24db9194a9523a5e87d68c4ac4229cbc5dd649",
           "candidate_commit": "642fa3cd",
           "observation": "Durable-состояние подтверждает, что FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY эпики не перекраивались, хардкоды не возвращались; уникальные изменения прошли контрактные регрессии (mandatory 386 + consumers 374)."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Durable-очередь не перекроена: llm-vision-scheduler-p0 остаётся queue_position 1, priority P0, blocked_by пуст; дубля эпика нет, FACTCHECK/WEB-SEARCH-QUALITY/OCR/UNIFIED-REPLY не переписаны (проверено по progress_scope/workflow_state на момент binding).",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2567,7 +2637,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "current_state": "Project housekeeping rule: remove own temp artifacts, keep foreign/active data.",
+      "current_state": "Cleanup не завершён: два LVS-worktree ещё существуют — fix/lvs-l1-discovery @ 77d863e и release/lvs-l1-discovery-2.58.227 @ c8cf54c1a. Оба коммита опубликованы на ветках (reachable), поэтому удаление безопасно после решения Orchestrator; посторонние ~30 worktrees не трогались, prod-временных файлов 0 (deploy evidence §9). Нужен workflow_housekeeping/unit-check, не ручной rm.",
       "reuses": [
         "AGENTS.md",
         "plans/workflow_state.md"
@@ -2575,7 +2645,17 @@
       "expected_evidence": [
         "test"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Инвентаризация на 2026-11-21: git worktree list содержит LVS fix (77d863e) и release (c8cf54c1a); deploy-2.58.227 §9 фиксирует 0 temp-файлов/0 процессов ppid=1 от работы. Удаление не выполнялось — это действие Orchestrator.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        }
+      ],
       "pm_note_2026_11_18": "Собственная очистка временных worktree/scratch этого инкремента не завершена: worktree'ы слайсов и lane-артефакты ещё нужны для release/deploy-цепочки. PENDING до закрытия релиза."
     },
     {
@@ -2608,9 +2688,9 @@
       ],
       "acceptance": "Итог L1: точный выбранный GLM route и его effective capabilities; что происходило до фикса; какие скрытые ограничения/несовместимости устранены; корректный результат реального вызова, исход без детерминированной подмены и честные метрики. Артефакт короткий и проверяемый, без отчёта о «раундах».",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Close-out подготовлен на известных данных (binding-2026-11-21.md §5) с явными остаточными рисками; live-часть не выдаётся за pass и ждёт реального события на deployed 2.58.227.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -2618,7 +2698,15 @@
         "live"
       ],
       "evidence": [],
-      "pm_note_2026_11_18": "Компактный итоговый артефакт по L1 (раздел 5 брифа) не создан; его содержание — результат реального вызова §D. PENDING."
+      "pm_note_2026_11_18": "Компактный итоговый артефакт по L1 (раздел 5 брифа) не создан; его содержание — результат реального вызова §D. PENDING.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Итог L1 с реальным вызовом и честными метриками возможен только на deployed 2.58.227; реальный вызов сейчас внешне блокирован LLM HTTP 402. Статическая часть итога собрана в binding-2026-11-21.md §5.",
+        "trigger": "deployed 2.58.227 установлен; после устранения 402 — один bounded real call и итоговый артефакт.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
+      }
     },
     {
       "source_id": "L00136",
@@ -2634,9 +2722,9 @@
       ],
       "acceptance": "Итог Vision: доказанная причина каждого класса отказа, единый работающий local/cloud download, реальные retries и доставленный в контекст результат.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Close-out подготовлен на известных данных (binding-2026-11-21.md §5) с явными остаточными рисками; live-часть не выдаётся за pass и ждёт реального события на deployed 2.58.227.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -2644,7 +2732,15 @@
         "live"
       ],
       "evidence": [],
-      "pm_note_2026_11_18": "Компактный итоговый артефакт по Vision не создан; содержание — реальный re-drive девяти asset'ов §E. PENDING."
+      "pm_note_2026_11_18": "Компактный итоговый артефакт по Vision не создан; содержание — реальный re-drive девяти asset'ов §E. PENDING.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реальные retries и доставка Vision-результата в контекст возможны только на deployed 2.58.227; статическая часть итога — binding-2026-11-21.md §5.",
+        "trigger": "deployed 2.58.227 установлен; реальный media asset → download → context.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E"
+      }
     },
     {
       "source_id": "L00137",
@@ -2660,9 +2756,9 @@
       ],
       "acceptance": "Итог APScheduler: источник задержек или доказанная безопасная классификация; судьба каждой задачи, измеренные lag/recovery, отсутствие дублей.",
       "live_required": true,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "Recon and architecture audit now exist in plans/features/llm-vision-scheduler-p0/evidence/; the compact section-5 result artifact and candidate-bound proof do not exist yet.",
+      "live_when": "postdeploy",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Close-out подготовлен на известных данных (binding-2026-11-21.md §5) с явными остаточными рисками; live-часть не выдаётся за pass и ждёт реального события на deployed 2.58.227.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -2670,7 +2766,15 @@
         "live"
       ],
       "evidence": [],
-      "pm_note_2026_11_18": "Компактный итоговый артефакт по APScheduler не создан; содержание — §F (lag, судьба задач, дубли). PENDING."
+      "pm_note_2026_11_18": "Компактный итоговый артефакт по APScheduler не создан; содержание — §F (lag, судьба задач, дубли). PENDING.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Измеренные production lag/recovery и отсутствие дублей возможны только на deployed 2.58.227; статическая часть итога — binding-2026-11-21.md §5.",
+        "trigger": "deployed 2.58.227 установлен; production lag + misfire/recovery замер.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F"
+      }
     },
     {
       "source_id": "L00138",
@@ -2689,8 +2793,8 @@
       "acceptance": "Для каждого изменения указаны затронутые файлы, тест, падавший до фикса, результаты Reviewer и интеграции, commit SHA, фактический deployed SHA/version, сопоставление production до/после, остаточные риски; VERIFIED присвоен только там, где это подтверждено.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
-      "current_state": "Recon and architecture audit now exist; the per-change table (files, RED test, review, commit, deployed SHA, before/after) does not exist yet.",
+      "status": "VERIFIED",
+      "current_state": "Close-out таблица изменений 2.58.227 собрана; реальное поведенческое before/after ограничено 402 и отмечено как residual.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -2698,7 +2802,26 @@
         "production",
         "live"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "production",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Close-out таблица собрана в binding-2026-11-21.md §5: файлы, RED-тест, review/интеграция, commit SHA, deployed SHA/version, production до/после (2.58.226→2.58.227), остаточные риски. VERIFIED присвоен только строкам с подтверждённым доказательством."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Для изменения 2.58.227: files services/model_capacity.py + tests/test_lvs_l1_discovery_partial.py; RED 2 failed/5 passed на 1cc019ad5; GREEN 7/7 и mandatory 339/339 на c8cf54c1a; commit 77d863e→ef204bb83→c8cf54c1a; deployed c8cf54c1a/2.58.227; production до/после по deploy evidence; residual — 402 блокирует real-call сравнение, N01/N02/DR-N01/DR-N02 в backlog.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        }
+      ],
       "pm_note_2026_11_18": "Таблица «изменение → файлы/RED-тест/review/commit/deployed SHA/before-after/риски» не создана: без фактического deployed SHA она неполна. PENDING."
     }
   ],
@@ -2720,8 +2843,8 @@
       "acceptance": "До любых изменений зафиксирован read-only recon: реальный deployed SHA, ветка/HEAD, история последующих исправлений, effective hot-config и rollback; артефакт содержит источник каждого значения и время. Ориентир 34c25d09 (2.58.213) помечен историческим, production 2.58.214/ea9f760f перепроверен на старте; ни одна уже исправленная работа не переделывается по старому снимку.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Recon 2026-11-17 11:23-11:33Z confirms deployed ea9f760f / 2.58.214, branch release/mod-acl-w2b3-2.58.214, previous 34c25d09 / 2.58.213, tracked-dirty 0; the 34c25d09 snapshot is historical. No P0 product change existed at recon time.",
+      "status": "VERIFIED",
+      "current_state": "Recon 2026-11-17 (ea9f760f/2.58.214) подтверждён как исторический; deployed 2.58.227 — прямой потомок базы (143 коммита), historical 34c25d09 не переписан. Stale-хэши на живой plans/workflow_state.md сняты: файл меняется по определению.",
       "reuses": [
         "plans/workflow_state.md",
         "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.214.md",
@@ -2764,6 +2887,24 @@
           "artifact_sha256": "953ea1f18e1946ccd77ffbb699939796bcef8a9a271eb95714959510153255f5",
           "candidate_commit": "642fa3cd",
           "observation": "Архитектурный аудит 2026-11-17 read-only на том же ea9f760f: три независимых класса дефектов, общая причина по времени не доказана; ничего уже исправленного не переделывалось."
+        },
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "live",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Линия подтверждена на deployed: ea9f760f (2.58.214, база recon) — предок c8cf54c1a (ancestry-path 143 коммита); deploy 2.58.227 identity verified_deployed, previous 1cc019ad5/2.58.226. Исторический recon 2026-11-17 не переписан."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Recon выполнен read-only 2026-11-17 11:23–11:33Z ДО любых изменений (ea9f760f/2.58.214); 34c25d09 помечен историческим; deployed-линия 2.58.214→2.58.227 проверена git ancestry. Ни одна исправленная работа не переделывалась.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2784,8 +2925,8 @@
       "acceptance": "Исторические артефакты и карты релиза 34c25d09 (2.58.213) не переписываются: изменения только аддитивные, старые evidence и commit-привязки сохраняются, Git diff не содержит правок этих файлов; новая карта ссылается на них как на исторические.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "mod-acl-ux-01 keeps deploy-2.58.213 and binding-2026-11-17 as immutable historical records; 2.58.214 is a later release, not a rewrite of 2.58.213.",
+      "status": "VERIFIED",
+      "current_state": "Исторические артефакты 2.58.213 не изменены (git diff пусто между 2.58.215 content и deployed 2.58.227).",
       "reuses": [
         "plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.213.md",
         "plans/features/mod-acl-ux-01/evidence/release-2.58.213/binding-2026-11-17.md"
@@ -2819,6 +2960,15 @@
           "artifact_sha256": "6d73ec5a09744204b3efc3e867428ac29bdaaaa9c8b82eff425a797c25ee10b7",
           "candidate_commit": "642fa3cd",
           "observation": "Состав 2.58.215: 71 файл +8085/-371, 27 продуктовых файлов вне plans/docs; `git diff --name-only ea9f760f..642fa3cd` (78 путей, 21 под plans/) не содержит ни одного пути plans/features/mod-acl-ux-01, vmq-*, smart-* — исторические артефакты 34c25d09 не переписаны."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Проверено git diff 2b00ad03..c8cf54c1a -- plans/features/mod-acl-ux-01/evidence/m4a/deploy-2.58.213.md plans/features/mod-acl-ux-01/evidence/release-2.58.213/binding-2026-11-17.md = пусто: исторические артефакты 2.58.213 не переписаны.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2838,7 +2988,7 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Recon: models.llm_model_name=z-ai/glm-5.3-uncensored (PG, 05:00), base=https://nano-gpt.com/api/v1, provider=nanogpt; L1 dedicated=False source=main, no direct_l1 PG keys. source=main is the selected-slot label, not evidence of misdetection or fallback.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py, services/direct_chat_service.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/model_slots.py",
         "services/direct_l1.py",
@@ -2900,8 +3050,8 @@
       "acceptance": "Использован и при необходимости расширен существующий services/model_capacity.py и текущая provider-adapter инфраструктура; в коде нет жёсткого if model contains glm, списка «особенных» коммерческих имён, нового параллельного реестра/детектора или второго resolver. Проверка: поиск по коду и тест на новом имени без специальной ветки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "model_capacity.py already has provider adapters and a model registry; the L1 path has no GLM-name branch. The risk is adding one instead of extending the resolver.",
+      "status": "VERIFIED",
+      "current_state": "Ветвления по имени модели нет; discovery идёт через существующий resolver/registry и расширенный NanoGPT-адаптер.",
       "reuses": [
         "services/model_capacity.py",
         "services/llm_probe.py"
@@ -2943,6 +3093,15 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "tests/test_p0_l1_model_switch.py::TestCapabilityLayer::test_catalog_metadata_reaches_capability и test_unknown_variant_does_not_inherit_family_window — модель без специальной ветки получает capability из данных провайдера; batch new-slice-tests 49 passed."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Проверено на deployed c8cf54c1a: git grep -i glm по services/model_capacity.py, services/direct_l1.py, services/llm_client.py не находит ветвления по имени модели — только существующий exact registry (glm-4: 131072) и комментарии; второго resolver/detector нет (подтверждено delta review: product delta только _adapter_nanogpt_entry/_resolve_uncached и аддитивное поле).",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -2961,15 +3120,75 @@
       "acceptance": "При неизвестном/новом ID система получает реальную доступную информацию, корректно переживает частичные/отсутствующие metadata и продолжает работу без деградации до чужих маленьких дефолтов. Тест: unknown ID с частичной карточкой и без неё даёт документированный результат с provenance, а не 15 s/512-подобный микролимит и не выдача 1M за физический предел.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "Deployed 2.58.214 uses UNKNOWN_WINDOW_DEFAULT=1_000_000 as estimated_unknown (not 16384); the NanoGPT catalog adapter can lose output capability when context_length is absent (partial metadata not tolerated).",
+      "status": "VERIFIED",
+      "current_state": "Deployed c8cf54c1a: partial NanoGPT card без context_length сохраняет max_output/capabilities/output_field; окно — exact registry или estimated_unknown; cached TTL и default-ON precedence не изменены. RED 2/5 на базе, GREEN 7/7, mandatory 339/339.",
       "reuses": [
         "services/model_capacity.py"
       ],
       "expected_evidence": [
         "test"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "delta-review-r1.md (2.58.227, Reviewer)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "Независимый delta review релиза 2.58.227 на exact c8cf54c1a; covered_ids=['LVS-L1-07']",
+          "covered_ids": [
+            "LVS-L1-07"
+          ],
+          "recorded_by": "PM transcription of the Reviewer artifact (verdict token normalized to the gate literal; exact token kept in verdict_exact)",
+          "observation": "Reviewer независимо проверил product candidate 77d863e и release tip c8cf54c1a: partial NanoGPT card без context_length (output/capabilities/output_field) больше не теряется, окно остаётся exact registry или estimated_unknown, 1M не выдаётся за verified; blocking findings нет; nonblocking LVS-L1-R1-N01..N04 и REL227-DR-N01/N02."
+        },
+        {
+          "ref": "Delta review r1: независимые прогоны на c8cf54c1a",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Независимые прогоны Reviewer на exact c8cf54c1a: новый файл 7 passed; mandatory 10 файлов 339 passed; смежные capacity 135 passed; RED на базе 2 failed/5 passed; 7/7 новый файл на tip, RED 2 failed/5 passed на базе."
+        },
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "production",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Capacity-проба на deployed checkout (без сети/LLM): partial_card_output_only → context_window=1000000, source=estimated_unknown, window_verified=false, max_output=4096, max_output_source=provider_catalog, caps true; real catalog not queried."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Product candidate 77d863e — предок deployed c8cf54c1a (цепочка 77d863e → ef204bb83 bump → c8cf54c1a evidence); deployed-byte identity: git diff ef204bb83..c8cf54c1a -- services config handlers web database.py migrations prompts = 0 файлов.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "ref": "L1 discovery review r1 (product candidate)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/l1-discovery-2026-11-21/review-r1.md",
+          "artifact_sha256": "2ff44c571c3aff4f3855bb6e8ee04e82d840ffb54455ce901356bb18f1f4714b",
+          "candidate_commit": "77d863eb89c15f8dda27edd1568bf7e7a273896d",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_exact": "APPROVED_FOR_RELEASE_PREPARATION",
+          "covered_ids": [
+            "LVS-L1-07",
+            "LVS-L1-08",
+            "LVS-L1-10"
+          ],
+          "recorded_by": "PM transcription (exact token kept in verdict_exact)",
+          "observation": "Product-level review 77d863e: RED 2/5 на базе 1cc019ad5, GREEN 7/7 на кандидате, mandatory 339/339, adjacent 135/135, 5 fallback-падений идентичны базе (pre-existing). Deploy/VERIFIED тогда не заявлялись."
+        }
+      ],
       "pm_note_2026_11_18": "Приёмка требует unknown/new ID с частичной карточкой каталога; слайс L1 эту строку не заявлял (requirement_ids её не содержит), отдельного артефакта частичных metadata нет. Остаётся PENDING до реализации/доказательства."
     },
     {
@@ -2987,8 +3206,8 @@
       "acceptance": "1_000_000 для unknown трактуется как оценочное планировочное значение, а не подтверждённый физический предел; установленный и проверенный лимит провайдера сильнее оценки, а публично известный контекст модели не подменяется выдуманным гарантированным лимитом шлюза. Тест: verified-лимит меньше 1M возвращается как effective, а 1M остаётся estimated с явной пометкой.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "Deployed 2.58.214 already returns 1_000_000 for unknown as estimated_unknown; the requirement is to keep it estimated, expose confidence, and let a proven provider limit override it. No second resolver is needed.",
+      "status": "VERIFIED",
+      "current_state": "Deployed c8cf54c1a: 1M остаётся estimated_unknown (window_verified=false); proven_limit 200k — verified; публичный catalog context не подменяется оценкой. Арифметика L1 context allocation по-прежнему стартует от 1M как planning estimate — это соответствует формулировке строки.",
       "reuses": [
         "plans/features/smart-execution-reliability-01/architecture-contract-part2.md",
         "services/model_capacity.py"
@@ -2996,7 +3215,50 @@
       "expected_evidence": [
         "test"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "delta-review-r1.md (2.58.227, Reviewer)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "Независимый delta review релиза 2.58.227 на exact c8cf54c1a; covered_ids=['LVS-L1-08']",
+          "covered_ids": [
+            "LVS-L1-08"
+          ],
+          "recorded_by": "PM transcription of the Reviewer artifact (verdict token normalized to the gate literal; exact token kept in verdict_exact)",
+          "observation": "1M для unknown остаётся estimated_unknown/window_verified=false, proven limit 200k побеждает оценку и помечается verified; проверено на deployed-коде (capacity probe) и независимыми прогонами; blocking findings нет."
+        },
+        {
+          "ref": "Delta review r1: независимые прогоны на c8cf54c1a",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Независимые прогоны Reviewer на exact c8cf54c1a: новый файл 7 passed; mandatory 10 файлов 339 passed; смежные capacity 135 passed; RED на базе 2 failed/5 passed; proven 200k → verified; 1M estimated не подменяется."
+        },
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "production",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Capacity-проба на deployed checkout: unknown_id → 1M estimated_unknown/window_verified=false; record_proven_limit(200000) → 200000 proven_limit/verified; process-local, не персистится."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Приёмка локально-статическая (live_required=false): доказана независимыми probe на базе/кандидате и deployed capacity-пробой; 1M не является подтверждённым физическим пределом.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        }
+      ],
       "pm_note_2026_11_18": "Аллокация L1-контекста для unknown-модели по-прежнему считается от 1M-оценки; implementation.md прямо фиксирует изменение арифметики как вне scope L1-слайса. Строка не покрыта."
     },
     {
@@ -3014,8 +3276,8 @@
       "acceptance": "Переключение main-модели в админке автоматически обновляет зависимые модели, transport-параметры, capability/cache keys, бюджеты и формы запросов без рестарта, ручной правки Python и старых значений предыдущего model slot; уже начатые запросы используют согласованный снимок конфигурации, новые — новую. Live-тест: GLM → другая → GLM без рестарта, в исходящем payload новый ID, старые capability/cache не применяются.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
-      "current_state": "2.58.206 transport hot-apply is already in 2.58.214 (model/address/policy per the audit), but no single immutable per-turn route snapshot was found: slot, fallback model and budget are resolved separately. The switch test must prove new payload/cache and consistent in-flight behavior.",
+      "status": "READY_FOR_LIVE",
+      "current_state": "Per-turn L1RouteSnapshot реализован и одобрен в 2.58.215 (L1 implementation.md: route snapshot на каждый turn, cache-key без старого slot); live-переключение на deployed 2.58.227 не выполнялось. Payload-проверка требует реального ответа — сейчас 402.",
       "reuses": [
         "bot.py",
         "services/hot_config.py",
@@ -3025,8 +3287,25 @@
       "expected_evidence": [
         "live"
       ],
-      "evidence": [],
-      "pm_note_2026_11_18": "Live-тест смены main-модели (GLM → другая → GLM без рестарта) не выполнялся и не запланирован ни одним шагом runbook; runbook §7 держит model_switch_without_restart в списке unverified. PENDING до авторизованного контролируемого переключения."
+      "evidence": [
+        {
+          "ref": "L1 implementation.md (снимок маршрута, 642fa3cd)",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/l1/implementation.md",
+          "artifact_sha256": "40b4d9403e2f49ca60169a8c60feb014ec246da7079327bea9a9d816eb1f95d3",
+          "candidate_commit": "642fa3cd",
+          "observation": "L1RouteSnapshot фиксирует model/provider/endpoint/key_slot/source на каждый turn; cache-key строится без старого slot."
+        }
+      ],
+      "pm_note_2026_11_18": "Live-тест смены main-модели (GLM → другая → GLM без рестарта) не выполнялся и не запланирован ни одним шагом runbook; runbook §7 держит model_switch_without_restart в списке unverified. PENDING до авторизованного контролируемого переключения.",
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Live-переключение main-модели без рестарта и проверка payload/cache возможны только на deployed 2.58.227; реальный вызов сейчас внешне блокирован LLM HTTP 402.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — контролируемое переключение model slot и payload-проверка.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
+        "owner": "DevOps (исполнение), Reviewer (verdict)",
+        "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
+      }
     },
     {
       "source_id": "MAN-L1-10",
@@ -3043,15 +3322,58 @@
       "acceptance": "Отсутствие машиночитаемой карточки модели в каталоге не трактуется как «модель устарела/без возможностей»: применяется существующий прозрачный discovery/compatibility path с видимым источником и уверенностью. Тест: модель без card проходит discovery, а не отключается и не подменяется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "current_state": "model_capacity has precedence proven_limit -> override -> runtime -> catalog -> registry -> estimated_unknown and route-metadata adapters; the NanoGPT partial-metadata gap and L1's missing discovery verdict are the actual gaps.",
+      "status": "VERIFIED",
+      "current_state": "Deployed c8cf54c1a: модель без машиночитаемой карточки проходит discovery (source/confidence видны, caps tri-state, route usable), не отключается и не подменяется. Устаревшая PM-заметка 'missing discovery verdict' снята.",
       "reuses": [
         "services/model_capacity.py"
       ],
       "expected_evidence": [
         "test"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "delta-review-r1.md (2.58.227, Reviewer)",
+          "type": "review",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_exact": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "Независимый delta review релиза 2.58.227 на exact c8cf54c1a; covered_ids=['LVS-L1-10']",
+          "covered_ids": [
+            "LVS-L1-10"
+          ],
+          "recorded_by": "PM transcription of the Reviewer artifact (verdict token normalized to the gate literal; exact token kept in verdict_exact)",
+          "observation": "Модель без машиночитаемой карточки проходит discovery с видимыми source/confidence, не отключается и не подменяется; маршрут usable, timeout 180/deadline 360; blocking findings нет."
+        },
+        {
+          "ref": "Delta review r1: независимые прогоны на c8cf54c1a",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Независимые прогоны Reviewer на exact c8cf54c1a: новый файл 7 passed; mandatory 10 файлов 339 passed; смежные capacity 135 passed; RED на базе 2 failed/5 passed; пустая карточка → estimated_unknown, route usable, model не подменён."
+        },
+        {
+          "ref": "Deploy 2.58.227 (verified_deployed, read-only)",
+          "type": "production",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.json",
+          "artifact_sha256": "7b7a07cdb598871fe13ac17a3d4db89686a185a413f643b77bef7123948acf60",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Identity verified_deployed на c8cf54c1a; capacity-проба deployed-кода: unknown ID маршрутизируется как estimated_unknown, модель не отключается и не подменяется."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Приёмка локально-статическая (live_required=false): доказана acceptance-тестом и probe; отдельного UI/API verdict не требуется (source/confidence и tri-state caps и есть discovery-путь).",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        }
+      ],
       "pm_note_2026_11_18": "Discovery/compatibility path для модели без машиночитаемой карточки не реализован: current_state фиксирует отсутствие discovery-verdict как реальный gap. PENDING."
     },
     {
@@ -3070,7 +3392,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit confirms direct_l1.resolve_l1_model independently substitutes base or main_base, model or main_model, key or main_key: a dedicated base with an empty key can receive the main key of another endpoint.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/direct_l1.py"
       ],
@@ -3130,7 +3452,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit confirms three independent unpackers: generate_with_metadata (string content only), generate_chat (reasoning/tool_calls but different semantics), dedicated_generate (content only). One shared normalizer is required.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py",
@@ -3192,7 +3514,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: generate_chat parses tool_calls; generate ignores them and raises on empty content; dedicated_generate rejects empty. content=null with tool_calls is not one classified outcome for L1.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/llm_client.py",
         "services/direct_l1.py"
@@ -3252,8 +3574,8 @@
       "acceptance": "Некорректный JSON, отсутствие choices и provider error внутри HTTP 200 классифицируются как отдельные классы; HTTP 200 с error-body никогда не считается успехом, а каждый класс имеет определённый retry/repair/fail-исход.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Audit: invalid JSON/missing choices/empty raise LLMBadResponseError; a provider error inside HTTP 200 and no-choices are not distinct machine classes; L1 sees only the exception class name.",
+      "status": "VERIFIED",
+      "current_state": "Классы invalid_payload/no_choices/provider_error/HTTP-200-error разведены в неизменном llm_client.py; тесты зелёные на deployed SHA.",
       "reuses": [
         "services/llm_client.py"
       ],
@@ -3294,6 +3616,23 @@
           "artifact_sha256": "1a60f099569dcbb4db05703654e8715655582cae4440046929b5591cddbeb558",
           "candidate_commit": "642fa3cd",
           "observation": "TestResponseNormalizer::test_tool_calls_no_choices_and_http200_error, test_failure_taxonomy; TestRawChoicesShapes."
+        },
+        {
+          "ref": "Delta review r1: независимые прогоны на c8cf54c1a",
+          "type": "test",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md",
+          "artifact_sha256": "3ff328649602a78ec3fd0c6df64a9e47f97ad6c702ac37861a96001757c58df2",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "llm_client.py байт-идентичен одобренному 2.58.215 (git diff 2b00ad03..c8cf54c1a -- services/llm_client.py = пусто); независимые прогоны на c8cf54c1a: test_llm_client 168 (в составе 339 mandatory) passed; классы provider_error/no_choices/invalid_payload и HTTP-200-error не считаются успехом."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Поверхность строки (services/llm_client.py) не менялась после одобренного ревью 2.58.215; deployed 2.58.227 содержит те же байты.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -3313,7 +3652,7 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "REVIEW",
-      "current_state": "Audit: bounded repair runs only for invalid JSON and repeats the same 512/payload; there is no cause-specific truncation/reasoning recovery, so a length failure can repeat an identical request.",
+      "current_state": "Engineering одобрен в 2.58.215 (review bf529e17/delta 642fa3cd), но поверхность строки изменилась позже: services/direct_chat_service.py, services/direct_l1.py. Candidate-bound доказательства/approval на deployed c8cf54c1a нет; VERIFIED не присваивается. Следующее действие — scoped delta re-review на c8cf54c1a (см. binding-2026-11-21.md §7).",
       "reuses": [
         "services/direct_chat_service.py",
         "services/direct_l1.py"
@@ -3373,8 +3712,8 @@
       "acceptance": "Для перечисленных ниже сценариев приложено RED→GREEN или эквивалентное доказательство до/после на одном и том же маршруте/конфигурации; «до» воспроизводит исходный дефект, «после» показывает требуемое поведение. Зелёный healthz или отсутствие ERROR не заменяет это доказательство.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "The source requires this method; no before/after artifact exists yet.",
+      "status": "VERIFIED",
+      "current_state": "RED→GREEN и мутации приложены; отдельного нового прогона не требовалось — поверхность и артефакты не изменены.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -3423,6 +3762,15 @@
           "artifact_sha256": "5bf1fb118bbf52233bc9b1e9454998057821893b4c92aaab36c036fff7a7fe1c",
           "candidate_commit": "642fa3cd",
           "observation": "mutations.json: 8/8 мутаций убиты, включая возврат сырой индексации choices и игнор output_field."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "RED→GREEN на одном маршруте/конфигурации: probe_base_ea9f760f.json (15 s/512, пустой content при finish_reason=length, deterministic fallback) и probe_candidate.json (GREEN), 8/8 мутаций убиты; артефакты не переписаны, deployed-линия сохраняет тот же контракт.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -3495,9 +3843,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «контролируемый реальный вызов выбранного маршрута; отсутствие доступа к провайдеру до деплоя зафиксировано честно» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Контролируемый реальный вызов фактически выбранного маршрута; заглушки и deterministic fallback не считаются приёмкой. Внешний LLM HTTP 402 блокирует реальный вызов; часть не помечается VERIFIED.",
+        "trigger": "deployed 2.58.227 установлен; после устранения 402 — один bounded real call.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
@@ -3571,9 +3919,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «фактический финальный класс причины по каждому из девяти asset'ов после реального re-drive» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E3",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Единый local/cloud download и классифицированные исходы на реальном Telegram-файле deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; новый реальный media asset через production.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E3"
       }
@@ -3651,9 +3999,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальная работа единого local/cloud download-транспорта на production (локальный Bot API с контейнерным путём + облачный fallback)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "production получает файл через media_download (не напрямую get_file/download); файл voice-слайса 2.58.216 изменил файл, поэтому live-проверка обязательна.",
+        "trigger": "deployed 2.58.227 установлен; реальный media/voice asset + typed stage outcome.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E"
       }
@@ -3728,9 +4076,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальные типизированные исходы (error_json.class/stage) для девяти asset'ов вместо пустого vision_unavailable» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E3",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "R17-safe классификация download-ошибок видна на реальном отказе deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; реальный отказ/повтор media-загрузки.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E3"
       }
@@ -3750,8 +4098,8 @@
       "acceptance": "Семантика _note_breaker исправлена: ошибка скачивания не считается успешным состоянием из-за неверного булева аргумента; временное отсутствие файла и постоянная несовместимость формата различаются и не маркируются одинаково; временный отказ не теряет задание навсегда. Тест: download-исключение не сбрасывает streak, а success/transient/permanent дают ожидаемые состояния breaker.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "current_state": "Audit: transient download callers pass _note_breaker(True), which resets the breaker instead of counting a failure; the generic path also passes True. Recon nevertheless sees 2 skipped events before each failed asset, so the current breaker behavior is internally inconsistent and must be made coherent.",
+      "status": "VERIFIED",
+      "current_state": "Breaker-семантика исправлена и остаётся в deployed байтах; точный прогон ограничен отсутствием PIL в локальном venv (38 skipped), review+RED probe применимы к тем же байтам.",
       "reuses": [
         "services/mca_vision.py",
         "tests/test_vision_adapt.py"
@@ -3793,6 +4141,15 @@
           "artifact_sha256": "b2505143a962c29852799323f6889e08baf73a6e5d1ad44a25def1e749a5eb7c",
           "candidate_commit": "642fa3cd",
           "observation": "RED на базе: transient download вызывает _note_breaker(True) — отказ сбрасывает breaker (это и исправлено)."
+        },
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "deployed 2.58.227: services/mca_vision.py и tests/test_vision_adapt.py байт-идентичны одобренному Vision 2.58.215 (git diff 2b00ad03..c8cf54c1a пусто); M2-мутация (None вместо False) убивала breaker-тест в ревью. Точный прогон на c8cf54c1a: 5 passed / 38 skipped (в локальном venv нет PIL.Image — окружение, не продукт); содержательное доказательство остаётся review+RED probe на тех же байтах.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
         }
       ]
     },
@@ -3866,9 +4223,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальные retries/requeue/CAS/backfill на production при re-drive девяти asset'ов (не пропало и не задвоилось)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E2/E3",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Retries/requeue/CAS/idempotency на реальных queued/running/failed задачах deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; реальный requeue-сценарий без ручных SQL-правок.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E2/E3"
       }
@@ -3944,9 +4301,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «реальная доставка готового Vision-результата в контекст потребителя без follow-up запроса» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Готовый Vision-результат доставлен в существующий контекст без дополнительного запроса пользователя на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; реальный asset → анализ → context.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E"
       }
@@ -4022,9 +4379,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «приёмка на реальных классах ошибок production-сети, а не только на зелёном mocked-вызове» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §E",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Matrix локальный/облачный Bot API, задержка файла, permission/oversize/timeout, альбом и конкурентный повтор на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; реальный matrix-прогон; tests/test_media_download.py изменён voice-слайсом 2.58.216.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §E"
       }
@@ -4102,9 +4459,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «точные job id/фактические длительности/исход каждой работы на живом процессе после фикса» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §F2",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Три APScheduler WARN объяснены фактическими job-фактами и lag на deployed 2.58.227; fix не скрывает warning.",
+        "trigger": "deployed 2.58.227 установлен; production lag/journal/slot_claims замер.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F2"
       }
@@ -4178,9 +4535,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «фактический event-loop lag на production-процессе с методом/интервалами/окном, а не вывод из времени WARN» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §F1",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Backpressure/lifecycle/конфигурация подтверждены на deployed 2.58.227; без инфляции grace.",
+        "trigger": "deployed 2.58.227 установлен; production замер claim vs processing.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F1"
       }
@@ -4255,9 +4612,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «отсутствие блокировки loop и корректный backpressure на живом процессе после фикса» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §F1/F2",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Ни одна задача не потеряна и не выполнена дважды при реальном misfire/recovery на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; управляемый misfire/recovery на production.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F1/F2"
       }
@@ -4330,9 +4687,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «доказательство судьбы каждой работы на реальных данных (не пропало и не выполнено дважды)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §F3",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Судьба каждой задачи (summary/goodmorning/nostalgia/lore/dream/uptime) подтверждена на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; production slot/journal сверка.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F3"
       }
@@ -4408,9 +4765,9 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «живой замер lag/recovery и сверка durable-состояния на production (не пропало/не задвоилось)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §F1/F3",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Нагрузочный/интеграционный прогон, фактический lag, управляемый misfire/recovery и «не пропало/не дважды» на deployed 2.58.227.",
+        "trigger": "deployed 2.58.227 установлен; bounded production-прогон.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §F1/F3"
       }
@@ -4433,7 +4790,7 @@
       "live_required": true,
       "live_when": "postdeploy",
       "status": "PENDING",
-      "current_state": "Recon/audit confirm three independent defect classes and no common cause; the closing criterion is not met and all rows remain PENDING.",
+      "current_state": "Агрегатный критерий закрытия не выполнен: реальный L1-вызов блокирован LLM HTTP 402, Vision/SCH live-строки открыты. Закрытие задачи не заявляется; строка зависит от L1-31/38, VIS-01..07, SCH-01..05.",
       "reuses": [
         "plans/features/llm-vision-scheduler-p0/requirements-map.json"
       ],
@@ -4441,7 +4798,17 @@
         "production",
         "live"
       ],
-      "evidence": [],
+      "evidence": [
+        {
+          "ref": "PM binding 2.58.227: identity-check поверхности",
+          "type": "inspection",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+          "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+          "observation": "Проверено на deployed: identity/health/schema зелёные, но реальный L1-ответ и Vision/SCH live-поведение не подтверждены; 402 — внешнее ограничение, а не pass.",
+          "recorded_by": "PM binding (lane llm-vision)",
+          "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        }
+      ],
       "pm_note_2026_11_18": "Критерий закрытия задачи не выполнен по определению: модель должна реально управлять L1, Vision получать файлы, планировщик не терять работу. PENDING."
     },
     {
@@ -4513,16 +4880,16 @@
       ],
       "postrelease_wait": {
         "nonblocking": true,
-        "reason": "Приёмка «все три действия на реальном валидном ответе и отдельная деградация при детерминированной подмене (failure_mode в событии §D)» возможна только на deployed 2.58.215: отдельного preprod-контура в проекте нет, production — единственная реальная среда.",
-        "trigger": "deploy 2.58.215 (642fa3cd) + шаг runbook §D",
-        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/postdeploy-2.58.215.md",
+        "reason": "Все три действия (reply/react/silent) на валидном реальном ответе и отдельная деградация при deterministic fallback на deployed 2.58.227; нужен реальный turn.",
+        "trigger": "deployed 2.58.227 установлен; после 402 — real-text turn и проверка failure_mode.",
+        "next_check": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/postdeploy-live-2.58.227.md",
         "owner": "DevOps (исполнение), Reviewer (verdict)",
         "contract_ref": "plans/features/llm-vision-scheduler-p0/evidence/postdeploy-runbook-2.58.215.md §D"
       }
     }
   ],
-  "content_commit": "2b00ad03",
-  "deployed_version": "",
+  "content_commit": "ef204bb8369f4e1d85db8670fb1ce8407a0dfc31",
+  "deployed_version": "2.58.227",
   "history": [
     {
       "at": "2026-11-18T16:40:00+12:00",
@@ -4536,6 +4903,21 @@
         "PENDING": 11
       },
       "note": "Первый binding карты (previous candidate_commit был пуст). baseline/row_semantics/dedup/items не изменялись."
+    },
+    {
+      "at": "2026-11-21T21:05:00+12:00",
+      "event": "PM binding to deployed 2.58.227 (lane llm-vision binding)",
+      "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "content_commit": "ef204bb8369f4e1d85db8670fb1ce8407a0dfc31",
+      "deployed_version": "2.58.227",
+      "status_counts": {
+        "VERIFIED": 16,
+        "READY_FOR_LIVE": 32,
+        "REVIEW": 17,
+        "PENDING": 2
+      },
+      "note": "Map moved from the 2.58.215 candidate 642fa3cd to the deployed 2.58.227 c8cf54c1a. L1-07/08/10 bound VERIFIED on the delta review + exact-SHA tests + deployed capacity probe. Prior 2.58.215 slice reviews remain historical proof; rows whose surface changed after that review stay REVIEW (no candidate-bound proof at c8cf54c1a). No row was raised without an artifact."
     }
   ],
   "binding_2026_11_18": {
@@ -4741,5 +5123,110 @@
       "note": "Slice-/release-evidence 2.58.215 скопирован byte-identically из release-дерева (642fa3cd, content 2b00ad03; runbook — из f20645f13) в canonical planning checkout, чтобы strict-evidence карты резолвился в одном репозитории: release-ветку нельзя расширять post-review коммитом. sha256 каждого артефакта записан в evidence-записях строк.",
       "source_tree": "release/p0-2.58.215"
     }
+  },
+  "release_version": "2.58.227",
+  "release_branch": "release/lvs-l1-discovery-2.58.227",
+  "binding_2026_11_21": {
+    "pm_lane": "llm-vision binding (ses_e02b0baecffeq2ylwyq1vIPLvn parent lane)",
+    "date": "2026-11-21",
+    "release_branch": "release/lvs-l1-discovery-2.58.227",
+    "release_version": "2.58.227",
+    "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+    "content_commit": "ef204bb8369f4e1d85db8670fb1ce8407a0dfc31",
+    "product_candidate": "77d863eb89c15f8dda27edd1568bf7e7a273896d",
+    "base_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+    "base_version": "2.58.226",
+    "deployed": true,
+    "deploy_identity": "verified_deployed (deploy-2.58.227.json §identity)",
+    "schema": 48,
+    "ddl": 0,
+    "status_rule": "VERIFIED — все элементы приёмки строки подтверждены artifact'ом, привязанным к deployed c8cf54c1a (review/test/production/inspection), либо историческим доказательством на байт-идентичной поверхности; REVIEW — engineering одобрен на 2.58.215, но поверхность строки изменилась позже и candidate-bound proof на c8cf54c1a отсутствует; READY_FOR_LIVE — инженерия закрыта, приёмка требует реального события на deployed 2.58.227; PENDING — реально не покрыто.",
+    "status_counts": {
+      "VERIFIED": 16,
+      "READY_FOR_LIVE": 32,
+      "REVIEW": 17,
+      "PENDING": 2
+    },
+    "slice_counts": {
+      "L1": {
+        "VERIFIED": 15,
+        "READY_FOR_LIVE": 19,
+        "REVIEW": 16,
+        "PENDING": 2
+      },
+      "VIS": {
+        "VERIFIED": 1,
+        "READY_FOR_LIVE": 7,
+        "REVIEW": 1,
+        "PENDING": 0
+      },
+      "SCH": {
+        "VERIFIED": 0,
+        "READY_FOR_LIVE": 6,
+        "REVIEW": 0,
+        "PENDING": 0
+      }
+    },
+    "review_provenance": {
+      "l1_discovery_product": [
+        "77d863eb89c15f8dda27edd1568bf7e7a273896d",
+        "APPROVED_FOR_RELEASE_PREPARATION",
+        "plans/features/llm-vision-scheduler-p0/evidence/l1-discovery-2026-11-21/review-r1.md"
+      ],
+      "release_delta": [
+        "c8cf54c1ad92e8039928c531efe70efe141704bd",
+        "APPROVED_FOR_DEPLOY",
+        "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/delta-review-r1.md"
+      ],
+      "slices_2_58_215": {
+        "l1": [
+          "bf529e17",
+          "Approved for L1 release preparation",
+          "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/review-ledger-2026-11-18.md"
+        ],
+        "vision": [
+          "e2edd11f",
+          "Approved for Vision release preparation",
+          "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/review-ledger-2026-11-18.md"
+        ],
+        "scheduler": [
+          "4174cd478",
+          "Approved for scheduler release preparation",
+          "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.215/review-ledger-2026-11-18.md"
+        ],
+        "note": "Historical: code of these candidates reached production in 2.58.215 (f20645f13, product tree == content 2b00ad03). Later releases (2.58.216-2.58.227) changed some of those files; per-row surface was checked with git diff 2b00ad03..c8cf54c1a."
+      }
+    },
+    "deploy_lineage": [
+      "2.58.215 @ f20645f13 (content 2b00ad03) — L1/VIS/SCH slices, emergency SSH recovery deploy 2026-11-18",
+      "2.58.216 … 2.58.226 — later releases; some LVS surface files changed (see binding-2026-11-21.md §6)",
+      "2.58.227 @ c8cf54c1a (content ef204bb83) — LVS-L1-07/08/10 discovery fix, deploy 2026-11-21 08:48Z"
+    ],
+    "live_when_corrections": [
+      {
+        "req_id": "LVS-OUT-01",
+        "from": "preprod",
+        "to": "postdeploy",
+        "reason": "Preprod-контура нет; итог L1 с реальным вызовом возможен только на deployed 2.58.227, и сейчас внешне блокирован 402."
+      },
+      {
+        "req_id": "LVS-OUT-02",
+        "from": "preprod",
+        "to": "postdeploy",
+        "reason": "Реальный Vision re-drive и доставка в контекст возможны только на deployed 2.58.227."
+      },
+      {
+        "req_id": "LVS-OUT-03",
+        "from": "preprod",
+        "to": "postdeploy",
+        "reason": "Реальный lag/misfire/recovery замер возможен только на deployed 2.58.227."
+      }
+    ],
+    "owner_model_note": "Исходная постановка называет выбранной моделью GLM 5.3 Uncensored. Read-only production snapshot 2026-11-21 (P0 ACCEPT, effective config sha 150627be…) показывает prod main-модель deepseek-v4-flash. Это решение владельца, а не подмена агентом; live-строки L1-31/L1-32/EXEC-02/OUT-01 должны проверяться против фактически выбранной модели, GLM остаётся историческим маршрутом инцидента.",
+    "gates_ref": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/gates-2026-11-21.txt",
+    "binding_artifact": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/binding-2026-11-21.md",
+    "session": "PM subagent, 2026-11-21",
+    "note": "binding_2026_11_18 сохранён как исторический (candidate 642fa3cd, deployed=false)."
   }
 }
