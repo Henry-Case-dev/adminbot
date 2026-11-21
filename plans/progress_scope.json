@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-21T21:55:00+12:00",
+  "updated": "2026-11-21T22:25:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -1697,8 +1697,8 @@
         }
       },
       "convergence": {
-        "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
-        "contract_ref": "M4B B2: MAC-S6-306, MAC-S6-309, MAC-S6-331, MAC-S6-332, MAC-S6-333, MAC-S6-334, MAC-S6-335, MAC-S6-336, MAC-S6-FUN-01, MAC-S6-FUN-02, MAC-AC-14, MAC-S15-02, MAC-S6-344, MAC-S6-345, MAC-S6-346, MAC-S6-347, MAC-AC-15, MAC-S15-01, MAC-S0-11; brief sha256 94c023edb8979971509977c9ecc033ebcef0fa743b77d69afc91ade9aae0ea9b; design sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692; owner input sha256 ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
+        "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
+        "contract_ref": "M4B B3: 15 rows MAC-S6-308, MAC-S6-MEM-01, MAC-S6-REST-01, MAC-S7-FEED-01/02/03/04, MAC-AC-18, MAC-S6-311, MAC-S6-310, MAC-S15-04, MAC-S15-05, MAC-S15-07, MAC-S15-11, MAC-S6-SCN-01 (RFL); scope sha256 cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa; review addendum sha256 436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
         "previous_contracts": [
           {
             "contract_digest": "cb531afa50ade727919b206b03401e01870e93a51ba5db3bfcc07b4d6914af10",
@@ -1842,25 +1842,53 @@
                 "blocking_findings": []
               }
             ]
+          },
+          {
+            "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+            "contract_ref": "M4B B2: MAC-S6-306, MAC-S6-309, MAC-S6-331, MAC-S6-332, MAC-S6-333, MAC-S6-334, MAC-S6-335, MAC-S6-336, MAC-S6-FUN-01, MAC-S6-FUN-02, MAC-AC-14, MAC-S15-02, MAC-S6-344, MAC-S6-345, MAC-S6-346, MAC-S6-347, MAC-AC-15, MAC-S15-01, MAC-S0-11; brief sha256 94c023edb8979971509977c9ecc033ebcef0fa743b77d69afc91ade9aae0ea9b; design sha256 91d60e5b1bacebc389d52b9069d78127c26728d9fe133c9c09d5ab57ee181692; owner input sha256 ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
+            "reviews": [
+              {
+                "candidate": "09ef444d83eb6b3e6b1fcb89928c99c629c0a415",
+                "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md#sha256=e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
+                "reviewer_session": "ses_e06de2f09ffeB6GzpoC3crI5Q2",
+                "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+                "verdict": "Approved",
+                "blocking_findings": []
+              },
+              {
+                "candidate": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+                "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
+                "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md#sha256=2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
+                "reviewer_session": "ses_e06953185ffe4sffq7t3tzJNCb",
+                "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+                "verdict": "Approved",
+                "blocking_findings": []
+              }
+            ],
+            "superseded_at": "2026-11-21T22:25:00+12:00",
+            "reason": "M4B B2 contract closed by 2.58.225; M4B B3 starts a new frozen scope"
           }
         ],
         "reviews": [
           {
-            "candidate": "09ef444d83eb6b3e6b1fcb89928c99c629c0a415",
-            "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b2/review-r1.md#sha256=e8b957b8c625ab179cdd356e7fdd6b3911a292e90b2707d13a22508b5f6ca8ff",
-            "reviewer_session": "ses_e06de2f09ffeB6GzpoC3crI5Q2",
-            "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+            "candidate": "237bf6103",
+            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/review-r1-addendum.md#sha256=436dcd65703b6c6a7dbaf7ab66b69d72a6260f9a837f5e53778c0b6fc6e127da",
+            "reviewer_session": "ses_e02b91443fferWhYS40UyU2T1o",
+            "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
             "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+            "scope": "M4B B3 candidate (15 rows) + B3-R1-01 focused fix",
             "blocking_findings": []
           },
           {
-            "candidate": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
-            "product_candidate": "db92c73ce122ee09a461696ba4d0a8c69b07cbb6",
-            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b2/release-2.58.225/delta-review-r1.md#sha256=2824372f966fe4205670970c4681d322e77200ee80f08dcaae45d377a621a599",
-            "reviewer_session": "ses_e06953185ffe4sffq7t3tzJNCb",
-            "contract_digest": "9c69b8c8ce11820631840624ff9fb30e4a029ea8c6f9b2073f0411ea9a5d7969",
+            "candidate": "374dc60609986a9250170a34a48c93bf2ba85e29",
+            "review_ref": "plans/features/mod-acl-ux-01/evidence/m4b/b3/release-2.58.228/delta-review-r1.md#sha256=cd4a0338f29a44c41f98a61494b3bd3c94993843e2e86316785be34073ead2fc",
+            "reviewer_session": "ses_e02675c35ffe3niasMcj3VWIpN",
+            "contract_digest": "cf81523c2997cd7940a5edf90f2434a632625025f9e98e97bd85d4a08b8901aa",
             "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_DEPLOY",
+            "scope": "release 2.58.228 delta review",
             "blocking_findings": []
           }
         ]
