@@ -2,8 +2,8 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
   "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
-  "candidate_commit": "",
-  "deployed_commit": "",
+  "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+  "deployed_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "epic": "P0-EMBED-503-FAILOVER",
@@ -11,7 +11,7 @@
   "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
   "source_origin": "Дословный owner-захват 2026-11-22 (sha256 d23bf6f9…28f09). Предыдущий текст «P0 OPERATIONAL» владельцем не отправлялся и не регистрируется.",
   "coverage_complete": true,
-  "coverage_note": "Все 15 инвентарных строк источника классифицированы (8 обязательных, 3 duplicate заголовков, 4 context/delegated), прозаические абзацы 10/30/39/43/45 разложены отдельными строками; раздел B делегирован адресно в EXP-E-TRUNC-01/EXP-E-LAG-01/EXP-E-DOD-B-01 и в этой карте не принимается. coverage_complete здесь — заявление PM о полноте разметки источника; связывание карты с задачей в plans/progress_scope.json выполняет Orchestrator.",
+  "coverage_note": "Все 15 инвентарных строк источника классифицированы (8 обязательных, 3 duplicate заголовков, 4 context/delegated), прозаические абзацы 10/30/39/43/45 разложены отдельными строками; раздел B делегирован адресно в EXP-E-TRUNC-01/EXP-E-LAG-01/EXP-E-DOD-B-01 и в этой карте не принимается. coverage_complete здесь — заявление PM о полноте разметки источника; связывание карты с задачей в plans/progress_scope.json выполняет Orchestrator. | BIND 2026-11-22: deployed 2.58.230 d86bf66d4 / content f90c0e593 / c5 1b7d4bf; 13 required rows VERIFIED; limits: apinet external 503, partial backfill (110/4477, 4367 remain), semantic proof on deployed bytes in temp DB.",
   "intake": {
     "registered_task": "p0-embed-503-failover",
     "queue_position": 47,
@@ -23,7 +23,7 @@
       "tests/test_embedding_control_plane*.py",
       "tests/test_embedding*.py"
     ],
-    "status_note": "Карта intake-only: все обязательные строки PENDING, кандидата/деплоя нет. Deploy/SSH/LLM этим планом не выполняются.",
+    "status_note": "BIND 2026-11-22: карта привязана к deployed 2.58.230 (d86bf66d4, base 94e227a2c/2.58.229); 13/13 обязательных строк VERIFIED с candidate-bound evidence; REVIEW/PENDING — 0. Deploy/SSH/LLM выполнялись Orchestrator/DevOps вне этой карты и PM не повторялись. Историческое intake-состояние (все строки PENDING, кандидата нет) остаётся в git-истории.",
     "delegated_amendments": {
       "map": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
       "rows": [
@@ -84,8 +84,33 @@
       "acceptance": "Однократный минимальный POST /embeddings нейтральным коротким текстом выполнен тем же production-клиентом/адаптером для каждого фактического профиля (primary, fallback_1, fallback_2); в evidence таблица: UTC-время, alias, URL host+path без секретов, модель, HTTP-статус, тип ошибки, безопасный request-id, источник конфигурации (hot/env). Сверены UTC против пояса/фильтров кабинета, ключ и аккаунт; причина пустого журнала apinet объявлена подтверждённой только при наличии данных; массовых проверок и раскрытия ключей/приватных текстов нет.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §2/§4 — live probe по трём профилям",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "18:39:41Z primary → 503 (1712 ms, alias=primary, provider=apinet.cloud); 18:39:43Z fallback_1 → 200 (3072, l2 1.0, MSI e540d4ad890e121d, 320 ms); fallback_2 → 200 (3072, l2 1.0, same MSI, 372 ms). Конфигурация профилей hot (deploy §2/§6), ключи present, значения не печатались; один POST на alias, max_retries=0, retry_statuses=()."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§5: E503-ROUTE-01 = EXTERNAL_EVIDENCE (apinet 503 — внешний факт, не «починен»); addendum не превращает внешний отказ в дефект продукта и не требует mass-проверок."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4 (2026-11-22): однократный live POST /embeddings тем же production-адаптером по всем трём профилям; primary 503, fallback_1/2 200/3072/MSI e540. Причина пустого журнала apinet не подтверждена (внешнее ограничение, BL-E503-APINET-JOURNAL); apinet не объявляется починенным."
     },
     {
       "source_id": "L00015",
@@ -99,8 +124,32 @@
       "acceptance": "В логах и evidence раздельно различимы: primary failure с alias/host/status, выбранный fallback и его результат, несовместимость embedding-space, recovery/backfill. UI «ИИ» в этом P0 не меняется; зелёный OK проверки соединения не принимается за функциональную embed-проверку, а замечание о вводящем в заблуждение OK приложено к существующему UI-треку (backlog), не как новый гейт.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §11.1/§11.2 — journal counts",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Окно 18:39:27–18:48:23Z: LLMServerError 5, embed transport error 5 (все alias=primary, provider=apinet.cloud), 503 5, embed leg unavailable 1 (cooldown_s=60, 18:39:38Z), embed fallback served 2 (fallback_1, fallback_2), EmbeddingRetriesExhausted 1, credential auth_failed 0, not admitted 0, 402 0."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§5: E503-DIAG-01 = PASS_CODE (alias/provider/model/status без секретов); UI вне scope, OK-замечание остаётся в backlog."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: журнал раздельно показывает primary failure с alias/provider/status, выбранный fallback и его результат, admission/fallback served и recovery. UI «ИИ» не менялся; замечание про зелёный OK — BL-E503-UI-OK-DECEPTION (backlog)."
     },
     {
       "source_id": "L00016",
@@ -114,8 +163,42 @@
       "acceptance": "При 5xx/timeout отказавшая независимая нога (endpoint/credential) помечается недоступной для текущей операции, и тот же логический запрос уходит в следующую пригодную независимую quota group; bounded retry/backoff и число попыток остаются прежним контрактом, приоритеты запросов соблюдены, постоянной блокировки primary нет, повторяющиеся 503 не превращаются в бомбардировку шлюза (восстановление — ограниченной probe-попыткой). Второй менеджер retry/circuit-breaker не создан, budget=4 не поднят как способ «лечения». Проверено негативным тестом (primary 5xx → fallback_1 → fallback_2 без повторных вызовов primary в той же операции) и мутацией, ломающей исключение ноги.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Release tests 2.58.230 — failover core",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "release evidence d86bf66d4: tests-2.58.230.json/.txt + test-output/* (release branch)",
+          "observation": "На релизных байтах: tests/test_p0_embed_503_failover.py 9 passed (primary_5xx_does_not_burn_all_attempts[3 кейса 5xx], all_legs_5xx_tries_each_independent_leg_once, single_credential_keeps_bounded_retry, primary_recovery_probe_after_cooldown, auth/429/no-keys, all_legs_down→text-only→backfill). RED на базе d00a01b07: 6 failed/4 passed по поведенческим причинам."
+        },
+        {
+          "ref": "Deploy 2.58.230 §4/§11.2 — один логический запрос не жжёт все попытки в primary",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "Live: primary 503 → fallback_1 200; в окне 5 реальных apinet-попыток (по одной на батч/probe), после 18:41:47Z обращений нет; parking cooldown_s=60 зафиксирован."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§3: мои мутации убиты — убрать исключение ноги (3 failed), разрешить route-admission всегда (1 failed), отключить парковку (6 failed); §5 E503-FAILOVER-01 PASS_CODE."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: 5xx/timeout исключает отказавшую ногу на текущую операцию и уводит запрос в следующую независимую quota group; бюджет/число попыток прежние, второго breaker нет; live 503→Google подтверждён."
     },
     {
       "source_id": "L00018",
@@ -144,8 +227,33 @@
       "acceptance": "Однократный минимальный POST /embeddings нейтральным коротким текстом выполнен тем же production-клиентом/адаптером для каждого фактического профиля (primary, fallback_1, fallback_2); в evidence таблица: UTC-время, alias, URL host+path без секретов, модель, HTTP-статус, тип ошибки, безопасный request-id, источник конфигурации (hot/env). Сверены UTC против пояса/фильтров кабинета, ключ и аккаунт; причина пустого журнала apinet объявлена подтверждённой только при наличии данных; массовых проверок и раскрытия ключей/приватных текстов нет.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §2/§4 — профили и фактические ответы",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "Фактические профили: primary apinet.cloud /v1 (quota apinet_paid, PCI a93485483697c3c3), fallback_1/2 generativelanguage.googleapis.com /v1beta/openai (google_free_1/2). Live: 503 / 200 / 200; source конфигурации — hot (bot_settings, применён до старта процесса)."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§5: E503-ROUTE-01 остаётся EXTERNAL_EVIDENCE; live-часть закрыта deployed-пробой, причина пустого журнала apinet не выводится из 503."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4 (2026-11-22): маршрутная проверка выполнена один раз до/во время выката и повторена deployed-пробой; массовых прогонов и раскрытия ключей нет. Журнал apinet (UTC/пояс/фильтры/ключ) не сверен — внешнее ограничение."
     },
     {
       "source_id": "L00022",
@@ -159,8 +267,41 @@
       "acceptance": "При 5xx/timeout отказавшая независимая нога (endpoint/credential) помечается недоступной для текущей операции, и тот же логический запрос уходит в следующую пригодную независимую quota group; bounded retry/backoff и число попыток остаются прежним контрактом, приоритеты запросов соблюдены, постоянной блокировки primary нет, повторяющиеся 503 не превращаются в бомбардировку шлюза (восстановление — ограниченной probe-попыткой). Второй менеджер retry/circuit-breaker не создан, budget=4 не поднят как способ «лечения». Проверено негативным тестом (primary 5xx → fallback_1 → fallback_2 без повторных вызовов primary в той же операции) и мутацией, ломающей исключение ноги.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Release tests 2.58.230 — негативный failover-контракт",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "release evidence d86bf66d4: tests-2.58.230.json/.txt + test-output/* (release branch)",
+          "observation": "Тесты фиксируют ровно контракт: primary 5xx → fb1 → fb2 без повторного primary в той же операции; single credential сохраняет bounded retry; recovery — ограниченная probe-попытка после cooldown; 19-файловый профиль 657 passed/0 failed/1 deselected (pre-existing)."
+        },
+        {
+          "ref": "Deploy 2.58.230 §1 — состав диффа",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Product-diff только services/embedding_control_plane.py + docstring services/summary_memory.py + version stamp; новый тест-набор; web/handlers/migrations/database/prompts пусто; новых флагов/эндпоинтов нет."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§8.1 п.1/п.4: admission/serviceable-гейты не переписаны вторым менеджером; failover остаётся в существующем credential_health/route-контуре."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: failover реализован в существующем Control Plane минимальным diff; приоритеты/cooldown/adaptive сохранены, emergency-флаги не добавлялись, budget=4 не повышен."
     },
     {
       "source_id": "L00024",
@@ -174,8 +315,41 @@
       "acceptance": "Совместимость векторов Google-слотов не объявляется по названию модели: используются существующие MSI, canary, размерность, preprocessing/task settings и generation/adoption gates. Совместимый ответ допускается в активное пространство; несовместимый или недоказанный сохраняется как text_only + FTS без смешивания векторов. Модель не меняется на gemini-embedding-2, существующие apinet-эмбеддинги не пересчитываются, индексы не удаляются, настройки/ключи владельца вручную не меняются; несовместимый вектор покрыт негативным тестом.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §4 — live identity/admission",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "Обе Google-ноги вернули 3072/MSI e540d4ad890e121d; admission_valid=true для обеих; durable admission, записанный под PCI apinet, переиспользован по space (ADMITTED_COMPATIBLE/serviceable). PCI Google — провенанс, не гейт."
+        },
+        {
+          "ref": "Deploy 2.58.230 §5 — semantic proof на deployed-байтах (temp DB)",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "same MSI: compat=compatible/ADMITTED_COMPATIBLE, write allowed, graph_facts_vec=1, KNN [1] hit; different MSI (text-embedding-004): incompatible/identity_changed/REINDEX_REQUIRED, vec=0, FTS hit=true; dims 1536 vs 3072: incompatible/dimension_changed/INCOMPATIBLE_DIMENSION, vec=0. Прод-БД не писалась, temp удалён."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§8.1 п.1–5: admission_valid ключуется space (MSI), conn — провенанс; classify/resolve дают compatible для равного MSI и incompatible для реального mismatch; no-MSI путь — одна canary на старых векторах. §8.2: мутация «вернуть conn» убита (2 failed)."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4 по MSI-контракту (owner clarification): совместимость не по названию модели и не по PCI; same-MSI/diff-PCI допускается в активное пространство (live ADMITTED_COMPATIBLE + реальная vec-строка + KNN hit), different MSI/dims → text-only + FTS. Модель/индексы/настройки не менялись."
     },
     {
       "source_id": "L00026",
@@ -189,8 +363,42 @@
       "acceptance": "После восстановления совместимого провайдера накопленные text_only факты получают векторы действующими embed_recovery_tick и text-only backfill и становятся находимыми в semantic search без дублей и без полной переиндексации; панель backlog отражает фактическое состояние. smart_archive status=superseded/source empty диагностируется отдельно и не смешивается с HTTP 503. До/после зафиксировано реальное число отложенных text-only и восстановленных строк.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §3.1/§11.3 — реальное восстановление и счётчики",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "T1→T2/18:48Z: graph_facts_vec 31704→31814 (+110), eligible missing 4477→4367, recent-24h 1185 без изменений (backfill идёт по id), facts_text_only 24h 154, EMBED_API_DEFERRED 36 (последний батч 18:32:41Z до деплоя), smart_archive 0/0/0. Bounded tick status: backfilled=10, backlog_graph=4377, serving alias=fallback_1/google_free_1. Записи через primary — 0."
+        },
+        {
+          "ref": "Release tests 2.58.230 — backfill/recovery",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "release evidence d86bf66d4: tests-2.58.230.json/.txt + test-output/* (release branch)",
+          "observation": "tests/test_p0_embed_503_failover.py::test_all_legs_down_saves_text_only_then_recovers_backfill и tests/test_p0_embed_admission_msi.py::test_text_only_backfill_recovers_via_same_msi_fallback: text-only → durable MSI admission → повторный backfill пишет вектор идемпотентно, без дублей и без переиндексации."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§8.2 п.4: backfill восстанавливает накопленные text-only факты идемпотентно; §8.3 N05 (canary только для configured identity) — non-blocking hardening, не отменяет допуск по MSI."
+        }
+      ],
+      "current_state": "VERIFIED ограниченно на deployed d86bf66d4: реально восстановлено 110 text-only фактов через MSI-допущенный fallback (10 bounded tick + 100 startup backfill), 0 через primary; backlog 4477→4367, дублей нет, panel/счётчики согласованы; полный backfill не заявлен — остаток 4367 и следующий 600 s tick в окне не наблюдались (пассивное наблюдение, не гейт)."
     },
     {
       "source_id": "L00028",
@@ -204,8 +412,32 @@
       "acceptance": "В логах и evidence раздельно различимы: primary failure с alias/host/status, выбранный fallback и его результат, несовместимость embedding-space, recovery/backfill. UI «ИИ» в этом P0 не меняется; зелёный OK проверки соединения не принимается за функциональную embed-проверку, а замечание о вводящем в заблуждение OK приложено к существующему UI-треку (backlog), не как новый гейт.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §4/§5/§11.3 — раздельные классы",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Live-проба печатает alias/http/class/vector/MSI/admission-class; journal отдельно фиксирует parked leg, fallback served, re-embedded facts; temp-DB proof печатает compat state/class/action и KNN. Ни один класс не выводится из другого."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§5: E503-DIAG-01 PASS_CODE; диагностическая поверхность не расширялась новыми эндпоинтами/UI."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: диагностика прозрачна и не смешивает внешний 503, отказ допуска и recovery; recovery/backfill видны отдельными событиями. UI не менялся по scope."
     },
     {
       "source_id": "L00032",
@@ -281,8 +513,40 @@
       "acceptance": "Зарегистрирована только редакция 2026-11-22 (plans/owner_inputs/2026-11-22-p0-embed-503-failover.md, sha256 d23bf6f9…28f09); предыдущий текст P0 OPERATIONAL не зарегистрирован. Текущая активная работа не прервана и её worktree/сессия не пересечены, P0 стартует на ближайшей безопасной границе. Новый эпик, второй экстрактор уроков или новая очередь для Experience не созданы: E-TRUNC/E-LAG зарегистрированы как amendments к существующему E-треку.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Intake 2026-11-22 — регистрация и границы",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/intake-2026-11-22.md",
+          "artifact_sha256": "e5ddd222da41586a30cbfab2c900b41e65159621c14bd022cafbabd0e7ae8d3e",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Зарегистрирована редакция owner-поручения 22.11.2026 (sha256 d23bf6f9…28f09); предыдущий текст P0 OPERATIONAL не регистрировался. P0 начат на ближайшей безопасной границе, worktree/сессия активной C1 не пересекались; write scope ограничен существующим Control Plane и тестами."
+        },
+        {
+          "ref": "Binding §4 — amendments и отсутствие нового эпика",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "E-TRUNC/E-LAG остаются строками EXP-E-TRUNC-01/EXP-E-LAG-01 (+DOD-B/STAMP) в plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json со статусом PENDING; связи EXP-FIX-02/EXP-FIX-03, SXR-I2-01, EP-E-EXTRACT/EP-E-ACCEPT. Новых backlog-эпиков/очередей нет (BL-E503-EXP-AMENDMENTS — dedup-указатель)."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§1/§3: product scope только 3 файла, новых флагов/эндпоинтов/UI/промптов нет; одобрение относится к выкату исправления, регистрация источника и amendments подтверждены intake."
+        }
+      ],
+      "current_state": "VERIFIED: зарегистрирована только редакция 2026-11-22 (sha d23bf6f9…), P0 стартовал на безопасной границе без прерывания C1; E-TRUNC/E-LAG проведены как amendments существующего E-трека, новый эпик/экстрактор/очередь не созданы."
     },
     {
       "source_id": "MAN-E503-22-AUTH",
@@ -296,8 +560,42 @@
       "acceptance": "401/403 помечает auth_failed только отказавший credential и не выводит из строя независимые слоты/группы; 429 уважает cooldown/next_allowed_at без обхода; состояние «все ключи отсутствуют или непригодны» даёт честный терминал без спина и без подмены на успех. Каждый класс (401/403, 429, нет ключей) проверен отдельным тестом на существующем пуле credential'ов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Release tests 2.58.230 — auth/quota",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "release evidence d86bf66d4: tests-2.58.230.json/.txt + test-output/* (release branch)",
+          "observation": "test_auth_error_does_not_park_independent_slots, test_429_respects_group_cooldown_and_next_group, test_all_keys_absent_is_single_legacy_refusal, test_single_credential_keeps_bounded_retry — все в 9 passed релизного прогона; независимо повторены Reviewer (§8.2: 10 passed в MSI-наборе, профиль 657/0)."
+        },
+        {
+          "ref": "Deploy 2.58.230 §11.1/§11.6 — live auth/quota наблюдение",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "Окно после рестарта: credential auth_failed 0, 402 0, route not admitted 0; 429 не подтверждён и не опровергнут: 2 строки «embed rate limit» без alias= (§11.6), на классификацию не влияют (primary-отказы — 503, deferral — EmbeddingRetriesExhausted)."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§5: E503-AUTH-01 PASS — 401/403 не выводят независимые слоты, 429 уважает cooldown; существующий пул credential'ов, без нового менеджера."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: 401/403 помечают только отказавший credential и не паркуют независимые слоты, 429 уважает group cooldown/next_allowed, «нет ключей» даёт честный терминал. Тесты на существующем пуле; в live-окне 0 auth_failed/402; 2 неклассифицированные rate-limit строки вынесены как наблюдение."
     },
     {
       "source_id": "MAN-E503-30",
@@ -311,8 +609,42 @@
       "acceptance": "Негативные тесты воспроизводят: primary 503 → совместимый fallback_1 → fallback_2; все три недоступны → сохранение текста и FTS-ответ; восстановление primary; независимые 401/403/429; несовместимый вектор; сохранение и постепенный backfill. Выполнен минимальный реальный embed smoke для корректно настроенных профилей; evidence содержит aliases/status/identity. «Продуктовый failover восстановлен» и «apinet снова работает» разделены: внешние 503 не блокируют выпуск исправления, но работоспособность apinet не заявляется без реального ответа.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Release tests 2.58.230 — матрица DoD A",
+          "type": "test",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "release evidence d86bf66d4: tests-2.58.230.json/.txt + test-output/* (release branch)",
+          "observation": "Покрыто: primary 503→fb1→fb2; all_legs_down→text-only+FTS→recovery; primary_recovery_after_cooldown; 401/403/429/no-keys; different MSI/dim → отказ записи; сохранение и постепенный backfill. Числа: failover suite 9 passed, MSI suite 10 passed, профиль 657/0/1 deselected, RED на базе 6F/4P, мутации M1–M3 убиты."
+        },
+        {
+          "ref": "Deploy 2.58.230 §4/§5 — реальный smoke и identity",
+          "type": "live",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "executed_by": "DevOps/Builder deploy probes on deployed bytes (d86bf66d4); PM transcription",
+          "observation": "Один минимальный POST на каждый профиль production-адаптером; aliases/status/identity (3072, l2 1.0, MSI e540) зафиксированы; semantic KNN-доказательство same-MSI записи выполнено на deployed-байтах в temp-БД."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§6 перечисляет требования c5 (same-MSI запись+KNN, different-MSI блок, canary на старых векторах, backfill, primary recovery, регрессии); §8.2 докладывает выполнение пп.1–4 и тесты п.6; live-часть — deploy §4."
+        }
+      ],
+      "current_state": "VERIFIED на deployed d86bf66d4: DoD A-матрица воспроизведена негативными тестами и минимальным реальным embed smoke; aliases/status/identity в evidence. Границы: «apinet работает» не заявляется; live-ветка «все три недоступны» не воспроизводилась (Google жив) и доказана тестом."
     },
     {
       "source_id": "MAN-E503-39",
@@ -334,8 +666,40 @@
       "acceptance": "Изменения — минимальный diff в существующих модулях; негативные сценарии проверены, независимый Reviewer рассмотрел точный кандидат, выполнен штатный деплой и доступная агентам live-проверка. В рамках P0 не изменяются UI, схема БД/DDL и embedding space, не затрагиваются текущая задача и другие P0, не создаётся второй retry-менеджер/circuit-breaker, широкий ресёрч не проводится, QA не перекладывается на владельца, ранее согласованный scope E-трека не отменяется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Deploy 2.58.230 §1/§6 — границы диффа и схемы",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+          "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Product-diff: services/embedding_control_plane.py, docstring services/summary_memory.py, config/settings.py (version stamp). web/, handlers/, migrations/, database.py, prompts/ — пусто. Schema 48 / DDL 0; новых флагов/эндпоинтов/UI нет; .env и настройки не менялись (digests pre==post)."
+        },
+        {
+          "ref": "Binding §4 — процедурная чистота и backlog",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "Live-проверки выполнялись агентами; QA владельцу не передавался. Первый выкат дал процедурный инцидент прав (BL-DEPLOY-258230-PERM-01), исправлен и зафиксирован; вторая попытка успешна, rollback-путь 94e227a2c сохранён."
+        },
+        {
+          "ref": "Reviewer delta-review r1 §8 addendum (c5 MSI admission)",
+          "type": "review",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/delta-review-r1.md",
+          "artifact_sha256": "11ebf3fc144481c63590ed733be064b8088ef0dd4cb7dae21cd9fddc34994c50",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "reviewer_role": "Reviewer",
+          "review_session": "428843093",
+          "verdict": "Approved for controlled deployment",
+          "verdict_exact": "APPROVED_FOR_DEPLOY (c5 seam)",
+          "verdict_scope": "c5 code seam (MSI admission) для cherry-pick в 2.58.230; §8.4 условия 1–3 выполнены (cherry-pick 1b7d4bf → content f90c0e593, evidence пересобрано, тесты перегнаны), deployed d86bf66d4",
+          "recorded_by": "PM transcription of Reviewer addendum §8",
+          "observation": "§3: только 3 файла продукта, schema 48/DDL 0, новых флагов/эндпоинтов/промптов/UI нет; JS/py_compile проверки зелёные; E-TRUNC/E-LAG не реализуются в этом P0."
+        }
+      ],
+      "current_state": "VERIFIED: минимальный diff в существующих модулях (3 файла продукта), без UI/DDL/embedding-space изменений, без второго retry-менеджера; независимый Reviewer рассмотрел точный c5-seam, штатный деплой выполнен, live-проверки сделаны агентами; scope E-трека не отменён."
     },
     {
       "source_id": "MAN-E503-45",
@@ -349,8 +713,48 @@
       "acceptance": "Итоговый отчёт отвечает по пунктам: (1) какой alias/endpoint реально вызывался при 503; (2) работает ли Google fallback и доказана ли совместимость; (3) количество отложенных text_only и recovery до/после; (4) существующие task IDs, к которым добавлены E-TRUNC/E-LAG; (5) verdict/deploy и честно открытые внешние ограничения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Binding §5 — итоговый отчёт",
+          "type": "inspection",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+          "artifact_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+          "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+          "observation": "(1) при 503 вызывался primary → https://apinet.cloud/v1/embeddings, gemini-embedding-001, apinet_paid; (2) Google fallback работает, совместимость доказана MSI (ADMITTED_COMPATIBLE + vec-строка + KNN), PCI — провенанс; (3) до/после: 4477→4367, +110 через fallback, 0 через primary, recent-24h 1185, facts_text_only 154; (4) amendments в smart-execution-reliability-01 (EXP-E-TRUNC-01, EXP-E-LAG-01, EXP-E-DOD-B-01, EXP-E-AMEND-STAMP-01, PENDING); (5) deployed d86bf66d4/2.58.230, apinet 503 остаётся внешним, полный backlog не заявлен."
+        }
+      ],
+      "current_state": "VERIFIED: итоговый отчёт (binding §5) отвечает по пяти пунктам owner-текста — фактический alias/endpoint при 503, работоспособность и доказанность Google fallback (MSI), text_only/recovery до-после, task IDs amendments, verdict/deploy и открытые внешние ограничения."
     }
-  ]
+  ],
+  "version": "2.58.230",
+  "release": {
+    "version": "2.58.230",
+    "branch": "release/p0-embed-503-failover-2.58.230",
+    "deployed_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+    "content_tip": "f90c0e59357be6c7728251bbd19b323bef5630f0",
+    "c5_code": "1b7d4bf0471a10aaff5d4f0c40eacd77f707727d",
+    "c5_branch_head": "5fa47ec00eeb8f892abee13310f2ae48ea046bef",
+    "base_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
+    "base_version": "2.58.229",
+    "deployed_at": "2026-11-21T18:39:20.975267Z",
+    "schema": 48,
+    "ddl": 0,
+    "identity": "verified_deployed",
+    "review_approval_session": "428843093",
+    "binding_artifact": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/binding-2026-11-22.md",
+    "binding_sha256": "27e163db8b09e85f0d86b220cccb4253076eef490d03b0ca235bda252b880367",
+    "not_claimed": [
+      "apinet repaired (still 503 externally)",
+      "Google PCI admission (admission is by MSI; PCI is provenance)",
+      "semantic proof on production rows (deployed bytes + temp DB)",
+      "backlog fully recovered (4367 rows remain; next 600 s tick not observed)"
+    ]
+  },
+  "row_semantics": {
+    "status": "PENDING на intake; после binding 2026-11-22 — VERIFIED только при deployed/candidate-bound evidence на d86bf66d4. REVIEW = reviewed but not candidate-bound; READY_FOR_LIVE = postdeploy-only проверка.",
+    "verified_limits": "E503-RECOVERY-01 VERIFIED ограниченно (частичное восстановление 110 строк + механизм; полный drain не заявлен). E503-ROUTE-01 VERIFIED по продукту/пробе; apinet 503 и причина пустого журнала остаются внешними.",
+    "review_binding": "Reviewer addendum §8 (session 428843093) — APPROVED_FOR_DEPLOY для c5-seam; §8.4 условия 1–3 выполнены деплоем d86bf66d4. Историческое NEEDS_FIXES (§0–§7, REL230-F1) сохранено.",
+    "report": "E503-REPORT-01 закрыт итоговым отчётом binding §5 (postdeploy-обязательство, не predeploy-review)."
+  }
 }

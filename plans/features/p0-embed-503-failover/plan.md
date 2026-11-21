@@ -11,8 +11,11 @@
   3 — `duplicate` заголовков.
 - Граф: `slice-graph.json` (`openworkflow-slices-v1`, 3 среза: `E503-ROUTE-PROBE` →
   `E503-FAILOVER-CORE` → `E503-ACCEPT`).
-- Статус: intake-only, все строки `PENDING`; кандидата, ревью, деплоя и live-evidence нет. Deploy/SSH/LLM
-  этим планом не выполняются.
+- Статус: **BIND 2026-11-22** — deployed `2.58.230` @ `d86bf66d4` (base/rollback `94e227a2c`/2.58.229,
+  content `f90c0e593`, c5 `1b7d4bf`); 13/13 обязательных строк `VERIFIED` с candidate-bound evidence
+  (`release-2.58.230/binding-2026-11-22.md`). Границы: `apinet` 503 — внешний факт (не «починен»);
+  восстановление частичное (110 строк, остаток 4 367, следующий 600 s tick пассивно).
+  До binding карта была intake-only (`git`-история сохраняет это состояние).
 
 ## 1. Что именно исправляется
 
@@ -69,11 +72,23 @@ E-TRUNC/E-LAG не входят в эту карту и не создают но
 
 ## 6. Гейт
 
+Intake (историческое состояние, 2026-11-22):
+
 ```
 python <OPENCODE_CONFIG>/tools/requirements_gate.py check \
   --map plans/features/p0-embed-503-failover/requirements-map.json --stage plan --repo .
 → stage=plan inventory=15 manual=6 scoped=0 errors=0   (EXIT 0)
+```
 
+Binding 2.58.230 (`candidate=deployed=d86bf66d4`) — точный вывод в
+`evidence/release-2.58.230/binding-2026-11-22.md` §8: `plan` 0 ошибок, `review` по трём срезам
+0 ошибок, `deploy --slice E503-FAILOVER-CORE` 0 ошибок, `release` (13 строк) 0 ошибок;
+`deploy --slice E503-ACCEPT` даёт 1 ошибку на `E503-REPORT-01` (postdeploy-отчёт нельзя одобрить
+до выката) — это свойство predeploy-гейта, не дефект; корректный postdeploy-гейт `release` проходит.
+
+Amendments E-трека (E-TRUNC/E-LAG) по-прежнему `PENDING` и этот релиз не принимают:
+
+```
 python <OPENCODE_CONFIG>/tools/requirements_gate.py check \
   --map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json --stage plan --repo .
 → stage=plan inventory=15 manual=2 scoped=0 errors=0   (EXIT 0)
