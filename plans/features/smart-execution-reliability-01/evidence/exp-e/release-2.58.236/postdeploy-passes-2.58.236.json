@@ -1,0 +1,110 @@
+{
+  "release": "2.58.236",
+  "kind": "postdeploy_passes_readonly",
+  "host": "192.255.209.205",
+  "session": {"start": "2026-11-22T13:02:06Z", "end": "2026-11-22T13:42:08Z", "connections": 1, "read_only": true},
+  "service": {"unit": "active/running", "main_pid": 3268472, "nrestarts": 0, "bot_procs": 1, "health": {"status": "ok", "version": "2.58.236"}},
+  "jobs": [
+    {
+      "id": "3088fc64", "status": "completed", "attempt": 1, "max_attempts": 3, "reason_code": null,
+      "created_at": "2026-11-22T12:55:54Z", "finished_at": "2026-11-22T12:57:17Z", "duration_s": 83,
+      "heartbeat_at": "2026-11-22T12:57:16Z", "progress_at": "2026-11-22T12:57:17Z",
+      "counters": {
+        "semantic_batches_run": 3, "semantic_throughput_rows": 60, "semantic_selected": 177,
+        "semantic_extracted": 11, "semantic_candidates": 3, "semantic_truncated": 2,
+        "semantic_truncated_retries": 1, "semantic_llm_unavailable": 0,
+        "semantic_fresh_rows": 24, "semantic_fresh_batches": 1, "semantic_write_failures": 0,
+        "semantic_chats_deferred": 2, "semantic_catch_up_runs": 1
+      }
+    },
+    {
+      "id": "a448bdea", "status": "completed", "attempt": 1, "max_attempts": 3, "reason_code": null,
+      "created_at": "2026-11-22T13:25:54Z", "finished_at": "2026-11-22T13:27:39Z", "duration_s": 105,
+      "heartbeat_at": "2026-11-22T13:27:39Z", "progress_at": "2026-11-22T13:27:39Z",
+      "counters": {
+        "semantic_batches_run": 5, "semantic_throughput_rows": 327, "semantic_selected": 494,
+        "semantic_extracted": 28, "semantic_candidates": 16, "semantic_truncated": 2,
+        "semantic_truncated_retries": 1, "semantic_llm_unavailable": 0,
+        "semantic_fresh_rows": 83, "semantic_fresh_batches": 1, "semantic_write_failures": 0,
+        "semantic_chats_deferred": 2, "semantic_catch_up_runs": 1
+      }
+    }
+  ],
+  "aggregate_counters": {
+    "semantic_batches_run": 8, "semantic_throughput_rows": 387, "semantic_selected": 671,
+    "semantic_extracted": 39, "semantic_candidates": 19, "semantic_truncated": 4,
+    "semantic_truncated_retries": 2, "semantic_llm_unavailable": 0,
+    "semantic_fresh_rows": 107, "semantic_fresh_batches": 2, "semantic_write_failures": 0
+  },
+  "heartbeat": {
+    "advance_observed": {"job": "a448bdea", "from": "2026-11-22T13:26:04Z", "to": "2026-11-22T13:27:06Z", "delta_s": 62, "while_status": "running"},
+    "terminal_hb": {"3088fc64": "2026-11-22T12:57:16Z", "a448bdea": "2026-11-22T13:27:39Z"},
+    "long_run_over_lease_exercised": false
+  },
+  "worker_lost": {"count": 0, "attempts_exhausted": 0},
+  "truncation": {
+    "journal_shapes_per_pass": ["rows=120 | budget=4608 | attempt=1", "rows=120 | budget=8192 | attempt=2"],
+    "finish_reason": "length",
+    "kind": "truncated_reasoning",
+    "durable": {
+      "-1002661910336": {"budget_rows": 120, "count": 7, "rows": 113, "reason": "truncated_reasoning"},
+      "-1004482340693": {"budget_rows": 7, "count": 7, "rows": 7, "reason": "truncated_reasoning"}
+    }
+  },
+  "retry": {
+    "-1002661910336": {"attempts": 1, "row_limit": 57, "reason": "truncated_reasoning", "retry_at": "2026-11-22T13:40:55Z"},
+    "-1004482340693": {"attempts": 1, "row_limit": 4, "reason": "truncated_reasoning", "retry_at": "2026-11-22T13:40:55Z"},
+    "note": "row_limit reduced vs previous pass (54/6 -> 57/4); no endless identical 120@8192 retry inside a pass"
+  },
+  "fresh": {
+    "-1002661910336": {"boundary": 2426279, "cursor": 2426534},
+    "-1004482340693": {"boundary": 2426258, "cursor": 2426258},
+    "fresh_lanes": 2
+  },
+  "lag": {
+    "before": {"at": "2026-11-22T12:55:55Z", "rows": 2048401, "pending": 10941, "worst_rows": 2046806, "cursor_main": 43682, "cursor_second": 2417014, "watermark": 2426451},
+    "after": {"at": "2026-11-22T13:27:39Z", "rows": 2048070, "pending": 10614, "worst_rows": 2046454, "cursor_main": 43976, "cursor_second": 2417047, "watermark": 2426534},
+    "delta_rows": -331,
+    "delta_pending": -327,
+    "cursor_delta_sum": 327,
+    "consistency": "pass2 throughput_rows 327 == cursor delta sum 327 == -delta_pending",
+    "oldest_ts": 1670419898,
+    "oldest_age_seconds": 124934057,
+    "full_drain_claimed": false
+  },
+  "data": {
+    "smart_messages": {"before": 2104228, "after": 2104312, "delta_is_inflow_only": true},
+    "task_jobs": {"before": 58160, "after": 58208},
+    "mca_events": {"before": 493623, "after": 494733},
+    "experience_review_status": {"completed": 900, "failed": 2, "interrupted": 1},
+    "sqlite_user_version": 48,
+    "tables": 130,
+    "schema_migrations": [37, 48]
+  },
+  "acl": {
+    "get_roles": 401, "get_admins": 401,
+    "builtin_roles": 4, "custom_roles": 0, "admins": 3, "chat_admins": 1,
+    "md5_bot_settings": "9a9538b00fede9fbc033742fdbea4ae9",
+    "positive_writes": 0
+  },
+  "journal": {
+    "window": "2026-11-22T12:57:17Z..13:42:08Z",
+    "lines": 3006,
+    "worker_lost": 0,
+    "attempts_exhausted": 0,
+    "semantic_batch_truncated": 2,
+    "semantic_batch_failed": 0,
+    "traceback": 1,
+    "traceback_class": "not_captured",
+    "error": 0
+  },
+  "rfl": [
+    "2 terminal passes collected (within 2-3); third expected after retry_at 13:40:55Z not created by 13:42:08Z",
+    "runs were short (83/105 s); heartbeat behavior on a run longer than lease not exercised",
+    "counters persistence on terminal failed/worker_lost still not observed (no such event)",
+    "1 Traceback not classified (single-connection limit); ERROR=0",
+    "lag snapshot ts labels pass start, so -331 vs cursor +327 explained by inflow/timestamp, not attributed precisely",
+    "archive re-anchor not performed; EXP-E-B03-N01 remains nonblocking backlog"
+  ],
+  "safety": {"secrets_printed": false, "message_texts_read": false, "positive_acl_writes": false, "progress_scope_touched": false, "workflow_state_touched": false}
+}
