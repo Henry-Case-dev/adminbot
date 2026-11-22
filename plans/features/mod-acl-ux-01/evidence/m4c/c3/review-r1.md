@@ -3,12 +3,93 @@
 - Дата: **2026-11-22**, роль Reviewer, режим **read-only по продукту/тестам/карте/очереди**.
   Изменён только этот артефакт (коммит в planning `master`). Деплой/SSH/LLM не вызывались,
   `progress_scope.json` и `workflow_state.md` не менялись, VERIFIED не заявлялся.
-- Кандидат: **`7b242bde1301613ca137445a927cc51cde40e43c`**, ветка `feat/mod-acl-m4c3`,
+- Кандидат R1: **`7b242bde1301613ca137445a927cc51cde40e43c`**; актуальный tip R1.1:
+  **`0f808810d92fcb9116e2549c8106b5f360b9229c`** (parent `7b242bde1`), ветка `feat/mod-acl-m4c3`,
   база **`f232a3a30a79c074fc3d7fa75d8aa947720d76a4`** / 2.58.233, версия **2.58.234**.
 - Контракт: `plans/features/mod-acl-ux-01/evidence/m4c/c3-contract-2026-11-22.md` (master `09e62ff7a`).
-- Проверенные коммиты: C3a `d4b9b190e`, C3b `a56713509`, follow-up `7b242bde1`.
+- Проверенные коммиты: C3a `d4b9b190e`, C3b `a56713509`, follow-up `7b242bde1`, C3.1 `0f808810d`.
 
-## 0. Вердикт: NEEDS_FIXES
+## 0. Вердикт R1.1 (актуальный, C3.1): APPROVED_FOR_RELEASE_PREPARATION
+
+Точечное ре-ревью correction set `7b242bde1..0f808810d` по C3-R1-B01/N01.
+R1-вердикт ниже сохранён как исторический; актуальный вердикт - этот блок.
+
+```json
+{
+  "schema": "mod-acl-ux-01/m4c-c3-review/1.1",
+  "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+  "supersedes": "R1 NEEDS_FIXES (C3-R1-B01)",
+  "candidate": {
+    "sha": "0f808810d92fcb9116e2549c8106b5f360b9229c",
+    "parent": "7b242bde1301613ca137445a927cc51cde40e43c",
+    "base": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "branch": "feat/mod-acl-m4c3",
+    "version": "2.58.234"
+  },
+  "finding_status": {
+    "C3-R1-B01": "RESOLVED",
+    "C3-R1-N01": "RESOLVED",
+    "C3-R1-N02": "OPEN_BACKLOG",
+    "C3-R1-N03": "OPEN_BACKLOG",
+    "C3-R1-N04": "OPEN_BACKLOG",
+    "C3-R1-N05": "OPEN_BACKLOG",
+    "C3-R1-N06": "OPEN_BACKLOG",
+    "C3-R1-N07": "OPEN_BACKLOG",
+    "C3-R1-N08": "OPEN_BACKLOG"
+  },
+  "blockers": [],
+  "verification": {
+    "diff_scope": "7 files, +252/-18: routes.py recheck closure, tests (+161), F8 re-pin, evidence. pg_db/access_preview/permissions/deps/web-ассеты/services.access/chat_params/tools не менялись",
+    "b01_partial_legacy": "200, writes=2 при неизменных правах",
+    "b01_partial_newform": "200, writes=2",
+    "b01_partial_hidden": "200, writes=2",
+    "b01_real_revoke": "403 denied, writes=1, keys=[partial_key]",
+    "b01_request_time_deny": "403 до записи, writes=0 (fresh snapshot, обхода нет)",
+    "n01_inherit_revoke": "403 denied, writes=1",
+    "n01_inherit_unchanged": "200, writes=2 (ровно один retry, expected_updated_at=None)",
+    "complete_row_sanity": "200, writes=2 (полная строка не регрессировала)",
+    "pins": {
+      "PG_DB_SHA256_B07": "469775c2a363f5550e80a10b6717cec62c7cc7fce541bbc0a9e34f0437dc9dcd",
+      "ROUTES_SHA256_F11": "9ac3a8a60fe85eb4ca9af20f2e2be0c3b84b12a23b6c03fa6690ae41a3d4f4bf"
+    },
+    "route_set": {"api_router": 76, "access_router": 21, "c2_write_routes": 10, "changed": false},
+    "ddl": "62 statements; только CHECK += access; SQLite 48; без таблиц/колонок/индексов",
+    "tests": {
+      "c3": "71 passed",
+      "focused": "576 passed, 0 failed",
+      "c1": "17 passed",
+      "c2": "124 passed",
+      "hardening": "63 passed",
+      "f11": "33 passed",
+      "pin_guard": "4 failed на candidate и на базе f232a3a (те же node-ids) - pre-existing",
+      "node": "C3/C1/C2/editor/admins OK; node --check rc=0",
+      "py_compile": "rc=0",
+      "e2e": "C3 5 viewport PASS 0 failures; C1 PASS 0; C2 PASS 0; B1/B2/B3 OK"
+    }
+  },
+  "rfl": [
+    "натуральный двухоконный 409 и натуральный отзыв в середине долгого запроса",
+    "реальная local_admin TMA-сессия для embeddings-403",
+    "live TMA не проверялась (локальный стенд)"
+  ],
+  "limitations": [
+    "PostgreSQL в ревью-окружении нет: DDL/транзакции не исполнялись на живом PG (без изменений с R1)",
+    "production-данные не читались, SSH не вызывался",
+    "VERIFIED не заявлялся, деплой не выполнялся",
+    "N02-N08 остаются backlog, не блокируют C3"
+  ]
+}
+```
+
+B01 закрыт: `entry["raw_value"]` в recheck, partial legacy/new-form проходят при неизменных правах,
+реальный отзыв по-прежнему 403 без второй записи; request-time отказ остаётся до записи.
+N01 закрыт: recheck передаётся при `settings_overrides or inherit_keys`, inherit-ключи проверяются
+через `can_edit_param`; отзыв -> 403/1, неизменные права -> ровно один retry -> 200/2.
+F8 re-pin `9ac3a8a6...` совпадает с байтами `web/api/routes.py`; `B07`, DDL, route-set, C2-инварианты
+и `access_preview.py` не изменились. RFL остаются RFL и не назначаются owner QA. C3 готов к
+подготовке релиза 2.58.234; деплой и VERIFIED - вне этого артефакта.
+
+## 0-R1. Вердикт R1 (исторический, до C3.1): NEEDS_FIXES
 
 ```json
 {
