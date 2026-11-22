@@ -1,0 +1,2781 @@
+{
+  "schema": "smart-live-canary/2",
+  "harness_version": "1.3.0",
+  "harness": "smart_live_canary",
+  "harness_sha256": "39600b90ebc0e7b6873846e1e2db1f512c0d5c8478ed5edf2f94c0acdad41119",
+  "harness_identity": {
+    "path": "/tmp/s12-canary-20261122T140758Z/smart_live_canary.py",
+    "sha256": "39600b90ebc0e7b6873846e1e2db1f512c0d5c8478ed5edf2f94c0acdad41119",
+    "git_repo": null,
+    "git_relative": null,
+    "git_head": null,
+    "tracked": null,
+    "blob_matches_head": null,
+    "dirty_vs_head": null,
+    "note": "harness file is outside a Git repository"
+  },
+  "started_at": "2026-11-22T14:07:58+00:00",
+  "finished_at": "2026-11-22T14:08:48+00:00",
+  "host": {
+    "platform": "Linux-6.8.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "pid": 3286901,
+    "euid": 999
+  },
+  "repo": {
+    "root": "<repo>",
+    "head": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "branch": "release/exp-e-trunc-lag-2.58.236",
+    "origin": "https://github.com/Henry-Case-dev/adminbot",
+    "app_version": "2.58.236",
+    "manifest_present": true,
+    "manifest": {
+      "schema": 1,
+      "deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+      "version": "2.58.236",
+      "deployed_at": "2026-11-22T12:40:48.924198Z",
+      "effect": "deploy",
+      "previous_sha": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+      "release_branch": "release/exp-e-trunc-lag-2.58.236",
+      "dirty_tracked": false
+    },
+    "harness_sha256": "39600b90ebc0e7b6873846e1e2db1f512c0d5c8478ed5edf2f94c0acdad41119",
+    "clean_tracked": true,
+    "dirty_tracked": false
+  },
+  "flags": {
+    "allow_provider_calls": true,
+    "max_provider_calls": 4,
+    "offline": false,
+    "checkup_unit": "admin_bot",
+    "checks": [
+      "effective_config",
+      "control_loop_off",
+      "caps_on_and_override",
+      "evidence_payload",
+      "local_source_read",
+      "diagnostic_variants",
+      "checkup_real",
+      "direct_continuation",
+      "i1_spool",
+      "i2_stream",
+      "k3_settings",
+      "l8_rollup"
+    ]
+  },
+  "provider_calls": {
+    "used": 3,
+    "denied": 0
+  },
+  "summary": {
+    "checks": 12,
+    "observed": 7,
+    "production_observed": 7,
+    "not_observed": 5,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 4,
+      "production": 8,
+      "unavailable": 0
+    },
+    "failed_assertions": 6
+  },
+  "checks": [
+    {
+      "id": "effective_config",
+      "title": "Effective config: budgets, caps, model capacity",
+      "req_ids": [
+        "SXR-L1-01",
+        "SXR-K3-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real env/settings + read-only PG bot_settings/chat_profiles",
+      "production_observed": true,
+      "summary": "master budgets OFF во всех реальных чатах, скрытого enforcement нет, capacity-резолвер доступен",
+      "details": {
+        "effective": {},
+        "checks": [],
+        "env": {
+          "BUDGETS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "TOOL_CHAIN_LIMITS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_TOTAL_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_METERED_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_SAME_CALL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "CHAT_UNKNOWN_MODEL_WINDOW": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MODEL_CAPACITY_RESOLVER_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "SOURCE_READ_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_MODEL_NAME": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "deepseek-v4-flash"
+          },
+          "LLM_BASE_URL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "https://nano-gpt.com/api/v1"
+          },
+          "LLM_FALLBACK_MODEL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "deepseek-v4-flash"
+          },
+          "LLM_FALLBACK_BASE_URL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "https://api.deepseek.com"
+          },
+          "POSTGRES_DSN": {
+            "in_process_env": true,
+            "in_env_file": true
+          },
+          "DB_PATH": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "local_database.db"
+          },
+          "ADMINBOT_DEPLOYER": {
+            "in_process_env": false,
+            "in_env_file": false
+          }
+        },
+        "factory": {
+          "BUDGETS_ENABLED": true,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0,
+          "CHAT_UNKNOWN_MODEL_WINDOW": 1000000,
+          "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+          "SOURCE_READ_ENABLED": true
+        },
+        "persisted_layer_loaded": true,
+        "master_global": {
+          "budgets_enabled": false,
+          "source": "global",
+          "stale": false,
+          "known": true
+        },
+        "real_chats": [
+          "chat-39b94607",
+          "chat-bb8fd239",
+          "chat-316e52ba"
+        ],
+        "master_per_chat": [
+          {
+            "chat": "chat-c29f51e6",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          },
+          {
+            "chat": "chat-f42f8a1b",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "global",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          }
+        ],
+        "budget_flag_contract": {
+          "key": "budgets_enabled",
+          "resolver": "services.budget_gate.resolve_budgets().as_meta()",
+          "source_priority": "chat override → global → settings.BUDGETS_ENABLED"
+        },
+        "master_per_chat_flags": [
+          {
+            "chat": "chat-c29f51e6",
+            "budgets_enabled": false,
+            "source": "chat",
+            "known": true
+          },
+          {
+            "chat": "chat-f42f8a1b",
+            "budgets_enabled": false,
+            "source": "chat",
+            "known": true
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "budgets_enabled": false,
+            "source": "global",
+            "known": true
+          }
+        ],
+        "chain_limits_global": {
+          "budgets_enabled": true,
+          "limits_enforced": true,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "chat_model": {
+          "base_url_host": "nano-gpt.com",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "fallback_model": "deepseek-flash",
+          "fallback_configured": true
+        },
+        "capacity_legacy": {
+          "value": 1000000,
+          "source": "unknown_fallback"
+        },
+        "capacity_async": {
+          "provider": "nanogpt",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "effective_window": 1000000,
+          "declared_window": null,
+          "runtime_window": null,
+          "max_output_tokens": null,
+          "source": "estimated_unknown",
+          "confidence": "estimated",
+          "override_value": null,
+          "proven_limit": null,
+          "clamped_by_proven_limit": false,
+          "fallback_used": false,
+          "window_verified": false,
+          "window_estimated": true,
+          "supports_reasoning": null,
+          "supports_tool_calling": null,
+          "supports_json_mode": null,
+          "output_token_field": null,
+          "output_field_source": "default",
+          "max_output_source": null
+        },
+        "effective_window": [
+          1000000,
+          "unknown_fallback"
+        ],
+        "possible_env_overrides": {},
+        "unexpected_errors": [],
+        "assertions": [
+          {
+            "name": "persisted_config_readable",
+            "ok": true,
+            "detail": "PG config layer read (read-only)"
+          },
+          {
+            "name": "real_chats_discovered",
+            "ok": true,
+            "detail": "count=3"
+          },
+          {
+            "name": "master_global_known",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "master_global_off",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-39b94607",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'chat', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-bb8fd239",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'chat', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-316e52ba",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chain_limits_global_no_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "chain_limits_global_no_fuse",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "legacy_unknown_not_16384",
+            "ok": true,
+            "detail": "legacy=1000000"
+          },
+          {
+            "name": "no_unexpected_errors",
+            "ok": true,
+            "detail": ""
+          }
+        ]
+      },
+      "duration_s": 3.723
+    },
+    {
+      "id": "control_loop_off",
+      "title": "Tool loop OFF: >4 rounds, >6 calls, 3-in-round",
+      "req_ids": [
+        "SXR-L1-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-путь не наблюдался (scripted doubles/синтетический вход): OFF-контракт подтверждён: 5 раундов, 7 вызовов (3 в одном раунде), все получили результат, cap-скипов нет",
+      "details": {
+        "self_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "deployed_matches_checkout": true,
+          "repo": "Henry-Case-dev/adminbot",
+          "ref": "",
+          "note": "читается проверенный локальный код работающей версии: deployed SHA совпадает с checkout"
+        },
+        "effective_limits": {
+          "budgets_enabled": false,
+          "limits_enforced": false,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "budgets_enabled_for_chat": false,
+        "loop": {
+          "total": 7,
+          "statuses": {
+            "ok": 7
+          },
+          "chain_denied": 0,
+          "duplicates": 0,
+          "sequence": {
+            "requested": 7,
+            "tool_messages": 7,
+            "missing_tool_messages": [],
+            "every_call_got_result": true,
+            "source": "scripted_llm"
+          },
+          "reasons": [],
+          "rounds_used": 5,
+          "degraded": false,
+          "reason": "ok",
+          "finalize_mode": "",
+          "final_chars": 43,
+          "llm_rounds": 5,
+          "scripted_round_sizes": [
+            3,
+            1,
+            1,
+            2,
+            0
+          ],
+          "metered_envelopes": 7,
+          "evidence_window_entries": 7
+        },
+        "assertions": [
+          {
+            "name": "budgets_effectively_off",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "no_volume_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "rounds_gt_4",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "calls_gt_6",
+            "ok": true,
+            "detail": "7"
+          },
+          {
+            "name": "three_calls_in_one_round",
+            "ok": true,
+            "detail": "[3, 1, 1, 2, 0]"
+          },
+          {
+            "name": "multi_call_single_round",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "every_call_got_result",
+            "ok": true,
+            "detail": "{'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "no_chain_cap_skip",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "no_duplicate_skips",
+            "ok": true,
+            "detail": "{'total': 7, 'statuses': {'ok': 7}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'reasons': []}"
+          },
+          {
+            "name": "usage_accounting_preserved",
+            "ok": true,
+            "detail": "{'metered': 7, 'total': 7}"
+          },
+          {
+            "name": "not_degraded",
+            "ok": true,
+            "detail": "ok"
+          },
+          {
+            "name": "final_answer_present",
+            "ok": true,
+            "detail": "canary final answer: все фрагменты получены"
+          },
+          {
+            "name": "no_network_needed",
+            "ok": true,
+            "detail": "[{'tool': 'read_source_code', 'stage': 'fetch', 'effective_limit': 200000, 'limit_source': 'window', 'used': 424, 'total': 3646, 'truncated': True, 'why': 'over_window', 'retrievable_remainder': 3632, 'unit': 'lines', 'candidates_total': 0, 'candidates_kept': 0, 'window_source': 'unknown_fallback', 'capacity_source': 'window', 'turn_capped': False, 'source_read_level': 'selected', 'ver…[clipped]"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 1.918
+    },
+    {
+      "id": "caps_on_and_override",
+      "title": "Budgets ON defaults + operator override",
+      "req_ids": [
+        "SXR-L1-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-путь не наблюдался (scripted doubles/синтетический вход): budgets ON без политики не режет; операторский override даёт структурные cap/same_call ответы; значения восстановлены",
+      "details": {
+        "restored_from": {
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0
+        },
+        "budgets_on_factory_caps": {
+          "total": 7,
+          "statuses": {
+            "ok": 7
+          },
+          "chain_denied": 0,
+          "duplicates": 0,
+          "sequence": {
+            "requested": 7,
+            "tool_messages": 7,
+            "missing_tool_messages": [],
+            "every_call_got_result": true,
+            "source": "scripted_llm"
+          },
+          "reasons": [],
+          "rounds_used": 5,
+          "degraded": false,
+          "reason": "ok",
+          "llm_rounds": 5
+        },
+        "budgets_on_override": {
+          "total": 6,
+          "statuses": {
+            "ok": 4,
+            "denied": 2
+          },
+          "chain_denied": 2,
+          "duplicates": 1,
+          "sequence": {
+            "requested": 6,
+            "tool_messages": 3,
+            "missing_tool_messages": [
+              "cap_3",
+              "cap_4",
+              "cap_repeat"
+            ],
+            "every_call_got_result": false,
+            "source": "scripted_llm"
+          },
+          "reasons": [
+            "chain_call_limit"
+          ],
+          "rounds_used": 2,
+          "degraded": true,
+          "reason": "chain_call_limit",
+          "finalize_mode": "llm",
+          "text": "canary final answer",
+          "llm_rounds": 2
+        },
+        "restored_after": {
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0
+        },
+        "budgets_after_restore": {
+          "budgets_enabled": false,
+          "source": "global",
+          "stale": false,
+          "known": true
+        },
+        "assertions": [
+          {
+            "name": "on_factory_caps_no_skip",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "on_factory_caps_no_duplicates",
+            "ok": true,
+            "detail": "{'total': 7, 'statuses': {'ok': 7}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'reasons': []}"
+          },
+          {
+            "name": "on_factory_caps_rounds_gt_4",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "on_factory_caps_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "on_factory_caps_not_degraded",
+            "ok": true,
+            "detail": "ok"
+          },
+          {
+            "name": "override_policy_seen",
+            "ok": true,
+            "detail": "['chain_call_limit']"
+          },
+          {
+            "name": "override_every_call_has_result",
+            "ok": true,
+            "detail": "{'envelopes': 6, 'requested': 6, 'sequence': {'requested': 6, 'tool_messages': 3, 'missing_tool_messages': ['cap_3', 'cap_4', 'cap_repeat'], 'every_call_got_result': False, 'source': 'scripted_llm'}}"
+          },
+          {
+            "name": "override_degraded_honestly",
+            "ok": true,
+            "detail": "chain_call_limit"
+          },
+          {
+            "name": "override_no_hidden_exception",
+            "ok": true,
+            "detail": "canary final answer"
+          },
+          {
+            "name": "override_limits_meta",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "settings_restored",
+            "ok": true,
+            "detail": "{'before': {'MCA_TOOL_MAX_TOTAL_CALLS': 0, 'MCA_TOOL_MAX_METERED_CALLS': 0, 'MCA_TOOL_MAX_SAME_CALL': 0, 'TOOL_CHAIN_LIMITS_ENABLED': True, 'MCA_TOOL_CHAIN_TIMEOUT_SECONDS': 0.0}, 'after': {'MCA_TOOL_MAX_TOTAL_CALLS': 0, 'MCA_TOOL_MAX_METERED_CALLS': 0, 'MCA_TOOL_MAX_SAME_CALL': 0, 'TOOL_CHAIN_LIMITS_ENABLED': True, 'MCA_TOOL_CHAIN_TIMEOUT_SECONDS': 0.0}}"
+          },
+          {
+            "name": "tool_loop_settings_restored",
+            "ok": true,
+            "detail": "Settings"
+          },
+          {
+            "name": "budget_gate_restored",
+            "ok": true,
+            "detail": "budgets_enabled"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 1.947
+    },
+    {
+      "id": "evidence_payload",
+      "title": "Evidence 13.5k chars: delivery, tail, honesty",
+      "req_ids": [
+        "SXR-L2-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-путь не наблюдался (scripted doubles/синтетический вход): 13 500 симв. доставлены целиком под реальную ёмкость, хвост сохранён; при малом окне — честная обрезка без заявления о полном чтении",
+      "details": {
+        "stage_budget": {
+          "context_window": 1000000,
+          "output_reserve": 100000,
+          "effective_input_budget": 782608,
+          "source": "estimated_unknown"
+        },
+        "capacity": {
+          "source": "auto_budget",
+          "input_budget_tokens": 782608,
+          "evidence_capacity_chars": 3130432
+        },
+        "full_capacity": {
+          "delivered_chars": 13499,
+          "source_chars": 13500,
+          "source_stripped_chars": 13499,
+          "capacity_chars": 3130432,
+          "complete": true,
+          "limitations": [],
+          "tail_present": true,
+          "payload_chars": 13618
+        },
+        "multi_source": {
+          "blocks": 3,
+          "delivered": [
+            45,
+            43,
+            45
+          ],
+          "complete": true,
+          "all_markers": true
+        },
+        "tight_capacity": {
+          "cap": 900,
+          "delivered_chars": 900,
+          "truncated": true,
+          "complete": false,
+          "limitations": [
+            "fetch_article: результат обрезан (900/13499)"
+          ],
+          "has_truncation_marker": true,
+          "tail_present": false,
+          "claims_full_read": false
+        },
+        "assertions": [
+          {
+            "name": "large_capacity_resolved",
+            "ok": true,
+            "detail": "3130432"
+          },
+          {
+            "name": "full_source_delivered",
+            "ok": true,
+            "detail": "delivered=13499 source=13499"
+          },
+          {
+            "name": "tail_preserved",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "full_pack_complete",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "no_false_truncation",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "multi_source_blocks",
+            "ok": true,
+            "detail": "{'blocks': 3, 'delivered': [45, 43, 45], 'complete': True, 'all_markers': True}"
+          },
+          {
+            "name": "multi_source_all_delivered",
+            "ok": true,
+            "detail": "{'blocks': 3, 'delivered': [45, 43, 45], 'complete': True, 'all_markers': True}"
+          },
+          {
+            "name": "tight_truncated_honestly",
+            "ok": true,
+            "detail": "{'cap': 900, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present': False, 'claims_full_read': False}"
+          },
+          {
+            "name": "tight_no_full_read_claim",
+            "ok": true,
+            "detail": "{'cap': 900, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present': False, 'claims_full_read': False}"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 0.005
+    },
+    {
+      "id": "local_source_read",
+      "title": "Local own-code read with deployed identity",
+      "req_ids": [
+        "SXR-L4-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real deployed-tree read via production read_source_code",
+      "production_observed": true,
+      "summary": "локальный verified-источник прочитан без GitHub; repo/commit/path совпадают с deployed SHA",
+      "details": {
+        "runtime_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "checkout_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "deployed_matches_checkout": true,
+          "revision_kind": "checkout",
+          "repo": "Henry-Case-dev/adminbot",
+          "note": "читается проверенный локальный код работающей версии: deployed SHA совпадает с checkout",
+          "selection_reason": ""
+        },
+        "repo": {
+          "head": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "branch": "release/exp-e-trunc-lag-2.58.236",
+          "app_version": "2.58.236",
+          "manifest_present": true,
+          "manifest_deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "manifest_version": "2.58.236",
+          "manifest_dirty_tracked": false
+        },
+        "payload": {
+          "status": "ok",
+          "stage": "fetch",
+          "verified": true,
+          "source_kind": "file",
+          "network_calls": 0,
+          "repo": "Henry-Case-dev/adminbot",
+          "commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "path": "services/tool_loop.py",
+          "line_range": [
+            26,
+            2769
+          ],
+          "snippet_chars": 132124,
+          "read_level": "selected",
+          "error": null,
+          "symbol_present": true
+        },
+        "evidence_limits": [
+          {
+            "tool": "read_source_code",
+            "stage": "fetch",
+            "effective_limit": 200000,
+            "limit_source": "window",
+            "used": 132124,
+            "total": 2769,
+            "truncated": false,
+            "why": "",
+            "retrievable_remainder": 0,
+            "unit": "lines",
+            "candidates_total": 0,
+            "candidates_kept": 0,
+            "window_source": "unknown_fallback",
+            "capacity_source": "window",
+            "turn_capped": false,
+            "source_read_level": "selected",
+            "verified": true,
+            "budgets_enforced": false,
+            "budget_scope_chat": 0,
+            "budget_policy_failed": false,
+            "network_calls": 0
+          }
+        ],
+        "assertions": [
+          {
+            "name": "local_source_selected",
+            "ok": true,
+            "detail": "local"
+          },
+          {
+            "name": "local_source_verified",
+            "ok": true,
+            "detail": "verified_running"
+          },
+          {
+            "name": "deployed_sha_matches_checkout",
+            "ok": true,
+            "detail": "True"
+          },
+          {
+            "name": "manifest_matches_deployed_sha",
+            "ok": true,
+            "detail": "{'manifest': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'identity': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "git_head_matches_deployed",
+            "ok": true,
+            "detail": "{'head': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'deployed': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "local_read_ok",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'path': 'services/tool_loop.py', 'line_range': [26, 2769], 'snippet_chars': 132124, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_verified_in_prod",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'path': 'services/tool_loop.py', 'line_range': [26, 2769], 'snippet_chars': 132124, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_no_network",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'path': 'services/tool_loop.py', 'line_range': [26, 2769], 'snippet_chars': 132124, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_symbol_present",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'path': 'services/tool_loop.py', 'line_range': [26, 2769], 'snippet_chars': 132124, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_commit_matches_deployed",
+            "ok": true,
+            "detail": "{'payload': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'deployed': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "local_read_repo_matches_self",
+            "ok": true,
+            "detail": "{'payload': 'Henry-Case-dev/adminbot', 'identity': 'Henry-Case-dev/adminbot'}"
+          },
+          {
+            "name": "local_read_uses_canonical_path",
+            "ok": true,
+            "detail": "services/tool_loop.py"
+          }
+        ]
+      },
+      "duration_s": 0.224
+    },
+    {
+      "id": "diagnostic_variants",
+      "title": "Seven diagnostic/finalization variants",
+      "req_ids": [
+        "SXR-L6-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "scripted doubles/synthetic input; contract failed",
+      "production_observed": false,
+      "summary": "plumbing-контракт НЕ подтверждён: v5_honest_status, v5_no_meaningless_stub",
+      "details": {
+        "variants": {
+          "all_sources": {
+            "text_chars": 39,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search",
+              "fact_check"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 2
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "text_head": "canary: подтверждено обоими источниками"
+          },
+          "one_failed": {
+            "text_chars": 52,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search",
+              "fetch_article"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 1,
+                "error": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": [
+                "provider_unavailable"
+              ]
+            },
+            "fallback_phrase": false,
+            "text_head": "canary: один источник подтверждён, второй недоступен"
+          },
+          "github_blocked_local_ok": {
+            "text_chars": 59,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "tool_calls": 2,
+            "tool_names": [
+              "read_source_code"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "error": 1,
+                "ok": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": [
+                "destination_blocked"
+              ]
+            },
+            "fallback_phrase": false,
+            "text_head": "canary: удалённый источник заблокирован, локальный прочитан"
+          },
+          "local_down_remote_ok": {
+            "text_chars": 48,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "tool_calls": 2,
+            "tool_names": [
+              "read_source_code"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "error": 1,
+                "ok": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": [
+                "local_source_unavailable"
+              ]
+            },
+            "fallback_phrase": false,
+            "text_head": "canary: локальный недоступен, удалённый прочитан"
+          },
+          "investigation_impossible": {
+            "text_chars": 87,
+            "degraded": true,
+            "reason": "llm_error",
+            "finalize_mode": "fallback_phrase",
+            "tool_calls": 1,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 1,
+              "statuses": {
+                "error": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 1,
+                "tool_messages": 1,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": [
+                "provider_unavailable"
+              ]
+            },
+            "fallback_phrase": true,
+            "text_head": "Чет долго думал, аж перегрелся — и всё равно ни к чему не пришёл. Спроси проще, что ли."
+          },
+          "final_llm_unavailable": {
+            "text_chars": 1087,
+            "degraded": true,
+            "reason": "no_progress",
+            "finalize_mode": "structured_partial",
+            "tool_calls": 1,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 3,
+              "statuses": {
+                "ok": 3
+              },
+              "chain_denied": 0,
+              "duplicates": 2,
+              "sequence": {
+                "requested": 3,
+                "tool_messages": 3,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "text_head": "Исследование остановлено: новые данные перестали поступать (no_progress). Это частичный результат: финальный LLM-вызов недоступен (LLMError), ниже собраны только фактически полученные данные. Запрос: canary diagnostic v"
+          },
+          "technical_deadline": {
+            "text_chars": 34,
+            "degraded": true,
+            "reason": "chain_timeout",
+            "finalize_mode": "llm",
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 2
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": false,
+                "source": "unavailable_no_scripted_llm"
+              },
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "text_head": "canary: данные собраны до дедлайна"
+          }
+        },
+        "shared_mechanism": "7 вариантов исполнены единым production tool-loop (services.tool_loop.chat_with_tools) с контролируемой инъекцией LLM/роутера; имена инструментов покрывают поиск (execute_web_search), фактчек (fact_check) и чтение источника (read_source_code).",
+        "assertions": [
+          {
+            "name": "v1_text",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v1_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v1_two_calls",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "v2_ok_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'ok': 1, 'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons': ['provider_unavailable']}"
+          },
+          {
+            "name": "v2_failure_visible",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'ok': 1, 'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons': ['provider_unavailable']}"
+          },
+          {
+            "name": "v2_text_present",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v2_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v3_local_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'error': 1, 'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons': ['destination_blocked']}"
+          },
+          {
+            "name": "v3_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v4_remote_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'error': 1, 'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons': ['local_source_unavailable']}"
+          },
+          {
+            "name": "v4_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v5_honest_status",
+            "ok": false,
+            "detail": "{'text_chars': 87, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'fallback_phrase', 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'…[clipped]"
+          },
+          {
+            "name": "v5_no_fake_success",
+            "ok": true,
+            "detail": "Чет долго думал, аж перегрелся — и всё равно ни к чему не пришёл. Спроси проще, что ли."
+          },
+          {
+            "name": "v5_no_meaningless_stub",
+            "ok": false,
+            "detail": "{'text_chars': 87, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'fallback_phrase', 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'…[clipped]"
+          },
+          {
+            "name": "v6_structured_partial",
+            "ok": true,
+            "detail": "{'text_chars': 1087, 'degraded': True, 'reason': 'no_progress', 'finalize_mode': 'structured_partial', 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 3, 'statuses': {'ok': 3}, 'chain_denied': 0, 'duplicates': 2, 'sequence': {'requested': 3, 'tool_messages': 3, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_…[clipped]"
+          },
+          {
+            "name": "v6_data_preserved",
+            "ok": true,
+            "detail": "{'text_chars': 1087, 'degraded': True, 'reason': 'no_progress', 'finalize_mode': 'structured_partial', 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 3, 'statuses': {'ok': 3}, 'chain_denied': 0, 'duplicates': 2, 'sequence': {'requested': 3, 'tool_messages': 3, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_…[clipped]"
+          },
+          {
+            "name": "v6_no_stub",
+            "ok": true,
+            "detail": "{'text_chars': 1087, 'degraded': True, 'reason': 'no_progress', 'finalize_mode': 'structured_partial', 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 3, 'statuses': {'ok': 3}, 'chain_denied': 0, 'duplicates': 2, 'sequence': {'requested': 3, 'tool_messages': 3, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_…[clipped]"
+          },
+          {
+            "name": "v7_deadline_reason",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons…[clipped]"
+          },
+          {
+            "name": "v7_degraded_honestly",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons…[clipped]"
+          },
+          {
+            "name": "v7_data_preserved",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons…[clipped]"
+          },
+          {
+            "name": "v7_no_stub",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': False, 'source': 'unavailable_no_scripted_llm'}, 'reasons…[clipped]"
+          },
+          {
+            "name": "seven_variants_executed",
+            "ok": true,
+            "detail": "7"
+          }
+        ],
+        "plumbing_pass": false
+      },
+      "duration_s": 0.504
+    },
+    {
+      "id": "checkup_real",
+      "title": "Real checkup: journal, identity, manifest, report",
+      "req_ids": [
+        "SXR-H3-01",
+        "SXR-H4-01",
+        "SXR-L7-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real systemd journal + deployed identity + real checkup report",
+      "production_observed": true,
+      "summary": "журнал unit прочитан, бот не root, manifest/runtime/checkout согласованы; отчёт чекапа построен",
+      "details": {
+        "logs": {
+          "chars": 881,
+          "used_fallback": false,
+          "log_state": "ok",
+          "journal_state": "ok"
+        },
+        "service": {
+          "MainPID": "3268472",
+          "ExecMainStartTimestamp": "Sun 2026-11-22 12:40:50 UTC",
+          "ExecMainStartTimestampMonotonic": "924886137140",
+          "User": "adminbot",
+          "ActiveState": "active"
+        },
+        "process_owner": {
+          "Name": "python",
+          "Uid": "999 999 999 999",
+          "Gid": "987 987 987 987"
+        },
+        "harness_uid": 999,
+        "harness_not_root_note": "харнесс может быть запущен от root (DevOps); проверяется unit-процесс бота, а не процесс харнесса",
+        "deploy_identity": {
+          "code": "verified_deployed",
+          "reason": "",
+          "deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "checkout_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "process_started_at": "2026-11-22T12:40:50.468086Z",
+          "deployed_at": "2026-11-22T12:40:48.924198Z",
+          "effect": "deploy",
+          "previous_sha": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+          "version_provenance": {
+            "runtime": "2.58.236",
+            "manifest": "2.58.236",
+            "consistent": true
+          },
+          "conflict": [],
+          "local_source_verification": "verified_deployed",
+          "dirty": false,
+          "upstream_head": {
+            "sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+            "ref": "refs/remotes/origin/release/exp-e-trunc-lag-2.58.236",
+            "observed_at": "2026-11-22T12:40:48.811676Z",
+            "reason": ""
+          },
+          "branch": "release/exp-e-trunc-lag-2.58.236"
+        },
+        "manifest": {
+          "schema": 1,
+          "deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+          "version": "2.58.236",
+          "deployed_at": "2026-11-22T12:40:48.924198Z",
+          "effect": "deploy",
+          "previous_sha": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+          "release_branch": "release/exp-e-trunc-lag-2.58.236",
+          "dirty_tracked": false
+        },
+        "runtime_version": "2.58.236",
+        "self_repo_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "repo": "Henry-Case-dev/adminbot",
+          "ref": "",
+          "deployed_matches_checkout": true,
+          "note": "читается проверенный локальный код работающей версии: deployed SHA совпадает с checkout"
+        },
+        "facts": {
+          "facts_chars": 3843,
+          "bundle_status": "degraded",
+          "coverage_ok": null,
+          "coverage_failed": null,
+          "coverage_missing": null,
+          "sections": [
+            "access",
+            "chat_scope",
+            "claims",
+            "code_lookup_attempted",
+            "commits_since_deploy",
+            "coverage",
+            "git_head_sha",
+            "git_metadata_attempted",
+            "latency_ms",
+            "not_checked",
+            "observed_at",
+            "reason_code",
+            "redaction",
+            "request",
+            "request_id",
+            "runtime",
+            "runtime_sha",
+            "schema",
+            "scope",
+            "source_verified",
+            "sources",
+            "status"
+          ]
+        },
+        "provider_call": {
+          "allowed": true,
+          "used_total": 1,
+          "denied_total": 0
+        },
+        "report": {
+          "chars": 2319,
+          "telemetry": {
+            "prompt_source": "default",
+            "prompt_hash": "966c5fef52a8e264",
+            "prompt_version_used": "default:966c5fef52a8",
+            "prompt_chars": 3453,
+            "latency_ms": 23958,
+            "report_chars": 2319,
+            "metrics_included": true,
+            "input_truncated": false,
+            "used_fallback": false
+          },
+          "head": "Прогон смотрел в systemd-юнит admin_bot, окно 300 строк, прочитал все 300, совпало одно. Одна запись за весь срез - и та не про поломку. Признаю со скучным лицом: в свежем окне журнала админбот не горит. Совпавшая строка - vision_adapt со success. Картинку из чата -100XXXXXXX модуль v…[clipped]"
+        },
+        "assertions": [
+          {
+            "name": "journal_read_ok",
+            "ok": true,
+            "detail": "{'chars': 881, 'used_fallback': False, 'log_state': 'ok', 'journal_state': 'ok'}"
+          },
+          {
+            "name": "journal_not_fallback_only",
+            "ok": true,
+            "detail": "{'chars': 881, 'used_fallback': False, 'log_state': 'ok', 'journal_state': 'ok'}"
+          },
+          {
+            "name": "service_active",
+            "ok": true,
+            "detail": "{'MainPID': '3268472', 'ExecMainStartTimestamp': 'Sun 2026-11-22 12:40:50 UTC', 'ExecMainStartTimestampMonotonic': '924886137140', 'User': 'adminbot', 'ActiveState': 'active'}"
+          },
+          {
+            "name": "service_pid_present",
+            "ok": true,
+            "detail": "{'MainPID': '3268472', 'ExecMainStartTimestamp': 'Sun 2026-11-22 12:40:50 UTC', 'ExecMainStartTimestampMonotonic': '924886137140', 'User': 'adminbot', 'ActiveState': 'active'}"
+          },
+          {
+            "name": "bot_not_root",
+            "ok": true,
+            "detail": "{'uid': '999', 'service_user': 'adminbot'}"
+          },
+          {
+            "name": "runtime_identity_verified",
+            "ok": true,
+            "detail": "verified_deployed"
+          },
+          {
+            "name": "runtime_sha_matches_checkout",
+            "ok": true,
+            "detail": "{'deployed': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'checkout': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "deploy_manifest_exists",
+            "ok": true,
+            "detail": "release.json"
+          },
+          {
+            "name": "manifest_valid",
+            "ok": true,
+            "detail": "{'schema': 1, 'deployed_sha': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'version': '2.58.236', 'deployed_at': '2026-11-22T12:40:48.924198Z', 'effect': 'deploy', 'previous_sha': 'f4ad6902f92a025f62f0054efb0e85c8c64b3844', 'release_branch': 'release/exp-e-trunc-lag-2.58.236', 'dirty_tracked': False}"
+          },
+          {
+            "name": "manifest_matches_process",
+            "ok": true,
+            "detail": "{'manifest': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'process': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "manifest_matches_checkout",
+            "ok": true,
+            "detail": "{'manifest': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695', 'checkout': 'e0cc932469e92fb0c79aa3ef4f7045e85257e695'}"
+          },
+          {
+            "name": "manifest_version_matches_runtime",
+            "ok": true,
+            "detail": "{'manifest': '2.58.236', 'runtime': '2.58.236'}"
+          },
+          {
+            "name": "checkup_local_source_usable",
+            "ok": true,
+            "detail": "local"
+          },
+          {
+            "name": "runtime_facts_collected",
+            "ok": true,
+            "detail": "{'facts_chars': 3843, 'bundle_status': 'degraded', 'coverage_ok': None, 'coverage_failed': None, 'coverage_missing': None, 'sections': ['access', 'chat_scope', 'claims', 'code_lookup_attempted', 'commits_since_deploy', 'coverage', 'git_head_sha', 'git_metadata_attempted', 'latency_ms', 'not_checked', 'observed_at', 'reason_code', 'redaction', 'request', 'request_id', 'runtime', 'runtim…[clipped]"
+          },
+          {
+            "name": "facts_bundle_present",
+            "ok": true,
+            "detail": "{'facts_chars': 3843, 'bundle_status': 'degraded', 'coverage_ok': None, 'coverage_failed': None, 'coverage_missing': None, 'sections': ['access', 'chat_scope', 'claims', 'code_lookup_attempted', 'commits_since_deploy', 'coverage', 'git_head_sha', 'git_metadata_attempted', 'latency_ms', 'not_checked', 'observed_at', 'reason_code', 'redaction', 'request', 'request_id', 'runtime', 'runtim…[clipped]"
+          },
+          {
+            "name": "checkup_report_present",
+            "ok": true,
+            "detail": "{'chars': 2319, 'telemetry': {'prompt_source': 'default', 'prompt_hash': '966c5fef52a8e264', 'prompt_version_used': 'default:966c5fef52a8', 'prompt_chars': 3453, 'latency_ms': 23958, 'report_chars': 2319, 'metrics_included': True, 'input_truncated': False, 'used_fallback': False}, 'head': 'Прогон смотрел в systemd-юнит admin_bot, окно 300 строк, прочитал все 300, совпало одно. Одна зап…[clipped]"
+          },
+          {
+            "name": "checkup_report_not_stub",
+            "ok": true,
+            "detail": "Прогон смотрел в systemd-юнит admin_bot, окно 300 строк, прочитал вс…[clipped]"
+          }
+        ]
+      },
+      "duration_s": 24.455
+    },
+    {
+      "id": "direct_continuation",
+      "title": "Direct L1 decision + real tool execution",
+      "req_ids": [
+        "SXR-L7-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real provider L1 decision + real read_source_code continuation",
+      "production_observed": true,
+      "summary": "L1 Planner принял независимые формулировки; решение LLM и реальный read-only tool-вызов зафиксированы; remainder/cursor и следующий диапазон реально дочитаны",
+      "details": {
+        "formulations": [
+          {
+            "query": "Проверь по исходникам нашего проекта, что делает функция resolve_capacity: нужен ли для ответа сам код?",
+            "provider_call": true,
+            "plan": {
+              "action": "reply",
+              "tool_policy": "auto",
+              "capabilities_needed": [
+                "source_code"
+              ],
+              "execution_mode": "simple_tools",
+              "execution_mode_source": "derived",
+              "response_act": "research",
+              "raw_chars": 690
+            },
+            "selected_tool": "read_source_code",
+            "tool_execution": {
+              "status": "ok",
+              "verified": true,
+              "network_calls": 0,
+              "line_range": [
+                26,
+                2769
+              ],
+              "snippet_chars": 132124,
+              "error": null
+            }
+          },
+          {
+            "query": "Хочу понять, как в нашем коде устроен resolve_capacity — посмотри файл, где он объявлен, и скажи по факту.",
+            "provider_call": true,
+            "plan": {
+              "action": "reply",
+              "tool_policy": "auto",
+              "capabilities_needed": [
+                "source_code"
+              ],
+              "execution_mode": "simple_tools",
+              "execution_mode_source": "derived",
+              "response_act": "research",
+              "raw_chars": 683
+            },
+            "selected_tool": "read_source_code",
+            "tool_execution": {
+              "status": "ok",
+              "verified": true,
+              "network_calls": 0,
+              "line_range": [
+                26,
+                2769
+              ],
+              "snippet_chars": 132124,
+              "error": null
+            }
+          }
+        ],
+        "continuation": {
+          "file": "services/tool_router.py",
+          "first": {
+            "status": "ok",
+            "network_calls": 0,
+            "line_range": [
+              1,
+              4116
+            ],
+            "snippet_chars": 199993,
+            "file_total_lines": 8190,
+            "verified": true,
+            "truncated": true,
+            "why": "over_window",
+            "retrievable_remainder_lines": 4074,
+            "next_line_start": 4117,
+            "error": null
+          },
+          "second": {
+            "status": "ok",
+            "network_calls": 0,
+            "line_range": [
+              4117,
+              4157
+            ],
+            "snippet_chars": 2002,
+            "head": "BUDGET_POLICY_ATTR = \"_tool_budget_policy\" async def _budget_policy(self, ctx) -> dict: \"\"\"Effective ``flags…[clipped]",
+            "error": null
+          },
+          "remainder_ok": true,
+          "next_range_ok": true,
+          "continuation_ok": true
+        },
+        "provider_calls": {
+          "used": 3,
+          "denied": 0,
+          "allowed_flag": true
+        },
+        "assertions": [
+          {
+            "name": "continuation_remainder_reported",
+            "ok": true,
+            "detail": "{'file': 'services/tool_router.py', 'first': {'status': 'ok', 'network_calls': 0, 'line_range': [1, 4116], 'snippet_chars': 199993, 'file_total_lines': 8190, 'verified': True, 'truncated': True, 'why': 'over_window', 'retrievable_remainder_lines': 4074, 'next_line_start': 4117, 'error': None}, 'second': {'status': 'ok', 'network_calls': 0, 'line_range': [4117, 4157], 'snippet_chars': 2…[clipped]"
+          },
+          {
+            "name": "continuation_next_range_read",
+            "ok": true,
+            "detail": "{'file': 'services/tool_router.py', 'first': {'status': 'ok', 'network_calls': 0, 'line_range': [1, 4116], 'snippet_chars': 199993, 'file_total_lines': 8190, 'verified': True, 'truncated': True, 'why': 'over_window', 'retrievable_remainder_lines': 4074, 'next_line_start': 4117, 'error': None}, 'second': {'status': 'ok', 'network_calls': 0, 'line_range': [4117, 4157], 'snippet_chars': 2…[clipped]"
+          },
+          {
+            "name": "provider_call_performed",
+            "ok": true,
+            "detail": "{'used': 3, 'denied': 0, 'allowed_flag': True}"
+          },
+          {
+            "name": "llm_decision_parsed",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "llm_decision_has_capabilities",
+            "ok": true,
+            "detail": "[{'action': 'reply', 'tool_policy': 'auto', 'capabilities_needed': ['source_code'], 'execution_mode': 'simple_tools', 'execution_mode_source': 'derived', 'response_act': 'research', 'raw_chars': 690}, {'action': 'reply', 'tool_policy': 'auto', 'capabilities_needed': ['source_code'], 'execution_mode': 'simple_tools', 'execution_mode_source': 'derived', 'response_act': 'research', 'raw_chars': 683}]"
+          },
+          {
+            "name": "tool_actually_executed",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "tool_execution_ok",
+            "ok": true,
+            "detail": "[{'status': 'ok', 'verified': True, 'network_calls': 0, 'line_range': [26, 2769], 'snippet_chars': 132124, 'error': None}, {'status': 'ok', 'verified': True, 'network_calls': 0, 'line_range': [26, 2769], 'snippet_chars': 132124, 'error': None}]"
+          },
+          {
+            "name": "continuation_still_ok",
+            "ok": true,
+            "detail": "{'file': 'services/tool_router.py', 'first': {'status': 'ok', 'network_calls': 0, 'line_range': [1, 4116], 'snippet_chars': 199993, 'file_total_lines': 8190, 'verified': True, 'truncated': True, 'why': 'over_window', 'retrievable_remainder_lines': 4074, 'next_line_start': 4117, 'error': None}, 'second': {'status': 'ok', 'network_calls': 0, 'line_range': [4117, 4157], 'snippet_chars': 2…[clipped]"
+          }
+        ]
+      },
+      "duration_s": 14.042
+    },
+    {
+      "id": "i1_spool",
+      "title": "I1 journal/spool read-only observation",
+      "req_ids": [
+        "SXR-I1-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only SQLite attempt rows + real journal window",
+      "production_observed": true,
+      "summary": "журнал попыток доступен, последняя попытка читается, spool пуст (идемпотентный дренаж), маркеров недоступности журнала нет",
+      "details": {
+        "sqlite_readable": true,
+        "attempt_table_exists": true,
+        "attempt_query_error": null,
+        "attempts": {
+          "table": "meme_initiative_attempt",
+          "total": 90890,
+          "last_ts": 1795356355
+        },
+        "last_attempts": [
+          {
+            "attempt_id": "23fa278536c241f08e0c29b0c72ed994",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795356355,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          },
+          {
+            "attempt_id": "f99e9f5f4b4541ceb4171541956216dc",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795356355,
+            "stage": "skipped",
+            "outcome": "skipped",
+            "reason_code": "daily_quota_reached",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {
+              "attempt_mode": "automatic",
+              "mode": "automatic"
+            },
+            "detail": "{\"attempt_mode\":\"automatic\",\"mode\":\"automatic\"}"
+          },
+          {
+            "attempt_id": "b6fa113c26cb42a3a7d2d43a86ecebed",
+            "chat": "chat-c29f51e6",
+            "ts": 1795356355,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          },
+          {
+            "attempt_id": "9648b1ba01bf40a19033ad9b08199c4a",
+            "chat": "chat-c29f51e6",
+            "ts": 1795356355,
+            "stage": "skipped",
+            "outcome": "skipped",
+            "reason_code": "daily_quota_reached",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {
+              "attempt_mode": "automatic",
+              "mode": "automatic"
+            },
+            "detail": "{\"attempt_mode\":\"automatic\",\"mode\":\"automatic\"}"
+          },
+          {
+            "attempt_id": "ebdd467811674128b42fbcb9c47330a0",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795356169,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          }
+        ],
+        "last_attempt_display": {
+          "mode": null,
+          "visible_ts": 1795356355,
+          "outcome": "passed",
+          "reason_code": "",
+          "stage": "considered"
+        },
+        "spool": {
+          "exists": false,
+          "rows": 0,
+          "bad_rows": 0,
+          "file": "local_database.db.attempts.pending.jsonl"
+        },
+        "journal_markers_in_window": {
+          "journal_spooled": 0,
+          "attempt_lost": 0,
+          "journal_read_failed": 0,
+          "operational_error": 0
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "attempt_table_present",
+            "ok": true,
+            "detail": "{'table': 'meme_initiative_attempt', 'total': 90890, 'last_ts': 1795356355}"
+          },
+          {
+            "name": "attempt_query_ok",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "attempt_aggregate_readable",
+            "ok": true,
+            "detail": "{'aggregate_rows': 1, 'summary': {'c': 90890, 'last_ts': 1795356355, 'last_stage': 'summary'}, 'query_error': None}"
+          },
+          {
+            "name": "attempt_rows_present",
+            "ok": true,
+            "detail": "{'table': 'meme_initiative_attempt', 'total': 90890, 'last_ts': 1795356355}"
+          },
+          {
+            "name": "last_attempt_state_present",
+            "ok": true,
+            "detail": "[{'attempt_id': '23fa278536c241f08e0c29b0c72ed994', 'chat': 'chat-bb8fd239', 'ts': 1795356355, 'stage': 'considered', 'outcome': 'passed', 'reason_code': '', 'limit_source': '', 'limit_value': None, 'facts': {}, 'detail': ''}]"
+          },
+          {
+            "name": "spool_drained",
+            "ok": true,
+            "detail": "{'exists': False, 'rows': 0, 'bad_rows': 0, 'file': 'local_database.db.attempts.pending.jsonl'}"
+          },
+          {
+            "name": "journal_window_readable",
+            "ok": true,
+            "detail": "{'log_state': 'ok', 'journal_state': 'ok', 'chars': 881}"
+          },
+          {
+            "name": "journal_write_healthy",
+            "ok": true,
+            "detail": "{'journal_spooled': 0, 'attempt_lost': 0, 'journal_read_failed': 0, 'operational_error': 0}"
+          },
+          {
+            "name": "accumulated_rows_preserved",
+            "ok": true,
+            "detail": "{'total': 90890, 'markers': {'journal_spooled': 0, 'attempt_lost': 0, 'journal_read_failed': 0, 'operational_error': 0}}"
+          },
+          {
+            "name": "last_attempt_displayable",
+            "ok": true,
+            "detail": "{'mode': None, 'visible_ts': 1795356355, 'outcome': 'passed', 'reason_code': '', 'stage': 'considered'}"
+          }
+        ]
+      },
+      "duration_s": 0.029
+    },
+    {
+      "id": "i2_stream",
+      "title": "I2 fresh stream cursor/lag read-only observation",
+      "req_ids": [
+        "SXR-I2-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only SQLite durable payload/cursors/backlog",
+      "production_observed": true,
+      "summary": "durable cursor/scope, backlog, измеренный lag и терминальные drain-циклы прочитаны без записи",
+      "details": {
+        "job_kind": "experience.review",
+        "sqlite_readable": true,
+        "recent_jobs": [
+          {
+            "job_id": "a087a062536b477cad…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795355754,
+            "finished_at": 1795355831,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 0,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 2046397,
+              "fresh_stream_pending_rows": 8893,
+              "semantic_batches_run": 3,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 5,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 2,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 11,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 20,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 1,
+              "semantic_parse_reasons": {
+                "json_error": 1
+              },
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 4,
+                "low_confidence": 2
+              },
+              "semantic_rejected": 6,
+              "semantic_rows_eligible": 174,
+              "semantic_rows_ineligible": 16,
+              "semantic_rows_read": 210,
+              "semantic_scanned": 20,
+              "semantic_selected": 189,
+              "semantic_throughput_rows": 61,
+              "semantic_truncated": 1,
+              "semantic_truncated_chats": 2,
+              "semantic_truncated_recovered": 1,
+              "semantic_truncated_retries": 1,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 1
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "a448bdea0fe74a1ba9…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795353954,
+            "finished_at": 1795354059,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 0,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 2046454,
+              "fresh_stream_pending_rows": 8950,
+              "semantic_batches_run": 5,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 16,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 2,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 28,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 83,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 4,
+                "low_confidence": 5,
+                "semantic_parse_error": 3
+              },
+              "semantic_rejected": 12,
+              "semantic_rows_eligible": 419,
+              "semantic_rows_ineligible": 35,
+              "semantic_rows_read": 537,
+              "semantic_scanned": 83,
+              "semantic_selected": 494,
+              "semantic_throughput_rows": 327,
+              "semantic_truncated": 2,
+              "semantic_truncated_chats": 2,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 1,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 2
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "3088fc6444c54c4fb7…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795352154,
+            "finished_at": 1795352237,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 0,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 2046752,
+              "fresh_stream_pending_rows": 9244,
+              "semantic_batches_run": 3,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 3,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 2,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 11,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 24,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 8
+              },
+              "semantic_rejected": 8,
+              "semantic_rows_eligible": 170,
+              "semantic_rows_ineligible": 22,
+              "semantic_rows_read": 216,
+              "semantic_scanned": 24,
+              "semantic_selected": 177,
+              "semantic_throughput_rows": 60,
+              "semantic_truncated": 2,
+              "semantic_truncated_chats": 2,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 1,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 2
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "6e2345169167430f9e…[clipped]",
+            "status": "completed",
+            "attempt": 2,
+            "created_at": 1795349486,
+            "finished_at": 1795350491,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 0,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 2046806,
+              "fresh_stream_pending_rows": 9299,
+              "semantic_batches_run": 6,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 12,
+              "semantic_catch_up_runs": 2,
+              "semantic_chats_deferred": 4,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 26,
+              "semantic_fresh_batches": 2,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 122,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 6,
+                "dispute": 1,
+                "semantic_parse_error": 3,
+                "low_confidence": 4
+              },
+              "semantic_rejected": 14,
+              "semantic_rows_eligible": 333,
+              "semantic_rows_ineligible": 58,
+              "semantic_rows_read": 513,
+              "semantic_scanned": 122,
+              "semantic_selected": 426,
+              "semantic_throughput_rows": 118,
+              "semantic_truncated": 6,
+              "semantic_truncated_chats": 4,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 4,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 6
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "4f63b7b89f3241a59c…[clipped]",
+            "status": "failed",
+            "attempt": 3,
+            "created_at": 1795345886,
+            "finished_at": 1795347809,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 0,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 2046903,
+              "fresh_stream_pending_rows": 9348,
+              "semantic_batches_run": 11,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 25,
+              "semantic_catch_up_runs": 3,
+              "semantic_chats_deferred": 6,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 46,
+              "semantic_fresh_batches": 3,
+              "semantic_fresh_lanes": 2,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 28,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 2,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "semantic_parse_error": 2,
+                "hearsay_or_joke": 15,
+                "low_confidence": 4
+              },
+              "semantic_rejected": 21,
+              "semantic_rows_eligible": 813,
+              "semantic_rows_ineligible": 110,
+              "semantic_rows_read": 950,
+              "semantic_scanned": 46,
+              "semantic_selected": 836,
+              "semantic_throughput_rows": 509,
+              "semantic_truncated": 10,
+              "semantic_truncated_chats": 6,
+              "semantic_truncated_recovered": 1,
+              "semantic_truncated_retries": 7,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 10
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          }
+        ],
+        "progress_snapshot": {
+          "backlog_rows": 10553,
+          "backlog_chats": 2,
+          "pending_rows": 10553,
+          "pending_chats": 2,
+          "actionable_rows": 0,
+          "actionable_chats": 0,
+          "lag_seconds": 124935857,
+          "lag_seconds_source": "cursor_distance",
+          "deferred_chats": 2,
+          "next_retry_at": 1795357555,
+          "watermark": 2426554,
+          "fresh_lanes": 2,
+          "truncated_chats": 2,
+          "lag_rows": 2048009,
+          "lag_chats": 2,
+          "lag_actionable_rows": 0,
+          "lag_actionable_chats": 0,
+          "lag_source": "cursor_distance",
+          "lag_measured_at": 1795355755,
+          "lag_partial": false
+        },
+        "semantic_backlog": {
+          "rows": 0,
+          "chats": 0
+        },
+        "cursors": [
+          {
+            "chat": "chat-f42f8a1b",
+            "cursor": 44033,
+            "max_id": 2426557,
+            "rows_after_cursor": 2046676,
+            "oldest_after_cursor": 1670419898,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-c29f51e6",
+            "cursor": 2417051,
+            "max_id": 2426558,
+            "rows_after_cursor": 1614,
+            "oldest_after_cursor": 1795027182,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-eaa201f8",
+            "cursor": 2409611,
+            "max_id": 2409611,
+            "rows_after_cursor": 0,
+            "oldest_after_cursor": null,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "cursor": 2415180,
+            "max_id": 2415180,
+            "rows_after_cursor": 0,
+            "oldest_after_cursor": null,
+            "cursor_lag_consistent": true
+          }
+        ],
+        "watermark": 2426554,
+        "last_semantic_ts": {
+          "-100XXXXXXX": 1795355755,
+          "chat-anon-2": 1795067721,
+          "-100XXXXXXX": 1795355755,
+          "chat-anon-1": 1794820642
+        },
+        "measured_lag_payload": {
+          "available": true,
+          "rows": 2048009,
+          "worst_rows": 2046397,
+          "partial": false,
+          "age_seconds": 124935857,
+          "ts": 1795355755
+        },
+        "recomputed_lag_rows": 2048290,
+        "reason_codes": {
+          "scope": "global",
+          "generated_at": 1795356525,
+          "window_seconds": 604800,
+          "items": [
+            {
+              "event": "activated",
+              "count_window": 3595,
+              "windows": {
+                "24h": 1093,
+                "7d": 3595,
+                "30d": 8484
+              },
+              "last_ts": 1795355831,
+              "last_outcome": "success",
+              "last_reason": "activated"
+            },
+            {
+              "event": "suspended",
+              "count_window": 743,
+              "windows": {
+                "24h": 173,
+                "7d": 743,
+                "30d": 1712
+              },
+              "last_ts": 1795354059,
+              "last_outcome": "skipped",
+              "last_reason": "suspended"
+            },
+            {
+              "event": "lesson_proposed",
+              "count_window": 673,
+              "windows": {
+                "24h": 189,
+                "7d": 673,
+                "30d": 1927
+              },
+              "last_ts": 1795355831,
+              "last_outcome": "success",
+              "last_reason": "lesson_proposed"
+            },
+            {
+              "event": "validation_passed",
+              "count_window": 673,
+              "windows": {
+                "24h": 189,
+                "7d": 673,
+                "30d": 1925
+              },
+              "last_ts": 1795355831,
+              "last_outcome": "success",
+              "last_reason": "validation_passed"
+            },
+            {
+              "event": "experience_recorded",
+              "count_window": 441,
+              "windows": {
+                "24h": 87,
+                "7d": 441,
+                "30d": 3276
+              },
+              "last_ts": 1795355831,
+              "last_outcome": "success",
+              "last_reason": "experience_recorded"
+            },
+            {
+              "event": "feedback_linked",
+              "count_window": 400,
+              "windows": {
+                "24h": 89,
+                "7d": 400,
+                "30d": 2763
+              },
+              "last_ts": 1795355774,
+              "last_outcome": "success",
+              "last_reason": "feedback_linked"
+            },
+            {
+              "event": "retrieved",
+              "count_window": 240,
+              "windows": {
+                "24h": 28,
+                "7d": 240,
+                "30d": 860
+              },
+              "last_ts": 1795353955,
+              "last_outcome": "skipped",
+              "last_reason": "retrieval_empty"
+            },
+            {
+              "event": "superseded",
+              "count_window": 12,
+              "windows": {
+                "24h": 1,
+                "7d": 12,
+                "30d": 104
+              },
+              "last_ts": 1795346127,
+              "last_outcome": "success",
+              "last_reason": "superseded"
+            },
+            {
+              "event": "validation_failed",
+              "count_window": 0,
+              "windows": {
+                "24h": 0,
+                "7d": 0,
+                "30d": 408
+              },
+              "last_ts": 1794614799,
+              "last_outcome": "failed",
+              "last_reason": "validation_failed"
+            }
+          ]
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "review_job_present",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "durable_payload_present",
+            "ok": true,
+            "detail": "26"
+          },
+          {
+            "name": "cursor_identity_present",
+            "ok": true,
+            "detail": "4"
+          },
+          {
+            "name": "cursor_scope_chat",
+            "ok": true,
+            "detail": "['chat-bb8fd239', 'chat-39b94607', 'chat-20f9e03a', 'chat-316e52ba']"
+          },
+          {
+            "name": "lag_measurement_available",
+            "ok": true,
+            "detail": "{'available': True, 'rows': 2048009, 'worst_rows': 2046397, 'partial': False, 'age_seconds': 124935857, 'ts': 1795355755}"
+          },
+          {
+            "name": "cursor_lag_recomputed",
+            "ok": true,
+            "detail": "[{'chat': 'chat-bb8fd239', 'cursor': 44033, 'max_id': 2426557, 'rows_after_cursor': 2046676, 'oldest_after_cursor': 1670419898, 'cursor_lag_consistent': True}, {'chat': 'chat-39b94607', 'cursor': 2417051, 'max_id': 2426558, 'rows_after_cursor': 1614, 'oldest_after_cursor': 1795027182, 'cursor_lag_consistent': True}, {'chat': 'chat-20f9e03a', 'cursor': 2409611, 'max_id': 2409611, 'rows_…[clipped]"
+          },
+          {
+            "name": "progress_matches_measured",
+            "ok": true,
+            "detail": "{'snapshot': 2048009, 'recomputed': 2048290}"
+          },
+          {
+            "name": "drain_cycles_recorded",
+            "ok": true,
+            "detail": "[{'job_id': 'a087a062536b477cad…[clipped]', 'status': 'completed', 'attempt': 1, 'created_at': 1795355754, 'finished_at': 1795355831, 'counters': {'archive_directions': 0, 'archive_llm_unavailable': 0, 'archive_rows_scanned': 0, 'archive_skipped_fresh_backlog': 0, 'archive_write_failures': 0, 'fresh_stream_lag_rows': 2046397, 'fresh_stream_pending_rows': 8893, 'semantic_batches_run': 3…[clipped]"
+          }
+        ]
+      },
+      "duration_s": 2.695
+    },
+    {
+      "id": "k3_settings",
+      "title": "Persisted settings/models/prompts not overwritten",
+      "req_ids": [
+        "SXR-K3-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only PG bot_settings/chat_profiles; contract failed",
+      "production_observed": false,
+      "summary": "сохранённые настройки/модели/промпты не подтверждены: protected_not_rewritten:models.llm_model_name, override_counts_unchanged, chat_profiles_unchanged_since_baseline, prompts_not_overwritten",
+      "details": {
+        "baseline": {
+          "source": "release-evidence/2.58.200/deploy.md",
+          "deployed_version": "2.58.200",
+          "deploy_at_utc": "2026-11-14T05:18:47+00:00",
+          "bot_settings_total": 548,
+          "chat_profiles_max_updated_at": "2026-11-13T11:07:51+00:00",
+          "override_key_counts": [
+            5,
+            8,
+            31
+          ],
+          "protected_settings": {
+            "flags.budgets_enabled": {
+              "value": false,
+              "updated_date": "2026-10-25"
+            },
+            "models.llm_model_name": {
+              "value": null,
+              "updated_date": "2026-11-11"
+            },
+            "models.llm_base_url": {
+              "value": null,
+              "updated_date": "2026-09-12"
+            }
+          },
+          "allowed_new_prompt_keys": [
+            "prompts.factcheck_subject_system_prompt"
+          ]
+        },
+        "settings_total": 548,
+        "settings_by_category": {
+          "keys": 18,
+          "models": 67,
+          "flags": 110,
+          "limits": 231,
+          "reactions": 39,
+          "memory": 43,
+          "prompts": 29,
+          "content": 7,
+          "temporal": 4
+        },
+        "protected_settings": {
+          "flags.budgets_enabled": {
+            "present": true,
+            "updated_at": "2026-10-25T06:13:07.439995+00:00",
+            "updated_date_matches": true
+          },
+          "models.llm_model_name": {
+            "present": true,
+            "updated_at": "2026-11-18T07:40:08.346848+00:00",
+            "updated_date_matches": false
+          },
+          "models.llm_base_url": {
+            "present": true,
+            "updated_at": "2026-09-12T05:43:07.884798+00:00",
+            "updated_date_matches": true
+          }
+        },
+        "protected_values": {
+          "flags.budgets_enabled": false,
+          "models.llm_model_name": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "models.llm_base_url": "https://nano-gpt.com/api/v1"
+        },
+        "chat_profiles": {
+          "chats": 3,
+          "override_counts": [
+            5,
+            8,
+            32
+          ],
+          "max_updated_at": "2026-11-22T13:14:05.288616+00:00",
+          "rows": [
+            {
+              "chat": "chat-e6b88c2c",
+              "updated_at": "2026-10-28T08:54:24.139196+00:00",
+              "override_count": 5
+            },
+            {
+              "chat": "chat-c29f51e6",
+              "updated_at": "2026-11-11T13:14:05.843018+00:00",
+              "override_count": 8
+            },
+            {
+              "chat": "chat-f42f8a1b",
+              "updated_at": "2026-11-22T13:14:05.288616+00:00",
+              "override_count": 32
+            }
+          ],
+          "attribution": {
+            "baseline_max_updated_at": "2026-11-13T11:07:51+00:00",
+            "post_deploy_changes": [
+              {
+                "chat": "chat-f42f8a1b",
+                "updated_at": "2026-11-22T13:14:05.288616+00:00",
+                "override_count": 32
+              }
+            ],
+            "attributed": [],
+            "unattributed": [
+              {
+                "chat": "chat-f42f8a1b",
+                "updated_at": "2026-11-22T13:14:05.288616+00:00",
+                "override_count": 32,
+                "provenance": null,
+                "candidates": 125
+              }
+            ],
+            "ok": false,
+            "window_s": 300.0
+          },
+          "provenance_errors": {},
+          "provenance_source": "prompt_activations (kind=manual_edit/manual_* — правки владельца) + chat_lore_history(field=chat_params, changed_by≠NULL); запись релиза/миграции такого следа не оставляет"
+        },
+        "prompts": {
+          "count": 29,
+          "changed_after_deploy": [
+            "prompts.checkup_system_prompt"
+          ],
+          "allowed_new": [
+            "prompts.factcheck_subject_system_prompt"
+          ]
+        },
+        "feature_switches": {
+          "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+          "SOURCE_READ_ENABLED": true,
+          "TOOL_CHAIN_LIMITS_ENABLED": true
+        },
+        "assertions": [
+          {
+            "name": "persisted_config_readable",
+            "ok": true,
+            "detail": "PG bot_settings/chat_profiles read-only"
+          },
+          {
+            "name": "settings_not_deleted",
+            "ok": true,
+            "detail": "{'now': 548, 'baseline': 548}"
+          },
+          {
+            "name": "protected_present:flags.budgets_enabled",
+            "ok": true,
+            "detail": "{'present': True, 'updated_at': '2026-10-25T06:13:07.439995+00:00', 'updated_date_matches': True}"
+          },
+          {
+            "name": "protected_not_rewritten:flags.budgets_enabled",
+            "ok": true,
+            "detail": "{'present': True, 'updated_at': '2026-10-25T06:13:07.439995+00:00', 'updated_date_matches': True}"
+          },
+          {
+            "name": "protected_present:models.llm_model_name",
+            "ok": true,
+            "detail": "{'present': True, 'updated_at': '2026-11-18T07:40:08.346848+00:00', 'updated_date_matches': False}"
+          },
+          {
+            "name": "protected_not_rewritten:models.llm_model_name",
+            "ok": false,
+            "detail": "{'present': True, 'updated_at': '2026-11-18T07:40:08.346848+00:00', 'updated_date_matches': False}"
+          },
+          {
+            "name": "protected_present:models.llm_base_url",
+            "ok": true,
+            "detail": "{'present': True, 'updated_at': '2026-09-12T05:43:07.884798+00:00', 'updated_date_matches': True}"
+          },
+          {
+            "name": "protected_not_rewritten:models.llm_base_url",
+            "ok": true,
+            "detail": "{'present': True, 'updated_at': '2026-09-12T05:43:07.884798+00:00', 'updated_date_matches': True}"
+          },
+          {
+            "name": "budgets_flag_persisted_false",
+            "ok": true,
+            "detail": "False"
+          },
+          {
+            "name": "provenance_readable",
+            "ok": true,
+            "detail": "{}"
+          },
+          {
+            "name": "override_counts_unchanged",
+            "ok": false,
+            "detail": "{'now': [5, 8, 32], 'baseline': [5, 8, 31], 'delta': 1, 'no_reduction': True, 'attribution_ok': False, 'attributed': [], 'unattributed': [{'chat': 'chat-bb8fd239', 'updated_at': '2026-11-22T13:14:05.288616+00:00', 'override_count': 32, 'provenance': None, 'candidates': 125}]}"
+          },
+          {
+            "name": "chat_profiles_unchanged_since_baseline",
+            "ok": false,
+            "detail": "{'now_max_updated_at': '2026-11-22T13:14:05.288616+00:00', 'baseline_max_updated_at': '2026-11-13T11:07:51+00:00', 'post_deploy_changes': [{'chat': 'chat-bb8fd239', 'updated_at': '2026-11-22T13:14:05.288616+00:00', 'override_count': 32}], 'attributed_owner_edits': [], 'unattributed': [{'chat': 'chat-bb8fd239', 'updated_at': '2026-11-22T13:14:05.288616+00:00', 'override_count': 32, 'pro…[clipped]"
+          },
+          {
+            "name": "prompts_not_overwritten",
+            "ok": false,
+            "detail": "['prompts.checkup_system_prompt']"
+          },
+          {
+            "name": "fixes_not_shadowed",
+            "ok": true,
+            "detail": "{'MODEL_CAPACITY_RESOLVER_ENABLED': True, 'SOURCE_READ_ENABLED': True, 'TOOL_CHAIN_LIMITS_ENABLED': True}"
+          }
+        ]
+      },
+      "duration_s": 0.008
+    },
+    {
+      "id": "l8_rollup",
+      "title": "I1–I6 structured rollup (no new behavior)",
+      "req_ids": [
+        "SXR-L8-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "rollup over production-observed I1/I2 facts",
+      "production_observed": true,
+      "summary": "I1/I2 наблюдены (3 пунктов observed, 0 not_observed, 3 not_run); свод без нового поведения",
+      "details": {
+        "items": {
+          "I1_journal_and_spool": {
+            "status": "observed",
+            "cause_evidence": {
+              "attempts_total": 90890,
+              "journal_markers": {
+                "journal_spooled": 0,
+                "attempt_lost": 0,
+                "journal_read_failed": 0,
+                "operational_error": 0
+              }
+            },
+            "fix_evidence": {
+              "last_attempt_display": {
+                "mode": null,
+                "visible_ts": 1795356355,
+                "outcome": "passed",
+                "reason_code": "",
+                "stage": "considered"
+              },
+              "spool_rows": 0,
+              "spool_bad_rows": 0,
+              "accumulated_rows_preserved": 90890
+            },
+            "invariants": "attempt rows readable; spool drained without loss"
+          },
+          "I2_fresh_stream": {
+            "status": "observed",
+            "cause_evidence": {
+              "job_kind": "experience.review",
+              "payload_lag": {
+                "available": true,
+                "rows": 2048009,
+                "worst_rows": 2046397,
+                "partial": false,
+                "age_seconds": 124935857,
+                "ts": 1795355755
+              }
+            },
+            "fix_evidence": {
+              "cursor_count": 4,
+              "recomputed_lag_rows": 2048290,
+              "drain_jobs": 5
+            },
+            "invariants": "cursor identity/scope, backlog, lag recomputation"
+          },
+          "I3_lesson_rejected": {
+            "status": "not_run",
+            "reason": "в этом canary нет разрешённого/запрещённого lesson-сценария; факт не наблюдён"
+          },
+          "I4_reason_codes": {
+            "status": "observed",
+            "evidence": {
+              "scope": "global",
+              "generated_at": 1795356525,
+              "window_seconds": 604800,
+              "items": [
+                {
+                  "event": "activated",
+                  "count_window": 3595,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795355831,
+                  "last_outcome": "success",
+                  "last_reason": "activated"
+                },
+                {
+                  "event": "suspended",
+                  "count_window": 743,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795354059,
+                  "last_outcome": "skipped",
+                  "last_reason": "suspended"
+                },
+                {
+                  "event": "lesson_proposed",
+                  "count_window": 673,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795355831,
+                  "last_outcome": "success",
+                  "last_reason": "lesson_proposed"
+                },
+                {
+                  "event": "validation_passed",
+                  "count_window": 673,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795355831,
+                  "last_outcome": "success",
+                  "last_reason": "validation_passed"
+                },
+                {
+                  "event": "experience_recorded",
+                  "count_window": 441,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795355831,
+                  "last_outcome": "success",
+                  "last_reason": "experience_recorded"
+                },
+                {
+                  "event": "feedback_linked",
+                  "count_window": 400,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795355774,
+                  "last_outcome": "success",
+                  "last_reason": "feedback_linked"
+                },
+                {
+                  "event": "retrieved",
+                  "count_window": 240,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795353955,
+                  "last_outcome": "skipped",
+                  "last_reason": "retrieval_empty"
+                },
+                {
+                  "event": "superseded",
+                  "count_window": 12,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795346127,
+                  "last_outcome": "success",
+                  "last_reason": "superseded"
+                },
+                {
+                  "event": "validation_failed",
+                  "count_window": 0,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1794614799,
+                  "last_outcome": "failed",
+                  "last_reason": "validation_failed"
+                }
+              ]
+            },
+            "invariants": "unmapped codes classification (read-only snapshot)"
+          },
+          "I5_incidents": {
+            "status": "not_run",
+            "reason": "инцидентные сценарии требуют управляемого отказа; в canary не исполнялись"
+          },
+          "I6_events": {
+            "status": "not_run",
+            "reason": "событийный путь мемов/инициативы проверяется I1; отдельный I6-сценарий не исполнялся"
+          }
+        },
+        "rollup": {
+          "observed": 3,
+          "not_observed": 0,
+          "not_run": 3,
+          "related_checks": {
+            "i1": "observed",
+            "i2": "observed",
+            "k3": "not_observed",
+            "diagnostic_variants": "not_observed"
+          }
+        },
+        "no_new_behavior": true,
+        "input_evidence_classes": {
+          "i1": "production",
+          "i2": "production"
+        }
+      },
+      "duration_s": 0.0
+    }
+  ],
+  "notes": [
+    "canary не отправляет Telegram-сообщений и не пишет конфигурацию",
+    "production code paths emit in-memory telemetry only; durable mca_events/execution-graph writes are not flushed by this process",
+    "observed != VERIFIED: acceptability решается requirement map после независимой проверки Reviewer"
+  ]
+}
