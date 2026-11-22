@@ -1,0 +1,275 @@
+{
+  "schema": "exp-e-lag-recon/v1",
+  "requirement": "EXP-E-LAG-01",
+  "source": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md §B (L00037)",
+  "role": "DevOps",
+  "mode": "read-only",
+  "probe_utc": "2026-11-22T08:41:09Z",
+  "probe_epoch": 1795336869,
+  "host": {"ip": "192.255.209.205", "hostname": "vps159032-gqg", "checkout": "/var/www/admin_bot", "unit": "admin_bot"},
+  "ssh": {
+    "connections": 3,
+    "detail": "1 failed auth (default key, 08:37Z) -> pause >3min -> recon 08:40:54Z -> main 08:41:09Z with -i adminbot_vps -o IdentitiesOnly=yes",
+    "parallel": false,
+    "fail2ban_triggered": false
+  },
+  "identity": {
+    "deployed_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+    "branch": "release/mod-acl-m4c3-2.58.234",
+    "dirty_tracked": 0,
+    "version": "2.58.234",
+    "user_version": 48,
+    "active_state": "active",
+    "sub_state": "running",
+    "main_pid": 3208535,
+    "n_restarts": 0,
+    "exec_main_start_utc": "2026-11-22T07:54:43Z",
+    "bot_py_processes": 1,
+    "bot_cmdline": "/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py",
+    "db_bytes": 5130063872,
+    "db_wal_bytes": 21020272,
+    "db_shm_bytes": 65536
+  },
+  "effective_config": {
+    "source": "bot_settings (PostgreSQL SELECT) + code defaults @ 56e2450d2",
+    "overrides_found": {
+      "memory.experience_learning_enabled": "true",
+      "memory.experience_review_cadence": "daily"
+    },
+    "overrides_absent_prefix": "memory.experience_semantic_*",
+    "defaults": {
+      "SEMANTIC_CHATS_PER_PASS": 6,
+      "SEMANTIC_PER_CHAT_MAX": 50,
+      "SEMANTIC_MSG_TEXT_CAP": 300,
+      "SEMANTIC_BATCH_MAX_TOKENS": 1500,
+      "SEMANTIC_BATCHES_PER_RUN": 12,
+      "SEMANTIC_RUN_BUDGET_SECONDS": 180,
+      "tick_seconds": 900,
+      "fresh_tail_rows": 5000,
+      "pending_chat_cap": 256,
+      "retry_base_seconds": 900,
+      "retry_max_seconds": 21600,
+      "retry_max_attempts": 5
+    }
+  },
+  "db": {
+    "smart_messages": {
+      "rows": 2103727,
+      "min_id": 1,
+      "max_id": 2425955,
+      "oldest_ts": 1670419898,
+      "oldest_utc": "2022-12-07T13:31:38Z",
+      "newest_ts": 1795336788,
+      "newest_utc": "2026-11-22T08:39:48Z",
+      "newest_age_s": 82
+    },
+    "chats": [
+      {"chat_id": -1002661910336, "rows": 2089997, "min_id": 1, "max_id": 2425955, "oldest_ts": 1670419898, "newest_ts": 1795336788},
+      {"chat_id": -1004482340693, "rows": 13502, "min_id": 2328716, "max_id": 2425954, "oldest_ts": 1791476653, "newest_ts": 1795336734},
+      {"chat_id": 5885953495, "rows": 203, "min_id": 11373, "max_id": 2415180, "oldest_ts": 1787414025, "newest_ts": 1794984708},
+      {"chat_id": 1313107079, "rows": 9, "min_id": 26193, "max_id": 2409611, "oldest_ts": 1788079694, "newest_ts": 1794737934},
+      {"chat_id": 42115912, "rows": 4, "min_id": 26221, "max_id": 29918},
+      {"chat_id": 134812796, "rows": 3, "min_id": 2292739, "max_id": 2362578},
+      {"chat_id": 391148065, "rows": 2, "min_id": 2253678, "max_id": 2253679},
+      {"chat_id": 8118114592, "rows": 2, "min_id": 2384748, "max_id": 2384749},
+      {"chat_id": 8967708075, "rows": 2, "min_id": 2369923, "max_id": 2369924},
+      {"chat_id": 527255716, "rows": 1, "min_id": 2377650, "max_id": 2377650},
+      {"chat_id": 529151103, "rows": 1, "min_id": 29606, "max_id": 29606},
+      {"chat_id": 972412990, "rows": 1, "min_id": 2391731, "max_id": 2391731}
+    ],
+    "task_jobs_experience_review": {
+      "completed": 888,
+      "completed_first_utc": "2026-10-05T06:11:49Z",
+      "failed": 1,
+      "failed_last_utc": "2026-11-14T19:56:52Z",
+      "interrupted": 1,
+      "interrupted_last_utc": "2026-11-18T04:54:54Z",
+      "last_completed_created_utc": "2026-11-22T08:39:47Z"
+    }
+  },
+  "semantic_state": {
+    "source": "latest task_jobs.payload (kind=experience.review), updated_at 2026-11-22T08:39:47Z",
+    "watermark": 2425954,
+    "max_id": 2425955,
+    "rows_after_watermark": 1,
+    "pending_sum": 10815,
+    "pending_chats": 2,
+    "pending": {"-1002661910336": 9130, "-1004482340693": 1685},
+    "pending_since": {"-1002661910336": 1794980710, "-1004482340693": 1794994073},
+    "pending_since_utc": {"-1002661910336": "2026-11-18T05:45:10Z", "-1004482340693": "2026-11-18T09:27:53Z"},
+    "cursors": {"-1002661910336": 43064, "-1004482340693": 2415118, "1313107079": 2409611, "5885953495": 2415180},
+    "last_ts": {"-1002661910336": 1794980557, "5885953495": 1795067721, "-1004482340693": 1794977705, "1313107079": 1794820642},
+    "retry": {
+      "-1002661910336": {"attempts": 2, "retry_at": 1795261295, "reason": "parse:no_json_array", "retry_at_utc": "2026-11-21T11:41:35Z", "active": false},
+      "-1004482340693": {"attempts": 1, "retry_at": 1795260395, "reason": "parse:no_json_array", "retry_at_utc": "2026-11-21T11:26:35Z", "active": false}
+    },
+    "archive_keys": {
+      "archive_start": {"-1004482340693": 2391910, "1313107079": 2404611},
+      "archive_cursor": {
+        "-1004482340693": {"rowid": 2391900, "last_ts": 1794857019, "coverage_year": 2026},
+        "1313107079": {"rowid": 2352197, "last_ts": 1794818898, "coverage_year": 2026}
+      },
+      "main_chat_has_archive_keys": false
+    },
+    "semantic_lag": {
+      "available": true,
+      "ts": 1795336787,
+      "rows": 2048762,
+      "chats": 2,
+      "actionable_rows": 2048762,
+      "actionable_chats": 2,
+      "worst_chat": -1002661910336,
+      "worst_rows": 2047077,
+      "worst_cursor": 43064,
+      "worst_max_id": 2425955,
+      "measured_chats": 2,
+      "failed_chats": 0,
+      "partial": false,
+      "oldest_ts": 1670419898,
+      "age_seconds": 124916889
+    },
+    "semantic_progress": {
+      "pending_rows": 10815,
+      "pending_chats": 2,
+      "lag_rows": 2048762,
+      "lag_chats": 2,
+      "lag_source": "cursor_distance",
+      "lag_partial": false,
+      "lag_seconds": 124916889,
+      "deferred_chats": 0,
+      "watermark": 2425954
+    }
+  },
+  "per_chat_lag": [
+    {"chat_id": -1002661910336, "cursor": 43064, "rows_after_cursor": 2047077, "oldest_ts": 1670419898, "oldest_utc": "2022-12-07T13:31:38Z", "oldest_age_s": 124916972, "max_id": 2425955, "total_rows": 2089997},
+    {"chat_id": -1004482340693, "cursor": 2415118, "rows_after_cursor": 1685, "oldest_ts": 1794994073, "oldest_utc": "2026-11-18T09:27:53Z", "oldest_age_s": 342797, "max_id": 2425954, "total_rows": 13502},
+    {"chat_id": 1313107079, "cursor": 2409611, "rows_after_cursor": 0, "total_rows": 9},
+    {"chat_id": 5885953495, "cursor": 2415180, "rows_after_cursor": 0, "total_rows": 203}
+  ],
+  "lag_total_rows_after_cursor": 2048762,
+  "max_id_minus_cursor_main_chat": 2382891,
+  "passes_recent": {
+    "window_utc": ["2026-11-22T02:37:26Z", "2026-11-22T08:39:47Z"],
+    "window_s": 21741,
+    "jobs": 24,
+    "interval_s": 900,
+    "uniform": true,
+    "semantic_rows_read": 100,
+    "semantic_rows_eligible": 90,
+    "semantic_rows_ineligible": 10,
+    "semantic_selected": 90,
+    "semantic_throughput_rows": 0,
+    "semantic_batches_run": 0,
+    "semantic_llm_unavailable": 1,
+    "semantic_extracted": 0,
+    "semantic_candidates": 0,
+    "semantic_rejected": 0,
+    "semantic_parse_invalid": 0,
+    "semantic_budget_exhausted": 0,
+    "job_duration_s_range": [7, 17],
+    "job_status": "completed",
+    "lag_rows_series": [2048297, 2048310, 2048324, 2048328, 2048332, 2048337, 2048337, 2048338, 2048339, 2048349, 2048361, 2048381, 2048418, 2048496, 2048534, 2048552, 2048569, 2048574, 2048601, 2048610, 2048610, 2048666, 2048691, 2048762],
+    "watermark_series": [2425490, 2425499, 2425517, 2425521, 2425525, 2425530, 2425530, 2425531, 2425532, 2425542, 2425554, 2425574, 2425611, 2425688, 2425727, 2425745, 2425762, 2425767, 2425794, 2425803, 2425803, 2425859, 2425883, 2425954],
+    "lag_growth_rows": 465,
+    "lag_growth_rows_per_hour": 77.0,
+    "inflow_rows_per_day_est": 1848,
+    "throughput_rows_per_pass": 0
+  },
+  "journal": {
+    "unit": "admin_bot",
+    "since_utc": "2026-11-20T00:00:00Z",
+    "window_hours": 56.8,
+    "counts": {
+      "semantic_batch_failed": 216,
+      "semantic_batch_failed_first_utc": "2026-11-20T00:02:22Z",
+      "semantic_batch_failed_last_utc": "2026-11-22T08:39:56Z",
+      "LLMBadResponseError": 261,
+      "kind_truncated_reasoning": 260,
+      "finish_reason_length": 488,
+      "kind_reasoning_only": 0,
+      "semantic_parse_invalid": 1,
+      "semantic_discovery_failed": 0,
+      "semantic_window_read_failed": 0,
+      "mca16_lines": 434,
+      "http_status_429_servicewide": 0,
+      "http_status_503_servicewide": 1590,
+      "tracebacks_servicewide": 443,
+      "llm_request_ok_servicewide": 740
+    },
+    "batch_failed_per_hour": 3.8,
+    "batch_failed_hourly_buckets": "3-4 per hour for all 57 hours",
+    "hourly_complete": true,
+    "exception_shape": "LLMBadResponseError: chat/completions: no final text | kind=truncated_reasoning | finish_reason=length"
+  },
+  "events": [
+    {"event_name": "activated", "outcome": "success", "n": 1557, "last": 1795336796},
+    {"event_name": "initiative_observer_scan", "outcome": "success", "n": 3232, "last": 1795336734},
+    {"event_name": "ingestion_live", "outcome": "success", "n": 5031, "last": 1795336788}
+  ],
+  "experience_tables": {
+    "mca_experience_episodes": {"rows": 3502, "last24h": 33},
+    "mca_experience_feedback": "absent (OperationalError)",
+    "mca_experience_lessons": "absent (OperationalError)"
+  },
+  "root_cause": {
+    "primary": "head_of_line_truncated_reasoning",
+    "chain": [
+      "cursor of main chat pinned at id 43064 (2.0% of 2,089,997 rows); no archive_start/archive_cursor keys -> legacy cursor never re-anchored by _init_chat_stream (applies only at first chat connect)",
+      "_semantic_window reads oldest 50 rows (id > cursor ORDER BY id) -> new messages unreachable behind the 2M tail",
+      "one merged LLM call for up to 6 chats x 50 rows (90 eligible) with max_output_tokens=1500 -> reasoning-only response, finish_reason=length",
+      "llm_client raises LLMBadResponseError(kind=truncated_reasoning) -> _semantic_llm_batch returns None",
+      "_semantic_pass increments semantic_llm_unavailable and breaks the whole pass; cursor only advances via _book_semantic_window -> 0 throughput",
+      "_defer_semantic_chat applies only to read_error and parse-invalid; raw=None path has no backoff/split -> next 900s tick repeats the same window deterministically",
+      "small chat is in the same batch and is blocked by the big chat (1,685 rows could drain in ~34 successful batches)",
+      "archive drain blocked: archive_skipped_fresh_backlog=1"
+    ],
+    "code_refs": {
+      "constants": "services/mca_experience_jobs.py:139-142,151-152",
+      "tick": "services/memory_maintenance.py:146 (_EXPERIENCE_REVIEW_TICK_SECONDS=900)",
+      "pass_loop": "services/mca_experience_jobs.py:2007-2030,2091-2100",
+      "llm_batch": "services/mca_experience_jobs.py:2663-2681",
+      "cursor_book": "services/mca_experience_jobs.py:2454-2475",
+      "defer": "services/mca_experience_jobs.py:2483-2511",
+      "init_chat_stream": "services/mca_experience_jobs.py:2576-2597",
+      "lag_measure": "services/mca_experience_jobs.py:2345-2396",
+      "exception": "services/llm_client.py:449,665 (RESPONSE_KIND_TRUNCATED_REASONING, is_truncation_finish_reason)"
+    },
+    "hypotheses": {
+      "discovery_watermark_ahead": "yes as symptom (watermark=max_id-1), not cause",
+      "failed_batch_blocks_cursor": "yes (break aborts pass)",
+      "one_batch_per_tick": "no longer: loop up to 12 batches, but first failure zeroes the pass",
+      "chats_competing": "yes, both chats share one batch",
+      "llm_unavailable_429": "no 429; responses arrive truncated, counter name misclassifies it",
+      "restart_durable_reset": "no (NRestarts=0, cursors/watermark monotonic)"
+    }
+  },
+  "owner_numbers_reconciliation": {
+    "owner_lag_rows": 2045946,
+    "measured_lag_rows": 2048762,
+    "delta_rows": 2816,
+    "owner_pending_rows": 8000,
+    "measured_pending_rows": 10815,
+    "delta_pending_rows": 2815,
+    "owner_cursor_rowid": 43064,
+    "measured_cursor_main_chat": 43064,
+    "conclusion": "lag = measured COUNT after cursor (same metric, +new arrivals while cursor frozen); pending = discovered-not-processed counter (<=500 rows/pass discovery, cap 256 chats), structurally != lag; cursor exact match"
+  },
+  "not_measured": [
+    "origin/who set cursor 43064 (no durable cursor history before the last 24 jobs; DB has 890 jobs since 2026-10-05)",
+    "line-level pairing batch_failed <-> truncated_reasoning (counts only, no log text printed)",
+    "exact prompt token size and model of the failing call",
+    "whether a smaller batch succeeds (requires a live LLM call; out of scope)",
+    "attribution of 1590 service-wide status=503 (embeddings P0, not E-LAG)",
+    "inflow/lag history before 2026-11-20 journal window and before the last 24 jobs"
+  ],
+  "hygiene": {
+    "db_access": "file:local_database.db?mode=ro + PRAGMA query_only=ON",
+    "pg_access": "SELECT only on bot_settings",
+    "writes": 0,
+    "llm_calls": 0,
+    "db_copies": 0,
+    "production_temp_files_created": 0,
+    "background_processes_created": 0,
+    "artifacts_to_clean": []
+  }
+}
