@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T22:15:00+12:00",
+  "updated": "2026-11-22T22:40:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2972,7 +2972,7 @@
       "priority": "P0",
       "status": "PENDING",
       "execution_state": "acceptance_in_progress",
-      "active_work": "Owner resumed acceptance on 2026-11-14: map rebinding to deployed 0e4a144d (PM), agent-owned live canaries on production (DevOps + Builder harnesses), then release/delivery gates. No code changes. | 2026-11-22: E-TRUNC/E-LAG owner amendment active (owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f9..., section B; map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json; rows EXP-E-TRUNC-01, EXP-E-LAG-01 PENDING). Builder fix/exp-e-trunc-lag from deployed 56e2450d2 (session ses_dfd9d7e46ffe3iEhClbsdXRN5A) + read-only E-LAG recon (ses_dfd9d7e45ffetxZUYl63hhjwIz); both resumed after backend restart. No new epic/queue; no deploy yet; release target 2.58.235. | 2026-11-22 E-LAG recon a6433095b: lag 2,048,762, pending 10,815, cursor 43,064, oldest 2022-12-07, 24 passes throughput 0, 260/261 truncated_reasoning; exact cause head-of-line + missing archive/fresh anchor; Builder continues with facts. | 2026-11-22 E-TRUNC/E-LAG candidate ece1e1ca9 (code 819361a71, base 56e2450d2) pushed: model-aware budget 4608/8192, 120-row cap, bounded retries + durable truncation; fresh lane boundary/merge, bounded catch-up 36/600s/120, discovery 5k; tests 9/9 new, 288 relevant; independent review ses_dfd780a0affeZ4528J1WnEFXVD running. Real lag decrease RFL. | 2026-11-22: independent review of ece1e1ca9 NEEDS_FIXES: B01 tail retry state cleared by successful fresh batch -> eternal 50-row retry under continuous inflow; N01 fresh lane gated by tail retry_at. Builder narrow fix B01/N01 on same branch. | 2026-11-22 B01/N01 fixed tip 1df6fff16 (fix a5049c842): per-lane retry state, fresh independent of tail backoff; re-review running. | 2026-11-22 re-review 1df6fff16: B01/N01 closed, new B02: _inherit_cursor drops fresh attempts/retry_at/row_limit; each job restarts 50-row window. Narrow fix B02 on same branch. | 2026-11-22 B02 fixed tip 066909923 (fix 161a17059): fresh attempts/retry_at/row_limit/reason inherited across jobs; 13 tests; re-review running. | 2026-11-22 r3 APPROVED_FOR_RELEASE_PREPARATION (55aafa79f): B02 closed, B01/N01 remain closed; release 2.58.235 assembly next, then delta review/deploy and bounded live lag check.",
+      "active_work": "Owner resumed acceptance on 2026-11-14: map rebinding to deployed 0e4a144d (PM), agent-owned live canaries on production (DevOps + Builder harnesses), then release/delivery gates. No code changes. | 2026-11-22: E-TRUNC/E-LAG owner amendment active (owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f9..., section B; map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json; rows EXP-E-TRUNC-01, EXP-E-LAG-01 PENDING). Builder fix/exp-e-trunc-lag from deployed 56e2450d2 (session ses_dfd9d7e46ffe3iEhClbsdXRN5A) + read-only E-LAG recon (ses_dfd9d7e45ffetxZUYl63hhjwIz); both resumed after backend restart. No new epic/queue; no deploy yet; release target 2.58.235. | 2026-11-22 E-LAG recon a6433095b: lag 2,048,762, pending 10,815, cursor 43,064, oldest 2022-12-07, 24 passes throughput 0, 260/261 truncated_reasoning; exact cause head-of-line + missing archive/fresh anchor; Builder continues with facts. | 2026-11-22 E-TRUNC/E-LAG candidate ece1e1ca9 (code 819361a71, base 56e2450d2) pushed: model-aware budget 4608/8192, 120-row cap, bounded retries + durable truncation; fresh lane boundary/merge, bounded catch-up 36/600s/120, discovery 5k; tests 9/9 new, 288 relevant; independent review ses_dfd780a0affeZ4528J1WnEFXVD running. Real lag decrease RFL. | 2026-11-22: independent review of ece1e1ca9 NEEDS_FIXES: B01 tail retry state cleared by successful fresh batch -> eternal 50-row retry under continuous inflow; N01 fresh lane gated by tail retry_at. Builder narrow fix B01/N01 on same branch. | 2026-11-22 B01/N01 fixed tip 1df6fff16 (fix a5049c842): per-lane retry state, fresh independent of tail backoff; re-review running. | 2026-11-22 re-review 1df6fff16: B01/N01 closed, new B02: _inherit_cursor drops fresh attempts/retry_at/row_limit; each job restarts 50-row window. Narrow fix B02 on same branch. | 2026-11-22 B02 fixed tip 066909923 (fix 161a17059): fresh attempts/retry_at/row_limit/reason inherited across jobs; 13 tests; re-review running. | 2026-11-22 r3 APPROVED_FOR_RELEASE_PREPARATION (55aafa79f): B02 closed, B01/N01 remain closed; release 2.58.235 assembly next, then delta review/deploy and bounded live lag check. | 2026-11-22 2.58.235 delta review APPROVED ea943a7b4 (tip f4ad6902f, content b1036c53d, base 56e2450d2); deploy with bounded live lag check next.",
       "blocked_by": [],
       "blocker_sources": {},
       "owner_input": "plans/owner_inputs/2026-11-14-smart-execution-reliability-01.md",
@@ -3105,6 +3105,16 @@
             "verdict": "Approved",
             "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
             "scope": "E-TRUNC/E-LAG B02 re-review",
+            "blocking_findings": []
+          },
+          {
+            "candidate": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+            "review_ref": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.235/delta-review-r1.md#sha256=d85e4139fe3b40cf6129fe0b15a628bf0c25b7e1e4b4ee54d70b150a5a21a42d",
+            "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+            "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_DEPLOY",
+            "scope": "2.58.235 delta review (lineage/bump/DDL0/runbook)",
             "blocking_findings": []
           }
         ]
