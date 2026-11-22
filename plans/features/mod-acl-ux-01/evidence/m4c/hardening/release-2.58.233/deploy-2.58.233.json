@@ -1,0 +1,325 @@
+{
+  "schema": "deploy-evidence/v1",
+  "release": "2.58.233",
+  "feature": "MOD-ACL-UX-01 M4C ACL-hardening S1/S2/S3",
+  "role": "DevOps",
+  "status": "deployed",
+  "verified_claimed": false,
+  "host": "192.255.209.205",
+  "hostname": "vps159032-gqg",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "authorization": {
+    "delta_review": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/delta-review-r1.md",
+    "delta_review_master": "9a2426b4b",
+    "verdict": "APPROVED_FOR_DEPLOY",
+    "scope": "conditional_on_mandatory_preflight",
+    "runbook": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/deploy-runbook-2.58.233.md@f232a3a3",
+    "note": "Runbook/assembly/manifest-dry-run live on the release tip f232a3a3, not on planning master; read from the release branch."
+  },
+  "window_utc": {
+    "recon": "2026-11-22T03:22:58Z",
+    "attempt1_preflight": "2026-11-22T03:27:24Z",
+    "attempt2_preflight": "2026-11-22T03:27:42Z",
+    "backup": "2026-11-22T03:27:42Z-03:28:05Z",
+    "resume": "2026-11-22T03:34:47Z",
+    "manifest_deployed_at": "2026-11-22T03:39:48.253076Z",
+    "restart": "2026-11-22T03:39:48Z",
+    "identity_observed": "2026-11-22T03:41:06Z",
+    "final": "2026-11-22T03:44:58Z"
+  },
+  "identity": {
+    "deployed_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "authorized_tip": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "branch": "release/mod-acl-hardening-2.58.233",
+    "origin_branch_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "content_tip": "aada3af8308149b989c543fa575b22c5736c17df",
+    "product_diff_content_tip_vs_head": 0,
+    "docs_only_after_content_tip": "27 files, +3033 (release evidence/assembly/runbook/tests) - no services/web/config/tests/tools changes",
+    "version": "2.58.233",
+    "schema_version": 48,
+    "ddl": 0,
+    "previous_sha": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "previous_version": "2.58.232",
+    "dirty_tracked": 0,
+    "manifest": {
+      "deployed_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+      "version": "2.58.233",
+      "effect": "deploy",
+      "deployer": "devops-258233",
+      "dirty_tracked": false,
+      "previous_sha": "462568ed7662cf5786a543bce8ecb6618e073c87",
+      "previous_version": "2.58.232",
+      "release_branch": "release/mod-acl-hardening-2.58.233",
+      "deployed_at": "2026-11-22T03:39:48.253076Z",
+      "schema": 1
+    }
+  },
+  "prestate": {
+    "head": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "branch": "release/mod-acl-m4c2-2.58.232",
+    "version": "2.58.232",
+    "dirty_tracked": 0,
+    "main_pid": 3120058,
+    "n_restarts": 0,
+    "health_local": 200,
+    "db_bytes": 5100277760,
+    "db_wal_bytes": 11189952
+  },
+  "single_process_preflight": {
+    "method": "systemctl show admin_bot -p MainPID -p NRestarts; pgrep -af 'bot\\.py'; ExecStart has no --workers",
+    "pre_main_pid": 3120058,
+    "pre_bot_processes": 1,
+    "pre_n_restarts": 0,
+    "pre_mainpid_is_the_single_process": true,
+    "post_main_pid": 3155169,
+    "post_bot_processes": 1,
+    "post_n_restarts": 0,
+    "result": "exactly one bot.py before and after restart"
+  },
+  "acl_preflight": {
+    "method": "PostgreSQL read-only transaction; SQLite read-only connection; no writes, no DDL",
+    "roles_total": 4,
+    "roles_names": ["admin", "local_admin", "moderator", "user"],
+    "roles_detail": [
+      {"name": "admin", "is_custom": false, "role_type": "global_admin", "wildcard": true, "sections": []},
+      {"name": "local_admin", "is_custom": false, "role_type": "local_admin", "wildcard": false, "sections": ["chat_lore", "content", "flags", "limits", "reactions"]},
+      {"name": "moderator", "is_custom": false, "role_type": "moderator", "wildcard": false, "sections": ["limits"]},
+      {"name": "user", "is_custom": false, "role_type": "user", "wildcard": false, "sections": []}
+    ],
+    "custom_roles": 0,
+    "custom_with_section_access": [],
+    "custom_wildcard": [],
+    "wildcard_roles": ["admin"],
+    "admins_total": 3,
+    "admins_by_role": {"admin": 1, "moderator": 2},
+    "chat_admins": 1,
+    "preflight_ok": true,
+    "acl_unchanged_post": true
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258233-20261122T032742Z.db",
+    "bytes": 5100331008,
+    "sha256": "6131797c8906c81c348f24433e23b9fe70d082dcceee87cacba3cd57b9bc6740",
+    "quick_check": "ok",
+    "user_version": 48,
+    "pages": 1245198,
+    "page_size": 4096,
+    "elapsed_s": 23,
+    "method": "sqlite3 backup API from file:local_database.db?mode=ro, run as adminbot",
+    "sidecars": "created by read-only verification; -wal was 0 B and -shm 32768 B; both removed after verification, main .db untouched",
+    "rollback_copy_2_58_232": {
+      "path": "/var/www/admin_bot/backups/predeploy-258232-20261122T004744Z.db",
+      "bytes": 5077651456,
+      "retained": true
+    },
+    "full_integrity_check": "not_run"
+  },
+  "health": {
+    "local": {"http": 200, "version": "2.58.233"},
+    "public": {"http": 200, "version": "2.58.233", "independent_from_windows": true}
+  },
+  "identity_probe": {
+    "code": "verified_deployed",
+    "reason": "",
+    "deployed_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "checkout_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "dirty": false,
+    "conflict": [],
+    "deployed_at": "2026-11-22T03:39:48.253076Z",
+    "process_started_at": "2026-11-22T03:39:49.703818Z",
+    "process_start_derivation": "systemd ExecMainStartTimestampMonotonic (892425371171 us) + /proc/uptime; caller-supplied process_started_at is required by collect_identity",
+    "version_provenance": {"runtime": "2.58.233", "manifest": "2.58.233", "consistent": true},
+    "upstream_head_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "upstream_ref": "refs/remotes/origin/release/mod-acl-hardening-2.58.233",
+    "sources": ["release_manifest", "git_head", "git_cli", "runtime_app_version", "process_start"]
+  },
+  "process_post": {
+    "main_pid": 3155169,
+    "active_state": "active",
+    "sub_state": "running",
+    "n_restarts": 0,
+    "bot_processes": 1
+  },
+  "journal": {
+    "since": "2026-11-22T03:39:48.253076Z",
+    "lines": 278,
+    "tracebacks": 0,
+    "critical_or_fatal": 0,
+    "errors": 0,
+    "migrations": "start | current user_version=48 | pending=[] -> complete | user_version=48 | total 0.0s (0 DDL)"
+  },
+  "schema": {
+    "user_version_pre": 48,
+    "user_version_post": 48,
+    "ddl_applied": 0,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "quick_check": "ok",
+    "db_bytes_pre": 5100376064,
+    "db_bytes_post": 5100490752,
+    "wal_bytes_pre": 11189952,
+    "wal_bytes_post": 4243632
+  },
+  "served_bytes": {
+    "local_equals_public": true,
+    "app_js": {"bytes": 2573398, "sha256": "38b895d6922fa64663e3215fba44f567e6937fc63508d1bbfcbb1f0e0488d0d9", "equals_git_blob": true},
+    "index_git_blob": {"bytes": 1483700, "sha256": "88055d333bd70f31e004db32f09295be3c71bebff9140364aad977753deeeb39"},
+    "index_served_expected": {"bytes": 1483574, "sha256": "4c7985020c45abb72fda09edea69c23b662c5f167116275a9941f1e8699d8afb"},
+    "index_served_local": {"bytes": 1483574, "sha256": "4c7985020c45abb72fda09edea69c23b662c5f167116275a9941f1e8699d8afb"},
+    "index_served_public": {"bytes": 1483574, "sha256": "4c7985020c45abb72fda09edea69c23b662c5f167116275a9941f1e8699d8afb"},
+    "index_version_hits": 18,
+    "index_old_version_hits": 0,
+    "index_placeholder_hits": 0,
+    "app_css_raw": {"bytes": 523708, "sha256": "9e29e5a49102854da01a492fa79e03657391fd3b592d07c8ae44f3cfba678bd6", "equals_git_blob": true},
+    "app_css_effective": {"bytes": 523694, "sha256": "1e278c373af6ac05b1995fe2429b35eb5db36f2d339a574c86b707ca84f5d11f", "equals_expected_substitution": true},
+    "app_css_effective_public": {"bytes": 523694, "sha256": "1e278c373af6ac05b1995fe2429b35eb5db36f2d339a574c86b707ca84f5d11f"},
+    "auth_api_calls": 0
+  },
+  "acl_http": {
+    "POST /api/admins (no initData)": {"local": 401, "public": 401, "expected": 401},
+    "GET /api/roles (no initData)": {"local": 401, "public": 401},
+    "GET /api/roles/tree (no initData)": {"local": 401, "public": 401},
+    "GET /api/admins (no initData)": {"local": 401, "public": 401},
+    "positive_write_attempted": false,
+    "live_chat_or_llm": false,
+    "note": "Read-only GETs without initData are 401 (auth-first). Authorized positive GET with a real initData session was not exercised (RFL), not owner QA."
+  },
+  "digests": {
+    "pre_equals_post": true,
+    "method": "md5(string_agg(row::text, '' ORDER BY row::text)) per table, READ ONLY transaction; deterministic ordering differs from the 2.58.232 evidence method, so md5 values are comparable only within this run",
+    "tables": {
+      "bot_settings": {"rows": 548, "md5": "df5e0f72dac52de4ff0c399aefaea7df"},
+      "chat_profiles": {"rows": 3, "md5": "754324b92c4c239ff1c116596fedce63"},
+      "prompt_revisions": {"rows": 192, "md5": "192136c8e7a791d9bc120785ac474294"},
+      "prompt_activations": {"rows": 190, "md5": "04756de10f7cadee0ead9a3ff3d970a3"},
+      "bot_roles": {"rows": 4, "md5": "074ccfccd71ec070146998397d18a28a"},
+      "bot_admins": {"rows": 3, "md5": "299fd609ed41db0e410a466fb88416a4"},
+      "chat_admins": {"rows": 1, "md5": "31d503dd97f6dff2649b6b18d25bd7c3"}
+    },
+    "env_sha256": "a490fc0c814143a7e710b03d70ffe6bc13b7b4165cfebd6a8ba59f422a9fe916",
+    "env_unchanged": true,
+    "no_manual_acl_role_admin_edits": true
+  },
+  "disk": {
+    "avail_bytes_recon": 62434869248,
+    "avail_bytes_before_cleanup": 57325989888,
+    "avail_bytes_after_cleanup": 62390632448,
+    "avail_bytes_final": 62402502656,
+    "cleanup_deleted": ["predeploy-258231-20261121T224900Z.db"],
+    "cleanup_bytes_freed": 5064642560,
+    "cleanup_skipped": 0,
+    "cleanup_errors": 0,
+    "retained_deploy_backups": [
+      "predeploy-258233-20261122T032742Z.db",
+      "predeploy-258232-20261122T004744Z.db"
+    ],
+    "retained_other": ["local_database_20261122.db (4784300032 B daily)", "facts_20261122.txt"],
+    "temp_artifacts_left": 0
+  },
+  "rollback": {
+    "used": false,
+    "target_sha": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "target_version": "2.58.232",
+    "target_schema": 48,
+    "target_ddl": 0,
+    "target_backup_retained": true,
+    "reason_not_used": "health/version/schema/identity/served-bytes matched; no new fatal/regression"
+  },
+  "incidents": [
+    {
+      "id": "INC-233-01",
+      "severity": "procedural",
+      "phase": "attempt 1 / probe_script",
+      "summary": "Deploy aborted before backup/checkout/restart: /tmp/rel233 was root-owned (700), so the adminbot-run probe could not read probe.py.",
+      "production_impact": "none (service untouched, still 2.58.232)",
+      "fix": "chown adminbot:adminbot /tmp/rel233; chmod 750; rerun"
+    },
+    {
+      "id": "INC-233-02",
+      "severity": "mechanical / transient production checkout",
+      "phase": "attempt 2 / checkout",
+      "summary": "git checkout -B failed creating 'plans/features/mod-acl-ux-01/evidence/m4c' (root:root 755, left by a previous root-run data op). Git had already updated two tracked files (config/settings.py, plans/docs/param-registry-round1025.meta.md) while HEAD/branch remained 462568ed7 / release/mod-acl-m4c2-2.58.232; the running service was not restarted and stayed healthy 200 / 2.58.232 with one process.",
+      "production_impact": "running service unaffected; on-disk checkout transiently inconsistent for ~6 minutes; no data/settings/keys/prompts changed",
+      "recovery": "chown -R adminbot:adminbot /var/www/admin_bot; git checkout -f -B release/mod-acl-m4c2-2.58.232 462568ed7; verified HEAD/dirty=0/version 2.58.232; then target checkout",
+      "root_cause": "root-owned directory inside the repo from an earlier deploy/evidence operation",
+      "follow_up": "DEP233-N01"
+    },
+    {
+      "id": "INC-233-03",
+      "severity": "tooling semantics",
+      "phase": "post / identity",
+      "summary": "collect_identity() called without process_started_at returns local_unverified / no_process_start by design (D6 passes status.started_at). Deploy evidence needs the explicit value.",
+      "production_impact": "none",
+      "fix": "derived process start from systemd ExecMainStartTimestampMonotonic + /proc/uptime: 2026-11-22T03:39:49.703818Z > deployed_at 03:39:48.253076Z; probe then returned verified_deployed with conflict=[]"
+    },
+    {
+      "id": "INC-233-04",
+      "severity": "procedural",
+      "phase": "interim diagnostic",
+      "summary": "An ad-hoc SSH diagnostic was mangled by local PowerShell $(...) expansion and printed the LOCAL planning repo state (master e90351a3e, two modified files). It was never production evidence.",
+      "production_impact": "none",
+      "fix": "state was re-captured inside the deploy script from the host; actual production pre-checkout state was HEAD 462568ed7 with the two partially written files"
+    }
+  ],
+  "deviations": [
+    "Runbook, assembly, tests and manifest dry-run exist on release tip f232a3a3 only; planning master carries review + deploy evidence.",
+    "No second pre-deploy backup was created on resume; the backup from the earlier attempt (created before checkout) was integrity-verified and used. This keeps the deploy pool at keep=2 (233 + 232).",
+    "Manifest records the actual HEAD f232a3a3 (docs commit above content tip aada3af83); product diff services/web/config/tests/tools is empty.",
+    "git checkout -f used once to restore the deployed 2.58.232 tree after the partial checkout; chown -R adminbot:adminbot applied to the repo (only the m4c evidence dir was root-owned).",
+    "Identity probe invoked with a caller-supplied process_started_at (required by collect_identity); derivation recorded above."
+  ],
+  "findings": [
+    {
+      "id": "DEP233-N01",
+      "severity": "low",
+      "classification": "BACKLOG_ONLY",
+      "status": "mitigated_here",
+      "summary": "Root-owned directories inside /var/www/admin_bot (here plans/features/mod-acl-ux-01/evidence/m4c) make a subsequent adminbot checkout fail mid-way. Recommend deploy/evidence steps create dirs as adminbot or repair ownership before checkout; ownership normalized in this deploy."
+    },
+    {
+      "id": "DEP233-N02",
+      "severity": "trivial",
+      "classification": "BACKLOG_ONLY",
+      "status": "documented",
+      "summary": "ACL/prompt digest md5 values are not comparable with the 2.58.232 evidence because of a different string_agg ordering; row counts plus pre==post equality were used as the invariant."
+    },
+    {
+      "id": "M4C-HARD-R1-N01",
+      "severity": "low",
+      "classification": "BACKLOG_ONLY",
+      "status": "open_unchanged",
+      "summary": "post_admins checks payload.role_name before the ACL lock; rare concurrent delete_role race can yield FK/500. Sole actor is global admin; S1/S2 boundary and lockout invariants are not bypassed. Not fixed to preserve reviewed bytes."
+    },
+    {
+      "id": "M4C-HARD-DR233-N01",
+      "severity": "trivial",
+      "classification": "BACKLOG_ONLY",
+      "status": "open_unchanged",
+      "summary": "Evidence hygiene: two unique trailing-whitespace lines (four with duplicates), mojibake in some captured subprocess output, a migrations/__init__.py line for a non-existent path. No effect on conclusions."
+    },
+    {
+      "id": "M4C-HARD-DR233-N02",
+      "severity": "trivial",
+      "classification": "BACKLOG_ONLY",
+      "status": "open_unchanged",
+      "summary": "M4C-HARD-R1-N01 has no separate canonical plans/backlog.md row; it is durable in review-r1.md and release evidence."
+    }
+  ],
+  "ssh": {
+    "recon_connections": 1,
+    "deploy_and_check_connections": 5,
+    "failed_auth": 0,
+    "fail2ban": "not triggered",
+    "parallel_connections": false
+  },
+  "not_claimed": [
+    "VERIFIED / map row changes (PM-Reviewer decision)",
+    "live non-global TMA SCN-01 interactive check (remains RFL, not owner QA)",
+    "positive owner write on admins/roles and any live-chat/LLM call (not executed)",
+    "full integrity_check of the backup copy (quick_check=ok only)",
+    "C3 scope (revisions/409, durable audit, chat-override DELETE, recheck, DDL 1)",
+    "requirements_gate release-stage map status (map-level PM/Reviewer scope; map not edited)"
+  ]
+}
