@@ -5,12 +5,12 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: **production 2.58.233 live** (ACL-hardening bound, counts unchanged 144/24/12/108); C3 contract; C2/postdeploy done; P0/LVS parked external
 Active feature: mod-acl-ux-01 (queue 8, P0; hardening bound, C3 next) + p0-embed-503-failover-postdeploy (queue 48; VERIFIED 12/12) + p0-embed-503-failover (queue 47; VERIFIED original) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external 32/33/0/2) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: Builder C3 c3.1 ses_dfe8c5666ffe5dg9lIxWb1nl5a (fix C3-R1-B01/N01 on feat/mod-acl-m4c3); C3 review NEEDS_FIXES (840300cc7); hardening bound 7fc60f0f9; deploy 2.58.233 869e5b0a3
+Active lanes: Reviewer C3 c3.1 ses_dfe4b1968ffepLhd05CESxEI2X (candidate 0f808810d; B01/N01 recheck fix); C3 review r1 NEEDS_FIXES (840300cc7); hardening bound; deploy 2.58.233 869e5b0a3
 Join barriers: none (C2 web/access vs embed services are disjoint; postdeploy fix is P0)
 Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
 Acceptance: mod-acl **144 VERIFIED / 24 REVIEW / 12 RFL / 108 PENDING** (M4C 20/0/0/8); postdeploy embed 12/12 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
-Next execution: awaiting_children (C3 c3.1 fix/re-review; then release 2.58.234 with DDL 1, later M6)
+Next execution: awaiting_children (C3 c3.1 re-review; then release 2.58.234 with DDL 1, later M6)
 Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.233 @ `f232a3a30`** (branch release/mod-acl-hardening-2.58.233, content aada3af83, rollback 462568ed7/2.58.232), schema 48/DDL 0, identity verified, health 200, NRestarts 0, single process, ACL 4/3/1/0; deploy 869e5b0a3. Previous 2.58.232 @ 462568ed7, 2.58.231 @ 7a4d5724d.
 Human gate: none
