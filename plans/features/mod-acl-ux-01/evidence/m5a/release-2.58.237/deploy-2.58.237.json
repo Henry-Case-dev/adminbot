@@ -1,0 +1,168 @@
+{
+  "release": "2.58.237",
+  "subject": "M5A semantic stage status",
+  "deploy_mode": "code-only",
+  "host": "192.255.209.205",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "authorization": {"delta_review": "0902e824c", "verdict": "APPROVED_FOR_DEPLOY"},
+  "deployed": {
+    "sha": "f4040266013bb19374c24c39ed001ba1ccb815f4",
+    "version": "2.58.237",
+    "branch": "release/mod-acl-m5a-2.58.237",
+    "content_tip": "2c39abed25650e2d35703b5ebce8f5eb6fc41d97",
+    "base_rollback_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "base_version": "2.58.236",
+    "deployed_at": "2026-11-22T18:08:24.178901Z",
+    "restart_at": "2026-11-22T18:08:24Z",
+    "manifest": {
+      "effect": "deploy",
+      "dirty_tracked": false,
+      "previous_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+      "previous_version": "2.58.236",
+      "release_branch": "release/mod-acl-m5a-2.58.237",
+      "deployer": "devops-258237"
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "reason": "",
+      "deployed_sha_equals_head": true,
+      "conflict": [],
+      "version_provenance_consistent": true,
+      "process_started_at": "2026-11-22T18:08:26Z",
+      "upstream_sha": "f4040266013bb19374c24c39ed001ba1ccb815f4"
+    }
+  },
+  "preflight": {
+    "single_process": true,
+    "bot_procs": 1,
+    "main_pid_pre": 3268472,
+    "pre_head": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "pre_version": "2.58.236",
+    "dirty_tracked_pre": 0,
+    "active_experience_jobs": 0,
+    "last_predeploy_job": {"id": "ec5c35d6", "status": "completed", "finished": "2026-11-22T17:57:09Z"},
+    "acl": {"builtin_roles": 4, "custom_roles": 0, "admins": 3, "chat_admins": 1},
+    "disk_avail_bytes_pre": 56842149888,
+    "schema_pre": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48]}
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258237-20261122T180626Z.db",
+    "bytes": 5245775872,
+    "sha256": "e0d4ee4184206b4596bfbca3000825fcfb868449ef9773c4a581a10a4a9a919a",
+    "quick_check": "ok",
+    "user_version": 48,
+    "elapsed_s": 14.8,
+    "pg_backup": "not_required",
+    "pg_ddl": 0
+  },
+  "postdeploy": {
+    "health_local": {"code": 200, "version": "2.58.237", "after_s": 6},
+    "health_public": {"code": 200, "version": "2.58.237"},
+    "nrestarts": 0,
+    "main_pid": 3337676,
+    "bot_procs": 1,
+    "schema_post": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48], "pending": []},
+    "ddl": 0,
+    "journal_restart_window": {"lines": 203, "traceback": 0, "error": 0, "critical": 0, "worker_lost": 0},
+    "served_bytes": {
+      "app_js": {"bytes": 2599726, "equals_git": true, "local_equals_public": true},
+      "app_css": {"bytes": 525822, "equals_git": true},
+      "index_html": {"v237": 18, "v236": 0}
+    },
+    "acl_boundary": {"GET /api/roles": 401, "GET /api/roles/tree": 401, "GET /api/admins": 401, "GET /api/access/audit": 401, "POST /api/admins": 401, "positive_writes": 0},
+    "config_preserved": {"counts": [4, 0, 3, 1], "md5_settings": "9a9538b00fede9fbc033742fdbea4ae9", "md5_pre_eq_post": true}
+  },
+  "semantic": {
+    "job": {
+      "id": "a16f6c5d",
+      "status": "completed",
+      "attempt": 1,
+      "max_attempts": 3,
+      "reason_code": null,
+      "created_at": "2026-11-22T18:23:29Z",
+      "finished_at": "2026-11-22T18:26:05Z",
+      "duration_s": 156,
+      "post_deploy": true
+    },
+    "semantic_stage_status": "partial",
+    "semantic_partial": true,
+    "semantic_partial_reasons": ["truncated", "deferred"],
+    "progress_stage_status": "partial",
+    "progress_partial": true,
+    "progress_partial_reasons": ["truncated", "deferred"],
+    "counters": {
+      "semantic_batches_run": 4,
+      "semantic_throughput_rows": 198,
+      "semantic_selected": 405,
+      "semantic_extracted": 18,
+      "semantic_candidates": 9,
+      "semantic_truncated": 3,
+      "semantic_truncated_retries": 2,
+      "semantic_llm_unavailable": 0,
+      "semantic_fresh_rows": 120,
+      "semantic_write_failures": 0,
+      "semantic_budget_exhausted": 0,
+      "semantic_chats_deferred": 2,
+      "semantic_catch_up_runs": 1
+    },
+    "counters_present": true,
+    "cursor_moved_with_llm_available": true,
+    "lag": {
+      "before": {"at": "2026-11-22T17:55:54Z", "rows": 2047082, "pending": 9620, "cursor_main": 45002, "cursor_second": 2417424, "watermark": 2427390, "worst_rows": 2045558},
+      "after": {"at": "2026-11-22T18:23:30Z", "rows": 2046940, "pending": 9472, "cursor_main": 45175, "cursor_second": 2417783, "watermark": 2427560, "worst_rows": 2045441},
+      "delta_rows": -142,
+      "delta_pending": -148,
+      "delta_cursor_main": 173,
+      "delta_cursor_second": 359,
+      "note": "throughput_rows=198 vs cursor delta 532: fresh lane (fresh_rows=120) and second chat contribute; lag snapshot is taken at pass start; exact reconciliation not performed",
+      "oldest_ts": 1670419898,
+      "oldest_age_seconds": 124951912,
+      "full_drain_claimed": false
+    }
+  },
+  "journal_since_restart": {
+    "window": "2026-11-22T18:08:24Z..18:26:08Z",
+    "lines": 1726,
+    "worker_lost": 0,
+    "attempts_exhausted": 0,
+    "semantic_batch_truncated": 3,
+    "semantic_batch_failed": 0,
+    "traceback": 0,
+    "critical": 0,
+    "error": 2,
+    "error_classes": ["services.anticliche_worker wikipedia fetch_error", "services.anticliche_worker sources_unavailable"]
+  },
+  "data": {
+    "smart_messages": {"before": 2105213, "after": 2105346, "delta_is_inflow_only": true},
+    "task_jobs": {"before": 60071, "after": 60339},
+    "mca_events": 501759,
+    "experience_review_status": {"completed": 909, "failed": 2, "interrupted": 1},
+    "sqlite_user_version": 48,
+    "tables": 130,
+    "schema_migrations": [37, 48]
+  },
+  "disk": {
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 5154025472, "skipped": 0, "errors": 0},
+    "pool_keep": 2,
+    "pool_files": ["predeploy-258237-20261122T180626Z.db", "predeploy-258236-20261122T123832Z.db"],
+    "avail_bytes_after": 56740495360,
+    "foreign_artifact": "/tmp/vmq236/snapshot-2.58.236.db (5.23 GB, previous VMQ task, own lifecycle)"
+  },
+  "rollback": {"performed": false, "reason": "health/identity/schema/journal/data green; semantic stage persisted; no worker_lost"},
+  "rfl": [
+    "only one new post-deploy pass observed (156 s); 2-3 passes not reached",
+    "stage partial due to truncated+deferred (provider truncation persists); no completed stage in window",
+    "exact reconciliation of throughput_rows=198 vs cursor delta 532 not performed (fresh lane/second chat)",
+    "worker_lost not reproduced; counters persistence on failed/worker_lost not exercised",
+    "archive re-anchor not performed; MAC-M5-01 PENDING; 3 REVIEW rows not VERIFIED",
+    "VMQ snapshot in /tmp belongs to previous task and is retained under its own cleanup event"
+  ],
+  "safety": {
+    "secrets_printed": false,
+    "message_texts_read": false,
+    "positive_acl_writes": false,
+    "progress_scope_touched": false,
+    "workflow_state_touched": false
+  }
+}
