@@ -5,19 +5,19 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: **E-TRUNC/E-LAG diagnosis/fix** in existing Experience/SMART pipeline; production 2.58.234 live; M4C C3 closed; M6/M5C pending live TMA/strategy
 Active feature: smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING, active) + mod-acl-ux-01 (C3 bound 152/24/12/100; M6/M5C pending) + p0-embed-503-failover-postdeploy (VERIFIED 12/12) + p0-embed-503-failover (VERIFIED original) + llm-vision-scheduler-p0 (parked external) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: Builder E-TRUNC/E-LAG ses_dfd9d7e46ffe3iEhClbsdXRN5A (fix/exp-e-trunc-lag from 56e2450d2; E-LAG recon facts applied). DevOps recon completed a6433095b: lag 2,048,762 / pending 10,815 / cursor 43,064; exact cause head-of-line + missing archive/fresh anchor; no throughput. C3 binding 1bef0d970; deploy 2.58.234 ff6d8e16c; delta R2 9aef9d3b3
+Active lanes: Reviewer E-TRUNC/E-LAG ses_dfd780a0affeZ4528J1WnEFXVD (candidate ece1e1ca9, code 819361a71, base 56e2450d2; budget/fresh-lane/catch-up/data integrity). Builder completed candidate; E-LAG recon a6433095b. C3 binding 1bef0d970; deploy 2.58.234 ff6d8e16c; delta R2 9aef9d3b3
 Join barriers: one writer in services/mca_experience_jobs.py (+ llm_client seam if needed); DevOps read-only; no prod writes; no C3/ACL files
 Last verified: **2.58.234 deployed at 56e2450d2** (branch release/mod-acl-m4c3-2.58.234, content 3b18ca1dd, rollback f232a3a3/2.58.233; prepared DDL-compatible rollback be23f5ef for access rows>0); health 200 local+public, identity verified_deployed, SQLite 48/DDL 0, PG DDL 1 CHECK access, NRestarts 0, single process, PG+SQLite backups; previous 2.58.233 @ f232a3a3, 2.58.232 @ 462568ed.
 Acceptance: mod-acl **152 VERIFIED / 24 REVIEW / 12 RFL / 100 PENDING** (M4C 28/28); smart-exec main map all VERIFIED except 37 READY_FOR_LIVE; E-TRUNC/E-LAG PENDING (recon: lag 2,048,762, pending 10,815, cursor 43,064, throughput 0, 260/261 truncated_reasoning; no VERIFIED); postdeploy embed 12/12 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: E-TRUNC/E-LAG fix -> independent review -> 2.58.235; then M5C/M6 live acceptance or next P0 queue; VMQ TIME-04/05/08/09.
-Next execution: awaiting_children (Builder E-TRUNC/E-LAG ses_dfd9d7e46ffe3iEhClbsdXRN5A; then independent review/release 2.58.235)
+Next execution: awaiting_children (Reviewer E-TRUNC/E-LAG ses_dfd780a0affeZ4528J1WnEFXVD; then release 2.58.235 or fixes)
 Review: C3 r1 840300cc7 / c3.1 e96314dc7 APPROVED; 2.58.234 delta R2 9aef9d3b3 APPROVED; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.234 @ `56e2450d2`** (branch release/mod-acl-m4c3-2.58.234, content 3b18ca1dd, rollback f232a3a3/2.58.233; prepared DDL-compatible rollback be23f5ef for access rows>0), SQLite 48/DDL 0, PG DDL 1 CHECK access, identity verified, health 200, NRestarts 0, single process; deploy ff6d8e16c. Previous 2.58.233 @ f232a3a3, 2.58.232 @ 462568ed.
 Human gate: none
 External observation: Google 429 spend until 2026-11-23T00:05Z; apinet 503; nano-gpt owner top-up (HTTP 402) — external, not blocking; agents own live checks, no owner QA.
 Progress scope: plans/progress_scope.json | done 16/61; queue complete 45/45, issues 0; owner inputs 102 registered / 102 reconciled, stale []; convergence needs_arbiter [].
 Checkpoint audit 2026-11-22 20:35: owner inputs registered (3 files; measurable=true, stale_sources=[]); queue complete 45/45, issues 0; no Arbiter; lineage_checked=false (local copy only). Housekeeping 22.11: 14 completed clean release worktrees + 6 intelligence scratch dirs released, +12.3 GB; branches preserved; unit-check cleanup_complete for closed units. Retained: rollback be23f5ef, current 2.58.234, active exp-e, dirty/parked units (no force).
-Updated: 2026-11-22T20:50:00+12:00
+2026-11-22T21:12:00+12:00
 
 ## Continuity defect and minimal fix (2026-11-22)
 
