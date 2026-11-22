@@ -1,17 +1,17 @@
 # Workflow State
 
-Task: **S12-ACCEPT live acceptance on 2.58.236** (SMART core 6 unique + SXR-A1-04; FC 4 unique); E-TRUNC/E-LAG bound (2 V / 2 REVIEW); C3 bound; M6/M5C later
+Task: **VMQ-MEM-07 independent comparison + TIME-05 SQL analysis** (P0 `vmq-onto-01`, read-only snapshot); S12/FC bound; E-TRUNC/E-LAG 2V/2R; C3 bound; M5A/M5C/M6 later
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md; plans/owner_inputs/2026-11-22-p0-embed-503-failover.md; plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md
 Status: in_progress
-Primary phase: **S12-ACCEPT live canary follow-up** on 2.58.236 (L2/L6 harness gaps, k3_settings provenance, FC smoke cap); E-TRUNC/E-LAG bound 2 V / 2 REVIEW; C3 bound; M5C/M6 later
-Active feature: smart-execution-reliability-01 (S12-ACCEPT live, 65 RF/6 unique + FC 45/4; E-TRUNC/E-LAG 2 V / 2 REVIEW) + mod-acl-ux-01 (C3 bound 152/24/12/100; M5A→M5B→M5C→M6) + p0-embed postdeploy VERIFIED + llm-vision parked + voice + vmq TIME-09; p0-history WAITING_EXTERNAL
-Active lanes: PM S12/FC binding ses_dfc1aef34ffeKbZAIVgHjnmOuB (review e1278357a; 4 VERIFIED L2/L6/L7/A1-04, 7 REVIEW-RFL L1/L4/L8/SFC-5-10/12-07/13-03/14-03; k3 stale baseline). Canary v1.4.0 efa0c6549, forensic 261c50a1c; harness 11c8a5db. C3 binding 1bef0d970
+Primary phase: **VMQ P0 measurement** (MEM-07 Reviewer independent; TIME-05 cheap SQL branch-table) on read-only snapshot; production 2.58.236; S12/FC bound 4 V / 7 REVIEW; C3 bound; M5A/M5C/M6 later
+Active feature: vmq-onto-01 (queue 7; MEM-07 Reviewer + TIME-05 SQL, read-only snapshot) + smart-execution-reliability-01 (S12/FC 4 V / 7 REVIEW; E-TRUNC/E-LAG 2 V / 2 REVIEW) + mod-acl-ux-01 (C3 bound 152/24/12/100; M5A→M5B→M5C→M6) + p0-embed postdeploy VERIFIED + llm-vision parked + voice; p0-history WAITING_EXTERNAL
+Active lanes: Reviewer VMQ-MEM-07 ses_dfd780a0affeZ4528J1WnEFXVD (independent five-class comparison on snapshot-2.58.225; no Builder artifacts) + Builder TIME-05 SQL ses_dfc06aa9affeKvNpATxioASVaI (G1/decay/branch-table, read-only snapshot). S12/FC binding 2659a895b: 1454/1533 (94.8%), 4 V / 7 REVIEW; E-TRUNC/E-LAG 2V/2R; C3 1bef0d970
 Join barriers: one writer in services/mca_experience_jobs.py (+ llm_client seam if needed); DevOps read-only; no prod writes; no C3/ACL files
 Last verified: **2.58.234 deployed at 56e2450d2** (branch release/mod-acl-m4c3-2.58.234, content 3b18ca1dd, rollback f232a3a3/2.58.233; prepared DDL-compatible rollback be23f5ef for access rows>0); health 200 local+public, identity verified_deployed, SQLite 48/DDL 0, PG DDL 1 CHECK access, NRestarts 0, single process, PG+SQLite backups; previous 2.58.233 @ f232a3a3, 2.58.232 @ 462568ed.
-Acceptance: SMART main+FC required 1422/1533 (92.8%); EXP amendment 2 VERIFIED / 2 REVIEW-RFL; S12 review e1278357a: 4 VERIFIED (L2/L6/L7/A1-04), 7 REVIEW-RFL (L1/L4/L8, SFC-5-10/12-07/13-03/14-03); k3 stale baseline; mod-acl 152/24/12/100; M5C/M6 blocked; no owner QA.
+Acceptance: SMART main+FC required 1454/1533 (94.8%); S12/FC 4 VERIFIED / 7 REVIEW-RFL (L1/L4/L8, SFC-5-10/12-07/13-03/14-03); EXP amendment 2 VERIFIED / 2 REVIEW-RFL; VMQ MEM-07/TIME-05 measurement running; mod-acl 152/24/12/100 (M4C 28/28); M5C/M6 blocked; no owner QA.
 Next unlocks: E-TRUNC/E-LAG fix -> independent review -> 2.58.235; then M5C/M6 live acceptance or next P0 queue; VMQ TIME-04/05/08/09.
-Next execution: awaiting_children (PM S12/FC binding; then next dependency-ready P0 slot)
-Review: S12 acceptance e1278357a APPROVED_FOR_BINDING (4 V / 7 RFL); E-TRUNC/E-LAG r3 55aafa79f; B03 e91c9ccfc; 2.58.236 delta 5c7dd4bba; C3 r1 840300cc7 / c3.1 e96314dc7; no open Arbiter case.
+Next execution: awaiting_children (VMQ MEM-07 independent comparison + TIME-05 SQL; then PM/Reviewer binding and next P0)
+Review: S12 binding 2659a895b (4 V / 7 RFL); S12 review e1278357a; E-TRUNC/E-LAG r3 55aafa79f; B03 e91c9ccfc; 2.58.236 delta 5c7dd4bba; C3 r1 840300cc7 / c3.1 e96314dc7; no open Arbiter case.
 Deployment: **2.58.236 @ `e0cc93246`** (branch release/exp-e-trunc-lag-2.58.236, content 145f9a67a, bump ab66b66e7, base/rollback f4ad6902f/2.58.235, catastrophic 56e2450d2/2.58.234), code-only, SQLite 48/DDL 0, health 200, identity verified, NRestarts 0, 1 process; SQLite backup 2668f4a2…, keep=2; deploy 3ede2ca6a. Previous 2.58.235 @ f4ad6902f, 2.58.234 @ 56e2450d2.
 Human gate: none
 External observation: Google 429 spend until 2026-11-23T00:05Z; apinet 503; nano-gpt owner top-up (HTTP 402) — external, not blocking; agents own live checks, no owner QA.
