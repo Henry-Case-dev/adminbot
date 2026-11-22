@@ -1,0 +1,190 @@
+{
+  "release": "2.58.236",
+  "subject": "B03 postdeploy fix (heartbeat/counters/bounded retry)",
+  "deploy_mode": "code-only",
+  "host": "192.255.209.205",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "authorization": {"delta_review": "EXP-E-REL-258236-R1", "verdict": "APPROVED_FOR_DEPLOY", "b03_review": "e91c9ccfc"},
+  "deployed": {
+    "sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "version": "2.58.236",
+    "branch": "release/exp-e-trunc-lag-2.58.236",
+    "content_tip": "145f9a67a6ca09465177d3fb8b88aa4bfef9b369",
+    "reviewed_b03": "66ed5cd28363a1ab7b4074f838126b1d0135fcfe",
+    "base_rollback_sha": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+    "base_version": "2.58.235",
+    "catastrophic_fallback": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+    "deployed_at": "2026-11-22T12:40:48.924198Z",
+    "restart_at": "2026-11-22T12:40:48Z",
+    "manifest": {
+      "effect": "deploy",
+      "dirty_tracked": false,
+      "previous_sha": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+      "previous_version": "2.58.235",
+      "release_branch": "release/exp-e-trunc-lag-2.58.236",
+      "deployer": "devops-258236"
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "reason": "",
+      "deployed_sha_equals_head": true,
+      "conflict": [],
+      "version_provenance_consistent": true,
+      "process_started_at": "2026-11-22T12:40:50Z",
+      "sources_count": 5
+    }
+  },
+  "preflight": {
+    "single_process": true,
+    "bot_procs": 1,
+    "main_pid_pre": 3246212,
+    "workers_flag": false,
+    "pre_head": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+    "pre_version": "2.58.235",
+    "dirty_tracked_pre": 0,
+    "active_experience_jobs": 0,
+    "last_predeploy_job": {"id": "6e234516", "status": "completed", "attempt": 2, "finished": "2026-11-22T12:28:11Z"},
+    "acl": {"builtin_roles": 4, "custom_roles": 0, "admins": 3, "chat_admins": 1, "custom_access_wildcard": 0},
+    "md5_bot_settings": "9a9538b00fede9fbc033742fdbea4ae9",
+    "disk_avail_bytes_pre": 62232506368,
+    "schema_pre": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48]}
+  },
+  "backup": {
+    "kind": "sqlite_pre_deploy",
+    "path": "/var/www/admin_bot/backups/predeploy-258236-20261122T123832Z.db",
+    "bytes": 5177159680,
+    "sha256": "2668f4a29b9747de6f82a5e2cd9cd8e0a61d3098b1f2220bbd55e26a900f4477",
+    "quick_check": "ok",
+    "user_version": 48,
+    "elapsed_s": 14.5,
+    "pg_backup": "not_required",
+    "pg_ddl": 0
+  },
+  "postdeploy": {
+    "health_local": {"code": 200, "version": "2.58.236", "after_s": 6},
+    "health_public": {"code": 200, "version": "2.58.236"},
+    "nrestarts": 0,
+    "main_pid": 3268472,
+    "bot_procs": 1,
+    "schema_post": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48], "pending": []},
+    "ddl": 0,
+    "journal_restart_window": {"lines": 200, "traceback": 0, "error": 0, "critical": 0, "worker_lost": 0},
+    "served_bytes": {
+      "app_js": {"bytes": 2599726, "equals_git": true, "local_equals_public": true},
+      "app_css": {"bytes": 525822, "equals_git": true},
+      "index_html": {"public_bytes": 1495499, "git_bytes": 1495625, "v236": 18, "v235": 0}
+    },
+    "acl_boundary": {"GET /api/roles": 401, "GET /api/roles/tree": 401, "GET /api/admins": 401, "POST /api/admins": 401, "positive_writes": 0},
+    "config_preserved": {"bot_settings_rows": 548, "md5_pre_eq_post": true, "roles_admins_chat_admins_md5_pre_eq_post": true}
+  },
+  "experience": {
+    "post_job": {
+      "id": "3088fc64",
+      "status": "completed",
+      "attempt": 1,
+      "max_attempts": 3,
+      "reason_code": null,
+      "created_at": "2026-11-22T12:55:54Z",
+      "finished_at": "2026-11-22T12:57:17Z",
+      "heartbeat_at": "2026-11-22T12:57:16Z",
+      "progress_at": "2026-11-22T12:57:17Z",
+      "duration_s": 83,
+      "worker_lost": false,
+      "attempts_exhausted": false
+    },
+    "counters_source": "payload.counters (nested object)",
+    "counters_present": true,
+    "counters": {
+      "semantic_batches_run": 3,
+      "semantic_throughput_rows": 60,
+      "semantic_selected": 177,
+      "semantic_extracted": 11,
+      "semantic_candidates": 3,
+      "semantic_rejected": 8,
+      "semantic_rows_read": 216,
+      "semantic_rows_eligible": 170,
+      "semantic_rows_ineligible": 22,
+      "semantic_truncated": 2,
+      "semantic_truncated_retries": 1,
+      "semantic_truncated_chats": 2,
+      "semantic_truncated_recovered": 0,
+      "semantic_llm_unavailable": 0,
+      "semantic_fresh_rows": 24,
+      "semantic_fresh_batches": 1,
+      "semantic_fresh_lanes": 0,
+      "semantic_catch_up_runs": 1,
+      "semantic_chats_deferred": 2,
+      "semantic_write_failures": 0,
+      "semantic_budget_exhausted": 0,
+      "semantic_read_errors": 0
+    },
+    "other_counters": {"lessons_activated": 9, "lesson_candidates": 9, "detector_scanned": 100, "recheck_resolved": 92},
+    "truncation": {
+      "-1002661910336": {"budget_rows": 120, "count": 6, "reason": "truncated_reasoning", "rows": 108},
+      "-1004482340693": {"budget_rows": 12, "count": 6, "reason": "truncated_reasoning", "rows": 12}
+    },
+    "retry": {
+      "-1002661910336": {"attempts": 1, "reason": "truncated_reasoning", "row_limit": 54, "retry_at": "2026-11-22T13:10:55Z"},
+      "-1004482340693": {"attempts": 1, "reason": "truncated_reasoning", "row_limit": 6, "retry_at": "2026-11-22T13:10:55Z"}
+    },
+    "journal_truncation_shapes": ["rows=120 | budget=4608 | attempt=1", "rows=120 | budget=8192 | attempt=2"],
+    "lag": {
+      "before": {"at": "2026-11-22T12:26:27Z", "rows": 2048460, "pending": 11001, "watermark": 2426427, "cursor_main": 43627, "cursor_second": 2417009, "worst_rows": 2046806},
+      "after": {"at": "2026-11-22T12:55:55Z", "rows": 2048401, "pending": 10941, "watermark": 2426451, "cursor_main": 43682, "cursor_second": 2417014, "worst_rows": 2046752},
+      "delta_rows": -59,
+      "delta_pending": -60,
+      "cursor_delta_sum": 60,
+      "throughput_rows": 60,
+      "consistency": "throughput_rows == cursor_delta_sum == -delta_pending",
+      "oldest_ts": 1670419898,
+      "oldest_age_seconds": 124932257,
+      "full_drain_claimed": false
+    }
+  },
+  "journal_since_deploy": {
+    "window": "2026-11-22T12:40:48Z..12:58:16Z",
+    "lines": 1135,
+    "worker_lost": 0,
+    "attempts_exhausted": 0,
+    "semantic_batch_truncated": 2,
+    "semantic_batch_failed": 0,
+    "traceback": 0,
+    "critical": 0,
+    "error": 2,
+    "error_classes": ["services.anticliche_worker wikipedia fetch_error", "services.anticliche_worker sources_unavailable"],
+    "heartbeat_mentions": 65
+  },
+  "data": {
+    "smart_messages": {"before": 2104218, "after": 2104228, "delta_is_inflow_only": true},
+    "task_jobs": {"before": 58148, "after": 58160},
+    "mca_events": {"before": 493623},
+    "sqlite_user_version": 48,
+    "tables": 130,
+    "schema_migrations": [37, 48]
+  },
+  "disk": {
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 5124460544, "skipped": 0, "errors": 0},
+    "pool_keep": 2,
+    "pool_files": ["predeploy-258236-20261122T123832Z.db", "predeploy-258235-20261122T105410Z.db"],
+    "avail_bytes_after": 62181609472
+  },
+  "rollback": {"performed": false, "reason": "health/identity/schema/journal/data green; counters persisted; no worker_lost"},
+  "rfl": [
+    "only one completed post-deploy pass observed within bounded window; 2-3 passes not reached",
+    "periodic heartbeat on a long run not demonstrated (83 s run, single hb sample); worker_lost not reproduced",
+    "counters persistence on terminal failed/worker_lost not exercised",
+    "truncation persists at 8192 (rows=120, finish_reason=length); B03 reduces row_limit/defers, does not remove truncation",
+    "archive re-anchor intentionally not performed",
+    "full integrity_check not run (quick_check=ok)",
+    "EXP-E-B03-N01 (_fence=0 first takeover) remains nonblocking backlog",
+    "5 sequential SSH connections, no failed auth, no parallel sessions, fail2ban silent"
+  ],
+  "safety": {
+    "secrets_printed": false,
+    "message_texts_read": false,
+    "positive_acl_writes": false,
+    "progress_scope_touched": false,
+    "workflow_state_touched": false
+  }
+}
