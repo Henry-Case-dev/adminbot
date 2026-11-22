@@ -10,9 +10,13 @@
   (`strict_evidence: true`, тот же `slice-graph.json`, срез `S9-EVENT-PIPELINE`) — 4 требования
   E-TRUNC/E-LAG (см. §12; owner input 2026-11-22, `amended=true`).
 - Граф: `slice-graph.json` (`openworkflow-slices-v1`, 18 срезов: S0–S17).
-- Статус: карты построены, реализация идёт по волнам. Срез C1 (`SXR-C1-01…03`) и F (`SXR-F1-01`,
-  `SXR-F3-01`) — `REVIEW` с candidate-bound evidence; `SXR-F2-01`, `SXR-F4-01` — `READY_FOR_LIVE`;
-  остальные строки `PENDING`. Эпик не задеплоен, `VERIFIED`/`DONE` не заявлены.
+- Статус (2026-11-23): SMART/FC код задеплоен в 2.58.200 (`0e4a144d`); live acceptance wave
+  выполнен на 2.58.236 (`e0cc93246`, code-only descendant). После binding
+  `binding_2026_11_23_s12_258236`: main 794 VERIFIED / 34 REVIEW / 0 READY_FOR_LIVE (828 required
+  records; unique 96/3/0), FC 660 VERIFIED / 45 REVIEW / 0 READY_FOR_LIVE (705 records; unique
+  83/4/0). 4 unique строки VERIFIED (`SXR-L2-01`, `SXR-L6-01`, `SXR-L7-01`, `SXR-A1-04`),
+  7 REVIEW/RFL (`SXR-L1-01`, `SXR-L4-01`, `SXR-L8-01`, `SFC-5-10`, `SFC-12-07`, `SFC-13-03`,
+  `SFC-14-03`). Эпик **не DONE**; release-гейт красный ровно на REVIEW-строках (см. §13).
 - Gate: `requirements_gate.py check --stage plan` →
   `stage=plan inventory=509 manual=359 scoped=0 errors=0` (SMART) и
   `stage=plan inventory=396 manual=380 scoped=0 errors=0` (дополнение).
@@ -576,3 +580,41 @@ E-TRUNC/E-LAG не превращаются в отдельную задачу �
 
 Точные выводы гейтов review/deploy/release и ограничения — в binding-артефакте; эпик не объявляется
 DONE, пока `EXP-E-LAG-01`/`EXP-E-DOD-B-01` остаются REVIEW/RFL.
+
+## 13. Привязка `binding_2026_11_23_s12_258236` (S12-ACCEPT live acceptance, 2.58.236)
+
+| Параметр | Факт |
+|---|---|
+| Release / branch | 2.58.236, `release/exp-e-trunc-lag-2.58.236` |
+| Deployed SHA | `e0cc932469e92fb0c79aa3ef4f7045e85257e695`, code-only, SQLite 48 / DDL 0, `verified_deployed`, health 200 |
+| Code candidate карт | `0e4a144d` (2.58.200); `merge-base --is-ancestor 0e4a144d e0cc93246` → true |
+| Evidence wave | `evidence/postdeploy/live/wave-s12-2.58.236/` (commits `8a1c7da78`, `261c50a1c`, `c03165921`, `bf4d32f84`, `efa0c6549`) |
+| Harness | SMART v1.4.0 `11c8a5db…`, FC v1.4.0 `afcd6ee0…`; negative control на master 2.58.111 различает L6-контракт |
+| Review | `review-s12-r1.md` — `S12-ACCEPT-R1`, **APPROVED_FOR_BINDING**, blockers 0 |
+| VERIFIED (4) | `SXR-L2-01` (13 499/13 499, tail, 3 sources, cap 900), `SXR-L6-01` (7 вариантов, 39/39, negative control), `SXR-L7-01` (checkup + direct continuation), `SXR-A1-04` (production effective budgets PG, factory≠effective, 3 чата) |
+| REVIEW/RFL (7) | `SXR-L1-01`, `SXR-L4-01`, `SXR-L8-01`, `SFC-5-10`, `SFC-12-07`, `SFC-13-03`, `SFC-14-03` |
+| Counts main | required records 828: **794 VERIFIED / 34 REVIEW / 0 READY_FOR_LIVE**; unique 99: **96/3/0** |
+| Counts FC | required records 705: **660 VERIFIED / 45 REVIEW / 0 READY_FOR_LIVE**; unique 87: **83/4/0** |
+| k3 | 4 false assertion объяснены stale baseline 2.58.200, реальной правкой 14.11, auto-lore touch 13:14:05Z; product не менялся, связи с деплоем нет |
+| Gate plan | main `inventory=509 manual=359 scoped=0 errors=0`; FC `inventory=396 manual=380 scoped=0 errors=0` |
+| Gate S1 | review/deploy/release scoped `S1-BUDGET-MASTER`: **errors=0** |
+| Gate S12 | review/deploy errors=34, release errors=34 — ровно 13 `SXR-L1-01` + 9 `SXR-L4-01` + 12 `SXR-L8-01` (REVIEW/postdeploy-only) |
+| Gate FC | review S14 13 / S17 32; deploy 18 / 51; release 18 / 51 (REVIEW-строки + известные cross-map dependency «no mandatory rows»); до binding было 18 / 51 |
+| RFL | L1 production tool-loop >4 раундов/>6 вызовов/>2 tool calls; L4 answer usage/mismatch; L8 I3/I5/I6 not_run; SFC-5-10 saved-budget-under-OFF; SFC-12-07 production B–J; SFC-13-03 production metrics; SFC-14-03 новые формулировки |
+| Backlog | `plans/backlog.md`, раздел 2026-11-23 S12 (k3 baseline, L1, L4, L8, FC B–J/metrics, SFC-14-03); E-LAG/B03 RFL не дублируются |
+| Артефакт | `evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md` |
+
+`REVIEW` для `live_required=true/live_when=postdeploy` структурно невалиден в predeploy/release
+(тот же класс, что у `VMQ-TIME-03`); это честная фиксация остатка RFL, а не повод менять
+`live_required` без owner-решения. Release-гейт требует `candidate == deployed` и не выражает
+descendant observation release; фактический SHA записан в row evidence (`deployed_commit`),
+force не применялся. Эпик **не DONE**: остаются 7 REVIEW/RFL-строк и неподтверждённые FC-условия.
+
+Следующий dependency-ready P0-слот (не начат): `self-diag-01` (queue 6) запаркован acceptance
+(0 PENDING); далее `vmq-onto-01` (queue 7) — ближайший срез `VMQ-MEM` (`MEM-02`/`MEM-07` PENDING,
+`MEM-01`/`03` REVIEW, `MEM-04` READY_FOR_LIVE), рекомендуется MEM-07 + параллельный дешёвый
+TIME-05 SQL-анализ. `VMQ-TIME-05` (`VMQ-MEM-TIME`, `depends_on: [VMQ-MEM]`) не является первичным
+dependency-ready срезом до закрытия `VMQ-MEM`; продуктовый код запрещён до `year-bias-root-cause.md`.
+`mod-acl-ux-01` M5A (queue 8, `depends_on: [M0]`) dependency-ready, но его остаток — `MAC-S7-*`/
+`MAC-S15-*`/`MAC-M5-01`; `EXP-FIX-01…07/09/10` уже VERIFIED, `EXP-FIX-08` — в M5B (заблокирован
+M2.1+M5A), M5C/M6 — за M5A/M5B.

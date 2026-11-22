@@ -983,3 +983,31 @@ base/rollback `f4ad6902f`/2.58.235, catastrophic `56e2450d2`, code-only, SQLite 
 план-гейт `inventory=15 manual=2 scoped=0 errors=0`, review (scoped `S9-EVENT-PIPELINE`) и deploy — 0,
 release — 2 REVIEW (не DONE). Закрытые B01/B02/N01/B03 не переоткрываются; новых backlog-строк,
 эпиков и очередей для Experience нет; RFL не назначаются owner QA и не занимают слот.
+
+## Дополнения 2026-11-23 (SMART-EXECUTION-RELIABILITY-01, S12-ACCEPT live acceptance 2.58.236: non-blocking)
+
+Основание: `plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md`;
+deployed `e0cc932469e92fb0c79aa3ef4f7045e85257e695` (2.58.236, code-only descendant of `0e4a144d`,
+SQLite 48/DDL 0); независимый review `review-s12-r1.md` (`S12-ACCEPT-R1`, APPROVED_FOR_BINDING).
+Binding: **4 unique VERIFIED** (`SXR-L2-01`, `SXR-L6-01`, `SXR-L7-01`, `SXR-A1-04`) +
+**7 REVIEW/RFL** (`SXR-L1-01`, `SXR-L4-01`, `SXR-L8-01`, `SFC-5-10`, `SFC-12-07`, `SFC-13-03`,
+`SFC-14-03`). Все пункты ниже non-blocking: гейт не создают, текущий кандидат не правят,
+новых эпиков/очередей не требуют. E-TRUNC/E-LAG и B03 RFL **не дублируются** — действует
+раздел выше и `BL-E503-EXP-AMENDMENTS`.
+
+- [SMART-EXEC / `S12-R1-N01` + k3 harness baseline (Reviewer), stale baseline 2.58.200, severity **low (harness)**] `k3_settings` даёт 4 false assertion на устаревшем baseline: `protected_not_rewritten:models.llm_model_name` (18.11), `override_counts_unchanged` (+1 от правки 14.11), `chat_profiles_unchanged_since_baseline` (auto-lore touch 13:14:05Z), `prompts_not_overwritten` (17.11). Продукт/настройки не менялись, связи с 2.58.236 нет. Fix-направление: обновить baseline harness-а на актуальный deployed SHA и устранить evidence-side рассогласование меток `chat-f42f8a1b`/`chat-bb8fd239` (DB truth `chat-bb8fd239`).
+- [SMART-EXEC / `S12-R1-N02` (Reviewer), L4 answer usage/mismatch, severity **low (RFL)**] Production read/identity/network подтверждены (`tool_loop.py` 26-2769, 132 124 chars, `source=local`, `verified_running`, commit==deployed, `network_calls=0`), но использование результата в реальном ответе и сценарий mismatched-checkout не покрыты. Нужен отдельный контролируемый прогон, не owner QA.
+- [SMART-EXEC / L1 production control loop, severity **medium (missing production observation)**] `effective_config` production observed (master OFF, скрытого enforcement нет, capacity-резолвер доступен), но обязательный сценарий >4 раундов/>6 вызовов/>2 tool calls в одном раунде и ON/override наблюдались только как plumbing (`control_loop_off`, `caps_on_and_override`, 0 failed на scripted doubles). Нужен реальный production tool-loop прогон в рамках существующего harness/наблюдения.
+- [SMART-EXEC / L8 I3/I5/I6, severity **low (coverage gap)**] `l8_rollup` покрывает только I1/I2; I3/I5/I6 `not_run`, свод не полный по построению. Acceptance требует каждый I1-I6; строки остаются REVIEW/RFL.
+- [SMART-EXEC / FC B–J и production metrics, severity **low (plumbing-only)**] `budget_scenarios` A–J и `metric_distinguishability` подтверждены на реальных effective-настройках, но B–J, provider-failure/ON-budget/hidden-enforcement метрики и saved-budget-under-OFF путь на production не наблюдались (`SFC-5-10`, `SFC-12-07`, `SFC-13-03` остаются REVIEW/RFL).
+- [SMART-EXEC / `S12-R1-N03` SFC-14-03 formulations, severity **low (RFL)**] Clean production smoke на 2.58.236 есть (11 calls, verdict `supported`/`current`, 1414 chars, 3 evidence rows, 0 writes), но matrix original-defect/new-independent-formulations покрыта одним synthetic subject; дополнительные формулировки не проверены.
+- [SMART-EXEC / `S12-R1-N04` (Reviewer), FC `production_smoke.run_assertions` пуст, severity **trivial (evidence quality)**] Вывод smoke опирается на observed fields (verdict/answer/DB), а не на assertions; identity assertions проверены отдельно. Усилить assertions при следующем касании harness-а.
+- [SMART-EXEC / `S12-R1-N05` (Reviewer), нефатальный harness traceback, severity **trivial (harness)**] `services/mca_experience.list_lessons` → `AttributeError: 'NoneType' object has no attribute 'db'` в stderr FC smoke; rc=0, `observed`, на assertions не повлиял; harness-side, не продукт.
+
+Счёт после binding: main 794 VERIFIED / 34 REVIEW / 0 READY_FOR_LIVE из 828 required records
+(unique 96/3/0); FC 660 VERIFIED / 45 REVIEW / 0 READY_FOR_LIVE из 705 (unique 83/4/0).
+Release-гейт красный ровно на 7 REVIEW-строках (postdeploy-only REVIEW структурно невалиден,
+тот же класс, что `VMQ-TIME-03`); эпик не DONE, RFL не назначаются owner QA и не занимают слот.
+Следующий dependency-ready P0: `vmq-onto-01` (queue 7) / срез `VMQ-MEM` (MEM-02, MEM-07 PENDING);
+`VMQ-TIME-05` заблокирован срезом `VMQ-MEM`; альтернативный dependency-ready engineering-слот —
+`mod-acl-ux-01` M5A (queue 8; EXP-FIX-01…07/09/10 уже VERIFIED, EXP-FIX-08 в M5B).
