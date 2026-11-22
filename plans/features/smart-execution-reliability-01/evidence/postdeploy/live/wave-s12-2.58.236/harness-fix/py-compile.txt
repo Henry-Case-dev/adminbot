@@ -1,0 +1,5 @@
+﻿command: python -m py_compile plans/features/smart-execution-reliability-01/evidence/postdeploy/live/harness/smart_live_canary.py
+result: exit 0 (no output)
+harness_sha256: 11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf
+harness_commit: c03165921560ae8c17c485073348a340693f80aa
+harness_main_commit: db3fda0034a4b6eac3da8a22b92b66e2489b7523

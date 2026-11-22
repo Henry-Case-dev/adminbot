@@ -1,0 +1,18 @@
+[canary] dry-run: 16 checks, repo=C:\Code\Python\adminbot
+[canary]   effective_config         group= 1 req=SXR-L1-01,SXR-K3-01,SXR-A1-04  Effective config: budgets, caps, model capacity
+[canary]   control_loop_off         group= 2 req=SXR-L1-01  Tool loop OFF: >4 rounds, >6 calls, 3-in-round
+[canary]   caps_on_and_override     group= 3 req=SXR-L1-01  Budgets ON defaults + operator override
+[canary]   evidence_payload         group= 4 req=SXR-L2-01  Evidence 13.5k → final L2 LLM payload (production path, capture)
+[canary]   capacity_scenarios       group= 5 req=SXR-L3-01  Eight capacity scenarios on one resolver
+[canary]   local_source_read        group= 6 req=SXR-L4-01  Local own-code read with deployed identity
+[canary]   external_reads           group= 7 req=SXR-F2-01,SXR-F4-01,SXR-L5-01  External GitHub read + SSRF refusal
+[canary]   external_scenarios       group=7b req=SXR-F4-01,SXR-F2-01,SXR-L5-01  F4: public repo, symbol search, link read, related sources, factual refusal, no separate command
+[canary]   external_natural_request group=7c req=SXR-F4-01  F4: natural external-code request via Direct L1 (one provider call)
+[canary]   diagnostic_variants      group= 8 req=SXR-L6-01  Seven diagnostic/finalization variants (production tool-loop)
+[canary]   checkup_real             group= 9 req=SXR-H3-01,SXR-H4-01,SXR-L7-01  Real checkup: journal, identity, manifest, report
+[canary]   direct_continuation      group=10 req=SXR-L7-01  Direct L1 decision + real tool execution
+[canary]   i1_spool                 group=11 req=SXR-I1-01  I1 journal/spool read-only observation
+[canary]   i2_stream                group=11 req=SXR-I2-01  I2 fresh stream cursor/lag read-only observation
+[canary]   k3_settings              group=12 req=SXR-K3-01  Persisted settings/models/prompts not overwritten
+[canary]   l8_rollup                group=13 req=SXR-L8-01  I1–I6 structured rollup (no new behavior)
+[canary] no network/DB touched

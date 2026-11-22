@@ -1,0 +1,7 @@
+[self-test] repo=C:\Code\Python\adminbot
+[self-test] head=c03165921560ae8c17c485073348a340693f80aa branch=master app=2.58.111
+[self-test] harness_sha256=11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf tracked=True blob_matches_head=True
+[self-test] FAIL preflight: services.model_capacity.CapacityResult.as_window_meta missing: repo is not the deployed 2.58.236 tree
+[self-test] FAIL preflight: services.tool_loop.ToolLoopResult.finalize_mode missing: repo is not the deployed 2.58.236 tree
+[self-test] failures=2
+[self-test] BLOCKED: run self-test from the deployed/release tree (cwd or --repo-path); this checkout is not 2.58.236

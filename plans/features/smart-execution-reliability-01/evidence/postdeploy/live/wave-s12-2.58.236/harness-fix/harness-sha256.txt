@@ -1,0 +1,8 @@
+harness_commit=c03165921560ae8c17c485073348a340693f80aa
+harness_main_commit=db3fda0034a4b6eac3da8a22b92b66e2489b7523
+harness_version=1.4.0
+harness_sha256=11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf
+harness_bytes=274101
+deployed_sha=e0cc932469e92fb0c79aa3ef4f7045e85257e695
+deployed_branch=release/exp-e-trunc-lag-2.58.236
+app_version=2.58.236

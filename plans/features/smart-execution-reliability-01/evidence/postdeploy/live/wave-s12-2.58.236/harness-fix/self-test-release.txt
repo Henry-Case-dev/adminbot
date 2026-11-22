@@ -1,0 +1,112 @@
+mca_event=tool_call | ts=1795359718 | event_name=tool_call | outcome=skipped | level=WARN | component=tools | stage=execute | status=denied | chat_id=0 | duration_ms=0 | attempt=0 | entity_ids={"tool": "read_source_code", "args_fingerprint": "3f25ddf5a263529e"} | reason_code=tool_step_limit
+[tools] chain limit | reason=chain_call_limit | unit=calls | scope=chain | value=3 | tool=read_source_code | round=2 | total_calls=3 | metered_calls=3
+mca_event=tool_call | ts=1795359718 | event_name=tool_call | outcome=skipped | level=WARN | component=tools | stage=execute | status=denied | chat_id=0 | duration_ms=0 | attempt=0 | entity_ids={"tool": "read_source_code", "args_fingerprint": "44aafc62fdbb09c5"} | reason_code=tool_step_limit
+[tools] chain limit | reason=chain_call_limit | unit=calls | scope=chain | value=3 | tool=read_source_code | round=2 | total_calls=3 | metered_calls=3
+[tools] degraded | reason=chain_call_limit | rounds_used=2 | calls=6 | budgets_on=True | tools=read_source_code | partial_chars=13 | finalize=llm
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=generic | model=canary/unknown-selftest | planning_window=1000000 | source=estimated_unknown — НЕ provider-verified (каталог/реестр не дали значения)
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+mca_event=tool_call | ts=1795359719 | event_name=tool_call | outcome=failed | level=WARN | component=tools | stage=execute | status=error | chat_id=0 | trace_id=canary-smart-live-variant | duration_ms=0 | attempt=1 | entity_ids={"tool": "execute_web_search", "args_fingerprint": "8950cb949edd4f90"} | reason_code=provider_unavailable
+[tools] finalize llm empty | reason=llm_error
+[tools] degraded | reason=llm_error | rounds_used=1 | calls=1 | budgets_on=True | tools=execute_web_search | partial_chars=87 | finalize=fallback_phrase
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+[tools] finalize llm failed | reason=llm_error | error=LLMError
+[tools] degraded | reason=llm_error | rounds_used=1 | calls=1 | budgets_on=True | tools=execute_web_search | partial_chars=717 | finalize=structured_partial
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+[tools] degraded | reason=chain_timeout | rounds_used=1 | calls=1 | budgets_on=True | tools=execute_web_search | partial_chars=14 | finalize=llm
+model_capacity: unknown model 'deepseek-v4-flash' — planning window=1000000 (CHAT_UNKNOWN_MODEL_WINDOW, estimated, НЕ provider-verified); точное окно даст каталог провайдера/реестр
+[settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=0
+[budget_gate] chat layer unavailable — global value used | chat=0 | enabled=True | source=default
+[self-test] repo=C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\release-exp-e-2-58-236-604ccf733e0c-ce8005e6
+[self-test] head=e0cc932469e92fb0c79aa3ef4f7045e85257e695 branch=release/exp-e-trunc-lag-2.58.236 app=2.58.236
+[self-test] harness_sha256=11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf tracked=True blob_matches_head=True
+[self-test] PASS loop.rounds_gt_4
+[self-test] PASS loop.calls_gt_6
+[self-test] PASS loop.no_caps
+[self-test] PASS loop.final
+[self-test] PASS loop.prompt_injected
+[self-test] PASS loop.every_call_result
+[self-test] PASS caps.seen
+[self-test] PASS caps.every_call_result
+[self-test] PASS caps.degraded
+[self-test] PASS evidence.delivered
+[self-test] PASS evidence.tail
+[self-test] PASS evidence.complete
+[self-test] PASS evidence.tight_truncated
+[self-test] PASS l2.production_chain
+[self-test] PASS l2.payload_block
+[self-test] PASS l2.payload_exact_evidence
+[self-test] PASS l2.payload_tail
+[self-test] PASS l2.payload_sources
+[self-test] PASS l2.payload_over_old_cap
+[self-test] PASS l2.writer_text
+[self-test] PASS l2.tight_delivered_900
+[self-test] PASS l2.tight_marker
+[self-test] PASS l2.tight_tail_absent
+[self-test] PASS l2.tight_no_full_claim
+[self-test] PASS l2.tight_writer_text
+[self-test] PASS capacity.under_1m
+[self-test] PASS capacity.over_1m
+[self-test] PASS capacity.unknown_estimated
+[self-test] PASS capacity.unknown_not_16384
+[self-test] PASS capacity.overflow_parsed
+[self-test] PASS variant.no_data_honest_stub
+[self-test] PASS variant.no_data_no_invented
+[self-test] PASS variant.no_data_every_call_result
+[self-test] PASS variant.meaningful_partial
+[self-test] PASS variant.data_preserved
+[self-test] PASS variant.no_stub
+[self-test] PASS variant.every_call_result
+[self-test] PASS variant.deadline_reason
+[self-test] PASS variant.deadline_evidence
+[self-test] PASS continuation.remainder
+[self-test] PASS continuation.next_range
+[self-test] PASS continuation.no_network
+[self-test] PASS continuation.broken_rejected
+[self-test] PASS continuation.wrong_range_rejected
+[self-test] PASS envelope.no_llm_not_vacuous
+[self-test] PASS evidence_class.plumbing_downgraded
+[self-test] PASS evidence_class.production_kept
+[self-test] PASS redaction.chat
+[self-test] PASS redaction.token
+[self-test] PASS budget_flag.real_shape
+[self-test] PASS budget_flag.real_shape_off
+[self-test] PASS budget_flag.unknown_shape_none
+[self-test] PASS budget_flag.unknown_shape_reported
+[self-test] PASS budget_flag.as_meta_supported
+[self-test] PASS budget_flag.as_meta_broken_none
+[self-test] PASS k3.owner_edit_attributed
+[self-test] PASS k3.owner_edit_provenance_recorded
+[self-test] PASS k3.unattributed_write_fails
+[self-test] PASS k3.deploy_write_not_attributed
+[self-test] PASS k3.chat_params_history_attributed
+[self-test] PASS k3.anonymous_history_not_attributed
+[self-test] PASS k3.out_of_window_edit_not_attributed
+[self-test] PASS k3.untouched_profile_ok
+[self-test] PASS external.chain_related_positive
+[self-test] PASS external.chain_no_sibling_negative
+[self-test] PASS external.chain_unverified_sibling_negative
+[self-test] PASS external.search_symbol_positive
+[self-test] PASS external.search_exact_commit_negative
+[self-test] PASS external.search_path_negative
+[self-test] PASS external.link_identity_positive
+[self-test] PASS external.link_identity_negative
+[self-test] PASS external.failure_missing_factual
+[self-test] PASS external.failure_rate_limit_factual
+[self-test] PASS external.failure_read_negative
+[self-test] PASS external.failure_unknown_code_negative
+[self-test] PASS external.failure_retries_negative
+[self-test] PASS external.capability_real_single_tool
+[self-test] PASS external.capability_extra_tool_negative
+[self-test] PASS external.capability_partial_operations_negative
+[self-test] PASS external.capability_command_negative
+[self-test] PASS external.check_wiring_observed
+[self-test] PASS external.check_wiring_broken_path_not_observed
+[self-test] PASS external.natural_request_guard_without_flag
+[self-test] failures=0

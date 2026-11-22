@@ -1,0 +1,10 @@
+# S12 harness fix — exact commands (local, read-only)
+# harness: plans/features/smart-execution-reliability-01/evidence/postdeploy/live/harness/smart_live_canary.py
+# release checkout: C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\release-exp-e-2-58-236-604ccf733e0c-ce8005e6
+# deployed SHA: e0cc932469e92fb0c79aa3ef4f7045e85257e695 (release/exp-e-trunc-lag-2.58.236, 2.58.236)
+
+python -m py_compile <harness>
+python <harness> --dry-run
+python <harness> --repo-path <release> --self-test --offline --expect-harness-sha256 11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf
+python <harness> --repo-path <release> --offline --expect-harness-sha256 11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf --checks effective_config,evidence_payload,diagnostic_variants --json-out targeted-release.json
+python <harness> --offline --expect-harness-sha256 11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf --checks evidence_payload,diagnostic_variants --json-out targeted-master-negative.json

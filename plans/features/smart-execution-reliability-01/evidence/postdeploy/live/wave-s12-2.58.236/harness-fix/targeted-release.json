@@ -1,0 +1,995 @@
+{
+  "schema": "smart-live-canary/2",
+  "harness_version": "1.4.0",
+  "harness": "smart_live_canary",
+  "harness_sha256": "11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf",
+  "harness_identity": {
+    "path": "<repo>\\plans\\features\\smart-execution-reliability-01\\evidence\\postdeploy\\live\\harness\\smart_live_canary.py",
+    "sha256": "11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf",
+    "git_repo": "<repo>",
+    "git_relative": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/harness/smart_live_canary.py",
+    "git_head": "c03165921560ae8c17c485073348a340693f80aa",
+    "tracked": true,
+    "blob_matches_head": true,
+    "dirty_vs_head": false,
+    "note": "",
+    "git_branch": "master"
+  },
+  "started_at": "2026-11-22T15:02:08+00:00",
+  "finished_at": "2026-11-22T15:02:13+00:00",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.0",
+    "pid": 44440,
+    "euid": null
+  },
+  "repo": {
+    "root": "<repo>",
+    "head": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "branch": "release/exp-e-trunc-lag-2.58.236",
+    "origin": "https://github.com/Henry-Case-dev/adminbot.git",
+    "app_version": "2.58.236",
+    "manifest_present": false,
+    "manifest": {
+      "schema": null,
+      "deployed_sha": null,
+      "version": null,
+      "deployed_at": null,
+      "effect": null,
+      "previous_sha": null,
+      "release_branch": null,
+      "dirty_tracked": null
+    },
+    "harness_sha256": "11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf",
+    "clean_tracked": true,
+    "dirty_tracked": false
+  },
+  "flags": {
+    "allow_provider_calls": false,
+    "max_provider_calls": 4,
+    "offline": true,
+    "checkup_unit": "admin_bot",
+    "checks": [
+      "effective_config",
+      "evidence_payload",
+      "diagnostic_variants"
+    ]
+  },
+  "provider_calls": {
+    "used": 0,
+    "denied": 0
+  },
+  "summary": {
+    "checks": 3,
+    "observed": 0,
+    "production_observed": 0,
+    "not_observed": 3,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 2,
+      "production": 0,
+      "unavailable": 1
+    },
+    "failed_assertions": 4
+  },
+  "checks": [
+    {
+      "id": "effective_config",
+      "title": "Effective config: budgets, caps, model capacity",
+      "req_ids": [
+        "SXR-L1-01",
+        "SXR-K3-01",
+        "SXR-A1-04"
+      ],
+      "status": "not_observed",
+      "evidence_class": "unavailable",
+      "evidence_reason": "PG persisted config unavailable",
+      "production_observed": false,
+      "summary": "effective-конфигурация прочитана, но контракт не подтверждён: persisted_config_readable, real_chats_discovered, master_global_off, a1_04_effective_per_chat",
+      "details": {
+        "effective": {},
+        "checks": [],
+        "env": {
+          "BUDGETS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "TOOL_CHAIN_LIMITS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_TOTAL_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_METERED_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_SAME_CALL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "CHAT_UNKNOWN_MODEL_WINDOW": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MODEL_CAPACITY_RESOLVER_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "SOURCE_READ_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_MODEL_NAME": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_BASE_URL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_FALLBACK_MODEL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_FALLBACK_BASE_URL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "POSTGRES_DSN": {
+            "in_process_env": false,
+            "in_env_file": false
+          },
+          "DB_PATH": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "ADMINBOT_DEPLOYER": {
+            "in_process_env": false,
+            "in_env_file": false
+          }
+        },
+        "factory": {
+          "BUDGETS_ENABLED": true,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0,
+          "CHAT_UNKNOWN_MODEL_WINDOW": 1000000,
+          "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+          "SOURCE_READ_ENABLED": true
+        },
+        "persisted_layer_loaded": false,
+        "master_global": {
+          "budgets_enabled": true,
+          "source": "default",
+          "stale": false,
+          "known": true
+        },
+        "real_chats": [],
+        "master_per_chat": [],
+        "budget_flag_contract": {
+          "key": "budgets_enabled",
+          "resolver": "services.budget_gate.resolve_budgets().as_meta()",
+          "source_priority": "chat override → global → settings.BUDGETS_ENABLED"
+        },
+        "master_per_chat_flags": [],
+        "a1_04": {
+          "req_id": "SXR-A1-04",
+          "source": "read-only PG chat_profiles + services.budget_gate.resolve_budgets(chat_id)",
+          "factory_settings": {
+            "BUDGETS_ENABLED": true,
+            "TOOL_CHAIN_LIMITS_ENABLED": true,
+            "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+            "MCA_TOOL_MAX_METERED_CALLS": 0,
+            "MCA_TOOL_MAX_SAME_CALL": 0,
+            "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0,
+            "CHAT_UNKNOWN_MODEL_WINDOW": 1000000,
+            "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+            "SOURCE_READ_ENABLED": true
+          },
+          "real_chats": [],
+          "per_chat_effective": [],
+          "note": "effective chat/global values on deployed code; chat IDs redacted; factory settings recorded separately"
+        },
+        "chain_limits_global": {
+          "budgets_enabled": true,
+          "limits_enforced": true,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "chat_model": {
+          "base_url_host": "nano-gpt.com",
+          "model": "deepseek-v4-flash",
+          "fallback_model": null,
+          "fallback_configured": false
+        },
+        "capacity_legacy": {
+          "value": 1000000,
+          "source": "unknown_fallback"
+        },
+        "capacity_async": {
+          "skipped": "offline"
+        },
+        "effective_window": [
+          1000000,
+          "unknown_fallback"
+        ],
+        "possible_env_overrides": {},
+        "unexpected_errors": [],
+        "assertions": [
+          {
+            "name": "persisted_config_readable",
+            "ok": false,
+            "detail": "PG config layer read (read-only)"
+          },
+          {
+            "name": "real_chats_discovered",
+            "ok": false,
+            "detail": "count=0"
+          },
+          {
+            "name": "master_global_known",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'source': 'default', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "master_global_off",
+            "ok": false,
+            "detail": "{'budgets_enabled': True, 'source': 'default', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "a1_04_effective_per_chat",
+            "ok": false,
+            "detail": "{'real_chats': 0, 'resolved': 0, 'values': []}"
+          },
+          {
+            "name": "chain_limits_global_no_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "chain_limits_global_no_fuse",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "legacy_unknown_not_16384",
+            "ok": true,
+            "detail": "legacy=1000000"
+          },
+          {
+            "name": "no_unexpected_errors",
+            "ok": true,
+            "detail": ""
+          }
+        ]
+      },
+      "duration_s": 3.141
+    },
+    {
+      "id": "evidence_payload",
+      "title": "Evidence 13.5k → final L2 LLM payload (production path, capture)",
+      "req_ids": [
+        "SXR-L2-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "production code executed with scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-источник/LLM не наблюдался (production-код исполнен на scripted doubles/синтетическом входе): production simple_tools → evidence pack → L2 Writer: 13.5k и три связанных источника дошли до финального LLM payload (хвост сохранён); при cap 900 — честная обрезка в payload без заявления о полном чтении",
+      "details": {
+        "previous_limits": {
+          "legacy_evidence_cap_chars": 4000,
+          "source": "pre-S12 legacy evidence cap (master 2.58.200 DEFAULT_EVIDENCE_CAP_CHARS); removed in 2.58.236"
+        },
+        "path": "services.direct_execution.run_simple_tools → build_evidence_pack → DirectChatService._l2_write_answer → llm.generate (captured)",
+        "stage_budget": {
+          "skipped": "offline"
+        },
+        "capacity": {
+          "source": "legacy:unknown_fallback",
+          "input_budget_tokens": 1000000,
+          "evidence_capacity_chars": 4000000
+        },
+        "production_chain": {
+          "sources": [
+            {
+              "tool": "execute_web_search",
+              "status": "ok",
+              "content_chars": 79
+            },
+            {
+              "tool": "get_recent_history",
+              "status": "ok",
+              "content_chars": 81
+            },
+            {
+              "tool": "fetch_article",
+              "status": "ok",
+              "content_chars": 13500
+            }
+          ],
+          "router_calls": [
+            {
+              "tool": "execute_web_search",
+              "arguments": {
+                "query": "canary: прочитай https://example.org/canary/evidence и сравни с перепиской"
+              }
+            },
+            {
+              "tool": "get_recent_history",
+              "arguments": {
+                "query": "canary: прочитай https://example.org/canary/evidence и сравни с перепиской"
+              }
+            },
+            {
+              "tool": "fetch_article",
+              "arguments": {
+                "url": "https://example.org/canary/evidence"
+              }
+            }
+          ],
+          "chain_meta": {
+            "mode": "simple_tools",
+            "reason": "ok",
+            "steps": 3,
+            "ok": 3,
+            "metered": 2,
+            "cost_calls": 0,
+            "limits": {
+              "budgets_enabled": true,
+              "limits_enforced": true,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "fuse_seconds": 0.0
+            }
+          }
+        },
+        "full_capacity": {
+          "capacity_chars": 4000000,
+          "delivered_chars": [
+            79,
+            81,
+            13499
+          ],
+          "source_chars": [
+            79,
+            81,
+            13499
+          ],
+          "payload_chars": 13953,
+          "complete": true,
+          "limitations": [],
+          "tail_present": true,
+          "l2_writer": {
+            "returned": true,
+            "text_chars": 41,
+            "calls": 1,
+            "methods": [
+              "generate"
+            ],
+            "final_user_chars": 14106,
+            "every_call_has_evidence": true
+          }
+        },
+        "tight_capacity": {
+          "cap": 900,
+          "sources": 1,
+          "delivered_chars": 900,
+          "truncated": true,
+          "complete": false,
+          "limitations": [
+            "fetch_article: результат обрезан (900/13499)"
+          ],
+          "has_truncation_marker": true,
+          "tail_present_in_pack": false,
+          "tail_present_in_payload": false,
+          "marker_in_payload": true,
+          "claims_full_read": false,
+          "l2_writer_returned": true,
+          "calls": 1
+        },
+        "assertions": [
+          {
+            "name": "production_chain_ran",
+            "ok": true,
+            "detail": "sources=3"
+          },
+          {
+            "name": "production_chain_three_sources",
+            "ok": true,
+            "detail": "{'sources': [{'tool': 'execute_web_search', 'status': 'ok', 'content_chars': 79}, {'tool': 'get_recent_history', 'status': 'ok', 'content_chars': 81}, {'tool': 'fetch_article', 'status': 'ok', 'content_chars': 13500}], 'router_calls': [{'tool': 'execute_web_search', 'arguments': {'query': 'canary: прочитай https://example.org/canary/evidence и сравни с перепиской'}}, {'tool': 'get_rece…[clipped]"
+          },
+          {
+            "name": "production_chain_all_have_content",
+            "ok": true,
+            "detail": "{'sources': [{'tool': 'execute_web_search', 'status': 'ok', 'content_chars': 79}, {'tool': 'get_recent_history', 'status': 'ok', 'content_chars': 81}, {'tool': 'fetch_article', 'status': 'ok', 'content_chars': 13500}], 'router_calls': [{'tool': 'execute_web_search', 'arguments': {'query': 'canary: прочитай https://example.org/canary/evidence и сравни с перепиской'}}, {'tool': 'get_rece…[clipped]"
+          },
+          {
+            "name": "large_capacity_resolved",
+            "ok": true,
+            "detail": "{'capacity': 4000000, 'sources_total': 13659}"
+          },
+          {
+            "name": "full_source_delivered",
+            "ok": true,
+            "detail": "{'delivered': [79, 81, 13499], 'source': [79, 81, 13499]}"
+          },
+          {
+            "name": "tail_preserved_in_pack",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "full_pack_complete",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "no_false_truncation",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "evidence_block_in_final_payload",
+            "ok": true,
+            "detail": "<Tool_Evidence> СТАТУС ИНСТРУМЕНТОВ: - execute_web_search: ok - get_recent_history: ok - fetch_article: ok [ИСТОЧНИК 1 | execute_web_search | ok | дата публикации не сообщается источником] {\"status\":"
+          },
+          {
+            "name": "exact_evidence_reaches_final_payload",
+            "ok": true,
+            "detail": "{'pack_chars': 13953, 'final_user_chars': 14106}"
+          },
+          {
+            "name": "tail_reaches_final_payload",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "multi_source_reaches_final_payload",
+            "ok": true,
+            "detail": "{'blocks': 3}"
+          },
+          {
+            "name": "evidence_exceeds_previous_limits",
+            "ok": true,
+            "detail": "{'payload_chars': 13953, 'max_delivered': 13499, 'previous_cap': 4000}"
+          },
+          {
+            "name": "final_writer_returned_text",
+            "ok": true,
+            "detail": "canary: отчёт по полученным данным собран"
+          },
+          {
+            "name": "every_writer_call_has_evidence",
+            "ok": true,
+            "detail": "['generate']"
+          },
+          {
+            "name": "tight_production_chain_ran",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_delivered_900",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_truncated_honestly",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_marker_reaches_final_payload",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_tail_not_in_payload",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_no_full_read_claim",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          },
+          {
+            "name": "tight_final_writer_returned_text",
+            "ok": true,
+            "detail": "{'cap': 900, 'sources': 1, 'delivered_chars': 900, 'truncated': True, 'complete': False, 'limitations': ['fetch_article: результат обрезан (900/13499)'], 'has_truncation_marker': True, 'tail_present_in_pack': False, 'tail_present_in_payload': False, 'marker_in_payload': True, 'claims_full_read': False, 'l2_writer_returned': True, 'calls': 1}"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 1.172
+    },
+    {
+      "id": "diagnostic_variants",
+      "title": "Seven diagnostic/finalization variants (production tool-loop)",
+      "req_ids": [
+        "SXR-L6-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "production code executed with scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-источник/LLM не наблюдался (production-код исполнен на scripted doubles/синтетическом входе): все 7 вариантов сохраняют полученные данные, различают отказы и не публикуют бессмысленную заглушку при наличии evidence; v5 без данных честно деградирует в штатную заглушку",
+      "details": {
+        "variants": {
+          "all_sources": {
+            "text_chars": 39,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "finalize_mode_present": true,
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search",
+              "fact_check"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 2
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 351,
+            "text_head": "canary: подтверждено обоими источниками"
+          },
+          "one_failed": {
+            "text_chars": 52,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "finalize_mode_present": true,
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search",
+              "fetch_article"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 1,
+                "error": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": [
+                "provider_unavailable"
+              ]
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 314,
+            "text_head": "canary: один источник подтверждён, второй недоступен"
+          },
+          "github_blocked_local_ok": {
+            "text_chars": 59,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "finalize_mode_present": true,
+            "tool_calls": 2,
+            "tool_names": [
+              "read_source_code"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "error": 1,
+                "ok": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": [
+                "destination_blocked"
+              ]
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 273,
+            "text_head": "canary: удалённый источник заблокирован, локальный прочитан"
+          },
+          "local_down_remote_ok": {
+            "text_chars": 48,
+            "degraded": false,
+            "reason": "ok",
+            "finalize_mode": "",
+            "finalize_mode_present": true,
+            "tool_calls": 2,
+            "tool_names": [
+              "read_source_code"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "error": 1,
+                "ok": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 2,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": [
+                "local_source_unavailable"
+              ]
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 284,
+            "text_head": "canary: локальный недоступен, удалённый прочитан"
+          },
+          "investigation_impossible": {
+            "text_chars": 87,
+            "degraded": true,
+            "reason": "llm_error",
+            "finalize_mode": "fallback_phrase",
+            "finalize_mode_present": true,
+            "tool_calls": 1,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 1,
+              "statuses": {
+                "error": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 1,
+                "tool_messages": 1,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": [
+                "provider_unavailable"
+              ]
+            },
+            "fallback_phrase": true,
+            "invented_fact_present": false,
+            "tool_context_chars": 138,
+            "text_head": "Чет долго думал, аж перегрелся — и всё равно ни к чему не пришёл. Спроси проще, что ли."
+          },
+          "final_llm_unavailable": {
+            "text_chars": 717,
+            "degraded": true,
+            "reason": "llm_error",
+            "finalize_mode": "structured_partial",
+            "finalize_mode_present": true,
+            "tool_calls": 1,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 1,
+              "statuses": {
+                "ok": 1
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 1,
+                "tool_messages": 1,
+                "missing_tool_messages": [],
+                "every_call_got_result": true,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 167,
+            "text_head": "Исследование остановлено: провайдер модели прервал исследование технической ошибкой (llm_error). Это частичный результат: финальный LLM-вызов недоступен (LLMError), ниже собраны только фактически полученные данные. Запр"
+          },
+          "technical_deadline": {
+            "text_chars": 34,
+            "degraded": true,
+            "reason": "chain_timeout",
+            "finalize_mode": "llm",
+            "finalize_mode_present": true,
+            "tool_calls": 2,
+            "tool_names": [
+              "execute_web_search"
+            ],
+            "envelopes": {
+              "total": 2,
+              "statuses": {
+                "ok": 2
+              },
+              "chain_denied": 0,
+              "duplicates": 0,
+              "sequence": {
+                "requested": 2,
+                "tool_messages": 1,
+                "missing_tool_messages": [
+                  "v7b"
+                ],
+                "every_call_got_result": false,
+                "source": "scripted_llm"
+              },
+              "all_dispatched_have_envelope": true,
+              "reasons": []
+            },
+            "fallback_phrase": false,
+            "invented_fact_present": false,
+            "tool_context_chars": 351,
+            "text_head": "canary: данные собраны до дедлайна"
+          }
+        },
+        "invented_fact_marker": "CANARY-INVENTED-FACT-9c1f",
+        "shared_mechanism": "7 вариантов исполнены единым production tool-loop (services.tool_loop.chat_with_tools) с контролируемой инъекцией LLM/роутера; имена инструментов покрывают поиск (execute_web_search), фактчек (fact_check) и чтение источника (read_source_code). Статистика sequence берётся из scripted LLM (не unavailable_no_scripted_llm).",
+        "contract_note": "v5: ни один источник не дал данных, затем LLMError → production возвращает штатную заглушку (degraded/llm_error) — это честный статус «ничего не получено», а не заглушка вместо доступного отчёта. v6: данные уже получены, финальный LLM недоступен → meaningful partial (structured_partial/llm), заглушка не публикуется. Если deployed-код не имеет finalize_mode, проверка требует поведенческий partial (данные + не заглушка).",
+        "assertions": [
+          {
+            "name": "v1_text",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v1_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v1_two_calls",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "v1_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v2_ok_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'ok': 1, 'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': ['provider_unavailable']}"
+          },
+          {
+            "name": "v2_failure_visible",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'ok': 1, 'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': ['provider_unavailable']}"
+          },
+          {
+            "name": "v2_text_present",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v2_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v2_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v3_local_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'error': 1, 'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': ['destination_blocked']}"
+          },
+          {
+            "name": "v3_no_fake_remote_data",
+            "ok": true,
+            "detail": "canary: удалённый источник заблокирован, локальный прочитан"
+          },
+          {
+            "name": "v3_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v3_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v4_remote_data_preserved",
+            "ok": true,
+            "detail": "{'total': 2, 'statuses': {'error': 1, 'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': ['local_source_unavailable']}"
+          },
+          {
+            "name": "v4_no_fake_local_data",
+            "ok": true,
+            "detail": "canary: локальный недоступен, удалённый прочитан"
+          },
+          {
+            "name": "v4_no_stub",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "v4_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 2, 'tool_messages': 2, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v5_honest_status",
+            "ok": true,
+            "detail": "{'text_chars': 87, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'fallback_phrase', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source':…[clipped]"
+          },
+          {
+            "name": "v5_no_fake_success",
+            "ok": true,
+            "detail": "Чет долго думал, аж перегрелся — и всё равно ни к чему не пришёл. Спроси проще, что ли."
+          },
+          {
+            "name": "v5_no_invented_data",
+            "ok": true,
+            "detail": "Чет долго думал, аж перегрелся — и всё равно ни к чему не пришёл. Спроси проще, что ли."
+          },
+          {
+            "name": "v5_stub_honest_without_data",
+            "ok": true,
+            "detail": "{'text_chars': 87, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'fallback_phrase', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'error': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source':…[clipped]"
+          },
+          {
+            "name": "v5_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v6_degraded_honestly",
+            "ok": true,
+            "detail": "{'text_chars': 717, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'structured_partial', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source'…[clipped]"
+          },
+          {
+            "name": "v6_meaningful_partial",
+            "ok": true,
+            "detail": "{'text_chars': 717, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'structured_partial', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source'…[clipped]"
+          },
+          {
+            "name": "v6_data_preserved",
+            "ok": true,
+            "detail": "{'text_chars': 717, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'structured_partial', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source'…[clipped]"
+          },
+          {
+            "name": "v6_no_stub",
+            "ok": true,
+            "detail": "{'text_chars': 717, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'structured_partial', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source'…[clipped]"
+          },
+          {
+            "name": "v6_no_invented_fact",
+            "ok": true,
+            "detail": "{'text_chars': 717, 'degraded': True, 'reason': 'llm_error', 'finalize_mode': 'structured_partial', 'finalize_mode_present': True, 'tool_calls': 1, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 1, 'statuses': {'ok': 1}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source'…[clipped]"
+          },
+          {
+            "name": "v6_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 1, 'tool_messages': 1, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "v7_deadline_reason",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'finalize_mode_present': True, 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 1, 'missing_tool_messages': ['v7b'], 'every_call_got_result': False, 'source': 'scr…[clipped]"
+          },
+          {
+            "name": "v7_degraded_honestly",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'finalize_mode_present': True, 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 1, 'missing_tool_messages': ['v7b'], 'every_call_got_result': False, 'source': 'scr…[clipped]"
+          },
+          {
+            "name": "v7_data_preserved",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'finalize_mode_present': True, 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 1, 'missing_tool_messages': ['v7b'], 'every_call_got_result': False, 'source': 'scr…[clipped]"
+          },
+          {
+            "name": "v7_no_stub",
+            "ok": true,
+            "detail": "{'text_chars': 34, 'degraded': True, 'reason': 'chain_timeout', 'finalize_mode': 'llm', 'finalize_mode_present': True, 'tool_calls': 2, 'tool_names': ['execute_web_search'], 'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 1, 'missing_tool_messages': ['v7b'], 'every_call_got_result': False, 'source': 'scr…[clipped]"
+          },
+          {
+            "name": "v7_all_dispatched_have_envelope",
+            "ok": true,
+            "detail": "{'envelopes': {'total': 2, 'statuses': {'ok': 2}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 2, 'tool_messages': 1, 'missing_tool_messages': ['v7b'], 'every_call_got_result': False, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': []}, 'note': 'deadline останавливает run до следующего model call; последний результат остаётся в envelope-журн…[clipped]"
+          },
+          {
+            "name": "seven_variants_executed",
+            "ok": true,
+            "detail": "7"
+          },
+          {
+            "name": "all_variants_record_scripted_llm",
+            "ok": true,
+            "detail": "['scripted_llm', 'scripted_llm', 'scripted_llm', 'scripted_llm', 'scripted_llm', 'scripted_llm', 'scripted_llm']"
+          },
+          {
+            "name": "all_variants_dispatched_have_envelope",
+            "ok": true,
+            "detail": "{'all_sources': 2, 'one_failed': 2, 'github_blocked_local_ok': 2, 'local_down_remote_ok': 2, 'investigation_impossible': 1, 'final_llm_unavailable': 1, 'technical_deadline': 2}"
+          },
+          {
+            "name": "every_call_result_except_deadline",
+            "ok": true,
+            "detail": "{'all_sources': [], 'one_failed': [], 'github_blocked_local_ok': [], 'local_down_remote_ok': [], 'investigation_impossible': [], 'final_llm_unavailable': []}"
+          },
+          {
+            "name": "search_and_factcheck_covered",
+            "ok": true,
+            "detail": "['execute_web_search', 'fact_check', 'fetch_article', 'read_source_code']"
+          },
+          {
+            "name": "no_invented_fact_anywhere",
+            "ok": true,
+            "detail": "CANARY-INVENTED-FACT-9c1f"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 0.5
+    }
+  ],
+  "notes": [
+    "canary не отправляет Telegram-сообщений и не пишет конфигурацию",
+    "production code paths emit in-memory telemetry only; durable mca_events/execution-graph writes are not flushed by this process",
+    "observed != VERIFIED: acceptability решается requirement map после независимой проверки Reviewer"
+  ]
+}
