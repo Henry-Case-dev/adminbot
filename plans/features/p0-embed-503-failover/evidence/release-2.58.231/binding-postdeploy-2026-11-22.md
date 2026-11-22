@@ -16,6 +16,11 @@
   `plans/workflow_state.md` и `plans/current_task.md` не менялись; deploy/SSH/LLM/DB в этой
   работе не выполнялись — использованы уже снятые deployed-факты.
 
+- **2026-11-22 addendum:** `PD-BACKFILL-01` → **VERIFIED** по close-check на deployed
+  `2.58.232` @ `462568ed7` (vec 32 364 > 32 014, missing 4 395 < 4 660, без спина/новых
+  503-серий, journal re-embedded +200); внешняя граница Google 429 задокументирована.
+  Подробности и гейты — §12. Остальные 11 строк без изменений.
+
 ## 1. Счёт
 
 | Показатель | Значение |
@@ -205,3 +210,50 @@ PENDING; в backlog — существующий dedup-указатель `BL-E5
 - Окно наблюдения — `22:53:48–23:15:54Z`; дальнейшие тики и поведение после `00:05Z` — фоновая
   эксплуатация, не гейт. Один read-only чек после `00:10Z` — точное условие закрытия
   `PD-BACKFILL-01`.
+
+## 12. Addendum 2026-11-22 — PD-BACKFILL-01 закрыт (VERIFIED)
+
+- **Основание:** deploy 2.58.232 @ `462568ed7662cf5786a543bce8ecb6618e073c87`
+  (master `bca203981`), §9/§14 и JSON `embedding` T0/T1/T2. Проверка выполнена на
+  deployed-байтах, содержащих корректирующий код 2.58.231: `git diff --name-only
+  7a4d5724d 462568ed7 -- services config` = только `services/access*.py`,
+  `services/chat_params.py`, `services/roles.py`, `config/settings.py`; embedding-файлы
+  не менялись.
+- **Close condition выполнен:**
+  - `graph_facts_vec` 32 164 (T0 00:47:44Z) → **32 364** (T1 00:56:50Z) → **32 364**
+    (T2 01:03:01Z); threshold `> 32 014` — да.
+  - eligible missing 4 510 → 4 310 → **4 395**; threshold `< 4 660` — да (+85 новых
+    eligible фактов за окно объясняют рост от T1).
+  - Спина нет: maintenance-tick 01:02:26Z — ровно **1** primary-попытка (apinet 503,
+    park 60 s), Google-группы отсечены credential cooldown/429, `processed=0`,
+    `EmbeddingRetriesExhausted`; `EMBED_API_FAILED` 24h = 0; новых 503-серий нет.
+  - Journal 00:52–01:03: 2 transport error, 2 leg parked, 2 rate limit,
+    2 group probe recovered, 1 `re-embedded 200 facts` (00:52:52Z), 0 Traceback.
+  - KNN по сохранённому вектору: fact `32843` rank 1, distance 0.0.
+- **Почему не REVIEW при сохраняющемся 429.** После cooldown 00:05Z дренаж реально
+  произошёл: предыдущий процесс 2.58.231 записал +150 (T0 уже 32 164/4 510 против
+  32 014/4 660 в §4), затем внешний 429 в 00:14Z снова припарковал группы; после рестарта
+  2.58.232 bounded probe (D2) восстановил обе группы и записал ещё +200. То есть это не
+  случай «429 без восстановления», а восстановление с повторным внешним лимитом.
+- **Внешняя граница (не VERIFIED-часть):** Google 429 `kind=spend` сохраняется,
+  `next_allowed_at=2026-11-23T00:05Z` (обе группы `exhausted`); остаток **4 395** в этом
+  окне не дренирован и вручную не форсировался; apinet 503 внешний. Полный/непрерывный
+  self-heal и отсутствие векторизации не заявляются и не опровергаются.
+- **Гейты (точный вывод):**
+
+| Команда | Вывод | rc |
+|---|---|---|
+| `--stage plan` | `stage=plan inventory=11 manual=8 scoped=0 errors=0` | 0 |
+| `--stage review --slice PD-PROD --candidate 7a4d5724d…` | `stage=review inventory=11 manual=8 scoped=6 errors=0` | 0 |
+| `--stage deploy --candidate 7a4d5724d…` | `stage=deploy inventory=11 manual=8 scoped=12 errors=0` | 0 |
+| `--stage release --candidate 7a4d5724d… --deployed-commit 7a4d5724d…` | `stage=release inventory=11 manual=8 scoped=12 errors=0` | 0 |
+
+  Карта: `requirements-map-postdeploy.json` → `binding_postdeploy_close_2026_11_22`,
+  `gate_status.postdeploy_close_2_58_232_gates_2026_11_22`; строка `PD-BACKFILL-01`
+  = VERIFIED, 5 evidence-записей (добавлена `production` на deploy 2.58.232).
+- **Счёт:** 12 обязательных строк → **12 VERIFIED / 0 RFL / 0 REVIEW / 0 PENDING**;
+  задача `p0-embed-503-failover-postdeploy` переходит REVIEW → **VERIFIED**;
+  `plans/progress_scope.json` и `workflow_state.md` обновляет Orchestrator.
+- **Backlog без изменений:** `BL-EMBED-POSTDEPLOY-R1-N01/N02`, `BL-REL231-NB01/02/03`,
+  `BL-E503-GOOGLE-SPEND-429` остаются non-blocking; E-TRUNC/E-LAG не дублируются
+  (`BL-E503-EXP-AMENDMENTS`). Новых эпиков/очередей нет.

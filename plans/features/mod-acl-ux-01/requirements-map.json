@@ -4,11 +4,11 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
-  "deployed_commit": "94e227a2c096f4cc7b987c3253563bf0df442d17",
-  "deployed_version": "2.58.229",
-  "release_version": "2.58.229",
-  "deployed_branch": "release/mod-acl-m4c1-2.58.229",
+  "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+  "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+  "deployed_version": "2.58.232",
+  "release_version": "2.58.232",
+  "deployed_branch": "release/mod-acl-m4c2-2.58.232",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -462,6 +462,22 @@
       "release_epic": "check --stage release --candidate 94e227a2c… --deployed-commit 94e227a2c… --repo . -> stage=release inventory=279 manual=102 scoped=288 errors=270 (rc=1). 124 no-bound + 110 PENDING + 24 REVIEW + 12 READY_FOR_LIVE (на release допустим только VERIFIED).",
       "own_rows_check": "18/18 VERIFIED-строк проходят strict evidence: по 4 candidate-bound записи (ui/test/review/production), artifact sha256 существуют и совпадают, Reviewer approval independent (verdict Approved, reviewer_role Reviewer), production-entry с deployed_commit=94e227a2c у live_required-строк. Ни одного FAIL по этим строкам в review/deploy/release M4C.",
       "why_red": "Scoped deploy/release по --slice требует, чтобы весь dependency closure (M0→M4B) был evidenced VERIFIED; в исторических срезах M1/M2/M2.1/M3/M4A/M4B остались не-VERIFIED/старо-кандидатные строки, а 10 C2/C3-строк M4C ещё PENDING. Эпик-гейт красный, потому что M4C/C2/C3 и M6 не завершены, а прежние VERIFIED-строки не перепривязаны к 94e227a2c. Это бухгалтерия карты, не регрессия C1/2.58.229.",
+      "not_forced": true,
+      "new_gates": 0
+    },
+    "m4c_c2_2_58_232_gates_2026_11_22": {
+      "at": "2026-11-22",
+      "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+      "release": "2.58.232",
+      "branch": "release/mod-acl-m4c2-2.58.232",
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0 (rc=0)",
+      "review_slice_m4c": "check --stage review --slice M4C --candidate 462568ed7… --repo . -> stage=review inventory=279 manual=102 scoped=28 errors=26 (rc=1). 18 = 'no evidence bound to reviewed candidate' (C1-строки сохраняют 94e227a2c по решению не перепривязывать); 8 = оставшиеся PENDING C3 (S4-176, S8-505/506/523/524, S10-17, S15-08, S8-LEG-01). У S8-520 и S8-PREV-01 — ни одного FAIL.",
+      "deploy_slice_m4c": "check --stage deploy --slice M4C --candidate 462568ed7… --repo . -> stage=deploy inventory=279 manual=102 scoped=28 errors=92 (rc=1). 66 = dependency-closure графа M0→M4B (исторические срезы имеют не-VERIFIED/старо-кандидатные строки); 18 = no-bound C1; 8 = PENDING C3. У двух C2-строк FAIL нет.",
+      "release_slice_m4c": "check --stage release --slice M4C --candidate 462568ed7… --deployed-commit 462568ed7… --repo . -> stage=release inventory=279 manual=102 scoped=28 errors=92 (rc=1). Тот же состав, что deploy: 66 dependency + 18 no-bound C1 + 8 PENDING C3. deployed_commit карты совпал с аргументом; live_required S8-520/PREV-01 закрыты production-evidence 2.58.232.",
+      "deploy_epic": "check --stage deploy --candidate 462568ed7… --repo . -> stage=deploy inventory=279 manual=102 scoped=288 errors=286 (rc=1). 178 = 'no evidence bound' (исторические VERIFIED/REVIEW на 275a1b7c/1b7d43333/374dc6060/94e227a2c, включая 18 C1) + 108 PENDING. S8-520/PREV-01 не в FAIL.",
+      "release_epic": "check --stage release --candidate 462568ed7… --deployed-commit 462568ed7… --repo . -> stage=release inventory=279 manual=102 scoped=288 errors=286 (rc=1). 142 no-bound (124 прежних + 18 C1) + 108 PENDING + 24 REVIEW + 12 READY_FOR_LIVE (на release допустим только VERIFIED).",
+      "own_rows_check": "2/2 новых VERIFIED-строк проходят strict evidence: по 4 candidate-bound записи (ui/test/review/production), artifact sha256 существуют и совпадают, Reviewer approval independent (verdict Approved, reviewer_role Reviewer), production-entry с deployed_commit=462568ed7 у live_required-строк.",
+      "why_red": "Краснота — состояние всей карты MOD-ACL-UX-01: исторические VERIFIED/REVIEW не перепривязаны к 462568ed7 (по решению не переписывать историю), dependency-closure M0→M4B содержит не-VERIFIED строки, а C3/M6 не завершены. Это не регрессия 2.58.232 и не повод менять статусы силой.",
       "not_forced": true,
       "new_gates": 0
     },
@@ -4046,8 +4062,53 @@
       "acceptance": "«Проверить доступ» показывает разрешено/запрещено, путь роль → грант чата → параметр/операция → backend guard, источник и момент проверки; preview не выдаёт закрытые данные.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "7736bebbfa775063ee4b7a7e4f21fbc117ef028b",
+          "type": "ui",
+          "ref": "C2 Playwright/Browser Use на reviewed-кандидате e20f58204 (c4 web-байты те же; production отдаёт 462568ed7): 6 viewport 1920/1440/1280/768/390/320 + in-flight admins; стенд tools/ui_mod_acl_m4c2_preview_e2e.py",
+          "observation": "«Проверить доступ» показывает allowed/denied/mixed, путь разрешения слоями (role/global_admin_ceiling/chat_access/chat_grant/chat_matrix/secret_policy/scope_capability/config_surface) с label, guard, matched/required, consumers; «Проверено: evaluated_at» и updated_at глобального/чатового перекрытия; 401/403/404/422/503 — раздельные карточки (503 «временно недоступен», не denied); no-leak: sentinel/last4/prompt-текст не найдены; 0 POST/PUT/DELETE. Известное ограничение C2-R1-5 (backlog): layer.source и chat-грант added_by/created_at API возвращает, но UI их не рендерит; решение/путь/guard от этого не меняются. Живой TMA-сеанс non-global не снимался (RFL).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/tests-e2e.txt",
+          "artifact_sha256": "137959082d968c33e4e4a4e5116bb7e62bb92ad7b508895983991dc57aa658b6",
+          "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "20eecb92eef70109ee96852c072dd086c8307185",
+          "type": "test",
+          "ref": "Independent delta review r1 на 462568ed7: C2 Python 124/124, C1 17/17, node C2 2/2, Playwright C2 PASS 0 failures, B1 138/0, B2 92/0, B3 131/0",
+          "observation": "Reviewer независимо прогнал на release-tip 462568ed7 (delta-review-r1 §4): C2 Python 124 passed (tests/test_webapp_access_effective.py, включая anti-drift, stale-generation, key parity, noActor); C1 17/17; focused 10 файлов 334 passed / 2 failed и pin-guard 24 файла 856 passed / 4 failed — те же node-id воспроизведены на базе 7a4d5724d и в зачёт кандидата не идут; node C2 2/2 (MOD-ACL-UX-M4C2-PREVIEW-OK, MOD-ACL-UX-M4C2-ADMINS-SEED-OK); Playwright C2 PASS 0 failure(s); B1 138/0, B2 92/0, B3 131/0; py_compile и node --check rc=0. Product bytes 13/13 = e20f58204; second ACL/store отсутствует.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/delta-review-r1.md",
+          "artifact_sha256": "6a53ab4eb5bb11350f3f62f06fa0f51c913af356dcd3dc2158a920060bed487a"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "a4d3ce033cb1456f71ea958b0f1321c584431375",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C2 review-r1 c4 (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY exact 462568ed7)",
+          "observation": "review-r1 фиксирует c4-исправления R1-3 (section coverage parity: limits/content/chat_lore без фиктивных requires_permission) и R1-9 (chat/DM section.access -> not_applicable); прежние R1-1/2/7/4 закрыты, C2-R1-5/6 остаются non-blocking backlog. Итог: 0 blocking; строки S8-520/PREV-01 VERIFIED-eligible по коду, но PENDING до deploy/live-data binding. Delta review 20eecb92e: APPROVED_FOR_DEPLOY exact 462568ed7 (content 0fcba327f, base/rollback 7a4d5724d/2.58.231), 5/5 cherry-pick patch-id, 0 merges, product bytes identical to e20f58204, 9 write routes unchanged, schema 48/DDL 0; non-blocking REL232-F1/F2/F3.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/review-r1.md",
+          "artifact_sha256": "e3cfdef147f3530c68df3ad63aea6c66a88942a0c616c3fafd87516e661a0544",
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/delta-review-r1.md",
+          "delta_review_sha256": "6a53ab4eb5bb11350f3f62f06fa0f51c913af356dcd3dc2158a920060bed487a",
+          "delta_review_verdict": "APPROVED_FOR_DEPLOY"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "type": "production",
+          "ref": "Deploy 2.58.232 @ 462568ed7: identity verified_deployed, served bytes = reviewed blobs, preflight 4/3/0, schema 48/DDL 0, C2 GET mounted 401",
+          "observation": "Deploy OK 2026-11-22 00:47–01:03Z: deployed=checkout=HEAD=462568ed7 (content 0fcba327f, branch release/mod-acl-m4c2-2.58.232, base/rollback 7a4d5724d/2.58.231), identity verified_deployed, health 200 local+public, NRestarts=0, schema 48/DDL 0, journal 0 Traceback/CRITICAL/ERROR; served bytes = reviewed: app.js 38b895d6… 2 573 398 B, app.css 9e29e5a4… 523 708 B, index.html 4e65f1d4… (18×?v=2.58.232) = git-блобы; C2 GET /api/access/effective, /chats/{id}/param_permissions, /chats/{id}/admins смонтированы и без initData дают 401 (не 404/405); preflight 4 built-in roles / 3 admins / 0 custom access; PG digests pre==post. Живой TMA-сеанс non-global и production-PG actor-matrix не снимались (RFL/ограничение), VERIFIED — deployed-byte приёмка.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+          "artifact_sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117",
+          "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",
@@ -7923,6 +7984,252 @@
   },
   "note": "counts_2026_11_21_m4b_b3 остаётся историческим блоком 2.58.228; M4C items 22 (14 VERIFIED/8 PENDING), M4C manual 6 (4 VERIFIED: PAGE-01/PAGE-02/LAY-01/SEC-01; 2 PENDING: PREV-01/LEG-01)."
 },
+  "current_production_2026_11_22_m4c_c2": {
+    "at": "2026-11-22",
+    "commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "version": "2.58.232",
+    "content_commit": "0fcba327fab8111c666501ff75d00f4c3dcefae0",
+    "reviewed_candidate": "e20f58204a9ebc377a4c061c475f4edb61777f19",
+    "review_commit": "a4d3ce033cb1456f71ea958b0f1321c584431375",
+    "delta_review_commit": "20eecb92eef70109ee96852c072dd086c8307185",
+    "deploy_evidence_commit": "bca203981cbd94e81366750549da900d1bdc9d8e",
+    "branch": "release/mod-acl-m4c2-2.58.232",
+    "base": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "base_version": "2.58.231",
+    "schema": 48,
+    "ddl": 0,
+    "commits_base_to_tip": 7,
+    "merges": 0,
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+      "sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117",
+      "human": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.md",
+        "sha256": "1a431a49f2621fcf46cd78e04bb1bd1b8fb020fbda9ab81a5bbee73cd5a6259a"
+      }
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/delta-review-r1.md",
+      "sha256": "6a53ab4eb5bb11350f3f62f06fa0f51c913af356dcd3dc2158a920060bed487a",
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "authorized_sha": "462568ed7662cf5786a543bce8ecb6618e073c87"
+    },
+    "row_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/review-r1.md",
+      "sha256": "e3cfdef147f3530c68df3ad63aea6c66a88942a0c616c3fafd87516e661a0544",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "reviewed_tip": "e20f58204a9ebc377a4c061c475f4edb61777f19",
+      "c4_candidate": "e20f58204a9ebc377a4c061c475f4edb61777f19",
+      "c4_addendum": "review-r1.md (c4: R1-3 section coverage parity, R1-9 chat/DM section.access not_applicable; C2-R1-5/6 non-blocking backlog)"
+    },
+    "postdeploy": {
+      "result": "DEPLOY_OK",
+      "identity": "verified_deployed; deployed=checkout=HEAD=462568ed7; dirty=false; NRestarts=0; MainPID 3120058",
+      "health": "local/public 200 {status ok, version 2.58.232}",
+      "schema": "user_version=48, 130 таблиц, schema_migrations 37/max 48, DDL 0, quick_check ok",
+      "served_bytes": "app.js 38b895d6… 2 573 398 B = git blob; app.css 9e29e5a4… 523 708 B = git blob; reverse-substitution index.html 4e65f1d4… (18×?v=2.58.232) = git blob",
+      "c2_get_mounted": "GET /api/access/effective, /chats/{id}/param_permissions, /chats/{id}/admins -> 401 без initData (не 404/405), local и public",
+      "preflight_6_4": "read-only PG: 4 встроенные роли / 3 назначения (admin 1, moderator 2) / 0 custom-ролей с access; S1 не требуется",
+      "journal": "385 строк startup: 0 Traceback/CRITICAL/ERROR; окно до 01:03Z 758 строк: 0 Traceback",
+      "preservation": "PG md5 pre==post (bot_settings 548, chat_profiles 3, prompt_revisions 192, prompt_activations 190, bot_roles 4, bot_admins 3, chat_admins 1); .env не менялся",
+      "embedding_side_fact": "T0/T1/T2 32 164→32 364→32 364, missing 4 510→4 310→4 395; KNN fact 32843 rank1 0.0; спина нет — PD-BACKFILL-01 close condition (см. postdeploy map)",
+      "rollback": "не использован; цель 7a4d5724d/2.58.231 (schema 48, DDL 0)"
+    },
+    "rows": {
+      "verified": [
+        "MAC-S8-520",
+        "MAC-S8-PREV-01"
+      ],
+      "c1_bound_to_2_58_229": [
+        "MAC-S0-10",
+        "MAC-S5-293",
+        "MAC-S8-502",
+        "MAC-S8-503",
+        "MAC-S8-504",
+        "MAC-S8-521",
+        "MAC-S8-522",
+        "MAC-S15-09",
+        "MAC-S15-13",
+        "MAC-S15-1-08",
+        "MAC-S8-PAGE-01",
+        "MAC-S8-PAGE-02",
+        "MAC-S8-LAY-01",
+        "MAC-AC-13",
+        "MAC-S4-175",
+        "MAC-S5-294",
+        "MAC-S8-501",
+        "MAC-S8-SEC-01"
+      ],
+      "unchanged_verified": [
+        "MAC-S8-522",
+        "MAC-AC-13"
+      ],
+      "pending_c3": [
+        "MAC-S4-176",
+        "MAC-S8-505",
+        "MAC-S8-506",
+        "MAC-S8-523",
+        "MAC-S8-524",
+        "MAC-S10-17",
+        "MAC-S15-08",
+        "MAC-S8-LEG-01"
+      ]
+    },
+    "evidence_semantics": "Приёмка — на байтах, которые production реально отдаёт: served app.js/app.css и reverse-подстановка index.html побайтно равны reviewed/checkout 462568ed7, а C2 Playwright/BU прошли на байт-идентичных web-байтах (e20f58204, c4). Это deployed-byte доказательство, не живое наблюдение TMA: production-PG actor-matrix (§7.6 контракта) и аутентифицированный TMA-сеанс non-global не выполнялись (SCN-01 RFL)."
+  },
+  "binding_2026_11_22_m4c_c2": {
+    "date": "2026-11-22",
+    "scope": "MOD-ACL-UX-01 M4C C2 deployed binding: effective read-model, «Проверить доступ», chat-override/admins read на 2.58.232",
+    "candidate": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "deployed": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "content": "0fcba327fab8111c666501ff75d00f4c3dcefae0",
+    "reviewed_candidate": "e20f58204a9ebc377a4c061c475f4edb61777f19",
+    "review_commit": "a4d3ce033cb1456f71ea958b0f1321c584431375",
+    "delta_review_commit": "20eecb92eef70109ee96852c072dd086c8307185",
+    "deploy_evidence_commit": "bca203981cbd94e81366750549da900d1bdc9d8e",
+    "base": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "base_version": "2.58.231",
+    "branch": "release/mod-acl-m4c2-2.58.232",
+    "changed_rows": [
+      "MAC-S8-520",
+      "MAC-S8-PREV-01"
+    ],
+    "status_change": "2 строки PENDING→VERIFIED по deployed-byte приёмке: MAC-S8-520 (effective/UI для admin/local_admin/moderator/user/custom/DM) и MAC-S8-PREV-01 («Проверить доступ»: allowed/denied/mixed, слои/guard, evaluated_at, no-leak). MAC-S8-523 и MAC-S8-505 остаются PENDING C3; MAC-S8-522 и MAC-AC-13 не понижены; C1 18 строк остаются привязанными к 94e227a2c/2.58.229 и не перепривязываются к 2.58.232.",
+    "evidence_semantics": "Deployed-byte приёмка: production served app.js/app.css/index.html = git-блобы 462568ed7 (deploy §6), C2 UI/сеть проверены на reviewed-кандидате e20f58204 с байт-идентичными web-байтами; C2 GET без initData 401; preflight 4/3/0; схема 48/DDL 0. Живой production-PG actor-matrix прогон (§7.6) и TMA-сеанс non-global не выполнялись — это ограничение приёмки, не product defect; SCN-01 остаётся RFL.",
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 142,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 12,
+        "PENDING": 110
+      },
+      "m4c": {
+        "VERIFIED": 18,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 0,
+        "PENDING": 10
+      },
+      "m4b": {
+        "VERIFIED": 34,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 2
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 92,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 75
+      },
+      "manual": {
+        "VERIFIED": 50,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 35
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 144,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 12,
+        "PENDING": 108
+      },
+      "m4c": {
+        "VERIFIED": 20,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 0,
+        "PENDING": 8
+      },
+      "m4b": {
+        "VERIFIED": 34,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 2
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 93,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 74
+      },
+      "manual": {
+        "VERIFIED": 51,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 34
+      }
+    },
+    "residual": {
+      "C3": "MAC-S4-176, MAC-S8-505, MAC-S8-506, MAC-S8-523, MAC-S8-524, MAC-S10-17, MAC-S15-08, MAC-S8-LEG-01 — PENDING C3 (audit/revisions/409/recheck, S1/S2/S3 hardening, legacy diff). Состав C3 не менялся.",
+      "C1": "18 VERIFIED-строк C1 сохраняют evidence candidate/deployed 94e227a2c (2.58.229); к 2.58.232 не перепривязаны, потому что новых C1-наблюдений не было. Scoped-гейты M4C на 462568ed7 показывают по ним 'no evidence bound' — историческая бухгалтерия, не регрессия.",
+      "LIVE-TMA": "Живой TMA-сеанс non-global и production-PG actor-matrix не снимались; UI-семантика подтверждена на байт-идентичных reviewed-байтах и независимых тестах. SCN-01 — RFL, не owner QA.",
+      "REL232": "REL232-F1 (stub-only TypeError матрицы), REL232-F2 (sha256 review/contract в assembly/runbook), REL232-F3 ([object Object] в detail-строке preview-ошибок), C2-R1-5/6, BL-REL-229-01 — non-blocking backlog; карту/статусы не блокируют."
+    }
+  },
+  "counts_2026_11_22_m4c_c2": {
+    "recorded_at": "2026-11-22",
+    "total": 288,
+    "VERIFIED": 144,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 12,
+    "PENDING": 108,
+    "changed_rows": {
+      "MAC-S8-520": "PENDING→VERIFIED",
+      "MAC-S8-PREV-01": "PENDING→VERIFIED"
+    },
+    "why": "2.58.232 @ 462568ed7 выкачен (content 0fcba327f, reviewed candidate e20f58204, delta review 20eecb92e APPROVED_FOR_DEPLOY, база/откат 7a4d5724d/2.58.231, schema 48/DDL 0, identity verified_deployed). C2 закрывает effective read-model, «Проверить доступ» и chat-override/admins read: строки S8-520 и PREV-01 приняты на deployed bytes. S8-523/S8-505 — C3; S8-522/AC-13 не понижены; C1 18 строк остаются на 2.58.229.",
+    "m4c": {
+      "total": 28,
+      "VERIFIED": 20,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 8
+    },
+    "m4b": {
+      "total": 41,
+      "VERIFIED": 34,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 2
+    },
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "items": {
+      "total": 186,
+      "VERIFIED": 93,
+      "REVIEW": 11,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 74
+    },
+    "manual": {
+      "total": 102,
+      "VERIFIED": 51,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 34
+    },
+    "note": "counts_2026_11_22_m4c_c1 остаётся историческим блоком 2.58.229 (142/24/12/110; M4C 18/0/0/10). Срез M4C: items 22 → 15 VERIFIED / 7 PENDING; manual 6 → 5 VERIFIED / 1 PENDING (LEG-01)."
+  },
   "items": [
     {
       "source_id": "L00002",
@@ -14005,8 +14312,53 @@
       "acceptance": "Матрица показывает реальные effective permissions для global admin, local admin, moderator, user, custom и DM owner на нескольких администраторах и чатах.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "7736bebbfa775063ee4b7a7e4f21fbc117ef028b",
+          "type": "ui",
+          "ref": "C2 Playwright/Browser Use на reviewed-кандидате e20f58204 (c4 web-байты те же; production отдаёт 462568ed7): 6 viewport 1920/1440/1280/768/390/320 + in-flight admins; стенд tools/ui_mod_acl_m4c2_preview_e2e.py",
+          "observation": "«Проверить доступ» внутри «Фактических гейтов» даёт разные решения по акторам: admin section.access -> allowed (role + global_admin_ceiling); custom_access section.access -> mixed («Частично»); moderator chat param view -> allowed, тот же ресурс edit -> denied; local_admin с грантом чата edit -> allowed; DM-владелец (self + «Личные сообщения») -> allowed; роль без назначений -> no-actor; 401/403/404/422/503 — раздельные карточки; 0 чекбоксов, hScroll=false на 320–1920, 0 POST/PUT/DELETE из preview. Это deployed-byte приёмка UI: production served app.js/index.html/app.css побайтно = reviewed-кандидату (deploy §6). Живой production-PG actor-matrix прогон (§7.6 контракта) не выполнялся; production preflight: 4 встроенные роли / 3 админа / 0 custom (deploy §2).",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/tests-e2e.txt",
+          "artifact_sha256": "137959082d968c33e4e4a4e5116bb7e62bb92ad7b508895983991dc57aa658b6",
+          "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "20eecb92eef70109ee96852c072dd086c8307185",
+          "type": "test",
+          "ref": "Independent delta review r1 на 462568ed7: C2 Python 124/124, C1 17/17, node C2 2/2, Playwright C2 PASS 0 failures, B1 138/0, B2 92/0, B3 131/0",
+          "observation": "Reviewer независимо прогнал на release-tip 462568ed7 (delta-review-r1 §4): C2 Python 124 passed (tests/test_webapp_access_effective.py, включая anti-drift, stale-generation, key parity, noActor); C1 17/17; focused 10 файлов 334 passed / 2 failed и pin-guard 24 файла 856 passed / 4 failed — те же node-id воспроизведены на базе 7a4d5724d и в зачёт кандидата не идут; node C2 2/2 (MOD-ACL-UX-M4C2-PREVIEW-OK, MOD-ACL-UX-M4C2-ADMINS-SEED-OK); Playwright C2 PASS 0 failure(s); B1 138/0, B2 92/0, B3 131/0; py_compile и node --check rc=0. Product bytes 13/13 = e20f58204; second ACL/store отсутствует.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/delta-review-r1.md",
+          "artifact_sha256": "6a53ab4eb5bb11350f3f62f06fa0f51c913af356dcd3dc2158a920060bed487a"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "a4d3ce033cb1456f71ea958b0f1321c584431375",
+          "type": "review",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "reviewer_role": "Reviewer",
+          "ref": "M4C C2 review-r1 c4 (APPROVED_FOR_RELEASE_PREPARATION) + release delta review r1 (APPROVED_FOR_DEPLOY exact 462568ed7)",
+          "observation": "review-r1 фиксирует c4-исправления R1-3 (section coverage parity: limits/content/chat_lore без фиктивных requires_permission) и R1-9 (chat/DM section.access -> not_applicable); прежние R1-1/2/7/4 закрыты, C2-R1-5/6 остаются non-blocking backlog. Итог: 0 blocking; строки S8-520/PREV-01 VERIFIED-eligible по коду, но PENDING до deploy/live-data binding. Delta review 20eecb92e: APPROVED_FOR_DEPLOY exact 462568ed7 (content 0fcba327f, base/rollback 7a4d5724d/2.58.231), 5/5 cherry-pick patch-id, 0 merges, product bytes identical to e20f58204, 9 write routes unchanged, schema 48/DDL 0; non-blocking REL232-F1/F2/F3.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/review-r1.md",
+          "artifact_sha256": "e3cfdef147f3530c68df3ad63aea6c66a88942a0c616c3fafd87516e661a0544",
+          "delta_review_artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/delta-review-r1.md",
+          "delta_review_sha256": "6a53ab4eb5bb11350f3f62f06fa0f51c913af356dcd3dc2158a920060bed487a",
+          "delta_review_verdict": "APPROVED_FOR_DEPLOY"
+        },
+        {
+          "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "type": "production",
+          "ref": "Deploy 2.58.232 @ 462568ed7: identity verified_deployed, served bytes = reviewed blobs, preflight 4/3/0, schema 48/DDL 0, C2 GET mounted 401",
+          "observation": "Deploy OK 2026-11-22 00:47–01:03Z: deployed=checkout=HEAD=462568ed7 (content 0fcba327f, branch release/mod-acl-m4c2-2.58.232, base/rollback 7a4d5724d/2.58.231), identity verified_deployed, health 200 local+public, NRestarts=0, schema 48/DDL 0, journal 0 Traceback/CRITICAL/ERROR; served bytes = reviewed: app.js 38b895d6… 2 573 398 B, app.css 9e29e5a4… 523 708 B, index.html 4e65f1d4… (18×?v=2.58.232) = git-блобы; C2 GET /api/access/effective, /chats/{id}/param_permissions, /chats/{id}/admins смонтированы и без initData дают 401 (не 404/405); preflight 4 built-in roles / 3 admins / 0 custom access; PG digests pre==post. Живой TMA-сеанс non-global и production-PG actor-matrix не снимались (RFL/ограничение), VERIFIED — deployed-byte приёмка.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+          "artifact_sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117",
+          "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "ui",

@@ -854,7 +854,7 @@ deployed `d86bf66d408266c928e24714c2f5779a4ddf8ebe` (2.58.230, content `f90c0e59
 ## Дополнения 2026-11-22 (P0 EMBED-503-FAILOVER, release 2.58.231 postdeploy corrective: non-blocking)
 
 Основание: `plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md`
-(sha256 `7d98ee1b…`); deployed `7a4d5724d` (2.58.231, content `08d213b5f`, base/rollback
+(sha256 `6552bc19…`, addendum §12); deployed `7a4d5724d` (2.58.231, content `08d213b5f`, base/rollback
 `d86bf66d4`/2.58.230, schema 48/DDL 0). Binding: 12 обязательных строк, 11 VERIFIED, 1
 READY_FOR_LIVE (`PD-BACKFILL-01`, passive read-only check после `00:10Z`), 0 product-дефектов.
 Все пункты ниже non-blocking: гейт не создают, кандидат не правят, C2 release не блокируют.
@@ -870,3 +870,33 @@ E-TRUNC/E-LAG не заводились: действует существующ
 строки `EXP-E-TRUNC-01`/`EXP-E-LAG-01` (+DOD-B/STAMP) остаются `PENDING` в
 `plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json`
 (plan-гейт `inventory=15 manual=2 scoped=0 errors=0`). Новых эпиков/очередей нет.
+
+**Обновление 2026-11-22 (после 2.58.232):** `PD-BACKFILL-01` **закрыт → VERIFIED** на deployed
+`462568ed7` (2.58.232): vec 32 364 > 32 014, missing 4 395 < 4 660, спина/новых 503-серий нет,
+journal `re-embedded 200 facts`; корректирующие байты `7a4d5724d` не менялись. Google 429
+`kind=spend` остаётся внешней границей (`next_allowed_at=2026-11-23T00:05Z`, остаток 4 395 не
+дренирован в окне), apinet 503 внешний. Точное условие/гейты — binding addendum §12.
+Пункты `BL-EMBED-POSTDEPLOY-R1-N01/N02`, `BL-REL231-NB01/02/03`, `BL-E503-GOOGLE-SPEND-429`
+остаются в силе и non-blocking; E-TRUNC/E-LAG не дублируются (`BL-E503-EXP-AMENDMENTS`).
+
+## Дополнения 2026-11-22 (MOD-ACL-UX-01, release 2.58.232 C2: non-blocking)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/binding-2026-11-22.md`;
+deployed `462568ed7` (2.58.232, content `0fcba327f`, reviewed candidate `e20f58204`, base/rollback
+`7a4d5724d`/2.58.231, schema 48/DDL 0). Binding: 2 строки PENDING→VERIFIED (`MAC-S8-520`,
+`MAC-S8-PREV-01`); C1 18 строк остаются на 2.58.229; `MAC-S8-523/505` — C3; `MAC-S8-522`/
+`MAC-AC-13` не понижены. Все пункты ниже non-blocking: гейт не создают, кандидат не правят,
+ACL-hardening/C3 не блокируют.
+
+- [MOD-ACL / `C2-R1-5` (Reviewer), layer source и chat-грант provenance не рендерятся, severity **low (UI honesty)**] API возвращает `layer.source` и chat-грант `added_by/created_at`, но HTML рендерит только label/decision/reason/required/matched/guard/consumers; `chatAdmins` используется лишь для actor-options. Решение/путь/guard корректны; «Источник и момент» показывает `evaluated_at` и `updated_at` перекрытий. Fix: рендер `layer.source` и grant provenance + node-assertion; focused в C3/next patch. Строка `MAC-S8-PREV-01` принята на deployed bytes с этим известным ограничением.
+- [MOD-ACL / `C2-R1-6` (Reviewer), `no_match` reason для chat access rank≥2, severity **low (honesty)**] В `_param_key_layers` chat view access_reason для глобального moderator без chat-гранта = `no_match`, хотя `can_access_chat` true по rank≥2; decision при этом allowed. Fix: позитивная причина `moderator`/rank≥2. Не влияет на решение.
+- [MOD-ACL / `REL232-F1`, +3 TypeError матрицы только на stub `{}`, severity **low (harness-only)**] `tools/ui_round1025_matrix.py._stub_for` отдаёт `{}` для незастабленного `/api/roles/tree`; `web/app.js:33749` читает `t.sections.length`. Реальный endpoint всегда возвращает `{sections, actions}` (404/503 — исключения). Независимый probe: `{}` → pageerror; реальная форма → 0 ошибок. Optional guard `String(t && t.sections ? t.sections.length : 0)` + regression; не блокер, байты кандидата не менялись.
+- [MOD-ACL / `REL232-F2`, sha256 review/contract в assembly/runbook не совпадают с blob'ами, severity **low (evidence accuracy)**] Фактические: `review-r1.md` sha256 `e3cfdef1…a0544` (34 191 B), `c2-contract-2026-11-22.md` `4db672d7…aa1ea` (73 195 B); commit/path/blob SHA-1 верны, approval не повреждён. Использовать фактические значения; поправить при docs-touch.
+- [MOD-ACL / `REL232-F3`, `[object Object]` в raw detail-строке preview-ошибок, severity **low (cosmetic)**] `web/api/access.py` отдаёт `detail={code,message}`, `api()` кладёт объект в `ApiError.message`, `accessErrorPayload` делает `String(...)`; title/hint и retry корректны, data/security impact нет. Fix: нормализовать object-detail или скрыть raw-строку + assert на отсутствие `[object Object]`; focused в C3/next patch.
+- [MOD-ACL / `REL232-N3` (Reviewer), trailing whitespace `services/access_preview.py:350`, severity **trivial (cosmetic)**] `git diff --check` rc=1 на принятом кандидате; disclosed в assembly. Менять байты принятого кандидата нельзя; поправить при следующем touch.
+- [MOD-ACL / `BL-REL-229-01` (существующий, dedup), tab-strip 390/320 шире контейнера, severity **low (visual polish)**] Третий таб «Фактические гейты» обрезан на ~6 px (390: 378/353; 320: 378/283), page h-scroll 0, touch 44. Не вызвано C2, не дублируется; остаётся в разделе 2.58.229 C1.
+- [MOD-ACL / `BL-M4C-PREVIEW-FAILOPEN`, **закрыт в C2**, не backlog] Strict `access_for` + strict chat-профиль + 503 вместо deny/default; повторно не открывается.
+
+`MAC-S8-523`/`MAC-S8-505` и остальные 6 строк C3 (`MAC-S4-176`, `MAC-S8-506`, `MAC-S8-524`,
+`MAC-S10-17`, `MAC-S15-08`, `MAC-S8-LEG-01`) не переклассифицируются и не дробятся; состав C3
+не менялся. Новых эпиков/очередей нет.

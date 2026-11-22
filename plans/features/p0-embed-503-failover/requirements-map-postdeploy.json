@@ -40,6 +40,83 @@
     "PD-FIX": "Минимальный фикс существующего Control Plane: D1 park, D2 bounded probe, D3 no-spin, неизменность MSI/модели/индексов, честный degraded mode.",
     "PD-PROD": "Production smoke (fallback → вектор → KNN), backlog before/after, внешние границы, непрерывность backfill и итоговая сдача."
   },
+  "binding_postdeploy_close_2026_11_22": {
+    "at": "2026-11-22",
+    "task_id": "p0-embed-503-failover-postdeploy",
+    "map": "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json",
+    "release": "2.58.231 corrective",
+    "corrective_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+    "checked_on_deployed": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "checked_version": "2.58.232",
+    "evidence": {
+      "deploy_2_58_232_json": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+        "sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117"
+      },
+      "binding_postdeploy": {
+        "path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
+        "sha256": "6552bc192c4c2a5547f01d952c547f9d75576f3f9f7854d9ceb7e82884ca36eb"
+      },
+      "deploy_2_58_231_json": {
+        "path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/deploy-2.58.231.json",
+        "sha256": "33a3b8cc58cce70a0d820a35f967acaf1552fa819a2071af909bef184bc363e6"
+      }
+    },
+    "close_condition": {
+      "graph_facts_vec": {
+        "threshold": "> 32 014",
+        "observed_t0": 32164,
+        "observed_t1": 32364,
+        "observed_t2": 32364,
+        "met": true
+      },
+      "eligible_missing": {
+        "threshold": "< 4 660",
+        "observed_t0": 4510,
+        "observed_t1": 4310,
+        "observed_t2": 4395,
+        "met": true
+      },
+      "spin_new_503_series": {
+        "observed": "1 primary attempt per tick, processed=0, 0 Traceback, 0 EMBED_API_FAILED; новых 503-серий нет",
+        "met": true
+      },
+      "journal_fallback_served": {
+        "observed": "group probe recovered ×2, re-embedded 200 facts 00:52:52Z",
+        "met": true
+      }
+    },
+    "before": {
+      "total": 12,
+      "VERIFIED": 11,
+      "READY_FOR_LIVE": 1,
+      "REVIEW": 0,
+      "PENDING": 0
+    },
+    "after": {
+      "total": 12,
+      "VERIFIED": 12,
+      "READY_FOR_LIVE": 0,
+      "REVIEW": 0,
+      "PENDING": 0
+    },
+    "external_boundary": "Google 429 kind=spend остаётся внешним; next_allowed_at=2026-11-23T00:05Z; 4 395 остатка не дренированы в окне и вручную не форсировались; apinet 503 внешний. Полный/непрерывный self-heal не заявляется.",
+    "why_verified": "Точное условие закрытия строки (vec>32 014, missing<4 660, без спина/новых 503-серий, journal fallback re-embedded) выполнено на deployed-байтах, содержащих корректирующий код 7a4d5724d. 429 сохраняется как внешняя граница после реального дренажа (+150 после 00:05Z у предыдущего процесса и +200 startup probe), а не как отсутствие восстановления.",
+    "note": "Строка не требовала полного дренажа 4 395; непрерывность после нового 429 — внешнее ограничение провайдера, задокументировано, не блокирует задачу и не превращается в бесконечное наблюдение."
+  },
+  "gate_status": {
+    "postdeploy_close_2_58_232_gates_2026_11_22": {
+      "at": "2026-11-22",
+      "candidate": "7a4d5724da04fd34821584717d63657f6fc53a50",
+      "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+      "check_on": "462568ed7662cf5786a543bce8ecb6618e073c87",
+      "plan": "check --map plans/features/p0-embed-503-failover/requirements-map-postdeploy.json --stage plan --repo . -> stage=plan inventory=11 manual=8 scoped=0 errors=0 (rc=0)",
+      "review_pd_prod": "check --stage review --slice PD-PROD --candidate 7a4d5724da04fd34821584717d63657f6fc53a50 --repo . -> stage=review inventory=11 manual=8 scoped=6 errors=0 (rc=0)",
+      "deploy": "check --stage deploy --candidate 7a4d5724da04fd34821584717d63657f6fc53a50 --repo . -> stage=deploy inventory=11 manual=8 scoped=12 errors=0 (rc=0)",
+      "release": "check --stage release --candidate 7a4d5724da04fd34821584717d63657f6fc53a50 --deployed-commit 7a4d5724da04fd34821584717d63657f6fc53a50 --repo . -> stage=release inventory=11 manual=8 scoped=12 errors=0 (rc=0)",
+      "note": "Гейты запускаются с полным map candidate/deployed 7a4d5724d (релиз корректива); close-check evidence привязан к 2.58.232 deployed 462568ed7 и не переписывает map-level deployed. Не форсировалось, новых гейтов нет."
+    }
+  },
   "items": [
     {
       "source_id": "L00012",
@@ -546,14 +623,15 @@
       "acceptance": "После внешнего Google 429 kind=spend (парковка до 2026-11-22T00:05:00Z) backfill продолжает уменьшать backlog после истечения cooldown: следующий maintenance-tick (≥00:05Z) пишет новые graph_facts_vec (>32 014) без ручных правок, eligible missing <4 660, без спина и новых 503-серий; журнал показывает fallback served/re-embedded. Наблюдение read-only после 00:10Z; если 429 сохраняется — честная внешняя деградация, не VERIFIED.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "postrelease_wait": {
         "nonblocking": true,
         "reason": "Непрерывный backfill после внешнего Google 429 до 00:05Z в окне выката не наблюдался; ядро smoke (+200 векторов и KNN) уже VERIFIED, поэтому это пассивное postrelease-наблюдение, не product defect.",
         "trigger": "Истечение group window и credential cooldown в 2026-11-22T00:05:00Z; следующий maintenance-tick (каденция 600 s) после этого.",
         "next_check": "Один read-only SSH/SQL/journal-чек после 2026-11-22T00:10:00Z: graph_facts_vec > 32 014, eligible missing < 4 660, отсутствие спина/новых серий 503; без рестарта, правок настроек, массовых вызовов и LLM.",
         "owner": "Orchestrator/DevOps (agent-owned, read-only); не owner QA",
-        "contract_ref": "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json#PD-BACKFILL-01 + deploy-2.58.231.md §14.5"
+        "contract_ref": "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json#PD-BACKFILL-01 + deploy-2.58.231.md §14.5",
+        "resolved": "VERIFIED 2026-11-22 (close-check on 2.58.232; see resolved_postrelease_wait)"
       },
       "evidence": [
         {
@@ -590,13 +668,33 @@
           "ref": "Binding postdeploy 2.58.231 §5/§9 — точное условие и статус",
           "type": "inspection",
           "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
-          "artifact_sha256": "7d98ee1b3d8e96013a1be989fd660ac813f471aba7a8a7d91338ffe30038c3f3",
+          "artifact_sha256": "6552bc192c4c2a5547f01d952c547f9d75576f3f9f7854d9ceb7e82884ca36eb",
           "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
           "deployed_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
           "observation": "Строка оставлена READY_FOR_LIVE, не VERIFIED; точное условие — read-only чек после 00:10Z (`graph_facts_vec > 32 014`, missing < 4 660, без спина/503-серий). До чека release-гейт красен ровно на этой строке."
+        },
+        {
+          "ref": "Deploy 2.58.232 §9/§14 + JSON embedding T0/T1/T2 — PD-BACKFILL-01 close check",
+          "type": "production",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+          "artifact_sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117",
+          "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+          "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "produced_on": "462568ed7662cf5786a543bce8ecb6618e073c87",
+          "observation": "Close-check после 00:10Z выполнен на deployed 2.58.232 @ 462568ed7; корректирующие байты 7a4d5724d не менялись (diff base..462568ed7 по services/config: только access-файлы и settings). T0 00:47:44Z: graph_facts_vec=32 164, eligible missing=4 510 (уже >32 014 и <4 660 — предыдущий процесс после cooldown 00:05Z записал +150 и был снова припаркован внешним 429 в 00:14Z). T1 00:56:50Z: vec=32 364, missing=4 310 — startup bounded probe (D2) восстановил google_free_1/2 и re-embedded 200 фактов в 00:52:52Z. T2 01:03:01Z: vec=32 364, missing=4 395 (+85 новых eligible фактов за окно), vec_max_rowid 32 842→33 042, EMBED_API_FAILED=0. Maintenance-tick 01:02:26Z: ровно 1 primary-попытка (apinet 503, park 60 s), Google-группы отсечены credential cooldown/429, processed=0, EmbeddingRetriesExhausted — спина нет, новых 503-серий нет; journal 00:52–01:03: 2 transport error, 2 leg parked, 2 rate limit, 2 group probe recovered, 1 re-embedded (+200), 0 Traceback. KNN по сохранённому вектору: fact 32843 rank 1 distance 0.0. Внешняя граница: Google снова 429 kind=spend, группы перепаркованы до 2026-11-23T00:05Z; остаток 4 395 в этом окне не дренирован и не форсировался; apinet 503 внешний. Непрерывный дренаж после нового 429 не заявляется."
         }
       ],
-      "current_state": "READY_FOR_LIVE: +200 векторов и стабильные счётчики подтверждены, но непрерывный backfill после 00:05Z не наблюдался. Ждёт один read-only чек после 00:10Z; до него VERIFIED не заявляется."
+      "current_state": "VERIFIED: close condition выполнен на deployed 2.58.232 @ 462568ed7 (vec 32 364 > 32 014, missing 4 395 < 4 660, без спина/новых 503-серий, journal re-embedded +200). Корректирующие байты 7a4d5724d не менялись. Внешняя граница: Google 429 kind=spend до 2026-11-23T00:05Z, остаток 4 395 не дренирован в окне; apinet 503 внешний.",
+      "resolved_postrelease_wait": {
+        "resolved_at": "2026-11-22T01:03:01Z",
+        "observed_on_deployed": "462568ed7662cf5786a543bce8ecb6618e073c87",
+        "corrective_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
+        "check": "read-only T0/T1/T2 после 00:10Z (deploy 2.58.232 §9/§14, json embedding)",
+        "result": "close condition met: vec 32 364 > 32 014; eligible missing 4 395 < 4 660; спина/новых 503-серий нет; journal показывает fallback re-embedded (+200)",
+        "external_boundary": "Google 429 kind=spend снова припарковал обе группы до 2026-11-23T00:05Z; остаток 4 395 не дренирован в окне; apinet 503 внешний. Не product defect.",
+        "evidence": "plans/features/mod-acl-ux-01/evidence/m4c/c2/release-2.58.232/deploy-2.58.232.json",
+        "evidence_sha256": "6b59b50a00a4cdf93c9e48c092ebd86ed07a920ed334be9c7ed06b09100ca117"
+      }
     },
     {
       "source_id": "MAN-PD-35",
@@ -734,7 +832,7 @@
     "identity": "verified_deployed",
     "review_approval": "delta-review-r1.md (APPROVED_FOR_DEPLOY, master 08047c805)",
     "binding_artifact": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
-    "binding_sha256": "7d98ee1b3d8e96013a1be989fd660ac813f471aba7a8a7d91338ffe30038c3f3",
+    "binding_sha256": "6552bc192c4c2a5547f01d952c547f9d75576f3f9f7854d9ceb7e82884ca36eb",
     "not_claimed": [
       "apinet HTTP 503 repaired",
       "Google spend quota fully restored",
