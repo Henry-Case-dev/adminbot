@@ -1,0 +1,91 @@
+{
+  "release": "2.58.236",
+  "deployed_sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+  "kind": "k3_settings_forensic_readonly",
+  "observed_at_utc": ["2026-11-22T14:17:52Z", "2026-11-22T14:19:21Z"],
+  "conclusion": "no real settings change attributable to 2.58.236; all 4 false assertions are stale-baseline artifacts plus an automatic last_auto_at touch",
+  "real_change": {
+    "chat_hash": "chat-bb8fd239",
+    "chat_role": "main_chat",
+    "override_count_now": 32,
+    "changed_at": "2026-11-14T06:11:54.954581Z",
+    "changed_by": "588***",
+    "source": "chat_lore_history.field=chat_params",
+    "added_key": "prompts.checkup_system_prompt",
+    "removed_keys": [],
+    "changed_keys": [],
+    "counts_old_new": [31, 32],
+    "days_before_deploy": 8
+  },
+  "touch_at_2026_11_22T13_14_05": {
+    "chat_hash": "chat-bb8fd239",
+    "chat_profiles_updated_at": "2026-11-22T13:14:05.288616+00:00",
+    "last_auto_at": "2026-11-22T13:14:05.288616+00:00",
+    "identical_to_last_auto_at": true,
+    "content_equals_last_lore_new_value": true,
+    "added": [],
+    "removed": [],
+    "changed": [],
+    "classification": "automatic_lore_touch_no_content_change"
+  },
+  "channel_checks": {
+    "chat_lore_history_since_2026_11_22": {"rows": 0, "last_row_before": "2026-11-14T06:11:54.954581Z", "target_rows_total": 173},
+    "prompt_activations_since_12_00Z": {"rows": 0},
+    "mca_events_window_13_09_13_19": {"config_prompt_override_events": 0, "window_rows_dominated_by": ["cover", "summary", "quantum", "initiative"]},
+    "journal_13_12_13_17": {"lines": 309, "override": 0, "profile": 0, "chat_params": 0, "manual_edit": 0, "api_config": 0, "config_generic": 1, "prompt": 7},
+    "chat_profiles_triggers": [],
+    "pg_mode": "SELECT only"
+  },
+  "assertions": [
+    {
+      "name": "override_counts_unchanged",
+      "baseline": [5, 8, 31],
+      "now": [5, 8, 32],
+      "delta": 1,
+      "classification": "stale_baseline",
+      "explanation": "+1 is the 2026-11-14 owner edit adding prompts.checkup_system_prompt; 8 days before 2.58.236"
+    },
+    {
+      "name": "chat_profiles_unchanged_since_baseline",
+      "baseline_max_updated_at": "2026-11-13T11:07:51+00:00",
+      "now_max_updated_at": "2026-11-22T13:14:05.288616+00:00",
+      "classification": "auto_touch",
+      "explanation": "updated_at equals last_auto_at; chat_params identical to last lore record"
+    },
+    {
+      "name": "protected_not_rewritten:models.llm_model_name",
+      "expected_date": "2026-11-11",
+      "actual_updated_at": "2026-11-18T07:40:08.346848+00:00",
+      "value": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+      "classification": "stale_baseline",
+      "explanation": "model switch on 2026-11-18, before 2.58.236"
+    },
+    {
+      "name": "prompts_not_overwritten",
+      "baseline_deploy_at": "2026-11-14T05:18:47+00:00",
+      "flagged": [{"key": "prompts.checkup_system_prompt", "updated_at": "2026-11-17T10:20:58.261313+00:00", "chars": 4596}],
+      "allowed_new": [{"key": "prompts.factcheck_subject_system_prompt", "updated_at": "2026-11-14T05:19:03.548386+00:00"}],
+      "classification": "stale_baseline",
+      "explanation": "prompt edit on 2026-11-17, before 2.58.236"
+    }
+  ],
+  "controls": {
+    "flags_budgets_enabled_updated_at": "2026-10-25T06:13:07.439995+00:00",
+    "models_llm_base_url_updated_at": "2026-09-12T05:43:07.884798+00:00",
+    "both_match_baseline_dates": true,
+    "bot_settings_total": 548,
+    "baseline_bot_settings_total": 548
+  },
+  "harness_inconsistency": {
+    "same_row_labelled": ["chat-f42f8a1b (details.chat_profiles.rows / attribution)", "chat-bb8fd239 (assertions detail)"],
+    "db_truth": "chat-bb8fd239",
+    "impact": "evidence-side labelling only; both assertions false due to baseline, not product"
+  },
+  "limits": [
+    "no historical chat_params snapshot at 13:14:05Z; no-content-change inferred from equality with last lore record and last_auto_at match",
+    "changed_by masked to 3 digits",
+    "prompt values not printed (lengths/dates only)",
+    "harness baseline remains 2.58.200; refresh is harness owner's task"
+  ],
+  "safety": {"read_only": true, "settings_modified": false, "positive_writes": 0, "secrets_printed": false, "message_texts_read": false}
+}
