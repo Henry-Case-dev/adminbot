@@ -729,9 +729,9 @@ lacks evidence for stage release» — провайдерские/UI-доказ�
 
 ## Добавлено 2026-11-20 (M4C Architect contract: ACL/security/UI findings)
 
-- [MOD-ACL-UX-01 / `BL-M4C-ACL-ESCALATION`, latent privilege escalation + lockout, severity **high/security (not exploitable with current production roles)**] `POST /api/roles` и `POST /api/admins` закрыты `requires_permission("access")`; кастомная роль с `section.access` может создать wildcard-роль и назначить её себе. `guard_last_wildcard` считает роли, а не назначенных админов; `upsert_admin` без guard → возможен lockout. Сейчас в production нет custom-роли с `access` (admin wildcard, local_admin limits/flags/reactions/content/chat_lore, moderator limits, user none), поэтому путь латентный, не активная эксплуатация. Исправление до M4C C3/релиза: мутации только global admin или потолок прав; guard по назначенным админам; negative tests. Evidence: `plans/features/mod-acl-ux-01/evidence/m4c/arch-decision-2026-11-20.md` §0, §1.2.
+- [MOD-ACL-UX-01 / `BL-M4C-ACL-ESCALATION`, latent privilege escalation + lockout, severity **high/security (not exploitable with current production roles)**] `POST /api/roles` и `POST /api/admins` закрыты `requires_permission("access")`; кастомная роль с `section.access` может создать wildcard-роль и назначить её себе. `guard_last_wildcard` считает роли, а не назначенных админов; `upsert_admin` без guard → возможен lockout. Сейчас в production нет custom-роли с `access` (admin wildcard, local_admin limits/flags/reactions/content/chat_lore, moderator limits, user none), поэтому путь латентный, не активная эксплуатация. Исправление до M4C C3/релиза: мутации только global admin или потолок прав; guard по назначенным админам; negative tests. Evidence: `plans/features/mod-acl-ux-01/evidence/m4c/arch-decision-2026-11-20.md` §0, §1.2. **Закрыт 2.58.233 (ACL-hardening S1/S2/S3):** 5 ACL-write-маршрутов переведены на `requires_global_admin()` (S1), добавлены I1/I2 lockout-guards и per-app `_acl_mutation_lock` (S2), preview/read-only admins (S3); negative-матрица, независимые counterexamples и production preflight 0 custom-ролей с `access`/wildcard. Evidence: `evidence/m4c/hardening/review-r1.md`, `evidence/m4c/hardening/release-2.58.233/binding-2026-11-22.md` §2, deploy 2.58.233 §7. Текст от 2026-11-20 сохранён как история; строка не переоткрывается.
 - [MOD-ACL-UX-01 / `BL-M4C-UI-MOBILE`, 390 role action clipping, severity **medium (UI)**] Playwright на deployed 2.58.222: `#/access/roles` — модалка 672×720 на 1440, nested scroll 581/1141; на 390 действия роли/кнопки клиппятся. Входит в C1; не блокирует W3/M4B.
-- [MOD-ACL-UX-01 / `BL-M4C-AUDIT-PROMPT`, ACL audit must not expose prompt texts, severity **medium (privacy)**] `chat_lore_history.field='chat_params'` old/new может содержать prompt-тексты; для ACL-audit нельзя отдавать raw values. C3: отдельный compact JSON/allowlist, та же транзакция, без второго store. Evidence: arch-decision §1.2.
+- [MOD-ACL-UX-01 / `BL-M4C-AUDIT-PROMPT`, ACL audit must not expose prompt texts, severity **medium (privacy)**] `chat_lore_history.field='chat_params'` old/new может содержать prompt-тексты; для ACL-audit нельзя отдавать raw values. C3: отдельный compact JSON/allowlist, та же транзакция, без второго store. Evidence: arch-decision §1.2. **Закрыт 2.58.234 (M4C C3):** audit пишет только allowlist `entity/op/role_name/telegram_id/key/before/after` (диффы прав, без значений/prompt/last4/raw keys); `chat_params` root в ACL-audit не отдаётся; no-secret тест и allowlist-parse. Evidence: `evidence/m4c/c3/review-r1.md` §0.1, `evidence/m4c/c3/release-2.58.234/binding-2026-11-22.md` §2. Строка не переоткрывается.
 - [MOD-ACL-UX-01 / `BL-M4C-PREVIEW-FAILOPEN`, preview must be fail-closed, severity **medium (security/correctness)**] существующий `access_for`/`db_override_map` fail-open; preview на нём дал бы ложный 403/allow. C2: strict-режим, при PG down — 503, не «нет гранта/дефолт». Evidence: arch-decision §0/§1.2.
 
 ## Добавлено 2026-11-21 (M4B B2 review: non-blocking follow-ups)
@@ -923,3 +923,33 @@ admins-modal), а не отдельную acceptance-строку карты; `M
 поэтому выпускается отдельным релизом от `f232a3a3`. `C2-R1-5/6`, `REL232-F1/F2/F3/N3`,
 `BL-REL-229-01`, `BL-M4C-*` не переоткрываются и не дублируются; `BL-M4C-PREVIEW-FAILOPEN` закрыт
 в C2. Новых эпиков/очередей нет.
+
+## Дополнения 2026-11-22 (MOD-ACL-UX-01, release 2.58.234 C3: non-blocking)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m4c/c3/release-2.58.234/binding-2026-11-22.md`
+(sha256 `4f74a257…1bb886`); deployed `56e2450d2c02e3d8ac595b9a412a121127f57b57` (2.58.234,
+content `3b18ca1dd`, reviewed candidate `0f808810d`, base/rollback `f232a3a3`/2.58.233,
+SQLite 48/DDL 0, PG DDL 1 CHECK `access`). Binding: **8 строк PENDING→VERIFIED** (`MAC-S4-176`,
+`MAC-S8-505`, `MAC-S8-506`, `MAC-S8-523`, `MAC-S8-524`, `MAC-S10-17`, `MAC-S15-08`,
+`MAC-S8-LEG-01`); счёт 144/24/12/108 → **152/24/12/100**, M4C 20/0/0/8 → **28/0/0/0**.
+0 REVIEW: контракт §12 допускает RFL при обязательных детерминированных тестах; натуральные
+409/revoke/live TMA и production-audit-строка — RFL, не заявлялись. Все пункты ниже non-blocking:
+гейт не создают, кандидат не правят, M6 не блокируют.
+
+- [MOD-ACL / `C3-R1-N02` (Reviewer), 403 из recheck после сохранения промптов не сообщает `applied`, severity **low (honesty)**] `_write_prompt_items` коммитит раньше; `ChatParamsConflict` → recheck → `HTTPException(403)` не проходит через `partial_save`-ветку, поэтому клиент видит «нет прав» без списка уже сохранённых промптов. Данные не теряются, повтор после перечитывания. Fix: вернуть `applied` в 403-ветке; focused в следующем касании.
+- [MOD-ACL / `C3-R1-N03` (Reviewer), нет пробела после «Последнее изменение:», severity **cosmetic**] Рендер 1440/390: `Последнее изменение:Audit · id …`; строка новая в C3 (`index.html:11798-11803`). Dedup с `C3-DR234-N04`; одна правка при следующем UI-touch.
+- [MOD-ACL / `C3-R1-N04` (Reviewer), тач-цели `#/access/local` на 390 <44 px, severity **low (UI polish)**] Измерено: summary 315×40, «Сбросить в наследование» 172×33; существующие C1/C2 кнопки модала 74×33/96×38 — тот же pre-existing паттерн. Не блокер C3; shared-fix с C1/C2.
+- [MOD-ACL / `C3-R1-N05` (Reviewer), `chat_admin` upsert с той же ролью пишет `access`-строку `before==after`, severity **low (audit noise)**] `web/api/access.py:464-483`: no-op не выделен; в §6.2 перечень no-op не включает `chat_admin`. Fix: пропускать запись/audit при неизменной роли; не блокер.
+- [MOD-ACL / `C3-R1-N06` (Reviewer), `inventory.json` привязан к C3a SHA, severity **info (evidence accuracy)**] `generated_from_sha=d4b9b190e` (C3a), при перегенерации на tip содержимое совпадает (140 routes, unmatched 74, `guarded_without_catalog=0`, `catalog_without_guard=2`), отличается только `generated_from_sha`. Перегенерировать при следующем касании inventory.
+- [MOD-ACL / `C3-R1-N07` (Reviewer), rollback на 2.58.233 покажет `access`-строки в lore/oversight сырым JSON, severity **low**] **Закрыт runbook-исправлением вместе с `M4C-C3-DR234-B01`**: rollback-план больше не утверждает, что старый код терпит расширенный CHECK; при `access_rows>0` предписан prepared `be23f5eff`, при `0` — raw `f232a3a3`; данные metadata без секретов. Отдельного действия не требуется.
+- [MOD-ACL / `C3-R1-N08` (Reviewer), `expect_absent` INSERT без `ON CONFLICT`, severity **low (race)**] `services/access.py INSERT_PERM_RETURNING_SQL`: конкурентный дубль может дать исключение → 503 вместо 409; матрица не под `_acl_mutation_lock`. Single-process административный поток, не блокер; fix при следующем касании (ON CONFLICT → 409).
+- [MOD-ACL / `C3-DR234-N01` (Reviewer), matrix per-row reset 37×118@320 / 44×68@390, severity **low (pre-existing)**] Кнопка была в базе в той же ячейке; C3 изменил только draft-семантику. Dedup класса с `C3-R1-N04`; polish.
+- [MOD-ACL / `C3-DR234-N02` (Reviewer), forward preflight не фиксирует ожидаемый constraint/DISTINCT, severity **low (evidence accuracy)**] **Адресован runbook §2.3**: добавлены ожидаемое определение constraint и `SELECT DISTINCT field` pre-check. Остаётся accuracy-note до следующего деплоя; отдельного действия нет.
+- [MOD-ACL / `C3-DR234-N03` (Reviewer), неточная фраза assembly про BOM/CRLF, severity **trivial**] **Исправлен в assembly**; machine-артефакт `bump-bytes.txt` корректен (0 profile mismatches). Действия нет.
+- [MOD-ACL / `C3-DR234-N04` (Reviewer), «1 перекрытий» + отсутствующий пробел после двоеточия, severity **trivial (cosmetic)**] Dedup с `C3-R1-N03`; одна правка при следующем UI-touch.
+
+`C2-R1-5/6`, `REL232-F1/F2/F3/N3`, `BL-REL-229-01`, `M4C-HARD-R1-N01`,
+`M4C-HARD-DR233-N01/N02`, `BL-M4C-NONWILDCARD-CEILING`, `BL-M4C-USER-ROLE-WILDCARD` не
+переоткрываются и не дублируются. `BL-M4C-ACL-ESCALATION` закрыт 2.58.233,
+`BL-M4C-AUDIT-PROMPT` — 2.58.234 C3 (отметки в исходных строках выше). Новых эпиков/очередей нет;
+RFL не назначаются owner QA и не занимают слот.
