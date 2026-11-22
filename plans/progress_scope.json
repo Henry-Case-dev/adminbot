@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T21:30:00+12:00",
+  "updated": "2026-11-22T20:35:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -7064,6 +7064,101 @@
         }
       ],
       "reconciled_at": "2026-11-21T01:15:00+12:00"
+    },
+    {
+      "id": "OI-2026-11-22-EMBED-503",
+      "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+      "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+      "kind": "new_task",
+      "target_task_ids": [
+        "p0-embed-503-failover",
+        "smart-execution-reliability-01"
+      ],
+      "reconciled": true,
+      "note": "P0 embeddings failover: real alias/endpoint, transport failover, MSI/PCI identity, backfill/recovery, honest diagnostics; section B adds E-TRUNC/E-LAG to the existing Experience/SMART track as amendment, no new epic/queue. Registered once; mapped to E503 rows and EXP-E-TRUNC-01/EXP-E-LAG-01; target tasks already bound.",
+      "recorded_in": "plans/features/p0-embed-503-failover/evidence/intake-2026-11-22.md",
+      "origin": "owner chat 2026-11-22",
+      "received": "2026-11-22",
+      "coverage_refs": [
+        {
+          "task_id": "p0-embed-503-failover",
+          "map": "plans/features/p0-embed-503-failover/requirements-map.json",
+          "req_ids": [
+            "E503-ROUTE-01",
+            "E503-DIAG-01",
+            "E503-FAILOVER-01",
+            "E503-IDENTITY-01",
+            "E503-RECOVERY-01"
+          ]
+        },
+        {
+          "task_id": "smart-execution-reliability-01",
+          "map": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+          "req_ids": [
+            "EXP-E-TRUNC-01",
+            "EXP-E-LAG-01",
+            "EXP-E-DOD-B-01",
+            "EXP-E-AMEND-STAMP-01"
+          ]
+        }
+      ],
+      "reconciled_at": "2026-11-22T20:35:00+12:00"
+    },
+    {
+      "id": "OI-2026-11-22-EMBED-ADMISSION",
+      "source_path": "plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md",
+      "source_sha256": "adcc50d96c15aba8ffcdee13552ceebd6651df4aadf41ed592204a5391b4d468",
+      "kind": "amendment",
+      "target_task_ids": [
+        "p0-embed-503-failover"
+      ],
+      "reconciled": true,
+      "note": "Clarification to the active P0: MSI is the model space, PCI is the connection; a gateway switch with the same model/dimension/preprocessing is not an embedding-space migration. Use historical metadata and one bounded automatic equivalence check; do not treat missing Google PCI admission as proven incompatibility or require owner approvals.",
+      "recorded_in": "plans/features/p0-embed-503-failover/evidence/intake-2026-11-22.md",
+      "origin": "owner chat 2026-11-22 (urgent clarification)",
+      "received": "2026-11-22",
+      "coverage_refs": [
+        {
+          "task_id": "p0-embed-503-failover",
+          "map": "plans/features/p0-embed-503-failover/requirements-map.json",
+          "req_ids": [
+            "E503-IDENTITY-01",
+            "E503-FAILOVER-01",
+            "E503-RECOVERY-01"
+          ]
+        }
+      ],
+      "reconciled_at": "2026-11-22T20:35:00+12:00"
+    },
+    {
+      "id": "OI-2026-11-22-EMBED-POSTDEPLOY",
+      "source_path": "plans/owner_inputs/2026-11-22-p0-embed-postdeploy-corrective.md",
+      "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
+      "kind": "correction",
+      "target_task_ids": [
+        "p0-embed-503-failover-postdeploy"
+      ],
+      "reconciled": true,
+      "note": "Post-deploy corrective after 2.58.230: failover root cause is fixed, but repeated live 503s still spent all attempts on primary while both Google groups were parked. Fix transport parking/probe in the existing control plane; production smoke must show real vector write/KNN and decreasing text-only backlog, not only synthetic HTTP green.",
+      "recorded_in": "plans/features/p0-embed-503-failover/evidence/postdeploy-fix.md",
+      "origin": "owner chat 2026-11-22",
+      "received": "2026-11-22",
+      "coverage_refs": [
+        {
+          "task_id": "p0-embed-503-failover-postdeploy",
+          "map": "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json",
+          "req_ids": [
+            "PD-PROV-01",
+            "PD-SEQ-01",
+            "PD-D1-01",
+            "PD-FALLBACK-01",
+            "PD-NOTOUCH-01",
+            "PD-PROD-SMOKE-01",
+            "PD-DEGRADED-01"
+          ]
+        }
+      ],
+      "reconciled_at": "2026-11-22T20:35:00+12:00"
     }
   ],
   "source_inventory": {
