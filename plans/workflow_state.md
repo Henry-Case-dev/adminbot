@@ -3,14 +3,14 @@
 Task: **2.58.230 live at d86bf66d4** (P0 EMBED 13/13 VERIFIED; postdeploy corrective active); 2.58.229 C1 bound (epic 142/24/12/110); 2.58.228 B3 (34/0/5/2); 2.58.227 LVS (32/33/0/2); 2.58.226 P0 (33/4/0); M4C C2 arch
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md; plans/owner_inputs/2026-11-22-p0-embed-503-failover.md; plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md
 Status: in_progress
-Primary phase: **production 2.58.231 live**; embed postdeploy smoke wrote 200 real vectors via Google and KNN hit, then external Google 429 spend; C2 c3 re-review; P0/LVS parked external
+Primary phase: **2.58.232 deploy running** (M4C C2); embed postdeploy passive check included (PD-BACKFILL-01 after 00:05Z); P0/LVS parked external
 Active feature: mod-acl-ux-01 (queue 8, P0; M4C C2) + p0-embed-503-failover-postdeploy (queue 48, P0; repeated 503/fallback exhaustion) + p0-embed-503-failover (queue 47, VERIFIED original, postdeploy linked) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: Reviewer delta 2.58.232 ses_dff69e786ffeigSg9cLTdjtz5S (tip 462568ed7, base 7a4d5724d, C2 c4); postdeploy binding REVIEW b1ef591ec; passive embed check after 00:10Z; open ui_round1025_matrix 3 TypeErrors under delta review
+Active lanes: DevOps deploy 2.58.232 ses_dff5018b1ffewS6TGKSpGZRpZn (exact 462568ed7, rollback 7a4d5724d, preflight 6.4, C2 served, embed T0/T1/KNN); delta 2.58.232 approved 20eecb92e; postdeploy binding REVIEW b1ef591ec
 Join barriers: none (C2 web/access vs embed services are disjoint; postdeploy fix is P0)
 Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
 Acceptance: mod-acl **142 VERIFIED / 24 REVIEW / 12 RFL / 110 PENDING** (M4C 18/0/0/10); P0 embed 13/13 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
-Next execution: awaiting_children (2.58.232 delta review; then deploy with preflight 6.4; passive 00:10Z embed check is not a slot)
+Next execution: awaiting_children (2.58.232 deploy + embed passive check; then C2 binding and ACL-hardening/C3)
 Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.230 @ d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c), schema 48/DDL 0; deploy evidence db/bb5b89415 + residual 7f20b10d5; previous 2.58.229 @ 94e227a2c.
 Human gate: none
