@@ -900,3 +900,26 @@ ACL-hardening/C3 не блокируют.
 `MAC-S8-523`/`MAC-S8-505` и остальные 6 строк C3 (`MAC-S4-176`, `MAC-S8-506`, `MAC-S8-524`,
 `MAC-S10-17`, `MAC-S15-08`, `MAC-S8-LEG-01`) не переклассифицируются и не дробятся; состав C3
 не менялся. Новых эпиков/очередей нет.
+
+## Дополнения 2026-11-22 (MOD-ACL-UX-01, release 2.58.233 ACL-hardening S1/S2/S3: non-blocking)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/binding-2026-11-22.md`
+(sha256 `9c23b730…`); deployed `f232a3a30a79c074fc3d7fa75d8aa947720d76a4` (2.58.233, content
+`aada3af83`, product `3b9909447`, reviewed candidate `c67fd490f`, base/rollback `462568ed7`/2.58.232,
+schema 48/DDL 0). Binding: **0 статусов изменено** (144/24/12/108; M4C 20/0/0/8) — S1/S2/S3 закрывают
+security prerequisite (5 write-guards, I1/I2 lockout, per-app lock, preview consumers, read-only
+admins-modal), а не отдельную acceptance-строку карты; `MAC-S8-501`/`MAC-S8-SEC-01`/`MAC-S15-13`
+остаются VERIFIED C1 без переоткрытия, C3 (8 строк) не менялся. Все пункты ниже non-blocking: гейт не
+создают, кандидат не правят, C3 не блокируют.
+
+- [MOD-ACL / `DEP233-N01`, root-owned каталог evidence внутри `/var/www/admin_bot` роняет checkout на середине, severity **low (deploy hygiene)**] `plans/features/mod-acl-ux-01/evidence/m4c` был `root:root 755` (наследие прошлой root-операции), из-за чего `git checkout -B` остановился, уже обновив два tracked-файла при неизменных HEAD/branch (`462568ed7`/release/mod-acl-m4c2-2.58.232); работающий сервис не рестартовался и оставался 2.58.232/healthy (INC-233-02). Ownership нормализован (`chown -R adminbot:adminbot`), checkout восстановлен. Fix-направление: deploy/evidence-шаги создают каталоги от `adminbot` либо чинят ownership перед checkout; работающий сервис и данные не пострадали.
+- [MOD-ACL / `DEP233-N02`, md5-дайджесты ACL/prompt не сравнимы между релизами, severity **trivial (evidence method)**] В 2.58.233 `string_agg(row::text, '' ORDER BY row::text)` даёт другой порядок, чем метод evidence 2.58.232, поэтому md5 `bot_roles`/`bot_admins`/`chat_admins` сравнивать между релизами нельзя; инвариантом служат счётчики строк (4/3/1) и `pre==post` внутри одного прогона. Зафиксировать метод в следующем evidence-touch.
+- [MOD-ACL / `M4C-HARD-R1-N01` (Reviewer), `post_admins` проверяет роль до ACL-lock, severity **low (race/hardening)**] `payload.role_name not in cache.roles()` выполняется до `_acl_mutation_lock`; конкурентный `DELETE /api/roles/{name}` может удалить роль между проверкой и lock. В production PostgreSQL FK `bot_admins.role_name_fkey` даёт uncaught `ForeignKeyViolationError` → 500; в fake-PG без FK — dangling-admin (probe: 200). Единственный актор — effective global admin; S1/S2-граница и lockout-инварианты (I1/I2) не обходятся. Не чинилось, чтобы не менять отревьюенные байты 2.58.233; чинить при следующем касании `post_admins` (проверка внутри lock либо FK → 409/422/404). Durable-копия: review-r1.md `3b7041024`, delta-review §6, deploy evidence §findings.
+- [MOD-ACL / `M4C-HARD-DR233-N01` (Reviewer), evidence hygiene, severity **trivial (cosmetic)**] Две уникальные trailing-whitespace строки (`focused.txt:26`, `pin-guard.txt:305`), дублированные в candidate и release evidence (итого 4 при `git diff --check`), mojibake в части captured subprocess-строк `tests-2.58.233.json`, строка `migrations/__init__.py: MISSING` для несуществующего пути. На выводы не влияет: schema/DDL доказаны byte-identity `pg_db.py`/`database.py` и собственным temp-SQLite прогоном. Поправить при следующем evidence-touch.
+- [MOD-ACL / `M4C-HARD-DR233-N02` (Reviewer), у `M4C-HARD-R1-N01` не было canonical backlog-строки, severity **trivial (bookkeeping)**] **Закрыт этой записью**: строка `M4C-HARD-R1-N01` заведена выше, отдельной копии нет; новые гейты/очереди не создаются.
+
+`MAC-S4-176`, `MAC-S8-505`, `MAC-S8-506`, `MAC-S8-523`, `MAC-S8-524`, `MAC-S10-17`, `MAC-S15-08`,
+`MAC-S8-LEG-01` остаются PENDING C3 без переклассификации; C3 содержит один PG-DDL (CHECK enum),
+поэтому выпускается отдельным релизом от `f232a3a3`. `C2-R1-5/6`, `REL232-F1/F2/F3/N3`,
+`BL-REL-229-01`, `BL-M4C-*` не переоткрываются и не дублируются; `BL-M4C-PREVIEW-FAILOPEN` закрыт
+в C2. Новых эпиков/очередей нет.

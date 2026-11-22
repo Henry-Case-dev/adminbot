@@ -4,11 +4,11 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
-  "deployed_commit": "462568ed7662cf5786a543bce8ecb6618e073c87",
-  "deployed_version": "2.58.232",
-  "release_version": "2.58.232",
-  "deployed_branch": "release/mod-acl-m4c2-2.58.232",
+  "candidate_commit": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+  "deployed_commit": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+  "deployed_version": "2.58.233",
+  "release_version": "2.58.233",
+  "deployed_branch": "release/mod-acl-hardening-2.58.233",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -478,6 +478,22 @@
       "release_epic": "check --stage release --candidate 462568ed7… --deployed-commit 462568ed7… --repo . -> stage=release inventory=279 manual=102 scoped=288 errors=286 (rc=1). 142 no-bound (124 прежних + 18 C1) + 108 PENDING + 24 REVIEW + 12 READY_FOR_LIVE (на release допустим только VERIFIED).",
       "own_rows_check": "2/2 новых VERIFIED-строк проходят strict evidence: по 4 candidate-bound записи (ui/test/review/production), artifact sha256 существуют и совпадают, Reviewer approval independent (verdict Approved, reviewer_role Reviewer), production-entry с deployed_commit=462568ed7 у live_required-строк.",
       "why_red": "Краснота — состояние всей карты MOD-ACL-UX-01: исторические VERIFIED/REVIEW не перепривязаны к 462568ed7 (по решению не переписывать историю), dependency-closure M0→M4B содержит не-VERIFIED строки, а C3/M6 не завершены. Это не регрессия 2.58.232 и не повод менять статусы силой.",
+      "not_forced": true,
+      "new_gates": 0
+    },
+    "m4c_hardening_2_58_233_gates_2026_11_22": {
+      "at": "2026-11-22",
+      "deployed_commit": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+      "release": "2.58.233",
+      "branch": "release/mod-acl-hardening-2.58.233",
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0 (rc=0)",
+      "review_slice_m4c": "check --stage review --slice M4C --candidate f232a3a3… --repo . -> stage=review inventory=279 manual=102 scoped=28 errors=28 (rc=1). 20 = no evidence bound to reviewed candidate (18 C1-строк на 94e227a2c + S8-520/PREV-01 на 462568ed7); 8 = оставшиеся PENDING C3 (S4-176, S8-505/506/523/524, S10-17, S15-08, S8-LEG-01). Ни одного FAIL по approval/artifact/implementation у принятых строк.",
+      "deploy_slice_m4c": "check --stage deploy --slice M4C --candidate f232a3a3… --repo . -> stage=deploy inventory=279 manual=102 scoped=28 errors=94 (rc=1). 66 = dependency-closure графа (M3 20, M1 14, M2 10, M4A 10, M4B 7, M2.1 5); 20 = no-bound; 8 = PENDING C3.",
+      "release_slice_m4c": "check --stage release --slice M4C --candidate f232a3a3… --deployed-commit f232a3a3… --repo . -> stage=release inventory=279 manual=102 scoped=28 errors=94 (rc=1). Тот же состав, что deploy: 66 dependency + 20 no-bound + 8 PENDING C3. deployed_commit карты совпал с аргументом — mismatch нет.",
+      "deploy_epic": "check --stage deploy --candidate f232a3a3… --repo . -> stage=deploy inventory=279 manual=102 scoped=288 errors=288 (rc=1). 180 no-bound (144 VERIFIED + 24 REVIEW + 12 postdeploy-RFL не привязаны к f232a3a3) + 108 PENDING mandatory-not.",
+      "release_epic": "check --stage release --candidate f232a3a3… --deployed-commit f232a3a3… --repo . -> stage=release inventory=279 manual=102 scoped=288 errors=288 (rc=1). 144 no-bound (VERIFIED) + 144 mandatory not [VERIFIED] (108 PENDING + 24 REVIEW + 12 RFL).",
+      "own_rows_check": "Строк с изменённым статусом нет (changed_rows=[]), поэтому отдельных новых evidence-записей не появилось. S1/S2/S3-приёмка привязана к binding-блоку: contract/review/delta-review/deploy artifacts с sha256, независимый Reviewer approval (APPROVED_FOR_RELEASE_PREPARATION + APPROVED_FOR_DEPLOY exact f232a3a3), production-entry с deployed_commit=f232a3a3; lineage и байты проверены локально (routes.py 453e17f8…, app.js 38b895d6…, app.css 9e29e5a4…, index.html 88055d33…, protected blobs identical, route-set 76=76).",
+      "why_red": "Краснота — состояние всей карты: исторические VERIFIED/REVIEW не перепривязываются к новому SHA без новых наблюдений, dependency-closure M0→M4B содержит не-VERIFIED строки, а C3/M6 не завершены. 2.58.233 — security prerequisite, он не должен поднимать статусы силой.",
       "not_forced": true,
       "new_gates": 0
     },
@@ -8229,6 +8245,351 @@
       "PENDING": 34
     },
     "note": "counts_2026_11_22_m4c_c1 остаётся историческим блоком 2.58.229 (142/24/12/110; M4C 18/0/0/10). Срез M4C: items 22 → 15 VERIFIED / 7 PENDING; manual 6 → 5 VERIFIED / 1 PENDING (LEG-01)."
+  },
+  "current_production_2026_11_22_m4c_hardening": {
+    "at": "2026-11-22",
+    "commit": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "version": "2.58.233",
+    "release_kind": "ACL-hardening S1/S2/S3 — security prerequisite перед C3; новых acceptance-строк не вводит",
+    "content_commit": "aada3af8308149b989c543fa575b22c5736c17df",
+    "reviewed_candidate": "c67fd490ff11f7c72bdd6cf82bef5513a8b29b3f",
+    "product_commit": "3b9909447982eadffb0c20beb266870b21eb2a3a",
+    "review_commit": "3b7041024a945205ab6338441a6143eb4e6d04f2",
+    "delta_review_commit": "9a2426b4bad02d2cc4a3a140ff3cc8cd85c7f7cb",
+    "deploy_evidence_commit": "869e5b0a36f5925727899f69c789c520e511a2e6",
+    "contract": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/acl-hardening-contract-2026-11-22.md",
+      "sha256": "94ab8f1df4faf278fcc7fd58ab945a295d2cfb4c8d5c6bce3e9be2138d2a3eab"
+    },
+    "branch": "release/mod-acl-hardening-2.58.233",
+    "base": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "base_version": "2.58.232",
+    "schema": 48,
+    "ddl": 0,
+    "commits_base_to_tip": 5,
+    "merges": 0,
+    "lineage_checks": "Локально проверено: base->content->tip ancestry rc=0, 5 коммитов/0 merges, git diff --name-only aada3af83 f232a3a3 -- services web config tests tools пуст (docs-only 27 файлов +3033), tree c67fd490f == 7f88dfb4a, product diff 3b9909447..aada3af83 по services/web пуст, protected blobs (web/api/access.py, deps.py, permissions.py, services/access.py, config_cache.py, pg_db.py, database.py, web/app.js) identical base..tip, route-set 76=76.",
+    "deploy_evidence": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/deploy-2.58.233.json",
+      "sha256": "7b90c19dac5f9cfe9128486e49530b5f8efd05857c72b0abe3048e70c0e8cf20",
+      "human": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/deploy-2.58.233.md",
+        "sha256": "54e3489722c5bd828e452eea983673233671bf80faae4ea1b54e537801e57abe"
+      }
+    },
+    "delta_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/delta-review-r1.md",
+      "sha256": "dc7975dc6bb0f645d4e5a9d2c467afc5fcf7e2f34caf6bfc9cf713a17170ada9",
+      "verdict": "APPROVED_FOR_DEPLOY",
+      "scope": "conditional_on_mandatory_preflight",
+      "authorized_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4"
+    },
+    "row_review": {
+      "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/review-r1.md",
+      "sha256": "1796a5c7eae5f7b2248ae1b4a0de8ce0e1fd726c63c50248927a0a534a094fb3",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "reviewed_tip": "c67fd490ff11f7c72bdd6cf82bef5513a8b29b3f",
+      "reviewed_product": "3b9909447982eadffb0c20beb266870b21eb2a3a",
+      "closed": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "nonblocking": [
+        "M4C-HARD-R1-N01"
+      ]
+    },
+    "postdeploy": {
+      "result": "DEPLOY_OK",
+      "identity": "verified_deployed; deployed=checkout=HEAD=f232a3a3; dirty=false; version 2.58.233; NRestarts=0; process_started_at 2026-11-22T03:39:49.703818Z",
+      "single_process": "MainPID 3120058 -> 3155169; ровно 1 bot.py до и после; ExecStart без --workers; NRestarts 0 (per-app asyncio.Lock действителен только в single-process)",
+      "health": "local и public 200 {status ok, version 2.58.233}",
+      "schema": "user_version=48 pre==post, 130 таблиц, schema_migrations 37/max 48, DDL 0, quick_check ok",
+      "served_bytes": "app.js 38b895d6… 2 573 398 B = git blob; app.css raw 9e29e5a4… = git blob, effective 1e278c37… 523 694 B = ожидаемая подстановка; index served 4c798502… 1 483 574 B, 18×v=2.58.233, 0 старых версий/плейсхолдеров; local == public; независимо сверено: sha256 блобов at f232a3a3 совпадают (routes.py 453e17f8…, app.js 38b895d6…, app.css 9e29e5a4…, index.html 88055d33…)",
+      "acl_preflight": "read-only PG: 4 встроенные роли (admin/local_admin/moderator/user), 3 назначения (admin 1, moderator 2), chat_admins 1, custom-ролей 0, custom с section.access/wildcard 0; ACL после рестарта не изменён",
+      "acl_http": "POST /api/admins, GET /api/roles, /api/roles/tree, /api/admins без initData -> 401 local и public; позитивный owner-write и live-chat/LLM не выполнялись",
+      "journal": "278 строк окна: 0 Traceback/CRITICAL/ERROR; migrations pending=[] user_version=48, 0 DDL",
+      "preservation": "PG md5 pre==post: bot_settings 548, chat_profiles 3, prompt_revisions 192, prompt_activations 190, bot_roles 4, bot_admins 3, chat_admins 1; .env sha256 не менялся; ручных правок ACL нет. md5 не сравнимы с 2.58.232 из-за иного ordering (DEP233-N02)",
+      "backup": "predeploy-258233-20261122T032742Z.db 5 100 331 008 B sha256 6131797c…, quick_check ok, user_version 48; откат-копия 2.58.232 (5 077 651 456 B) сохранена; keep=2",
+      "disk": "cleanup удалил predeploy-258231, освобождено 5 064 642 560 B; retained 233+232; временных production-артефактов 0; avail 62 402 502 656 B",
+      "rollback": "не использован; цель 462568ed7/2.58.232 (schema 48, DDL 0), копия сохранена"
+    },
+    "rows": {
+      "verified_new": [],
+      "unchanged_verified": 144,
+      "pending_c3": [
+        "MAC-S4-176",
+        "MAC-S8-505",
+        "MAC-S8-506",
+        "MAC-S8-523",
+        "MAC-S8-524",
+        "MAC-S10-17",
+        "MAC-S15-08",
+        "MAC-S8-LEG-01"
+      ],
+      "note": "S1/S2/S3 — security prerequisite: acceptance-строки не переоткрывались и не перепривязывались к f232a3a3. MAC-S8-501 (protected superuser/last-admin UI), MAC-S8-SEC-01 (mobile/RBAC-ошибки) и MAC-S15-13 (read не даёт write) остаются VERIFIED на C1 94e227a2c/2.58.229 без новых наблюдений; MAC-S8-524 (guard-parity Embeddings) остаётся PENDING C3. web/app.js byte-identical base..tip, поэтому C2 UI-строки сохраняют evidence 2.58.232."
+    },
+    "findings": [
+      {
+        "id": "DEP233-N01",
+        "severity": "low",
+        "classification": "BACKLOG_ONLY",
+        "status": "mitigated_in_deploy",
+        "summary": "Root-owned каталог внутри /var/www/admin_bot (plans/features/mod-acl-ux-01/evidence/m4c) уронил adminbot-checkout на середине (INC-233-02): git обновил два tracked-файла при неизменном HEAD/branch; работающий сервис не рестартовался. Владелец каталога нормализован (chown -R adminbot:adminbot), checkout восстановлен через git checkout -f -B. Рекомендация: deploy/evidence-шаги создают каталоги от adminbot либо чинят ownership перед checkout."
+      },
+      {
+        "id": "DEP233-N02",
+        "severity": "trivial",
+        "classification": "BACKLOG_ONLY",
+        "status": "documented",
+        "summary": "ACL/prompt md5-дайджесты не сравнимы с evidence 2.58.232 из-за другого string_agg ordering; инвариантом служат счётчики строк и pre==post в одном прогоне. Не дефект продукта."
+      },
+      {
+        "id": "M4C-HARD-R1-N01",
+        "severity": "low",
+        "classification": "BACKLOG_ONLY",
+        "status": "open_unchanged",
+        "summary": "post_admins проверяет payload.role_name до _acl_mutation_lock; редкая гонка с DELETE /api/roles/{name} даёт FK/500 (production PG) или dangling-admin (fake-PG). Единственный актор — effective global admin; S1/S2-граница и lockout-инварианты не обходятся. Не чинилось, чтобы не менять отревьюенные байты; чинить при следующем касании post_admins (проверка внутри lock либо FK -> 409/422/404)."
+      },
+      {
+        "id": "M4C-HARD-DR233-N01",
+        "severity": "trivial",
+        "classification": "BACKLOG_ONLY",
+        "status": "open_unchanged",
+        "summary": "Evidence hygiene: 2 уникальные trailing-whitespace строки (4 с дублями), mojibake в части captured subprocess-вывода tests-2.58.233.json, строка migrations/__init__.py для несуществующего пути. На выводы не влияет."
+      },
+      {
+        "id": "M4C-HARD-DR233-N02",
+        "severity": "trivial",
+        "classification": "BACKLOG_ONLY",
+        "status": "closed_by_this_binding",
+        "summary": "У M4C-HARD-R1-N01 не было отдельной строки в plans/backlog.md; durable-копия жила в review-r1.md и release evidence. Строка заведена разделом «release 2.58.233 ACL-hardening» — дедупликация выполнена, новых копий нет."
+      }
+    ],
+    "incidents": [
+      {
+        "id": "INC-233-01",
+        "severity": "procedural",
+        "summary": "Attempt 1 остановлен до backup/checkout/restart: /tmp/rel233 был root-owned (700), probe.py не читался от adminbot. Production не затронут (оставался 2.58.232)."
+      },
+      {
+        "id": "INC-233-02",
+        "severity": "mechanical",
+        "summary": "git checkout -B упал на root-owned evidence-каталоге, уже обновив два tracked-файла при HEAD 462568ed7; сервис не рестартовался и оставался 2.58.232/200. Восстановлено checkout -f -B и chown -R adminbot:adminbot; данные/ключи/промпты не менялись. Follow-up DEP233-N01."
+      },
+      {
+        "id": "INC-233-03",
+        "severity": "tooling semantics",
+        "summary": "collect_identity() без caller-supplied process_started_at возвращает local_unverified/no_process_start; значение выведено из systemd ExecMainStartTimestampMonotonic + /proc/uptime (03:39:49.703818Z > deployed_at 03:39:48.253076Z), после чего probe дал verified_deployed/conflict=[]."
+      },
+      {
+        "id": "INC-233-04",
+        "severity": "procedural",
+        "summary": "Ad-hoc SSH-диагностика была искажена локальным PowerShell $() и напечатала состояние planning-репо, а не production; факты пересняты внутри deploy-скрипта на хосте."
+      }
+    ],
+    "evidence_semantics": "Приёмка S1/S2/S3 — код+тесты+Playwright/BU на reviewed-байтах 3b9909447, byte-identical в content aada3af83 и deployed f232a3a3 (локальная сверка sha256/блобов/route-set), плюс production preflight 4/3/1/0, 401 без initData, served bytes = git blobs, schema 48/DDL 0, identity verified_deployed, single process. Живая non-global TMA-сессия и production-PG actor-matrix не выполнялись (SCN-01 — RFL, не owner QA)."
+  },
+  "binding_2026_11_22_hardening": {
+    "date": "2026-11-22",
+    "scope": "MOD-ACL-UX-01 M4C ACL-hardening S1/S2/S3 deployed binding на 2.58.233: security prerequisite, без изменения статусов карты",
+    "candidate": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "deployed": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "content": "aada3af8308149b989c543fa575b22c5736c17df",
+    "reviewed_candidate": "c67fd490ff11f7c72bdd6cf82bef5513a8b29b3f",
+    "product": "3b9909447982eadffb0c20beb266870b21eb2a3a",
+    "review_commit": "3b7041024a945205ab6338441a6143eb4e6d04f2",
+    "delta_review_commit": "9a2426b4bad02d2cc4a3a140ff3cc8cd85c7f7cb",
+    "deploy_evidence_commit": "869e5b0a36f5925727899f69c789c520e511a2e6",
+    "base": "462568ed7662cf5786a543bce8ecb6618e073c87",
+    "base_version": "2.58.232",
+    "branch": "release/mod-acl-hardening-2.58.233",
+    "changed_rows": [],
+    "status_change": "none: 0 строк изменено. Hardening закрывает security prerequisite (латентная эскалация ACL и owner/role-edit lockout), а не отдельную acceptance-строку карты; S1/S2/S3 не вводят новых требований, не повышают и не понижают существующие.",
+    "hardening_security_prerequisite": {
+      "verdict": "S1/S2/S3 закрыты на deployed 2.58.233; C3 разблокирован, состав C3 не менялся.",
+      "S1": "5 write-маршрутов (POST /api/admins, POST /api/admins/remove, POST /api/roles, DELETE /api/roles/{name}, POST /api/roles/{name}/rename) переведены на Depends(requires_global_admin()); GET /api/admins|/roles|/roles/tree остаются requires_permission(\"access\"). Non-global -> 403 до записи; two-step takeover и self-escalation закрыты; read остаётся 200. Локально подтверждено: 5 декораторов с requires_global_admin на f232a3a3, routes.py sha256 453e17f8… (перепинен в обоих F8-тестах), web/api/access.py байт-идентичен 2.58.232 (второго ACL нет).",
+      "S2": "services/roles.py — аддитивные pure-helpers I1 (assigned_global_admin_ids), I2 (assigned_wildcard_admin_ids), guard_admin_lockout (только переход >0 -> 0, сначала I2, затем I1) в post_admins/remove_admin/post_roles; существующие superuser/builtin/usage/409/422/404/503 и guard_last_wildcard/len(admins)<=1 сохранены. _acl_mutation_lock — ленивый per-app/loop-keyed asyncio.Lock на app.state вокруг snapshot->guard->write->reload всех 5 маршрутов. Независимые counterexample: cross-route I1/I2 -> [200, 409] и 1 оставшийся global/wildcard; no-lock control -> [200, 200] и wildcard 0 (lock действительно сериализатор).",
+      "S3": "services/access_preview.py — только consumers/guard-подпись section.access (role-layer read-GET, ceiling +5 write), resolver/layers/decision/response/strict не тронуты; web/index.html #/access/admins скрывает «Удалить»/add для non-global и показывает подпись «Только просмотр» (v-if по серверному isGlobalAdmin); web/app.js byte-identical. RED на 462568ed: 19 failed/44 passed; GREEN: 63 passed, C1+C2 read-model 141, admin/roles 31+60, pins 53; Playwright 4 состояния (global/non-global × 1440/390) PASS 0 failures, Browser Use — те же байты; mutations M1–M5 убиты.",
+      "production": "Deployed f232a3a3: identity verified_deployed, single process до/после, NRestarts 0, health 200 local+public/2.58.233, schema 48/DDL 0/130 таблиц, ACL preflight 4 встроенные роли/3 админа/1 chat-admin/0 custom с access или wildcard, POST /api/admins и read-GET без initData -> 401, journal 0 Traceback/CRITICAL/ERROR, digest pre==post, web-байты = git blobs. Скрытых write-путей к bot_roles/bot_admins нет (repo-wide поиск в review §1.1).",
+      "artifacts": [
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/acl-hardening-contract-2026-11-22.md",
+          "sha256": "94ab8f1df4faf278fcc7fd58ab945a295d2cfb4c8d5c6bce3e9be2138d2a3eab"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/review-r1.md",
+          "sha256": "1796a5c7eae5f7b2248ae1b4a0de8ce0e1fd726c63c50248927a0a534a094fb3"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/delta-review-r1.md",
+          "sha256": "dc7975dc6bb0f645d4e5a9d2c467afc5fcf7e2f34caf6bfc9cf713a17170ada9"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/deploy-2.58.233.json",
+          "sha256": "7b90c19dac5f9cfe9128486e49530b5f8efd05857c72b0abe3048e70c0e8cf20"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/deploy-2.58.233.md",
+          "sha256": "54e3489722c5bd828e452eea983673233671bf80faae4ea1b54e537801e57abe"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m4c/hardening/release-2.58.233/binding-2026-11-22.md",
+          "sha256": "9c23b7303ca8a573e62db25ebb10201ee45171725bdbb0b76c513cac7417a343"
+        }
+      ]
+    },
+    "rows": {
+      "verified_new": [],
+      "unchanged_verified": 144,
+      "security_related_not_reopened": {
+        "MAC-S8-501": "protected superuser/last-admin в UI — VERIFIED C1 (94e227a2c/2.58.229); hardening добавляет серверное принуждение на deployed коде, но новых наблюдений строки нет, поэтому статус/evidence не меняются.",
+        "MAC-S8-SEC-01": "mobile/RBAC и различение 401/403/404/503 — VERIFIED C1; на 2.58.233 подтверждён только 401 без initData, полный mobile-сеанс не переснимался.",
+        "MAC-S15-13": "право чтения вкладки не даёт права менять ключ — VERIFIED C1; S1 делает write global-admin-only, но строка не переоткрывается."
+      },
+      "pending_c3": [
+        "MAC-S4-176",
+        "MAC-S8-505",
+        "MAC-S8-506",
+        "MAC-S8-523",
+        "MAC-S8-524",
+        "MAC-S10-17",
+        "MAC-S15-08",
+        "MAC-S8-LEG-01"
+      ],
+      "not_reopened": "Ни одна VERIFIED-строка не переоткрыта и не перепривязана к f232a3a3; ни одна PENDING C3-строка не повышена. web/app.js byte-identical, поэтому C2 UI-строки S8-520/PREV-01 сохраняют production-evidence 2.58.232."
+    },
+    "before": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 144,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 12,
+        "PENDING": 108
+      },
+      "m4c": {
+        "VERIFIED": 20,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 0,
+        "PENDING": 8
+      },
+      "m4b": {
+        "VERIFIED": 34,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 2
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 93,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 74
+      },
+      "manual": {
+        "VERIFIED": 51,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 34
+      }
+    },
+    "after": {
+      "total": 288,
+      "by_status": {
+        "VERIFIED": 144,
+        "REVIEW": 24,
+        "READY_FOR_LIVE": 12,
+        "PENDING": 108
+      },
+      "m4c": {
+        "VERIFIED": 20,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 0,
+        "PENDING": 8
+      },
+      "m4b": {
+        "VERIFIED": 34,
+        "REVIEW": 0,
+        "READY_FOR_LIVE": 5,
+        "PENDING": 2
+      },
+      "m4a": {
+        "VERIFIED": 25,
+        "REVIEW": 6,
+        "READY_FOR_LIVE": 2,
+        "PENDING": 2
+      },
+      "items": {
+        "VERIFIED": 93,
+        "REVIEW": 11,
+        "READY_FOR_LIVE": 8,
+        "PENDING": 74
+      },
+      "manual": {
+        "VERIFIED": 51,
+        "REVIEW": 13,
+        "READY_FOR_LIVE": 4,
+        "PENDING": 34
+      }
+    },
+    "residual": {
+      "C3": "MAC-S4-176, MAC-S8-505, MAC-S8-506, MAC-S8-523, MAC-S8-524, MAC-S10-17, MAC-S15-08, MAC-S8-LEG-01 — PENDING C3 (revisions/409, durable audit, chat-override DELETE, recheck/revocation, Embeddings guard-parity, legacy diff). Состав C3 не менялся; S1–S3 в C3 не дублируются. C3 содержит один PG-DDL (CHECK enum), поэтому выпускается отдельным релизом от 2.58.233 (schema 48/DDL 0).",
+      "HARDENING": "M4C-HARD-R1-N01, DEP233-N01, DEP233-N02, M4C-HARD-DR233-N01 — non-blocking backlog; кандидат не правится, гейтов не создают.",
+      "LIVE-TMA": "Живой non-global TMA-сеанс и production-PG actor-matrix не снимались; S1/S2/S3 подтверждены кодом, deterministic/negative-тестами, mutations и counterexamples, UI — на байт-идентичных reviewed-байтах. SCN-01 остаётся RFL, не owner QA.",
+      "REL232": "C2-R1-5/6, REL232-F1/F2/F3/N3, BL-REL-229-01 остаются backlog без изменений; не переоткрывались и не дублируются."
+    },
+    "evidence_semantics": "Deployed binding на f232a3a3: hardening-байты product 3b9909447 byte-identical content aada3af83 и deployed f232a3a3 (локально сверены sha256 блобов, protected blobs, route-set 76=76), production preflight 4/3/1/0, 401 без initData, single process, schema 48/DDL 0, served bytes = git blobs, digest pre==post. Это не новое acceptance-наблюдение строк карты: 0 статусов изменено."
+  },
+  "counts_2026_11_22_m4c_hardening": {
+    "recorded_at": "2026-11-22",
+    "total": 288,
+    "VERIFIED": 144,
+    "REVIEW": 24,
+    "READY_FOR_LIVE": 12,
+    "PENDING": 108,
+    "changed_rows": {},
+    "why": "2.58.233 @ f232a3a3 — ACL-hardening S1/S2/S3 (security prerequisite: 5 write-guards, I1/I2 lockout, per-app lock, preview consumers, read-only admins-modal). Release не добавляет acceptance-строк и не переоткрывает уже принятые: S8-501/S15-13/S8-SEC-01 остаются VERIFIED C1, S8-524 и остальные 7 — PENDING C3. Поэтому счёт эпика не меняется: 144/24/12/108, M4C 20/0/0/8.",
+    "m4c": {
+      "total": 28,
+      "VERIFIED": 20,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 8
+    },
+    "m4b": {
+      "total": 41,
+      "VERIFIED": 34,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 5,
+      "PENDING": 2
+    },
+    "m4a": {
+      "total": 35,
+      "VERIFIED": 25,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 2,
+      "PENDING": 2
+    },
+    "items": {
+      "total": 186,
+      "VERIFIED": 93,
+      "REVIEW": 11,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 74
+    },
+    "manual": {
+      "total": 102,
+      "VERIFIED": 51,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 34
+    },
+    "note": "counts_2026_11_22_m4c_c2 остаётся историческим блоком 2.58.232 (144/24/12/108; changed_rows S8-520/PREV-01). 2.58.233 не меняет ни одной строки карты; единственное изменение — production pointer и binding/baseline-блоки. Ожидание «без изменения 144/24/12/108» подтверждено расчётом по карте."
   },
   "items": [
     {
