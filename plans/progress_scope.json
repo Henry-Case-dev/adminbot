@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-22T21:15:00+12:00",
+  "updated": "2026-11-22T21:25:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2972,7 +2972,7 @@
       "priority": "P0",
       "status": "PENDING",
       "execution_state": "acceptance_in_progress",
-      "active_work": "Owner resumed acceptance on 2026-11-14: map rebinding to deployed 0e4a144d (PM), agent-owned live canaries on production (DevOps + Builder harnesses), then release/delivery gates. No code changes. | 2026-11-22: E-TRUNC/E-LAG owner amendment active (owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f9..., section B; map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json; rows EXP-E-TRUNC-01, EXP-E-LAG-01 PENDING). Builder fix/exp-e-trunc-lag from deployed 56e2450d2 (session ses_dfd9d7e46ffe3iEhClbsdXRN5A) + read-only E-LAG recon (ses_dfd9d7e45ffetxZUYl63hhjwIz); both resumed after backend restart. No new epic/queue; no deploy yet; release target 2.58.235. | 2026-11-22 E-LAG recon a6433095b: lag 2,048,762, pending 10,815, cursor 43,064, oldest 2022-12-07, 24 passes throughput 0, 260/261 truncated_reasoning; exact cause head-of-line + missing archive/fresh anchor; Builder continues with facts. | 2026-11-22 E-TRUNC/E-LAG candidate ece1e1ca9 (code 819361a71, base 56e2450d2) pushed: model-aware budget 4608/8192, 120-row cap, bounded retries + durable truncation; fresh lane boundary/merge, bounded catch-up 36/600s/120, discovery 5k; tests 9/9 new, 288 relevant; independent review ses_dfd780a0affeZ4528J1WnEFXVD running. Real lag decrease RFL.",
+      "active_work": "Owner resumed acceptance on 2026-11-14: map rebinding to deployed 0e4a144d (PM), agent-owned live canaries on production (DevOps + Builder harnesses), then release/delivery gates. No code changes. | 2026-11-22: E-TRUNC/E-LAG owner amendment active (owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f9..., section B; map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json; rows EXP-E-TRUNC-01, EXP-E-LAG-01 PENDING). Builder fix/exp-e-trunc-lag from deployed 56e2450d2 (session ses_dfd9d7e46ffe3iEhClbsdXRN5A) + read-only E-LAG recon (ses_dfd9d7e45ffetxZUYl63hhjwIz); both resumed after backend restart. No new epic/queue; no deploy yet; release target 2.58.235. | 2026-11-22 E-LAG recon a6433095b: lag 2,048,762, pending 10,815, cursor 43,064, oldest 2022-12-07, 24 passes throughput 0, 260/261 truncated_reasoning; exact cause head-of-line + missing archive/fresh anchor; Builder continues with facts. | 2026-11-22 E-TRUNC/E-LAG candidate ece1e1ca9 (code 819361a71, base 56e2450d2) pushed: model-aware budget 4608/8192, 120-row cap, bounded retries + durable truncation; fresh lane boundary/merge, bounded catch-up 36/600s/120, discovery 5k; tests 9/9 new, 288 relevant; independent review ses_dfd780a0affeZ4528J1WnEFXVD running. Real lag decrease RFL. | 2026-11-22: independent review of ece1e1ca9 NEEDS_FIXES: B01 tail retry state cleared by successful fresh batch -> eternal 50-row retry under continuous inflow; N01 fresh lane gated by tail retry_at. Builder narrow fix B01/N01 on same branch.",
       "blocked_by": [],
       "blocker_sources": {},
       "owner_input": "plans/owner_inputs/2026-11-14-smart-execution-reliability-01.md",
@@ -3041,7 +3041,44 @@
       ],
       "amended_at": "2026-11-22T02:15:00+12:00",
       "amendment_note": "2026-11-22 owner P0 EMBED-503-FAILOVER section B: E-TRUNC/E-LAG added to the existing EXP-FIX/SXR-I2 track; no new epic, no new extractor/lesson queue. E-LAG may stay in the original E track and must not block the embedding failover.",
-      "acceptance_state": "Main map: all rows VERIFIED except 37 READY_FOR_LIVE (S12-ACCEPT); EXPERIENCE amendment E-TRUNC/E-LAG PENDING under independent review of candidate ece1e1ca9; deterministic tests cover budget/split/head-of-line/fresh lane/restart; production lag 2,048,762 and 0 throughput are the pre-fix evidence; no VERIFIED until review + release; real decrease remains REVIEW/RFL."
+      "acceptance_state": "Main map: all rows VERIFIED except 37 READY_FOR_LIVE (S12-ACCEPT); EXPERIENCE amendment E-TRUNC/E-LAG PENDING under independent review of candidate ece1e1ca9; deterministic tests cover budget/split/head-of-line/fresh lane/restart; production lag 2,048,762 and 0 throughput are the pre-fix evidence; no VERIFIED until review + release; real decrease remains REVIEW/RFL.",
+      "convergence": {
+        "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee",
+        "contract_ref": "E-TRUNC/E-LAG amendment: contract evidence/exp-e/contract.md sha256 97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee; owner input 2026-11-22-p0-embed-503-failover.md §B sha256 d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09; review r1 sha256 74c3f29ea545a51eb5f94f80ffe7ac429244d91a17f36ed991b0b53c38e5c6ea",
+        "previous_contracts": [],
+        "reviews": [
+          {
+            "candidate": "ece1e1ca9",
+            "review_ref": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r1.md#sha256=74c3f29ea545a51eb5f94f80ffe7ac429244d91a17f36ed991b0b53c38e5c6ea",
+            "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+            "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "E-TRUNC/E-LAG candidate",
+            "blocking_findings": [
+              {
+                "id": "EXP-E-R1-B01",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "EXP-E-TRUNC-01",
+                  "EXP-E-LAG-01"
+                ],
+                "evidence_ref": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r1.md#sha256=74c3f29ea545a51eb5f94f80ffe7ac429244d91a17f36ed991b0b53c38e5c6ea#B01"
+              }
+            ],
+            "nonblocking_findings": [
+              {
+                "id": "EXP-E-R1-N01",
+                "classification": "BACKLOG_ONLY",
+                "contract_refs": [
+                  "EXP-E-LAG-01"
+                ],
+                "evidence_ref": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r1.md#sha256=74c3f29ea545a51eb5f94f80ffe7ac429244d91a17f36ed991b0b53c38e5c6ea#N01"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "vmq-memory-cognitive-research-01",
