@@ -1011,3 +1011,41 @@ Release-гейт красный ровно на 7 REVIEW-строках (postdep
 Следующий dependency-ready P0: `vmq-onto-01` (queue 7) / срез `VMQ-MEM` (MEM-02, MEM-07 PENDING);
 `VMQ-TIME-05` заблокирован срезом `VMQ-MEM`; альтернативный dependency-ready engineering-слот —
 `mod-acl-ux-01` M5A (queue 8; EXP-FIX-01…07/09/10 уже VERIFIED, EXP-FIX-08 в M5B).
+Обновлено 2026-11-23: `VMQ-MEM-07` и `VMQ-TIME-05` привязаны **REVIEW/RFL** (см. раздел ниже);
+«MEM-07 PENDING» и «TIME-05 заблокирован» — исторические указатели, не текущий статус.
+
+## Дополнения 2026-11-23 (VMQ-ONTO-01, MEM-07/TIME-05 binding: REVIEW/RFL)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/binding-2026-11-23.md`
+(sha256 `3197c1ec431b85f3c05bd53bd0cdc1253bcb3faee727d4fba6a06ac5049e881b`);
+binding `requirements-map.json#binding_2026_11_23_vmq_mem07`. Snapshot 2.58.225
+`b907d4c1…` (schema 48, чат `-1002661910336`, 2 087 571 сообщение), code `1b7d43333`;
+Reviewer `reviewer-independent-comparison.md` (`c088c0e6…`, JSON `e5457d72…`) — вердикт
+**REVIEW**, не VERIFIED/Approved; TIME-05 SQL `time05-sql-analysis.md` (`1518c626…`,
+JSON `c4498ffe…`, branch-table `5ff89f97…`). Binding: `VMQ-MEM-07` PENDING→**REVIEW**,
+`VMQ-TIME-05` PENDING→**REVIEW** (частичная branch-table). Счёт manual 69:
+**15 VERIFIED / 8 REVIEW / 7 READY_FOR_LIVE / 39 PENDING → 15 / 10 / 7 / 37**;
+плюс `VMQ-A-01` (items) — 16/10/7/37 из 70. `VMQ-MEM-01..04` не повышены; VERIFIED не заявлен.
+Все пункты ниже — RFL/находки binding, не owner QA и не новый эпик/очередь.
+
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R01`, High, **product finding**] 2026-доминирование/покрытие 1/5–2/5: A1 auto 2026:12/12 (0.20), A1 hist 2024:1+2026:11 (0.40), A1P auto 2026:12/12 (0.20), C/E 2026:12/12 (0.20); D год 1/1, но 2/12 строк. Corrective candidate **после** root cause на рабочем KNN; сейчас не чинится, чтобы не исправлять симптомы деградированной vector-ноги.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R02`, High, **product finding**] B retell: 8/12 строк с буквальным `начал-`; relevance 2/12=0.17; episode-канал 3/14=0.21 (lore 11/12/13; истории 2022 4–8 и большинство 2023 не возвращены). Corrective candidate после root cause.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R03`, High, **product finding**] D conflict 2025: target 2/12=0.17; сообщение 60823 не доставлено; 1/8 фактов окна; принятые 8 периодных фактов включают нерелевантное (6095, 6869, 7869, 7724, 8099, 8576, 5841). Corrective candidate после root cause.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R04`, Medium, **product finding**] C person: карточка 5 фактов / 0 связей / 0 известных лет; 12/12 2026; relevance 5/12=0.42; `mca_associations=0`, `mca_entity_canonical=0`. Corrective candidate после root cause.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R05`, Medium, **product finding**] E years: 2026-only 12/12; strict 1/12=0.08; периодный `kept=2` (оба 2026), `dropped_subject=14`; 2022–2025 в блоке отсутствуют; связи 0. Corrective candidate после root cause.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R06`, High, **metric gap → BACKLOG**) Метрика «выдуманные связи» = `not_applicable` (0 санкционированных связей); provenance `origin_status='unknown'` 8–12/12; `source_ids`/`tg_message_id` часто NULL; метрика не различает. Backlog, не product defect; переоценить при появлении типизированных связей/провенанса.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R07`, **proof limitation → RFL**) Паритет: асимметрия Builder (creative 0.4 vs plain 0.2) не воспроизведена (0.20/0.20, 0.40/0.40; plain strict выше); разница зависит от `memory_scope`/`period_replace_allowed`, реальный L1 неизвестен. Product-вывод не заявляется.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R08`, Critical, **proof limitation → RFL**) Vector leg не измерен: `compat_not_proven`, `vector_rows=0`, `knn_ms=None`, `MemoryManager.vec_available=false`; базовый vector-канал ушёл в FTS-fallback; снимок 2.58.225 предшествует embeddings failover/MSI фиксу 2.58.230. Блокирует VERIFIED; нужен свежий 2.58.236 + vec0.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R09`, Critical, **proof limitation → RFL**) L1 `memory_scope`/`response_act` недоступны (нет LLM-ключа); Writer payload/ответ и Telegram-ход не наблюдались; `auto`/`historical` — управляемый вход. Блокирует VERIFIED; нужен реальный L1/Writer.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R10`, Low, **snapshot mismatch**] Reviewer: 2.58.225 @ `1b7d43333`, 2 087 571 сообщение; Builder: 2.58.203 @ `c97c06e4`, 2 075 621; числа не like-for-like. Evidence note, не product action.
+- [VMQ-MEM-07 / `BL-VMQ-MEM07-R11`, Low, **Builder matrix gap**] Матрица Builder: A1 9 строк, A1P/B/C 10, D 2023; Reviewer: 12 строк, D 2025; разные предикаты; Builder-артефакты не переисполнены на 2.58.225. Evidence note, не регрессия.
+
+Следующий dependency-ready P0: `vmq-onto-01` / `VMQ-MEM` — переизмерить `VMQ-MEM-07`
+на свежем снимке 2.58.236 с рабочим KNN (read-only; Reviewer + DevOps snapshot), затем
+L1/Writer. Блокеры: свежий снимок (2.58.225 до 2.58.230 embeddings fix), harness с
+`sqlite-vec`/`vec0`, LLM-доступ для L1/Writer, `VMQ-M2`/`O-04` не VERIFIED (release запрещён).
+Corrective R-01/R-02/R-03 — только после root cause; не отдельный ready-slot.
+Второй трек безопасен: `mod-acl-ux-01` M5A (queue 8; depends_on M0; 15 PENDING:
+10 slice items + 5 additional; `MAC-EXP-01..07/09/10` VERIFIED; `EXP-FIX-08` в M5B),
+файлы не пересекаются с `services/mca_retrieval_context.py` и ACL-сериализованными;
+один writer в `services/mca_experience_jobs.py`, M5B одновременно не запускать.

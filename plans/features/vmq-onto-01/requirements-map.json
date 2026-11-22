@@ -4692,8 +4692,34 @@
       "acceptance": "Reviewer независимо от Builder воспроизводит сравнение пяти классов на реальной истории около 2,07 млн сообщений: собственные запросы, собственные retrieval-трейсы и собственный подсчёт покрытия, хронологической точности, релевантности и выдуманных связей. Расхождения с матрицей Builder зафиксированы, вердикт не опирается на артефакты Builder как на доказательство.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "REVIEW",
+          "ref": "VMQ-MEM-07: независимое сравнение Reviewer на реальном архиве 2.58.225; 5 классов, собственные запросы/трейсы/метрики; вердикт REVIEW, не VERIFIED/Approved",
+          "observation": "Сравнение выполнено независимо от Builder: собственные запросы A1/A1P/B/C/D/E, собственные retrieval-трейсы production-пути retrieve(), собственный подсчёт покрытия/хронологии/релевантности/связей. На деградированном исполнимом пути MEM-01..04 = NOT_ACHIEVED: покрытие 1/5–2/5 (D: год 1/1, но 2/12 строк), B relevance 2/12=0.17, D target 2/12 и сообщение 60823 не доставлено, C/E 2026-only. Расхождения с матрицей Builder зафиксированы; вердикт не опирается на Builder-артефакты. Ограничения: vector_leg=compat_not_proven/vector_rows=0/knn_ms=None; L1 memory_scope/response_act недоступны; Writer/Telegram не наблюдались. Поэтому строка REVIEW, не VERIFIED; covers_row_acceptance=false.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.md",
+          "artifact_sha256": "c088c0e60bdad5ed35626d1302074e7d490ea2192e7ac76dbca9b2d411ca6470",
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+          "measured_at_utc": "2026-11-22T16:29:20.072266+00:00",
+          "covers_row_acceptance": false,
+          "not_product_code_approval": true
+        },
+        {
+          "type": "inspection",
+          "ref": "VMQ-MEM-07: машиночитаемые трейсы 8 прогонов и метрики (5 классов, деградированный путь)",
+          "observation": "reviewer-independent-comparison.json: 8 прогонов A1 auto/historical, A1P auto/historical, B retell, C person, D conflict 2025, E Diana years; доставлено по 12 строк; vector_leg=compat_not_proven, vector_rows=0, knn_ms=None, memory_manager_initialized=false; B episode 8 candidates/3 of 14 lore; C persona card 5 facts/0 links/0 years; relations 0. Артефакт подтверждает числа MD и не является production evidence.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.json",
+          "artifact_sha256": "e5457d7238e87a48a29b09df15283386e1b56561b2901387a199ab77591e7a10",
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "covers_row_acceptance": false
+        }
+      ],
+      "status_reason_2026_11_23": "PENDING → REVIEW по независимому измерению Reviewer (2b43bb9fb): сравнение выполнено, но строка не VERIFIED — vector leg не измерен, L1 memory_scope/response_act недоступны, Writer/Telegram не наблюдались, MEM-01..04 на деградированном пути NOT_ACHIEVED. Независимый approval (Approved) отсутствует: вердикт Reviewer — REVIEW.",
+      "binding_ref": "binding_2026_11_23_vmq_mem07",
       "expected_evidence": [
         {
           "type": "live",
@@ -5608,7 +5634,9 @@
       "acceptance": "До любого изменения продуктового кода существует year-bias-root-cause.md, где каждая ветвь потери годов проверена отдельным экспериментом на реальном архиве или его read-only копии: распределение graph_facts по годам и его влияние на top-k; поведение vector/cosine при отсутствии года в вопросе; отсутствие временнóй диверсификации в отборе; history_bias и порядок каналов; годовые окна FTS/индексы; окна Летописца по плотности, а не по годам. По каждой ветви — вердикт confirmed/rejected с воспроизводимым измерением; основная причина подтверждена числом (доля материала 2026 года до и после изменения одного фактора). Исправление, начатое до появления артефакта, отклоняется на ревью. Уточнение владельца 10.11.2026: перечень проверяемых ветвей первопричины дополняется — квота 50 активных фактов как фактическая граница истории, применение GRAPH_TIME_DECAY_HALF_LIFE_DAYS и GRAPH_TIME_DECAY_FLOOR, бонус свежести в историческом и субъектном retrieval, выборка профиля из десяти наиболее свежих фактов; по каждой ветви вердикт confirmed/rejected даётся измерением на реальном архиве. Исправление, начатое повышением лимитов, удалением квот или добавлением архива с тем же штрафом за возраст, отклоняется как не подтверждённое причиной.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "REVIEW",
+      "status_reason_2026_11_23": "PENDING → REVIEW по read-only SQL branch-table на snapshot 2.58.225 (28d461f85): G1 CONFIRMED, decay/freshness/quota REJECTED как объяснения, profile/FTS/episodes/Летописец CONFIRMED структурно; vector leg NOT MEASURED, query-level top-k не воспроизведён. Это частичное evidence Builder, не независимый Reviewer; covers_row_acceptance=false, VERIFIED не заявляется.",
+      "binding_ref": "binding_2026_11_23_vmq_mem07",
       "evidence": [
         {
           "type": "review",
@@ -5630,6 +5658,25 @@
           "generation_note": "doc authored on production 2.58.218; diff f68e7631d..e6239230 touches only config/settings.py (version) and services/mca_random_source.py (F-01), so memory/time claims apply to the f68 anchor",
           "covers_row_acceptance": false,
           "source_commit": "cd6cd28eb4ee7838a244dde458b7768a6b0b8fd2"
+        },
+        {
+          "type": "inspection",
+          "ref": "VMQ-TIME-05: read-only SQL branch-table на snapshot 2.58.225 (G1/decay/freshness/quota/profile/FTS/episodes/Летописец)",
+          "observation": "G1 CONFIRMED: старые годы 96/1 419/1 762/3 891; rag_ts 2026 26 256 (78.6%); message_timestamp NULL 23 167 (69.3%); корпус 2025 38.8%. Decay 60/0.1 REJECTED как штраф за старое содержание: floor 308/32 133 (0.96%), top-100 overlap 59/100; контрфактическая база rag_ts floor 9 065/32 133 (28.2%), старые 7 168/7 168 (100%); фактический top-k после cosine/FTS не измерялся. Freshness 12.0 REJECTED на direct/episode (preserve_channel_order=True, no_age_bias=True). Quota 50 REJECTED как граница истории: max active target_user 10, групп ≥50 = 0, archived_fact 0, target_user NULL 96.9%. Profile 10 CONFIRMED для operative (34/34 10/10 2026); whole не многолетний; historical — через непривязанный добор (5/10 unattributed). FTS CONFIRMED: годового предиката нет, старые годы в индексе. Episodes CONFIRMED: 212, 2023/2024 = 87.3%, все unmapped, достижимость не измерялась. Летописец CONFIRMED структурно: точные окна 2024/2026, stride-артефакт на высокочастотном токене, graph-slice 2026-only. Vector leg NOT MEASURED: локальный SQLite без vec0, vec rowids 31 704 (94.9%). Это Builder SQL, не независимый Reviewer; query-level top-k, vector, B2/B8 остаются; covers_row_acceptance=false.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-sql-analysis.md",
+          "artifact_sha256": "1518c6269aa23e0f37a04daf9e740c57600b47a84013eeebc50a0a5a6ad9ab86",
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "covers_row_acceptance": false,
+          "not_reviewer_verdict": true
+        },
+        {
+          "type": "inspection",
+          "ref": "VMQ-TIME-05: машиночитаемые SQL-числа, branch-table и годовые гистограммы",
+          "observation": "time05-sql-analysis.json: 19 точных SQL-запросов, counts, provenance, G1/decay/freshness/quota/profile/FTS/episodes/lore_density/lore_graph_slice и branch_table (9 ветвей, включая vector NOT MEASURED); generated_at_utc 2026-11-22T16:28:54Z. time05-branch-table.csv sha256 5ff89f97497591e457a90f729a3da632a9a0c9e92c6badd94e6e2a82ead25c2f; time05-year-histograms.csv sha256 1420919322410223f15ef98bf94169af0c55f136e0edbd6cfd65841a8c4619fd. Артефакт подтверждает числа MD; это read-only SQL, не product/live evidence.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-sql-analysis.json",
+          "artifact_sha256": "c4498ffe169f04ff5a2ec70015b019ae84f7c7b4c3faacc752896840e040f19b",
+          "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+          "covers_row_acceptance": false
         }
       ],
       "expected_evidence": [
@@ -20366,6 +20413,517 @@
       "No VERIFIED; no product/tests edits; no SSH/deploy in this binding.",
       "TIME-03 release decision and wait unchanged; S2/S3 not marked pass/zero.",
       "Other rows/evidence unchanged."
+    ],
+    "owner_action_required": false
+  },
+  "binding_2026_11_23_vmq_mem07": {
+    "recorded_at": "2026-11-23T04:55:00+12:00",
+    "author_role": "PM",
+    "source_commits": [
+      {
+        "sha": "2b43bb9fb",
+        "subject": "docs(vmq): reviewer-independent MEM-07 comparison on 2.58.225 snapshot"
+      },
+      {
+        "sha": "28d461f85",
+        "subject": "docs(vmq): TIME-05 read-only SQL analysis on 2.58.225 snapshot"
+      }
+    ],
+    "artifact": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/binding-2026-11-23.md",
+      "sha256": "3197c1ec431b85f3c05bd53bd0cdc1253bcb3faee727d4fba6a06ac5049e881b",
+      "bytes": 29055
+    },
+    "exact_identities": {
+      "snapshot_path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\accept\\p0-hc\\snapshot-2.58.225.db",
+      "snapshot_sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+      "snapshot_bytes": 4721844224,
+      "schema_user_version": 48,
+      "chat_id": "-1002661910336",
+      "chat_messages": 2087571,
+      "total_messages": 2100590,
+      "as_of_utc": "2026-11-20T15:14:26Z",
+      "code_anchor": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+      "code_version": "2.58.225",
+      "code_branch": "release/mod-acl-m4b2-2.58.225",
+      "current_production_context": "2.58.236 @ e0cc932469e92fb0c79aa3ef4f7045e85257e695 (not measured here; snapshot 2.58.225 predates the 2.58.230 embeddings failover/MSI fix)",
+      "map_candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
+      "map_candidate_note": "feature baseline 2.58.217; evidence below is generation-bound to 1b7d43333/2.58.225, not to the map candidate"
+    },
+    "reviewer_independent_measurement": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.md",
+      "sha256": "c088c0e60bdad5ed35626d1302074e7d490ea2192e7ac76dbca9b2d411ca6470",
+      "bytes": 23815,
+      "json_path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.json",
+      "json_sha256": "e5457d7238e87a48a29b09df15283386e1b56561b2901387a199ab77591e7a10",
+      "json_bytes": 280721,
+      "probe_sha256": "8bc295f368cf8547a1aca179ed3c580351ecbdb9dfd5a9ab4a517fbe7f56091f",
+      "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+      "measured_at_utc": "2026-11-22T16:29:20.072266+00:00",
+      "verdict": "REVIEW",
+      "not_verified": true,
+      "not_approved": true,
+      "covers_row_acceptance": false,
+      "not_product_code_approval": true
+    },
+    "time05_sql_analysis": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-sql-analysis.md",
+      "sha256": "1518c6269aa23e0f37a04daf9e740c57600b47a84013eeebc50a0a5a6ad9ab86",
+      "json_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-sql-analysis.json",
+      "json_sha256": "c4498ffe169f04ff5a2ec70015b019ae84f7c7b4c3faacc752896840e040f19b",
+      "branch_table_csv": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-branch-table.csv",
+      "branch_table_sha256": "5ff89f97497591e457a90f729a3da632a9a0c9e92c6badd94e6e2a82ead25c2f",
+      "year_histograms_csv": "plans/features/vmq-onto-01/evidence/vmq-mem/time05-year-histograms.csv",
+      "year_histograms_sha256": "1420919322410223f15ef98bf94169af0c55f136e0edbd6cfd65841a8c4619fd",
+      "generated_at_utc": "2026-11-22T16:28:54+00:00",
+      "role": "Builder read-only SQL; not Reviewer; not VERIFIED",
+      "covers_row_acceptance": false
+    },
+    "per_class_metrics": {
+      "A1_auto": {
+        "rows": 12,
+        "years": {
+          "2026": 12
+        },
+        "coverage": "1/5=0.20",
+        "relevance_broad": "10/12=0.83",
+        "relevance_strict": "1/12=0.08",
+        "chronology": "n/a",
+        "relations": 0,
+        "target_source": "query message not in fact block"
+      },
+      "A1_historical": {
+        "rows": 12,
+        "years": {
+          "2024": 1,
+          "2026": 11
+        },
+        "coverage": "2/5=0.40",
+        "relevance_broad": "11/12=0.92",
+        "relevance_strict": "1/12=0.08",
+        "chronology": "n/a",
+        "relations": 0
+      },
+      "A1P_auto": {
+        "rows": 12,
+        "years": {
+          "2026": 12
+        },
+        "coverage": "1/5=0.20",
+        "relevance_broad": "5/12=0.42",
+        "relevance_strict": "3/12=0.25",
+        "chronology": "n/a",
+        "relations": 0
+      },
+      "A1P_historical": {
+        "rows": 12,
+        "years": {
+          "2025": 1,
+          "2026": 11
+        },
+        "coverage": "2/5=0.40",
+        "relevance_broad": "6/12=0.50",
+        "relevance_strict": "4/12=0.33",
+        "chronology": "n/a",
+        "relations": 0
+      },
+      "B_retell": {
+        "rows": 12,
+        "years": {
+          "2024": 2,
+          "2026": 10
+        },
+        "coverage": "2/5=0.40",
+        "relevance": "2/12=0.17",
+        "chronology": "n/a",
+        "relations": 0,
+        "episode_channel": "3/14 lore = 0.21",
+        "literal_started": "8/12"
+      },
+      "C_person": {
+        "rows": 12,
+        "years": {
+          "2026": 12
+        },
+        "coverage": "1/5=0.20",
+        "relevance": "5/12=0.42",
+        "chronology": "n/a",
+        "relations": 0,
+        "persona_card": {
+          "facts": 5,
+          "links": 0,
+          "known_years": 0
+        }
+      },
+      "D_conflict_2025": {
+        "rows": 12,
+        "years": {
+          "2025": 2,
+          "2026": 10
+        },
+        "coverage": "1/1 year",
+        "relevance": "3/12=0.25",
+        "chronology": "2/12=0.17",
+        "relations": 0,
+        "window_facts": "1/8",
+        "target_message_60823_delivered": false
+      },
+      "E_diana_years": {
+        "rows": 12,
+        "years": {
+          "2026": 12
+        },
+        "coverage": "1/5=0.20",
+        "relevance_broad": "6/12=0.50",
+        "relevance_strict": "1/12=0.08",
+        "chronology": "n/a",
+        "relations": 0
+      }
+    },
+    "time05_branch_verdicts": {
+      "G1_year_histogram_density": {
+        "verdict": "CONFIRMED",
+        "measured": "old 96/1419/1762/3891; rag_ts 2026 26256=78.6%; message_timestamp NULL 23167=69.3%; corpus 2025 38.8%",
+        "not_measured": "exact 10.11 denominator (22889) is another snapshot"
+      },
+      "decay_60_0_1": {
+        "verdict": "REJECTED as old-content penalty on this snapshot; static multiplier confirmed",
+        "measured": "floor 308/32133=0.96%; top-100 overlap 59/100; counterfactual rag_ts floor 9065/32133=28.2%, old 7168/7168=100%",
+        "not_measured": "actual top-k after cosine/FTS"
+      },
+      "freshness_12_0": {
+        "verdict": "REJECTED on direct/episode",
+        "measured": "direct preserve_channel_order=True; episodes no_age_bias=True; counterfactual eligible 25376/32133=79.0%",
+        "not_measured": "memory_search/dig default channels"
+      },
+      "quota_50": {
+        "verdict": "REJECTED as history boundary",
+        "measured": "target_user groups 58, max active 10, groups>=50 0, archived_fact 0, target_user NULL 96.9%",
+        "not_measured": "future growth; 1 protected fact"
+      },
+      "profile_10_freshest": {
+        "verdict": "CONFIRMED for operative; whole not multi-year; historical via unattributed fallback",
+        "measured": "34/34 operative 10/10 2026; 34/34 whole 10/10 2026; 34/34 historical 5 years (5/10 unattributed)",
+        "not_measured": "real query-level profile; full _person_scope_clause"
+      },
+      "fts": {
+        "verdict": "CONFIRMED no year predicate; old years present",
+        "measured": "smart_messages_fts 2100590; token 120926: 2022 1037 ... 2025 51733",
+        "not_measured": "FTS latency on a year-bounded dig"
+      },
+      "episodes": {
+        "verdict": "CONFIRMED old-heavy but small",
+        "measured": "212; 2023 93, 2024 92, 2025 9, 2026 16; all unmapped",
+        "not_measured": "episode retrieval/ranking reachability"
+      },
+      "lore_density_window": {
+        "verdict": "CONFIRMED structurally; stride artifact",
+        "measured": "exact top-5 2024/2026; stride top-3 2022/2022/2023 by 1; graph-slice 2026-only (10083x2026 + 43 NULL)",
+        "not_measured": "acceptance topic/window; thematic graph match"
+      },
+      "vector_leg": {
+        "verdict": "NOT MEASURED",
+        "measured": "vec rowids 31704=94.9%; smart_archive 0",
+        "not_measured": "local SQLite lacks vec0; KNN/cosine not executed"
+      }
+    },
+    "findings": [
+      {
+        "id": "R-01",
+        "severity": "High",
+        "class": "product_finding",
+        "statement": "2026-dominance/coverage 1/5-2/5: A1 auto 2026:12/12 (0.20), A1 hist 2024:1+2026:11 (0.40), A1P auto 2026:12/12 (0.20), C/E 2026:12/12 (0.20); D year 1/1 but 2/12 rows",
+        "evidence": "reviewer-independent-comparison.md §4",
+        "disposition": "corrective_candidate_after_root_cause",
+        "dedup": "BL-VMQ-MEM07-R01"
+      },
+      {
+        "id": "R-02",
+        "severity": "High",
+        "class": "product_finding",
+        "statement": "B retell: 8/12 literal 'начал-'; relevance 2/12=0.17; episodes 3/14=0.21",
+        "evidence": "reviewer-independent-comparison.md §4 B",
+        "disposition": "corrective_candidate_after_root_cause",
+        "dedup": "BL-VMQ-MEM07-R02"
+      },
+      {
+        "id": "R-03",
+        "severity": "High",
+        "class": "product_finding",
+        "statement": "D conflict 2025: target 2/12=0.17; message 60823 not delivered; 1/8 window facts",
+        "evidence": "reviewer-independent-comparison.md §4 D",
+        "disposition": "corrective_candidate_after_root_cause",
+        "dedup": "BL-VMQ-MEM07-R03"
+      },
+      {
+        "id": "R-04",
+        "severity": "Medium",
+        "class": "product_finding",
+        "statement": "C person: card 5 facts/0 links/0 years; 12/12 2026; relevance 5/12",
+        "evidence": "reviewer-independent-comparison.md §4 C",
+        "disposition": "corrective_candidate_after_root_cause",
+        "dedup": "BL-VMQ-MEM07-R04"
+      },
+      {
+        "id": "R-05",
+        "severity": "Medium",
+        "class": "product_finding",
+        "statement": "E years: 2026-only 12/12; strict 1/12=0.08; period kept=2 (both 2026); relations 0",
+        "evidence": "reviewer-independent-comparison.md §4 E",
+        "disposition": "corrective_candidate_after_root_cause",
+        "dedup": "BL-VMQ-MEM07-R05"
+      },
+      {
+        "id": "R-06",
+        "severity": "High",
+        "class": "metric_gap_backlog",
+        "statement": "fabricated-relations metric not_applicable (0 sanctioned relations); origin_status unknown 8-12/12; source_ids/tg_message_id often NULL; metric cannot discriminate",
+        "evidence": "reviewer-independent-comparison.md §7; §8.5",
+        "disposition": "backlog_only",
+        "dedup": "BL-VMQ-MEM07-R06"
+      },
+      {
+        "id": "R-07",
+        "severity": "not_rated",
+        "class": "proof_limitation",
+        "statement": "parity asymmetry not reproduced (0.20/0.20, 0.40/0.40; plain strict higher); difference driven by memory_scope/period_replace_allowed; real L1 unknown",
+        "evidence": "reviewer-independent-comparison.md §5",
+        "disposition": "rfl_no_claim",
+        "dedup": "BL-VMQ-MEM07-R07"
+      },
+      {
+        "id": "R-08",
+        "severity": "Critical",
+        "class": "proof_limitation",
+        "statement": "vector leg not measured: compat_not_proven, vector_rows=0, knn_ms=None, MemoryManager not initialized; base vector channel used FTS fallback; snapshot 2.58.225 predates 2.58.230 embeddings fix",
+        "evidence": "reviewer-independent-comparison.md §8.1; time05-sql-analysis.md §3 vector row",
+        "disposition": "blocks_verified",
+        "dedup": "BL-VMQ-MEM07-R08"
+      },
+      {
+        "id": "R-09",
+        "severity": "Critical",
+        "class": "proof_limitation",
+        "statement": "L1 memory_scope/response_act unavailable; Writer payload/answer and Telegram turn not observed; auto/historical are controlled inputs",
+        "evidence": "reviewer-independent-comparison.md §8.2-8.3",
+        "disposition": "blocks_verified",
+        "dedup": "BL-VMQ-MEM07-R09"
+      },
+      {
+        "id": "R-10",
+        "severity": "Low",
+        "class": "snapshot_mismatch",
+        "statement": "Reviewer 2.58.225 @ 1b7d43333 / 2087571 messages vs Builder 2.58.203 @ c97c06e4 / 2075621; not like-for-like",
+        "evidence": "reviewer-independent-comparison.md §6",
+        "disposition": "evidence_note",
+        "dedup": "BL-VMQ-MEM07-R10"
+      },
+      {
+        "id": "R-11",
+        "severity": "Low",
+        "class": "builder_matrix_gap",
+        "statement": "Builder matrix: A1 9 rows, A1P/B/C 10, D 2023; Reviewer: 12 rows, D 2025; different relevance predicates; Builder artifacts not re-run on 2.58.225",
+        "evidence": "reviewer-independent-comparison.md §6",
+        "disposition": "evidence_note",
+        "dedup": "BL-VMQ-MEM07-R11"
+      }
+    ],
+    "rows": {
+      "VMQ-MEM-07": {
+        "before": "PENDING",
+        "after": "REVIEW",
+        "verdict": "REVIEW",
+        "covers_row_acceptance": false,
+        "not_verified": true,
+        "evidence": "reviewer-independent-comparison.md/.json (candidate 1b7d43333)"
+      },
+      "VMQ-TIME-05": {
+        "before": "PENDING",
+        "after": "REVIEW",
+        "verdict": "REVIEW/partial branch-table",
+        "covers_row_acceptance": false,
+        "not_verified": true,
+        "evidence": "time05-sql-analysis.md/.json + branch-table/year CSV (candidate 1b7d43333)"
+      },
+      "VMQ-MEM-01..04": "unchanged (MEM-01 REVIEW, MEM-02 PENDING, MEM-03 REVIEW, MEM-04 READY_FOR_LIVE); measured NOT_ACHIEVED on degraded path; no status raised"
+    },
+    "counts_before": {
+      "VERIFIED": 15,
+      "REVIEW": 8,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 39,
+      "total": 69
+    },
+    "counts_after": {
+      "VERIFIED": 15,
+      "REVIEW": 10,
+      "READY_FOR_LIVE": 7,
+      "PENDING": 37,
+      "total": 69
+    },
+    "counts_note": "manual 69 rows; plus VMQ-A-01 (items, VERIFIED) => 70 required rows = 16 VERIFIED / 10 REVIEW / 7 READY_FOR_LIVE / 37 PENDING. MEM-07 and TIME-05 were PENDING; no VERIFIED added.",
+    "gates": {
+      "environment": {
+        "tool": "C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py",
+        "tool_sha256": "5f112268b001763e01a29af078f13aaa6962ef7f8af7ec60bb2b03641199e27d",
+        "python": "3.12.0",
+        "repo": "C:\\Code\\Python\\adminbot",
+        "cwd": "C:\\Code\\Python\\adminbot",
+        "map": "plans/features/vmq-onto-01/requirements-map.json"
+      },
+      "runs": [
+        {
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --stage plan",
+          "exit": 0,
+          "stdout": [
+            "stage=plan inventory=380 manual=69 scoped=0 errors=0"
+          ]
+        },
+        {
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 1b7d43333b5be8fcbceff2fc82ff8436e5947e9d --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-MEM-07: live requirement lacks evidence for stage review",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=8 errors=10"
+          ]
+        },
+        {
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 1b7d43333b5be8fcbceff2fc82ff8436e5947e9d --stage review --slice VMQ-MEM-TIME",
+          "exit": 1,
+          "stdout": [
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-TIME-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-02: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-05: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-07: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-TIME-08: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-TIME-09: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=9 errors=10"
+          ]
+        },
+        {
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate f68e7631dede326995b985bf8c3849d62def1bcb --stage review --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: no evidence bound to reviewed candidate",
+            "stage=review inventory=380 manual=69 scoped=8 errors=5"
+          ]
+        },
+        {
+          "cmd": "C:\\Code\\Python\\adminbot\\.venv\\Scripts\\python.exe C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --repo C:\\Code\\Python\\adminbot --candidate 1b7d43333b5be8fcbceff2fc82ff8436e5947e9d --stage deploy --slice VMQ-MEM",
+          "exit": 1,
+          "stdout": [
+            "FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED",
+            "FAIL: candidate mismatch; map candidate_commit must match --candidate",
+            "FAIL: VMQ-MEM-01: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)",
+            "FAIL: VMQ-MEM-03: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-04: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-05: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-06: no evidence bound to reviewed candidate",
+            "FAIL: VMQ-MEM-07: missing candidate-bound independent Reviewer approval",
+            "FAIL: VMQ-MEM-07: live requirement lacks evidence for stage deploy",
+            "FAIL: VMQ-MEM-08: no evidence bound to reviewed candidate",
+            "stage=deploy inventory=380 manual=69 scoped=8 errors=11"
+          ]
+        }
+      ],
+      "note": "Deploy stage is a read-only gate check; no deployment/SSH was performed. The red lines are the true state: no Approved verdict, no live evidence, map candidate mismatch, and VMQ-M2 dependency not VERIFIED."
+    },
+    "next_p0": {
+      "recommended": "vmq-onto-01 / VMQ-MEM: re-measure VMQ-MEM-07 on a fresh 2.58.236 snapshot with a vec0-enabled harness; KNN leg first, then L1/Writer if LLM/Writer access is available",
+      "queue_position": 7,
+      "slice": "VMQ-MEM",
+      "row": "VMQ-MEM-07",
+      "kind": "read-only independent evidence (Reviewer + DevOps snapshot); no product code",
+      "blockers": [
+        "fresh 2.58.236 snapshot (current 2.58.225 predates the 2.58.230 embeddings failover/MSI fix)",
+        "harness with sqlite-vec/vec0 and initialized MemoryManager (local SQLite lacks vec0)",
+        "real L1 memory_scope/response_act requires LLM access; Writer payload/answer requires LLM/Telegram path",
+        "VMQ-M2 dependency O-04 is READY_FOR_LIVE, not VERIFIED: no release/deploy, evidence work only"
+      ],
+      "why_not_corrective": "R-01/R-02/R-03 were measured on a degraded vector path; starting a corrective before a working-KNN re-measure risks fixing symptoms. Corrective (VMQ-MEM, services/mca_retrieval_context.py + tests) only after root cause is confirmed on 2.58.236."
+    },
+    "second_track": {
+      "task": "mod-acl-ux-01 / M5A",
+      "queue_position": 8,
+      "dependency_ready": true,
+      "depends_on": [
+        "M0 (VERIFIED)"
+      ],
+      "remaining_rows": "15 PENDING: 10 slice items (MAC-S0-12, MAC-S7-390..394, MAC-S15-06, MAC-S15-1-03..05) + 5 additional (MAC-S7-BOUND-01, MAC-S7-LIMIT-01, MAC-S7-EDGE-01, MAC-S7-PROOF-01, MAC-M5-01)",
+      "already_verified": "MAC-EXP-01..07, 09, 10 (9 rows); EXP-FIX-08 remains M5B PENDING (depends on M2.1 + M5A)",
+      "write_scope": [
+        "services/mca_experience_jobs.py",
+        "services/mca_experience.py",
+        "services/memory_maintenance.py",
+        "services/experience_diagnostics.py",
+        "plans/features/mod-acl-ux-01/evidence/m5a/**"
+      ],
+      "safe_as_second_track": true,
+      "conditions": [
+        "one product writer in services/mca_experience_jobs.py; do not start M5B concurrently",
+        "no overlap with VMQ-MEM services/mca_retrieval_context.py or the serialized ACL files",
+        "VMQ re-measure is read-only; no file conflict"
+      ]
+    },
+    "backlog_refs": [
+      "plans/backlog.md#BL-VMQ-MEM07-R01",
+      "plans/backlog.md#BL-VMQ-MEM07-R02",
+      "plans/backlog.md#BL-VMQ-MEM07-R03",
+      "plans/backlog.md#BL-VMQ-MEM07-R04",
+      "plans/backlog.md#BL-VMQ-MEM07-R05",
+      "plans/backlog.md#BL-VMQ-MEM07-R06",
+      "plans/backlog.md#BL-VMQ-MEM07-R07",
+      "plans/backlog.md#BL-VMQ-MEM07-R08",
+      "plans/backlog.md#BL-VMQ-MEM07-R09",
+      "plans/backlog.md#BL-VMQ-MEM07-R10",
+      "plans/backlog.md#BL-VMQ-MEM07-R11"
+    ],
+    "rfl": [
+      "R-07",
+      "R-08",
+      "R-09",
+      "R-10",
+      "R-11"
+    ],
+    "backlog_only": [
+      "R-06"
+    ],
+    "corrective_candidates": [
+      "R-01",
+      "R-02",
+      "R-03",
+      "R-04",
+      "R-05"
+    ],
+    "not_changed": [
+      "plans/progress_scope.json and plans/workflow_state.md were not edited by this binding",
+      "no product code, tests, deploy, SSH, Telegram or LLM calls",
+      "MEM-01..04 statuses unchanged; no VERIFIED added",
+      "VMQ-TIME-01/02/03/07/09 READY_FOR_LIVE, VMQ-TIME-04 REVIEW, VMQ-TIME-06 VERIFIED, VMQ-TIME-08 PENDING unchanged"
+    ],
+    "honest_gaps": [
+      "vector leg compat_not_proven/vector_rows=0; full KNN path not measured",
+      "L1 memory_scope/response_act unavailable; Writer/Telegram not observed",
+      "one snapshot, not live; snapshot 2.58.225 predates 2.58.230 embeddings fix",
+      "relations/provenance data absent (mca_associations=0); fabricated-relations metric not_applicable"
     ],
     "owner_action_required": false
   }
