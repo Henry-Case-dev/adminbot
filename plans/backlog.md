@@ -1049,3 +1049,52 @@ Corrective R-01/R-02/R-03 — только после root cause; не отде�
 10 slice items + 5 additional; `MAC-EXP-01..07/09/10` VERIFIED; `EXP-FIX-08` в M5B),
 файлы не пересекаются с `services/mca_retrieval_context.py` и ACL-сериализованными;
 один writer в `services/mca_experience_jobs.py`, M5B одновременно не запускать.
+
+## Дополнения 2026-11-23 (MOD-ACL-UX-01, M5A binding d1315bf86: 11 V / 3 R / 1 P)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m5a/binding-2026-11-23.md`
+(sha256 `e93b32a6529f188d5cbf309a60981150252682c206ed286a0cb95b000fcf6e7d`); карта
+`requirements-map.json#binding_2026_11_23_m5a` / `counts_2026_11_23_m5a`; независимый review
+`8238a33eb` (`evidence/m5a/review-r1.md`, sha256 `ef272f1e…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]. Кандидат `d1315bf86` (код `de6472e1f`) на базе выкаченной 2.58.236 `e0cc93246`;
+2.58.237 (code-only, ветка `release/mod-acl-m5a-2.58.237`) **не выкачен**. Срез M5A:
+9 V / 0 R / 15 P → **20 V / 3 R / 1 P** из 24; карта 288 → **163 V / 27 R / 12 L / 86 P**.
+Эпик не DONE. Все пункты ниже nonblocking для релиза 2.58.237, но R1-02/R1-03/R1-04 —
+условия закрытия трёх REVIEW-строк; owner QA нет, Human Gate нет.
+
+- [M5A-R1-01 / `MAC-S0-12`, Low, **edge/docstring**] `semantic_stage_report` при
+  `llm_unavailable + deferred` и `semantic_selected == 0` возвращает `partial`, а не
+  `unavailable`, хотя docstring/evidence обещают `unavailable`. Это не ложный `completed`
+  (`partial` содержит `llm_unavailable`). Repro: `semantic_stage_report({SEMANTIC_RETRY_KEY:
+  {"1": {"retry_at": 0}}}, {"semantic_llm_unavailable": 1, "semantic_selected": 0})`. Уточнить
+  условие или docstring; релиз не блокирует.
+- [M5A-R1-02 / `MAC-S7-392`, Medium, **telemetry gap → строка REVIEW**] `semantic_progress`
+  (durable payload) отдаёт `stage_status`/`partial`/`partial_reasons`, но
+  `services/experience_diagnostics.py::_learning_analytics` читает только `fresh_lag`
+  (lag/pending/actionable/lag_seconds); `semantic_batches_run` есть в counters, но не в снимке.
+  Закрытие строки: вывести поля в API либо явно принять durable payload как источник телеметрии.
+  Файл входит в `write_scope` M5A.
+- [M5A-R1-03 / `MAC-S15-06`, Low, **test gap → строка REVIEW**] `test_h` использует
+  1 detector-detected, а не 3 verified кандидата из acceptance. Core cursor stall/resume доказан
+  (cursor 0, partial/unavailable, resume после LLM). Закрытие строки: добавить точный сценарий
+  «3 verified кандидата + LLM unavailable».
+- [M5A-R1-04 / `MAC-S7-LIMIT-01`, Low, **assert gap → строка REVIEW**] Тест утверждает
+  `proposed=0`/`lessons=0`, но не проверяет durable строки `mca_experience_feedback`/hypotheses;
+  `semantic_candidates >= 2` — косвенный сигнал. Закрытие строки: assert durable-строк.
+- [M5A-R1-05 / `MAC-S7-EDGE-01`, Info, **proof limitation**] NULL-ветка watermark проверена
+  focused fake DB; остальные края (cap, distinct signals, LLM partial) — на реальном SQL.
+  Evidence note, не дефект.
+- [M5A-R1-06 / process, Info] Builder заявляет 299 related tests, независимый набор Reviewer —
+  297 passed / 1 deselected (другой выбор 18 файлов). Падений нет, дефекта нет.
+- [M5A-R1-07 / handoff, **closed**] Карта обновлена: `candidate_commit=d1315bf86`,
+  `deployed_commit=e0cc93246`, 15 строк привязаны. Per-row артефакты (`mac-s7-392.md` и др.)
+  отсутствуют; доказательство — совмещённые `m5a-2.58.236.md`/`m5a-2.58.236-rows.json`
+  (ветка кандидата) плюс durable `review-r1.md` (master).
+
+Следующий dependency-ready слот: delta review + выкат **2.58.237**, затем **M5B (`MAC-EXP-08`)**
+от выкаченного tip (сериализация по `services/mca_experience_jobs.py`); параллельно безопасен
+остаток M5A (3 REVIEW: `experience_diagnostics.py` + тест M5A). `vmq-onto-01` MEM-07 re-measure —
+read-only, внешне заблокирован провайдером embeddings (`EMBED_API_FAILED`/KNN
+`provider_unavailable`). M5C (21 PENDING, `depends_on M5A, M5B`) и M6 (28 PENDING,
+`depends_on M4C, M5C`) заблокированы зависимостями. Это не новый эпик/очередь, не owner QA и
+не основание останавливать очередь.

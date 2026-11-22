@@ -4,11 +4,11 @@
   "created": "2026-11-09",
   "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
   "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
-  "candidate_commit": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
-  "deployed_commit": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
-  "deployed_version": "2.58.234",
-  "release_version": "2.58.234",
-  "deployed_branch": "release/mod-acl-m4c3-2.58.234",
+  "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+  "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+  "deployed_version": "2.58.236",
+  "release_version": "2.58.236",
+  "deployed_branch": "release/exp-e-trunc-lag-2.58.236",
   "candidate_binding_2026_11_16": {
     "at": "2026-11-16T16:42:00+12:00",
     "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -113,7 +113,7 @@
     {
       "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
       "version": "2.58.225",
-      "until": "current",
+      "until": "2026-11-23",
       "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
     },
     {
@@ -121,6 +121,12 @@
       "version": "2.58.225",
       "until": "2026-11-21",
       "why_replaced": "фактически выкачен 2.58.228 @ 374dc6060 (M4B B3); доказательства строк B1/B2 на 275a1b7c/1b7d43333 сохраняют собственные candidate_commit и не перепривязываются (продукт менялся в web/)."
+    },
+    {
+      "value": "d1315bf8698afc526eab7699998894021fd2211b",
+      "version": "2.58.236 candidate (code de6472e1f)",
+      "until": "current",
+      "why_replaced": "current: M5A candidate d1315bf86 на базе выкаченной 2.58.236 e0cc93246; reviewed 8238a33eb, код de6472e1f, 11 VERIFIED / 3 REVIEW / MAC-M5-01 PENDING. Релиз 2.58.237 собирается параллельно (release/mod-acl-m5a-2.58.237, tip f40402660, APP_VERSION 2.58.237) и пока не выкачен."
     }
   ],
   "deployed_commit_history":   [
@@ -200,7 +206,7 @@
     {
       "value": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
       "version": "2.58.225",
-      "until": "current",
+      "until": "2026-11-23",
       "why_replaced": "current: 2.58.225 @ 1b7d43333 выкачен (content 75b92f31d, product db92c73ce, M4B B2); base/rollback 275a1b7c/2.58.224, schema 48/DDL 0. B2-строки привязаны по deployed-byte/live-API evidence; S6-345/AC-15 partial (D2), S6-346 RFL."
     },
     {
@@ -208,6 +214,12 @@
       "version": "2.58.225",
       "until": "2026-11-21",
       "why_replaced": "фактически выкачен 2.58.228 @ 374dc6060 (M4B B3); доказательства строк B1/B2 на 275a1b7c/1b7d43333 сохраняют собственные candidate_commit и не перепривязываются (продукт менялся в web/)."
+    },
+    {
+      "value": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+      "version": "2.58.236",
+      "until": "current",
+      "why_replaced": "current: 2.58.236 @ e0cc93246 выкачен (release/exp-e-trunc-lag-2.58.236, content 145f9a67a, bump ab66b66e7, база/откат f4ad6902f/2.58.235, code-only, SQLite 48/DDL 0). Для mod-acl это база M5A, а не релиз эпика; M5A-строки привязаны к кандидату d1315bf86 и не заявляются выкаченными."
     }
   ],
 
@@ -449,6 +461,9 @@
     }
   ],
   "gate_status": {
+    "m5a_2_58_236_candidate_gates_2026_11_23": {
+      "pending": "filled in phase 2"
+    },
     "m4c_c3_2_58_234_gates_2026_11_22": {
       "at": "2026-11-22",
       "deployed_commit": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
@@ -3363,8 +3378,32 @@
       "acceptance": "Проверка не превращается в проект по переисследованию архитектуры обучения: только точечные исправления доказанных дефектов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "inspection",
+          "ref": "Reviewer r1 §1/§4: scope ограничен точечными исправлениями",
+          "observation": "Проверка не превратилась в переисследование архитектуры обучения: diff 4 файла, 0 удалений, нет новых подсистем/DDL/флагов/очередей; все изменения — адресные EXP-FIX и доказательства.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -3385,15 +3424,40 @@
       "acceptance": "Системное ограничение зафиксировано: уроки создаются только из повторяющихся ошибок, явных коррекций и нормализованных предпочтений; strategy_success и topic_pattern остаются гипотезами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: proposed=0/lessons=0 есть; durable hypotheses не заassert'ены",
+          "observation": "Доказано: strategy_success/topic_pattern не превращаются в уроки — proposed=0, lessons=0, semantic_candidates >= 2 как косвенный сигнал. НЕ заassert'ены durable строки mca_experience_feedback/hypotheses — M5A-R1-04, поэтому REVIEW.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. строка оставлена REVIEW по MAC-S7-LIMIT-01.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/mac-s7-limit-01.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-LIMIT-01"
         }
-      ]
+      ],
+      "pending_condition": "Доказано: strategy_success/topic_pattern не превращаются в уроки — proposed=0, lessons=0, semantic_candidates >= 2 как косвенный сигнал. НЕ заassert'ены durable строки mca_experience_feedback/hypotheses — M5A-R1-04, поэтому REVIEW."
     },
     {
       "source_id": "MAC-S7-EDGE",
@@ -3407,8 +3471,32 @@
       "acceptance": "Вторичные края покрыты тестами: watermark не повторяет chat_id=NULL бесконечно, лимит pending не теряет записи, разные сигналы одного сообщения не исчезают, отсутствие LLM фиксируется как частичная деградация.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4/§5: NULL watermark, pending cap, distinct signals, LLM partial",
+          "observation": "NULL watermark: для chat_id is None курсор двигается и строка не застревает (mutation с удалением advance убита: assert 0 == 5); pending cap не теряет записи (exp10/exp10b); разные сигналы одного сообщения не исчезают (exp09); отсутствие LLM фиксируется как частичная деградация (test_h). Оговорка: NULL-ветка проверена focused fake DB (M5A-R1-05), остальные края — на реальном SQL.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -3429,8 +3517,32 @@
       "acceptance": "Результат этапа — реальные патчи, тесты и proof «до → после» с двумя последовательными batch; узкий класс уроков доказан на verified fixture без требования искусственных уроков на живом чате.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §3/§4: test_i (два прохода) + test_a (два job)",
+          "observation": "Proof «до → после»: два последовательных batch (test_i) и два job (test_a) с корректными checkpoint/cursor; RED на базе e0cc93246 — 2 failed, GREEN на кандидате — 22 passed; мутации 2/2 killed.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -4759,7 +4871,9 @@
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/mac-m5-01.md",
           "description": "наблюдаемый артефакт проверки MAC-M5-01"
         }
-      ]
+      ],
+      "pending_condition": "Полный M5 требует M5B (MAC-EXP-08: shared review при GLOBAL OFF + CHAT ON) и M5C (bounded production-proof + native question MAC-AMD-01). M5A-часть (11 VERIFIED + 3 REVIEW) не выдаётся за выполненный M5; статус строки не повышается до закрытия M5B и M5C.",
+      "pending_gap": "M5B (MAC-EXP-08) не начат; M5C/native question не выполнены."
     },
     {
       "source_id": "MAC-M6",
@@ -9610,8 +9724,32 @@
       "acceptance": "Сначала исправляются EXP-FIX-01…10; никакого многодневного ресерча и переписывания системы обучения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "inspection",
+          "ref": "Reviewer r1 §1 (дерево/scope) + §4 (леджер строки)",
+          "observation": "Scope e0cc93246..d1315bf = 4 файла, +297/0: services/mca_experience_jobs.py +61, tests/test_mod_acl_ux01_exp_fix_semantic_checkpoint.py +96, 2 evidence (+140). Нет DDL/ACL/UI/embedding/queue/worker/serialized/map/DB. Точечный corrective EXP-FIX без многодневного ресерча и переписывания системы обучения; независимый diff-разбор Reviewer и построчный леджер подтверждают границы.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -14216,8 +14354,32 @@
       "acceptance": "Перед правкой функции сверены с deployed revision; уже исправленный дефект доказывается diff и тестом, а не переписывается заново.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "static",
+          "ref": "Reviewer r1 §1: сверка с deployed-базой, EXP-FIX-01..07/09/10 не переписаны",
+          "observation": "Сверено с реально развёрнутой ревизией 2.58.236 e0cc93246: M5A-кода на базе нет (RED на базе: KeyError semantic_stage_status, AttributeError semantic_stage_report), а EXP-FIX-01..07/09/10 уже VERIFIED на 4e07817e9 и в diff не переписаны — только добавления; heartbeat/fencing, per-attempt counters, bounded retry, fresh lane и tail merge не изменены.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -14238,8 +14400,32 @@
       "acceptance": "Regression set покрывает десять сценариев (два job подряд, рестарт между insert и checkpoint, 10 из 10 filtered, пустой disabled чат, SQL failure на второй записи, invalid JSON против [], OFF→ON без рестарта, отсутствие LLM, backlog больше одного прохода, дедуп) на реальных SQL-строках и progress.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §3/§4: независимый прогон 22 M5A tests (a–j + exp01/02/07/09/10/10b)",
+          "observation": "Независимый прогон Reviewer на d1315bf: tests/test_mod_acl_ux01_exp_fix_semantic_checkpoint.py — 22 passed; сценарии a–j покрывают два job подряд, рестарт между durable insert и checkpoint, 10 из 10 filtered, пустой/disabled чат, SQL failure на второй записи, invalid JSON против [], OFF→ON без рестарта, отсутствие LLM, backlog больше одного прохода, дедуп; block A/B/C 49 passed; related 18 файлов 297 passed.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -14260,15 +14446,40 @@
       "acceptance": "Телеметрия раздельно отражает scheduler tick, review job и semantic batch; completed при semantic_llm_unavailable сопровождается partial-отчётом.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §2/§4: semantic_stage_report есть; API-витрина не отдаёт поля",
+          "observation": "Payload/durable-телеметрия есть: semantic_stage_report отдаёт completed/partial/unavailable + причины (llm_unavailable, discover/read/parse/write/budget, непокрытый truncated, deferred), снимок semantic_progress отдаёт stage_status/partial/partial_reasons, счётчики tick/job/batch раздельные. НЕ закрыто: services/experience_diagnostics.py::_learning_analytics.fresh_lag не отдаёт новые поля в API (M5A-R1-02), поэтому строка остаётся REVIEW.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. строка оставлена REVIEW по MAC-S7-392.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/mac-s7-392.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-392"
         }
-      ]
+      ],
+      "pending_condition": "Payload/durable-телеметрия есть: semantic_stage_report отдаёт completed/partial/unavailable + причины (llm_unavailable, discover/read/parse/write/budget, непокрытый truncated, deferred), снимок semantic_progress отдаёт stage_status/partial/partial_reasons, счётчики tick/job/batch раздельные. НЕ закрыто: services/experience_diagnostics.py::_learning_analytics.fresh_lag не отдаёт новые поля в API (M5A-R1-02), поэтому строка остаётся REVIEW."
     },
     {
       "source_id": "L00393",
@@ -14282,8 +14493,32 @@
       "acceptance": "Порог MCA_LESSON_MIN_INDEPENDENT_EPISODES не менялся, proposed/activated не поднимались искусственно, полный historical backfill не запускался.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "static",
+          "ref": "Reviewer r1 §1/§4: порог и backfill не менялись",
+          "observation": "В diff нет изменений MCA_LESSON_MIN_INDEPENDENT_EPISODES, нет full historical backfill, proposed/activated не поднимались; block A независимо подтверждает lesson_min_independent_episodes() == 3 и отсутствие искусственных уроков.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -14304,8 +14539,32 @@
       "acceptance": "При реальных повторах внедрены bounded backpressure и справедливость вместо tight loop; время и стоимость берутся из конфигурации и замеров.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: test_i, test_exp10, test_exp10b — bounded backpressure/fairness",
+          "observation": "test_exp10 (cap 2, рестарт) и test_exp10b (80 чатов) доказывают ограниченный catch-up/backoff и справедливость без tight loop, без потерь и дублей; 22 M5A и 49 block A/B/C зелёные независимо; время/стоимость берутся из конфигурации и замеров, не хардкодятся.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -18466,15 +18725,40 @@
       "acceptance": "При 3 verified кандидатах и недоступном LLM курсор не пропускает данные навсегда, а job не считается полностью completed без semantic-этапа.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: test_h — cursor stall/resume; точный сценарий 3 кандидатов не воспроизведён",
+          "observation": "Доказано: при недоступном LLM cursor не двигается (semantic_watermark остаётся 0), job не считается полным completed (unavailable/partial), durable retry/lag сохраняются, после появления LLM следующий job наследует durable cursor и догоняет. НЕ воспроизведено: точный сценарий «3 verified кандидата» (тест использует 1 detector-detected) — M5A-R1-03, поэтому REVIEW.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. строка оставлена REVIEW по MAC-S15-06.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/mac-s15-06.md",
           "description": "наблюдаемый артефакт проверки MAC-S15-06"
         }
-      ]
+      ],
+      "pending_condition": "Доказано: при недоступном LLM cursor не двигается (semantic_watermark остаётся 0), job не считается полным completed (unavailable/partial), durable retry/lag сохраняются, после появления LLM следующий job наследует durable cursor и догоняет. НЕ воспроизведено: точный сценарий «3 verified кандидата» (тест использует 1 detector-detected) — M5A-R1-03, поэтому REVIEW."
     },
         {
       "source_id": "L00673",
@@ -19178,8 +19462,32 @@
       "acceptance": "Детерминированные стадии завершаются без модели, semantic stage получает unavailable/partial без продвижения курсора; completed не означает полного обучения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: test_h + unit semantic_stage_report",
+          "observation": "Детерминированные стадии завершаются без модели; semantic stage получает unavailable (llm_unavailable и semantic_selected=0) или partial с причинами; cursor не продвигается; completed у job остаётся статусом выполненного прохода и больше не читается как полное обучение.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -19200,8 +19508,32 @@
       "acceptance": "Два типа кандидатов из одного сообщения не считаются двумя независимыми эпизодами; правило независимых оснований не обходится.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: block C — generalization requires local threshold episodes",
+          "observation": "Block C независимо: e1 → fail; e1/e1/e1 → fail; e1/e2 → pass. Два типа кандидатов из одного сообщения не считаются двумя независимыми эпизодами; EXP-FIX-09 (distinct signals) не обходит правило независимых оснований.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -19222,8 +19554,32 @@
       "acceptance": "При pending-чатах больше лимита структуры очередь не выбрасывается после watermark; тест подтверждает eventual processing последнего чата.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "type": "test",
+          "ref": "Reviewer r1 §4: test_exp10 (cap 2) + test_exp10b (80 чатов)",
+          "observation": "Pending-чаты больше лимита структуры не выбрасываются после продвижения watermark: eventual processing последнего чата подтверждён на 80 чатах, без потерь и дублей, bounded catch-up.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "produced_on": "8238a33eb9e1386359190d34fce8b38b881678f4",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимый Reviewer M5A r1: plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md §4 (по-строчный леджер), §5 (findings)",
+          "observation": "Reviewer r1 (APPROVED_FOR_RELEASE_PREPARATION, blocking=[]): reviewed tip d1315bf (tree e4c89fdd), код de6472e1 (tree 47d69c23), база e0cc93246 (2.58.236); diff 4 файла, +297/0; независимые прогоны M5A 22, block A/B/C 49, related 297 (1 deselected); RED на базе 2 failed; мутации 2/2 killed. рекомендация VERIFIED, доказательство полное.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+          "artifact_sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+          "review_commit": "8238a33eb9e1386359190d34fce8b38b881678f4"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -19514,7 +19870,7 @@
       ]
     }
   ],
-  "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся.",
+  "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся. | 2026-11-23 (M5A): map-level candidate_commit = d1315bf86 (reviewed tip, tree e4c89fdd), deployed_commit = e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236). Это первая привязка, где candidate и deployed различаются намеренно: M5A — code-only кандидат поверх выкаченной базы 2.58.236, релиз 2.58.237 (ветка release/mod-acl-m5a-2.58.237) собирается параллельно и на момент привязки имеет идентичные кандидату продуктовые байты. После выката 2.58.237 deployed_commit приводится к фактическому релизному SHA отдельным binding, а не этой записью.",
   "slice_candidate_bindings": {
     "m4a_w2b3_2_58_214": {
       "at": "2026-11-17",
@@ -19973,7 +20329,7 @@
   },
   "slice_candidates": {
     "M2": "dd52cbf93837b0a578a6aee84ffe9767d69870e3 (проверенный кандидат; в выкате 2.58.175 @34213999 M2-код и тесты байт-идентичны, строки привязаны к выкаченному SHA)",
-    "M5A": "4e07817e9a4836a6e68837bbb815aa3ffdfe3dc8",
+    "M5A": "4e07817e9a4836a6e68837bbb815aa3ffdfe3dc8 (EXP-FIX-01..07/09/10); d1315bf8698afc526eab7699998894021fd2211b (M5A honest semantic stage status, код de6472e1fb442cc407674e18016d6a6a958433a2, база e0cc93246/2.58.236; reviewed 8238a33eb, 11 VERIFIED candidate-bound / 3 REVIEW / MAC-M5-01 PENDING; релиз 2.58.237 не выкачен)",
     "M5L": "c51933d0f29bd70d746b15529504cb4b8a645fc5 (deployed bee14188f5d554021813db332ab35abea2ecbff5)",
     "M4A": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e (содержимое 0833035a, 7faa9d7c, 827d4a3b, 6e175ced; стенд и JS/pytest — в этом же коммите)"
   },
@@ -21159,5 +21515,218 @@
       "Ни один другой ряд не повышался; M4A release gate не зелёный.",
       "PM не менял продукт, тесты, настройки, прод; без коммита и без owner QA."
     ]
+  }
+,
+  "binding_2026_11_23_m5a": {
+    "date": "2026-11-23",
+    "scope": "MOD-ACL-UX-01 M5A: 15 строк на 2.58.236 — 11 VERIFIED candidate-bound, 3 REVIEW, MAC-M5-01 PENDING",
+    "candidate": "d1315bf8698afc526eab7699998894021fd2211b",
+    "code": "de6472e1fb442cc407674e18016d6a6a958433a2",
+    "base": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+    "base_version": "2.58.236",
+    "branch": "feat/m5a-exp-fix",
+    "deployed": false,
+    "deployed_base": "e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236) — база, не релиз M5A",
+    "trees": {
+      "candidate": "e4c89fddeae77626f9a55a1f85d46c4abce1301d",
+      "code": "47d69c230a2c01d8e6a4e89366440fb1b05f5e22",
+      "base": "8f71bb96c313639e7fd914f7459670af2f9b6e8b"
+    },
+    "release_pending": {
+      "version": "2.58.237",
+      "kind": "code-only",
+      "branch": "release/mod-acl-m5a-2.58.237",
+      "tip_at_binding": "f4040266013bb19374c24c39ed001ba1ccb815f4",
+      "tip_at_binding_note": "движущаяся параллельная полоса; на момент привязки tip f40402660 (bump c7db72be0 + assembly f40402660), APP_VERSION 2.58.237",
+      "product_bytes_equal_candidate": true,
+      "ddl": 0,
+      "acl": 0,
+      "ui": 0,
+      "embedding": 0,
+      "serialized": 0
+    },
+    "product_delta": "services/mca_experience_jobs.py +61 (semantic_stage_report, 3 поля снимка semantic_progress, вызов в _semantic_extract), tests/test_mod_acl_ux01_exp_fix_semantic_checkpoint.py +96, 2 evidence +140; 0 удалений; git diff --check exit 0",
+    "review": {
+      "commit": "8238a33eb9e1386359190d34fce8b38b881678f4",
+      "path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+      "sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "reviewed_tip": "d1315bf8698afc526eab7699998894021fd2211b",
+      "reviewed_code": "de6472e1fb442cc407674e18016d6a6a958433a2",
+      "blocking": [],
+      "tests": {
+        "m5a": "22 passed",
+        "blocks_abc": "49 passed",
+        "related": "297 passed, 1 deselected",
+        "red_base": "2 failed (KeyError semantic_stage_status; AttributeError semantic_stage_report)",
+        "mutations": "2 killed"
+      }
+    },
+    "changed_rows": {
+      "verified": [
+        "MAC-S0-12",
+        "MAC-S7-390",
+        "MAC-S7-391",
+        "MAC-S7-393",
+        "MAC-S7-394",
+        "MAC-S15-1-03",
+        "MAC-S15-1-04",
+        "MAC-S15-1-05",
+        "MAC-S7-BOUND-01",
+        "MAC-S7-EDGE-01",
+        "MAC-S7-PROOF-01"
+      ],
+      "review": [
+        "MAC-S7-392",
+        "MAC-S15-06",
+        "MAC-S7-LIMIT-01"
+      ],
+      "pending": [
+        "MAC-M5-01"
+      ]
+    },
+    "status_change": "11 строк PENDING→VERIFIED (candidate-bound, live_required=false), 3 строки PENDING→REVIEW с точным условием закрытия, MAC-M5-01 остаётся PENDING (M5B MAC-EXP-08 + M5C/native question). M5A-срез не закрыт: 20 VERIFIED / 3 REVIEW / 1 PENDING из 24; эпик не DONE.",
+    "evidence_semantics": "Приёмка — candidate-bound, не deployed-byte и не production: reviewed tip d1315bf86 (tree e4c89fdd) и код de6472e1f (tree 47d69c23) на базе выкаченной 2.58.236 e0cc93246. Reviewer независимо перезапустил M5A 22 / block A/B/C 49 / related 297, получил RED на базе и убил 2 мутации; PM сверил SHA/деревья/diff/lineage локально и не перезапускал тесты. Все 15 строк live_required=false (preprod), поэтому live/production evidence не заявляется. Продуктовые байты кандидата и релизной ветки 2.58.237 идентичны на момент привязки.",
+    "candidate_evidence": {
+      "note": "Совмещённые доказательства Builder лежат в ветке кандидата, не в master; строки используют durable master-артефакт review-r1.md как gate-verifiable artifact, а эти пути/суммы записаны здесь для трассировки.",
+      "artifacts": [
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m5a/m5a-2.58.236.md",
+          "commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "bytes": 6073,
+          "sha256": "8a1dab88fd07ded7ae577bb3465110fa8b3f277d87034024d5ae910d09784d8b"
+        },
+        {
+          "path": "plans/features/mod-acl-ux-01/evidence/m5a/m5a-2.58.236-rows.json",
+          "commit": "d1315bf8698afc526eab7699998894021fd2211b",
+          "bytes": 2914,
+          "sha256": "67a31ef688d8068d896ab27a074be2499f7758c8da86380a7df1392876e7cca0"
+        },
+        {
+          "path": "services/mca_experience_jobs.py",
+          "commit": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "bytes": 309138,
+          "sha256": "3856351d41ff09b5439a0791fd60244e8c76b4eb4e22070186132d23497f292e"
+        },
+        {
+          "path": "tests/test_mod_acl_ux01_exp_fix_semantic_checkpoint.py",
+          "commit": "de6472e1fb442cc407674e18016d6a6a958433a2",
+          "bytes": 49944,
+          "sha256": "aacdba7ba7cdd264266bb624b302f341bbeb2786ed3a867bc24fdb7f8a53838e"
+        }
+      ],
+      "lineage": "e0cc93246 — предок de6472e1f — предок d1315bf86; деревья de6472e1f == 5c17da5f1 (release/mod-acl-m5a-2.58.237), d1315bf86 == 2c39abed2 (tree e4c89fdd); git diff e0cc93246..d1315bf86 = 4 файла, +297/0; diff --check exit 0."
+    },
+    "backlog": {
+      "open": [
+        "M5A-R1-01",
+        "M5A-R1-02",
+        "M5A-R1-03",
+        "M5A-R1-04",
+        "M5A-R1-05",
+        "M5A-R1-06",
+        "M5A-R1-07"
+      ],
+      "row_closing": {
+        "MAC-S7-392": "M5A-R1-02 — вывести stage_status/partial/partial_reasons в experience_diagnostics._learning_analytics (или явно принять durable payload как источник телеметрии)",
+        "MAC-S15-06": "M5A-R1-03 — сценарий «3 verified кандидата + LLM unavailable»",
+        "MAC-S7-LIMIT-01": "M5A-R1-04 — assert durable mca_experience_feedback/hypotheses"
+      },
+      "not_blocking_release": true,
+      "not_owner_qa": true
+    },
+    "next_slot": {
+      "primary": "M5B (MAC-EXP-08) — следующий dependency-ready инженерный срез эпика после выката 2.58.237",
+      "serialization": "M5B пишет в services/mca_experience_jobs.py (общий файл с 2.58.237) — стартовать только от выкаченного/замороженного 2.58.237 tip, не от e0cc93246, иначе конфликт с релизной веткой",
+      "parallel_disjoint": "M5A-остаток (3 REVIEW строки): services/experience_diagnostics.py + tests/test_mod_acl_ux01_exp_fix_semantic_checkpoint.py — не пересекается с файлами M5B",
+      "external_gated": "VMQ-ONTO-01 MEM-07 re-measure — read-only, без writer-конфликта, но заблокирован embedding-провайдером (EMBED_API_FAILED/KNN provider_unavailable)",
+      "blocked": {
+        "M5C": "depends_on M5A, M5B; 21 PENDING (production-proof + native question)",
+        "M6": "depends_on M4C, M5C; 28 PENDING"
+      }
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5a/review-r1.md",
+        "sha256": "ef272f1ef9f82827775ab2451ce0de8993d88d460df83a910f8bb57c2c12facb",
+        "commit": "8238a33eb",
+        "role": "independent review r1 (master, gate-verifiable)"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5a/binding-2026-11-23.md",
+        "sha256": "e93b32a6529f188d5cbf309a60981150252682c206ed286a0cb95b000fcf6e7d",
+        "role": "этот binding-артефакт"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5a/m5a-2.58.236.md",
+        "sha256": "8a1dab88fd07ded7ae577bb3465110fa8b3f277d87034024d5ae910d09784d8b",
+        "commit": "d1315bf86",
+        "role": "Builder evidence (ветка кандидата, не master)"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5a/m5a-2.58.236-rows.json",
+        "sha256": "67a31ef688d8068d896ab27a074be2499f7758c8da86380a7df1392876e7cca0",
+        "commit": "d1315bf86",
+        "role": "Builder rows delta (ветка кандидата, не master)"
+      }
+    ],
+    "gates": {
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0 (rc=0)",
+      "review_M5A": "check --stage review --slice M5A --candidate d1315bf86… --repo . -> stage=review inventory=279 manual=102 scoped=24 errors=10 (rc=1). 10 = MAC-M5-01 PENDING (по замыслу) + 9 MAC-EXP-* с evidence на своём кандидате 4e07817e9; у 11 VERIFIED и 3 REVIEW строк ошибок нет.",
+      "deploy_M5A": "check --stage deploy --slice M5A --candidate d1315bf86… --repo . -> stage=deploy inventory=279 manual=102 scoped=24 errors=10 (rc=1). Тот же состав; dependency-closure M5A (depends_on M0) чист — M0 1/1 VERIFIED; approval+implementation у всех 14 привязанных строк приняты.",
+      "release_M5A": "check --stage release --slice M5A --candidate d1315bf86… --deployed-commit e0cc93246… --repo . -> stage=release inventory=279 manual=102 scoped=24 errors=14 (rc=1). 14 = 3 REVIEW (release требует VERIFIED) + MAC-M5-01 PENDING + 9 MAC-EXP-* no-bound + candidate != deployed (2.58.237 не выкачен).",
+      "release_M5A_diagnostic": "тот же release с --deployed-commit d1315bf86… -> errors=14 (rc=1), где последняя ошибка заменяется на 'map deployed_commit does not match actual deployment'. Это подтверждает: единственная причина красноты по выкату — отсутствие факта деплоя, а не подгонка карты.",
+      "before_review_M5A": "до привязки: scoped=24 errors=25 (15 PENDING + 9 MAC-EXP-* no-bound + candidate mismatch).",
+      "not_forced": true,
+      "new_gates": 0
+    }
+  },
+  "counts_2026_11_23_m5a": {
+    "recorded_at": "2026-11-23",
+    "total": 288,
+    "VERIFIED": 163,
+    "REVIEW": 27,
+    "READY_FOR_LIVE": 12,
+    "PENDING": 86,
+    "changed_rows": {
+      "MAC-S0-12": "PENDING→VERIFIED",
+      "MAC-S7-390": "PENDING→VERIFIED",
+      "MAC-S7-391": "PENDING→VERIFIED",
+      "MAC-S7-393": "PENDING→VERIFIED",
+      "MAC-S7-394": "PENDING→VERIFIED",
+      "MAC-S15-1-03": "PENDING→VERIFIED",
+      "MAC-S15-1-04": "PENDING→VERIFIED",
+      "MAC-S15-1-05": "PENDING→VERIFIED",
+      "MAC-S7-BOUND-01": "PENDING→VERIFIED",
+      "MAC-S7-EDGE-01": "PENDING→VERIFIED",
+      "MAC-S7-PROOF-01": "PENDING→VERIFIED",
+      "MAC-S7-392": "PENDING→REVIEW",
+      "MAC-S15-06": "PENDING→REVIEW",
+      "MAC-S7-LIMIT-01": "PENDING→REVIEW",
+      "MAC-M5-01": "PENDING (unchanged, blocked M5B/M5C)"
+    },
+    "why": "M5A candidate d1315bf86 (код de6472e1f) на базе выкаченной 2.58.236 e0cc93246; Reviewer 8238a33eb APPROVED_FOR_RELEASE_PREPARATION, blocking=[]; 22/49/297 тестов, RED на базе, 2 мутации убиты. 11 строк VERIFIED candidate-bound (live_required=false), 3 строки REVIEW с точным условием закрытия, MAC-M5-01 PENDING (M5B MAC-EXP-08 + M5C/native question). M5A не закрыт (20/3/1 из 24), эпик не DONE.",
+    "m5a": {
+      "total": 24,
+      "VERIFIED": 20,
+      "REVIEW": 3,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 1
+    },
+    "items": {
+      "total": 186,
+      "VERIFIED": 108,
+      "REVIEW": 13,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 57
+    },
+    "manual": {
+      "total": 102,
+      "VERIFIED": 55,
+      "REVIEW": 14,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 29
+    },
+    "note": "counts_2026_11_22_m4c_c3 остаётся историческим блоком 2.58.234. M5A-срез: было 9 VERIFIED / 0 REVIEW / 15 PENDING, стало 20 / 3 / 1."
   }
 }

@@ -396,6 +396,37 @@ PENDING-строк M2 перенесены по полю `slice`, текст acc
 
 ## 7. Следующее действие
 
+### 7.1. M5A привязан к кандидату d1315bf86 — 2026-11-23 (текущее состояние)
+
+Датированная запись PM; пункты ниже — исторический снимок 2026-11-10…17 и текущее состояние
+не описывают.
+
+- **Кандидат:** `d1315bf86` (код `de6472e1f`, tree `47d69c23`), база — выкаченная **2.58.236
+  `e0cc93246`**; review `8238a33eb` (`evidence/m5a/review-r1.md`, sha256 `ef272f1e…`) —
+  `APPROVED_FOR_RELEASE_PREPARATION`, blocking=[]. Дельта: `services/mca_experience_jobs.py` +61,
+  тест M5A +96, evidence +140, **0 удалений**; DDL/ACL/UI/embedding/queue/serialized — 0.
+- **15 строк среза:** **11 VERIFIED** (candidate-bound, `live_required=false`), **3 REVIEW**
+  (`MAC-S7-392`, `MAC-S15-06`, `MAC-S7-LIMIT-01`), **1 PENDING** (`MAC-M5-01`). Срез M5A —
+  **20 V / 3 R / 1 P из 24**, то есть **не закрыт**; эпик не DONE.
+- **Условия закрытия REVIEW-строк:** API-витрина stage-полей в
+  `experience_diagnostics._learning_analytics` (`M5A-R1-02`); сценарий «3 verified кандидата +
+  LLM unavailable» (`M5A-R1-03`); durable assert `mca_experience_feedback`/hypotheses
+  (`M5A-R1-04`). Все три файла входят в `write_scope` M5A — это остаток среза, не новый срез.
+- **Гейты (без форсирования):** plan `errors=0`; review/deploy M5A `scoped=24 errors=10`
+  (`MAC-M5-01` PENDING + 9 исторических `MAC-EXP-01…07/09/10` на своём кандидате `4e07817e9`;
+  у 14 привязанных строк ошибок нет, dependency-closure M0 чист); release M5A `errors=14`
+  (3 REVIEW + PENDING + 9 + candidate≠deployed).
+- **Следующий шаг:** delta review и выкат **2.58.237** (code-only; ветка
+  `release/mod-acl-m5a-2.58.237`, продуктовые байты идентичны кандидату). После выката —
+  отдельный binding `deployed_commit` к фактическому релизному SHA.
+- **Следующий инженерный слот — M5B (`MAC-EXP-08`)** от выкаченного 2.58.237 tip: общий файл
+  `services/mca_experience_jobs.py` требует сериализации с релизной веткой. Параллельно
+  безопасен остаток M5A (3 REVIEW: `experience_diagnostics.py` + тест M5A).
+  `vmq-onto-01` MEM-07 re-measure — read-only, внешне заблокирован провайдером embeddings.
+  M5C (21 PENDING) и M6 (28 PENDING) заблокированы зависимостями.
+- **Доказательство:** `evidence/m5a/binding-2026-11-23.md`; карта
+  `binding_2026_11_23_m5a` / `counts_2026_11_23_m5a` (288: 163 V / 27 R / 12 L / 86 P).
+
 - **Немедленно исполнимого кода по опыту нет:** M5A и M5L выкачены и доказаны, новых правок продукта
   эти срезы не требуют.
 - **M5L-OBS — наблюдение, а не работа Builder.** Условия (`MAC-LSN-07…11`): архивный курсор и
