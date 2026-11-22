@@ -953,3 +953,33 @@ SQLite 48/DDL 0, PG DDL 1 CHECK `access`). Binding: **8 строк PENDING→VER
 переоткрываются и не дублируются. `BL-M4C-ACL-ESCALATION` закрыт 2.58.233,
 `BL-M4C-AUDIT-PROMPT` — 2.58.234 C3 (отметки в исходных строках выше). Новых эпиков/очередей нет;
 RFL не назначаются owner QA и не занимают слот.
+
+## Дополнения 2026-11-23 (SMART-EXECUTION-RELIABILITY-01, Experience E-TRUNC/E-LAG: 2.58.235/2.58.236 non-blocking)
+
+Основание: `plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md`;
+deployed `e0cc932469e92fb0c79aa3ef4f7045e85257e695` (2.58.236, content `145f9a67a`, bump `ab66b66e7`,
+base/rollback `f4ad6902f`/2.58.235, catastrophic `56e2450d2`, code-only, SQLite 48/DDL 0). Binding:
+**2 VERIFIED** (`EXP-E-TRUNC-01`, `EXP-E-AMEND-STAMP-01`) + **2 REVIEW/RFL** (`EXP-E-LAG-01`,
+`EXP-E-DOD-B-01`) из 4 обязательных строк; release-гейт красный ровно на двух REVIEW; 2M-хвост не
+дренирован, нулевой lag не заявлен. Все пункты ниже non-blocking: гейт не создают, текущий кандидат не
+правят, новых эпиков/очередей не требуют.
+
+- [SMART-EXEC / `EXP-E-B03-N01` (Reviewer `EXP-E-B03-R1`), heartbeat безусловен при `_fence=0`, severity **low (fencing edge)**] `_semantic_heartbeat_loop` передаёт `fencing_token=self._fence or None`, поэтому первая попытка (`_fence=0`) не замечает takeover: `fence_lost=false`, run возвращает `completed`. Терминальная запись защищена store-гардом S5A/W-07 (строка остаётся interrupted, double-finish нет); `_checkpoint` может идемпотентно перезаписать payload после takeover — потери данных нет. Для `_fence=1` takeover детектится корректно. Non-blocking, кандидат не менялся. Fix-направление: передавать токен явно, включая 0 (`fencing_token=self._fence`), тест с реальным store + takeover; опционально status-guard в `_checkpoint`.
+- [SMART-EXEC / `EXP-E-B03-N02` (Reviewer), archive-стадия без deadline/on_attempt/heartbeat, severity **low (pre-existing)**] Heartbeat-loop живёт только в `_semantic_extract`; `_archive_pass` вызывает `_semantic_llm_batch` без deadline/on_attempt и без периодического heartbeat (200 строк, чанки 40, до 2 вызовов на chunk). В текущем production-сценарии архив пропускается при наличии semantic-backlog, к B03-находке не относится; pre-existing. Backlog при следующем касании архива.
+- [SMART-EXEC / `EXP-E-B03-N03` (Reviewer), config-edge `semantic_heartbeat_interval`, severity **trivial (config)**] Clamp max 60 s совпадает с `mca_gates.job_stale_seconds()` default 60; env-override на 60 ставит heartbeat на границу stale. Default 15 безопасен; не блокер.
+- [SMART-EXEC / `EXP-E-R1-N02` (Reviewer r1), мёртвая настройка `SEMANTIC_FRESH_LANE_EVERY_BATCHES`, severity **trivial (dead config)**] Объявлена, но нигде не читается; либо удалить, либо реализовать осознанно при следующем касании fresh-полосы.
+- [SMART-EXEC / `EXP-E-R1-N03` (Reviewer r1), завышение `semantic_fresh_lanes_merged`, severity **trivial (diagnostic counter)**] Счётчик инкрементится в ветке "empty" даже при отказе `_merge_semantic_fresh_lane` (main < boundary-1); на решения не влияет, чинить вместе с N02.
+- [SMART-EXEC / `EXP-E-R1-N04` (Reviewer r1), разрыв id → пустой хвостовой батч каждый проход, severity **low (budget waste)**] При отсутствии строк в `(main, boundary)` merge не срабатывает, и каждый проход тратит один батч на пустой хвост. Потерь/дублей нет (полосы вместе покрывают пространство); оптимизация расхода бюджета.
+- [SMART-EXEC / `EXP-E-R1-N05` (Reviewer r1), архивный retry на тот же 40-строчный блок, severity **low (pre-existing)**] При отложенном semantic-чате `_archive_pass` может заново потратить до 3 попыток на тот же обрезаемый архивный блок; поведение существовало до кандидата, зафиксировано один раз. Чинить при следующем касании архива (N02).
+- [SMART-EXEC / `EXP-E-R1-N06` (Reviewer r1), попытки 2/3 с одинаковым потолком 8192, severity **info (bounded)**] `budget * attempt` упирается в ceiling; число попыток ограничено, вечного цикла нет. Информационно; не менять без нового контракта.
+- [SMART-EXEC / `EXP-E-R1-N07` (Reviewer r1), capability от primary при fallback внутри `generate()`, severity **info (RFL)**] `_semantic_capability` резолвит `_chat_model` на старте прохода; при fallback-переключении модели внутри вызова бюджет остаётся от primary. Направление ошибки консервативное/неизмеренное; наблюдение, не дефект 2.58.236.
+- [SMART-EXEC / `EXP-E-REL-236-N01` (Reviewer `REL-258236-R1`), committed `manifest-dry-run.json` на bump SHA, severity **trivial (evidence accuracy)**] Файл фиксирует `deployed_sha=ab66b66e7` (bump), не tip `e0cc93246`; финальный deploy-манифест сгенерирован на фактическом HEAD и совпал (`3ede2ca6a`). Перегенерировать committed dry-run при следующем docs-touch.
+- [SMART-EXEC / `EXP-E-REL-236-N02` (Reviewer), BOM+CRLF в `release-2.58.236/test-output/*.txt`, severity **trivial (evidence hygiene)**] Захват PowerShell; блобы кода/тестов кодировку не меняли. Косметика evidence.
+- [SMART-EXEC / `EXP-E-REL-236-N03` (Reviewer; включает pre-existing `test_deep_sleep_not_mixed_with_lessons`), 4 version-pin теста падают идентично на базе, severity **info (pre-existing)**] Те же node ID падают на `f4ad6902f`/2.58.235; не candidate-regression, отдельной правки не требуется.
+- [SMART-EXEC / `EXP-E-R3-N01`/`EXP-E-R3-N02` (Reviewer r3), устаревшие числа в `tests.json` и дублирующая нумерация в `tests.md`, severity **trivial (docs accuracy)**] Фактический B02 numstat `+48/-1`; документация, не код. Поправить при следующем evidence-touch.
+
+`BL-E503-EXP-AMENDMENTS` остаётся единственным dedup-указателем: строки E-TRUNC/E-LAG теперь
+**2 VERIFIED / 2 REVIEW** в `requirements-map-exp-amendment.json` (было `PENDING` на 2.58.230–2.58.234),
+план-гейт `inventory=15 manual=2 scoped=0 errors=0`, review (scoped `S9-EVENT-PIPELINE`) и deploy — 0,
+release — 2 REVIEW (не DONE). Закрытые B01/B02/N01/B03 не переоткрываются; новых backlog-строк,
+эпиков и очередей для Experience нет; RFL не назначаются owner QA и не занимают слот.

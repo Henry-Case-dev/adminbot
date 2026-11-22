@@ -532,7 +532,8 @@ stage=plan inventory=509 manual=359 scoped=0 errors=0
 
 Owner input: `plans/owner_inputs/2026-11-22-p0-embed-503-failover.md` (sha256
 `d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09`), раздел **B**. Зарегистрировано
-как amendment существующего трека: `amended=true`, дата `2026-11-22`, статус `PENDING`.
+как amendment существующего трека: `amended=true`, дата `2026-11-22`; статус карты на 2.58.236 —
+`BUILDING` (2 required VERIFIED, 2 REVIEW/RFL; см. §12.1).
 Карта: `requirements-map-exp-amendment.json` (`strict_evidence: true`, тот же `slice-graph.json`,
 срез `S9-EVENT-PIPELINE`, 4 обязательные строки). Новый эпик, второй экстрактор уроков и отдельная
 очередь **не созданы**; ранее согласованный scope не отменяется.
@@ -553,4 +554,25 @@ Owner input: `plans/owner_inputs/2026-11-22-p0-embed-503-failover.md` (sha256
 E-TRUNC/E-LAG не превращаются в отдельную задачу очереди; понижение assertion, подмена lag нулём и
 удаление истории запрещены как способ «закрыть» приёмку. Gate:
 `requirements_gate.py check --map plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json --stage plan`
-→ `stage=plan inventory=15 manual=2 scoped=0 errors=0`.
+→ `stage=plan inventory=15 manual=2 scoped=0 errors=0` (перепроверен 2026-11-23).
+
+### 12.1. Привязка `binding_2026_11_23_exp_e_258236` (2.58.236)
+
+| Параметр | Факт |
+|---|---|
+| Release / branch | 2.58.236, `release/exp-e-trunc-lag-2.58.236` |
+| Deployed SHA | `e0cc932469e92fb0c79aa3ef4f7045e85257e695` (content `145f9a67a`, bump `ab66b66e7`) |
+| Base / rollback | `f4ad6902f` (2.58.235); catastrophic `56e2450d2` (2.58.234) |
+| B03 fix / candidate | `2b5347af4` / `66ed5cd28`; ревью `e91c9ccfc` APPROVED |
+| R1 → R2 → R3 | `30b9c3ce8` NEEDS_FIXES → `794edcaf0` → `55aafa79f` APPROVED |
+| Delta review | `5c7dd4bba` APPROVED_FOR_DEPLOY на tip `e0cc93246` |
+| Deploy / postdeploy evidence | `3ede2ca6a` / `8faf51287` |
+| Режим | code-only, SQLite 48 / DDL 0, identity `verified_deployed`, NRestarts 0, 1 процесс |
+| Два прохода | `3088fc64` 83 s и `a448bdea` 105 s, completed attempt 1/3; counters non-empty; throughput 60+327=387; lag 2 048 401→2 048 070 (−331); pending 10 941→10 614 (−327); cursors +294/+33; truncated 4 / retries 2; `llm_unavailable` 0; fresh rows 107; `worker_lost`/`attempts_exhausted` 0; heartbeat mid-run 13:26:04→13:27:06Z |
+| Данные / ACL | `smart_messages` +84 (только приток); schema 48; ACL 4/0/3/1, 401 на `/api/roles` и `/api/admins`, positive writes 0 |
+| Статусы карты | required 4: **2 VERIFIED** (`EXP-E-TRUNC-01`, `EXP-E-AMEND-STAMP-01`), **2 REVIEW/RFL** (`EXP-E-LAG-01`, `EXP-E-DOD-B-01`); context 11 без изменений |
+| RFL | 2M-хвост не дренирован, нулевой lag не заявлен; третий проход после `retry_at 13:40:55Z` не наблюдался (окно до 13:42:08Z); counters на terminal failed/`worker_lost`, heartbeat длиннее lease и успех модели на 8192 не наблюдались; archive re-anchor не выполнялся; 1 Traceback не классифицирован |
+| Evidence | `evidence/exp-e/release-2.58.236/binding-2026-11-23.md` (полные гейты и факты), `deploy-2.58.236.md/json`, `postdeploy-passes-2.58.236.md/json`, `delta-review-r1.md` |
+
+Точные выводы гейтов review/deploy/release и ограничения — в binding-артефакте; эпик не объявляется
+DONE, пока `EXP-E-LAG-01`/`EXP-E-DOD-B-01` остаются REVIEW/RFL.
