@@ -5,12 +5,12 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: **production 2.58.232 live** (M4C C2 bound); postdeploy embed VERIFIED with external 429 boundary; ACL-hardening S1/S2/S3 contract; P0/LVS parked external
 Active feature: mod-acl-ux-01 (queue 8, P0; ACL-hardening then C3) + p0-embed-503-failover-postdeploy (queue 48; VERIFIED) + p0-embed-503-failover (queue 47; VERIFIED original) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external 32/33/0/2) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: Architect ACL-hardening ses_dff35cc65ffeReyBK6sSH5bIjp (S1/S2/S3 contract on 2.58.232); PM C2/postdeploy binding 45aa78b79 done; deploy 2.58.232 bca203981; embed T2 32 364/4 395, Google 429 until 2026-11-23T00:05Z external
+Active lanes: Builder ACL-hardening ses_dff21e2ecffenCgmuF12kHGunC (S1/S2/S3 on feat/mod-acl-hardening from 462568ed; routes re-pin); C2/postdeploy binding 45aa78b79 done; deploy 2.58.232 bca203981
 Join barriers: none (C2 web/access vs embed services are disjoint; postdeploy fix is P0)
 Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
 Acceptance: mod-acl **144 VERIFIED / 24 REVIEW / 12 RFL / 108 PENDING** (M4C 20/0/0/8); postdeploy embed 12/12 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
-Next execution: awaiting_children (ACL-hardening contract; then Builder S1/S2/S3, later C3)
+Next execution: awaiting_children (ACL-hardening S1/S2/S3; then review/release 2.58.233, later C3)
 Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.232 @ `462568ed7`** (branch release/mod-acl-m4c2-2.58.232, content 0fcba327f, rollback 7a4d5724d/2.58.231), schema 48/DDL 0, identity verified, health 200, NRestarts 0, preflight 4/3/0; deploy bca203981. Previous 2.58.231 @ 7a4d5724d, 2.58.230 @ d86bf66d4.
 Human gate: none
