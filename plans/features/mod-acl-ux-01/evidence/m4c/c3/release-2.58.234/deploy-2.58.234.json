@@ -1,0 +1,302 @@
+{
+  "schema": "deploy-evidence",
+  "release": "2.58.234",
+  "feature": "MOD-ACL-UX-01 M4C C3 (PG DDL 1)",
+  "role": "DevOps",
+  "status": "deployed",
+  "verified_claimed": false,
+  "host": "192.255.209.205",
+  "hostname": "vps159032-gqg",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "authorization": {
+    "delta_review": "APPROVED_FOR_DEPLOY (R2)",
+    "master_commit": "9aef9d3b3",
+    "artifact": "plans/features/mod-acl-ux-01/evidence/m4c/c3/release-2.58.234/delta-review-r1.md"
+  },
+  "window_utc": {
+    "recon_start": "2026-11-22T07:46:51Z",
+    "deploy_start": "2026-11-22T07:52:22Z",
+    "sqlite_backup": "2026-11-22T07:52:22Z",
+    "pg_backup": "2026-11-22T07:52:36Z",
+    "manifest_deployed_at": "2026-11-22T07:54:41.729397Z",
+    "restart": "2026-11-22T07:54:43Z",
+    "post_checks_end": "2026-11-22T07:59:27Z"
+  },
+  "identity": {
+    "deployed_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+    "content_tip": "3b18ca1dd0a3e6c9c528bcbb1a2a975276dcf49f",
+    "branch": "release/mod-acl-m4c3-2.58.234",
+    "origin_branch_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+    "upstream_ref": "refs/remotes/origin/release/mod-acl-m4c3-2.58.234",
+    "version": "2.58.234",
+    "schema_version": 48,
+    "ddl": 1,
+    "previous_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "previous_version": "2.58.233",
+    "product_diff_vs_content_tip": 0,
+    "nonproduct_diff_vs_content_tip": "tests/test_acl_audit.py docstring-only (+5/-3, B01 wording); no behavior change",
+    "dirty_tracked": 0,
+    "manifest": {
+      "deployed_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+      "version": "2.58.234",
+      "effect": "deploy",
+      "deployer": "devops-258234",
+      "dirty_tracked": false,
+      "previous_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+      "previous_version": "2.58.233",
+      "release_branch": "release/mod-acl-m4c3-2.58.234",
+      "deployed_at": "2026-11-22T07:54:41.729397Z"
+    },
+    "identity_probe": {
+      "code": "verified_deployed",
+      "reason": "",
+      "deployed_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+      "checkout_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+      "dirty": false,
+      "conflict": [],
+      "version_provenance": {
+        "runtime": "2.58.234",
+        "manifest": "2.58.234",
+        "consistent": true
+      },
+      "deployed_at": "2026-11-22T07:54:41.729397Z",
+      "process_started_at": "2026-11-22T07:54:43Z",
+      "sources": ["release_manifest", "git_head", "git_cli", "runtime_app_version", "process_start"],
+      "upstream_head_sha": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+      "first_probe_note": "initial CLI probe returned local_unverified/no_process_start because sudo env_reset stripped STARTED_ISO; re-probed with sudo -u adminbot env on the same manifest"
+    },
+    "process": {
+      "main_pid": 3208535,
+      "active_state": "active",
+      "sub_state": "running",
+      "n_restarts": 0,
+      "exec_main_start": "2026-11-22T07:54:43Z",
+      "bot_processes": 1,
+      "exec_start_has_workers": false
+    }
+  },
+  "prestate": {
+    "head": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "branch": "release/mod-acl-hardening-2.58.233",
+    "version": "2.58.233",
+    "dirty_tracked": 0,
+    "n_restarts": 0,
+    "main_pid": 3155169,
+    "bot_processes": 1,
+    "health_local": 200,
+    "health_public": 200,
+    "db_bytes": 5124427776,
+    "db_wal_bytes": 13839112,
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "quick_check": "ok",
+    "chat_lore_history_in_sqlite": 0,
+    "disk_avail_bytes": 62341021696,
+    "disk_used_percent": 38
+  },
+  "preflight": {
+    "method": "read-only: PostgreSQL SELECT/psql + SQLite read-only connection; no writes, no DDL",
+    "single_process": {"bot_py_count": 1, "main_pid": 3155169, "n_restarts": 0, "exec_workers": 0, "gate": "pass"},
+    "roles_builtin": 4,
+    "roles_builtin_names": ["admin", "local_admin", "moderator", "user"],
+    "roles_total": 4,
+    "custom_roles": 0,
+    "custom_with_section_access_or_wildcard": 0,
+    "admins_total": 3,
+    "admins_by_role": {"admin": 1, "moderator": 2},
+    "chat_admins_total": 1,
+    "acl_gate": "pass",
+    "pg_tools_before": {"pg_dump": "absent", "pg_restore": "absent", "psql": "absent"},
+    "pg_server_version": "16.15",
+    "pg_client_installed": "postgresql-client-16",
+    "pg_tools_after": {"pg_dump": "16.15", "pg_restore": "16.15"},
+    "dsn_var": "POSTGRES_DSN",
+    "dsn_present": true,
+    "dsn_len": 51,
+    "dsn_value_printed": false,
+    "constraint_pre": "CHECK ((field = ANY (ARRAY['manual','auto','auto_enabled','auto_period_hours','auto_window_hours','remap','chat_admin','chat_params','chat_keys','gates'])))",
+    "constraint_pre_values": 10,
+    "constraint_pre_has_access": false,
+    "distinct_fields_pre": ["auto", "chat_admin", "chat_keys", "chat_params", "gates", "manual"],
+    "access_rows_pre": 0,
+    "chat_lore_history_rows_pre": 308,
+    "chat_lore_history_size_pre": "1680 kB",
+    "chat_lore_history_size_bytes_pre": 1720320,
+    "preflight_ok": true
+  },
+  "backup": {
+    "sqlite": {
+      "path": "/var/www/admin_bot/backups/predeploy-258234-20261122T075222Z.db",
+      "bytes": 5124427776,
+      "sha256": "2765a730b16a46c611cd2e12ac13e29be43c8528ea2bec0c96087dc00b140ba2",
+      "quick_check": "ok",
+      "user_version": 48,
+      "pages": 1251081,
+      "page_size": 4096,
+      "elapsed_s": 13.6,
+      "method": "sqlite3 backup API from file:local_database.db?mode=ro",
+      "owner": "adminbot:adminbot",
+      "wal_shm_artifacts_removed": {"wal_bytes": 0, "shm_bytes": 32768, "sha256_after_cleanup": "2765a730b16a46c611cd2e12ac13e29be43c8528ea2bec0c96087dc00b140ba2"},
+      "full_integrity_check": "not_run"
+    },
+    "postgres": {
+      "path": "/var/www/admin_bot/backups/predeploy-258234-pg-20261122T075222Z.dump",
+      "bytes": 107847,
+      "sha256": "67d4a52c10d2314f2410c3abff557338534446c6eb536cff92fc13ef1afadcdd",
+      "format": "custom, --data-only --no-owner --no-privileges",
+      "tables": ["chat_lore_history", "bot_roles", "bot_admins", "chat_admins"],
+      "pg_dump_rc": 0,
+      "restore_list_entries": 15,
+      "restore_table_data_entries": 4,
+      "created_before_ddl": true,
+      "owner": "adminbot:adminbot",
+      "retention": "kept for rollback window (107 847 B); delete after window closes / next release"
+    },
+    "rollback_copy_2_58_233": {
+      "path": "/var/www/admin_bot/backups/predeploy-258233-20261122T032742Z.db",
+      "bytes": 5100331008,
+      "retained": true
+    }
+  },
+  "digests": {
+    "pre_equals_post": true,
+    "method": "POSTGRES md5(string_agg(row::text ORDER BY row::text))",
+    "tables": {
+      "bot_settings": {"rows": 548, "md5": "df5e0f72dac52de4ff0c399aefaea7df"},
+      "chat_profiles": {"rows": 3, "md5": "754324b92c4c239ff1c116596fedce63"},
+      "prompt_revisions": {"rows": 192, "md5": "192136c8e7a791d9bc120785ac474294"},
+      "prompt_activations": {"rows": 190, "md5": "04756de10f7cadee0ead9a3ff3d970a3"},
+      "bot_roles": {"rows": 4, "md5": "074ccfccd71ec070146998397d18a28a"},
+      "bot_admins": {"rows": 3, "md5": "299fd609ed41db0e410a466fb88416a4"},
+      "chat_admins": {"rows": 1, "md5": "31d503dd97f6dff2649b6b18d25bd7c3"}
+    },
+    "env_sha256_pre": "a490fc0c814143a7e710b03d70ffe6bc13b7b4165cfebd6a8ba59f422a9fe916",
+    "env_sha256_post": "a490fc0c814143a7e710b03d70ffe6bc13b7b4165cfebd6a8ba59f422a9fe916",
+    "env_unchanged": true
+  },
+  "schema_post": {
+    "user_version": 48,
+    "tables": 130,
+    "schema_migrations_rows": 37,
+    "schema_migrations_max": 48,
+    "quick_check": "ok",
+    "sqlite_ddl": 0,
+    "migrations_journal": "start | current user_version=48 | pending=[] -> complete | user_version=48 | total 0.0s",
+    "chat_lore_history_in_sqlite": 0
+  },
+  "pg_ddl_post": {
+    "statements_in_code": 62,
+    "forward_has_constraint_and_access": true,
+    "new_tables_columns_indexes": 0,
+    "constraint_post": "CHECK ((field = ANY (ARRAY['manual','auto','auto_enabled','auto_period_hours','auto_window_hours','remap','chat_admin','chat_params','chat_keys','gates','access'])))",
+    "constraint_post_values": 11,
+    "constraint_post_has_access": true,
+    "distinct_fields_post": ["auto", "chat_admin", "chat_keys", "chat_params", "gates", "manual"],
+    "distinct_note": "DISTINCT is data-driven; access absent because access rows = 0; list is a subset of the 11-value CHECK",
+    "access_rows_post": 0,
+    "chat_lore_history_rows_post": 308,
+    "rows_unchanged": true,
+    "pg_available": true,
+    "pg_available_evidence": "[config_cache] initialized: settings=548 roles=4 admins=3 (emitted only after _pg_available=True); no 'БЕЗ PostgreSQL' warning; [pg_db] DDL ok; asyncpg pool created",
+    "roles_post": {"admin": false, "local_admin": false, "moderator": false, "user": false},
+    "admins_by_role_post": {"admin": 1, "moderator": 2},
+    "chat_admins_post": 1
+  },
+  "health": {
+    "local": {"http": 200, "version": "2.58.234", "after_restart_s": 6},
+    "public": {"http": 200, "version": "2.58.234", "independent_from_windows": true},
+    "n_restarts": 0,
+    "bot_processes": 1
+  },
+  "journal": {
+    "startup_window_lines": 386,
+    "window_until_0759_lines": 561,
+    "tracebacks": 0,
+    "critical_or_fatal": 0,
+    "errors": 0,
+    "ddl_ok_hits": 1,
+    "config_cache_initialized_hits": 1,
+    "config_cache_without_pg_hits": 0,
+    "migration_block": "start | current user_version=48 | pending=[] -> complete | user_version=48 | total 0.0s"
+  },
+  "served_bytes": {
+    "expected_from_git": {
+      "web/app.js": {"bytes": 2599726, "sha256": "55acf5b6ffe28fada042da59ed4ca5e78642b8aeedbbd540ab61891cafdc6df9"},
+      "web/index.html": {"bytes": 1495625, "sha256": "3f3e1cf37f386b5dd887bf75c8143cc01e1b1b241c5513c08f56f0f273f189be"},
+      "web/static/app.css": {"bytes": 525822, "sha256": "ba6e02a86f558a5cbf253724e8c73937901ad758fe599f26ba4b309bd1a34126"}
+    },
+    "served": {
+      "/web/app.js": {"bytes": 2599726, "sha256": "55acf5b6ffe28fada042da59ed4ca5e78642b8aeedbbd540ab61891cafdc6df9"},
+      "/web/index.html": {"bytes": 1495499, "sha256": "28e80ed2ffac72e4c431c9ff513b584fe847c2b413862a4b5bc8839c3870699e"},
+      "/web/static/app.css": {"bytes": 525822, "sha256": "ba6e02a86f558a5cbf253724e8c73937901ad758fe599f26ba4b309bd1a34126"},
+      "/static/app.css": {"bytes": 525808, "sha256": "318946d3d7eb4967b2940e5d0fb5cc6008b0096d4e084654882ed606d713aa2f"}
+    },
+    "served_local_matches_public": true,
+    "app_js_equals_git": true,
+    "index_reverse_substituted_equals_git": true,
+    "static_css_reverse_substituted_equals_git": true,
+    "index_version_hits": 18,
+    "index_old_version_hits": 0,
+    "index_placeholder_hits": 0
+  },
+  "auth_boundary": {
+    "method": "no initData; no positive ACL writes; body {} for POST",
+    "GET /api/roles": {"local": 401, "public": 401},
+    "GET /api/roles/tree": {"local": 401, "public": 401},
+    "GET /api/admins": {"local": 401, "public": 401},
+    "GET /api/access/audit": {"local": 401, "public": 401},
+    "POST /api/admins": {"local": 401, "public": 401},
+    "routes_mounted": true,
+    "not_verified": "403 for real non-admin initData and 200 for global admin (no session available) - RFL"
+  },
+  "disk": {
+    "avail_bytes_before": 62341021696,
+    "avail_bytes_after": 62361608192,
+    "used_percent_before": 38,
+    "used_percent_after": 38,
+    "audit_top": [
+      {"path": "backups/predeploy-258234-20261122T075222Z.db", "bytes": 5124427776, "category": "deploy_backup"},
+      {"path": "backups/predeploy-258233-20261122T032742Z.db", "bytes": 5100331008, "category": "deploy_backup"},
+      {"path": "backups/local_database_20261122.db", "bytes": 4784300032, "category": "db_backup"},
+      {"path": "backups/facts_20261122.txt", "bytes": 7334764, "category": "facts_export"},
+      {"path": "backups/predeploy-258234-pg-20261122T075222Z.dump", "bytes": 107847, "category": "other"}
+    ],
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 5077651456, "skipped": 0, "errors": 0, "deleted_file": "predeploy-258232-20261122T004744Z.db", "pool_keep": 2},
+    "retained_deploy_backups": ["predeploy-258234-20261122T075222Z.db", "predeploy-258233-20261122T032742Z.db"],
+    "temp_artifacts_left": 0,
+    "orphan_processes": 0
+  },
+  "rollback": {
+    "used": false,
+    "gate_recorded": "raw f232a3a3 only if access_rows=0; else prepared be23f5eff",
+    "actual_access_rows": 0,
+    "target_sha": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+    "target_version": "2.58.233",
+    "prepared_target_available": "be23f5eff7287b02e2e91d9b5a5af2b474198beb (rollback/mod-acl-m4c3-ddl-compatible, CHECK 11)",
+    "second_restart": "not_performed"
+  },
+  "deviations": [
+    "pg_dump/pg_restore/psql were absent on the host; installed postgresql-client-16 matching server 16.15 before any checkout mutation. No service/config change, no restart required.",
+    "First CLI identity probe returned local_unverified/no_process_start because sudo env_reset dropped STARTED_ISO; re-probed with sudo -u adminbot env -> verified_deployed on the same manifest. No redeploy or extra restart.",
+    "Task wording 'DISTINCT field includes access' conflicts with runbook §4: DISTINCT is data-driven and access rows = 0, so it lists the 6 legacy values (subset of the 11-value CHECK). The constraint itself includes access.",
+    "4 successful SSH connections (recon, main deploy, identity re-probe, pg_available check) instead of the 1+1 pattern, driven by the PG client gap and identity probe fix. No parallel connections, no failed auth, no retries; fail2ban not triggered.",
+    "chown -R adminbot:adminbot on the checkout was used before fetch because the read-only recon ran git as root (index ownership).",
+    "Full SQLite integrity_check of the 5.1 GB copy not run; quick_check=ok covers the release (no SQLite data/DDL change)."
+  ],
+  "rfl_not_verified": [
+    "real non-admin initData session -> 403 on C3 endpoints",
+    "global admin session -> 200 /api/roles with revision",
+    "live TMA natural 409, revoke and real local_admin session"
+  ],
+  "not_claimed": [
+    "VERIFIED / map row update (PM-Reviewer decision)",
+    "positive ACL writes on production",
+    "live LLM calls",
+    "repeat start idempotency on production (proven on scratch PG in rollback-ddl-proof)"
+  ],
+  "backlog_untouched": ["C3-R1-N02", "C3-R1-N03", "C3-R1-N04", "C3-R1-N05", "C3-R1-N06", "C3-R1-N07", "C3-R1-N08", "N01-N04"],
+  "ssh": {"connections": 4, "failed_auth": 0, "parallel": false, "fail2ban": "not triggered"}
+}
