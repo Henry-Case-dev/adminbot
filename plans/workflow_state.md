@@ -3,14 +3,14 @@
 Task: **2.58.233 live at f232a3a30** (ACL-hardening S1/S2/S3; single process, 4/3/1/0); C2 2.58.232 bound 20/28 (epic 144/24/12/108); postdeploy embed VERIFIED 12/12; C3 contract next; 2.58.231 embed park/probe; C1/B3/LVS/P0 history
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md; plans/owner_inputs/2026-11-22-p0-embed-503-failover.md; plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md
 Status: in_progress
-Primary phase: **production 2.58.233 live** (ACL-hardening deployed); hardening binding + C3 contract; C2/postdeploy done; P0/LVS parked external
+Primary phase: **production 2.58.233 live** (ACL-hardening bound, counts unchanged 144/24/12/108); C3 contract; C2/postdeploy done; P0/LVS parked external
 Active feature: mod-acl-ux-01 (queue 8, P0; hardening bound, C3 next) + p0-embed-503-failover-postdeploy (queue 48; VERIFIED 12/12) + p0-embed-503-failover (queue 47; VERIFIED original) + smart-execution-reliability-01 (E-TRUNC/E-LAG amended PENDING) + llm-vision-scheduler-p0 (parked external 32/33/0/2) + voice + vmq TIME-09; p0-history parked WAITING_EXTERNAL
-Active lanes: PM hardening binding ses_dfea24878ffe5pRu5ees5151k4; Architect C3 contract ses_dfea21ea6ffe4JjkO0V46XdUue; deploy 2.58.233 869e5b0a3 (single process, 4/3/1/0, 401); C2/postdeploy done
+Active lanes: Architect C3 contract ses_dfea21ea6ffe4JjkO0V46XdUue (revisions/409/audit DDL1/recheck on 2.58.233); PM hardening binding 7fc60f0f9 done; deploy 2.58.233 869e5b0a3
 Join barriers: none (C2 web/access vs embed services are disjoint; postdeploy fix is P0)
 Last verified: **2.58.230 deployed at d86bf66d4** (branch release/p0-embed-503-failover-2.58.230, content f90c0e593, rollback 94e227a2c/2.58.229); health 200 local+public, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal/digests clean; previous 2.58.229 @ 94e227a2c (C1), 2.58.228 @ 374dc6060 (B3).
 Acceptance: mod-acl **144 VERIFIED / 24 REVIEW / 12 RFL / 108 PENDING** (M4C 20/0/0/8); postdeploy embed 12/12 VERIFIED; LVS 32/33/0/2; P0 history 33/4/0; VMQ 15/8/7/39; voice 21/1; self-diag 40 deferred; no owner QA.
 Next unlocks: M4C C2 -> ACL-hardening S1/S2/S3 -> C3; VMQ TIME-04/05/08/09; independent P2/P3 work after P0/P1.
-Next execution: awaiting_children (hardening binding + C3 contract; then Builder C3 with DDL 1 review)
+Next execution: awaiting_children (C3 contract; then Builder C3 with DDL 1 review, separate release, later M6)
 Review: C1 addendum b2f3d1889 + c4 3aa10d421 + release delta d93f0b979; P0 embed c5 428843093 + delta r1 2d1d807b1; no open Arbiter case.
 Deployment: **2.58.233 @ `f232a3a30`** (branch release/mod-acl-hardening-2.58.233, content aada3af83, rollback 462568ed7/2.58.232), schema 48/DDL 0, identity verified, health 200, NRestarts 0, single process, ACL 4/3/1/0; deploy 869e5b0a3. Previous 2.58.232 @ 462568ed7, 2.58.231 @ 7a4d5724d.
 Human gate: none
