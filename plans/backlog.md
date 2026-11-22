@@ -1098,3 +1098,64 @@ read-only, внешне заблокирован провайдером embeddin
 `provider_unavailable`). M5C (21 PENDING, `depends_on M5A, M5B`) и M6 (28 PENDING,
 `depends_on M4C, M5C`) заблокированы зависимостями. Это не новый эпик/очередь, не owner QA и
 не основание останавливать очередь.
+
+## Дополнения 2026-11-23 (MOD-ACL-UX-01, M5A deployed binding 2.58.237 @ f4040266)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m5a/release-2.58.237/binding-2026-11-23.md`
+(sha256 `4d5b005580e62342cd2bc557d4da5242efee9d0b1709d6c92c6a409fb2c1884b`); карта
+`requirements-map.json#binding_2026_11_23_m5a_release` / `#counts_2026_11_23_m5a_release` /
+`#m5a_2_58_237_release_gates_2026_11_23`. Выкачен **2.58.237 @ `f4040266`** (content `2c39abed2`,
+bump `c7db72be0`, база/откат `e0cc93246`/2.58.236, ветка `release/mod-acl-m5a-2.58.237`);
+delta review `0902e824c` `APPROVED_FOR_DEPLOY` на exact tip, blocking=[]; deploy evidence
+`f25c2ffc3`. Product/test-байты равны row-level кандидату `d1315bf86` (service `3856351d…`,
+тест `aacdba7b…`), diff — только `config/settings.py`, пины и release-evidence.
+
+Production: identity `verified_deployed`, health 200 local+public, NRestarts 0, 1 процесс,
+SQLite 48 / DDL 0, ACL 4/0/3/1 и `positive_writes=0`, backup keep=2, rollback не использован.
+Semantic stage: job `a16f6c5d` completed 156 s, `semantic_stage_status=partial`,
+reasons `["truncated","deferred"]`, `semantic_llm_unavailable=0`, batches_run=4,
+throughput_rows=198, selected=405, extracted=18, candidates=9, truncated=3, retries=2,
+fresh_rows=120, write_failures=0, chats_deferred=2; lag 2 047 082 → 2 046 940 (−142),
+pending 9 620 → 9 472 (−148). **Полный `completed`-проход не наблюдался** — полное обучение
+не заявляется.
+
+Статусы не менялись: 11 VERIFIED получили deployed-byte и delta-review evidence; 3 REVIEW
+(`MAC-S7-392`, `MAC-S15-06`, `MAC-S7-LIMIT-01`) и `MAC-M5-01` PENDING без повышения.
+Срез M5A — 20 V / 3 R / 1 P из 24; карта 288 — **163 V / 27 R / 12 L / 86 P**; эпик не DONE.
+
+- [M5A-DR-01 / **evidence, nonblocking**] Committed `manifest-dry-run.json` снят на `c7db72be0`
+  (bump), не на финальном `f4040266`. Фактический dry-run на HEAD проходит, deploy записал
+  actual manifest (`deployed_sha=f4040266`); docs-only refresh dry-run JSON желателен, rebuild не
+  нужен.
+- [M5A-DR-02 / **runbook robustness, nonblocking**] Runbook §3.3 использует candidate `d1315bf86`
+  для `git diff --quiet`; на production этот коммит доступен только при fetch `feat/m5a-exp-fix`.
+  Надёжнее `2c39abed2` (release content) или blob hash. Deployer может использовать `2c39abed2`.
+- [M5A-DR-03 / **runbook clarity, nonblocking**] §4.4 должен проверять payload **после** нового
+  experience.review job: старый payload 2.58.236 не содержит новых полей. Bounded live check
+  2–3 проходов это покрывает; формулировку уточнить.
+- [M5A-DR-04 / **test count, info**] Builder 299 related tests vs 297 у Reviewer на другом
+  18-file set; падений нет — разный выбор файлов, не дефект.
+- [M5A-DR-05 / **pre-existing, info**] 4 version-pin failures (`test_tool_coordinator_round1026`,
+  `test_unified_image_request_round1026`) воспроизведены на базе `e0cc93246`; не регрессия
+  кандидата.
+- [M5A-DR-06 / **honesty**] 3 REVIEW и `MAC-M5-01` не выдаются за VERIFIED; whole-epic DONE нет;
+  owner QA нет.
+- [M5A-PROD-R01 / **RFL, nonblocking**] Наблюдался один новый post-deploy проход (156 s); 2–3
+  прохода и полный `completed`-проход не достигнуты.
+- [M5A-PROD-R02 / **RFL, nonblocking**] Stage partial из-за `truncated`+`deferred` (обрезка
+  провайдера сохраняется); точная сверка `throughput_rows=198` против дельты курсоров 532 не
+  выполнялась (fresh-полоса 120 и второй чат).
+- [M5A-PROD-R03 / **RFL, nonblocking**] `worker_lost` не воспроизведён; durable counters при
+  failed/worker_lost не проверены. Archive re-anchor не выполнен.
+- [M5A-PROD-R04 / **row closing, nonblocking**] `MAC-S7-392` — stage-поля в
+  `experience_diagnostics._learning_analytics` (`M5A-R1-02`); `MAC-S15-06` — сценарий «3 verified
+  кандидата + LLM unavailable» (`M5A-R1-03`; на проде `llm_unavailable=0`, сценарий не
+  наблюдался); `MAC-S7-LIMIT-01` — durable assert feedback/hypotheses (`M5A-R1-04`).
+
+Следующий dependency-ready слот: **M5B (`MAC-EXP-08`)** от выкаченного `f4040266` (ветвиться от
+релизного tip, не от `e0cc93246`: общий `services/mca_experience_jobs.py`, второй писатель
+недопустим). Параллельно безопасен остаток M5A (3 REVIEW: `experience_diagnostics.py` + тест
+M5A — файлы M5B не пересекают). `vmq-onto-01` MEM-07 re-measure — read-only, внешне заблокирован
+провайдером embeddings (`EMBED_API_FAILED`/KNN `provider_unavailable`). M5C (21 PENDING,
+`depends_on M5A, M5B`, native question) и M6 (28 PENDING, `depends_on M4C, M5C`) заблокированы
+зависимостями. Это не новый эпик/очередь, не owner QA и не основание останавливать очередь.

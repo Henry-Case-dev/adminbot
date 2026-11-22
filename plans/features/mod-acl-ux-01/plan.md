@@ -427,6 +427,35 @@ PENDING-строк M2 перенесены по полю `slice`, текст acc
 - **Доказательство:** `evidence/m5a/binding-2026-11-23.md`; карта
   `binding_2026_11_23_m5a` / `counts_2026_11_23_m5a` (288: 163 V / 27 R / 12 L / 86 P).
 
+### 7.2. M5A выкачен в 2.58.237 — 2026-11-23 (deployed binding)
+
+- **Релиз:** **2.58.237 @ `f4040266`** (content `2c39abed2` = tree кандидата `d1315bf86`, bump
+  `c7db72be0`, база/откат `e0cc93246`/2.58.236), ветка `release/mod-acl-m5a-2.58.237`.
+  Delta review `0902e824c` — `APPROVED_FOR_DEPLOY` на exact tip, blocking=[]; deploy evidence
+  `f25c2ffc3`.
+- **Product-байты = кандидат:** service `3856351d…`, тест M5A `aacdba7b…`; diff vs кандидат —
+  только `config/settings.py` (APP_VERSION), 29 version-pin файлов и release-evidence.
+- **Production:** identity `verified_deployed` (deployed=HEAD=upstream), health 200 local+public,
+  NRestarts 0, 1 процесс, SQLite 48 / **DDL 0**, served app.js/app.css = git, ACL 4/0/3/1 и
+  `positive_writes=0`, SQLite backup keep=2, rollback не использован.
+- **Semantic stage на проде — честный partial:** job `a16f6c5d` completed 156 s,
+  `semantic_stage_status=partial`, reasons **`["truncated","deferred"]`**, counters
+  batches_run=4 / throughput_rows=198 / selected=405 / extracted=18 / candidates=9 / truncated=3 /
+  retries=2 / **llm_unavailable=0** / fresh_rows=120 / write_failures=0; lag 2 047 082 → 2 046 940
+  (**−142**), pending 9 620 → 9 472 (−148); `COUNTERS={}` и `worker_lost` не наблюдались.
+  Полный `completed`-проход **не наблюдался** — полное обучение не заявляется (RFL).
+- **Строки:** 11 VERIFIED получили deployed-byte evidence (статус не менялся), 3 REVIEW и
+  `MAC-M5-01` PENDING без изменений. M5A — **20 V / 3 R / 1 P из 24**, срез не закрыт, эпик не DONE.
+- **Гейты:** plan `errors=0`; review/deploy M5A @ f4040266 `errors=10` (`MAC-M5-01` + 9
+  исторических `MAC-EXP-*`); release M5A `errors=13` (3 REVIEW + PENDING + 9). Candidate/deployed
+  mismatch отсутствует.
+- **Следующий слот:** M5B (`MAC-EXP-08`) от выкаченного `f4040266` (общий
+  `services/mca_experience_jobs.py`); параллельно безопасен остаток M5A (3 REVIEW:
+  `experience_diagnostics.py` + тест M5A). VMQ MEM-07 re-measure — read-only, ждёт провайдера
+  embeddings. M5C/M6 — по зависимостям.
+- **Доказательство:** `evidence/m5a/release-2.58.237/binding-2026-11-23.md`; карта
+  `binding_2026_11_23_m5a_release` / `counts_2026_11_23_m5a_release`.
+
 - **Немедленно исполнимого кода по опыту нет:** M5A и M5L выкачены и доказаны, новых правок продукта
   эти срезы не требуют.
 - **M5L-OBS — наблюдение, а не работа Builder.** Условия (`MAC-LSN-07…11`): архивный курсор и
