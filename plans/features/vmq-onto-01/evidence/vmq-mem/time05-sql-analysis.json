@@ -1,0 +1,1014 @@
+{
+  "schema": "vmq-time05-sql-analysis-1",
+  "generated_at_utc": "2026-11-22T16:28:54+00:00",
+  "snapshot": {
+    "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\accept\\p0-hc\\snapshot-2.58.225.db",
+    "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+    "size_bytes": 4721844224,
+    "read_mode": "file:...?mode=ro; PRAGMA query_only=ON",
+    "schema_user_version": 48,
+    "journal_mode": "wal",
+    "quick_check": "ok (separate run, 116.6 s)",
+    "as_of_ts": 1795187666,
+    "as_of_utc": "2026-11-20T15:14:26+00:00"
+  },
+  "chat_id": -1002661910336,
+  "code_anchor": {
+    "release": "2.58.225",
+    "sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+    "note": "predeploy snapshot of production 2.58.225; code refs read from the same release tree"
+  },
+  "settings_defaults_used": {
+    "GRAPH_TIME_DECAY_HALF_LIFE_DAYS": 60.0,
+    "GRAPH_TIME_DECAY_FLOOR": 0.1,
+    "GRAPH_FACTS_PER_USER_QUOTA": 50,
+    "GRAPH_RAG_FACTS_LIMIT": 10,
+    "effective_override_note": "pinned effective-config.json exposes only selected flags; runtime hot overrides for these limits are not in the SQLite snapshot"
+  },
+  "queries": {
+    "as_of": {
+      "sql": "SELECT MAX(timestamp) AS as_of FROM smart_messages WHERE chat_id = ?",
+      "sec": 0.0
+    },
+    "provenance": {
+      "sql": "see provenance block",
+      "sec": 0.02
+    },
+    "g1": {
+      "sql_year_expr": "CAST(strftime('%Y', COALESCE(NULLIF(message_timestamp,0), created_at), 'unixepoch') AS INT)",
+      "sql_message_year_expr": "CAST(strftime('%Y', message_timestamp, 'unixepoch') AS INT)",
+      "note": "rag_ts = COALESCE(message_timestamp, created_at) matches _search_graph_facts docstring at 2.58.225"
+    },
+    "decay_facts_load": {
+      "sec": 0.1,
+      "rows": 32133
+    },
+    "identity": "PRAGMA user_version; PRAGMA journal_mode; SELECT MAX(timestamp) AS as_of FROM smart_messages WHERE chat_id = ?",
+    "counts": "SELECT COUNT(*) FROM smart_messages WHERE chat_id = ?; SELECT status, COUNT(*) FROM graph_facts WHERE chat_id = ? GROUP BY status; SELECT origin, COUNT(*) FROM graph_facts WHERE chat_id = ? GROUP BY origin; SELECT COUNT(*) FROM graph_facts_fts; SELECT COUNT(*) FROM smart_messages_fts; SELECT COUNT(*) FROM graph_facts_vec_rowids; SELECT COUNT(*) FROM smart_archive_rowids; SELECT COUNT(*) FROM smart_archive_facts",
+    "g1_year_expr": "CAST(strftime('%Y', COALESCE(NULLIF(message_timestamp,0), created_at), 'unixepoch') AS INT)",
+    "g1_facts": "SELECT <g1_year_expr> y, COUNT(*) c FROM graph_facts WHERE chat_id = ? GROUP BY y ORDER BY y",
+    "g1_facts_message_ts": "SELECT CAST(strftime('%Y', message_timestamp, 'unixepoch') AS INT) y, COUNT(*) c FROM graph_facts WHERE chat_id = ? GROUP BY y ORDER BY y",
+    "g1_messages": "SELECT CAST(strftime('%Y', timestamp, 'unixepoch') AS INT) y, COUNT(*) c FROM smart_messages WHERE chat_id = ? GROUP BY y ORDER BY y",
+    "decay": "SELECT id, weight, status, last_confirmed_at, message_timestamp, created_at, target_user, subject_ref_id, importance, expires_at, origin FROM graph_facts WHERE chat_id = ? AND status = 'confirmed'",
+    "quota": "SELECT target_user, COUNT(*) total, SUM(status='confirmed' AND (expires_at IS NULL OR expires_at > ?)) active_confirmed FROM graph_facts WHERE chat_id = ? AND target_user IS NOT NULL GROUP BY target_user ORDER BY active_confirmed DESC",
+    "profile_operative": "SELECT id, fact, ... FROM graph_facts WHERE chat_id = ? AND (subject_ref_id = ? OR (subject_ref_id IS NULL AND target_user = ?)) AND status = 'confirmed' AND (expires_at IS NULL OR expires_at > ?) ORDER BY weight DESC, created_at DESC LIMIT 10",
+    "profile_whole": "SELECT id, fact, ... FROM graph_facts WHERE chat_id = ? AND (subject_ref_id = ? OR (subject_ref_id IS NULL AND target_user = ?)) AND ((status='confirmed' AND (expires_at IS NULL OR expires_at > ?)) OR status='archived_fact') ORDER BY valid_now DESC, weight DESC, COALESCE(NULLIF(message_timestamp,0), created_at) DESC, id DESC LIMIT 10",
+    "profile_historical": "WITH cand AS (SELECT ..., CAST(strftime('%Y', COALESCE(NULLIF(message_timestamp,0), created_at),'unixepoch') AS INT) yr, valid_now FROM graph_facts WHERE chat_id = ? AND <scope> AND <exclude> AND ((status='confirmed' AND (expires_at IS NULL OR expires_at > ?)) OR status='archived_fact')), ranked AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE(yr,0) ORDER BY valid_now DESC, weight DESC, COALESCE(NULLIF(message_timestamp,0), created_at) DESC, id DESC) rn FROM cand) SELECT * FROM ranked ORDER BY CASE WHEN rn <= ? THEN 0 ELSE 1 END, valid_now DESC, COALESCE(yr,0) DESC, rn LIMIT ?",
+    "fts_messages": "SELECT COUNT(*) FROM smart_messages_fts JOIN smart_messages m ON m.id=smart_messages_fts.rowid WHERE smart_messages_fts MATCH ? AND m.chat_id = ?",
+    "episodes": "SELECT CAST(strftime('%Y', event_start_ts, 'unixepoch') AS INT) y, COUNT(*) c FROM mca_episodes WHERE chat_id = ? GROUP BY y; SELECT mapping_status, COUNT(*) FROM mca_episodes WHERE chat_id = ? GROUP BY mapping_status",
+    "lore_density": "SELECT timestamp/1800 AS b, COUNT(*) c FROM smart_messages WHERE chat_id = ? GROUP BY b ORDER BY c DESC LIMIT 20; WITH hits AS (SELECT m.id, m.timestamp, ROW_NUMBER() OVER (ORDER BY m.timestamp ASC, m.id ASC) rn FROM smart_messages m WHERE m.chat_id = ? AND m.id IN (SELECT rowid FROM smart_messages_fts WHERE smart_messages_fts MATCH ?)) SELECT id, timestamp FROM hits WHERE rn % ? = 0 ORDER BY timestamp ASC, id ASC LIMIT ?",
+    "lore_graph_slice": "SELECT id FROM nodes WHERE chat_id = ? ORDER BY id LIMIT 2000; SELECT e.id, e.fact_id FROM edges e WHERE e.chat_id = ? AND (e.source_id IN (<ids>) OR e.target_id IN (<ids>))"
+  },
+  "counts": {
+    "smart_messages": {
+      "c": 2087571,
+      "mn": 1670419898,
+      "mx": 1795187666
+    },
+    "graph_facts": {
+      "c": 33424
+    },
+    "graph_facts_by_status": {
+      "chat_meme": 145,
+      "confirmed": 32133,
+      "dossier_portrait": 55,
+      "tentative": 376,
+      "unconfirmed": 715
+    },
+    "graph_facts_by_origin": {
+      "bot_direct_reply": 1106,
+      "bot_self_reply": 1410,
+      "chat_history": 16714,
+      "derived_belief": 681,
+      "history_import": 8927,
+      "search_fact": 2071,
+      "user_memory": 15,
+      "video_transcript": 111,
+      "voice_transcript": 2185,
+      "web_content": 47,
+      "youtube_content": 157
+    },
+    "graph_facts_fts": {
+      "c": 34867
+    },
+    "smart_messages_fts": {
+      "c": 2100590
+    },
+    "graph_facts_vec_rowids": {
+      "c": 31704
+    },
+    "smart_archive_rowids": {
+      "c": 0
+    },
+    "smart_archive_facts": {
+      "c": 0
+    },
+    "mca_episodes": {
+      "c": 212
+    },
+    "mca_experience_episodes": {
+      "c": 3435
+    },
+    "nodes": {
+      "c": 35397
+    },
+    "edges": {
+      "c": 74934
+    },
+    "protected_facts": {
+      "c": 1
+    },
+    "users_meta": {
+      "c": 170
+    }
+  },
+  "provenance": {
+    "target_user": 1033,
+    "subject_ref_id": 7513,
+    "speaker_author_id": 930,
+    "tg_message_id": 1091,
+    "source_ids": 681,
+    "ref_without_name": 6856,
+    "total": 33424
+  },
+  "provenance_by_origin": [
+    {
+      "origin": "chat_history",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 16714
+    },
+    {
+      "origin": "history_import",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 8927
+    },
+    {
+      "origin": "voice_transcript",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 2185
+    },
+    {
+      "origin": "search_fact",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 2071
+    },
+    {
+      "origin": "bot_self_reply",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 1410
+    },
+    {
+      "origin": "bot_direct_reply",
+      "tg_message_id": 1091,
+      "source_ids": 0,
+      "total": 1106
+    },
+    {
+      "origin": "derived_belief",
+      "tg_message_id": 0,
+      "source_ids": 681,
+      "total": 681
+    },
+    {
+      "origin": "youtube_content",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 157
+    },
+    {
+      "origin": "video_transcript",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 111
+    },
+    {
+      "origin": "web_content",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 47
+    },
+    {
+      "origin": "user_memory",
+      "tg_message_id": 0,
+      "source_ids": 0,
+      "total": 15
+    }
+  ],
+  "g1": {
+    "series": {
+      "graph_facts_message_timestamp": [
+        {
+          "year": 2022,
+          "count": 96,
+          "share_of_total": 0.002872
+        },
+        {
+          "year": 2023,
+          "count": 1419,
+          "share_of_total": 0.042455
+        },
+        {
+          "year": 2024,
+          "count": 1762,
+          "share_of_total": 0.052717
+        },
+        {
+          "year": 2025,
+          "count": 3891,
+          "share_of_total": 0.116413
+        },
+        {
+          "year": 2026,
+          "count": 3089,
+          "share_of_total": 0.092419
+        },
+        {
+          "year": null,
+          "count": 23167,
+          "share_of_total": 0.693125
+        }
+      ],
+      "graph_facts_rag_ts": [
+        {
+          "year": 2022,
+          "count": 96,
+          "share_of_total": 0.002872
+        },
+        {
+          "year": 2023,
+          "count": 1419,
+          "share_of_total": 0.042455
+        },
+        {
+          "year": 2024,
+          "count": 1762,
+          "share_of_total": 0.052717
+        },
+        {
+          "year": 2025,
+          "count": 3891,
+          "share_of_total": 0.116413
+        },
+        {
+          "year": 2026,
+          "count": 26256,
+          "share_of_total": 0.785543
+        }
+      ],
+      "graph_facts_created_at": [
+        {
+          "year": 2026,
+          "count": 33424,
+          "share_of_total": 1.0
+        }
+      ],
+      "graph_facts_last_confirmed_at": [
+        {
+          "year": 2026,
+          "count": 33424,
+          "share_of_total": 1.0
+        }
+      ],
+      "graph_facts_confirmed_rag_ts": [
+        {
+          "year": 2022,
+          "count": 96,
+          "share_of_total": 0.002988
+        },
+        {
+          "year": 2023,
+          "count": 1419,
+          "share_of_total": 0.04416
+        },
+        {
+          "year": 2024,
+          "count": 1762,
+          "share_of_total": 0.054835
+        },
+        {
+          "year": 2025,
+          "count": 3891,
+          "share_of_total": 0.12109
+        },
+        {
+          "year": 2026,
+          "count": 24965,
+          "share_of_total": 0.776927
+        }
+      ],
+      "graph_facts_history_import_message_ts": [
+        {
+          "year": 2022,
+          "count": 96,
+          "share_of_total": 0.010754
+        },
+        {
+          "year": 2023,
+          "count": 1419,
+          "share_of_total": 0.158956
+        },
+        {
+          "year": 2024,
+          "count": 1762,
+          "share_of_total": 0.197379
+        },
+        {
+          "year": 2025,
+          "count": 3891,
+          "share_of_total": 0.435869
+        },
+        {
+          "year": 2026,
+          "count": 1759,
+          "share_of_total": 0.197043
+        }
+      ],
+      "graph_facts_non_import_message_ts": [
+        {
+          "year": 2026,
+          "count": 1330,
+          "share_of_total": 1.0
+        }
+      ],
+      "smart_messages_timestamp": [
+        {
+          "year": 2022,
+          "count": 21383,
+          "share_of_total": 0.010243
+        },
+        {
+          "year": 2023,
+          "count": 314090,
+          "share_of_total": 0.150457
+        },
+        {
+          "year": 2024,
+          "count": 382046,
+          "share_of_total": 0.18301
+        },
+        {
+          "year": 2025,
+          "count": 810831,
+          "share_of_total": 0.388409
+        },
+        {
+          "year": 2026,
+          "count": 559221,
+          "share_of_total": 0.267881
+        }
+      ],
+      "mca_episodes_event_start_ts": [
+        {
+          "year": 2022,
+          "count": 2,
+          "share_of_total": 0.009434
+        },
+        {
+          "year": 2023,
+          "count": 93,
+          "share_of_total": 0.438679
+        },
+        {
+          "year": 2024,
+          "count": 92,
+          "share_of_total": 0.433962
+        },
+        {
+          "year": 2025,
+          "count": 9,
+          "share_of_total": 0.042453
+        },
+        {
+          "year": 2026,
+          "count": 16,
+          "share_of_total": 0.075472
+        }
+      ],
+      "mca_episodes_discovered_at": [
+        {
+          "year": 2026,
+          "count": 212,
+          "share_of_total": 1.0
+        }
+      ],
+      "mca_experience_episodes_created_at": [
+        {
+          "year": 2026,
+          "count": 3435,
+          "share_of_total": 1.0
+        }
+      ],
+      "edges_last_updated": [
+        {
+          "year": 2026,
+          "count": 74934,
+          "share_of_total": 1.0
+        }
+      ],
+      "summary_source_windows_from": [
+        {
+          "year": 2026,
+          "count": 28,
+          "share_of_total": 1.0
+        }
+      ]
+    },
+    "graph_facts_total": 33424,
+    "graph_facts_null_message_timestamp": 23167,
+    "rag_ts_2026": 26256,
+    "rag_ts_2026_share": 0.785543,
+    "message_ts_2026_share": 0.092419,
+    "old_2022_2025_facts": 7168
+  },
+  "decay": {
+    "basis": "last_confirmed_at (code at 2.58.225, operative policy only)",
+    "now_ts": 1795187666,
+    "half_life_days": 60.0,
+    "floor": 0.1,
+    "facts_confirmed": 32133,
+    "created_at_range_utc": [
+      "2026-08-19T18:40:02+00:00",
+      "2026-11-20T14:09:47+00:00"
+    ],
+    "last_confirmed_at_range_utc": [
+      "2026-08-19T18:40:02+00:00",
+      "2026-11-20T14:09:47+00:00"
+    ],
+    "age_days": {
+      "min": 0.04,
+      "p10": 2.59,
+      "p50": 43.13,
+      "p90": 76.11,
+      "max": 92.86
+    },
+    "decay_factor": {
+      "min": 0.3421,
+      "p10": 0.4151,
+      "p50": 0.6076,
+      "p90": 0.9705,
+      "max": 0.9995
+    },
+    "w_eff": {
+      "min": 0.1,
+      "p10": 0.1246,
+      "p50": 0.2901,
+      "p90": 0.4895,
+      "max": 0.9988
+    },
+    "floor_hits": 308,
+    "floor_share": 0.009585,
+    "top100_weight_vs_weff_overlap": 59,
+    "counterfactual_message_date_basis": {
+      "note": "NOT the code basis; shows what the same formula would do if aged from rag_ts",
+      "floor_hits": 9065,
+      "floor_share": 0.282109,
+      "top100_weight_vs_cf_overlap": 56,
+      "age_days_p50": 43.14
+    },
+    "policy_note": "at 2.58.225 _effective_weight applies decay only for policy='operative'; historical/auto return weight unchanged (summary_memory.py:1141-1177)"
+  },
+  "freshness_bonus": {
+    "constant": 12.0,
+    "code": "mca_retrieval_context.py:484,1407; applied only when sent_at and not no_age_bias",
+    "direct_rag": "inactive: preserve_channel_order=True (direct_chat_service.py:15417) bypasses typed_rank_score",
+    "episode_path": "inactive: no_age_bias=True (direct_chat_service.py:11192)",
+    "eligible_facts_within_365d": 25376,
+    "eligible_share": 0.789718,
+    "verdict": "REJECTED as active mechanism on the measured direct/episode paths; eligibility is counterfactual"
+  },
+  "quota": {
+    "quota": 50,
+    "target_user_groups": 58,
+    "target_user_max_active": 10,
+    "target_user_groups_ge_50": 0,
+    "target_user_groups_ge_40": 0,
+    "subject_ref_groups": 66,
+    "subject_ref_max_active": 748,
+    "subject_ref_groups_ge_50": 27,
+    "archived_fact_rows": 0,
+    "expired_confirmed_rows_at_as_of": 5950,
+    "protected_facts": 1,
+    "verdict": "quota is not a binding boundary on this snapshot: 0 target_user groups reach 50 active confirmed facts and there are 0 archived_fact rows"
+  },
+  "profile": {
+    "subject_ref": {
+      "subject_ref_groups_ge_10_active": 34,
+      "operative_all_2026": 34,
+      "whole_all_2026": 34,
+      "historical_multiperiod_ge_2_years": 34,
+      "distinct_year_counts_historical": {
+        "5": 34
+      },
+      "examples": [
+        {
+          "subject_ref_id": 16186,
+          "active": 748,
+          "operative_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "whole_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "historical_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2025,
+            2024,
+            2023,
+            2022
+          ]
+        },
+        {
+          "subject_ref_id": 15612,
+          "active": 605,
+          "operative_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "whole_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "historical_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2025,
+            2024,
+            2023,
+            2022
+          ]
+        },
+        {
+          "subject_ref_id": 16517,
+          "active": 558,
+          "operative_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "whole_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "historical_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2025,
+            2024,
+            2023,
+            2022
+          ]
+        }
+      ]
+    },
+    "legacy_target_user": {
+      "groups_ge_10_active": 1,
+      "operative_all_2026": 1,
+      "whole_all_2026": 1,
+      "examples": [
+        {
+          "active": 10,
+          "operative_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ],
+          "whole_years": [
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026,
+            2026
+          ]
+        }
+      ]
+    },
+    "note": "old imported facts carry message_timestamp 2022-2025 but no subject_ref_id/target_user; whole scope therefore stays 2026 for attributed people"
+  },
+  "fts": {
+    "token": "neutral high-frequency token (not an acceptance query; no text emitted)",
+    "graph_facts_fts_rows": 34867,
+    "smart_messages_fts_rows": 2100590,
+    "graph_facts_token_hits": 462,
+    "graph_facts_token_years": [
+      {
+        "year": 2023,
+        "count": 1,
+        "share_of_total": 0.002165
+      },
+      {
+        "year": 2024,
+        "count": 1,
+        "share_of_total": 0.002165
+      },
+      {
+        "year": 2025,
+        "count": 10,
+        "share_of_total": 0.021645
+      },
+      {
+        "year": 2026,
+        "count": 450,
+        "share_of_total": 0.974026
+      }
+    ],
+    "smart_messages_token_hits": 120926,
+    "smart_messages_token_years": [
+      {
+        "year": 2022,
+        "count": 1037,
+        "share_of_total": 0.008575
+      },
+      {
+        "year": 2023,
+        "count": 14113,
+        "share_of_total": 0.116708
+      },
+      {
+        "year": 2024,
+        "count": 20864,
+        "share_of_total": 0.172535
+      },
+      {
+        "year": 2025,
+        "count": 51733,
+        "share_of_total": 0.427807
+      },
+      {
+        "year": 2026,
+        "count": 33179,
+        "share_of_total": 0.274374
+      }
+    ],
+    "year_filter_in_code": "none in search_messages_fts (database.py:9463-9535); year only via optional since_ts/until_ts from the request"
+  },
+  "episodes": {
+    "total": 212,
+    "years_event_start": [
+      {
+        "year": 2022,
+        "count": 2,
+        "share_of_total": 0.009434
+      },
+      {
+        "year": 2023,
+        "count": 93,
+        "share_of_total": 0.438679
+      },
+      {
+        "year": 2024,
+        "count": 92,
+        "share_of_total": 0.433962
+      },
+      {
+        "year": 2025,
+        "count": 9,
+        "share_of_total": 0.042453
+      },
+      {
+        "year": 2026,
+        "count": 16,
+        "share_of_total": 0.075472
+      }
+    ],
+    "mapping_status": {
+      "unmapped": 212
+    },
+    "message_keys_nonempty": 212,
+    "claims_nonempty": 148,
+    "participants_nonempty": 212,
+    "story_episode_links": 213,
+    "experience_episodes": 3435,
+    "note": "episode pool is old-heavy but small (212 for 2.09M messages); all rows are mapping_status=unmapped"
+  },
+  "lore_density": {
+    "all_messages_30min_buckets": 55020,
+    "max_bucket_messages": 2648,
+    "avg_bucket_messages": 37.94,
+    "top3_bucket_message_share": 0.003129,
+    "top10_bucket_years": [
+      2025,
+      2025,
+      2025,
+      2025,
+      2025,
+      2026,
+      2025,
+      2026,
+      2025,
+      2026
+    ],
+    "top20": [
+      {
+        "bucket_start_utc": "2025-08-05T12:30:00+00:00",
+        "messages": 2648
+      },
+      {
+        "bucket_start_utc": "2025-08-05T13:00:00+00:00",
+        "messages": 2149
+      },
+      {
+        "bucket_start_utc": "2025-07-31T18:30:00+00:00",
+        "messages": 1735
+      },
+      {
+        "bucket_start_utc": "2025-12-29T18:00:00+00:00",
+        "messages": 1452
+      },
+      {
+        "bucket_start_utc": "2025-05-06T17:30:00+00:00",
+        "messages": 922
+      },
+      {
+        "bucket_start_utc": "2026-09-02T17:30:00+00:00",
+        "messages": 787
+      },
+      {
+        "bucket_start_utc": "2025-07-19T04:30:00+00:00",
+        "messages": 769
+      },
+      {
+        "bucket_start_utc": "2026-09-02T18:00:00+00:00",
+        "messages": 721
+      },
+      {
+        "bucket_start_utc": "2025-07-30T16:30:00+00:00",
+        "messages": 694
+      },
+      {
+        "bucket_start_utc": "2026-08-25T07:00:00+00:00",
+        "messages": 637
+      },
+      {
+        "bucket_start_utc": "2026-09-02T07:00:00+00:00",
+        "messages": 636
+      },
+      {
+        "bucket_start_utc": "2025-07-19T05:00:00+00:00",
+        "messages": 596
+      },
+      {
+        "bucket_start_utc": "2026-09-02T13:00:00+00:00",
+        "messages": 587
+      },
+      {
+        "bucket_start_utc": "2026-09-02T07:30:00+00:00",
+        "messages": 563
+      },
+      {
+        "bucket_start_utc": "2026-09-29T10:30:00+00:00",
+        "messages": 534
+      },
+      {
+        "bucket_start_utc": "2025-07-21T15:00:00+00:00",
+        "messages": 534
+      },
+      {
+        "bucket_start_utc": "2025-08-17T09:30:00+00:00",
+        "messages": 533
+      },
+      {
+        "bucket_start_utc": "2026-03-05T16:30:00+00:00",
+        "messages": 532
+      },
+      {
+        "bucket_start_utc": "2025-04-13T08:30:00+00:00",
+        "messages": 532
+      },
+      {
+        "bucket_start_utc": "2026-09-04T07:30:00+00:00",
+        "messages": 531
+      }
+    ],
+    "token_probe": {
+      "token_hits": 120926,
+      "stride": 404,
+      "sampled_hits": 299,
+      "sampled_years": {
+        "2022": 2,
+        "2023": 35,
+        "2024": 52,
+        "2025": 128,
+        "2026": 82
+      },
+      "stride_top3_windows": [
+        {
+          "start_utc": "2022-12-15T14:00:00+00:00",
+          "hits": 1,
+          "year": 2022
+        },
+        {
+          "start_utc": "2022-12-27T05:30:00+00:00",
+          "hits": 1,
+          "year": 2022
+        },
+        {
+          "start_utc": "2023-01-05T18:00:00+00:00",
+          "hits": 1,
+          "year": 2023
+        }
+      ],
+      "exact_top5_windows": [
+        {
+          "start_utc": "2026-09-02T18:00:00+00:00",
+          "hits": 72,
+          "year": 2026
+        },
+        {
+          "start_utc": "2024-11-12T12:00:00+00:00",
+          "hits": 54,
+          "year": 2024
+        },
+        {
+          "start_utc": "2026-08-25T07:00:00+00:00",
+          "hits": 52,
+          "year": 2026
+        },
+        {
+          "start_utc": "2024-11-12T13:30:00+00:00",
+          "hits": 50,
+          "year": 2024
+        },
+        {
+          "start_utc": "2026-09-02T17:30:00+00:00",
+          "hits": 47,
+          "year": 2026
+        }
+      ],
+      "note": "neutral-token structural probe, not the acceptance topic; exact density is measured separately from the code's stride sample"
+    }
+  },
+  "lore_graph_slice": {
+    "node_scan_limit": 2000,
+    "nodes_total": 35397,
+    "nodes_scanned": 2000,
+    "node_share_scanned": 0.056502,
+    "edges_adjacent_to_scanned_nodes": 50450,
+    "edges_adjacent_with_fact_id": 10126,
+    "edges_total": 74934,
+    "edge_share_adjacent": 0.673259,
+    "linked_fact_years": {
+      "2026": 10083,
+      "null": 43
+    },
+    "note": "structural reproduction of the 2000-node scan; topic matching not measured"
+  },
+  "branch_table": [
+    {
+      "branch": "G1 year histogram / density",
+      "verdict": "CONFIRMED (histogram reproduced; 2026 share depends on timestamp basis)",
+      "measured": "graph_facts 33424: message_timestamp 2022=96, 2023=1419, 2024=1762, 2025=3891, 2026=3089, NULL=23167; rag_ts 2026=26256 (78.6%); old 2022-2025=7168 (21.4%)",
+      "not_measured": "exact 10.11 histogram denominator (22,889) is not the 2.58.225 snapshot; old-year counts match exactly, 2026/NULL split differs",
+      "code_ref": "rag_ts = COALESCE(message_timestamp, created_at), summary_memory.py _search_graph_facts docstring"
+    },
+    {
+      "branch": "Decay half-life 60 / floor 0.1",
+      "verdict": "REJECTED as old-content penalty on this snapshot (basis last_confirmed_at; old facts are not floored); static multiplier confirmed; composition not measured",
+      "measured": "operative basis last_confirmed_at: ages {'min': 0.04, 'p10': 2.59, 'p50': 43.13, 'p90': 76.11, 'max': 92.86} days, factor p50=0.6076, floor hits=308/32133 (1.0%); top-100 weight/weff overlap=59/100; historical/auto = no decay by code; counterfactual message-date basis floors all 7168 old facts",
+      "not_measured": "actual top-k composition requires a query; counterfactual message-date basis would floor 9065/32133 (28.2%) overall",
+      "code_ref": "summary_memory.py:1141-1177; operative-only branch"
+    },
+    {
+      "branch": "Freshness bonus 12.0",
+      "verdict": "REJECTED as active mechanism on direct RAG / episode path",
+      "measured": "eligible within 365d=25376/32133 (79.0%) if the bonus were active; direct RAG preserve_channel_order=True bypasses typed_rank_score; episodes no_age_bias=True",
+      "not_measured": "other consumers (memory_search/dig with default channels) were not exercised",
+      "code_ref": "mca_retrieval_context.py:484,1407; direct_chat_service.py:15417,11192"
+    },
+    {
+      "branch": "Quota 50 as history boundary",
+      "verdict": "REJECTED as binding boundary on this snapshot",
+      "measured": "target_user groups=58, max active=10, groups>=50=0, archived_fact=0, expired confirmed=5950",
+      "not_measured": "quota behaviour under future growth; protected_facts=1",
+      "code_ref": "settings.py:3039; database.py:12400-12445; summary_memory.py:5078-5105"
+    },
+    {
+      "branch": "Profile 10 freshest",
+      "verdict": "CONFIRMED for operative; whole scope stays 2026 because old facts are unattributed; historical multiperiod covers old years only via unattributed fallback",
+      "measured": "subject_ref groups>=10 active=34, operative 10/10 2026=34, whole 10/10 2026=34, historical >=2 years=34",
+      "not_measured": "real query-level profile composition; only static SQL order reproduced",
+      "code_ref": "database.py:12686-12742 (operative/whole), 12955-13105 (multiperiod)"
+    },
+    {
+      "branch": "FTS year windows",
+      "verdict": "CONFIRMED: no year predicate in FTS; old years are present in the index",
+      "measured": "smart_messages_fts=2100590, token hits=120926, years={2022: 1037, 2023: 14113, 2024: 20864, 2025: 51733, 2026: 33179}; graph_facts_fts=34867, token hits=462, years={2023: 1, 2024: 1, 2025: 10, 2026: 450}",
+      "not_measured": "FTS latency on a year-bounded dig (not rerun)",
+      "code_ref": "database.py:9463-9535; optional since_ts/until_ts only"
+    },
+    {
+      "branch": "Episodes channel",
+      "verdict": "CONFIRMED: episode pool is old-heavy, not 2026-dominant; reachability not measured",
+      "measured": "episodes=212, event years={2022: 2, 2023: 93, 2024: 92, 2025: 9, 2026: 16}, message_keys nonempty=212, mapping_status={'unmapped': 212}",
+      "not_measured": "episode retrieval/ranking under a real query; episode-to-message reachability",
+      "code_ref": "mca_episodes schema; direct_chat_service.py:11192 episode path"
+    },
+    {
+      "branch": "Летописец density-window",
+      "verdict": "CONFIRMED structurally: 30-min buckets, but the max_scan=300 stride sample flattens density and tie-breaks to earliest windows for high-frequency terms",
+      "measured": "buckets=55020, max=2648, top-10 bucket years=[2025, 2025, 2025, 2025, 2025, 2026, 2025, 2026, 2025, 2026]; neutral-token exact top5=[{'start_utc': '2026-09-02T18:00:00+00:00', 'hits': 72, 'year': 2026}, {'start_utc': '2024-11-12T12:00:00+00:00', 'hits': 54, 'year': 2024}, {'start_utc': '2026-08-25T07:00:00+00:00', 'hits': 52, 'year': 2026}, {'start_utc': '2024-11-12T13:30:00+00:00', 'hits': 50, 'year': 2024}, {'start_utc': '2026-09-02T17:30:00+00:00', 'hits': 47, 'year': 2026}], stride top3=[{'start_utc': '2022-12-15T14:00:00+00:00', 'hits': 1, 'year': 2022}, {'start_utc': '2022-12-27T05:30:00+00:00', 'hits': 1, 'year': 2022}, {'start_utc': '2023-01-05T18:00:00+00:00', 'hits': 1, 'year': 2023}]",
+      "not_measured": "the acceptance topic and its 230,340-match window; 2000-node graph slice topic match",
+      "code_ref": "database.py:9865-9945; 9756 (2000-node cap)"
+    },
+    {
+      "branch": "Vector leg",
+      "verdict": "NOT MEASURED",
+      "measured": "graph_facts_vec_rowids=31704 / graph_facts 33424 (94.9%); smart_archive vec rows=0, smart_archive_facts=0",
+      "not_measured": "vec0 extension unavailable in the local Python SQLite build ('no such module: vec0'); no KNN/cosine execution",
+      "code_ref": "snapshot schema; vec0 shadow tables readable, vector payload not"
+    }
+  ],
+  "limitations": [
+    "Read-only SQL only; no LLM, Telegram, deploy, product code or writes.",
+    "vec0 module is not available in the local SQLite build, so vector/KNN and smart_archive vector contents were not executed.",
+    "The snapshot is a predeploy copy of 2.58.225 (as-of 2026-11-20T15:14:26Z); production continued afterwards.",
+    "Runtime hot overrides for decay/quota are not in the SQLite snapshot; the static arithmetic uses factory defaults 60/0.1/50 and the pinned effective flag values.",
+    "The 10.11 histogram denominator (22,889 facts) is not this snapshot; only the 2022-2025 counts (96/1419/1762/3891) match exactly.",
+    "Query-level retrieval composition (top-k after cosine/FTS) was not re-executed; only static rank multipliers and SQL selections were measured.",
+    "FTS/density probes use a neutral high-frequency token, not the acceptance topic; no message text or names are emitted."
+  ],
+  "order_control": {
+    "root_cause_artifact_added": "2026-11-10, commit db3bf22f8 (git log --diff-filter=A)",
+    "closeout_artifact_added": "2026-11-19, commit cd6cd28eb",
+    "first_time03_fix_release": "2.58.220, 2026-11-20 (d03027b1)",
+    "statement": "the root-cause artifact predates the fix; this file does not claim the fix works or that VMQ-TIME-05 is closed"
+  }
+}
