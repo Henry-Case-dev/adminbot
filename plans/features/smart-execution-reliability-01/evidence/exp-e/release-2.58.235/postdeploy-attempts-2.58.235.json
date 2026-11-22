@@ -1,0 +1,131 @@
+{
+  "release": "2.58.235",
+  "kind": "postdeploy_attempts_readonly",
+  "host": "192.255.209.205",
+  "observed_at": "2026-11-22T11:44:10Z",
+  "read_only": true,
+  "service": {
+    "unit_state": "active/running",
+    "main_pid": 3246212,
+    "nrestarts": 0,
+    "bot_procs": 1,
+    "health": {"status": "ok", "version": "2.58.235"}
+  },
+  "job": {
+    "id_prefix": "4f63b7b8",
+    "status": "failed",
+    "attempt": 3,
+    "max_attempts": 3,
+    "reason_code": "attempts_exhausted",
+    "error_code": "attempts_exhausted",
+    "created_at": "2026-11-22T11:11:26Z",
+    "finished_at": "2026-11-22T11:43:29Z",
+    "updated_at": "2026-11-22T11:43:49Z",
+    "heartbeat_at": "2026-11-22T11:43:49Z",
+    "lifetime_s": 1923,
+    "terminal_counters_present": false,
+    "observed_transitions": [
+      {"at": "2026-11-22T11:11:26Z", "event": "attempt1_started"},
+      {"at": "2026-11-22T11:29:00Z", "event": "attempt1_requeued_worker_lost", "attempt_after": 2},
+      {"at": "2026-11-22T11:38:36Z", "event": "still_queued_attempt2_worker_lost"},
+      {"at": "2026-11-22T11:43:29Z", "event": "attempt3_failed_attempts_exhausted"}
+    ]
+  },
+  "heartbeat_analysis": {
+    "failed_job_hb_gap_s": 0,
+    "completed_jobs_hb_gap_s": {"03e5e5d3": 18, "f14acc00": 11, "014f0a25": 10, "738ea588": 9, "741b7852": 19},
+    "conclusion": "heartbeat_at is not periodically updated for this job kind (hb gap == duration on completed jobs); worker_lost is registry/watchdog based, not a heartbeat timeout",
+    "exact_trigger": "RFL"
+  },
+  "counters": {
+    "present": {},
+    "semantic_batches_run": null,
+    "semantic_throughput_rows": null,
+    "semantic_selected": null,
+    "semantic_extracted": null,
+    "semantic_candidates": null,
+    "semantic_truncated": null,
+    "semantic_llm_unavailable": null,
+    "reason": "job never reached the counter-persist branch; all 3 attempts ended via watchdog/exhaustion"
+  },
+  "truncation_window": {
+    "from": "2026-11-22T11:29:00Z",
+    "to": "2026-11-22T11:44:10Z",
+    "semantic_batch_truncated": 4,
+    "semantic_batch_failed": 0,
+    "shapes": [
+      {"rows": 116, "budget": 4608, "attempt": 1},
+      {"rows": 116, "budget": 8192, "attempt": 2},
+      {"rows": 116, "budget": 8192, "attempt": 3},
+      {"rows": 119, "budget": 8192, "attempt": 3}
+    ],
+    "kind": "truncated_reasoning",
+    "finish_reason": "length",
+    "fresh_lanes": 2,
+    "deferred_chats": 2,
+    "truncated_chats": 2,
+    "next_retry_at": "2026-11-22T11:41:27Z"
+  },
+  "lag": {
+    "before": {"source": "job 03e5e5d3 payload", "at": "2026-11-22T10:54:47Z", "rows": 2049066, "pending": 11120, "watermark": 2426259, "cursor_main": 43064, "cursor_second": 2415118, "worst_rows": 2047347},
+    "after": {"source": "progress snapshot in failed job payload", "at": "2026-11-22T11:41:27Z", "rows": 2048577, "pending": 11060, "watermark": 2426305, "cursor_main": 43529, "cursor_second": 2415993, "worst_rows": 2046903},
+    "delta_rows": -489,
+    "delta_pending": -60,
+    "delta_watermark": 46,
+    "delta_cursor_main": 465,
+    "delta_cursor_second": 875,
+    "oldest_ts": 1670419898,
+    "oldest_age_seconds": 124927789,
+    "actionable_rows": 0,
+    "actionable_chats": 0,
+    "note": "real but small decline under continuing inflow; 2M backlog not drained; zero not substituted"
+  },
+  "data": {
+    "smart_messages": {"before_deploy": 2104031, "now": 2104079, "delta": 48, "deletions": false},
+    "task_jobs": {"before_deploy": 57977, "now": 58023},
+    "mca_events": {"before_deploy": 491638, "now": 492425},
+    "smart_archive_facts": {"before_deploy": 0, "now": 0},
+    "memory_lessons": "table_absent",
+    "sqlite_user_version": 48,
+    "tables": 130,
+    "schema_migrations": [37, 48]
+  },
+  "journal": {
+    "from": "2026-11-22T11:29:00Z",
+    "to": "2026-11-22T11:44:10Z",
+    "lines": 768,
+    "worker_lost": 1,
+    "watchdog_takeover": {"at": "2026-11-22T11:43:29Z", "outcome": "failed"},
+    "heartbeat_mentions": 54,
+    "semantic_batch_truncated": 4,
+    "semantic_batch_failed": 0,
+    "traceback": 1,
+    "traceback_module": "services/initiative_observer.py",
+    "error": 3
+  },
+  "acl": {
+    "get_roles": 401,
+    "get_admins": 401,
+    "bot_roles_builtin": 4,
+    "bot_roles_custom": 0,
+    "bot_admins": 3,
+    "chat_admins": 1,
+    "md5_bot_settings": "9a9538b00fede9fbc033742fdbea4ae9",
+    "positive_writes": false
+  },
+  "conclusion": {
+    "deploy_health": "ok",
+    "functional_state": "job cannot complete; attempts exhausted after 32 min; terminal counters absent",
+    "progress": "cursors +465/+875, lag -489; truncation persists at 8192",
+    "data_loss": false,
+    "rollback_indicated": false,
+    "owner_of_fix": "Builder (catch-up duration vs worker lease/watchdog, counter persistence before terminal transition)"
+  },
+  "limitations": [
+    "single SSH connection per fail2ban policy",
+    "progress_at / next_retry_at columns exist but were not read in this pass",
+    "attempt chronology reconstructed from observed points, not continuous tracking",
+    "journal kept as counts only, no full line texts",
+    "no throughput claim: counters absent, cursor advance used as the only hard progress proof"
+  ]
+}
