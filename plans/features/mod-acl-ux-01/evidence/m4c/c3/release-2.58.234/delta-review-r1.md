@@ -7,11 +7,83 @@
   **`a7616de4adffa60be1d94be411e075599ad0a945`** (tracked clean, untracked clean) и base worktree
   `.../mod-acl-hardening-2-58-233-6be596e06fd2-8e3c6257` @ **`f232a3a30a79c074fc3d7fa75d8aa947720d76a4`**.
   Новых worktree не создавалось; временные пробы - в `%TEMP%\opencode\rev234` (удалены).
-- **Вердикт: NEEDS_FIXES.** Прямой DDL 1 (`CHECK += 'access'`) безопасен и развертываем, но
-  **rollback-контракт релиза неверен**: откат к `f232a3a3` после любой audit-записи `field='access'`
-  ломает startup-DDL старого кода (ошибка CHECK), скрывается `ConfigCache.init()` и оставляет
-  PG-кэш ролей/админов пустым (ACL-эндпоинты 503, владелец не global_admin) плюс удаленный CHECK.
-  Это блокирует деплой до исправления rollback-плана/контракта (продуктовые байты при этом не менялись).
+- **Вердикт R2 (актуальный, addendum §10): APPROVED_FOR_DEPLOY.** B01 (rollback) закрыт:
+  prepared target `be23f5eff` + PostgreSQL-доказательство; forward DDL 1 безопасен. R1-вердикт
+  `NEEDS_FIXES` сохранен исторически в §0-R1 (B01 был реальным дефектом release-пакета).
+
+## 0-R2. Вердикт R2 (актуальный): APPROVED_FOR_DEPLOY
+
+```json
+{
+  "artifact_schema": "release-delta-review-addendum/v1",
+  "review": "R2 addendum",
+  "supersedes": "R1 NEEDS_FIXES (M4C-C3-DR234-B01)",
+  "verdict": "APPROVED_FOR_DEPLOY",
+  "deploy_scope": "conditional_on_mandatory_preflight_and_postdeploy_ddl_verification",
+  "reviewed_tip": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+  "content_tip": "3b18ca1dd0a3e6c9c528bcbb1a2a975276dcf49f",
+  "reviewed_base": "f232a3a30a79c074fc3d7fa75d8aa947720d76a4",
+  "rollback_target": "be23f5eff7287b02e2e91d9b5a5af2b474198beb",
+  "branch": "release/mod-acl-m4c3-2.58.234",
+  "rollback_branch": "rollback/mod-acl-m4c3-ddl-compatible",
+  "version": "2.58.234",
+  "db_schema": 48,
+  "ddl": 1,
+  "forward_ddl_safe": true,
+  "verified": false,
+  "blockers": [],
+  "b01": {
+    "status": "RESOLVED",
+    "raw_rollback_rule": "only when access_rows=0",
+    "prepared_target_rule": "access_rows>0 -> be23f5eff, not raw",
+    "target_scope": "f232a3a3 + services/pg_db.py 1/1 (CHECK += access); APP_VERSION 2.58.233; no C3 feature/UI",
+    "target_pg_db_blob": "0174c28b6abe8fd04385e97592f870c0629dd909 (identical to forward 3b18ca1dd)",
+    "target_ddl_statements": 62
+  },
+  "release_delta": {
+    "commits_since_content": 3,
+    "non_plans_files": "tests/test_acl_audit.py docstring only (comment-only, assertions unchanged)",
+    "product_diff": "empty for services/ web/ config/; pins and UI bytes unchanged",
+    "merges": 0
+  },
+  "independent_reproduction": {
+    "engine": "PGlite 0.5.17 / PostgreSQL 18.7 wasm, local scratch",
+    "ddl_source": "actual DDL_STATEMENTS extracted from git blobs f232a3a3 and be23f5eff by AST",
+    "raw_old_with_access": "applied 24; ADD at index 24 failed with SQLSTATE 23514; constraint count 0; row intact",
+    "prepared_target": "first start 62/62; insert access; second start 62/62; CHECK 11 values; access row preserved",
+    "raw_old_zero_access": "62/62; CHECK 10 values",
+    "accepted_values": "all 10 old values + access",
+    "forward_add_equals_target_add": true
+  },
+  "checks": {
+    "c3": "71 passed",
+    "focused": "576 passed",
+    "manifest_dry_run_actual_head": "version 2.58.234, dirty_tracked=false, branch ok, previous=null locally (no .deploy)",
+    "rollback_target_diff": "only services/pg_db.py 1/1; target pg_db blob == forward",
+    "runbook": "pre-rollback gate, PG targeted backup before DDL/rollback, 0/raw vs >0/target, expected constraint/DISTINCT, post-rollback constraint/roles/admins/GET, repeated startup, restore path, N07 corrected",
+    "no_false_raw_rollback_claim": true
+  },
+  "nonblocking": [
+    "M4C-C3-DR234-N01 matrix reset 37x118@320 (pre-existing; backlog)",
+    "M4C-C3-DR234-N02 preflight constraint/DISTINCT (addressed in runbook section 2.3; keep as accuracy note)",
+    "M4C-C3-DR234-N03 assembly BOM wording (corrected)",
+    "M4C-C3-DR234-N04 cosmetic plural/space (backlog)",
+    "carried C3-R1-N02..N08 backlog"
+  ],
+  "residual_operational_notes": [
+    "rollback target intentionally not F8-pinned (documented; not a release candidate; acceptance is DDL proof + startup)",
+    "confirm pg_dump/pg_restore availability and version before deploy; if absent, stop (fail-safe)",
+    "PGlite is not the production PostgreSQL version/environment; production DDL/constraint is verified postdeploy"
+  ],
+  "limitations": [
+    "No production/SSH/LLM/deploy in this review; VERIFIED is not claimed",
+    "PGlite reproduction is a local scratch PostgreSQL 18.7, not production",
+    "Browser Use not applicable in R2: no UI/product change since R1; R1 visual evidence remains valid for identical bytes"
+  ]
+}
+```
+
+## 0-R1. Вердикт R1 (исторический): NEEDS_FIXES
 
 ```json
 {
@@ -357,3 +429,46 @@ python tools/ui_mod_acl_m4c3_write_e2e.py   (5 viewports)
 python tools/release_manifest.py --dry-run  (actual HEAD)
 python probe: ConfigCache.init() with failing pg.init() -> pg_available False / empty roles
 ```
+
+## 10. Addendum R2 (2026-11-22 19:40 +12:00 / 07:40 UTC) - B01 RESOLVED
+
+- R2: release tip **`56e2450d2c02e3d8ac595b9a412a121127f57b57`**, content tip
+  **`3b18ca1dd...`**, base **`f232a3a3...`**, rollback target **`be23f5eff...`**; release worktree
+  at 56e2450d2 tracked/untracked clean. 3 docs commits; `tests/test_acl_audit.py` docstring
+  comment-only (assertions unchanged) - so the delta is docs + comment-only, not pure docs; product
+  dirs `services/ web/ config/` unchanged, pins and UI bytes unchanged. C3 71, focused 576.
+- Rollback target: diff vs base only `services/pg_db.py` 1/1 (CHECK += access); blob
+  `0174c28b...` byte-identical to forward `3b18ca1dd`; DDL 62 statements; APP_VERSION 2.58.233;
+  no C3 feature/UI; branch pushed without force.
+- B01 independently reproduced (PGlite 0.5.17 / PostgreSQL 18.7, local scratch; actual DDL lists
+  extracted from git blobs by AST, not hand-written):
+  - raw old f232a3a3 on a DB with an `access` row: 24 statements applied, ADD at index 24 failed
+    with SQLSTATE 23514, constraint count 0, data row intact;
+  - prepared target on a fresh DB: 62/62; insert `access`; second start 62/62; CHECK with 11 values;
+    `access` row preserved;
+  - raw old with zero `access` rows: 62/62; CHECK with 10 values;
+  - all 10 old values + `access` accepted by the target CHECK; forward ADD == target ADD.
+- Runbook/assembly corrected: pre-rollback gate `count(field=access)`, targeted PG backup before DDL
+  and before rollback, `0 -> raw` vs `>0 -> prepared target` (metadata-cleanup only with separate
+  authorization, never raw), expected constraint/DISTINCT checks, post-rollback constraint/roles/
+  admins/GET, repeated startup idempotency, restore path, N07 corrected. No remaining false claim
+  that raw f232a3a3 tolerates `access` rows.
+- Findings: **B01 RESOLVED**. N01-N04 remain nonblocking; N02 is addressed by runbook section 2.3,
+  N03 wording corrected; N01/N04 stay backlog. `C3-R1-N02..N08` remain backlog.
+- Residual operational notes (nonblocking): rollback target is intentionally not F8-pinned
+  (documented; not a release candidate); confirm `pg_dump`/`pg_restore` availability/version on the
+  host before deploy (otherwise stop - fail-safe); PGlite is not the production environment.
+- **Verdict: APPROVED_FOR_DEPLOY.** Forward DDL 1 is safe; rollback contract is now workable
+  (`0 -> raw`, `>0 -> prepared target`). Deploy only with the mandatory single-process/ACL/preflight,
+  SQLite+PG backups, actual-HEAD manifest, postdeploy DDL/constraint/identity/ACL/served-bytes checks,
+  and the corrected rollback rule. VERIFIED is not claimed (no deployed SHA/postdeploy evidence).
+- Commands: `git diff f232a3a3..be23f5ef` (only pg_db 1/1), `git diff 3b18ca1dd..56e2450d2`
+  (product empty), C3 71 + focused 576, manifest dry-run at actual HEAD, PGlite full-DDL repro.
+
+### Ограничения R2
+
+- PGlite - реальный PostgreSQL 18.7, но не production-версия/окружение; фактическое применение DDL
+  и constraint проверяются postdeploy.
+- SSH/production/LLM/деплой не вызывались; production-данные не читались; VERIFIED не заявлен.
+- Browser Use в R2 не применим: UI/продуктовые байты не менялись с R1; прежнее визуальное
+  evidence остается валидным для идентичных байтов.
