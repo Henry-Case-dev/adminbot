@@ -390,11 +390,13 @@ def _plumbing_outcome(a: Asserts, details: dict, summary: str) -> CheckOutcome:
         )
     return CheckOutcome(
         STATUS_NOT_OBSERVED,
-        "plumbing-контракт подтверждён; production-путь не наблюдался "
-        "(scripted doubles/синтетический вход): " + summary,
+        "plumbing-контракт подтверждён; production-источник/LLM не наблюдался "
+        "(production-код исполнен на scripted doubles/синтетическом входе): "
+        + summary,
         {**details, "assertions": assertions, "plumbing_pass": True},
         EVIDENCE_PLUMBING,
-        "scripted doubles/synthetic input; not production evidence",
+        "production code executed with scripted doubles/synthetic input; "
+        "not production evidence",
     )
 
 

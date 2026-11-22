@@ -150,7 +150,7 @@ venv/bin/python /tmp/smart_live_canary.py \
 `manifest.deployed_sha` = тому же SHA; все три поля входят в JSON.
 
 Документированная версия `HARNESS_VERSION=1.4.0` имеет
-`sha256=d950657177ed3af1d4a882dd92794b87dc9a9c0eac0d7d086853947358ae9783`
+`sha256=11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf`
 (именно это значение передаётся в `--expect-harness-sha256`).
 
 Дополнительно: `--checks a,b`, `--check-timeout SEC`, `--db-path PATH`,
