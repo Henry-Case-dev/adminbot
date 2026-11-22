@@ -29,6 +29,14 @@ cd /var/www/admin_bot && venv/bin/python \
 Git; такую копию нельзя выдавать за candidate-bound evidence без сверки
 sha256 с коммитом.
 
+S12 harness fix 1.4.0 закоммичен в planning checkout `master`; production
+2.58.236 работает на ветке `release/exp-e-trunc-lag-2.58.236`, и файл harness
+в deployed-дерево не входит. Поэтому для следующего live-прогона копировать
+именно закоммиченную master-копию, запускать с `--repo-path /var/www/admin_bot`
+(production-код) и `--expect-harness-sha256 <sha256>`; `tracked=false` в
+`harness_identity` для такой копии ожидаем, привязка — по sha256 harness и
+`repo.head` deployed-дерева.
+
 ```bash
 scp smart_live_canary.py root@192.255.209.205:/tmp/smart_live_canary.py
 ```
@@ -89,17 +97,33 @@ venv/bin/python "$HARNESS" --self-test --offline
 
 Self-test обязан исполняться на deployed-классах 2.58.200: перед проверками
 он сверяет, что `config.settings`/`services.tool_loop`/`services.direct_execution`/
-`services.model_capacity` импортированы из указанного дерева и что у
-`CapacityResult` есть `as_window_meta`. Чужой/устаревший checkout даёт
-явный `BLOCKED`-отказ без traceback, а не ложный PASS.
+`services.model_capacity` импортированы из указанного дерева, что у
+`CapacityResult` есть `as_window_meta`, у `ToolLoopResult` — `finalize_mode`,
+а `run_simple_tools`/`DirectChatService._l2_write_answer` доступны. Чужой/
+устаревший checkout даёт явный `BLOCKED`-отказ без traceback, а не ложный
+PASS.
+
+S12 harness fix (1.4.0) проверяет фактический контракт deployed 2.58.236:
+в release-ветке `release/exp-e-trunc-lag-2.58.236` у `ToolLoopResult` есть
+`finalize_mode` (`structured_partial`/`llm`/`fallback_phrase`), а
+`DEFAULT_EVIDENCE_CAP_CHARS` уже не является legacy-константой 4000. Поэтому
+self-test и targeted checks нужно запускать с `--repo-path` на
+deployed/release-дерево; planning checkout master может не содержать этот
+slice, и поведенческие L6-проверки тогда честно провалятся — это признак не
+того дерева, а не дефект harness. L2/L6 при этом остаются `plumbing`:
+production-код исполнен, но LLM/роутер заменены контролируемыми double'ами,
+реальный provider-вызов не выполняется.
 
 ## Версия, self-hash и привязка к candidate
 
-Harness `smart-live-canary/2`, `HARNESS_VERSION=1.3.0` (r2: defensive
+Harness `smart-live-canary/2`, `HARNESS_VERSION=1.4.0` (r2: defensive
 `budgets_enabled`, provenance-aware `k3_settings`, `external_reads` доказывает
 verified-файл исходника и отказ tool-path без сети; r3/F4: `external_scenarios`
-и `external_natural_request` закрывают шесть сценариев приёмки внешнего кода).
-Каждый JSON-прогон
+и `external_natural_request` закрывают шесть сценариев приёмки внешнего кода;
+r4/S12: `evidence_payload` исполняет production simple_tools → evidence pack →
+L2 Writer и фиксирует финальный LLM payload; `diagnostic_variants` приведён к
+фактическому production-контракту финализации; `effective_config` объявляет
+`SXR-A1-04`). Каждый JSON-прогон
 содержит:
 
 - `harness_sha256` — sha256 самого исполняемого файла, посчитанный в рантайме;
@@ -122,11 +146,11 @@ venv/bin/python /tmp/smart_live_canary.py \
 ```
 
 Несовпадение хэша — выход 2 до запуска проверок. Production-прогон должен
-показывать `repo.head` = deployed SHA, `repo.app_version` = `2.58.200`,
+показывать `repo.head` = deployed SHA, `repo.app_version` = `2.58.236`,
 `manifest.deployed_sha` = тому же SHA; все три поля входят в JSON.
 
-Документированная версия `HARNESS_VERSION=1.3.0` имеет
-`sha256=39600b90ebc0e7b6873846e1e2db1f512c0d5c8478ed5edf2f94c0acdad41119`
+Документированная версия `HARNESS_VERSION=1.4.0` имеет
+`sha256=d950657177ed3af1d4a882dd92794b87dc9a9c0eac0d7d086853947358ae9783`
 (именно это значение передаётся в `--expect-harness-sha256`).
 
 Дополнительно: `--checks a,b`, `--check-timeout SEC`, `--db-path PATH`,
@@ -150,16 +174,16 @@ venv/bin/python /tmp/smart_live_canary.py \
 
 | # | check id | req ids | Наблюдаемый факт |
 |---|----------|---------|------------------|
-| 1 | `effective_config` | SXR-L1-01, SXR-K3-01 | master budgets (global + все реальные чаты) по фактическому ключу deployed-резолвера `budgets_enabled` с источником значения, отсутствие env-enforcement, `MCA_TOOL_MAX_*`/fuse, legacy + async provider-catalog capacity для модели чата; неизвестная форма резолвера → честный провал с наблюдаемыми ключами (не `KeyError`) |
+| 1 | `effective_config` | SXR-L1-01, SXR-K3-01, SXR-A1-04 | master budgets (global + все реальные чаты) по фактическому ключу deployed-резолвера `budgets_enabled` с источником значения, отсутствие env-enforcement, `MCA_TOOL_MAX_*`/fuse, legacy + async provider-catalog capacity для модели чата; effective-значения по реальным чатам (`SXR-A1-04`), а не только factory settings; неизвестная форма резолвера → честный провал с наблюдаемыми ключами (не `KeyError`) |
 | 2 | `control_loop_off` | SXR-L1-01 | реальный `ToolRouter` + `chat_with_tools`: 5 LLM-раундов, 7 вызовов, 3 в одном раунде, каждый получил `role:"tool"`-результат, cap-скипов нет; сеть заблокирована на время сценария |
 | 3 | `caps_on_and_override` | SXR-L1-01 | in-memory budgets ON: заводские `0`-политики не режут; операторский override даёт `chain_call_limit`/`same_call` со структурным результатом на каждый вызов; значения восстановлены |
-| 4 | `evidence_payload` | SXR-L2-01 | 13 500 симв. несекретного источника под реальную ёмкость L2: доставлено целиком, хвостовой маркер сохранён, 3 связанных источника; при cap 900 — честная обрезка без «полного прочтения» |
+| 4 | `evidence_payload` | SXR-L2-01 | production `run_simple_tools` → `build_evidence_pack` → `DirectChatService._l2_write_answer`: 13 500 симв. и три связанных источника под реальную ёмкость L2 доходят до **финального LLM payload** (capture-double фиксирует точные сообщения), хвостовой маркер сохранён; при cap 900 — честная обрезка в payload без фиктивного «полного прочтения». Прямой вызов packer'а на синтетическом объекте больше не используется |
 | 5 | `capacity_scenarios` | SXR-L3-01 | 8 сценариев: current / <1M / >1M / unknown custom / switch / fallback / catalog-unavailable (in-memory инъекция) / context-overflow; source/confidence; 1M не выдаётся за verified |
 | 6 | `local_source_read` | SXR-L4-01 | `read_source_code` читает `services/tool_loop.py`: local+verified, `network_calls=0`, repo/commit/path == deployed SHA, git HEAD и `.deploy/release.json` совпадают |
 | 7 | `external_reads` | SXR-F2-01, SXR-F4-01, SXR-L5-01 | публичный GitHub реально прочитан по сети: (а) README — сеть + repo/commit/path identity и честный `verified=false` (по контракту SourceReader V1 `verified` выдаётся только файлу исходника, `source_kind=file`); (б) файл исходника `octocat/Spoon-Knife@main:index.html` — `verified=true`, kind=file, commit/path; (в) loopback/169.254.169.254 отклонены tool-path'ом ДО сети (`network_calls=0`; `read_source_code` — provider-scoped GitHub-инструмент, поэтому причина `unsupported/provider_unconfigured`, detail=host_not_supported); (г) прямой `SafeFetcher` — `destination_blocked`/`metadata_endpoint_blocked`, stage=resolve; (д) 404 отдан фактической причиной |
 | 7b | `external_scenarios` | SXR-F4-01, SXR-F2-01, SXR-L5-01 | F4-сценарии внешнего кода через production tool-path на публичном `githubtraining/hellogitworld` (маленькое дерево, учебный репо): (а) чтение по ветке `master` — `verified`, kind=file, commit 40-hex, точный path; (б) **переход к связанным источникам** — в ответе реально прочитанный смежный файл (`role=followup`, `verified=true`, `AppTest.java` → `App.java`) из того же commit; (в) **поиск файла/символа** — `operation=locate`, `symbol=main` на закреплённом commit предыдущего чтения → тот же commit и `src/main/java/com/github/App.java`, `symbol_found=true`; (г) **чтение по blob-ссылке** (`verified_url` предыдущего ответа) → та же commit/path идентичность и `verified=true`; (д) **недоступный репозиторий** → фактическая причина (`source_missing`/`auth_failed`/`rate_limit`/`provider_unavailable`), ровно один bounded запрос, без обхода прав; (е) **отдельной GitHub-команды нет** — ровно один tool `read_source_code` с операциями `discover|locate|read`, в реестре команд триггеров github/исходник/репозиторий нет. Запросы минимизированы: commit/`verified_url` переиспользуются, одинаковые аргументы кэшируются в пределах прогона |
 | 7c | `external_natural_request` | SXR-F4-01 | **естественный запрос о коде внешнего проекта** через Direct/L1: ОДИН реальный provider-вызов (`--allow-provider-calls`, общий `--max-provider-calls`), независимая формулировка; фиксируется решение модели (`capabilities_needed`, `tool_policy`, `execution_mode`) и фактическое исполнение `read_source_code` (status/verified/path/network_calls). Если модель не выбрала чтение исходников — честный `not_observed` с трассой решения, без подмены |
-| 8 | `diagnostic_variants` | SXR-L6-01 | 7 вариантов на одном `chat_with_tools` (все источники / один отказ / GitHub blocked+local / local down+remote / исследование невозможно / финальный LLM недоступен / technical deadline): данные сохранены, бессмысленная заглушка не публикуется |
+| 8 | `diagnostic_variants` | SXR-L6-01 | 7 вариантов на одном production `chat_with_tools` (все источники / один отказ / GitHub blocked+local / local down+remote / исследование невозможно / финальный LLM недоступен / technical deadline): данные сохранены; при наличии данных заглушка не публикуется (meaningful partial); при полном отсутствии данных штатная production-заглушка `degraded/llm_error` — честный статус, а не «заглушка вместо отчёта»; выдуманные факты отсутствуют; sequence-статистика берётся из scripted LLM |
 | 9 | `checkup_real` | SXR-H3-01, SXR-H4-01, SXR-L7-01 | реальный journal unit, `MainPID` не root, `deploy.identity` (`verified_deployed`), `.deploy/release.json` ↔ git ↔ процесс, `DiagnosticCollector.collect_for_checkup` и (при разрешении) `CheckupService.checkup` |
 | 10 | `direct_continuation` | SXR-L7-01 | L1 Planner (`prompts.direct_l1_planner_system_prompt`) на двух независимых формулировках: решение LLM (`capabilities_needed`), затем фактический read-only tool-вызов; плюс реальный remainder/cursor и дочитывание следующего диапазона |
 | 11 | `i1_spool` | SXR-I1-01 | read-only SQLite: журнал `meme_initiative_attempt` (агрегат, >0 строк, последняя попытка с outcome/reason_code), spool `*.attempts.pending.jsonl` (0 строк = дренаж), читаемое journal-окно и маркеры недоступности |
@@ -192,13 +216,13 @@ evidence_reason, production_observed, summary, details, duration_s}`.
 | `effective_config` | production (иначе unavailable) | реальные env/settings + read-only PG `bot_settings`/`chat_profiles`, master OFF во всех чатах |
 | `control_loop_off` | plumbing | контракт production `chat_with_tools`, но LLM scripted → production-путём не считается |
 | `caps_on_and_override` | plumbing | in-memory подмена budgets/settings, scripted LLM |
-| `evidence_payload` | plumbing | production `build_evidence_pack` на синтетическом источнике |
+| `evidence_payload` | plumbing | production simple_tools → packer → L2 Writer исполнены, но LLM-транспорт заменён capture-double'ом; финальный payload зафиксирован точно, провайдер не вызывался |
 | `capacity_scenarios` | production онлайн / unavailable offline | реальный resolver + provider-каталог; один сценарий каталога инъецируется in-memory |
 | `local_source_read` | production только при verified deployed identity | реальный `read_source_code` по deployed-дереву, `network_calls=0`, commit/path == deployed SHA |
 | `external_reads` | production онлайн / unavailable offline | реальный публичный GitHub-read по сети (README + verified файл исходника) + реальный `SafeFetcher` SSRF-полиси и отказ tool-path без сетевого вызова |
 | `external_scenarios` | production онлайн / unavailable offline | реальные GitHub-сценарии F4: ветка/commit, поиск символа, blob-ссылка, связанные файлы, фактический отказ; capability-структура из deployed `tool_schemas`/`command_registry` |
 | `external_natural_request` | production только при реальном provider-вызове / unavailable без `--allow-provider-calls` | решение L1 на реальном провайдере + фактическое исполнение `read_source_code` на внешнем репозитории |
-| `diagnostic_variants` | plumbing | 7 вариантов production tool-loop с контролируемыми LLM/роутером |
+| `diagnostic_variants` | plumbing | 7 вариантов production tool-loop + финализации с контролируемыми LLM/роутером; поведение (partial/заглушка/сохранение данных) проверено, провайдер не вызывался |
 | `checkup_real` | production при реальном journal / иначе unavailable | systemd unit, `MainPID`, `deploy.identity`, manifest ↔ git ↔ процесс, реальный отчёт чекапа (при provider) |
 | `direct_continuation` | production при реальном provider call / иначе unavailable | решение LLM + реальный tool-вызов; плюс реальный remainder/cursor и дочитывание следующего диапазона |
 | `i1_spool` | production при реальных SQLite-строках / иначе unavailable | журнал попыток, последняя попытка с `outcome/reason_code`, spool, journal-окно |
@@ -272,6 +296,24 @@ evidence_reason, production_observed, summary, details, duration_s}`.
 - `plumbing`-проверки (2,3,4,8) не дают production-доказательства, даже если
   весь контракт зелёный: их результат — `not_observed` + `plumbing_pass=true`.
   Для acceptance нужен отдельный production-прогон на deployed-дереве.
+- `evidence_payload` (L2) исполняет production `run_simple_tools` →
+  `build_evidence_pack` → `DirectChatService._l2_write_answer` и фиксирует
+  **точный** финальный LLM payload; единственная подмена — LLM-транспорт
+  (capture-double), поэтому `observed` не выставляется. Реальный provider-вызов
+  для L2 не обязателен: payload детерминированно собирается до вызова модели.
+  Если deployed-дерево не содержит `run_simple_tools`/`_l2_write_answer` или
+  реальная ёмкость L2 ≤ 13 500 симв., проверка честно провалится, а не
+  подставит синтетический пакет.
+- `diagnostic_variants` (L6) различает два случая: (а) данные получены, а
+  финальный LLM недоступен → `structured_partial`/`llm`, заглушка не
+  публикуется; (б) данных нет вовсе → штатная production-заглушка
+  `degraded/llm_error` — это честный статус «ничего не получено», а не
+  «заглушка вместо доступного отчёта». Если deployed-код не имеет
+  `finalize_mode`, проверяется поведение (данные + не заглушка). Technical
+  deadline останавливает run до следующего model call, поэтому последний
+  tool-результат остаётся в envelope-журнале, но не в `role:"tool"`-сообщении;
+  это фиксируется отдельным assertion `all_dispatched_have_envelope`, а не
+  выдаётся за потерю данных.
 - При `--offline` проверки 1,5,6,7,9,10,11,11b,12 честно
   `not_observed + unavailable`: нет PG, SQLite-базы, systemd/journal, сети
   или provider-вызова. Это ожидаемое поведение, а не сбой harness.
@@ -310,9 +352,13 @@ python smart_live_canary.py --offline --json-out /tmp/offline.json
 
 `--self-test --offline` — без БД/сети/провайдера: проверяет tool-loop
 (раунды/вызовы/последовательность/капы), evidence pack с хвостом и честной
-обрезкой, capacity-резолвер (unknown ≠ verified, overflow), два
-finalization-варианта, continuation (реальный remainder + второй диапазон,
-плюс два негативных случая), запрет `observed` для plumbing и redaction.
+обрезкой, production L2 payload (simple_tools → packer → `_l2_write_answer` →
+capture-double: `<Tool_Evidence>`, точный текст пакета, хвост, три источника,
+cap 900), capacity-резолвер (unknown ≠ verified, overflow), два
+finalization-варианта (нет данных → штатная заглушка `degraded/llm_error`;
+данные есть + финальный LLM недоступен → meaningful partial без заглушки),
+continuation (реальный remainder + второй диапазон, плюс два негативных
+случая), запрет `observed` для plumbing и redaction.
 Отдельные блоки покрывают r2-правки: `budget_flag.*` (фактический ключ
 `budgets_enabled` читается, неизвестная форма даёт `None` + наблюдаемые ключи,
 сломанный `as_meta` не роняет проверку) и `k3.*` (правка владельца

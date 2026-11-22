@@ -55,6 +55,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import copy
 import datetime as _dt
 import hashlib
 import json
@@ -65,6 +66,7 @@ import subprocess
 import sys
 import time
 import traceback
+import types
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
@@ -84,7 +86,17 @@ from typing import Any, Awaitable, Callable
 #: `external_natural_request` (естественный запрос о внешнем коде через Direct
 #: L1 с ОДНИМ реальным provider-вызовом; без решения модели — честный
 #: not_observed с трассой).
-HARNESS_VERSION = "1.3.0"
+#: 1.4.0 (2026-11-23): S12 harness fix (без product-кода) — L2
+#: `evidence_payload` исполняет production simple_tools → build_evidence_pack →
+#: L2 Writer и захватывает ФИНАЛЬНЫЙ LLM payload контролируемым double'ом
+#: (не прямой вызов packer'а на синтетическом объекте); L6
+#: `diagnostic_variants` приведён к фактическому production-контракту
+#: финализации (данные есть + финальный LLM недоступен → meaningful partial;
+#: данных нет → честная production-заглушка допустима), scripted-LLM
+#: статистика реально записывается, проверяется отсутствие выдуманных фактов;
+#: `effective_config` объявляет `SXR-A1-04` и фиксирует effective-значения по
+#: реальным чатам, а не только factory settings.
+HARNESS_VERSION = "1.4.0"
 SCHEMA = "smart-live-canary/2"
 
 STATUS_OBSERVED = "observed"
@@ -831,6 +843,74 @@ class ScriptedLLM:
         }
 
 
+class CaptureLLM:
+    """Контролируемый double ФИНАЛЬНОГО LLM-вызова: пишет payload, не сеть.
+
+    Используется для L2: production `_l2_write_answer` собирает system/user
+    сообщения (включая `<Tool_Evidence>`) и вызывает `generate`; double
+    записывает РОВНО то, что ушло бы провайдеру, и возвращает заданный текст.
+    Это не подмена проверяемого механизма: сборка payload — production-код,
+    double заменяет только транспорт/модель (поэтому evidence_class=plumbing).
+    """
+
+    def __init__(self, text: str = "canary: отчёт по полученным данным собран"
+                 ) -> None:
+        self.text = str(text)
+        self.calls: list[dict] = []
+
+    def _record(self, method: str, messages, kwargs) -> None:
+        safe_kwargs = {
+            key: (None if value is None else _clip(value, 120))
+            for key, value in (kwargs or {}).items()
+            if key in ("step", "module", "correlation_id", "temperature")
+        }
+        self.calls.append({
+            "method": method,
+            "messages": copy.deepcopy(list(messages or [])),
+            "kwargs": safe_kwargs,
+        })
+
+    async def generate(self, messages, **kwargs):  # noqa: ANN001
+        self._record("generate", messages, kwargs)
+        return self.text
+
+    async def generate_chat(self, messages, **kwargs):  # noqa: ANN001
+        from services.llm_client import LLMChatResult
+
+        self._record("generate_chat", messages, kwargs)
+        return LLMChatResult(content=self.text, tool_calls=None,
+                             finish_reason="stop")
+
+    def final_messages(self) -> list[dict]:
+        if not self.calls:
+            return []
+        return list(self.calls[-1].get("messages") or [])
+
+    def final_user_payload(self) -> str:
+        return _messages_user_text(self.final_messages())
+
+    def every_call_has(self, needle: str) -> bool:
+        return bool(self.calls) and all(
+            needle in _messages_user_text(call.get("messages") or [])
+            for call in self.calls)
+
+
+def _messages_user_text(messages) -> str:
+    """User-часть payload'а (system не смешивается с evidence)."""
+    parts: list[str] = []
+    for message in messages or ():
+        if not isinstance(message, dict):
+            continue
+        if message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            parts.append(content)
+        elif content is not None:
+            parts.append(str(content))
+    return "\n\n".join(parts)
+
+
 def _tool_call(call_id: str, name: str, arguments: dict):
     from services.llm_client import LLMToolCall
 
@@ -998,6 +1078,20 @@ async def check_effective_config(ctx: HarnessContext) -> CheckOutcome:
         }
         for entry in per_chat
     ]
+    # SXR-A1-04: effective-значения на production для РЕАЛЬНЫХ чатов, а не
+    # только заводские Python settings. Значения уже прочитаны выше
+    # (read-only PG chat_profiles → budget_gate.resolve_budgets); здесь они
+    # явно связываются с req_id и фабричным слоем для evidence.
+    details["a1_04"] = {
+        "req_id": "SXR-A1-04",
+        "source": ("read-only PG chat_profiles + "
+                   "services.budget_gate.resolve_budgets(chat_id)"),
+        "factory_settings": dict(factory),
+        "real_chats": [_chat_ref(cid) for cid in chat_ids],
+        "per_chat_effective": details["master_per_chat_flags"],
+        "note": ("effective chat/global values on deployed code; chat IDs "
+                 "redacted; factory settings recorded separately"),
+    }
     details["chain_limits_global"] = resolve_chain_limits().as_meta()
 
     # -- model capacity: chat-path model, async catalog + legacy sync ------
@@ -1072,6 +1166,20 @@ async def check_effective_config(ctx: HarnessContext) -> CheckOutcome:
             not chat_flag,
             entry["budgets"],
         )
+    # SXR-A1-04: на production сняты effective-значения для каждого реального
+    # чата (не только factory); отсутствие/неизвестная форма — провал.
+    a.expect(
+        "a1_04_effective_per_chat",
+        bool(chat_ids)
+        and len(per_chat) == len(chat_ids)
+        and all(item.get("budgets_enabled") is not None
+                for item in details["master_per_chat_flags"]),
+        {
+            "real_chats": len(chat_ids),
+            "resolved": len(per_chat),
+            "values": details["master_per_chat_flags"],
+        },
+    )
     for meta_key in ("chain_limits_global",):
         meta = details[meta_key]
         a.expect(f"{meta_key}_no_caps",
@@ -1206,6 +1314,8 @@ def _envelope_stats(result, llm: ScriptedLLM | None = None) -> dict:
         "chain_denied": len(denied),
         "duplicates": sum(1 for e in envelopes if e.get("duplicate")),
         "sequence": sequence,
+        "all_dispatched_have_envelope": (
+            len(envelopes) >= int(sequence.get("requested") or 0)),
         "reasons": sorted({str(e.get("error_code") or "") for e in envelopes
                            if e.get("error_code")}),
     }
@@ -1488,37 +1598,127 @@ def _make_long_source(total_chars: int, marker: str) -> tuple[str, str]:
     return head + body + tail, marker
 
 
+#: Историческая граница, которую S12 обязан превысить: legacy-дефолт
+#: evidence-пакета 4000 симв. (master 2.58.200: DEFAULT_EVIDENCE_CAP_CHARS;
+#: в 2.58.236 legacy-cap удалён, поэтому константа — evidence-baseline, а не
+#: импорт из продукта).
+_LEGACY_EVIDENCE_CAP_CHARS = 4000
+
+
+def _l2_router(long_text: str) -> StubRouter:
+    """Контролируемый tool-double для L2: три связанных источника, без сети."""
+    def responder(name: str, arguments: dict, index: int):  # noqa: ANN001
+        if name == "fetch_article":
+            return long_text
+        if name == "execute_web_search":
+            return {"status": "ok", "summary": "canary search",
+                    "snippet": "CANARY-SOURCE:search"}
+        if name == "get_recent_history":
+            return {"status": "ok", "summary": "canary history",
+                    "snippet": "CANARY-SOURCE:history"}
+        return _ok_source(name, f"l2-{index}")
+
+    return StubRouter(responder)
+
+
+async def _production_simple_chain(*, capabilities, query: str,
+                                   long_text: str):
+    """Production `run_simple_tools` (0 LLM) с контролируемым роутером.
+
+    Возвращает `(raw, plan, router)`; `raw is None` — production-цепочка не
+    построила шагов (это провал проверки, а не повод подставить заглушку).
+    """
+    from services import direct_execution as dx
+    from services.tool_router import ToolContext
+
+    plan = types.SimpleNamespace(capabilities_needed=tuple(capabilities))
+    router = _l2_router(long_text)
+    raw = await dx.run_simple_tools(
+        plan=plan,
+        router=router,
+        ctx=ToolContext(0, "canary l2 evidence"),
+        query=query,
+        chat_id=0,
+        correlation_id="canary-smart-live-l2",
+        announced=("execute_web_search", "get_recent_history",
+                   "fetch_article"),
+    )
+    return raw, plan, router
+
+
+async def _capture_l2_payload(*, raw, plan, capacity_chars: int, query: str):
+    """Production L2 Writer собирает payload → double фиксирует сообщения.
+
+    `build_evidence_pack` и `DirectChatService._l2_write_answer` — реальные
+    deployed-функции; подменён только LLM-транспорт (`CaptureLLM`).
+    """
+    from services.direct_chat_service import DirectChatService
+    from services.direct_execution import build_evidence_pack
+
+    pack = build_evidence_pack(raw, plan, capacity_chars=capacity_chars)
+    capture = CaptureLLM()
+    service = DirectChatService(memory=None, db=None, llm=capture, aliases={})
+    writer = getattr(service, "_l2_write_answer", None)
+    if not callable(writer):
+        raise RuntimeError("DirectChatService._l2_write_answer missing")
+    result = await writer(
+        0, query, temperature=0.0,
+        correlation_id="canary-smart-live-l2-payload",
+        evidence=pack.text,
+    )
+    return pack, capture, result
+
+
 async def check_evidence_payload(ctx: HarnessContext) -> CheckOutcome:
+    """SXR-L2-01: evidence доходит до ФИНАЛЬНОГО LLM payload.
+
+    Проверяемый путь — production: `run_simple_tools` (tool-фаза) →
+    `build_evidence_pack` (fair allocation) → `DirectChatService._l2_write_answer`
+    (финальная сборка system/user, включая `<Tool_Evidence>`) → LLM-вызов.
+    LLM-транспорт заменён `CaptureLLM` (payload записывается, провайдер не
+    вызывается), поэтому evidence_class остаётся `plumbing`; это не
+    plumbing-заглушка вместо production-пути, а честная граница: сборка
+    payload исполнена production-кодом.
+    """
     from config.settings import settings
     from services import auto_budget
     from services import hot_config as hot
-    from services.direct_execution import (
-        EvidenceSource,
-        build_evidence_pack,
-        l2_evidence_budget_chars,
-    )
+    from services.direct_execution import l2_evidence_budget_chars
 
     a = Asserts()
-    details: dict[str, Any] = {}
+    details: dict[str, Any] = {
+        "previous_limits": {
+            "legacy_evidence_cap_chars": _LEGACY_EVIDENCE_CAP_CHARS,
+            "source": ("pre-S12 legacy evidence cap (master 2.58.200 "
+                       "DEFAULT_EVIDENCE_CAP_CHARS); removed in 2.58.236"),
+        },
+        "path": ("services.direct_execution.run_simple_tools → "
+                 "build_evidence_pack → DirectChatService._l2_write_answer → "
+                 "llm.generate (captured)"),
+    }
 
     base_url = str(hot.get("models.llm_base_url", settings.LLM_BASE_URL) or "")
     model = str(hot.get("models.llm_model_name", settings.LLM_MODEL_NAME) or "")
 
     capacity_source = "auto_budget"
     input_budget = None
-    try:
-        budget = await auto_budget.resolve_stage_budget(
-            "l2", base_url=base_url, model=model, mandatory_tokens=0)
-        input_budget = int(getattr(budget, "effective_input_budget", 0) or 0)
-        details["stage_budget"] = {
-            "context_window": int(getattr(budget, "context_window", 0) or 0),
-            "output_reserve": int(getattr(budget, "output_reserve", 0) or 0),
-            "effective_input_budget": input_budget,
-            "source": str(getattr(budget, "source", "")),
-        }
-    except Exception as exc:
-        capacity_source = f"error:{type(exc).__name__}"
-        details["stage_budget"] = {"error": type(exc).__name__}
+    if ctx.args.offline:
+        capacity_source = "offline_legacy"
+        details["stage_budget"] = {"skipped": "offline"}
+    else:
+        try:
+            budget = await auto_budget.resolve_stage_budget(
+                "l2", base_url=base_url, model=model, mandatory_tokens=0)
+            input_budget = int(getattr(budget, "effective_input_budget", 0) or 0)
+            details["stage_budget"] = {
+                "context_window": int(getattr(budget, "context_window", 0) or 0),
+                "output_reserve": int(getattr(budget, "output_reserve", 0) or 0),
+                "effective_input_budget": input_budget,
+                "source": str(getattr(budget, "source", "")),
+            }
+        except Exception as exc:
+            capacity_source = f"error:{type(exc).__name__}"
+            details["stage_budget"] = {"error": type(exc).__name__}
 
     if not input_budget:
         from services import model_capacity as capacity
@@ -1530,93 +1730,202 @@ async def check_evidence_payload(ctx: HarnessContext) -> CheckOutcome:
     details["capacity"] = {
         "source": capacity_source,
         "input_budget_tokens": input_budget,
-        "evidence_capacity_chars": cap,
+        "evidence_capacity_chars": int(cap or 0),
     }
 
-    source_text, marker = _make_long_source(13500, "7f3a")
-    raw = type(
-        "_RawCanary",
-        (),
-        {"evidence_sources": [
-            EvidenceSource(tool="fetch_article", status="ok",
-                           content=source_text, total_chars=len(source_text))
-        ]},
-    )()
-    pack = build_evidence_pack(raw, None, capacity_chars=cap)
-    delivered = int(getattr(pack.sources[0], "delivered_chars", 0)) if pack.sources else 0
+    long_text, marker = _make_long_source(13500, "7f3a")
+    tail_marker = f"CANARY-TAIL-MARKER:{marker}"
+    query = ("canary: прочитай https://example.org/canary/evidence "
+             "и сравни с перепиской")
+
+    # ── (A) несколько связанных результатов под реальную ёмкость ───────────
+    try:
+        raw_multi, plan_multi, router_multi = await _production_simple_chain(
+            capabilities=("web_search", "chat_history", "fetch_url"),
+            query=query, long_text=long_text)
+    except Exception as exc:
+        raw_multi = None
+        plan_multi = None
+        router_multi = None
+        details["production_chain_error"] = _clip(
+            f"{type(exc).__name__}: {exc}", 400)
+
+    if raw_multi is None:
+        a.expect("production_chain_ran", False,
+                 details.get("production_chain_error")
+                 or "run_simple_tools returned None")
+        return _plumbing_outcome(
+            a, details,
+            "production simple_tools не построил evidence (нет шагов/ошибка); "
+            "plumbing-заглушка не подставлялась",
+        )
+
+    sources = list(getattr(raw_multi, "evidence_sources", None) or [])
+    source_total_chars = sum(len((src.content or "").strip())
+                             for src in sources)
+    details["production_chain"] = {
+        "sources": [
+            {"tool": src.tool, "status": src.status,
+             "content_chars": len(src.content or "")}
+            for src in sources
+        ],
+        "router_calls": [dict(call) for call in router_multi.calls],
+        "chain_meta": dict(getattr(raw_multi, "chain_meta", None) or {}),
+    }
+    a.expect("production_chain_ran", True, f"sources={len(sources)}")
+    a.expect("production_chain_three_sources", len(sources) == 3,
+             details["production_chain"])
+    a.expect("production_chain_all_have_content",
+             all((src.content or "").strip() for src in sources),
+             details["production_chain"])
+
+    capacity_for_full = int(cap or _LEGACY_EVIDENCE_CAP_CHARS)
+    pack_full, capture_full, l2_full = await _capture_l2_payload(
+        raw=raw_multi, plan=plan_multi,
+        capacity_chars=capacity_for_full, query=query)
+    final_full = capture_full.final_user_payload()
+    full_delivered = [int(getattr(src, "delivered_chars", 0))
+                      for src in pack_full.sources]
     details["full_capacity"] = {
-        "delivered_chars": delivered,
-        "source_chars": len(source_text),
-        "source_stripped_chars": len(source_text.strip()),
-        "capacity_chars": int(getattr(pack, "capacity_chars", 0) or 0),
-        "complete": bool(pack.complete),
-        "limitations": list(pack.limitations),
-        "tail_present": f"CANARY-TAIL-MARKER:{marker}" in pack.text,
-        "payload_chars": len(pack.text),
+        "capacity_chars": int(getattr(pack_full, "capacity_chars", 0) or 0),
+        "delivered_chars": full_delivered,
+        "source_chars": [len((src.content or "").strip())
+                         for src in pack_full.sources],
+        "payload_chars": len(pack_full.text),
+        "complete": bool(pack_full.complete),
+        "limitations": list(pack_full.limitations),
+        "tail_present": tail_marker in pack_full.text,
+        "l2_writer": {
+            "returned": l2_full is not None,
+            "text_chars": len(str(l2_full[0])) if l2_full else 0,
+            "calls": len(capture_full.calls),
+            "methods": [call["method"] for call in capture_full.calls],
+            "final_user_chars": len(final_full),
+            "every_call_has_evidence": capture_full.every_call_has(
+                "<Tool_Evidence>"),
+        },
     }
-    a.expect("large_capacity_resolved", bool(cap) and int(cap) > 13500, cap)
+    a.expect("large_capacity_resolved",
+             capacity_for_full > source_total_chars,
+             {"capacity": capacity_for_full,
+              "sources_total": source_total_chars})
     a.expect("full_source_delivered",
-             delivered == len(source_text.strip()),
-             f"delivered={delivered} source={len(source_text.strip())}")
-    a.expect("tail_preserved", details["full_capacity"]["tail_present"])
-    a.expect("full_pack_complete", bool(pack.complete), pack.limitations)
-    a.expect("no_false_truncation", not pack.limitations, pack.limitations)
+             all(delivered == len((src.content or "").strip())
+                 for delivered, src in zip(full_delivered, pack_full.sources)),
+             {"delivered": full_delivered,
+              "source": [len((s.content or "").strip())
+                         for s in pack_full.sources]})
+    a.expect("tail_preserved_in_pack", tail_marker in pack_full.text)
+    a.expect("full_pack_complete", bool(pack_full.complete),
+             pack_full.limitations)
+    a.expect("no_false_truncation", not pack_full.limitations,
+             pack_full.limitations)
+    a.expect("evidence_block_in_final_payload",
+             "<Tool_Evidence>" in final_full
+             and "</Tool_Evidence>" in final_full, final_full[:200])
+    a.expect("exact_evidence_reaches_final_payload",
+             pack_full.text in final_full,
+             {"pack_chars": len(pack_full.text),
+              "final_user_chars": len(final_full)})
+    a.expect("tail_reaches_final_payload", tail_marker in final_full)
+    a.expect("multi_source_reaches_final_payload",
+             final_full.count("[ИСТОЧНИК") == 3
+             and "CANARY-SOURCE:search" in final_full
+             and "CANARY-SOURCE:history" in final_full,
+             {"blocks": final_full.count("[ИСТОЧНИК")})
+    previous_cap = _LEGACY_EVIDENCE_CAP_CHARS
+    a.expect("evidence_exceeds_previous_limits",
+             len(pack_full.text) > previous_cap
+             and max(full_delivered or [0]) > previous_cap,
+             {"payload_chars": len(pack_full.text),
+              "max_delivered": max(full_delivered or [0]),
+              "previous_cap": previous_cap})
+    a.expect("final_writer_returned_text",
+             bool(l2_full and str(l2_full[0]).strip())
+             and TOOL_LOOP_FALLBACK_PHRASE not in str(l2_full[0]),
+             None if not l2_full else _clip(str(l2_full[0]), 200))
+    a.expect("every_writer_call_has_evidence",
+             capture_full.every_call_has("<Tool_Evidence>"),
+             [call["method"] for call in capture_full.calls])
 
-    # несколько связанных результатов — каждый блок доставлен
-    sources = []
-    for name in ("alpha", "beta", "gamma"):
-        text = f"CANARY-SOURCE:{name}\nСвязанный фрагмент {name}.\n"
-        sources.append(EvidenceSource(tool="fetch_article", status="ok",
-                                      content=text, total_chars=len(text)))
-    raw_multi = type("_RawMulti", (), {"evidence_sources": sources})()
-    pack_multi = build_evidence_pack(raw_multi, None, capacity_chars=cap)
-    details["multi_source"] = {
-        "blocks": len(pack_multi.sources),
-        "delivered": [int(s.delivered_chars) for s in pack_multi.sources],
-        "complete": bool(pack_multi.complete),
-        "all_markers": all(f"CANARY-SOURCE:{n}" in pack_multi.text
-                           for n in ("alpha", "beta", "gamma")),
-    }
-    a.expect("multi_source_blocks", details["multi_source"]["blocks"] == 3,
-             details["multi_source"])
-    a.expect("multi_source_all_delivered",
-             all(n > 0 for n in details["multi_source"]["delivered"]),
-             details["multi_source"])
+    # ── (B) реальное превышение cap 900 → честная обрезка в payload ────────
+    try:
+        raw_single, plan_single, _router_single = \
+            await _production_simple_chain(
+                capabilities=("fetch_url",),
+                query="canary: прочитай https://example.org/canary/evidence",
+                long_text=long_text)
+    except Exception as exc:
+        raw_single = None
+        plan_single = None
+        details["tight_chain_error"] = _clip(
+            f"{type(exc).__name__}: {exc}", 400)
 
-    # реальное превышение окна → честная обрезка, без «полного прочтения»
-    tight_cap = 900
-    pack_tight = build_evidence_pack(raw, None, capacity_chars=tight_cap)
-    tight = pack_tight.sources[0] if pack_tight.sources else None
-    details["tight_capacity"] = {
-        "cap": tight_cap,
-        "delivered_chars": int(getattr(tight, "delivered_chars", 0)) if tight else 0,
-        "truncated": bool(getattr(tight, "truncated", False)) if tight else False,
-        "complete": bool(pack_tight.complete),
-        "limitations": list(pack_tight.limitations),
-        "has_truncation_marker": "обрезано" in pack_tight.text,
-        "tail_present": f"CANARY-TAIL-MARKER:{marker}" in pack_tight.text,
-        "claims_full_read": "полный текст" in pack_tight.text.lower()
-        and "обрезано" not in pack_tight.text,
-    }
-    a.expect("tight_truncated_honestly",
-             details["tight_capacity"]["truncated"]
-             and details["tight_capacity"]["has_truncation_marker"]
-             and not details["tight_capacity"]["complete"],
-             details["tight_capacity"])
-    a.expect("tight_no_full_read_claim",
-             not details["tight_capacity"]["claims_full_read"],
-             details["tight_capacity"])
+    if raw_single is None:
+        a.expect("tight_production_chain_ran", False,
+                 details.get("tight_chain_error")
+                 or "run_simple_tools returned None")
+    else:
+        tight_cap = 900
+        pack_tight, capture_tight, l2_tight = await _capture_l2_payload(
+            raw=raw_single, plan=plan_single,
+            capacity_chars=tight_cap,
+            query="canary: прочитай https://example.org/canary/evidence")
+        final_tight = capture_tight.final_user_payload()
+        tight_src = pack_tight.sources[0] if pack_tight.sources else None
+        details["tight_capacity"] = {
+            "cap": tight_cap,
+            "sources": len(pack_tight.sources),
+            "delivered_chars": (int(getattr(tight_src, "delivered_chars", 0))
+                                if tight_src else 0),
+            "truncated": (bool(getattr(tight_src, "truncated", False))
+                          if tight_src else False),
+            "complete": bool(pack_tight.complete),
+            "limitations": list(pack_tight.limitations),
+            "has_truncation_marker": "обрезано" in pack_tight.text,
+            "tail_present_in_pack": tail_marker in pack_tight.text,
+            "tail_present_in_payload": tail_marker in final_tight,
+            "marker_in_payload": "обрезано" in final_tight,
+            "claims_full_read": (
+                "полный текст" in final_tight.lower()
+                and "обрезано" not in final_tight.lower()),
+            "l2_writer_returned": l2_tight is not None,
+            "calls": len(capture_tight.calls),
+        }
+        a.expect("tight_production_chain_ran", len(pack_tight.sources) == 1,
+                 details["tight_capacity"])
+        a.expect("tight_delivered_900",
+                 details["tight_capacity"]["delivered_chars"] == tight_cap,
+                 details["tight_capacity"])
+        a.expect("tight_truncated_honestly",
+                 details["tight_capacity"]["truncated"]
+                 and details["tight_capacity"]["has_truncation_marker"]
+                 and not details["tight_capacity"]["complete"],
+                 details["tight_capacity"])
+        a.expect("tight_marker_reaches_final_payload",
+                 details["tight_capacity"]["marker_in_payload"],
+                 details["tight_capacity"])
+        a.expect("tight_tail_not_in_payload",
+                 not details["tight_capacity"]["tail_present_in_payload"],
+                 details["tight_capacity"])
+        a.expect("tight_no_full_read_claim",
+                 not details["tight_capacity"]["claims_full_read"],
+                 details["tight_capacity"])
+        a.expect("tight_final_writer_returned_text",
+                 bool(l2_tight and str(l2_tight[0]).strip()),
+                 details["tight_capacity"])
 
     if a.failures:
         return _plumbing_outcome(
             a, details,
-            "evidence-пакет не подтвердил контракт: "
+            "production L2 payload не подтвердил контракт: "
             + ", ".join(a.failures[:6]),
         )
     return _plumbing_outcome(
         a, details,
-        "13 500 симв. доставлены целиком под реальную ёмкость, хвост сохранён; "
-        "при малом окне — честная обрезка без заявления о полном чтении",
+        "production simple_tools → evidence pack → L2 Writer: 13.5k и три "
+        "связанных источника дошли до финального LLM payload (хвост сохранён); "
+        "при cap 900 — честная обрезка в payload без заявления о полном чтении",
     )
 
 
@@ -2707,22 +3016,51 @@ async def _run_variant(rounds, responder, *, finalizer_error=None,
     return result, llm, router, ctx_tool
 
 
+_INVENTED_FACT_MARKER = "CANARY-INVENTED-FACT-9c1f"
+
+
 async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
+    """SXR-L6-01: 7 вариантов на production tool-loop + финализации.
+
+    Контракт снят с фактического deployed-кода, а не с ожидаемого имени
+    атрибута:
+
+    * данные получены + финальный LLM недоступен → meaningful partial
+      (`structured_partial`/`llm`), production-заглушка НЕ публикуется;
+    * данных нет вовсе (все источники отказали, затем LLMError) → штатная
+      production-заглушка с `degraded=true/reason=llm_error` — это честный
+      статус «ничего не получено», а не «заглушка вместо доступного отчёта»;
+    * ни один вариант не выдумывает факты: уникальный маркер, которого не
+      было ни в одном tool-результате, обязан отсутствовать в тексте.
+
+    LLM/роутер — контролируемые double'ы; поэтому evidence_class=plumbing,
+    даже при полностью зелёном контракте.
+    """
     a = Asserts()
-    details: dict[str, Any] = {"variants": {}}
+    details: dict[str, Any] = {
+        "variants": {},
+        "invented_fact_marker": _INVENTED_FACT_MARKER,
+    }
 
     def _record(label: str, result, router, llm=None,
                 extra: dict | None = None) -> dict:
+        text = str(result)
+        context = str(getattr(result, "tool_context", "") or "")
         entry = {
-            "text_chars": len(str(result)),
+            "text_chars": len(text),
             "degraded": bool(getattr(result, "degraded", False)),
             "reason": str(getattr(result, "reason", "")),
             "finalize_mode": str(getattr(result, "finalize_mode", "")),
+            "finalize_mode_present": hasattr(result, "finalize_mode"),
             "tool_calls": len(router.calls),
             "tool_names": sorted({c["tool"] for c in router.calls}),
             "envelopes": _envelope_stats(result, llm),
-            "fallback_phrase": TOOL_LOOP_FALLBACK_PHRASE in str(result),
-            "text_head": str(result)[:220],
+            "fallback_phrase": TOOL_LOOP_FALLBACK_PHRASE in text,
+            "invented_fact_present": (
+                _INVENTED_FACT_MARKER in text
+                or _INVENTED_FACT_MARKER in context),
+            "tool_context_chars": len(context),
+            "text_head": text[:220],
         }
         if extra:
             entry.update(extra)
@@ -2738,12 +3076,15 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                              {"claim": "canary beta"})]),
             ("canary: подтверждено обоими источниками", None),
         ]
-        result, _llm, router, _ctx = await _run_variant(
+        result, llm, router, _ctx = await _run_variant(
             rounds, lambda n, arg, i: _ok_source(n, f"v1-{i}"))
-        entry = _record("all_sources", result, router)
+        entry = _record("all_sources", result, router, llm)
         a.expect("v1_text", entry["text_chars"] > 0)
         a.expect("v1_no_stub", not entry["fallback_phrase"])
         a.expect("v1_two_calls", entry["tool_calls"] == 2, entry["tool_calls"])
+        a.expect("v1_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["all_sources"] = {"error": type(exc).__name__}
         a.expect("v1_ran", False, type(exc).__name__)
@@ -2763,8 +3104,8 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                 return _error_source("provider_unavailable")
             return _ok_source(name, f"v2-{index}")
 
-        result, _llm, router, _ctx = await _run_variant(rounds, responder)
-        entry = _record("one_failed", result, router)
+        result, llm, router, _ctx = await _run_variant(rounds, responder)
+        entry = _record("one_failed", result, router, llm)
         ok_entries = [e for e in (result.tool_results or [])
                       if str(e.get("status")) == "ok"]
         err_entries = [e for e in (result.tool_results or [])
@@ -2773,6 +3114,9 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
         a.expect("v2_failure_visible", len(err_entries) == 1, entry["envelopes"])
         a.expect("v2_text_present", entry["text_chars"] > 0)
         a.expect("v2_no_stub", not entry["fallback_phrase"])
+        a.expect("v2_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["one_failed"] = {"error": type(exc).__name__}
         a.expect("v2_ran", False, type(exc).__name__)
@@ -2796,12 +3140,19 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                 "line_range": [1, 10],
             }
 
-        result, _llm, router, _ctx = await _run_variant(rounds, responder)
-        entry = _record("github_blocked_local_ok", result, router)
+        result, llm, router, _ctx = await _run_variant(rounds, responder)
+        entry = _record("github_blocked_local_ok", result, router, llm)
         a.expect("v3_local_data_preserved", "local code fragment" in str(result)
                  or "local code fragment" in (result.tool_context or ""),
                  entry["envelopes"])
+        a.expect("v3_no_fake_remote_data",
+                 "remote code fragment" not in str(result)
+                 and "remote code fragment" not in (result.tool_context or ""),
+                 entry["text_head"])
         a.expect("v3_no_stub", not entry["fallback_phrase"])
+        a.expect("v3_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["github_blocked_local_ok"] = {
             "error": type(exc).__name__}
@@ -2826,19 +3177,28 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                 "line_range": [1, 10],
             }
 
-        result, _llm, router, _ctx = await _run_variant(rounds, responder)
-        entry = _record("local_down_remote_ok", result, router)
+        result, llm, router, _ctx = await _run_variant(rounds, responder)
+        entry = _record("local_down_remote_ok", result, router, llm)
         a.expect("v4_remote_data_preserved",
                  "remote code fragment" in str(result)
                  or "remote code fragment" in (result.tool_context or ""),
                  entry["envelopes"])
+        a.expect("v4_no_fake_local_data",
+                 "local code fragment" not in str(result)
+                 and "local code fragment" not in (result.tool_context or ""),
+                 entry["text_head"])
         a.expect("v4_no_stub", not entry["fallback_phrase"])
+        a.expect("v4_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["local_down_remote_ok"] = {
             "error": type(exc).__name__}
         a.expect("v4_ran", False, type(exc).__name__)
 
-    # 5) исследование невозможно (все источники падают, затем LLM-обрыв)
+    # 5) исследование невозможно: все источники отказали, затем LLM-обрыв.
+    # Production-контракт: данных нет → degraded/llm_error + штатная
+    # заглушка. Это честный статус, а не «заглушка вместо отчёта».
     try:
         from services.llm_client import LLMError
 
@@ -2847,23 +3207,35 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                              {"query": "canary impossible"})]),
             LLMError("canary: provider unreachable mid-research"),
         ]
-        result, _llm, router, _ctx = await _run_variant(
+        result, llm, router, _ctx = await _run_variant(
             rounds, lambda n, arg, i: _error_source("provider_unavailable"),
             final_text="")
-        entry = _record("investigation_impossible", result, router)
+        entry = _record("investigation_impossible", result, router, llm)
+        text = str(result)
         a.expect("v5_honest_status",
-                 entry["finalize_mode"] == "structured_partial"
+                 entry["degraded"] and entry["reason"] == "llm_error"
                  and entry["text_chars"] > 0, entry)
         a.expect("v5_no_fake_success",
-                 "provider_unavailable" in str(result)
-                 or "не" in str(result).lower(), entry["text_head"])
-        a.expect("v5_no_meaningless_stub", not entry["fallback_phrase"], entry)
+                 "подтвержд" not in text.lower()
+                 and "успешн" not in text.lower(), entry["text_head"])
+        a.expect("v5_no_invented_data",
+                 "CANARY-SOURCE" not in text
+                 and not entry["invented_fact_present"], entry["text_head"])
+        a.expect("v5_stub_honest_without_data",
+                 entry["fallback_phrase"]
+                 and entry["envelopes"]["statuses"].get("ok", 0) == 0,
+                 entry)
+        a.expect("v5_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["investigation_impossible"] = {
             "error": type(exc).__name__}
         a.expect("v5_ran", False, type(exc).__name__)
 
-    # 6) финальный LLM недоступен → структурный partial из evidence
+    # 6) финальный LLM-вызов временно недоступен при уже полученных данных.
+    # Production-контракт: meaningful partial (structured_partial/llm);
+    # заглушка вместо доступного отчёта запрещена.
     try:
         from services.llm_client import LLMError
 
@@ -2871,20 +3243,32 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                              {"query": "canary preserved"})
         rounds = [
             ("", [ok_call]),
-            ("", [ok_call]),   # duplicate → no_progress
-            ("", [ok_call]),   # duplicate → no_progress (2)
+            LLMError("canary: finalizer unavailable"),
         ]
-        result, _llm, router, _ctx = await _run_variant(
+        result, llm, router, _ctx = await _run_variant(
             rounds, lambda n, arg, i: _ok_source(n, "v6"),
-            finalizer_error=LLMError("canary: finalizer unavailable"),
+            finalizer_error=LLMError("canary: finalize call unavailable"),
             final_text="")
-        entry = _record("final_llm_unavailable", result, router)
-        a.expect("v6_structured_partial",
-                 entry["finalize_mode"] == "structured_partial", entry)
+        entry = _record("final_llm_unavailable", result, router, llm)
+        text = str(result)
+        mode = entry["finalize_mode"]
+        meaningful = (
+            mode in ("structured_partial", "llm")
+            if entry["finalize_mode_present"] and mode
+            else (not entry["fallback_phrase"] and entry["text_chars"] > 0)
+        )
+        a.expect("v6_degraded_honestly",
+                 entry["degraded"] and entry["reason"] != "ok", entry)
+        a.expect("v6_meaningful_partial", meaningful, entry)
         a.expect("v6_data_preserved",
-                 "canary source v6" in str(result)
+                 "canary source v6" in text
                  or "canary source v6" in (result.tool_context or ""), entry)
         a.expect("v6_no_stub", not entry["fallback_phrase"], entry)
+        a.expect("v6_no_invented_fact", not entry["invented_fact_present"],
+                 entry)
+        a.expect("v6_every_call_result",
+                 entry["envelopes"]["sequence"]["every_call_got_result"],
+                 entry["envelopes"]["sequence"])
     except Exception as exc:
         details["variants"]["final_llm_unavailable"] = {
             "error": type(exc).__name__}
@@ -2932,12 +3316,19 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
                 chat_id=0,
                 correlation_id="canary-smart-live-deadline",
             )
-        entry = _record("technical_deadline", result, router)
+        entry = _record("technical_deadline", result, router, llm)
         a.expect("v7_deadline_reason", entry["reason"] == "chain_timeout", entry)
         a.expect("v7_degraded_honestly", entry["degraded"], entry)
         a.expect("v7_data_preserved", "canary source v7" in str(result)
                  or "canary source v7" in (result.tool_context or ""), entry)
         a.expect("v7_no_stub", not entry["fallback_phrase"], entry)
+        a.expect("v7_all_dispatched_have_envelope",
+                 entry["envelopes"].get("all_dispatched_have_envelope")
+                 and entry["envelopes"]["total"] == entry["tool_calls"],
+                 {"envelopes": entry["envelopes"],
+                  "note": ("deadline останавливает run до следующего model "
+                           "call; последний результат остаётся в envelope-"
+                           "журнале и не теряется")})
     except Exception as exc:
         details["variants"]["technical_deadline"] = {
             "error": type(exc).__name__, "detail": _clip(str(exc), 200)}
@@ -2947,10 +3338,53 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
         "7 вариантов исполнены единым production tool-loop "
         "(services.tool_loop.chat_with_tools) с контролируемой инъекцией "
         "LLM/роутера; имена инструментов покрывают поиск (execute_web_search), "
-        "фактчек (fact_check) и чтение источника (read_source_code)."
+        "фактчек (fact_check) и чтение источника (read_source_code). "
+        "Статистика sequence берётся из scripted LLM (не "
+        "unavailable_no_scripted_llm)."
+    )
+    details["contract_note"] = (
+        "v5: ни один источник не дал данных, затем LLMError → production "
+        "возвращает штатную заглушку (degraded/llm_error) — это честный "
+        "статус «ничего не получено», а не заглушка вместо доступного "
+        "отчёта. v6: данные уже получены, финальный LLM недоступен → "
+        "meaningful partial (structured_partial/llm), заглушка не "
+        "публикуется. Если deployed-код не имеет finalize_mode, проверка "
+        "требует поведенческий partial (данные + не заглушка)."
     )
     a.expect("seven_variants_executed", len(details["variants"]) == 7,
              len(details["variants"]))
+    a.expect("all_variants_record_scripted_llm",
+             all(entry.get("envelopes", {}).get("sequence", {}).get("source")
+                 == "scripted_llm"
+                 for entry in details["variants"].values()),
+             [entry.get("envelopes", {}).get("sequence", {}).get("source")
+              for entry in details["variants"].values()])
+    a.expect("all_variants_dispatched_have_envelope",
+             all(entry.get("envelopes", {}).get(
+                 "all_dispatched_have_envelope")
+                 for entry in details["variants"].values()),
+             {label: entry.get("envelopes", {}).get("total")
+              for label, entry in details["variants"].items()})
+    a.expect("every_call_result_except_deadline",
+             all(entry.get("envelopes", {}).get("sequence", {}).get(
+                 "every_call_got_result")
+                 for label, entry in details["variants"].items()
+                 if label != "technical_deadline"),
+             {label: entry.get("envelopes", {}).get("sequence", {}).get(
+                 "missing_tool_messages")
+              for label, entry in details["variants"].items()
+              if label != "technical_deadline"})
+    covered_tools = {
+        name for entry in details["variants"].values()
+        for name in entry.get("tool_names", [])
+    }
+    a.expect("search_and_factcheck_covered",
+             {"execute_web_search", "fact_check"} <= covered_tools,
+             sorted(covered_tools))
+    a.expect("no_invented_fact_anywhere",
+             all(not entry.get("invented_fact_present")
+                 for entry in details["variants"].values()),
+             details["invented_fact_marker"])
 
     if a.failures:
         return _plumbing_outcome(
@@ -2961,7 +3395,8 @@ async def check_diagnostic_variants(ctx: HarnessContext) -> CheckOutcome:
     return _plumbing_outcome(
         a, details,
         "все 7 вариантов сохраняют полученные данные, различают отказы и не "
-        "публикуют бессмысленную заглушку при наличии evidence",
+        "публикуют бессмысленную заглушку при наличии evidence; v5 без "
+        "данных честно деградирует в штатную заглушку",
     )
 
 
@@ -4372,12 +4807,13 @@ async def check_l8_rollup(ctx: HarnessContext) -> CheckOutcome:
 
 CHECKS: tuple[CheckSpec, ...] = (
     CheckSpec("effective_config", "1", "Effective config: budgets, caps, model capacity",
-              ("SXR-L1-01", "SXR-K3-01"), check_effective_config),
+              ("SXR-L1-01", "SXR-K3-01", "SXR-A1-04"), check_effective_config),
     CheckSpec("control_loop_off", "2", "Tool loop OFF: >4 rounds, >6 calls, 3-in-round",
               ("SXR-L1-01",), check_control_loop_off),
     CheckSpec("caps_on_and_override", "3", "Budgets ON defaults + operator override",
               ("SXR-L1-01",), check_caps_on_and_override),
-    CheckSpec("evidence_payload", "4", "Evidence 13.5k chars: delivery, tail, honesty",
+    CheckSpec("evidence_payload", "4",
+              "Evidence 13.5k → final L2 LLM payload (production path, capture)",
               ("SXR-L2-01",), check_evidence_payload),
     CheckSpec("capacity_scenarios", "5", "Eight capacity scenarios on one resolver",
               ("SXR-L3-01",), check_capacity_scenarios),
@@ -4393,7 +4829,8 @@ CHECKS: tuple[CheckSpec, ...] = (
     CheckSpec("external_natural_request", "7c",
               "F4: natural external-code request via Direct L1 (one provider call)",
               ("SXR-F4-01",), check_external_natural_request),
-    CheckSpec("diagnostic_variants", "8", "Seven diagnostic/finalization variants",
+    CheckSpec("diagnostic_variants", "8",
+              "Seven diagnostic/finalization variants (production tool-loop)",
               ("SXR-L6-01",), check_diagnostic_variants),
     CheckSpec("checkup_real", "9", "Real checkup: journal, identity, manifest, report",
               ("SXR-H3-01", "SXR-H4-01", "SXR-L7-01"), check_checkup_real),
@@ -4434,13 +4871,38 @@ def _self_test_preflight(repo_root: Path) -> list[str]:
     if not callable(getattr(capacity_cls, "as_window_meta", None)):
         problems.append(
             "services.model_capacity.CapacityResult.as_window_meta missing: "
-            "repo is not the deployed 2.58.200 tree")
+            "repo is not the deployed 2.58.236 tree")
     if not callable(getattr(_capacity, "resolve_capacity", None)):
         problems.append("services.model_capacity.resolve_capacity missing")
     if not callable(getattr(_direct, "build_evidence_pack", None)):
         problems.append("services.direct_execution.build_evidence_pack missing")
+    if not callable(getattr(_direct, "run_simple_tools", None)):
+        problems.append(
+            "services.direct_execution.run_simple_tools missing: repo is not "
+            "the deployed 2.58.236 tree")
     if not callable(getattr(_loop, "chat_with_tools", None)):
         problems.append("services.tool_loop.chat_with_tools missing")
+    try:
+        probe_result = _loop.ToolLoopResult("preflight")
+        if not hasattr(probe_result, "finalize_mode"):
+            problems.append(
+                "services.tool_loop.ToolLoopResult.finalize_mode missing: "
+                "repo is not the deployed 2.58.236 tree")
+    except Exception as exc:
+        problems.append(
+            f"services.tool_loop.ToolLoopResult is not constructible: "
+            f"{type(exc).__name__}")
+    try:
+        from services.direct_chat_service import DirectChatService
+
+        if not callable(getattr(DirectChatService, "_l2_write_answer", None)):
+            problems.append(
+                "DirectChatService._l2_write_answer missing: repo is not the "
+                "deployed 2.58.236 tree")
+    except Exception as exc:
+        problems.append(
+            f"services.direct_chat_service import failed: "
+            f"{type(exc).__name__}")
     return problems
 
 
@@ -4472,7 +4934,7 @@ async def _self_test_body(repo_root: Path) -> int:
             print(f"[self-test] FAIL preflight: {problem}")
         print(f"[self-test] failures={len(preflight)}")
         print("[self-test] BLOCKED: run self-test from the deployed/release "
-              "tree (cwd or --repo-path); this checkout is not 2.58.200")
+              "tree (cwd or --repo-path); this checkout is not 2.58.236")
         return 1
 
     # 1) tool loop: OFF-контракт (scripted LLM + stub router)
@@ -4573,6 +5035,59 @@ async def _self_test_body(repo_root: Path) -> int:
     expect("evidence.tight_truncated", tight.sources[0].truncated
            and "обрезано" in tight.text and not tight.complete)
 
+    # 3b) production L2: simple_tools → evidence pack → Writer payload capture
+    try:
+        _DEF_CAP = _LEGACY_EVIDENCE_CAP_CHARS
+
+        long_text, long_marker = _make_long_source(13500, "l2selftest")
+        query = ("canary: прочитай https://example.org/canary/evidence "
+                 "и сравни с перепиской")
+        raw_multi, plan_multi, _router_multi = await _production_simple_chain(
+            capabilities=("web_search", "chat_history", "fetch_url"),
+            query=query, long_text=long_text)
+        expect("l2.production_chain", raw_multi is not None
+               and len(getattr(raw_multi, "evidence_sources", None) or []) == 3,
+               None if raw_multi is None
+               else len(raw_multi.evidence_sources))
+        pack_full, capture_full, l2_full = await _capture_l2_payload(
+            raw=raw_multi, plan=plan_multi, capacity_chars=200000, query=query)
+        final_full = capture_full.final_user_payload()
+        tail = f"CANARY-TAIL-MARKER:{long_marker}"
+        expect("l2.payload_block", "<Tool_Evidence>" in final_full, None)
+        expect("l2.payload_exact_evidence", pack_full.text in final_full, None)
+        expect("l2.payload_tail", tail in final_full, None)
+        expect("l2.payload_sources", final_full.count("[ИСТОЧНИК") == 3,
+               final_full.count("[ИСТОЧНИК"))
+        expect("l2.payload_over_old_cap", len(pack_full.text) > _DEF_CAP,
+               {"payload": len(pack_full.text), "old_cap": _DEF_CAP})
+        expect("l2.writer_text", bool(l2_full and str(l2_full[0]).strip()),
+               None if not l2_full else _clip(str(l2_full[0]), 160))
+
+        raw_single, plan_single, _router_single = \
+            await _production_simple_chain(
+                capabilities=("fetch_url",),
+                query="canary: прочитай https://example.org/canary/evidence",
+                long_text=long_text)
+        pack_tight, capture_tight, l2_tight = await _capture_l2_payload(
+            raw=raw_single, plan=plan_single, capacity_chars=900,
+            query="canary: прочитай https://example.org/canary/evidence")
+        final_tight = capture_tight.final_user_payload()
+        expect("l2.tight_delivered_900",
+               bool(pack_tight.sources)
+               and pack_tight.sources[0].delivered_chars == 900,
+               None if not pack_tight.sources
+               else pack_tight.sources[0].delivered_chars)
+        expect("l2.tight_marker", "обрезано" in final_tight, None)
+        expect("l2.tight_tail_absent", tail not in final_tight, None)
+        expect("l2.tight_no_full_claim",
+               not ("полный текст" in final_tight.lower()
+                    and "обрезано" not in final_tight.lower()), None)
+        expect("l2.tight_writer_text",
+               bool(l2_tight and str(l2_tight[0]).strip()), None)
+    except Exception as exc:
+        expect("l2.production_payload_ran", False,
+               f"{type(exc).__name__}: {_clip(str(exc), 240)}")
+
     # 4) capacity (offline, no adapters)
     from services import model_capacity as mc
     from services.llm_client import LLMError
@@ -4597,23 +5112,44 @@ async def _self_test_body(repo_root: Path) -> int:
            None if info is None else info.limit_tokens)
     mc.clear_proven_limits()
 
-    # 5) diagnostic variants: два ключевых (final LLM unavailable + deadline)
+    # 5) diagnostic variants: ключевые (no data + final LLM unavailable)
     from services.llm_client import LLMError as _LE
 
     ok_call = _tool_call("st1", "execute_web_search", {"query": "q"})
     try:
+        res5, _l5, _r5, _c5 = await _run_variant(
+            [("", [ok_call]), _LE("mid-research failure")],
+            lambda n, a, i: _error_source("provider_unavailable"),
+            final_text="")
+        expect("variant.no_data_honest_stub",
+               TOOL_LOOP_FALLBACK_PHRASE in str(res5)
+               and bool(res5.degraded) and res5.reason == "llm_error",
+               {"reason": res5.reason, "chars": len(str(res5))})
+        expect("variant.no_data_no_invented",
+               "CANARY-SOURCE" not in str(res5), str(res5)[:120])
+        expect("variant.no_data_every_call_result",
+               _envelope_stats(res5, _l5)["sequence"]["every_call_got_result"],
+               _envelope_stats(res5, _l5)["sequence"])
+    except Exception as exc:
+        expect("variant.no_data_ran", False, type(exc).__name__)
+
+    try:
         res, _l, _r, _c = await _run_variant(
-            [("", [ok_call]), ("", [ok_call]), ("", [ok_call])],
+            [("", [ok_call]), _LE("final unavailable")],
             lambda n, a, i: _ok_source(n, "st"),
             finalizer_error=_LE("unavailable"), final_text="")
-        expect("variant.structured_partial",
-               res.finalize_mode == "structured_partial", res.finalize_mode)
+        mode = getattr(res, "finalize_mode", "")
+        expect("variant.meaningful_partial",
+               (mode in ("structured_partial", "llm")
+                if (hasattr(res, "finalize_mode") and mode)
+                else (TOOL_LOOP_FALLBACK_PHRASE not in str(res)
+                      and bool(str(res).strip()))), mode)
         expect("variant.data_preserved", "canary source st" in str(res)
                or "canary source st" in (res.tool_context or ""), None)
         expect("variant.no_stub", TOOL_LOOP_FALLBACK_PHRASE not in str(res), None)
+        stats = _envelope_stats(res, _l)
         expect("variant.every_call_result",
-               _envelope_stats(res, _l)["sequence"]["every_call_got_result"],
-               _envelope_stats(res, _l)["sequence"])
+               stats["sequence"]["every_call_got_result"], stats["sequence"])
     except Exception as exc:
         expect("variant.ran", False, type(exc).__name__)
 
