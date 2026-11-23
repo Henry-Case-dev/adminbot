@@ -1,0 +1,181 @@
+{
+  "release": "2.58.238",
+  "subject": "M5A 3 REVIEW + M5B per-chat shared review",
+  "deploy_mode": "code-only",
+  "host": "192.255.209.205",
+  "checkout": "/var/www/admin_bot",
+  "unit": "admin_bot",
+  "authorization": {"delta_review": "3ab200d1c", "verdict": "APPROVED_FOR_DEPLOY", "identity_blocker": "M5A-DR-238-01 CLOSED"},
+  "deployed": {
+    "sha": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "version": "2.58.238",
+    "branch": "release/mod-acl-m5a3-m5b-2.58.238",
+    "checkout_mode": "detached",
+    "release_tip_not_deployed": "e64e837f07d6d8d2a81ceb9203192e808e9cd212",
+    "content_tip": "f5567fccd4d7ebd95438a3f33754ce234929fb9e",
+    "base_rollback_sha": "f4040266013bb19374c24c39ed001ba1ccb815f4",
+    "base_version": "2.58.237",
+    "deployed_at": "2026-11-23T04:34:52.477767Z",
+    "restart_at": "2026-11-23T04:34:52Z",
+    "manifest": {
+      "effect": "deploy",
+      "dirty_tracked": false,
+      "previous_sha": "f4040266013bb19374c24c39ed001ba1ccb815f4",
+      "previous_version": "2.58.237",
+      "release_branch": "release/mod-acl-m5a3-m5b-2.58.238",
+      "deployer": "devops-258238"
+    },
+    "identity": {
+      "code": "verified_deployed",
+      "reason": "",
+      "deployed_sha_equals_head": true,
+      "conflict": [],
+      "version_provenance_consistent": true,
+      "process_started_at": "2026-11-23T04:34:53Z",
+      "detached_note": "release_branch/upstream null because of detached checkout; identity verified via manifest+HEAD+runtime+process start"
+    }
+  },
+  "preflight": {
+    "single_process": true,
+    "bot_procs": 1,
+    "main_pid_pre": 3337676,
+    "pre_head": "f4040266013bb19374c24c39ed001ba1ccb815f4",
+    "pre_version": "2.58.237",
+    "dirty_tracked_pre": 0,
+    "active_experience_jobs": 0,
+    "last_predeploy_job": {"id": "6a6cdfd0", "status": "completed", "finished": "2026-11-23T04:24:27Z"},
+    "acl": {"builtin_roles": 4, "custom_roles": 0, "admins": 3, "chat_admins": 1},
+    "global_experience_learning_enabled": true,
+    "chat_experience_override": "absent_for_all_chat_profiles",
+    "disk_avail_bytes_pre": 56339521536,
+    "schema_pre": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48]}
+  },
+  "backup": {
+    "path": "/var/www/admin_bot/backups/predeploy-258238-20261123T043230Z.db",
+    "bytes": 5369356288,
+    "sha256": "dd07acb8acd3de1d48f7e882f9c1eb97204c8cd9781e79d363e933959045d0db",
+    "quick_check": "ok",
+    "user_version": 48,
+    "elapsed_s": 18.3,
+    "pg_backup": "not_required",
+    "pg_ddl": 0
+  },
+  "postdeploy": {
+    "health_local": {"code": 200, "version": "2.58.238", "after_s": 6},
+    "health_public": {"code": 200, "version": "2.58.238"},
+    "nrestarts": 0,
+    "main_pid": 3464535,
+    "bot_procs": 1,
+    "schema_post": {"sqlite_user_version": 48, "tables": 130, "migrations": [37, 48], "pending": []},
+    "ddl": 0,
+    "journal_restart_window": {"lines": 200, "traceback": 0, "error": 0, "critical": 0, "worker_lost": 0},
+    "served_bytes": {
+      "app_js": {"bytes": 2599726, "equals_git": true, "local_equals_public": true},
+      "app_css": {"bytes": 525822, "equals_git": true},
+      "index_html": {"v238": 18, "v237": 0}
+    },
+    "acl_boundary": {"GET /api/roles": 401, "GET /api/roles/tree": 401, "GET /api/admins": 401, "GET /api/access/audit": 401, "POST /api/admins": 401, "positive_writes": 0},
+    "config_preserved": {"counts": [4, 0, 3, 1], "md5_settings": "9a9538b00fede9fbc033742fdbea4ae9", "md5_pre_eq_post": true, "global_exp_pre_eq_post": true}
+  },
+  "m5a_semantic": {
+    "job": {"id": "088d53d0", "status": "completed", "attempt": 1, "max_attempts": 3, "reason_code": null,
+            "created_at": "2026-11-23T04:49:57Z", "finished_at": "2026-11-23T04:55:04Z", "duration_s": 307, "post_deploy": true},
+    "semantic_stage_status": "partial",
+    "semantic_partial": true,
+    "semantic_partial_reasons": ["parse_invalid", "deferred"],
+    "progress_stage_status": "partial",
+    "progress_partial_reasons": ["parse_invalid", "deferred"],
+    "counters": {
+      "semantic_batches_run": 16,
+      "semantic_throughput_rows": 1864,
+      "semantic_selected": 1790,
+      "semantic_extracted": 175,
+      "semantic_candidates": 95,
+      "semantic_truncated": 2,
+      "semantic_truncated_retries": 2,
+      "semantic_llm_unavailable": 0,
+      "semantic_fresh_rows": 2,
+      "semantic_write_failures": 0,
+      "semantic_chats_deferred": 2,
+      "semantic_catch_up_runs": 1
+    },
+    "counters_present": true,
+    "completed_stage_observed": false
+  },
+  "m5b_per_chat": {
+    "global_experience_learning_enabled": true,
+    "chat_override_present": false,
+    "global_off_chat_on_pair": "RFL (requires settings writes; no per-chat override in production)",
+    "global_on_chat_off_pair": "RFL (requires settings writes; no per-chat override in production)",
+    "feedback_by_chat": {
+      "before": {"-1004482340693": 672, "-1002661910336": 2344, "1313107079": 1, "5885953495": 20},
+      "after": {"-1004482340693": 700, "-1002661910336": 2411, "1313107079": 1, "5885953495": 20}
+    },
+    "lessons_by_scope_chat_after": {"-1004482340693": 458, "-1002661910336": 1676, "1313107079": 24, "5885953495": 3},
+    "lessons_total": {"before": 2100, "after": 2161},
+    "payload_shared_counters_present": false,
+    "off_chat_suppression_verified": false
+  },
+  "lag": {
+    "before": {"at": "2026-11-23T04:23:29Z", "rows": 2043637, "pending": 6181, "cursor_main": 47806, "cursor_second": 2419848, "watermark": 2428457, "worst_rows": 2042624},
+    "after": {"at": "2026-11-23T04:49:58Z", "rows": 2041784, "pending": 4317, "cursor_main": 49387, "cursor_second": 2423434, "watermark": 2428459, "worst_rows": 2041054},
+    "delta_rows": -1853,
+    "delta_pending": -1864,
+    "delta_cursor_main": 1581,
+    "delta_cursor_second": 3586,
+    "throughput_rows": 1864,
+    "consistency": "lag decline (-1853) matches throughput_rows (1864) within rounding/inflow",
+    "oldest_ts": 1670419898,
+    "oldest_age_seconds": 124989500,
+    "full_drain_claimed": false
+  },
+  "journal_since_restart": {
+    "window": "2026-11-23T04:34:52Z..04:55:42Z",
+    "lines": 1917,
+    "worker_lost": 0,
+    "attempts_exhausted": 0,
+    "semantic_batch_truncated": 2,
+    "semantic_batch_failed": 0,
+    "traceback": 1,
+    "traceback_module": "services/initiative_observer.py",
+    "critical": 0,
+    "error": 2,
+    "error_classes": ["services.anticliche_worker wikipedia fetch_error", "services.anticliche_worker sources_unavailable"]
+  },
+  "data": {
+    "smart_messages": {"before": 2106229, "after": 2106244, "delta_is_inflow_only": true},
+    "task_jobs": {"before": 62042, "after": 62072},
+    "mca_events": 510925,
+    "experience_review_status": {"completed": 930, "failed": 2, "interrupted": 1},
+    "experience_tables": {"episodes": 3924, "feedback": 3132, "lessons": 2161, "templates": 152, "applications": 0},
+    "sqlite_user_version": 48,
+    "tables": 130,
+    "schema_migrations": [37, 48]
+  },
+  "disk": {
+    "cleanup_apply": {"deleted": 1, "bytes_freed": 5177159680, "skipped": 0, "errors": 0},
+    "pool_keep": 2,
+    "pool_files": ["predeploy-258238-20261123T043230Z.db", "predeploy-258237-20261122T180626Z.db"],
+    "avail_bytes_after": 56126709760,
+    "foreign_artifact": "/tmp/vmq236/snapshot-2.58.236.db (5.23 GB, previous VMQ task)"
+  },
+  "rollback": {"performed": false, "reason": "health/identity/schema/journal/data green; semantic stage and counters persisted; no worker_lost"},
+  "rfl": [
+    "M5B live pair GLOBAL OFF+CHAT ON / GLOBAL ON+CHAT OFF not exercised (requires settings writes; no per-chat override present)",
+    "OFF-chat lesson suppression not verified because no chat with explicit OFF exists",
+    "only one new post-deploy pass observed (307 s); 2-3 passes not reached",
+    "stage partial (parse_invalid, deferred); no completed stage in window",
+    "worker_lost not reproduced; counters persistence on failed/worker_lost not exercised",
+    "traceback initiative_observer.py is pre-existing and outside release diff",
+    "archive re-anchor not performed; MAC-M5-01 PENDING; MAC-EXP-08 REVIEW/RFL; M5C/M6 not started",
+    "VMQ snapshot in /tmp belongs to previous task and is retained under its own cleanup event"
+  ],
+  "safety": {
+    "secrets_printed": false,
+    "message_texts_read": false,
+    "positive_acl_writes": false,
+    "positive_settings_writes": false,
+    "progress_scope_touched": false,
+    "workflow_state_touched": false
+  }
+}
