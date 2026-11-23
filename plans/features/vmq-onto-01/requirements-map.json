@@ -21587,7 +21587,7 @@
         }
       },
       {
-        "id": "RC5",
+        "id": "RC5a",
         "priority": "P1",
         "root_causes": [
           "RC-C1"
@@ -21600,10 +21600,159 @@
         ],
         "change": "не помечать персональные subject_ref-факты world_knowledge; либо card/profile читает их с явной меткой weak/world, не исключая silently",
         "acceptance": "C: 611 subject_ref → ≥N non-world; card years >1; негатив — news/world остаются world",
-        "serialization": "summary_memory.py — один писатель (не параллельно RC4)"
+        "serialization": "summary_memory.py — один писатель (не параллельно RC4)",
+        "was_id": "RC5",
+        "status": "BOUND (increment); RC5b вне RC1–RC7",
+        "bound": {
+          "candidate": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95",
+          "base": "385e9b091628f6ce4d770c97de7b37cf2ae814c9",
+          "base_version": "2.58.238 + RC1..RC4",
+          "branch": "fix/vmq-mem-rc5a",
+          "subincrement": "RC5a",
+          "contract": {
+            "commit": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/corrective-contract-2026-11-23.md",
+            "section": "§5.2 (RC5a producer-only; RC5b existing 598 — separate)"
+          },
+          "review": {
+            "commit": "1d7710b60",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/review-r1.md",
+            "sha256": "fffa8b27d8760e4a4c06edd00932bbff8171a050f1fc617e710afdd961425351",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocking": []
+          },
+          "rc5a_bound": true,
+          "c_row_review": true,
+          "rc5b_separate": true,
+          "b_closure": false,
+          "d_closure": false,
+          "whole_vmq_verified": false,
+          "rows_verified_added": 0,
+          "scope": {
+            "product_files": [
+              "services/summary_memory.py"
+            ],
+            "product_lines": "+31/−4",
+            "tests": [
+              "tests/test_vmq_mem_rc5a_fact_durability.py"
+            ],
+            "test_lines": "+111",
+            "evidence": 6,
+            "update_or_backfill_existing_rows": false,
+            "ddl": 0,
+            "acl": 0,
+            "ui": 0,
+            "embedding": 0
+          },
+          "producer": {
+            "explicit_nonpersonal_kind": [
+              "world_news",
+              "quote"
+            ],
+            "personal_world_override": "world_knowledge + resolved subject_ref + пустой nonpersonal_kind → third_party/self_report + biographical (self_report, если говорящий = subject ref)",
+            "resolved_subject_ref_required": true,
+            "world_news_quote_preserved": true,
+            "bot_origin_unchanged": true,
+            "provenance_off_unchanged": true,
+            "existing_rows_rewritten": false
+          },
+          "existing_rows": {
+            "confirmed": 32133,
+            "subject_ref_confirmed": 6909,
+            "subject_ref_world_knowledge": 6810,
+            "leha_ref_confirmed": 611,
+            "leha_ref_world_knowledge": 598,
+            "subject_ref_world_unchanged": true,
+            "leha_world_unchanged": true,
+            "no_rewrite_path": true
+          },
+          "tests": {
+            "focused": "3 passed",
+            "affected": "635 passed",
+            "py_compile": 0,
+            "diff_check": 0,
+            "red_base": "personal fact остаётся world_knowledge (+ ожидаемая missing API в аддитивном тесте)",
+            "warnings": "25 leaked aiosqlite + start_resume_ticker RuntimeWarning — hygiene"
+          },
+          "evidence": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/implementation.md",
+              "sha256": "84cd6f602985769b943e1f8166de49f158fc184a2e41a5834c2d24bcfd464cc8",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/rc5a_probe.py",
+              "sha256": "00056f6aa8eb1b520e386b324566ab74c9971e4f6c31d5d721c6f7fb05c964db",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/rc5a-snapshot.json",
+              "sha256": "c1ca83b9fa98d241dd193491e94cca7a908cdab316aac020739757dea5335d15",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/red.txt",
+              "sha256": "0dbf2a542639ebf83a9b6d4ea0792b5ba1efce4abecefcb7f1a3ccedf0a4d30c",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/tests.txt",
+              "sha256": "36e3d8ca0854be05226b5c5eb862c4be92b0263b5fb2072cf43900d38ecc4ab3",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/candidate.diff",
+              "sha256": "21880864496324f81b28a64b013011044c17234f296dd60445b522c9b61eb526",
+              "commit": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/review-r1.md",
+              "sha256": "fffa8b27d8760e4a4c06edd00932bbff8171a050f1fc617e710afdd961425351",
+              "commit": "1d7710b60",
+              "role": "independent review r1 (master)"
+            }
+          ],
+          "product_blobs": {
+            "services/summary_memory.py": "d365715a35364a250fc5d4038d71aa8b58d44fdf8d4320440fce066bcfae910c",
+            "tests/test_vmq_mem_rc5a_fact_durability.py": "e096f6949d0cfac562400535b73632201e4a054631762a8ef4842dcaaa92dda7"
+          },
+          "nonblocking": [
+            {
+              "id": "RC5a-NB-01",
+              "severity": "Info",
+              "summary": "тест называется tests/test_vmq_mem_rc5a_fact_durability.py вместо test_vmq_mem_rc5_subject_provenance.py из контракта; покрытие эквивалентно — naming follow-up"
+            },
+            {
+              "id": "RC5a-NB-02",
+              "severity": "Info",
+              "summary": "rc5a_probe.py жёстко выставляет no_rewrite_path=true; отсутствие UPDATE/backfill подтверждено инспекцией кода, probe только считает строки — evidence accuracy"
+            },
+            {
+              "id": "RC5a-NB-03",
+              "severity": "Low",
+              "summary": "25 leaked aiosqlite + start_resume_ticker RuntimeWarning — test hygiene"
+            },
+            {
+              "id": "RC5a-B-01",
+              "severity": "Low",
+              "classification": "evidence hygiene (повтор класса)",
+              "summary": "независимый git diff --check 385e9b0916..4828f30a9 = exit 2: trailing whitespace в rc5a-snapshot.json, red.txt, tests.txt; product/test = 0. Четвёртый инкремент подряд (RC1/RC23/RC4/RC5a) — нормализовать evidence одним docs-коммитом"
+            }
+          ],
+          "rfl": [
+            "RC5b (существующие 598/6810) read-path/backfill — отдельно, в RC1–RC7 не входит",
+            "card years/links — RC6a; C row остаётся REVIEW; card-claim не заявляется",
+            "vector/L1/Writer/Telegram и live production не наблюдались",
+            "snapshot 2.58.225 < deployed 2.58.238",
+            "override требует resolved subject_ref; unresolved остаётся world (honest unknown)",
+            "override gated на initial method world_knowledge; non-default attribution-on edge с method уже third_party/self_report и assertion_kind world не упражнялся",
+            "nonpersonal_kind — только явные world_news/quote; словаря тем/нового классификатора нет",
+            "только новые записи; dedup NOOP существующие строки не перезаписываются"
+          ]
+        }
       },
       {
-        "id": "RC6",
+        "id": "RC6a",
         "priority": "P2",
         "root_causes": [
           "RC-C2",
@@ -21619,7 +21768,9 @@
         ],
         "change": "get_persona_card возвращает message_timestamp/created_at/source_ref_id; links по alias/canon или subject_ref_id node; select_period_rows для subject-scoped строк не требует 2 общих основы (общий порог не ослаблять)",
         "acceptance": "C card: годы/источники в envelope, 'Леха' links ≥1 при alias-canon; E: Диана 2023/2024/2025 достижима, current-state остаётся 2026",
-        "serialization": "database.py — после RC2 (M2-срез); mca_retrieval_context.py — MEM-срез"
+        "serialization": "database.py — после RC2 (M2-срез); mca_retrieval_context.py — MEM-срез",
+        "was_id": "RC6",
+        "note": "Контракт §5.3: RC6a = C2/E2 (persona-card metadata/alias); E1 исключён из RC1–RC7 (subject-scoped порог = weakening, годовая квота запрещена)."
       },
       {
         "id": "RC7",
@@ -21690,21 +21841,21 @@
     },
     "not_done": "whole-VMQ не DONE; corrective не начат; кода/тестов/DDL в этом binding нет",
     "next_increment": {
-      "id": "RC5a",
+      "id": "RC6a",
       "status": "Builder running",
       "files": [
-        "services/summary_memory.py"
+        "services/database.py",
+        "services/mca_retrieval_context.py"
       ],
       "tests": [
-        "tests/test_vmq_mem_rc5_subject_provenance.py"
+        "tests/test_vmq_mem_rc6_persona_card.py"
       ],
-      "acceptance": "новые персональные subject_ref-факты chat_history не получают world_knowledge; существующие 598 строк не трогаются (RC5b вне RC1–RC7)",
+      "acceptance": "get_persona_card аддитивно возвращает message_timestamp/created_at/source_ref_id; links по alias-canon/subject_ref; E2 alias-проба; E1 исключён",
       "sequence_after": [
-        "RC5a",
         "RC6a",
         "RC7"
       ],
-      "sequence_note": "RC5b (существующие 598) и E1 исключены; RC6a — persona-card metadata/alias; RC7 — narrowed story→episode→message bridge без DDL"
+      "sequence_note": "RC5b и E1 исключены; RC7 — narrowed story→episode→message bridge без DDL"
     }
   },
   "counts_2026_11_23_vmq_mem_rc": {
@@ -22132,5 +22283,119 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: RC4 не меняет статусы строк"
+  },
+  "binding_2026_11_23_vmq_mem_rc5a": {
+    "date": "2026-11-23",
+    "scope": "VMQ-MEM-RC5a (producer-only C1) инкремент: bound к кандидату 4828f30a9, REVIEW/RFL",
+    "corrective_slice": "VMQ-MEM-RC1",
+    "increment": "RC5a",
+    "candidate": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95",
+    "base": "385e9b091628f6ce4d770c97de7b37cf2ae814c9",
+    "base_version": "2.58.238 + RC1..RC4",
+    "branch": "fix/vmq-mem-rc5a",
+    "contract": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+    "review": {
+      "commit": "1d7710b60",
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/review-r1.md",
+      "sha256": "fffa8b27d8760e4a4c06edd00932bbff8171a050f1fc617e710afdd961425351",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "flags": {
+      "rc5a_bound": true,
+      "c_row_review": true,
+      "rc5b_separate": true,
+      "b_closure": false,
+      "d_closure": false,
+      "whole_vmq_verified": false,
+      "rows_verified_added": 0
+    },
+    "scope_summary": "services/summary_memory.py +31/−4, тест +111, 6 evidence; только новые записи; DDL/ACL/UI/embedding нет; существующие 598/6810 не перезаписываются",
+    "producer_summary": "world_knowledge + resolved subject_ref + пустой nonpersonal_kind → third_party/self_report + biographical; world_news/quote сохраняются; unresolved/bot/OFF без изменений",
+    "tests": {
+      "focused": "3 passed",
+      "affected": "635 passed",
+      "py_compile": 0,
+      "diff_check": 0
+    },
+    "rows": {
+      "VMQ-MEM-02": "REVIEW",
+      "VMQ-MEM-03": "REVIEW",
+      "VMQ-MEM-04": "REVIEW"
+    },
+    "counts_effect": "нет: 16 V / 12 R / 6 L / 36 P до и после",
+    "rfl": [
+      "RC5b (598/6810 existing) отдельно",
+      "RC6a — card years/links; C row REVIEW",
+      "vector/L1/Writer/snapshot age",
+      "override требует resolved subject_ref и gated на initial world_knowledge",
+      "только новые записи, dedup NOOP не перезаписывает"
+    ],
+    "next_increment": {
+      "id": "RC6a",
+      "status": "Builder running",
+      "files": [
+        "services/database.py",
+        "services/mca_retrieval_context.py"
+      ],
+      "tests": [
+        "tests/test_vmq_mem_rc6_persona_card.py"
+      ],
+      "serialization": "один писатель на database.py (после RC2) и mca_retrieval_context.py (VMQ-MEM)",
+      "sequence_after": [
+        "RC6a",
+        "RC7"
+      ],
+      "blockers": [
+        "vector leg",
+        "L1/Writer",
+        "snapshot age"
+      ]
+    },
+    "m5c_m6": {
+      "m5c_write_test": "заблокирован: нет тестового чата с явным OFF + settings writes/rollback",
+      "m6": "закрыт: M5C 6 REVIEW/RFL, MAC-M5-01 PENDING"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/review-r1.md",
+        "sha256": "fffa8b27d8760e4a4c06edd00932bbff8171a050f1fc617e710afdd961425351",
+        "commit": "1d7710b60",
+        "role": "independent review r1 (master)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/binding-2026-11-23.md",
+        "sha256": "3f45dd37e0fb759dfc93d95cbf8213f2e2371f694ef1ace6eed5ced125914d7c",
+        "role": "этот binding-артефакт"
+      }
+    ],
+    "gates": {}
+  },
+  "counts_2026_11_23_vmq_mem_rc5a": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {},
+    "why": "RC5a связан как инкремент (candidate 4828f30a9, review 1d7710b60 APPROVED_FOR_RELEASE_PREPARATION). Статусы строк не менялись: VMQ-MEM-02/03/04 остаются REVIEW; VERIFIED не добавлен; C card/links — RC6a; RC5b отдельно.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_23_vmq_mem_rc4 остаётся блоком RC4; дельта RC5a — нулевая по статусам."
+  },
+  "gates_2026_11_23_vmq_mem_rc5a": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). Те же 6, что до привязки RC5a: MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет approval + live. Статусы строк не менялись.",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 8: 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: RC5a не меняет статусы строк"
   }
 }

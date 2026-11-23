@@ -1571,3 +1571,56 @@ re-review `ddbd76f05` (`rc4/review-r2.md`, sha256 `da807fac…`) — `APPROVED_F
 (narrowed story→episode→message bridge без DDL). Блокеры: vector leg, L1/Writer, snapshot age.
 Параллельно — только при одном писателе; M5C write-тест заблокирован (нет тестового чата с явным
 OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING). Owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC5a producer-only: инкремент привязан, RC5b отдельно)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc5a/binding-2026-11-23.md`
+(sha256 `3f45dd37e0fb759dfc93d95cbf8213f2e2371f694ef1ace6eed5ced125914d7c`); независимое ревью
+`1d7710b60` (`rc5a/review-r1.md`, sha256 `fffa8b27…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]; контракт `08851280e` §5.2. Кандидат **`4828f30a9`** (база `385e9b0916`/RC4, ветка
+`fix/vmq-mem-rc5a`). Карта: `#binding_2026_11_23_vmq_mem_rc5a`,
+`#counts_2026_11_23_vmq_mem_rc5a`, `#gates_2026_11_23_vmq_mem_rc5a`, обновлённый
+`#corrective_slice_2026_11_23` (RC5 → RC5a, RC5b вне RC1–RC7).
+
+Флаги: `rc5a_bound=true`, `c_row_review=true`, `rc5b_separate=true`, `b_closure=false`,
+`d_closure=false`, `whole_vmq_verified=false`, `rows_verified_added=0`. Счётчики **не менялись**:
+16 V / 12 R / 6 L / 36 P из 70; `VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [Producer / **verified**] `fact_durability_decision` аддитивно возвращает `nonpersonal_kind`
+  только для явных `world_news`/`quote`; `_attach_fact_provenance` при initial `world_knowledge` +
+  resolved `subject_ref` + пустом `nonpersonal_kind` ставит `self_report` (говорящий = subject) или
+  `third_party`, и `assertion_kind=biographical`. Явный world_news остаётся world; unresolved
+  subject — world; bot origin — `bot_self_reply`; provenance OFF — без hook.
+- [Existing rows / **untouched**] confirmed 32 133; subject_ref 6 909 (world **6 810**); Леха ref
+  611 (world **598**) — без изменений; `no_rewrite_path=true`; инспекция кода не находит
+  UPDATE/backfill; dedup NOOP существующие строки не перезаписывает.
+- [Tests / **verified**] focused **3 passed**, affected **635 passed**; `py_compile` 0; RED на базе
+  воспроизведён независимо (персональный факт остаётся world); GREEN на кандидате.
+- [Scope / **verified**] `summary_memory.py` +31/−4, тест +111, 6 evidence; других product-файлов
+  нет; DDL/ACL/UI/embedding нет; UPDATE/backfill/migration нет.
+- [RC5a-NB-01 / Info, **naming**] Тест `test_vmq_mem_rc5a_fact_durability.py` вместо контрактного
+  `test_vmq_mem_rc5_subject_provenance.py`; покрытие эквивалентно.
+- [RC5a-NB-02 / Info, **evidence accuracy**] `rc5a_probe.py` жёстко выставляет
+  `no_rewrite_path=true`; отсутствие UPDATE/backfill подтверждено инспекцией кода, probe только
+  считает строки.
+- [RC5a-NB-03 / Low, **test hygiene**] 25 leaked aiosqlite + `start_resume_ticker` RuntimeWarning.
+- [RC5a-B-01 / Low, **evidence hygiene, повтор класса**] Независимый
+  `git diff --check 385e9b0916..4828f30a9` = exit 2: trailing whitespace в `rc5a-snapshot.json`,
+  `red.txt`, `tests.txt`; product/test = 0. **Четвёртый инкремент подряд** (`RC1-B-01`,
+  `RC23-B-01`, `RC4-B-01`, `RC5a-B-01`) — нормализовать evidence-файлы одним docs-коммитом.
+- [RC5b / **separate**] Существующие 598/6810 world-фактов не переклассифицируются: read-path
+  «weak/world» метка или audited backfill — отдельное решение вне RC1–RC7.
+- [C row / **REVIEW**] Card years/links — RC6a; `mca_associations=0`; card-claim не заявляется.
+- [RFL / **nonblocking**] vector/L1/Writer/Telegram и live production не наблюдались; snapshot
+  2.58.225 < deployed 2.58.238; override требует resolved subject_ref и gated на initial
+  `world_knowledge` (non-default attribution-on edge не упражнялся); `nonpersonal_kind` только
+  world_news/quote.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `VMQ-MEM` на `f68e7631d` — 6/8/7, те же,
+  что до привязки.
+
+Следующий слот: **RC6a (C2/E2, read-only)** — Builder running; файлы `services/database.py` и
+`services/mca_retrieval_context.py`; тест `tests/test_vmq_mem_rc6_persona_card.py`; E1 исключён.
+После RC6a — `RC7` (narrowed story→episode→message bridge без DDL). Блокеры: vector leg,
+L1/Writer, snapshot age. Параллельно — только при одном писателе; M5C write-тест заблокирован
+(нет тестового чата с явным OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL,
+`MAC-M5-01` PENDING). Whole-VMQ не DONE; owner QA нет.
