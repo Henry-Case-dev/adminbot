@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-23T17:55:00+12:00",
+  "updated": "2026-11-24T00:25:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2982,7 +2982,7 @@
           "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
         }
       ],
-      "active_work": " | 2026-11-23 P0 start: UR-A residual trace (UR-RES-01 direct/initiative L1 stages, UR-01.7 TurnRequest data not prompt, UR-02.7 L1 no ready response); read-only evidence, no new architectural gate; next UR-A fix scope after binding. | 2026-11-23 UR-A evidence re-review APPROVED 21558e70f (f42cd3e20): F3/F4 UR-A only; F1/F2/F5 transferred; rows PARTIAL; F3/F4 Builder next. | 2026-11-23 UR-A F3/F4 APPROVED 79bd2f0ef (code b9b9317c7): trust boundary protected, kill-switch test, 19/71; rows remain PARTIAL; PM bind fix increment; UR-B next. | 2026-11-23 UR-B APPROVED 8be55c487 (code 462cf1b22/evidence 33d6b0974): ToolEvidence tool_events + no-growth stop; all 7 rows PARTIAL, 3 live RFL; PM bind increment; UR-C next.",
+      "active_work": " | 2026-11-23 P0 start: UR-A residual trace (UR-RES-01 direct/initiative L1 stages, UR-01.7 TurnRequest data not prompt, UR-02.7 L1 no ready response); read-only evidence, no new architectural gate; next UR-A fix scope after binding. | 2026-11-23 UR-A evidence re-review APPROVED 21558e70f (f42cd3e20): F3/F4 UR-A only; F1/F2/F5 transferred; rows PARTIAL; F3/F4 Builder next. | 2026-11-23 UR-A F3/F4 APPROVED 79bd2f0ef (code b9b9317c7): trust boundary protected, kill-switch test, 19/71; rows remain PARTIAL; PM bind fix increment; UR-B next. | 2026-11-23 UR-B APPROVED 8be55c487 (code 462cf1b22/evidence 33d6b0974): ToolEvidence tool_events + no-growth stop; all 7 rows PARTIAL, 3 live RFL; PM bind increment; UR-C next. | 2026-11-24 UR-C-1 review NEEDS_FIXES 975521a1a: _cap_context second cut drops selected P0/window at tight budget; fix preserve allocator output + tight-budget test; no second allocator.",
       "convergence": {
         "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
         "contract_ref": "unified-reply UR-A: slice-graph sha256 90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7; residual trace sha256 11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937; review r2 sha256 18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
@@ -3044,6 +3044,28 @@
                 "id": "UR-B-NB-02",
                 "classification": "BACKLOG_ONLY",
                 "evidence_ref": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md#sha256=d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99#UR-B-NB-02"
+              }
+            ]
+          },
+          {
+            "candidate": "995444671",
+            "review_ref": "plans/features/unified-reply/evidence/ur-c/review-r1.md#sha256=527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+            "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+            "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "UR-C-1 context selection review",
+            "blocking_findings": [
+              {
+                "id": "URC-R1-01",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "UR-10",
+                  "UR-10.0",
+                  "UR-10.2",
+                  "UR-10.5"
+                ],
+                "evidence_ref": "plans/features/unified-reply/evidence/ur-c/review-r1.md#sha256=527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397#URC-R1-01"
               }
             ]
           }
