@@ -1007,3 +1007,7 @@ Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact)
 - Exact cause: existing main chat has no `archive_start:`/`archive_cursor:` (fresh `_init_chat_stream` anchor never applied); `_semantic_window` always reads oldest 50 → head-of-line; 6 chats × 50 (90 eligible) in one `generate(max_output_tokens=1500)` → reasoning-only/length; exception → `None` → pass `break`; cursor moves only in `_book_semantic_window`; no backoff/split on `raw=None`; second chat blocked; `archive_skipped_fresh_backlog=1`.
 - Builder fix must use the existing fresh/archive mechanism, preserve history, not fake cursor/zero lag; real lag decrease remains REVIEW/RFL. Evidence committed `a6433095b`.
 
+## Retention 2026-11-23
+
+- `/tmp/vmq236/snapshot-2.58.236.db` — 5,230,022,656 B, sha256 `2b4b24a8f837365e82e451898e67585b525d9c072e24eabdf1b121a45c2f7336`; owner DevOps. Reason: VMQ-MEM-07 re-measure on 2.58.236 needs this read-only snapshot; KNN blocked by embedding provider. Next event: after `2026-11-23T00:05Z`/provider recovery, run the bounded retry and independent Reviewer binding, then delete the snapshot and verify absence. Not a production backup; no product data outside the snapshot.
+- M5B worktree `.../m5b-exp-08-2f454eff5c2a-4e001d56` has uncommitted M5B code/evidence/test; owner Builder M5B, preserve until commit/review; next event: M5B commit.
