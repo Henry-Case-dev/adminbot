@@ -112,6 +112,8 @@ VMQ-V, VMQ-M1, VMQ-M2, VMQ-MEM, VMQ-MEM-TIME, VMQ-MEM-NEXT, VMQ-GROUNDS, VMQ-Q1,
 - Остальное реализуемо и проверяемо сейчас: ANU/LfDR/Lizaonair адаптеры, реестр и настройки, маскированные секреты, live-apply, health/диагностика, failover, отдельный IBM-пул и job-lifecycle на фейках API, отсутствие PRNG/seed-expansion в IBM-тракте, replay, `unconfigured` без блокировки других источников.
 - Релиз VMQ обязан показывать IBM как `unconfigured/blocked_external` и не выдавать эпик за полностью завершённый (R-03).
 
+**Поправка 2026-11-24 (owner input `OI-2026-11-24-QRNG-IBM-P5-UI`):** P5 реализуется внутри существующего `services/mca_random_source.py` + `TaskSupervisor`/`task_jobs`/durable reserve, без `services/ibm_quantum_driver.py`/`services/qan_pool.py`/второго планировщика; транспорт — актуальный `qiskit-ibm-runtime` Sampler (Open Plan job/batch, не session). UI-корректив — строки `QAN-REC-UI-06` (P0, state/order) и `QAN-REC-UI-07` (P1, compact block) в delta-карте; P1–P4 не переоткрываются. Детали: `evidence/qrng-p5-ui/intake-2026-11-24.md`.
+
 ## 7. Поправка о провайдерах (QRNG provider management)
 
 9 требований встроены в существующие срезы, отдельного модуля настроек/секретов нет:

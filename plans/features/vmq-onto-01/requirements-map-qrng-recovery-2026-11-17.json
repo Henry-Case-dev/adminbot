@@ -26,6 +26,12 @@
    "sha256": "a1e254edbb1150cf7c91591540921fa39f05ac4b57dbe28cca8a7c1842234bf8",
    "lines": 122,
    "role": "Обязательное дополнение владельца 2026-11-17: Lizaonair полностью исключён; провайдеры — только IBM Quantum, ANU, LfDR. Отменяет Lizaonair/quantum-seeded пункты основного поручения. Владелец строк — QAN-REC-EXC-01..05; трассировка через source_ref/source_owner_input_sha256, так как карта поддерживает один инвентаризуемый source_path."
+  },
+  {
+   "path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+   "sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+   "lines": 63,
+   "role": "Amendment/corrective 2026-11-24: завершить существующий IBM P5 (QAN-REC-IBM-01..03) и существующий модульный UI-трек (новые узкие QAN-REC-UI-06/07). Не новая задача, не новый QRNG-сервис/планировщик/store; P1-P4 не переоткрываются."
   }
  ],
  "provider_set_2026_11_17": {
@@ -112,6 +118,7 @@
   }
  ],
  "main_criterion": "Владелец открывает «Модули → Случайность», сразу видит выбранный и фактический источник, понятный список трёх провайдеров, необходимые поля подключения и их состояние; может сохранить и проверить ключ; backend действительно использует выбранный провайдер и корректно фиксирует происхождение каждого результата. Никаких декоративных селекторов, неподключённых полей, подставных зелёных статусов, скрытого PRNG и новых параллельных архитектур.",
+ "main_criterion_2026_11_24": "Пользователь вводит IBM API key и CRN в админке → подключение реально проверяется → бот получает партию битов на QPU → запас пополняется → значения расходуются существующими механизмами → при недоступности IBM переключается на следующий разрешённый источник. В интерфейсе видны действительный источник и причина переключения.",
  "lizaonair_voided_clauses": {
   "authority": "plans/owner_inputs/2026-11-17-qrng-recovery-lizaonair-exclusion.md §1, §5",
   "note": "Пункты основного поручения, требующие Lizaonair/quantum-seeded, недействительны. Инвентарные строки помечены disposition=user_excluded; прозаические строки перечислены здесь, поскольку инвентаризатор gate учитывает только заголовки и списки.",
@@ -595,20 +602,20 @@
  },
  "blocked_by_semantics": "blocked_by — порядок исполнения (что должно быть готово раньше), а не блокировка очереди: строки остаются доступными для планирования в существующей очереди Orchestrator.",
  "counts": {
-  "recorded_at": "2026-11-19",
+  "recorded_at": "2026-11-24",
   "inventory_items": 310,
   "inventory_context": 305,
   "inventory_user_excluded": 5,
-  "delta_required_rows": 34,
+  "delta_required_rows": 36,
   "by_status": {
    "VERIFIED": 21,
    "REVIEW": 1,
    "READY_FOR_LIVE": 9,
-   "PENDING": 3
+   "PENDING": 5
   },
   "by_priority": {
-   "P0": 15,
-   "P1": 15,
+   "P0": 16,
+   "P1": 16,
    "P2": 4
   },
   "live_required_rows": 14,
@@ -650,7 +657,9 @@
   "pending_rows": [
    "QAN-REC-IBM-01",
    "QAN-REC-IBM-02",
-   "QAN-REC-IBM-03"
+   "QAN-REC-IBM-03",
+   "QAN-REC-UI-06",
+   "QAN-REC-UI-07"
   ],
   "history": [
    {
@@ -672,6 +681,16 @@
      "PENDING": 3
     },
     "note": "REPORT-01 был ошибочно объявлен VERIFIED без независимого approval; исправлено корректива 2026-11-19 (REPORT-01 → REVIEW)."
+   },
+   {
+    "recorded_at": "2026-11-24",
+    "by_status": {
+     "VERIFIED": 21,
+     "REVIEW": 1,
+     "READY_FOR_LIVE": 9,
+     "PENDING": 5
+    },
+    "note": "Owner amendment 2026-11-24: IBM-01..03 acceptance дополнены (P5 account/Sampler/provenance/async/RU), добавлены UI-06 (P0 state/order) и UI-07 (P1 compact block). P1-P4 не переоткрыты; live IBM остаётся blocked_external."
    }
   ],
   "review_rows": [
@@ -6916,7 +6935,7 @@
    "reason": "",
    "req_id": "QAN-REC-IBM-01",
    "slice": "VMQ-Q0-IBM",
-   "acceptance": "Адаптер IBM работает через актуальный IBM Quantum Compute Service REST API: IAM-авторизация, Quantum Compute instance (CRN), регион, выбор QPU/backend из списка, полученного от IBM, отправка задания, статус и получение измерений; `is_simulator=false`, источник — реальные shots, не quasi_dists/симулятор/фиксированные значения; имя процессора не зашито в коде или UI.",
+   "acceptance": "Адаптер IBM работает через актуальный IBM Quantum Compute Service REST API: IAM-авторизация, Quantum Compute instance (CRN), регион, выбор QPU/backend из списка, полученного от IBM, отправка задания, статус и получение измерений; `is_simulator=false`, источник — реальные shots, не quasi_dists/симулятор/фиксированные значения; имя процессора не зашито в коде или UI. _Amended 2026-11-24 (owner):_ аккаунт задаётся channel `ibm_quantum_platform`, instance (`open-instance` как prefilled-значение владельца; допускается CRN), region `us-east`, plan `Open` — план показывается из фактического ответа, а не заявляется; API key и CRN — раздельные защищённые серверные поля, доступные только global admin; QPU выбирается автоматически из реально доступных данному instance backend'ов, фактический backend пишется в provenance, имя QPU не хардкодится. Используется актуальный официальный `qiskit-ibm-runtime` поверх официального IBM Quantum REST-транспорта (версия проверяется и пинится на момент реализации) и реальный QPU `Sampler`; Open Plan — job/batch, не session; не Aer/симулятор, не `quasi_dists`/`Statevector`/локальные биты. Измерения приходят пакетами shots, структура результата проверяется (число shots, длина/формат bitstring, регистры); из сырых measurement bits выводятся равномерные значения детерминированным unbiased-преобразованием с явной обработкой физического смещения; `random.Random`/`numpy.random`/`secrets`/seed-expansion в тракте не участвуют. Provenance каждой партии: provider/channel, instance+CRN без секрета, backend, job ID, batch ID, submit/complete time, shots, извлечённые биты, фактический расход QPU-ресурса (QPU time/RU по данным IBM); партия без реального job ID/backend не принимается. `is_simulator=false` (или эквивалентное доказательство реального backend) обязательно; симулятор/фиктивные counts не засчитываются. Добавление IBM не перезаписывает и не мигрирует накопленный ANU/LfDR-запас: новые партии пишутся в отдельном provider-scope, существующие batch/claims/history не меняются.",
    "live_required": true,
    "live_when": "postdeploy",
    "status": "PENDING",
@@ -6924,7 +6943,7 @@
    "blocked_by": [
     "QAN-REC-REG-01"
    ],
-   "source_ref": "§3.1, §5.5 (поля instance/регион/QPU), AC-05",
+   "source_ref": "§3.1, §5.5 (поля instance/регион/QPU), AC-05; дополнение 2026-11-24: plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §2 (строки 34-51), §3 (строка 57)",
    "covers_existing_req_ids": [
     "Q-03",
     "Q-04",
@@ -6954,7 +6973,7 @@
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
     }
    ],
-   "status_note": "blocked_external: нет IBM Cloud API key/IAM/instance CRN/QPU; адаптера IBM в кандидате нет. Платные job'ы не запускались (0). P5.",
+   "status_note": "blocked_external: IBM-адаптер и защищённые поля key/CRN отсутствуют. Владелец подтвердил open-instance/Open/us-east и наличие аппаратных QPU (2026-11-24), но API key/CRN ещё не переданы; платные job'ы не запускались (0). P5.",
    "live_when_reason": "для подтверждения нужны реальный IBM Cloud API key и Quantum Compute instance владельца; без них строка остаётся PENDING/blocked_external",
    "external_dependency": "IBM Quantum: IBM Cloud API key + IAM + Quantum Compute instance CRN + доступный QPU/квота владельца",
    "blocked_external": true,
@@ -6981,7 +7000,24 @@
     "proven": "На deployed f68e7631d IBM зарегистрирован, но `provider_unconfigured`; IBM-партий, `external_ref`, draw'ов и платных job'ов = 0.",
     "not_proven": "Адаптер IBM (IAM, instance CRN, регион, выбор QPU, отправка задания, измерения с `is_simulator=false`) отсутствует до P5 и требует credentials владельца."
    },
-   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d IBM зарегистрирован, но `provider_unconfigured`; IBM-партий, `external_ref`, draw'ов и платных job'ов = 0. Не подтверждено: Адаптер IBM (IAM, instance CRN, регион, выбор QPU, отправка задания, измерения с `is_simulator=false`) отсутствует до P5 и требует credentials владельца."
+   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d IBM зарегистрирован, но `provider_unconfigured`; IBM-партий, `external_ref`, draw'ов и платных job'ов = 0. Не подтверждено: Адаптер IBM (IAM, instance CRN, регион, выбор QPU, отправка задания, измерения с `is_simulator=false`) отсутствует до P5 и требует credentials владельца.",
+   "amendment_2026_11_24": {
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "source_sections": "§2 (строки 34-51), §3 (строка 57)",
+    "row_effect": "acceptance дополнен; status/priority/blocked_by не переоткрыты",
+    "owner_confirmed_account": {
+     "platform": "IBM Quantum Platform",
+     "instance": "open-instance",
+     "region": "us-east",
+     "plan": "Open",
+     "qpu": "доступные аппаратные QPU есть; конкретный backend не фиксируется",
+     "credentials": "API key и полный CRN будут предоставлены владельцем через защищённые настройки после появления полей"
+    },
+    "status_effect": "PENDING сохраняется: адаптера и живого подтверждения нет. Инженерная часть выполняется без credentials на фикстурах; живые IBM-строки остаются blocked_external.",
+    "verification_rule": "Симулятор, quasi_dists, фиктивные counts и успешный account check не дают VERIFIED; нужен реальный QPU job с measurement bits и provenance."
+   },
+   "status_note_2026_11_24": "PENDING после owner input 2026-11-24: аккаунт подтверждён владельцем (open-instance/Open/us-east, аппаратные QPU есть), но полей key+CRN, адаптера, auto-QPU и реального Sampler job ещё нет. Инженерная часть не блокируется отсутствием credentials; live-подтверждение — отдельный статус, не VERIFIED."
   },
   {
    "source_id": "REC-IBM-02",
@@ -6992,7 +7028,7 @@
    "reason": "",
    "req_id": "QAN-REC-IBM-02",
    "slice": "VMQ-Q0-IBM",
-   "acceptance": "«Проверить доступ» выполняет только read-only проверку аккаунта/instance/QPU и не создаёт платное задание; «Проверить получение квантовых измерений» — отдельное действие с явным предупреждением о возможном QPU-задании и расходе квоты; обычная проверка credentials не смешивается с экспериментом и не запускается при открытии карточки.",
+   "acceptance": "«Проверить доступ» выполняет только read-only проверку аккаунта/instance/QPU и не создаёт платное задание; «Проверить получение квантовых измерений» — отдельное действие с явным предупреждением о возможном QPU-задании и расходе квоты; обычная проверка credentials не смешивается с экспериментом и не запускается при открытии карточки. _Amended 2026-11-24 (owner):_ «Проверить доступ» — строго read-only: валидность API key, существование instance/CRN, регион, список доступных backend'ов/QPU, текущая очередь/остаток RU; ни одного job и ни одной потраченной секунды QPU; ошибка называет стадию (key/CRN/instance/region/no_backend/permission). «Проверить получение измерений» — отдельное явное действие с предупреждением о возможном QPU job и расходе квоты, ограниченным числом shots; подтверждает настоящие measurement bits с реального backend, фиксирует job ID/backend/время/расход и не подменяется симулятором; результат проверки не становится рабочим запасом побочным эффектом — зачисление идёт только штатным атомарным путём с явной маркировкой. Наличие сохранённого API key или CRN никогда не показывается как успешная проверка: различаются `не настроен`, `сохранён, не проверен`, `проверка выполняется`, `доступ подтверждён`, `получение подтверждено`, `ошибка стадии`. Открытие карточки/страницы и обычное сохранение полей не запускают ни read-only probe, ни платный job.",
    "live_required": true,
    "live_when": "postdeploy",
    "status": "PENDING",
@@ -7000,7 +7036,7 @@
    "blocked_by": [
     "QAN-REC-IBM-01"
    ],
-   "source_ref": "§3.1 (read-only check), §5.5 (три кнопки), QM-04, AC-05",
+   "source_ref": "§3.1 (read-only check), §5.5 (три кнопки), QM-04, AC-05; дополнение 2026-11-24: plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §2 (строки 47-53), §3 (строка 57)",
    "covers_existing_req_ids": [
     "QM-04",
     "Q-03"
@@ -7029,7 +7065,7 @@
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
     }
    ],
-   "status_note": "blocked_external: разделение read-only «Проверить доступ» и платного «Проверить измерения» реализуется в P5 вместе с IBM-адаптером.",
+   "status_note": "blocked_external: разделение read-only «Проверить доступ» и ограниченного hardware smoke ещё не реализовано. Аккаунт владельцем подтверждён (open-instance/Open/us-east), поля и credentials ожидаются; ни один job не запускался.",
    "live_when_reason": "разделение read-only/платной операции наблюдается только на реальном IBM-аккаунте",
    "external_dependency": "IBM Quantum credentials/instance владельца",
    "blocked_external": true,
@@ -7056,7 +7092,24 @@
     "proven": "На deployed f68e7631d IBM не зелёный и не расходует квоту: `provider_unconfigured`, 0 платных job'ов.",
     "not_proven": "Разделение read-only «Проверить доступ» и платного «Проверить измерения» реализуется в P5 вместе с адаптером; живого IBM-аккаунта нет."
    },
-   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d IBM не зелёный и не расходует квоту: `provider_unconfigured`, 0 платных job'ов. Не подтверждено: Разделение read-only «Проверить доступ» и платного «Проверить измерения» реализуется в P5 вместе с адаптером; живого IBM-аккаунта нет."
+   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d IBM не зелёный и не расходует квоту: `provider_unconfigured`, 0 платных job'ов. Не подтверждено: Разделение read-only «Проверить доступ» и платного «Проверить измерения» реализуется в P5 вместе с адаптером; живого IBM-аккаунта нет.",
+   "amendment_2026_11_24": {
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "source_sections": "§2 (строки 47-53), §3 (строка 57)",
+    "row_effect": "acceptance дополнен; status/priority/blocked_by не переоткрыты",
+    "owner_confirmed_account": {
+     "platform": "IBM Quantum Platform",
+     "instance": "open-instance",
+     "region": "us-east",
+     "plan": "Open",
+     "qpu": "доступные аппаратные QPU есть; конкретный backend не фиксируется",
+     "credentials": "API key и полный CRN будут предоставлены владельцем через защищённые настройки после появления полей"
+    },
+    "status_effect": "PENDING сохраняется: адаптера и живого подтверждения нет. Инженерная часть выполняется без credentials на фикстурах; живые IBM-строки остаются blocked_external.",
+    "verification_rule": "Симулятор, quasi_dists, фиктивные counts и успешный account check не дают VERIFIED; нужен реальный QPU job с measurement bits и provenance."
+   },
+   "status_note_2026_11_24": "PENDING: read-only проверка и ограниченный hardware smoke ещё не реализованы; наличие key/CRN не будет считаться проверкой. Живой вызов возможен только после появления полей и выдачи credentials владельцем."
   },
   {
    "source_id": "REC-IBM-03",
@@ -7067,7 +7120,7 @@
    "reason": "",
    "req_id": "QAN-REC-IBM-03",
    "slice": "VMQ-Q0-IBM",
-   "acceptance": "Повторная постановка задания идемпотентна: после рестарта незавершённые задания восстанавливаются по существующему job ID, а не дублируются; неопределённый статус предыдущего запроса разбирается, а не порождает второй оплачиваемый job; задания не создаются сверх подтверждённых прав и разрешённых владельцем расходов; платные подписки автоматически не оформляются.",
+   "acceptance": "Повторная постановка задания идемпотентна: после рестарта незавершённые задания восстанавливаются по существующему job ID, а не дублируются; неопределённый статус предыдущего запроса разбирается, а не порождает второй оплачиваемый job; задания не создаются сверх подтверждённых прав и разрешённых владельцем расходов; платные подписки автоматически не оформляются. _Amended 2026-11-24 (owner):_ постановка job не блокирует обработку Telegram: задание ставится в существующий TaskSupervisor/durable `task_jobs` (kind IBM job) и продолжается фоном; draw при неготовности идёт по резерву/следующему источнику, ожидание QPU не входит в критический путь. Состояния `pending/submitted/queued/running/completed/failed/cancelled/expired` сохраняются с job ID, backend, временем, попытками и ошибкой; после рестарта незавершённый job восстанавливается по сохранённому ID (poll/attach), а не отправляется повторно; неопределённый статус разрешается запросом к IBM, а не вторым платным job. Действует настраиваемый лимит RU/расхода и числа job на период; при исчерпании квоты, недоступности QPU или лимите новые задания не создаются бесконечно, а используется действующая резервная цепочка/честный `unavailable`; поздний результат попадает в durable-пул и не переписывает уже принятый draw; скрытого PRNG нет.",
    "live_required": true,
    "live_when": "postdeploy",
    "status": "PENDING",
@@ -7075,7 +7128,7 @@
    "blocked_by": [
     "QAN-REC-IBM-01"
    ],
-   "source_ref": "§3.1 (idempotency/расходы), §4.3 (не запускать job на каждый draw), §11",
+   "source_ref": "§3.1 (idempotency/расходы), §4.3 (не запускать job на каждый draw), §11; дополнение 2026-11-24: plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §2 (строки 49-51), §3 (строка 57)",
    "covers_existing_req_ids": [
     "Q-05",
     "Q-03"
@@ -7104,7 +7157,7 @@
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
     }
    ],
-   "status_note": "blocked_external: идемпотентность job'а и защита от повторных оплачиваемых заданий — P5, требуют реального instance/QPU.",
+   "status_note": "blocked_external: durable IBM job lifecycle/идемпотентность/RU-лимит ещё не реализованы. Аккаунт владельцем подтверждён (open-instance/Open/us-east), но credentials/очередь QPU для реальной проверки ещё не предоставлены; платных job'ов 0. P5.",
    "live_when_reason": "идемпотентность и отсутствие дублей оплачиваемых заданий доказуемы только на реальных IBM job",
    "external_dependency": "IBM Quantum credentials/квота владельца",
    "blocked_external": true,
@@ -7131,7 +7184,24 @@
     "proven": "На deployed f68e7631d нет ни одного IBM job'а, который можно было бы продублировать; партий/`external_ref` IBM = 0.",
     "not_proven": "Идемпотентность постановки/восстановления job'а и защита от повторных оплачиваемых заданий требуют реального instance/QPU (P5)."
    },
-   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d нет ни одного IBM job'а, который можно было бы продублировать; партий/`external_ref` IBM = 0. Не подтверждено: Идемпотентность постановки/восстановления job'а и защита от повторных оплачиваемых заданий требуют реального instance/QPU (P5)."
+   "status_note_2026_11_19": "PENDING blocked_external сохранён после 2.58.217: На deployed f68e7631d нет ни одного IBM job'а, который можно было бы продублировать; партий/`external_ref` IBM = 0. Не подтверждено: Идемпотентность постановки/восстановления job'а и защита от повторных оплачиваемых заданий требуют реального instance/QPU (P5).",
+   "amendment_2026_11_24": {
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "source_sections": "§2 (строки 49-51), §3 (строка 57)",
+    "row_effect": "acceptance дополнен; status/priority/blocked_by не переоткрыты",
+    "owner_confirmed_account": {
+     "platform": "IBM Quantum Platform",
+     "instance": "open-instance",
+     "region": "us-east",
+     "plan": "Open",
+     "qpu": "доступные аппаратные QPU есть; конкретный backend не фиксируется",
+     "credentials": "API key и полный CRN будут предоставлены владельцем через защищённые настройки после появления полей"
+    },
+    "status_effect": "PENDING сохраняется: адаптера и живого подтверждения нет. Инженерная часть выполняется без credentials на фикстурах; живые IBM-строки остаются blocked_external.",
+    "verification_rule": "Симулятор, quasi_dists, фиктивные counts и успешный account check не дают VERIFIED; нужен реальный QPU job с measurement bits и provenance."
+   },
+   "status_note_2026_11_24": "PENDING: durable IBM job lifecycle/идемпотентность/RU-лимит ещё не реализованы; при реализации переиспользуется существующий TaskSupervisor/task_jobs, без второго планировщика и без бесконечных повторных заданий."
   },
   {
    "source_id": "REC-ANU-01",
@@ -9824,6 +9894,89 @@
     "proven": "Исторические партии/draws не переписаны (7/4221 до и после), миграция v48 не делает UPDATE/DELETE; Lizaonair в истории отсутствует; снятый провайдер не предлагается как текущий."
    },
    "status_note_2026_11_19": "VERIFIED на deployed f68e7631d/2.58.217: Исторические партии/draws не переписаны (7/4221 до и после), миграция v48 не делает UPDATE/DELETE; Lizaonair в истории отсутствует; снятый провайдер не предлагается как текущий."
+  },
+  {
+   "source_id": "REC-UI-06",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "QAN-REC-UI-06",
+   "slice": "VMQ-Q0",
+   "acceptance": "Причина рассинхронизации устранена в модели состояния, а не подписью: интерфейс различает сохранённое `random.primary_provider`/`random.fallback_order`, заводское значение и фактический effective route из runtime; отсутствие сохранённой строки показывается как «наследуется заводское/по умолчанию» и никогда не трактуется как пустой или отключённый резерв. Если сохранённый `fallback_order` отсутствует или требует разрешения, редактируемый список инициализируется заводской/effective цепочкой; каждый провайдер, входящий в effective chain, отображается как резервный — «не в резерве» для активного fallback невозможно. Сохранение — только явной кнопкой: черновик не пишется на каждый toggle; Save отправляет полный предполагаемый порядок и не может молча выбросить нетронутых провайдеров; Cancel возвращает сохранённое/заводское состояние. Состояние настройки отделено от состояния провайдера: настройка — «наследуется по умолчанию» / «сохранена» / «отключена»; провайдер — «не настроен» / «недоступен» / «адаптер не реализован» / «сохранён, не проверен» / «проверено». Наличие ключа/CRN не рисуется как успешная функциональная проверка. Сводка selected vs effective берётся из runtime diagnostics, а не из положения селектора; никакая комбинация не показывает одновременно «выбран X», «фактически Y» и «X/Y не в резерве», если runtime относит его к effective chain. Существующие значения владельца и история не перезаписываются; секреты не попадают в summary.",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "priority": "P0",
+   "blocked_by": [
+    "QAN-REC-UI-01",
+    "QAN-REC-SEL-02"
+   ],
+   "source_ref": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §1 (строки 16-32: симптом, selected/effective, saved/factory/effective order, editable order + explicit save, состояния и key presence ≠ check, key presence ≠ check)",
+   "source_owner_input": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+   "source_owner_input_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+   "source_owner_input_line": 16,
+   "source_owner_input_line_sha256": "802b03a6f2a3d2460a87807a14a164dbc83d90b9c1d1a85b998355b353562999",
+   "source_owner_input_excerpt": "Сейчас интерфейс противоречит сам себе: IBM выбран основным, ANU фактически используется, но в настройках ANU помечен «не в резерве».",
+   "covers_existing_req_ids": [
+    "QM-01",
+    "Q-02"
+   ],
+   "evidence": [],
+   "status_note": "PENDING: строка создана как узкая amendment к существующему UI-треку. Код-подтверждённая причина: randomFallbackRows() строит included только из сохранённого random.fallback_order; при отсутствии строки (factory json=None) все не-primary помечаются «не в резерве», хотя runtime использует заводской effective order. Редактирование из этого состояния может сохранить частичный порядок и потерять LfDR. Live raw value PM не читал.",
+   "amendment_2026_11_24": {
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "root_cause": "randomFallbackValue() читает только сохранённое значение; PG-only json при отсутствии строки синтезируется как null; randomFallbackRows() помечает всех не-primary как disabled; runtime при raw_order=None использует factory order, а DTO random.fallback_order = effective[1:], не сохранённая строка.",
+    "code_refs_release_line": [
+     "web/app.js::randomFallbackValue / randomFallbackRows (2.58.238 ~32294-32330)",
+     "web/index.html badge «не в резерве» (2.58.238 ~7415)",
+     "services/mca_random_source.py::resolve_selection (2.58.238 ~2306-2352)",
+     "services/status_service.py random DTO fallback_order_raw/state (2.58.238 ~592-602)",
+     "services/config_cache.py::_synthetic_group_items (json → None)"
+    ],
+    "why_p0": "Не только ложная подпись: включение ANU из ложного пустого состояния сохраняет частичный порядок и может молча удалить LfDR из действующей резервной цепочки.",
+    "live_check_required": "Builder/Reviewer обязан read-only снять фактический random.fallback_order raw и fallback_order_state на deployed кандидате; PM production не читал."
+   }
+  },
+  {
+   "source_id": "REC-UI-07",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "QAN-REC-UI-07",
+   "slice": "VMQ-Q0",
+   "acceptance": "Блок источников остаётся компактным и адаптивным: для каждого из трёх провайдеров видны фактическое состояние подключения, остаток расходуемых значений, время/источник последнего успешного получения и последняя причина переключения (код + человеческая подпись); для IBM — состояние адаптера («не реализован», «не настроен», «доступен», «недоступен»). Детальные job-состояния IBM могут показываться в IBM-карточке (P5B), но не являются обязательством этого блока. Данные берутся из существующих `/api/status`/журналов и durable-записей; новых endpoint'ов, второго store и сетевых QRNG-запросов при открытии/раскрытии нет. Секреты, ключи, CRN, fingerprint'ы и подробная диагностика — только в сворачиваемом блоке, по умолчанию закрыты; в компактном виде нет токенов/ключей. На мобильном — одна колонка без горизонтальной прокрутки; существующие настройки, история и совместимость с текущими DTO сохраняются; при отсутствии данных честное «нет данных», без зелёного и выдуманных чисел.",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "priority": "P1",
+   "blocked_by": [
+    "QAN-REC-UI-06",
+    "QAN-REC-UI-02"
+   ],
+   "source_ref": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §1 (строки 20-32: компактный блок, остатки, last success, switch reasons, секреты collapsed, mobile/history compatibility)",
+   "source_owner_input": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+   "source_owner_input_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+   "source_owner_input_line": 20,
+   "source_owner_input_line_sha256": "5b1b5b579d36380a67ae116177219ae3deec782d7f19624769727a8c42f8d680",
+   "source_owner_input_excerpt": "Переделать блок источников в компактный интерфейс:",
+   "covers_existing_req_ids": [
+    "QM-01"
+   ],
+   "evidence": [],
+   "status_note": "PENDING: компактный операторский блок — новое presentation-обязательство; источники данных (runtime summary/журналы) уже существуют, live-данные остаются в QAN-REC-UI-02/ACT-01. Новых endpoint'ов/store не требуется.",
+   "amendment_2026_11_24": {
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "presentation_only": true,
+    "data_owners": [
+     "QAN-REC-UI-02",
+     "QAN-REC-ACT-01"
+    ],
+    "why_p1": "Компактность/раскрытие/мобильная совместимость не меняют контракт источника; ложное состояние уже закрывается UI-06 (P0).",
+    "known_backlog_at_next_touch": [
+     "BL-QRNG-LFDR-CONNECT-BUTTON",
+     "BL-QRNG-DUP-PREFIX"
+    ]
+   }
   }
  ],
  "candidate_product_commit": "52662927",
@@ -10200,5 +10353,358 @@
       "не менялись статусы/счётчики строк (21/1/9/3) и привязка evidence к f68e7631d"
     ],
     "owner_action_required": false
+  },
+  "acceptance_trace_2026_11_24": {
+    "note": "Трассировка owner input 2026-11-24. Не заменяет acceptance_trace_2026_11_17; AC-01..13 сохраняют историческую силу.",
+    "UI-CORR-STATE-ORDER": [
+      "QAN-REC-UI-06"
+    ],
+    "UI-CORR-COMPACT": [
+      "QAN-REC-UI-07",
+      "QAN-REC-UI-02"
+    ],
+    "UI-CORR-KEY-NOT-CHECK": [
+      "QAN-REC-UI-06"
+    ],
+    "P5-ACCOUNT-FIELDS": [
+      "QAN-REC-IBM-01"
+    ],
+    "P5-REAL-QPU-BITS": [
+      "QAN-REC-IBM-01",
+      "QAN-REC-IBM-02"
+    ],
+    "P5-ASYNC-IDEMPOTENCY-RU": [
+      "QAN-REC-IBM-03"
+    ],
+    "P5-READONLY-CHECK-SEPARATE": [
+      "QAN-REC-IBM-02"
+    ],
+    "READINESS-CRITERION": [
+      "QAN-REC-IBM-01",
+      "QAN-REC-IBM-02",
+      "QAN-REC-IBM-03",
+      "QAN-REC-UI-06"
+    ]
+  },
+  "external_checks_2026_11_24": {
+    "note": "Внешние пробелы после owner input. Они не блокируют инженерную часть и не могут быть объявлены VERIFIED без факта; account check/симулятор не засчитываются как реальный QPU.",
+    "items": [
+      {
+        "what": "IBM credentials/instance/backends read-only",
+        "needs": "API key + CRN владельца после появления защищённых полей",
+        "rows": [
+          "QAN-REC-IBM-01",
+          "QAN-REC-IBM-02"
+        ],
+        "state": "pending_credentials: owner подтвердил open-instance/Open/us-east и наличие аппаратных QPU; key/CRN ещё не переданы"
+      },
+      {
+        "what": "Реальный QPU Sampler job с measurement bits",
+        "needs": "credentials + доступная квота + очередь QPU",
+        "rows": [
+          "QAN-REC-IBM-01",
+          "QAN-REC-IBM-03"
+        ],
+        "state": "pending_credentials: симулятор/quasi_dists/фиктивные counts не принимаются; один ограниченный smoke — отдельный статус"
+      },
+      {
+        "what": "Live raw random.fallback_order / fallback_order_state и рендер UI",
+        "needs": "deployed кандидат; read-only /api/status и /api/config",
+        "rows": [
+          "QAN-REC-UI-06",
+          "QAN-REC-UI-07"
+        ],
+        "state": "pending_build: PM production не читал; Builder/Reviewer снимают read-only и прикладывают evidence"
+      }
+    ],
+    "supersedes_state_only": "external_checks_2026_11_17 IBM item state «не настроено» заменён фактом owner account; правило «симулятор не засчитывается» сохранено."
+  },
+  "open_questions_answers_2026_11_24": [
+    {
+      "question": "Есть ли у владельца действующий IBM Cloud API key и Quantum Compute instance?",
+      "answer": "Да: IBM Quantum Platform зарегистрирован; действующий open-instance, Open Plan, us-east, аппаратные QPU доступны. API key и полный CRN будут предоставлены после реализации защищённых полей.",
+      "authority": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md строка 10"
+    },
+    {
+      "question": "Нужно ли создавать новый QRNG-сервис/планировщик/систему запасов?",
+      "answer": "Нет. IBM-адаптер добавляется к существующим RandomSourceService, Provider Registry, refill/TaskSupervisor и durable reserve.",
+      "authority": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md строка 36"
+    }
+  ],
+  "owner_amendment_2026_11_24": {
+    "recorded_at": "2026-11-24",
+    "author_role": "PM",
+    "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
+    "source_sha256": "9386ecca7fa5259d8ad52d06699ccbe7d638f53cab7149721984dc016410b1cb",
+    "source_lines": 63,
+    "kind": "amendment/corrective",
+    "target_task": "vmq-onto-01",
+    "intake_artifact": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/intake-2026-11-24.md",
+    "decision": "Не создавать новый task/очередь/QRNG-сервис/планировщик/store. IBM P5 дополняет существующие QAN-REC-IBM-01..03; UI-корректив — новые узкие QAN-REC-UI-06 (P0) и QAN-REC-UI-07 (P1) в этой же карте. P1-P4 не переоткрываются без подтверждённого дефекта.",
+    "owner_confirmed_account": {
+      "platform": "IBM Quantum Platform",
+      "instance": "open-instance",
+      "region": "us-east",
+      "plan": "Open",
+      "qpu": "аппаратные QPU доступны; конкретный backend не фиксируется",
+      "credentials": "API key + полный CRN будут переданы через защищённые настройки после появления полей"
+    },
+    "row_deltas": {
+      "amended": [
+        "QAN-REC-IBM-01",
+        "QAN-REC-IBM-02",
+        "QAN-REC-IBM-03"
+      ],
+      "added": [
+        "QAN-REC-UI-06",
+        "QAN-REC-UI-07"
+      ],
+      "not_reopened": [
+        "QAN-REC-UI-01",
+        "QAN-REC-UI-02",
+        "QAN-REC-UI-03",
+        "QAN-REC-UI-04",
+        "QAN-REC-UI-05",
+        "QAN-REC-SEL-01",
+        "QAN-REC-SEL-02",
+        "QAN-REC-FALL-01",
+        "QAN-REC-FALL-02",
+        "QAN-REC-REG-01"
+      ]
+    },
+    "root_cause_ui": {
+      "status": "code-confirmed; live raw value not read by PM",
+      "symptom": "IBM выбран основным, ANU фактически используется, ANU помечен «не в резерве»",
+      "mechanism": "UI строит список резерва только из сохранённого random.fallback_order; PG-only json без строки синтезируется как null; при raw_order=None runtime использует заводской effective order, а DTO random.fallback_order является производным effective[1:], не сохранённой настройкой.",
+      "risk": "Редактирование из ложного пустого состояния сохраняет частичный порядок и может молча удалить LfDR из действующей цепочки.",
+      "fix_direction": "Читать fallback_order_raw/fallback_order_state, инициализировать draft из effective/factory, явный Save полного порядка, не выбрасывать нетронутых провайдеров, различать наследуется/отключён/не настроен/недоступен/адаптер не реализован и отдельно key present vs проверено.",
+      "code_refs": [
+        "web/app.js::randomFallbackValue / randomFallbackRows",
+        "web/index.html badge «не в резерве»",
+        "services/mca_random_source.py::resolve_selection",
+        "services/status_service.py random DTO",
+        "services/config_cache.py::_synthetic_group_items"
+      ]
+    },
+    "supersessions_2026_11_24": [
+      {
+        "scope": "P5 implementation shape",
+        "superseded": "Родительский slice-graph VMQ-Q0-IBM перечисляет отдельные services/ibm_quantum_driver.py и services/qan_pool.py.",
+        "replacement": "IBM-адаптер и job lifecycle реализуются внутри существующего services/mca_random_source.py + TaskSupervisor/task_jobs + существующий durable reserve; отдельный сервис/планировщик/store не создаётся.",
+        "authority": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §2 строка 36, §3 строка 57",
+        "effect": "Родительский slice-graph — историческая формулировка; обновить при следующей разрешённой амендменте parent map, не этой картой. Тонкий клиент без БД/планировщика допустим как implementation detail."
+      },
+      {
+        "scope": "IBM transport/library",
+        "superseded": "IBM-01/D7 описывают ручной HTTP submit+poll как основной транспорт; формулировка «актуальный REST API» читалась как единственный контракт.",
+        "replacement": "Актуальный официальный qiskit-ibm-runtime и реальный QPU Sampler (Open Plan job/batch, не session); REST остаётся нижним транспортом библиотеки, но контракт проверяется через Sampler/bitstrings/provenance.",
+        "authority": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §2 строка 47",
+        "effect": "IBM-01 acceptance дополнен; D7 lifecycle/лимиты сохраняются. Версия библиотеки проверяется и пинится Builder'ом."
+      },
+      {
+        "scope": "IBM default enablement",
+        "superseded": "arch D7 random.ibm.max_jobs_per_day=0 / OFF/shadow как постоянное состояние и «startup не submit'ит».",
+        "replacement": "При первом production-деплое готового P5 IBM включён по умолчанию с конечным RU/job-лимитом; теневой режим и отложенная активация не вводятся; явные настройки владельца не перезаписываются.",
+        "authority": "постоянное правило проекта AGENTS.md (2026-11-09) + plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md §1/§4 (строки 10-11, 51-53)",
+        "effect": "IBM-03/приёмка P5; без скрытого PRNG и без бесконечных заданий. Новый Human Gate не создаётся."
+      }
+    ],
+    "counts_delta": {
+      "before": {
+        "delta_required_rows": 34,
+        "PENDING": 3,
+        "P0": 15,
+        "P1": 15
+      },
+      "after": {
+        "delta_required_rows": 36,
+        "PENDING": 5,
+        "P0": 16,
+        "P1": 16
+      },
+      "unchanged": {
+        "live_required_rows": 14,
+        "blocked_external_rows": 3,
+        "VERIFIED": 21,
+        "REVIEW": 1,
+        "READY_FOR_LIVE": 9
+      }
+    },
+    "not_done_by_this_amendment": [
+      "Не меняет status/priority существующих VERIFIED/READY_FOR_LIVE строк.",
+      "Не создаёт новый task, queue entry, сервис, планировщик, store или страницу.",
+      "Не трогает product/tests, plans/progress_scope.json, plans/workflow_state.md, plans/current_task.md.",
+      "Не запускает IBM/QPU, не читает production и не хранит секреты.",
+      "Не объявляет IBM VERIFIED по account check/симулятору."
+    ],
+    "intake_sha256": "8501902c022bb5d6697595fc637a48c492410304fe9c8a2256908f94dec1b8c7"
+  },
+  "execution_proposal_2026_11_24": {
+    "note": "Предложение порядка/write-scope для Orchestrator. Не очередь и не dispatch; допуск и назначение остаются за Orchestrator.",
+    "write_scopes": {
+      "UI06_state_and_order": [
+        "web/app.js",
+        "web/index.html",
+        "tests/js/qrng_ui_state_test.js",
+        "tests/js/qrng_p4_random_ui_test.js"
+      ],
+      "P5A_backend": [
+        "services/mca_random_source.py",
+        "services/param_catalog.py",
+        "services/status_service.py",
+        "config/settings.py",
+        "requirements.txt",
+        "tests/test_qrng_p5_ibm_adapter.py"
+      ],
+      "UI07_P5B_presentation": [
+        "web/app.js",
+        "web/index.html",
+        "tests/js/qrng_ui_state_test.js",
+        "tests/test_qrng_p5_ibm_adapter.py"
+      ]
+    },
+    "order": [
+      "UI06 (P0; small; independent of IBM)",
+      "P5A backend (parallel with UI06 only if status_service.py не пересекается; иначе serialize)",
+      "UI07 + P5B presentation (after UI06 and P5A; one UI writer)"
+    ],
+    "serialization": "UI06 и P5A — разные файлы, кроме возможного status_service.py; если UI06 только читает существующий DTO, пересечения нет. UI07/P5B строго после UI06; один writer на web/app.js и web/index.html. Unified Reply worktree и его plans не трогать. P1-P4 не переоткрывать.",
+    "first_end_to_end_scenario": "Владелец открывает «Модули → Случайность»: видит selected=IBM (заводское/явное), effective=ANU, ANU в действующем резерве, явно сохраняет порядок без потери LfDR; затем вводит IBM key+CRN, read-only проверка подтверждает instance/backends без job, отдельный ограниченный smoke получает настоящие measurement bits, после чего штатный refill получает партию, она попадает в durable reserve, draw использует её, а при недоступности IBM происходит переход на ANU с видимой причиной.",
+    "required_tests": {
+      "ui06": [
+        "raw fallback_order=null → ANU/LfDR в резерве",
+        "Save полного порядка",
+        "включение ANU не удаляет LfDR",
+        "legacy/invalid raw → requires_resolution",
+        "no write on toggle",
+        "key present ≠ verified",
+        "mobile 390/320"
+      ],
+      "p5a": [
+        "no key → provider_unconfigured",
+        "read-only check не вызывает Sampler",
+        "auto-QPU + фактический backend",
+        "Sampler structure validation",
+        "simulator/quasi_dists reject",
+        "debias/uniformity",
+        "provenance job/batch/backend/shots/bits/usage",
+        "PRNG-traps",
+        "pending→completed",
+        "restart recovery = poll not resubmit",
+        "quota/cap stop",
+        "late→pool",
+        "fallback ANU/LfDR",
+        "RBAC/secret non-leak"
+      ],
+      "ui07_p5b": [
+        "per-provider reserve/last success/switch reason",
+        "IBM adapter state (not implemented/not configured/available/unavailable)",
+        "secrets collapsed",
+        "no QRNG request on open",
+        "mobile one column"
+      ]
+    },
+    "architect": "Не требуется для intake: D1-D7 уже фиксируют registry/selector/lifecycle/pool/purity; ввод уточняет поля/библиотеку и запрещает новые сервисы. Условная точка — если понадобится менять общую схему task_jobs/mca_random_* или контракт TaskSupervisor.",
+    "human_gate": "none",
+    "not_created": [
+      "новый task",
+      "queue entry",
+      "QRNG-сервис",
+      "планировщик",
+      "второй store",
+      "вторая страница",
+      "новый gate"
+    ]
+  },
+  "existing_rows_2026_11_24": {
+    "note": "Сверка owner input 2026-11-24 с существующими обязательствами. Статусы существующих строк не меняются; «расширено» означает, что новая строка добавляет наблюдаемую приёмку, а parent-строка сохраняет свои обязанности.",
+    "rows": {
+      "Q-02": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-UI-06"
+        ],
+        "why": "Редактор порядка/выбор источника получил контракт factory-vs-saved, explicit save и запрет потери нетронутых провайдеров."
+      },
+      "Q-03": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-03"
+        ],
+        "why": "Demand-first/лимиты дополнены durable job states, recovery-by-ID, RU-лимитом и запретом бесконечных повторов."
+      },
+      "Q-04": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-01",
+          "QAN-REC-IBM-02"
+        ],
+        "why": "Реальный QPU подтверждается через qiskit-ibm-runtime Sampler и отдельный hardware smoke; account check не засчитывается."
+      },
+      "Q-05": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-03"
+        ],
+        "why": "Durable pool/поздние результаты дополнены idempotency после рестарта и запретом переписывать принятый draw."
+      },
+      "Q-06": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-01",
+          "QAN-REC-IBM-03"
+        ],
+        "why": "Чистота IBM-тракта: никакого PRNG/seed-expansion/симулятора; скрытый PRNG запрещён и при fallback."
+      },
+      "Q-08": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-01"
+        ],
+        "why": "Unbiased mapping дополнен извлечением из физических measurement bits с явной обработкой смещения."
+      },
+      "QM-01": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-UI-06",
+          "QAN-REC-UI-07"
+        ],
+        "why": "Существующие поля/карточки дополнены состояниями настройки/провайдера, effective order и компактным блоком."
+      },
+      "QM-04": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-02",
+          "QAN-REC-UI-06"
+        ],
+        "why": "Честная проверка: read-only стадии, key presence ≠ check, отдельный платный smoke."
+      },
+      "QM-08": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-IBM-01",
+          "QAN-REC-IBM-03"
+        ],
+        "why": "IBM job/queue/pool дополнены QPU auto-select, provenance и RU-лимитом."
+      },
+      "S-01": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-UI-07"
+        ],
+        "why": "Measured health дополнен per-provider reserve/last success/switch reason в компактном блоке."
+      },
+      "U-01": {
+        "relation": "расширено",
+        "new": [
+          "QAN-REC-UI-07"
+        ],
+        "why": "«Статус»/«Аналитика» сохраняют тот же источник; новый блок читает существующий runtime snapshot."
+      }
+    },
+    "not_reopened": {
+      "QAN-REC-UI-03": "Три карточки/честное состояние/key presence остаются VERIFIED; дефект относился к редактору fallback-порядка, которого в её acceptance не было.",
+      "QAN-REC-SEL-01/SEL-02/FALL-01/FALL-02/REG-01": "Контракты P1/P3 сохраняются; новые UI-06/07 и IBM-01..03 только дополняют их."
+    }
   }
 }
