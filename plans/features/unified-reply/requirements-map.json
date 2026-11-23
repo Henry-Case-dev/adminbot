@@ -11740,5 +11740,73 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 37/29 -> 34/32.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_10_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-10",
+    "status": "PLANNED",
+    "title": "pre-truncation removal — proof closure of the four remaining PARTIAL rows",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-10/next-cluster-2026-11-24.md",
+    "decision_sha256": "9206078bb1d14589325f176688a0444e96d26cadb4b035cc44bafbc62109aa33",
+    "rows": [
+      "UR-10",
+      "UR-10.0",
+      "UR-10.2",
+      "UR-10.5"
+    ],
+    "base_required": "UR-11b candidate tip (currently 7b370e7b4)",
+    "dispatch_timing": "strictly after UR-11b candidate; not parallel (same branch/file)",
+    "architect_required": false,
+    "already_implemented": {
+      "current_question_cap": "SXR-C2-01: _render_current_question не применяет 800; настройка остаётся legacy",
+      "l1_window": "live L1: preallocated=True, line_chars=0, allocate_window_projection; 20/200 только legacy/floor",
+      "initiative_writer": "общий build_context_selection; render max(1,len(rows)), line_chars=0 — без 12/200",
+      "l1_budget": "resolve_l1_context_budget: model_capacity + auto_budget direct.l1, минимум slot/fallback, clamp ≤ available",
+      "l2": "direct L2 — 2b selection; initiative L2 — selection"
+    },
+    "counts_unchanged": {
+      "total": 262,
+      "VERIFIED": 175,
+      "PENDING": 87,
+      "ur_c_verified": 32,
+      "ur_c_pending": 34,
+      "partial_rows": 4,
+      "note": "план не меняет статусы; цель после успеха и ревью — 179/83 и 36/30, partial 0"
+    },
+    "write_scope": [
+      "tests/test_ur_10_no_pre_truncation.py (new)",
+      "services/direct_l1.py (только доказанный дефект)",
+      "services/direct_chat_service.py (только L1-сайты, при доказанном дефекте)"
+    ],
+    "forbidden": [
+      "services/direct_execution.py",
+      "services/llm_client.py (UR-11b scope)",
+      "services/param_catalog.py",
+      "web/**",
+      "config/settings.py",
+      "database.py/DDL",
+      "миграции",
+      "промпты/пороги/квоты",
+      "второй allocator",
+      "progress_scope.json",
+      "workflow_state.md",
+      "plans/current_task.md"
+    ],
+    "dependencies": [
+      "UR-C-1 (L1 selected window)",
+      "UR-11a (single budget)",
+      "2b (L2 selection)"
+    ],
+    "serialization": "один writer; старт после коммита UR-11b candidate; read-only prep lane допустим",
+    "risks": [
+      "monkeypatch кода под тестом — запрещён, только внешние зависимости",
+      "800 остаётся legacy-настройкой: acceptance про active route, не про удаление из config",
+      "reply >4096 pre-clip (UR11A-R1-NB3) вне acceptance",
+      "при фиксе, требующем конфиг/UI/Writer-контракт — stop"
+    ],
+    "new_gates": 0,
+    "owner_qa": false,
+    "whole_ur_c": false
   }
 }

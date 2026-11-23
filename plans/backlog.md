@@ -2235,3 +2235,43 @@ PENDING + PARTIAL. Whole-UR-C и whole-task DONE нет; release dependency UR-A
 
 Дальше: **Orchestrator** — UR-11b (base `7b370e7b4`) и release preparation. Release-гейт
 остаётся красным: 34 PENDING UR-C + dependency UR-A.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: следующий кластер — UR-10 proof, строго после UR-11b)
+
+Основание: `plans/features/unified-reply/evidence/ur-10/next-cluster-2026-11-24.md`
+(sha256 `9206078bb1d14589325f176688a0444e96d26cadb4b035cc44bafbc62109aa33`). Карта:
+`#ur_10_plan_2026_11_24`. Счётчики **не менялись**: 262 = 175 V / 87 P; UR-C 66 = 32 V / 34 P.
+Это план, не binding: статусы строк не менялись.
+
+- [Cluster / **UR-10**] Строки `UR-10`, `UR-10.0`, `UR-10.2`, `UR-10.5` (все четыре
+  оставшихся PARTIAL). Architect `628800dd0` §5.3 п.4 прямо допускает их после L1-фикса;
+  UR-11a связан, условие выполнено. Инспекция `7b370e7b4`: 800-кап на semantic path снят
+  (SXR-C2-01), `max_tokens=700` отсутствует, live L1 идёт `preallocated=True` +
+  `line_chars=0` + `allocate_window_projection` (20/200 только legacy/floor), initiative L2 —
+  общий `build_context_selection` и рендер без 12/200, L1-бюджет — `resolve_l1_context_budget`
+  (model_capacity + auto_budget `direct.l1`, минимум slot/fallback, clamp ≤ available).
+  Остаток — **candidate-bound доказательство**, не новая реализация.
+- [Scope / **tests**] Новый `tests/test_ur_10_no_pre_truncation.py`: live L1 с >20 строками и
+  длинными строками, legacy `preallocated=False` (compat 20/200), initiative L2 selection и
+  рендер без 12/200, `resolve_l1_context_budget` (slot/fallback, ≤ available), отсутствие 800/700
+  на active route. Falsification обязателен, код под тестом не подменять. Продуктовый фикс —
+  только при доказанном дефекте и только `direct_l1.py`/L1-сайты `direct_chat_service.py`.
+  Запрещены `direct_execution.py`/`llm_client.py` (UR-11b), `param_catalog.py`, `web/**`,
+  `config/settings.py`, DDL, промпты, второй allocator.
+- [Serialization / **strictly after UR-11b**] Параллельно нельзя: та же ветка
+  `fix/ur-c-2-context-selection` (один writer), UR-11b меняет `direct_chat_service.py`
+  (fallback/Writer-пути), binding UR-10 должен привязываться к tip, включающему UR-11b.
+  Допустима только read-only prep lane (черновик тестов без коммита/продукта) от `7b370e7b4`.
+- [Why not others] `UR-12.*`/`UR-21.*` — effective-config/UI (`param_catalog.py`/`web/**`,
+  отдельный UR-F writer); `UR-13/13.1/13.4/13.8`/`BAN-03` — факт-конвейер/масштаб/пагинация;
+  `UR-23.6/23.8` — устаревший `pending_reason`, нужен re-triage; `UR-RES-03`/`UR-09.9` —
+  частично покрыты UR-11a, возможен отдельный малый re-triage.
+- [Blockers / RFL] Блокер только serialization с UR-11b (не семантический). RFL без изменений:
+  `UR11-RFL-01/02/03/05`, `UR11A-R1-NB2/3/4`, `URC2B-R2-NB-02/03`, `URC3-*`. Новых гейтов и
+  очередей нет; owner QA не назначается; whole UR-C не закрывается.
+- [Target] После успеха и ревью: 179 V / 83 P, UR-C 36 V / 30 P, **PARTIAL 4 → 0**.
+  Release-гейт остаётся красным: 30 PENDING + dependency UR-A.
+
+Дальше: **Orchestrator** — дождаться UR-11b candidate, затем dispatch UR-10 proof (один writer,
+base = UR-11b tip). Параллельно сейчас допустим только UR-21/UR-F lane (Architect §5.3 п.3)
+и read-only prep.
