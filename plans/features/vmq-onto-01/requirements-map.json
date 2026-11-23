@@ -21167,7 +21167,126 @@
         ],
         "change": "фасад list_stories_for_retrieval не теряет legacy при cap: отдельный проход/приоритет legacy либо limit покрывает len(new)+len(legacy); scoring не менять",
         "acceptance": "fixture 213 new + 14 legacy: 2022 IDs 4-8 достижимы в top-200; текущий cap их теряет; негатив — новые истории не вытесняют legacy 2022",
-        "serialization": "services/mca_episodes.py — срез VMQ-M1 (один писатель)"
+        "serialization": "services/mca_episodes.py — срез VMQ-M1 (один писатель)",
+        "status": "BOUND (increment)",
+        "bound": {
+          "candidate": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad",
+          "parent": "a0858eea48fd2ab1a8c28f470ad5fb565d8c6e6a",
+          "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "base_version": "2.58.238",
+          "branch": "fix/vmq-mem-rc1-facade",
+          "contract": {
+            "commit": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/corrective-contract-2026-11-23.md"
+          },
+          "review": {
+            "commit": "de7dcc838",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/review-r2.md",
+            "sha256": "2372dffa9fa535df0fe1b2ac810ddacca981eaa1098a36bca27be4dea7d79491",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocking": []
+          },
+          "rc1_r1_01": "CLOSED",
+          "rc1_bound": true,
+          "b_closure": false,
+          "whole_vmq_verified": false,
+          "scope": {
+            "product_files": [
+              "services/mca_episodes.py"
+            ],
+            "r1_to_r2": "services/mca_episodes.py +2 (redirect excluded before ORDER BY/LIMIT)",
+            "base_to_candidate": "services/mca_episodes.py +46/−22, tests/test_vmq_mem_rc1_episode_facade.py +304 (new), 6 evidence files; других product-файлов/DDL/ACL/UI/embedding нет",
+            "scoring_filters_changed": false
+          },
+          "edge": {
+            "legacy_over_limit_plus_redirect": "200 legacy 1005..1204, new 0 (old code: 199 legacy + 1 new)",
+            "id_dupe": "legacy wins, one row, no duplicate",
+            "mapped_excluded_rejected": "unchanged, tests pass",
+            "output_limit": "<= 200",
+            "legacy_below_limit": "new fills remaining (188 new in fixture)",
+            "scoring_filters": "unchanged (_episode_candidates/filters не менялись)"
+          },
+          "tests": {
+            "focused": "10 passed",
+            "affected": "162 passed",
+            "red_parent": "test_rc1_redirect_over_limit_does_not_consume_capacity fails on a0858eea4 (assert all(kind=='legacy_story'))",
+            "py_compile": 0,
+            "diff_check_parent_to_candidate": 0
+          },
+          "snapshot_probe": {
+            "mode": "read-only snapshot 2.58.225, local replica (не live 2.58.238)",
+            "before": {
+              "total": 200,
+              "new": 192,
+              "legacy": "9..16",
+              "legacy_5_8_present": false
+            },
+            "after": {
+              "total": 200,
+              "new": 188,
+              "legacy": "5..16",
+              "legacy_5_8_present": true
+            },
+            "rejected_3_4_present": false,
+            "note": "probe — локальная реплика алгоритма, не сервисный прогон"
+          },
+          "evidence": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/implementation.md",
+              "sha256": "08237b124f12f2f35a08f2081f6c10a965e9aa9010f62fd60dec72b65e5827b0",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/red.txt",
+              "sha256": "2a9c039241537e45fdb6bb8748f63cc86fc0352eab1772dd5ba9d8063a34da34",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/tests.txt",
+              "sha256": "833791be18f876c202bf9a61e4e609e6a755b01a3d27a8c3e698841e5fb50294",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/snapshot-before-after.json",
+              "sha256": "8426b07893d8de0a49ddd561ff916d517e255736fa327cf927dd8bd321a3dcc4",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/candidate.diff",
+              "sha256": "c3d4e647db80f54457f145d522a3e0122914390b63e97c20ca985dace03172f0",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/snapshot_probe.py",
+              "sha256": "bfdf32dca713f4d09c8782ef1edd0481c563851fe560809dde6b5c9d99e90329",
+              "commit": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/review-r2.md",
+              "sha256": "2372dffa9fa535df0fe1b2ac810ddacca981eaa1098a36bca27be4dea7d79491",
+              "commit": "de7dcc838",
+              "role": "independent re-review (master)"
+            }
+          ],
+          "product_blobs": {
+            "services/mca_episodes.py": "125d5be927f1acc9d0f53483a349c3cfc4972f2dbb61fb541d55115466187240",
+            "tests/test_vmq_mem_rc1_episode_facade.py": "e834d8674e67f89036053677e47c02ced3202189e6069a6813b892da94a845d3"
+          },
+          "rfl": [
+            "RC1 — pool-level only: downstream _episode_candidates top_k/scoring не менялся; 3/14 может сохраняться, нужен downstream замер",
+            "<Old_Episode> episode-канал и legacy message-refs 5..16 — RC7/RFL; B closure нет",
+            "vector/L1/Writer/latency и snapshot 2.58.225 vs deployed 2.58.238 — RFL",
+            "snapshot probe — локальная реплика алгоритма, не live 2.58.238",
+            "MEM-02/03/04 остаются REVIEW; VERIFIED не добавлен; whole-VMQ не DONE"
+          ],
+          "finding_rc1_b_01": {
+            "id": "RC1-B-01",
+            "severity": "low",
+            "classification": "evidence hygiene, nonblocking",
+            "summary": "git diff --check b81ec52aa..a5fee8c7d = exit 2: trailing whitespace в evidence rc1/red.txt, snapshot-before-after.json, tests.txt (текстовые evidence-файлы, CRLF/trailing spaces). Product/test-файлы чистые (diff --check a0858eea4..a5fee8c7d = 0). Нормализовать при следующем evidence-коммите; продуктового влияния нет."
+          },
+          "next": "RC2+RC3 (Builder active)"
+        }
       },
       {
         "id": "RC2",
@@ -21176,6 +21295,7 @@
           "RC-D3"
         ],
         "files": [
+          "services/mca_retrieval_context.py",
           "services/database.py",
           "services/direct_chat_service.py"
         ],
@@ -21184,7 +21304,8 @@
         ],
         "change": "для explicit year не order='time'+LIMIT 8 по широкому match: узкий content-match (без '2025'/'году'/предлогов) + rank либо time-window sampling",
         "acceptance": "D: 60823 (апрель 2025) в top8/16; негатив — декабрьские сообщения не вытесняют апрельскую цель",
-        "serialization": "database.py и direct_chat_service.py — срез VMQ-M2 (один писатель)"
+        "serialization": "контракт §4.1: один писатель владеет mca_retrieval_context.py + direct_chat_service.py (аддитивное поле RetrievalRequest) + database.py при необходимости; другие VMQ-MEM/M2-писатели не запускаются. PM-маппинг «database+direct_chat_service» был недостаточен — исправлено.",
+        "contract_note": "RetrievalRequest-поле живёт в mca_retrieval_context.py; второй retrieval-путь запрещён"
       },
       {
         "id": "RC3",
@@ -21346,5 +21467,116 @@
       "PENDING": 0
     },
     "note": "counts_2026_11_18 остаётся историческим блоком (12/8/6/43 из 69; расхождение — поздние bindings без отдельного counts-блока). Дельта этого binding: MEM-02 -1 P +1 R; MEM-04 -1 L +1 R."
+  },
+  "binding_2026_11_23_vmq_mem_rc1": {
+    "date": "2026-11-23",
+    "scope": "VMQ-MEM-RC1 (B1) инкремент corrective: bound к кандидату a5fee8c7d, REVIEW/RFL, без VERIFIED",
+    "corrective_slice": "VMQ-MEM-RC1",
+    "increment": "RC1",
+    "candidate": "a5fee8c7dfd70db92e402bb1ecb75f97679cf6ad",
+    "parent": "a0858eea48fd2ab1a8c28f470ad5fb565d8c6e6a",
+    "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "base_version": "2.58.238",
+    "branch": "fix/vmq-mem-rc1-facade",
+    "contract": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+    "review": {
+      "commit": "de7dcc838",
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/review-r2.md",
+      "sha256": "2372dffa9fa535df0fe1b2ac810ddacca981eaa1098a36bca27be4dea7d79491",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "flags": {
+      "rc1_bound": true,
+      "rc1_r1_01": "CLOSED",
+      "b_closure": false,
+      "whole_vmq_verified": false,
+      "rows_verified_added": 0
+    },
+    "tests": {
+      "focused": "10 passed",
+      "affected": "162 passed",
+      "red_parent": "1 failed on a0858eea4 (redirect over limit)",
+      "py_compile": 0,
+      "diff_check_parent_to_candidate": 0
+    },
+    "edge_summary": "legacy>limit+redirect -> 200 legacy 1005..1204, new 0; id-dupe -> legacy wins; mapped/excluded/rejected unchanged; output <=200; legacy<limit -> new fills; scoring/filters unchanged",
+    "snapshot_probe": "before 200/192/legacy 9..16 -> after 200/188/legacy 5..16; rejected 3/4 absent; локальная read-only реплика, не live 2.58.238",
+    "rows": {
+      "VMQ-MEM-02": "REVIEW",
+      "VMQ-MEM-03": "REVIEW",
+      "VMQ-MEM-04": "REVIEW"
+    },
+    "counts_effect": "нет: 16 V / 12 R / 6 L / 36 P до и после; инкремент — evidence уровня slice",
+    "rfl": [
+      "RC1 pool-level only; downstream top_k/scoring не менялся; 3/14 может сохраняться",
+      "<Old_Episode> episode-канал и legacy message-refs = RC7/RFL; B closure нет",
+      "vector/L1/Writer/latency; snapshot 2.58.225 vs deployed 2.58.238",
+      "snapshot probe — локальная реплика, не live-прогон сервиса"
+    ],
+    "next_increment": {
+      "id": "RC2+RC3",
+      "status": "Builder active",
+      "files": [
+        "services/mca_retrieval_context.py",
+        "services/database.py",
+        "services/direct_chat_service.py"
+      ],
+      "serialization": "один писатель на оба файла (контракт §4.1); второй retrieval-путь запрещён",
+      "tests": [
+        "tests/test_vmq_mem_rc2_message_rank.py",
+        "tests/test_vmq_mem_rc3_period_slots.py"
+      ],
+      "blockers": [
+        "vector leg (compat_not_proven, vector_rows=0)",
+        "L1/Writer не наблюдались",
+        "snapshot 2.58.225 vs deployed 2.58.238"
+      ]
+    },
+    "m5c_m6": {
+      "m5c_write_test": "заблокирован: нет тестового чата с явным OFF + settings writes/rollback",
+      "m6": "закрыт: M5C 6 REVIEW/RFL, MAC-M5-01 PENDING"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/review-r2.md",
+        "sha256": "2372dffa9fa535df0fe1b2ac810ddacca981eaa1098a36bca27be4dea7d79491",
+        "commit": "de7dcc838",
+        "role": "independent re-review r2 (master)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc1/binding-2026-11-23.md",
+        "sha256": "03752c5bea8c920e9cd51007da4520a7aa87c491819b1faea48c023cd53e19ee",
+        "role": "этот binding-артефакт"
+      }
+    ],
+    "gates": {}
+  },
+  "counts_2026_11_23_vmq_mem_rc1": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {},
+    "why": "RC1 связан как инкремент corrective (candidate a5fee8c7d, review de7dcc838 APPROVED_FOR_RELEASE_PREPARATION, RC1-R1-01 CLOSED). Статусы строк не менялись: VMQ-MEM-02/03/04 остаются REVIEW, VERIFIED не добавлен, whole-VMQ не DONE.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_23_vmq_mem_rc остаётся блоком root-cause binding; дельта этого инкремента — нулевая по статусам, добавлено только slice-уровневое evidence."
+  },
+  "gates_2026_11_23_vmq_mem_rc1": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). Те же 6, что до привязки RC1: MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет approval + live. Статусы строк не менялись, RC1 — slice-уровневое evidence.",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 8: 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: RC1 не меняет статусы строк"
   }
 }

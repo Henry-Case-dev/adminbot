@@ -1412,3 +1412,52 @@ MEM-04. Второй трек: VMQ RC1 (`mca_episodes.py`) безопасен п
 M5C/M6); M5C write-тест заблокирован отсутствием тестового чата с OFF; M6 закрыт; VMQ re-measure
 `61281b076` — провайдер недоступен (26 `EMBED_API_FAILED`). Кода corrective нет; whole-VMQ не DONE;
 owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC1 B1: инкремент привязан, B не закрыт)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc1/binding-2026-11-23.md`
+(sha256 `03752c5bea8c920e9cd51007da4520a7aa87c491819b1faea48c023cd53e19ee`); re-review
+`de7dcc838` (`rc1/review-r2.md`, sha256 `2372dffa…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+`RC1-R1-01` CLOSED; контракт `08851280e`. Кандидат **`a5fee8c7d`** (parent `a0858eea4`, база
+`b81ec52aa`/2.58.238, ветка `fix/vmq-mem-rc1-facade`). Карта:
+`#binding_2026_11_23_vmq_mem_rc1`, `#counts_2026_11_23_vmq_mem_rc1`,
+`#gates_2026_11_23_vmq_mem_rc1`, обновлённый `#corrective_slice_2026_11_23`.
+
+Флаги: `rc1_bound=true`, `RC1-R1-01=CLOSED`, `b_closure=false`, `whole_vmq_verified=false`,
+`rows_verified_added=0`. Счётчики **не менялись**: 16 V / 12 R / 6 L / 36 P из 70;
+`VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [RC1 / **increment bound**] `services/mca_episodes.py` +2 (r1→r2): legacy SQL
+  `NOT EXISTS (… mca_story_redirects …)` до `ORDER BY/LIMIT`; post-filter оставлен defensive
+  no-op; mapped/excluded/rejected/id-dupes/sort/output/scoring не менялись. Base→candidate:
+  +46/−22 service, +304 новый тест, 6 evidence; DDL/ACL/UI/embedding нет.
+- [RC1 edge / **verified**] legacy>limit+redirect → 200 legacy 1005..1204, new 0 (старое поведение
+  199+1, RED-тест на parent падает); id-dupe → legacy wins, одна строка; output ≤200;
+  legacy<limit → new добирает остаток.
+- [RC1 tests / **verified**] focused **10 passed**, affected **162 passed**; `py_compile` 0;
+  `diff --check a0858eea4..a5fee8c7d` 0.
+- [RC1 snapshot / **read-only**] before 200/192/legacy 9..16 → after 200/188/legacy 5..16;
+  rejected 3/4 отсутствуют; локальная реплика алгоритма, не live 2.58.238.
+- [RC1-B-01 / Low, **evidence hygiene**] `git diff --check b81ec52aa..a5fee8c7d` = exit 2:
+  trailing whitespace в `rc1/red.txt`, `rc1/snapshot-before-after.json`, `rc1/tests.txt`.
+  Product/тест чистые; нормализовать при следующем evidence-коммите. Не блокирует.
+- [B closure / **false**] RC1 — pool-level only: downstream `_episode_candidates` top_k/scoring не
+  менялся, 3/14 может сохраняться; `<Old_Episode>` episode-канал и legacy message-refs 5..16 — RC7.
+  B не закрыт, `VMQ-MEM-02/03/04` не повышены, VERIFIED не добавлен.
+- [RFL / **nonblocking**] vector leg (`compat_not_proven`, `vector_rows=0`); L1/Writer/latency не
+  наблюдались; snapshot 2.58.225 vs deployed 2.58.238; snapshot probe — не live-прогон.
+- [RC2+RC3 mapping / **corrected**] Контракт §4.1 поправляет прежний PM-маппинг: RC2 требует
+  `services/mca_retrieval_context.py` (аддитивное поле `RetrievalRequest`) в дополнение к
+  `services/database.py` и `services/direct_chat_service.py`; один писатель владеет обоими файлами,
+  второй retrieval-путь запрещён. Карта обновлена.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `VMQ-MEM` на `f68e7631d` — 6/8/7, те же,
+  что до привязки инкремента: статусы строк не менялись, RC1 — slice-уровневое evidence.
+  Краснота — историческая бухгалтерия (разные поколения, `VMQ-M2`/`O-04` не VERIFIED, deployed≠candidate).
+
+Следующий слот: **RC2+RC3** (Builder active) — explicit-year message rank + base/slots; файлы
+`mca_retrieval_context.py`, `database.py`, `direct_chat_service.py`; тесты
+`tests/test_vmq_mem_rc2_message_rank.py`, `tests/test_vmq_mem_rc3_period_slots.py`. Блокеры:
+vector leg, L1/Writer, snapshot age. Параллельно безопасно только при одном писателе на
+`mca_retrieval_context.py`+`direct_chat_service.py`; M5C write-тест заблокирован (нет тестового
+чата с явным OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING).
+Whole-VMQ не DONE; owner QA нет.
