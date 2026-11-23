@@ -983,7 +983,7 @@
       "acceptance": "get_window_messages остаётся быстрым кандидатным хвостом, но его лимит по строкам не является информационным потолком: старая ветка извлекается через mca_retrieval_context по source refs и адресу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -1004,29 +1004,52 @@
           "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-3 r1 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "observation": "r1: real temp-SQLite (штатная схема/FTS5) — сообщение tg=100 вне get_window_messages извлечено реальным FTS и присутствует в PreparedTurnPayload.event_blocks с source_id=msg:100; graph_facts FTS и thread_chain проверены отдельно; negative controls (пустой канал) не находят; bounded reads 0<limit<=64; URC2-RFL-01 CLOSED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "test",
+          "ref": "tests/test_ur_c_3_real_fts.py — real FTS/graph/thread beyond window",
+          "observation": "test_ur_09_1_real_fts_message_beyond_window_lands_in_payload (:126), test_ur_09_1_real_fts_spots_bounded_reads (:159), test_ur_09_1_real_graph_facts_fts_beyond_window (:233), test_ur_09_1_real_thread_chain_beyond_window (:431) + negative controls (:207/:260/:454); 15 new tests passed; 165 identity/retrieval passed.",
+          "artifact_path": "tests/test_ur_c_3_real_fts.py",
+          "artifact_sha256": "f5b0cfb988c9bb475b2c09db8a639e4269c83d63f1e50bd3a721cb53f1cd4651",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Memory leg реализован и проверен на FakeDB/FakeMemory, но фактическое извлечение содержимого старой ветки через mca_retrieval_context не доказано: в FakeDB нет search_messages_fts/search_graph_facts_fts (URC2-RFL-01).",
-      "partial": true,
-      "partial_scope": "Direct-L2 memory leg вызывается один раз с адресатом/reply-parent; доказательство — harness-уровень. Не доказано: реальные FTS-каналы и содержимое старой ветки, L1-пути и финальный L2-Writer adapter.",
-      "ur_c_2": {
-        "cluster": "UR-C-2",
-        "decision": "A2",
-        "milestone_target": "2b",
-        "target": "VERIFIED после 2b+review, иначе PARTIAL + URC2-RFL-01",
-        "current": "2b реализован (d17bf2e51), memory leg wired; r3 APPROVED_FOR_RELEASE_PREPARATION оставил строку PARTIAL из-за proof gap FakeDB (URC2-RFL-01).",
-        "rows_verified": false,
+      "ur_c_3": {
+        "cluster": "UR-C-3",
+        "plan": "757cf3613",
+        "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+        "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+        "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+        "target": "VERIFIED (real-DB live proof)",
+        "current": "UR-C-3: real temp-SQLite FTS/graph/thread доказали старую ветку; URC2-RFL-01 CLOSED.",
+        "rows_verified": true,
         "review_required": true,
         "review": {
-          "commit": "9669c32f1",
-          "candidate": "d17bf2e51",
-          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
-          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "commit": "17052073d",
+          "candidate": "3a5c6c219",
+          "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
           "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
           "blocking": []
         }
-      }
+      },
+      "verified_scope": "Real SQLite (штатная схема/FTS5): сообщение tg=100 вне get_window_messages извлечено реальным search_messages_fts и попало в PreparedTurnPayload.event_blocks с source_id=msg:100; graph_facts FTS и thread_chain проверены отдельно; negative controls (пустой канал) не находят; bounded reads 0<limit<=64, соседи 0..4. Vector — FakeMemory (разрешённая заглушка); live with_meta проверен по коду."
     },
     {
       "source_id": "M-00155",
@@ -4483,7 +4506,7 @@
       "acceptance": "Релевантная память подбирается сначала exact/lexical и reply, затем vector/episodes, с dedup по source ID и смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -4504,29 +4527,52 @@
           "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-3 r1 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "observation": "r1: live tiers 2/3/4 — при давлении сначала memory_tier_4, затем memory_tier_3, tier 2 (real FTS) остаётся; duplicate msg:100 один раз с duplicate_source; order-probe full.memory = tier2 → tier3 → tier4; смысл = entity identity.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "test",
+          "ref": "tests/test_ur_c_3_live_proof.py — mixed-tier pressure и dedup",
+          "observation": "test_ur_09_6_live_pressure_drops_tier4_then_tier3 (:62), test_ur_09_6_duplicate_source_id_is_not_duplicated (:129): два бюджета, причины drop, один msg:100; live 10/327/89/59/161/21 зелёные.",
+          "artifact_path": "tests/test_ur_c_3_live_proof.py",
+          "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Tiers 2/3/4, dedup и порядок снятия реализованы; живой mixed-tier порядок (exact/lexical/reply → vector/episodes при нехватке бюджета) не подтверждён candidate-bound live-тестом.",
-      "partial": true,
-      "partial_scope": "Порядок tier 2→3→4 существует в selection/allocator, live dropped kinds честные (episode:7→episode tier_4, fact:9→rag tier_3); не доказан именно живой порядок выдачи при конкуренции exact/lexical/reply vs vector/episodes.",
-      "ur_c_2": {
-        "cluster": "UR-C-2",
-        "decision": "A2",
-        "milestone_target": "2b",
-        "target": "VERIFIED после 2b+review",
-        "current": "2b реализован (d17bf2e51); tiers/dedup есть, candidate-bound live mixed-tier order-теста нет — PARTIAL.",
-        "rows_verified": false,
+      "ur_c_3": {
+        "cluster": "UR-C-3",
+        "plan": "757cf3613",
+        "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+        "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+        "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+        "target": "VERIFIED (real-DB live proof)",
+        "current": "UR-C-3: live mixed-tier порядок и dedup доказаны на двух бюджетах.",
+        "rows_verified": true,
         "review_required": true,
         "review": {
-          "commit": "9669c32f1",
-          "candidate": "d17bf2e51",
-          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
-          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "commit": "17052073d",
+          "candidate": "3a5c6c219",
+          "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
           "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
           "blocking": []
         }
-      }
+      },
+      "verified_scope": "Live pressure: первым снимается memory_tier_4, затем memory_tier_3; tier 2 (real FTS msg:100) остаётся. Дубль msg:100 входит один раз с reason_code=duplicate_source. Order-probe full.memory = tier2 → tier3 → tier4. Смысловой dedup = entity identity: разные факты одного сообщения не склеиваются."
     },
     {
       "source_id": "L00161",
@@ -4961,7 +5007,7 @@
       "acceptance": "P0 защищён (обращение, адресат, reply-parent, необходимые инструменты, проверенные факты, актуальные пользовательские правки), старые конспекты и случайные стилевые якоря к P0 не относятся.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -4982,29 +5028,52 @@
           "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-3 r1 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "observation": "r1: tight budget — correction+current выживают, vector/episode сняты (memory_tier_4/3); physical_overflow=True, вошедшие+overflow_parts = полное непересекающееся покрытие, части совпадают с split_overflow_fragments; tools отдельно, protected/lore/verified facts — fixed P0; существующий reply-parent overflow materializer test.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "test",
+          "ref": "tests/test_ur_c_3_live_proof.py — tight budget и physical overflow",
+          "observation": "test_ur_11_6_tight_budget_keeps_correction_and_current (:176), test_ur_11_6_physical_overflow_reports_parts_without_loss (:221); overflow_parts в payload отсутствует — URC3-NB-01 nonblocking.",
+          "artifact_path": "tests/test_ur_c_3_live_proof.py",
+          "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Raw/fallback capacity и tight budget сохраняют P0 с явным overflow; candidate-bound live-сценарий, где correction-P0 конкурирует с остальным контекстом при tight budget, отсутствует.",
-      "partial": true,
-      "partial_scope": "Correction P0/overflow покрыты materializer- и raw-capacity тестами (fixed_p0_tokens == фактически отправленным fixed); не доказан живой tight-budget сценарий с конкурирующим correction-P0.",
-      "ur_c_2": {
-        "cluster": "UR-C-2",
-        "decision": "A2",
-        "milestone_target": "2b",
-        "target": "VERIFIED после 2b+review",
-        "current": "2b реализован (d17bf2e51); raw double-failure и normal capacity держат P0, tight budget даёт явный physical_overflow; live tight-budget correction-P0 сценария нет — PARTIAL.",
-        "rows_verified": false,
+      "ur_c_3": {
+        "cluster": "UR-C-3",
+        "plan": "757cf3613",
+        "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+        "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+        "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+        "target": "VERIFIED (real-DB live proof)",
+        "current": "UR-C-3: correction P0 под tight budget и physical overflow доказаны.",
+        "rows_verified": true,
         "review_required": true,
         "review": {
-          "commit": "9669c32f1",
-          "candidate": "d17bf2e51",
-          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
-          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "commit": "17052073d",
+          "candidate": "3a5c6c219",
+          "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
           "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
           "blocking": []
         }
-      }
+      },
+      "verified_scope": "Tight budget: correction и current выживают, vector/episode сняты (memory_tier_4/3). Physical overflow: physical_overflow=True, вошедшие + overflow_parts = полное непересекающееся покрытие, части совпадают с split_overflow_fragments. Tools передаются отдельно (вне аллоцируемого selection), protected/lore/verified facts — fixed P0. PreparedTurnPayload не отдаёт overflow_parts (URC3-NB-01, nonblocking)."
     },
     {
       "source_id": "L00186",
@@ -5162,9 +5231,62 @@
       "acceptance": "Dedup и ranking учитывают правильную идентичность: реплики другого человека не подставляются вместо адресата из-за близкой семантики.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-3 r1 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "observation": "r1: real graph facts — чужой факт лексически сильнее, но адресат tg:100 первый (subject_entity_id=10); negative control prior-off даёт чужой fact:3 первым; причинный probe подтверждает helper-фикс; vector with_meta несёт subject_ref_id. NB-02: subject gate на реальных строках может отбрасывать чужие факты без lexical overlap — документировано.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "test",
+          "ref": "tests/test_ur_c_3_real_fts.py — identity-prior на реальных фактах",
+          "observation": "test_ur_13_6_identity_prior_keeps_addressee_first (:314), test_ur_13_6_real_graph_facts_identity_beats_fts_rank (:351), test_ur_13_6_without_identity_prior_foreign_wins (:396); 165 identity/retrieval passed.",
+          "artifact_path": "tests/test_ur_c_3_real_fts.py",
+          "artifact_sha256": "f5b0cfb988c9bb475b2c09db8a639e4269c83d63f1e50bd3a721cb53f1cd4651",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "static",
+          "ref": "services/mca_retrieval_context.py (+31/-10) — subject_ref_id в helper",
+          "observation": "_subject_entity_id_of_row читает target_user → subject_ref_id; live-строки хранят uid в subject_ref_id; author-fallback, участниковый фильтр и FTS-ранг не переписаны.",
+          "artifact_path": "services/mca_retrieval_context.py",
+          "artifact_sha256": "d9aab6290dd56c3223d6d8be794985af98e41e8fdc819bb1f755eb57cbbc7119",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_c_3": {
+        "cluster": "UR-C-3",
+        "plan": "757cf3613",
+        "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+        "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+        "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+        "target": "VERIFIED (real-DB live proof)",
+        "current": "UR-C-3: identity-prior доказан на реальных graph facts; helper исправлен.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "17052073d",
+          "candidate": "3a5c6c219",
+          "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Real graph facts: чужой факт лексически сильнее (3 вхождения), но адресат tg:100 первый, subject_entity_id=10; negative control с отключённым identity-prior — чужой fact:3 первый; причинный probe: подмена helper на старое поведение меняет порядок; vector with_meta несёт subject_ref_id. URC3-R1-NB-02: subject gate на реальных строках теперь может отбрасывать чужие факты без lexical overlap (документировано; не блокер)."
     },
     {
       "source_id": "L00213",
@@ -8878,7 +9000,7 @@
       "acceptance": "Старые summary, ответы бота и графовые связи не считаются одинаково авторитетными фактами, но слова бота остаются доступными как факты коммуникации.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -8899,29 +9021,52 @@
           "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-3 r1 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "observation": "r1: live authority matrix — participant/episode primary, bot supporting, fact/summary background; summary и бот не primary; слова бота присутствуют как факт коммуникации; summary в <Global_Context>, факт в <RAG_Memory>. External leg — только authority_for_kind, live-производителя нет (URC3-R1-RFL-01), за live-proof не выдаётся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+          "type": "test",
+          "ref": "tests/test_ur_c_3_live_proof.py — authority matrix в одном payload",
+          "observation": "test_ur_ban_04_live_authority_matrix (:290): authority по источникам в одном live payload; внешний producer не инжектится — contract-level only.",
+          "artifact_path": "tests/test_ur_c_3_live_proof.py",
+          "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Authority-классы (primary/supporting/background) реализованы и покрыты точечно; полная живая матрица authority по всем источникам/каналам не проверена.",
-      "partial": true,
-      "partial_scope": "Проверены fact=background, bot=self supporting, summary=background, episode=primary (materializer + inspector); не проверена полная матрица всех источников в live payload.",
-      "ur_c_2": {
-        "cluster": "UR-C-2",
-        "decision": "A2",
-        "milestone_target": "2b",
-        "target": "VERIFIED после 2b+review",
-        "current": "2b реализован (d17bf2e51); authority-классы существуют, полная live authority matrix не доказана — PARTIAL.",
-        "rows_verified": false,
+      "ur_c_3": {
+        "cluster": "UR-C-3",
+        "plan": "757cf3613",
+        "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+        "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+        "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+        "target": "VERIFIED (real-DB live proof)",
+        "current": "UR-C-3: live authority matrix по row-acceptance; external leg — contract-only.",
+        "rows_verified": true,
         "review_required": true,
         "review": {
-          "commit": "9669c32f1",
-          "candidate": "d17bf2e51",
-          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
-          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "commit": "17052073d",
+          "candidate": "3a5c6c219",
+          "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
           "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
           "blocking": []
         }
-      }
+      },
+      "verified_scope": "Live payload: participant/episode — primary, bot — supporting, fact/summary — background; summary и бот не primary, слова бота присутствуют как факт коммуникации (Global/RAG blocks). External evidence leg — только контракт authority_for_kind: live-производителя KIND_EXTERNAL_EVIDENCE в Direct-L2 нет, end-to-end не доказано (URC3-R1-RFL-01); taxonomy/producer — UR-13.4/UR-13. За live-proof external не выдаётся."
     },
     {
       "source_id": "L00483",
@@ -11204,7 +11349,13 @@
         "UR-11.7",
         "UR-11.8"
       ],
-      "status": "OPEN",
+      "status": "ANSWERED",
+      "decision": {
+        "id": "UR-11-ARCH-2026-11-24",
+        "commit": "628800dd0",
+        "path": "plans/features/unified-reply/evidence/ur-c-3/arch-ur-11-2026-11-24.md",
+        "verdict": "ARCHITECT_ADJUSTMENT_REQUIRED"
+      },
       "questions": [
         "Владелец capacity по стадиям: model_capacity + composer на L1/L2/fail-open или L1 сохраняет отдельный stage-budget и _cap_context?",
         "Финальный L2-Writer fallback: selection factory vs primary-as-is при adapter exception; что считается honest capacity error (NB-02)?",
@@ -11242,5 +11393,94 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ur_c_3_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-C-3",
+    "title": "real-DB live proof — PM binding после независимого ревью r1",
+    "plan": "757cf3613",
+    "base": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+    "candidate": "3a5c6c2191bcbdfd9f066668d85f6af30bbae219",
+    "implementation": "1153035ff78d8161473e8e0da975d576c1f2fe29",
+    "branch": "fix/ur-c-2-context-selection",
+    "review": {
+      "commit": "17052073d",
+      "path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+      "sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "session": "ses_df6ce8d44ffeB1WH3tsrhjnrjc",
+      "blocking": [],
+      "nonblocking": [
+        "URC3-NB-01",
+        "URC3-R1-NB-01",
+        "URC3-R1-NB-02",
+        "URC3-R1-RFL-01"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-c-3/builder-2026-11-24.md",
+      "commit": "3a5c6c219",
+      "sha256": "a8d950adc41921304a873d84120c40b481295a5f483a225bb3a8279ae9cd17f3"
+    },
+    "rows": {
+      "UR-09.1": "VERIFIED",
+      "UR-09.6": "VERIFIED",
+      "UR-11.6": "VERIFIED",
+      "UR-13.6": "VERIFIED",
+      "UR-BAN-04": "VERIFIED (row acceptance; external leg contract-only)"
+    },
+    "ban04_scope": "Row acceptance (summary/bot/graph authority; bot words available) доказан live; external evidence leg — только контракт authority_for_kind, live-производителя нет (URC3-R1-RFL-01). VERIFIED не означает live-proof external-ноги.",
+    "rfl": {
+      "URC2-RFL-01": "CLOSED (review r1)",
+      "URC3-R1-RFL-01": "OPEN_NONBLOCKING — external producer отсутствует",
+      "URC3-NB-01": "OPEN_NONBLOCKING — overflow_parts не в PreparedTurnPayload",
+      "URC3-R1-NB-01": "BACKLOG — числовой target_user precedence в helper",
+      "URC3-R1-NB-02": "BACKLOG/document — subject gate на реальных строках"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-c-3/binding-2026-11-24.md",
+      "sha256": "f47eb37dde0ee8425886c21b28fcdd538be5e14154ee638bf33abf5159720560"
+    },
+    "verified_added": 5,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_c_3": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 172,
+    "PENDING": 90,
+    "changed_rows": {
+      "UR-09.1": "PENDING/PARTIAL -> VERIFIED",
+      "UR-09.6": "PENDING/PARTIAL -> VERIFIED",
+      "UR-11.6": "PENDING/PARTIAL -> VERIFIED",
+      "UR-13.6": "PENDING -> VERIFIED",
+      "UR-BAN-04": "PENDING/PARTIAL -> VERIFIED (row acceptance; external leg contract-only)"
+    },
+    "why": "UR-C-3 real-DB live proof: real FTS/graph/thread, mixed-tier order, tight-budget P0, identity prior, authority matrix; URC2-RFL-01 CLOSED. Whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 29,
+      "PENDING": 37,
+      "partial_rows": 4
+    },
+    "partial_rows": [
+      "UR-10",
+      "UR-10.0",
+      "UR-10.2",
+      "UR-10.5"
+    ],
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_c_3": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 37 'mandatory not [REVIEW,VERIFIED]' + 29 'no evidence bound to reviewed candidate' (было 42 + 24; пять UR-C-3 строк привязаны к slice-кандидату 3a5c6c219, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата 3a5c6c219. review — 61 (37 mandatory + 24 no-bound; пять UR-C-3 строк ошибок не дают); deploy — у пяти строк только 'missing candidate-bound independent Reviewer approval', т.к. review-r1.md живёт в planning master, а тесты/код в ветке. Гейт станет проходимым в release-чекауте, где есть оба набора; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 42/24 -> 37/29.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

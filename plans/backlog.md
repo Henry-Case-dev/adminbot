@@ -2140,3 +2140,54 @@ PENDING + PARTIAL. Whole-UR-C и whole-task DONE нет; release dependency UR-A
 Дальше: **Builder UR-C-3** (по prompt из §6 решения) → независимое ревью → PM binding.
 Параллельно допустим только read-only Architect prep по UR-11; второй writer в
 `direct_chat_service.py`/`direct_context_composer.py` запрещён до конца UR-C-3.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C-3: binding, 5 строк VERIFIED, URC2-RFL-01 CLOSED)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-3/binding-2026-11-24.md`
+(sha256 `f47eb37dde0ee8425886c21b28fcdd538be5e14154ee638bf33abf5159720560`); ревью r1 — коммит
+`17052073d`, `ur-c-3/review-r1.md`, sha256
+`8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec`, вердикт
+**APPROVED_FOR_RELEASE_PREPARATION**, `blocking=[]`, Reviewer `ses_df6ce8d44ffeB1WH3tsrhjnrjc`;
+кандидат `3a5c6c219` (implementation `1153035ff`, base `d17bf2e51`), ветка
+`fix/ur-c-2-context-selection`. Карта: `#ur_c_3_bind_2026_11_24`,
+`#counts_2026_11_24_ur_c_3`, `#gates_2026_11_24_ur_c_3`. Сменяет строку «Дальше: Builder UR-C-3».
+
+Счётчики: unified-reply **262 = 172 V / 90 P** (было 167/95); UR-C **66 = 29 V / 37 P**
+(PARTIAL 8 → **4**: `UR-10`, `UR-10.0`, `UR-10.2`, `UR-10.5`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-09.1` — real temp-SQLite FTS/graph/thread: сообщение вне окна
+  попадает в payload с `source_id=msg:100`, bounded reads, negative controls. `UR-09.6` —
+  live pressure tier4→tier3, tier2 остаётся, duplicate `msg:100` один раз. `UR-11.6` — tight
+  budget: correction+current выживают, `overflow_parts` = полное непересекающееся покрытие.
+  `UR-13.6` — identity-prior на реальных graph facts + helper-фикс `subject_ref_id`.
+  `UR-BAN-04` — live authority matrix по row-acceptance.
+- [BAN-04 / **scope**] VERIFIED только по acceptance строки (summary/bot/graph authority; слова
+  бота доступны). **External evidence leg — contract-only**: live-производителя
+  `KIND_EXTERNAL_EVIDENCE` в Direct-L2 нет, end-to-end не доказано (`URC3-R1-RFL-01`); за
+  live-proof не выдаётся. Taxonomy/producer — `UR-13.4`/`UR-13`.
+- [RFL / **closed** `URC2-RFL-01`] Memory leg живой; real-FTS/graph/thread доказывают старую
+  ветку на живом пути — решение Reviewer r1.
+- [RFL / **open**] `URC3-R1-RFL-01` — external producer отсутствует (owner: UR-13.4/UR-13;
+  trigger: появление live producer'а). `URC3-NB-01` — `overflow_parts` не в
+  `PreparedTurnPayload` (owner: trace/inspector UR-F; trigger: следующая правка payload/trace).
+  `URC3-R1-NB-01` — числовой `target_user` precedence в helper (owner: UR-13 follow-up;
+  live-дефект не показан). `URC3-R1-NB-02` — subject gate на реальных строках может отбрасывать
+  чужие факты без lexical overlap (задокументировано; опциональный focused test).
+  Без изменений: `URC2B-R2-NB-02` (Writer adapter), `URC2B-R2-NB-03`, `URC2B-R2-NB-01`,
+  `URC2B-R3-NB-01`.
+- [Arch / **answered**] UR-11 gate закрыт решением `628800dd0`
+  (`ARCHITECT_ADJUSTMENT_REQUIRED`, `UR-11-ARCH-2026-11-24`); строки UR-11 в этом binding **не
+  менялись** — их привязка отдельный инкремент UR-11a. `ur_c_3_plan_2026_11_24.architect_gate`
+  переведён в `ANSWERED`.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**. Состав review сместился **42/24 → 37/29**; пять новых VERIFIED
+  привязаны к slice-кандидату `3a5c6c219`. Probe в чекауте кандидата: review — 61 (у пяти строк
+  ошибок нет); deploy — только `missing candidate-bound independent Reviewer approval`
+  (review-артефакт в planning master, тесты/код в ветке). Не форсировалось; 6
+  `required dependency UR-A` остаются.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; proof — pytest + temp SQLite; vector-канал —
+  `FakeMemory`, episodes — stub; effective production env (`MCA_*` флаги) — release-гейт, не
+  binding. Owner QA не назначался; новых гейтов/очередей нет.
+
+Дальше: **release preparation / очередь — Orchestrator**. Release-гейт остаётся красным:
+37 PENDING UR-C + dependency UR-A. Отдельно — UR-11a после решения Architect.
