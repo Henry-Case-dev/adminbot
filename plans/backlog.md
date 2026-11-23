@@ -1518,3 +1518,56 @@ blocking=[]; контракт `08851280e`. Кандидат **`3d33b15f9`** (б�
 Блокеры: vector leg, L1/Writer, snapshot age. Параллельно — только при одном писателе; M5C
 write-тест заблокирован (нет тестового чата с явным OFF + settings writes/rollback), M6 закрыт
 (M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING). Whole-VMQ не DONE; owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC4 A2+D4: инкремент привязан, B/D не закрыты)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc4/binding-2026-11-23.md`
+(sha256 `fb7f3787f551dc9f0dbb9dedc09f2c439534a7b601a634f4b38174c917851005`); независимое
+re-review `ddbd76f05` (`rc4/review-r2.md`, sha256 `da807fac…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+`RC4-R1-01` CLOSED; контракт `08851280e`. Кандидат **`385e9b0916`** (parent `5015c5555`, база
+`3d33b15f9`, ветка `fix/vmq-mem-rc4`). Карта: `#binding_2026_11_23_vmq_mem_rc4`,
+`#counts_2026_11_23_vmq_mem_rc4`, `#gates_2026_11_23_vmq_mem_rc4`, обновлённый
+`#corrective_slice_2026_11_23`.
+
+Флаги: `rc4_bound=true`, `rc4_r1_01=CLOSED`, `b_closure=false`, `d_closure=false`,
+`whole_vmq_verified=false`, `rows_verified_added=0`. Счётчики **не менялись**: 16 V / 12 R / 6 L /
+36 P из 70; `VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [RC4-R1-01 / **CLOSED**] В `period_subject_stems` stopwords обрабатываются только нормальным
+  стемом (`len>=4`) до short-normalization; short — content-only. Контрпример `что было для меня?`:
+  parent принимает оба факта через stems `{был, для, мен, что}`; кандидат — только совпадающий
+  (`{был, меня}`, dropped=1); тест падает на parent (`assert 'мен' not in stems`).
+- [A2 / **verified on snapshot**] `шизах` **2→103**; `shared>=2` pool32 **1→4**, pool64 **1→5**;
+  accepted 2024:1 + 2026:3; E-контроль: `годы/чата` остаются normal stems, `год/чат` short нет,
+  `как/для/что` short не становятся.
+- [D4 / **verified unchanged**] explicit **32/32 2025**, 2024/2026 отсутствуют; `2025`/`году`
+  удалены из content-FTS; content-токены сохранены; current-state/no-year и S7 green.
+- [Scope / **verified**] `mca_retrieval_context.py` +72/−27, `summary_memory.py` +9/−2,
+  `text_morphology.py` +27; тесты +131 и +10/−8; 6 evidence. R1→R2: service **+8**, тест +19 —
+  только stopword fix. Threshold 2 и условие soft-fallback не менялись; DDL/ACL/UI/embedding нет.
+- [Tests / **verified**] focused **6 passed**, RC4+slice_d **47 passed**, suite **699 passed**;
+  `py_compile` 0; `diff --check` R1-диапазона 0; RED на parent воспроизведён независимо.
+- [Contract decision / **accepted**] **4/5 one-normalization** принят; 5/7 не требуется — он считал
+  бы normal+short варианты одного слова дважды; threshold не обходится.
+- [RC4-NB-01 / Info, **evidence accuracy**] `rc4_probe.py` old baseline использует новую
+  fact-normalization со старыми query-stems; `shared_ge_2` остаётся 1, вывод A2 не меняется.
+- [RC4-NB-02 / Low, **test hygiene**] 25 leaked aiosqlite connection warning; 699 passed.
+- [RC4-B-01 / Low, **evidence hygiene, повтор класса**] Независимый
+  `git diff --check 3d33b15f9..385e9b0916` = exit 2: trailing whitespace в `rc4-snapshot.json`,
+  `red.txt`, `tests.txt`; product/test = 0. Review r2 §4 сообщает 0 для этого диапазона. Это
+  третий инкремент подряд (`RC1-B-01`, `RC23-B-01`, `RC4-B-01`) — нормализовать evidence-файлы
+  одним docs-коммитом; продуктового влияния нет.
+- [Flags / **honest**] RC4 — инкремент, не закрытие A2/D-строк: `b_closure=false`, `d_closure=false`;
+  D4 fact-блок по-прежнему без `graph_fact` 60823 (message anchor — RC2 `<Old_Episode>`).
+- [RFL / **nonblocking**] vector leg недоступна (RC2/RC3 FTS fallback); L1/Writer/Telegram не
+  наблюдались; snapshot 2.58.225 vs deployed 2.58.238; A2 pool-dependent; production latency не
+  измерена; `VMQ-MEM-02/03/04` REVIEW; whole-VMQ не DONE.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `VMQ-MEM` на `f68e7631d` — 6/8/7, те же,
+  что до привязки.
+
+Следующий слот: **RC5a (C1, producer-only)** — Builder running; файл `services/summary_memory.py`;
+тест `tests/test_vmq_mem_rc5_subject_provenance.py`; существующие 598 строк — RC5b вне RC1–RC7.
+Последовательность после RC5a: `RC6a` (persona-card metadata/alias; E1 исключён) → `RC7`
+(narrowed story→episode→message bridge без DDL). Блокеры: vector leg, L1/Writer, snapshot age.
+Параллельно — только при одном писателе; M5C write-тест заблокирован (нет тестового чата с явным
+OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING). Owner QA нет.

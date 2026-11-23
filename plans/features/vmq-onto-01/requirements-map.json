@@ -21406,7 +21406,185 @@
         ],
         "change": "аддитивный FTS-вариант для 3-символьной основы (шизах→шиз) только в retrieval; explicit-year токены и предлоги не в content-FTS; subject threshold не менять",
         "acceptance": "A1: 'шизах' находит 103, не 2; факты 2023-2025 достижимы; негатив — 2026-строка не подменяет старую",
-        "serialization": "mca_retrieval_context.py — срез VMQ-MEM (один писатель); text_morphology.py/summary_memory.py — новые bounded scope"
+        "serialization": "mca_retrieval_context.py — срез VMQ-MEM (один писатель); text_morphology.py/summary_memory.py — новые bounded scope",
+        "status": "BOUND (increment)",
+        "bound": {
+          "candidate": "385e9b091628f6ce4d770c97de7b37cf2ae814c9",
+          "parent": "5015c5555c2732566baff95de9341a0554a31145",
+          "base": "3d33b15f912585b75f66f10eed29d6a69f1fc406",
+          "base_version": "2.58.238 + RC2+RC3",
+          "branch": "fix/vmq-mem-rc4",
+          "contract": {
+            "commit": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/corrective-contract-2026-11-23.md"
+          },
+          "review": {
+            "commit": "ddbd76f05",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/review-r2.md",
+            "sha256": "da807fac0d407cd7c98dc02aed883e4e6c5a1b8a19d171d63ed6f454cfcce06d",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocking": []
+          },
+          "rc4_r1_01": "CLOSED",
+          "rc4_bound": true,
+          "b_closure": false,
+          "d_closure": false,
+          "whole_vmq_verified": false,
+          "rows_verified_added": 0,
+          "scope": {
+            "product_files": [
+              "services/mca_retrieval_context.py",
+              "services/summary_memory.py",
+              "services/text_morphology.py"
+            ],
+            "base_to_candidate": "mca_retrieval_context.py +72/−27, summary_memory.py +9/−2, text_morphology.py +27, tests +131/+10−8, 6 evidence",
+            "r1_to_r2": "mca_retrieval_context.py +8, тест +19, evidence — только stopword short-stem fix",
+            "threshold_or_soft_fallback_changed": false,
+            "ddl": 0,
+            "acl": 0,
+            "ui": 0,
+            "embedding": 0
+          },
+          "fix": "period_subject_stems: stopwords обрабатываются только нормальным стемом (len>=4) до short-normalization; short — только content; `меня` остаётся `меня`, threshold 2 и soft-fallback не менялись, explicit-year путь не затронут",
+          "counterexample": {
+            "query": "что было для меня?",
+            "parent_5015c5555": "stems {был, для, мен, что}; accepted [1,2], strict=2",
+            "candidate_385e9b0916": "stems {был, меня}; accepted [1], strict=1, dropped=1; unrelated shared=1 не доставлен",
+            "red_green": "новый тест падает на parent (assert 'мен' not in stems) и проходит на кандидате"
+          },
+          "a2": {
+            "shizah_total": [
+              2,
+              103
+            ],
+            "shared_ge_2": {
+              "32": [
+                1,
+                4
+              ],
+              "64": [
+                1,
+                5
+              ]
+            },
+            "accepted": {
+              "2024": 1,
+              "2026": 3
+            },
+            "e_control": "годы/чата остаются normal stems; год/чат short не появляются; как/для/что не становятся short",
+            "status": "PASS"
+          },
+          "d4": {
+            "explicit_candidates": 32,
+            "years": {
+              "2025": 32
+            },
+            "has_2024": false,
+            "has_2026": false,
+            "year_tokens_removed": true,
+            "content_tokens_kept": [
+              "известно",
+              "конфликте",
+              "корсара",
+              "олей"
+            ],
+            "status": "PASS_UNCHANGED"
+          },
+          "tests": {
+            "focused": "6 passed",
+            "rc4_slice_d": "47 passed",
+            "suite": "699 passed (18 files)",
+            "py_compile": 0,
+            "diff_check_r1": 0,
+            "red_parent": "1 failed (assert 'мен' not in stems)",
+            "warning": "25 leaked aiosqlite — test hygiene"
+          },
+          "snapshot_probe": {
+            "snapshot": "snapshot-2.58.225.db",
+            "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+            "note": "read-only локальная реплика; повтор после fix совпал с committed rc4-snapshot.json"
+          },
+          "contract_decision": {
+            "4_5": "ACCEPT_4_5_ONE_NORMALIZATION",
+            "5_7": "not required",
+            "reason": "5/7 считал бы normal+short варианты одного слова дважды; 4/5 — более сильный инвариант, threshold не обходится"
+          },
+          "evidence": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/implementation.md",
+              "sha256": "a6bb07e57ff82dfa7a094240f578e66c91fe41af3d25663857d39fc27864d072",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/red.txt",
+              "sha256": "fac3b754ed5d52a282d0e60876b3e4a7114c8ce888a652c925073e21c4583b31",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/tests.txt",
+              "sha256": "32b231ba9196abea0337c5a2775141e0a1f9e318acad7912084debfb6d6d215b",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/candidate.diff",
+              "sha256": "83f1e4384138d16b5ea29483c369548955716050b8d286ea2a6dc8a65a7f1867",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/rc4-snapshot.json",
+              "sha256": "09a1bd045073fb4b33f003560cd33aec1aa452d8635f47cf0c277223314f9918",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/rc4_probe.py",
+              "sha256": "96ef95fda4dcff385f091ef152f548ec91c839172b70beb03c287b9b73e266e4",
+              "commit": "385e9b091628f6ce4d770c97de7b37cf2ae814c9"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/review-r2.md",
+              "sha256": "da807fac0d407cd7c98dc02aed883e4e6c5a1b8a19d171d63ed6f454cfcce06d",
+              "commit": "ddbd76f05",
+              "role": "independent re-review r2 (master)"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/review-r1.md",
+              "sha256": "6a6a19ced610fd28003bbe639924c27084bb35245c61ac88da62af29bed1a517",
+              "commit": "1c1682bfa",
+              "role": "review r1 NEEDS_FIXES (история)"
+            }
+          ],
+          "product_blobs": {
+            "services/mca_retrieval_context.py": "a7dd886481e259abd86a704f8940bd7027b614609037bd8a724888ecb6630bc7",
+            "tests/test_vmq_mem_rc4_short_stem.py": "43281beed28a5bb2490233e8d9c7c3fe7cee141cee72771a9ae758758c23a0ce"
+          },
+          "nonblocking": [
+            {
+              "id": "RC4-NB-01",
+              "severity": "Info",
+              "summary": "rc4_probe.py old baseline использует новую fact-normalization со старыми query-stems; shared_ge_2 остаётся 1, вывод A2 не меняется — evidence accuracy backlog"
+            },
+            {
+              "id": "RC4-NB-02",
+              "severity": "Low",
+              "summary": "25 leaked aiosqlite connection warning в suite — test hygiene, не падение"
+            },
+            {
+              "id": "RC4-B-01",
+              "severity": "Low",
+              "classification": "evidence hygiene (повтор класса)",
+              "summary": "независимый git diff --check 3d33b15f9..385e9b0916 = exit 2: trailing whitespace в rc4-snapshot.json, red.txt, tests.txt; product/test = 0. Review r2 §4 сообщает 0 для этого диапазона. Третий инкремент подряд (RC1-B-01, RC23-B-01, RC4-B-01) — нормализовать evidence-файлы одним docs-коммитом; продуктового влияния нет"
+            }
+          ],
+          "rfl": [
+            "vector leg недоступна; RC2/RC3 FTS fallback only",
+            "L1 memory_scope/response_act и Writer/Telegram не наблюдались",
+            "snapshot 2.58.225 < deployed 2.58.238 и 2.58.230 embeddings fix",
+            "A2 counts pool-dependent; 4/5 one-normalization принят, 5/7 не требуется",
+            "D4 fact-блок не содержит graph_fact 60823; message anchor — RC2 <Old_Episode>",
+            "VMQ-MEM-02/03/04 остаются REVIEW; VERIFIED не добавлен; RC5/RC6/RC7 отдельно",
+            "production Writer block latency не измерена"
+          ]
+        }
       },
       {
         "id": "RC5",
@@ -21512,24 +21690,21 @@
     },
     "not_done": "whole-VMQ не DONE; corrective не начат; кода/тестов/DDL в этом binding нет",
     "next_increment": {
-      "id": "RC4",
+      "id": "RC5a",
       "status": "Builder running",
       "files": [
-        "services/text_morphology.py",
-        "services/mca_retrieval_context.py",
         "services/summary_memory.py"
       ],
       "tests": [
-        "tests/test_vmq_mem_rc4_short_stem.py"
+        "tests/test_vmq_mem_rc5_subject_provenance.py"
       ],
-      "acceptance": "≥1 факт 2023/2024 принят под historical; шизах-2026 не подменяет старый; E-контроль без нового шума; threshold 2 и soft-fallback не менялись",
+      "acceptance": "новые персональные subject_ref-факты chat_history не получают world_knowledge; существующие 598 строк не трогаются (RC5b вне RC1–RC7)",
       "sequence_after": [
-        "RC4",
         "RC5a",
         "RC6a",
         "RC7"
       ],
-      "sequence_note": "RC5b (existing 598) и E1 исключены из RC1–RC7 (контракт §5.2/§5.3); RC7 narrowed — story→episode→message bridge без DDL"
+      "sequence_note": "RC5b (существующие 598) и E1 исключены; RC6a — persona-card metadata/alias; RC7 — narrowed story→episode→message bridge без DDL"
     }
   },
   "counts_2026_11_23_vmq_mem_rc": {
@@ -21839,5 +22014,123 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: RC2+RC3 не меняют статусы строк"
+  },
+  "binding_2026_11_23_vmq_mem_rc4": {
+    "date": "2026-11-23",
+    "scope": "VMQ-MEM-RC4 (A2+D4) инкремент: bound к кандидату 385e9b0916, REVIEW/RFL, без VERIFIED",
+    "corrective_slice": "VMQ-MEM-RC1",
+    "increment": "RC4",
+    "candidate": "385e9b091628f6ce4d770c97de7b37cf2ae814c9",
+    "parent": "5015c5555c2732566baff95de9341a0554a31145",
+    "base": "3d33b15f912585b75f66f10eed29d6a69f1fc406",
+    "base_version": "2.58.238 + RC2+RC3",
+    "branch": "fix/vmq-mem-rc4",
+    "contract": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+    "review": {
+      "commit": "ddbd76f05",
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/review-r2.md",
+      "sha256": "da807fac0d407cd7c98dc02aed883e4e6c5a1b8a19d171d63ed6f454cfcce06d",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "flags": {
+      "rc4_bound": true,
+      "rc4_r1_01": "CLOSED",
+      "b_closure": false,
+      "d_closure": false,
+      "whole_vmq_verified": false,
+      "rows_verified_added": 0
+    },
+    "scope_summary": "3 service-файла (+72/−27, +9/−2, +27), 2 теста (+131, +10/−8), 6 evidence; threshold/soft-fallback не менялись; DDL/ACL/UI/embedding нет",
+    "a2": "шизах 2→103; shared_ge_2 32: 1→4, 64: 1→5; accepted 2024:1 + 2026:3; E-control чистый",
+    "d4": "explicit 32/32 2025; 2024/2026 отсутствуют; год-токены удалены; content-токены сохранены",
+    "tests": {
+      "focused": "6 passed",
+      "rc4_slice_d": "47 passed",
+      "suite": "699 passed",
+      "py_compile": 0,
+      "red_parent": "1 failed (assert 'мен' not in stems)"
+    },
+    "contract_decision": "4/5 one-normalization принят; 5/7 не требуется (двойной счёт вариантов)",
+    "rows": {
+      "VMQ-MEM-02": "REVIEW",
+      "VMQ-MEM-03": "REVIEW",
+      "VMQ-MEM-04": "REVIEW"
+    },
+    "counts_effect": "нет: 16 V / 12 R / 6 L / 36 P до и после",
+    "rfl": [
+      "vector leg недоступна (RC2/RC3 FTS fallback)",
+      "L1/Writer/Telegram не наблюдались",
+      "snapshot 2.58.225 vs deployed 2.58.238",
+      "A2 pool-dependent; 4/5 принят",
+      "D4 fact-блок без graph_fact 60823 (message anchor — RC2)",
+      "production latency не измерена"
+    ],
+    "next_increment": {
+      "id": "RC5a",
+      "status": "Builder running",
+      "files": [
+        "services/summary_memory.py"
+      ],
+      "tests": [
+        "tests/test_vmq_mem_rc5_subject_provenance.py"
+      ],
+      "serialization": "один писатель summary_memory.py; RC6a/RC7 не параллельно этому файлу",
+      "sequence_after": [
+        "RC5a",
+        "RC6a",
+        "RC7"
+      ],
+      "blockers": [
+        "vector leg",
+        "L1/Writer",
+        "snapshot age"
+      ]
+    },
+    "m5c_m6": {
+      "m5c_write_test": "заблокирован: нет тестового чата с явным OFF + settings writes/rollback",
+      "m6": "закрыт: M5C 6 REVIEW/RFL, MAC-M5-01 PENDING"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/review-r2.md",
+        "sha256": "da807fac0d407cd7c98dc02aed883e4e6c5a1b8a19d171d63ed6f454cfcce06d",
+        "commit": "ddbd76f05",
+        "role": "independent re-review r2 (master)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc4/binding-2026-11-23.md",
+        "sha256": "fb7f3787f551dc9f0dbb9dedc09f2c439534a7b601a634f4b38174c917851005",
+        "role": "этот binding-артефакт"
+      }
+    ],
+    "gates": {}
+  },
+  "counts_2026_11_23_vmq_mem_rc4": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {},
+    "why": "RC4 связан как инкремент (candidate 385e9b0916, review ddbd76f05 APPROVED_FOR_RELEASE_PREPARATION, RC4-R1-01 CLOSED). Статусы строк не менялись: VMQ-MEM-02/03/04 остаются REVIEW; VERIFIED не добавлен; B/D closure нет.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_23_vmq_mem_rc2_rc3 остаётся блоком предыдущего инкремента; дельта RC4 — нулевая по статусам."
+  },
+  "gates_2026_11_23_vmq_mem_rc4": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). Те же 6, что до привязки RC4: MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет approval + live. Статусы строк не менялись.",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 8: 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: RC4 не меняет статусы строк"
   }
 }
