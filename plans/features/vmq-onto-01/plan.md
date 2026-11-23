@@ -646,3 +646,20 @@ Binding: `VMQ-MEM-07` PENDING → **REVIEW** (независимое сравн�
 **Следующий инкремент RC6a (C2/E2, read-only) — Builder running.** Файлы `services/database.py` и `services/mca_retrieval_context.py`: `get_persona_card` аддитивно возвращает `message_timestamp/created_at/source_ref_id` рядом с `fact` (форма/порядок не меняются); links по alias-canon/subject_ref. E2 — alias-проба «Леха»/«Диана»; **E1 исключён** (subject-scoped порог = weakening). Тест `tests/test_vmq_mem_rc6_persona_card.py`. Сериализация: один писатель на `database.py` (после RC2) и `mca_retrieval_context.py` (VMQ-MEM).
 
 **После RC6a:** `RC7` — narrowed story→episode→message bridge (`mca_story_episode_links` → `mca_episodes.message_keys_json` → `{chat}:tg:{id}`/`{chat}:db:{id}` → anchors; без DDL). Блокеры: vector leg, L1/Writer, snapshot age. M5C write-тест заблокирован (нет тестового чата с OFF + settings writes/rollback), M6 закрыт.
+
+## 22. RC6a (C2/E2) инкремент привязан — 2026-11-23
+
+Основание: `evidence/vmq-mem/rc6a/binding-2026-11-23.md`; кандидат **`2982fd7dc`** (база `4828f30a9`/RC5a, ветка `fix/vmq-mem-rc6a`), контракт `08851280e` §5.3, независимое ревью `f7b07f7d4` (`rc6a/review-r1.md`, sha256 `8cd40d38…`) — **`APPROVED_FOR_RELEASE_PREPARATION`**, blocking=[]. Флаги: `rc6a_bound=true`, `c2_evidence=true`, `e1_deferred=true`, `rc5b_separate=true`, `c_row_review=true`, `b_closure=false`, `d_closure=false`, `whole_vmq_verified=false`; строки не повышены.
+
+- **Scope:** `services/database.py` **+34/−8**, `services/mca_retrieval_context.py` **+22/−4**, тест **+108**, 5 evidence. Нового store/DDL/backfill/ACL/UI/embedding нет; E1 threshold не менялся.
+- **Карточка:** `facts` — тот же список и порядок; параллельный `facts_meta` (`fact`, `message_timestamp`, `created_at`, `subject_ref_id`, `tg_message_id`) в том же порядке; `source_ref_id` — существующий `subject_ref_id`; legacy `NULL` остаётся честным unknown year; exact-name сохранён.
+- **Alias links:** **0 → 20** на `леха вдовин`; `alias_names` — аддитивный bounded список (exact первым, до 8), без alias-store/DDL; exact `Леха` в snapshot даёт 0 links, потому что exact user node отсутствует (measurement-consistent, fixture покрывает exact-путь).
+- **Relations:** `getter(..., alias_names=...)` + `TypeError` fallback; current-state не затронут; E1 threshold = 2.
+- **Тесты:** focused **3 passed**, affected **728 passed**; `py_compile` 0; RED на базе воспроизведён независимо; 7 leaked aiosqlite — hygiene.
+- **Nonblocking:** `RC6a-NB-01` (имя теста ≠ контрактному), `RC6a-NB-02` (`DirectChatService.get_persona_card` передаёт только canon-имя; alias-путь — `_relations_projection`), `RC6a-NB-03` (aiosqlite), `RC6a-B-01` (evidence hygiene: `diff --check 4828f30a9..2982fd7dc` = exit 2 в `rc6a-snapshot.json`/`tests.txt`; product/test = 0; **5-й инкремент подряд** — один docs-коммит нормализации evidence обязателен до RC7-ревью).
+- **RFL:** RC5b (598/6810) отдельно; E1 исключён; alias caller-provided/cap 8; `source_ref_id` = `subject_ref_id`; годы из `created_at`, legacy NULL honest; vector/L1/Writer/snapshot age.
+- **Счётчики не менялись:** 16 V / 12 R / 6 L / 36 P; гейты: plan `0`; review/deploy/release `VMQ-MEM` — 6/8/7 (те же).
+
+**Следующий инкремент RC7 (B2, narrowed) — Builder running.** Файлы `services/direct_chat_service.py` (M2-срез) и `services/mca_episodes.py` (M1). Мост по существующим таблицам: `mca_story_episode_links` (213) → `mca_episodes.message_keys_json` (212) → `{chat}:tg:{id}`/`{chat}:db:{id}` → anchors, **без DDL**. Тест `tests/test_vmq_mem_rc7_episode_bridge.py`.
+
+**После RC7:** release/PM decision — повторный независимый Reviewer по B2, решение о выкате и повторном замере на свежем snapshot; закрытие B/D-строк только после RC7 + замера. M6 — только после mod-acl M5C. Блокеры: vector leg, L1/Writer, snapshot age; M5C write-тест заблокирован (нет тестового чата с OFF), M6 закрыт. Перед RC7-ревью — нормализовать evidence (docs-only) по накопленному `*-B-01`.

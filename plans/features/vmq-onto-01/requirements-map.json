@@ -21770,7 +21770,181 @@
         "acceptance": "C card: годы/источники в envelope, 'Леха' links ≥1 при alias-canon; E: Диана 2023/2024/2025 достижима, current-state остаётся 2026",
         "serialization": "database.py — после RC2 (M2-срез); mca_retrieval_context.py — MEM-срез",
         "was_id": "RC6",
-        "note": "Контракт §5.3: RC6a = C2/E2 (persona-card metadata/alias); E1 исключён из RC1–RC7 (subject-scoped порог = weakening, годовая квота запрещена)."
+        "note": "Контракт §5.3: RC6a = C2/E2 (persona-card metadata/alias); E1 исключён из RC1–RC7 (subject-scoped порог = weakening, годовая квота запрещена).",
+        "status": "BOUND (increment); E1 исключён",
+        "bound": {
+          "candidate": "2982fd7dc860cc4966549996168c16b10924ae21",
+          "base": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95",
+          "base_version": "2.58.238 + RC1..RC5a",
+          "branch": "fix/vmq-mem-rc6a",
+          "contract": {
+            "commit": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/corrective-contract-2026-11-23.md",
+            "section": "§5.3 (RC6a = C2/E2; E1 исключён)"
+          },
+          "review": {
+            "commit": "f7b07f7d4",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/review-r1.md",
+            "sha256": "8cd40d387689caa23167e9744908d2fe97c29531de7b8a29a3790d60b3056040",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocking": []
+          },
+          "rc6a_bound": true,
+          "c2_evidence": true,
+          "e1_deferred": true,
+          "rc5b_separate": true,
+          "c_row_review": true,
+          "b_closure": false,
+          "d_closure": false,
+          "whole_vmq_verified": false,
+          "rows_verified_added": 0,
+          "scope": {
+            "product_files": [
+              "services/database.py",
+              "services/mca_retrieval_context.py"
+            ],
+            "product_lines": "+34/−8, +22/−4",
+            "tests": [
+              "tests/test_vmq_mem_rc6a_persona_card.py"
+            ],
+            "test_lines": "+108",
+            "evidence": 5,
+            "new_store": false,
+            "ddl": 0,
+            "backfill": 0,
+            "acl": 0,
+            "ui": 0,
+            "embedding": 0,
+            "e1_threshold_changed": false
+          },
+          "card": {
+            "facts_order_preserved": true,
+            "facts_meta_fields": [
+              "fact",
+              "message_timestamp",
+              "created_at",
+              "source_ref_id",
+              "tg_message_id"
+            ],
+            "facts_meta_order_matches_facts": true,
+            "source_ref_id": "существующий subject_ref_id; новых источников не выдумано",
+            "legacy_timestamp_null": "honest; фейкового года нет",
+            "exact_name_preserved": true,
+            "alias_links_extended": true,
+            "alias_cap": 8,
+            "no_over_broad_alias_observed": true
+          },
+          "snapshot": {
+            "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+            "exact": {
+              "facts": 7,
+              "meta": 7,
+              "years": {
+                "2026": 7
+              },
+              "source_refs": 7,
+              "tg_sources": 6,
+              "links": 0
+            },
+            "alias": {
+              "name": "леха вдовин",
+              "facts": 7,
+              "meta": 7,
+              "years": {
+                "2026": 7
+              },
+              "source_refs": 7,
+              "tg_sources": 6,
+              "links": 20
+            },
+            "exact_zero_reason": "в snapshot нет exact user node «Леха»; exact-name путь покрыт fixture"
+          },
+          "relations": {
+            "signature": "getter(..., user_id=..., alias_names=...) + TypeError fallback",
+            "alias_passthrough": true,
+            "exact_name_still_present": true,
+            "current_state_unaffected": true,
+            "e1_threshold": 2
+          },
+          "tests": {
+            "focused": "3 passed",
+            "affected": "728 passed",
+            "py_compile": 0,
+            "diff_check": 0,
+            "red_base": "все 3 новых теста падают (facts_meta/alias kw/relations)",
+            "warnings": "7 leaked aiosqlite — hygiene"
+          },
+          "evidence": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/implementation.md",
+              "sha256": "7e3cdeea91ef2c789f977c110c4f7f68fb8459338fcefe40a77fe6ae98ff7a96",
+              "commit": "2982fd7dc860cc4966549996168c16b10924ae21"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/rc6a_probe.py",
+              "sha256": "dd5c7cd3695f64774e7b523631582d546306790a3d53c968c9834fc2d6932172",
+              "commit": "2982fd7dc860cc4966549996168c16b10924ae21"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/rc6a-snapshot.json",
+              "sha256": "a376a7919467d96e11e8c0619bc18ac2bfcf4d25446b519044b6884441cf9232",
+              "commit": "2982fd7dc860cc4966549996168c16b10924ae21"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/tests.txt",
+              "sha256": "7818ae2db78aeb4016c92b14cf65afc2023b3042e0a8e589b2d39cee10b36885",
+              "commit": "2982fd7dc860cc4966549996168c16b10924ae21"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/candidate.diff",
+              "sha256": "cb6a543670dc167fd2234f2a487fd082fcaf61fd82bf484d1c52549201572ef7",
+              "commit": "2982fd7dc860cc4966549996168c16b10924ae21"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/review-r1.md",
+              "sha256": "8cd40d387689caa23167e9744908d2fe97c29531de7b8a29a3790d60b3056040",
+              "commit": "f7b07f7d4",
+              "role": "independent review r1 (master)"
+            }
+          ],
+          "product_blobs": {
+            "services/database.py": "25fee2e424f121ed9e741eeee1abf45630a7574b5f2381a76c0a2cc9888581a0",
+            "services/mca_retrieval_context.py": "4571539765b5e0bc744676c3a7e1606e893196ccef0482de928c089bbd92f9c9",
+            "tests/test_vmq_mem_rc6a_persona_card.py": "5335f740e72d3c25567003f85f8e88faffdfb8a72c4e1db3a8ae75ff83a6d2d4"
+          },
+          "nonblocking": [
+            {
+              "id": "RC6a-NB-01",
+              "severity": "Info",
+              "summary": "тест называется tests/test_vmq_mem_rc6a_persona_card.py вместо test_vmq_mem_rc6_persona_card.py из контракта; покрытие эквивалентно"
+            },
+            {
+              "id": "RC6a-NB-02",
+              "severity": "Info",
+              "summary": "DirectChatService.get_persona_card по-прежнему передаёт только canon-имя; alias-путь покрыт _relations_projection и явным alias_names; польза для user-visible card зависит от canon-resolver — integration follow-up"
+            },
+            {
+              "id": "RC6a-NB-03",
+              "severity": "Low",
+              "summary": "7 leaked aiosqlite connections — test hygiene"
+            },
+            {
+              "id": "RC6a-B-01",
+              "severity": "Low",
+              "classification": "evidence hygiene (5-й инкремент)",
+              "summary": "независимый git diff --check 4828f30a9..2982fd7dc = exit 2: trailing whitespace в rc6a-snapshot.json и tests.txt; product/test = 0. Накопленный backlog RC1-B-01/RC23-B-01/RC4-B-01/RC5a-B-01/RC6a-B-01 — один docs-коммит нормализации evidence обязателен до RC7-ревью"
+            }
+          ],
+          "rfl": [
+            "RC5b (существующие 598/6810 world) — отдельное решение data/read-path; без rewrite/backfill",
+            "E1 subject-threshold исключён; PERIOD_MIN_SHARED_STEMS=2 не менялся",
+            "alias_names — caller-provided, без alias-store/DDL, cap 8",
+            "в snapshot нет exact user node «Леха», поэтому 0 links — measurement-consistent; exact fixture покрывает exact-name путь",
+            "facts_meta.source_ref_id — существующий subject_ref_id, не новая колонка источника",
+            "год карточки из created_at/message_timestamp; legacy NULL honest",
+            "vector/L1/Writer/Telegram и live production не наблюдались; snapshot 2.58.225 < 2.58.238"
+          ]
+        }
       },
       {
         "id": "RC7",
@@ -21841,21 +22015,18 @@
     },
     "not_done": "whole-VMQ не DONE; corrective не начат; кода/тестов/DDL в этом binding нет",
     "next_increment": {
-      "id": "RC6a",
+      "id": "RC7",
       "status": "Builder running",
       "files": [
-        "services/database.py",
-        "services/mca_retrieval_context.py"
+        "services/direct_chat_service.py",
+        "services/mca_episodes.py"
       ],
       "tests": [
-        "tests/test_vmq_mem_rc6_persona_card.py"
+        "tests/test_vmq_mem_rc7_episode_bridge.py"
       ],
-      "acceptance": "get_persona_card аддитивно возвращает message_timestamp/created_at/source_ref_id; links по alias-canon/subject_ref; E2 alias-проба; E1 исключён",
-      "sequence_after": [
-        "RC6a",
-        "RC7"
-      ],
-      "sequence_note": "RC5b и E1 исключены; RC7 — narrowed story→episode→message bridge без DDL"
+      "acceptance": "story→episode→message bridge: mca_story_episode_links → mca_episodes.message_keys_json → {chat}:tg:{id}/{chat}:db:{id} → anchors; без DDL/новых таблиц",
+      "after_rc7": "release/PM decision: повторный Reviewer по B2 + решение о выкате/повторном замере; M6 — только после mod-acl M5C",
+      "sequence_note": "RC5b и E1 исключены; закрытие B/D-строк только после RC7 + замера; whole-VMQ не DONE"
     }
   },
   "counts_2026_11_23_vmq_mem_rc": {
@@ -22397,5 +22568,119 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: RC5a не меняет статусы строк"
+  },
+  "binding_2026_11_23_vmq_mem_rc6a": {
+    "date": "2026-11-23",
+    "scope": "VMQ-MEM-RC6a (C2/E2) инкремент: bound к кандидату 2982fd7dc, REVIEW/RFL",
+    "corrective_slice": "VMQ-MEM-RC1",
+    "increment": "RC6a",
+    "candidate": "2982fd7dc860cc4966549996168c16b10924ae21",
+    "base": "4828f30a9b1dfb98771f0e8de20c07ae5f2ded95",
+    "base_version": "2.58.238 + RC1..RC5a",
+    "branch": "fix/vmq-mem-rc6a",
+    "contract": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+    "review": {
+      "commit": "f7b07f7d4",
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/review-r1.md",
+      "sha256": "8cd40d387689caa23167e9744908d2fe97c29531de7b8a29a3790d60b3056040",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "flags": {
+      "rc6a_bound": true,
+      "c2_evidence": true,
+      "e1_deferred": true,
+      "rc5b_separate": true,
+      "c_row_review": true,
+      "b_closure": false,
+      "d_closure": false,
+      "whole_vmq_verified": false,
+      "rows_verified_added": 0
+    },
+    "scope_summary": "database.py +34/−8, mca_retrieval_context.py +22/−4, тест +108, 5 evidence; нового store/DDL/backfill нет; E1 threshold не менялся",
+    "card_summary": "facts — тот же список и порядок; facts_meta (fact/message_timestamp/created_at/source_ref_id/tg_message_id) в том же порядке; legacy NULL honest; alias links 0→20, cap 8; exact-name сохранён",
+    "tests": {
+      "focused": "3 passed",
+      "affected": "728 passed",
+      "py_compile": 0,
+      "diff_check": 0
+    },
+    "rows": {
+      "VMQ-MEM-02": "REVIEW",
+      "VMQ-MEM-03": "REVIEW",
+      "VMQ-MEM-04": "REVIEW"
+    },
+    "counts_effect": "нет: 16 V / 12 R / 6 L / 36 P до и после",
+    "rfl": [
+      "RC5b (598/6810 existing) отдельно",
+      "E1 исключён, threshold 2 не менялся",
+      "alias_names caller-provided, без store/DDL",
+      "snapshot exact node отсутствует — 0 links consistent",
+      "source_ref_id = subject_ref_id, годы из created_at; legacy NULL honest",
+      "vector/L1/Writer/snapshot age"
+    ],
+    "next_increment": {
+      "id": "RC7",
+      "status": "Builder running",
+      "files": [
+        "services/direct_chat_service.py",
+        "services/mca_episodes.py"
+      ],
+      "tests": [
+        "tests/test_vmq_mem_rc7_episode_bridge.py"
+      ],
+      "serialization": "один писатель на direct_chat_service.py (M2-срез) и mca_episodes.py (M1)",
+      "after_rc7": "release/PM decision: повторный Reviewer по B2, решение о выкате и повторном замере; закрытие B/D-строк только после RC7 + замера",
+      "blockers": [
+        "vector leg",
+        "L1/Writer",
+        "snapshot age"
+      ]
+    },
+    "m5c_m6": {
+      "m5c_write_test": "заблокирован: нет тестового чата с явным OFF + settings writes/rollback",
+      "m6": "закрыт: M5C 6 REVIEW/RFL, MAC-M5-01 PENDING"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/review-r1.md",
+        "sha256": "8cd40d387689caa23167e9744908d2fe97c29531de7b8a29a3790d60b3056040",
+        "commit": "f7b07f7d4",
+        "role": "independent review r1 (master)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/binding-2026-11-23.md",
+        "sha256": "140fefcb961ae4877b0e815362fa34e6cafe960233a7dcd26481af4475c4ed8a",
+        "role": "этот binding-артефакт"
+      }
+    ],
+    "gates": {}
+  },
+  "counts_2026_11_23_vmq_mem_rc6a": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {},
+    "why": "RC6a связан как инкремент (candidate 2982fd7dc, review f7b07f7d4 APPROVED_FOR_RELEASE_PREPARATION). Статусы строк не менялись: VMQ-MEM-02/03/04 остаются REVIEW; C row REVIEW (C2 evidence без E1); RC5b отдельно; VERIFIED не добавлен.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_23_vmq_mem_rc5a остаётся блоком RC5a; дельта RC6a — нулевая по статусам."
+  },
+  "gates_2026_11_23_vmq_mem_rc6a": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). Те же 6, что до привязки RC6a: MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет approval + live. Статусы строк не менялись.",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 8: 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: RC6a не меняет статусы строк"
   }
 }

@@ -1624,3 +1624,61 @@ blocking=[]; контракт `08851280e` §5.2. Кандидат **`4828f30a9`*
 L1/Writer, snapshot age. Параллельно — только при одном писателе; M5C write-тест заблокирован
 (нет тестового чата с явным OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL,
 `MAC-M5-01` PENDING). Whole-VMQ не DONE; owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC6a C2/E2: инкремент привязан, E1/RC5b отдельно)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc6a/binding-2026-11-23.md`
+(sha256 `140fefcb961ae4877b0e815362fa34e6cafe960233a7dcd26481af4475c4ed8a`); независимое ревью
+`f7b07f7d4` (`rc6a/review-r1.md`, sha256 `8cd40d38…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]; контракт `08851280e` §5.3. Кандидат **`2982fd7dc`** (база `4828f30a9`/RC5a, ветка
+`fix/vmq-mem-rc6a`). Карта: `#binding_2026_11_23_vmq_mem_rc6a`,
+`#counts_2026_11_23_vmq_mem_rc6a`, `#gates_2026_11_23_vmq_mem_rc6a`, обновлённый
+`#corrective_slice_2026_11_23`.
+
+Флаги: `rc6a_bound=true`, `c2_evidence=true`, `e1_deferred=true`, `rc5b_separate=true`,
+`c_row_review=true`, `b_closure=false`, `d_closure=false`, `whole_vmq_verified=false`,
+`rows_verified_added=0`. Счётчики **не менялись**: 16 V / 12 R / 6 L / 36 P из 70;
+`VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [Card / **verified**] `facts` — тот же список и порядок `weight DESC, created_at DESC`;
+  параллельный `facts_meta` (`fact`, `message_timestamp`, `created_at`, `subject_ref_id`,
+  `tg_message_id`) в том же порядке; `source_ref_id` — существующий `subject_ref_id`, новых
+  источников не выдумано; legacy `NULL` остаётся honest unknown year; exact-name сохранён.
+- [Alias links / **verified**] **0 → 20** на `леха вдовин`; `alias_names` — аддитивный bounded
+  список (exact первым, до 8), без alias-table/store/DDL; over-broad alias не наблюдался.
+  Exact `Леха` даёт 0 links, потому что в snapshot нет exact user node — measurement-consistent,
+  exact-путь покрыт fixture.
+- [Relations / **verified**] `getter(..., alias_names=...)` + `TypeError` fallback; exact имя
+  остаётся в списке; current-state не затронут; **E1 threshold = 2 не менялся**.
+- [Scope / **verified**] `database.py` +34/−8, `mca_retrieval_context.py` +22/−4, тест +108,
+  5 evidence; нового store/DDL/backfill/ACL/UI/embedding нет.
+- [Tests / **verified**] focused **3 passed**, affected **728 passed**; `py_compile` 0; RED на базе
+  воспроизведён независимо (facts_meta/alias/relations отсутствуют); 7 leaked aiosqlite — hygiene.
+- [RC6a-NB-01 / Info, **naming**] Тест `test_vmq_mem_rc6a_persona_card.py` вместо контрактного
+  `test_vmq_mem_rc6_persona_card.py`; покрытие эквивалентно.
+- [RC6a-NB-02 / Info, **integration follow-up**] `DirectChatService.get_persona_card` по-прежнему
+  передаёт только canon-имя; alias-путь покрыт `_relations_projection` и явным `alias_names`;
+  польза для user-visible card зависит от canon-resolver.
+- [RC6a-NB-03 / Low, **test hygiene**] 7 leaked aiosqlite connections.
+- [RC6a-B-01 / Low, **evidence hygiene, 5-й инкремент**] Независимый
+  `git diff --check 4828f30a9..2982fd7dc` = exit 2: trailing whitespace в `rc6a-snapshot.json` и
+  `tests.txt`; product/test = 0. Накоплено `RC1-B-01`, `RC23-B-01`, `RC4-B-01`, `RC5a-B-01`,
+  `RC6a-B-01` — **один docs-коммит нормализации evidence обязателен до RC7-ревью**.
+- [E1 / **deferred**] Subject-scoped порог не вводился: это weakening, годовая квота запрещена;
+  E1 остаётся вне RC1–RC7.
+- [RC5b / **separate**] Существующие 598/6810 world-фактов не переклассифицируются; read-path
+  «weak/world» метка или audited backfill — отдельное решение.
+- [C row / **REVIEW**] C2 evidence получен, но card-claim/VERIFIED не заявляются; C-строка остаётся
+  REVIEW; `mca_associations=0`.
+- [RFL / **nonblocking**] vector/L1/Writer/Telegram и live production не наблюдались; snapshot
+  2.58.225 < deployed 2.58.238; alias_names caller-provided и capped at 8; `source_ref_id` =
+  `subject_ref_id`; годы из `created_at`/`message_timestamp`, legacy NULL honest.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `VMQ-MEM` на `f68e7631d` — 6/8/7, те же.
+
+Следующий слот: **RC7 (B2, narrowed)** — Builder running; файлы `services/direct_chat_service.py`
+(M2-срез) и `services/mca_episodes.py` (M1); мост `mca_story_episode_links` →
+`mca_episodes.message_keys_json` → `{chat}:tg:{id}`/`{chat}:db:{id}` → anchors, без DDL; тест
+`tests/test_vmq_mem_rc7_episode_bridge.py`. После RC7 — release/PM decision: повторный независимый
+Reviewer по B2, решение о выкате и повторном замере на свежем snapshot; закрытие B/D-строк только
+после RC7 + замера. M6 — только после mod-acl M5C. Блокеры: vector leg, L1/Writer, snapshot age;
+M5C write-тест заблокирован (нет тестового чата с OFF), M6 закрыт. Whole-VMQ не DONE; owner QA нет.
