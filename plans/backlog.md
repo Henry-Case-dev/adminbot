@@ -2099,3 +2099,44 @@ PENDING + PARTIAL. Whole-UR-C и whole-task DONE нет; release dependency UR-A
 
 Дальше: **release preparation / очередь — Orchestrator**. PM-часть закрыта: строки, счётчики,
 гейты, RFL и binding зафиксированы; `progress_scope.json` и `workflow_state.md` не менялись.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C-3: выбран proof-кластер, UR-11 — Architect gate)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-3/next-cluster-2026-11-24.md`
+(sha256 `638b28f33306137b8957ee37c824b39b107617532746beca295be903df852507`). Карта:
+`#ur_c_3_plan_2026_11_24`. Счётчики **не менялись**: 262 = 167 V / 95 P; UR-C 66 = 24 V / 42 P.
+Это сменяет прежнюю строку «Следующий шаг: Builder UR-C-2a» — 2a/2b уже закрыты ревью и binding.
+
+- [Cluster / **UR-C-3**] Base `d17bf2e51`, ветка `fix/ur-c-2-context-selection`, один writer.
+  Строки: `UR-09.1` (старая ветка через реальный FTS), `UR-09.6` (mixed-tier порядок и dedup),
+  `UR-11.6` (correction P0 под tight budget), `UR-13.6` (identity-prior против чужой реплики),
+  `UR-BAN-04` (authority-матрица в live payload). Ожидаемо после успеха и ревью: 172/90,
+  UR-C 29/37; whole UR-C не закрывается.
+- [Scope / **tests**] Новые `tests/test_ur_c_3_real_fts.py` (реальный SQLite Database + FTS/graph/
+  thread, bounded reads, identity) и `tests/test_ur_c_3_live_proof.py` (mixed-tier, tight-budget
+  correction P0, authority). Продуктовый код — только при доказанном дефекте и только в
+  `mca_retrieval_context.py` / `direct_chat_service.py` / `direct_context_composer.py`; без новых
+  порогов/квот/промптов и без второго allocator'а. Запрещены `direct_l1.py`, `database.py`/DDL,
+  `param_catalog.py`, `web/**`, миграции, ослабление assertions.
+- [Why not UR-11 / **architect gate**] `UR-11` (11.1/11.4/11.7/11.8) не отправляется Builder'у:
+  нужен Architect по 4 вопросам — владелец capacity на L1/L2/fail-open (сейчас у L1 свой
+  `_cap_context` в `direct_l1.py:1679/1698/1750+`); контракт финального L2-Writer fallback
+  (`build_l2_fallback_adapter`, NB-02); судьба legacy `*_MAX_CHARS`/`*_MAX_TOKENS`/
+  `CHAT_BUDGET_*_RATIO` (`direct_chat_service.py:14638-14672`, `:16046-16051`); детерминированная
+  Dynamic-политика ценности без LLM-судьи. Без ответов 11.1/11.4/11.7/11.8 нельзя закрыть честно.
+- [Excluded this round] `UR-10.*` — L1 pre-truncation активен и сцеплен с UR-11.1; `UR-12.*` —
+  effective-config/UI; `UR-21.*` — UR-F UI; `UR-13/13.1/13.4/13.8` — 13.4 требует proof
+  факт-конвейера, 13.8/BAN-03 — масштаб/пагинация; `UR-23.6/23.8` — `pending_reason` устарел
+  после 2b, нужен re-triage по коду; `UR-09.9`/`UR-RES-03` — 800-кап и max_tokens=700 уже сняты в кандидате;
+  остаток — render-проекции/видимость лимитов и право на усечение (UR-11); pending_reason
+  строк устарел, нужен re-triage по коду.
+- [RFL / **target**] UR-C-3 может закрыть `URC2-RFL-01` (при успехе `UR-09.1`). Остаются:
+  `URC2B-R2-NB-02` (Writer adapter), `URC2B-R2-NB-03` (trace tokens/source_ids),
+  `URC2B-R2-NB-01` (cut-header), `URC2B-R3-NB-01` (raw thread без chain header).
+- [Blockers] У кластера нет: не нужны Architect, UI, DDL, ACL, prod. Release-гейт остаётся
+  красным: 37 PENDING UR-C после успеха + dependency UR-A. Новых гейтов/очередей нет;
+  owner QA не назначается.
+
+Дальше: **Builder UR-C-3** (по prompt из §6 решения) → независимое ревью → PM binding.
+Параллельно допустим только read-only Architect prep по UR-11; второй writer в
+`direct_chat_service.py`/`direct_context_composer.py` запрещён до конца UR-C-3.
