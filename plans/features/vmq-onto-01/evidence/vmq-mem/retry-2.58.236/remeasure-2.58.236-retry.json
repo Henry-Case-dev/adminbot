@@ -1,0 +1,53 @@
+{
+  "proof": "VMQ-MEM-07 retry on existing 2.58.236 snapshot",
+  "observed_at_utc": {"start": "2026-11-23T05:56:10Z", "end": "2026-11-23T06:01:55Z"},
+  "deployed": {"sha": "b81ec52aa4834896c8e901269e69058612ae81bf", "version": "2.58.238"},
+  "code_anchor": {"sha": "e0cc932469e92fb0c79aa3ef4f7045e85257e695", "version": "2.58.236", "note": "2.58.238 differs by M5A/M5B stage/grouping only; retrieval unchanged"},
+  "snapshot": {
+    "path": "/tmp/vmq236/snapshot-2.58.236.db",
+    "bytes": 5230022656,
+    "sha256": "2b4b24a8f837365e82e451898e67585b525d9c072e24eabdf1b121a45c2f7336",
+    "user_version": 48,
+    "tables": 130,
+    "chat_messages": 2091081,
+    "quick_check": "ok",
+    "recreated": false
+  },
+  "provider": {
+    "status": "unavailable",
+    "embed_api_failed_events": 26,
+    "error_type": "LLMTransportError",
+    "reason_code": "provider_unavailable",
+    "retried_in_session": false
+  },
+  "vector": {
+    "available": true,
+    "dim": 3072,
+    "admission": {"state": "compatible", "class": "ADMITTED_COMPATIBLE", "admitted": true, "proven": true},
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "knn_ms": 5156.26,
+    "fts_ms": 1.958,
+    "vector_unavailable_reason": "error",
+    "vector_message_candidates": 0
+  },
+  "classes": {
+    "A1_creative_owner": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 1, "konfa": 8, "conflict": 1, "relation": 0}, "ep_chars": 3338, "ep_years": {"2025": 20, "2026": 12}, "ep_msgs": 32},
+    "A1P_plain_twin": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 7, "konfa": 2, "conflict": 0, "relation": 0}, "ep_chars": 6619, "ep_years": {"2023": 58, "2026": 9}, "ep_msgs": 67},
+    "A2_creative_generic": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 0, "konfa": 0, "conflict": 0, "relation": 0}, "ep_chars": 4101, "ep_years": {"2025": 25}, "ep_msgs": 25},
+    "B_retell": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 2, "konfa": 0, "conflict": 0, "relation": 3}, "ep_chars": 3965, "ep_years": {"2025": 27, "2026": 14}, "ep_msgs": 41},
+    "C_person_profile": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 0, "konfa": 0, "conflict": 0, "relation": 0}, "ep_chars": 8363, "ep_years": {"2025": 19, "2026": 62}, "ep_msgs": 81},
+    "D_conflict_2023": {"rows": 10, "row_years": {"2023": 2, "2026": 8}, "topic": {"shiz": 0, "konfa": 0, "conflict": 0, "relation": 0}, "ep_chars": 1805, "ep_years": {"2023": 18}, "ep_msgs": 18, "vector_leg": "error", "vector_rows": 0},
+    "E_relations_years": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 0, "konfa": 0, "conflict": 0, "relation": 6}, "ep_chars": 6695, "ep_years": {"2024": 63}, "ep_msgs": 63},
+    "T2_event_no_year": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 0, "konfa": 0, "conflict": 0, "relation": 0}, "ep_chars": 2362, "ep_years": {"2025": 21}, "ep_msgs": 21},
+    "T3_current_state": {"rows": 10, "row_years": {"2026": 10}, "topic": {"shiz": 0, "konfa": 2, "conflict": 1, "relation": 0}, "ep_chars": 4128, "ep_years": {"2025": 44}, "ep_msgs": 44}
+  },
+  "delta_vs_previous_retry": "zero across all classes (deterministic snapshot/harness)",
+  "rfl": [
+    "embedding provider unavailable -> KNN rows=0; no relevance delivered facts measured",
+    "no L1/Writer/Telegram; no settings writes",
+    "raw JSON contains chat identifiers (no message text, participant/event anonymized P1/E1)",
+    "snapshot retained until Reviewer binding / next VMQ release"
+  ],
+  "safety": {"read_only": true, "settings_writes": 0, "db_writes": 0, "telegram": false, "writer": false, "new_snapshot": false}
+}

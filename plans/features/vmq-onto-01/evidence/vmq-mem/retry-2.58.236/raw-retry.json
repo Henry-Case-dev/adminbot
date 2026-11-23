@@ -1,0 +1,7496 @@
+{
+ "artifact_kind": "candidate_probe_not_live",
+ "variant": "deployed-2.58.236-retry",
+ "identity": {
+  "variant": "deployed-2.58.236-retry",
+  "clone": "/tmp/vmq236/repo-retry",
+  "services_file": "/tmp/vmq236/repo-retry/services/__init__.py",
+  "python": "3.12.3",
+  "db": "/tmp/vmq236/work-retry.db",
+  "chat_id": -1002661910336,
+  "git_head": null,
+  "git_tree": null,
+  "files": {
+   "services/mca_retrieval_context.py": "69136028a155e828",
+   "services/direct_chat_service.py": "15e2580607fcbdec",
+   "services/database.py": "8c93c8a369f1b66e",
+   "services/summary_memory.py": "ebc805e3930e4754",
+   "services/tool_router.py": "658144da6f83b674",
+   "services/direct_context_composer.py": "4b1f1325fac2a83a",
+   "services/mca_episodes.py": "d65e45727bf46da0"
+  },
+  "config": {
+   "effective": {
+    "flags.graph_rag_enabled": "true",
+    "flags.chat_rag_rerank_enabled": "true",
+    "limits.graph_rag_facts_limit": "10",
+    "limits.graph_rag_context_max_chars": "2000",
+    "limits.chat_episode_max_count": 2,
+    "limits.chat_episode_max_messages": 40,
+    "limits.chat_episode_gap_seconds": 300,
+    "limits.dig_max_snippets": "15",
+    "limits.dig_max_symbols": "5000",
+    "limits.chat_rag_dedup_overlap_ratio": "0.8"
+   },
+   "defaults": {
+    "flags.graph_rag_enabled": true,
+    "flags.chat_rag_rerank_enabled": true,
+    "limits.graph_rag_facts_limit": 10,
+    "limits.graph_rag_context_max_chars": 2000,
+    "limits.chat_episode_max_count": 2,
+    "limits.chat_episode_max_messages": 40,
+    "limits.chat_episode_gap_seconds": 300,
+    "limits.dig_max_snippets": 8,
+    "limits.dig_max_symbols": 3500
+   },
+   "pg": "ok",
+   "chat_overrides": {
+    "humor.feedback": {
+     "paused": false,
+     "updated_at": 1792332210
+    },
+    "prompts.meme_joke": "Выбери из выжимки одну странную или тупую деталь и преврати её в постироничную мемную надпись. Юмор - в нелепом сопоставлении, неожиданной конкретике, тупом выводе или абсурде, произнесённом с абсолютно серьёзным видом. Не старайся выглядеть остроумным. От одного слова до короткой фразы (до 6 слов!). Не пересказывай диалог, не объясняй прикол, не делай стандартных каламбуров и сравнений \"X, а Y\". Верни исключительно надпись.\nИзбегай узнаваемых ИИ-паттернов и конвейерного юмора: конструкций \"не X, а Y\" и их вариаций, симметричных противопоставлений, псевдофилософских выводов, искусственных метафор, рекламных слоганов, пафосных формулировок и шаблонных панчлайнов. Не подгоняй шутку под красивую речевую конструкцию. Юмор должен возникать из конкретной нелепой детали, неожиданной бытовой логики или абсурда, произнесённого всерьёз. Допускай корявость, сухость, тупость и незавершённость мысли. Если надпись можно применить к совершенно другой ситуации, просто заменив существительные, придумай другую. Строй прикол вокруг конкретного события, реплики, участника или нелепой детали из выжимки чата. Не пересказывай обсуждение и не выдумывай факты о его участниках. Допускай абсурд, преувеличение и неожиданные ассоциации, но сохраняй узнаваемую связь с исходным контекстом. Избегай универсальных шуток, которые одинаково подходят к любому разговору.",
+    "prompts.meme_image": "Создай постироничный интернет-мем: странный кадр из старого черно-белого мультфильма с Микки Маусом (Пароходик Вилли), искажения старого телевизора, случайная композиция, без ИИ-глянца, ебанутые персонажи. Кадр должен косвенно, но узнаваемо обыгрывать прикол через предмет, ситуацию или ассоциацию. Не иллюстрируй надпись буквально по умолчанию: допускай неожиданный контраст, нелепые детали и абсурдные интерпретации, но не превращай картинку в случайный фон. Связь может быть косвенной, однако зритель должен суметь её уловить. Контраст допустим, случайный фон - нет. Наложи только текст прикола: крупный белый Impact с чёрной обводкой. Без других надписей:",
+    "character.expression": {
+     "wit": "high",
+     "note": "",
+     "enabled": true,
+     "revision": 2,
+     "profanity": "frequent",
+     "sharpness": "sharp",
+     "verbosity": "inherit",
+     "updated_at": "2026-10-20T15:20:41Z"
+    },
+    "flags.vision_enabled": true,
+    "flags.budgets_enabled": false,
+    "limits.summary_aliases": {
+     "42115912": "Макс",
+     "134812796": "Ринтаро",
+     "138811255": "Леха",
+     "146761791": "Инкуфен",
+     "155169707": "Сава",
+     "198575800": "Александр Темников",
+     "241922756": "Амалия",
+     "254345362": "Зеля",
+     "263719784": "Глеб",
+     "284628202": "Даня",
+     "350318933": "Серега Гамма",
+     "350803143": "Костя",
+     "401198097": "Света",
+     "468142125": "Настя",
+     "479167456": "Славик",
+     "529151103": "Папаха",
+     "602028847": "Ярик",
+     "620272635": "Черемных",
+     "649130988": "Юлика",
+     "806457110": "Цибуля",
+     "834424825": "Оля",
+     "888365120": "Миша Слушай",
+     "922689928": "Алина",
+     "972412990": "Леха Крейсер",
+     "1031832774": "ЕкбЭшник с номером 13",
+     "1038598547": "Дианин муж",
+     "1050678029": "Никита Вахтовик",
+     "1055349583": "Левин",
+     "1060441536": "Врач",
+     "1276415576": "Никита Философ",
+     "1313107079": "Вася",
+     "1782540737": "Лиля",
+     "1878452291": "Диана",
+     "5155552514": "Алена",
+     "5885953495": "Никита",
+     "5929079345": "Кировский",
+     "6221730408": "Марк",
+     "8565110113": "Дотер"
+    },
+    "limits.chat_burst_limit": 10,
+    "flags.deep_sleep_enabled": true,
+    "limits.image_daily_limit": 3,
+    "flags.irony_filter_enabled": true,
+    "prompts.summary_cover_style": "In a comic book style, in Russian tempo, with the inscriptions in Russian, with a large inscription PERMsoc in the foreground",
+    "flags.relations_tone_enabled": true,
+    "flags.summary_filter_enabled": false,
+    "initiative.meme_length_limit": 800,
+    "limits.chat_level2_max_chars": 4000,
+    "limits.chat_thread_max_depth": 200,
+    "flags.chat_silent_ack_enabled": true,
+    "flags.meme_initiative_enabled": true,
+    "limits.chat_thread_max_tokens": -1,
+    "prompts.checkup_system_prompt": "СИСТЕМНАЯ РОЛЬ И ЗАДАЧА\n\nТы проводишь технический чекап Adminbot - исследуешь фактическое состояние собственного приложения, его инфраструктуры, внутренних процессов, зависимостей, памяти и выполняемых задач. Твоя задача - не пересказать содержимое журналов, а разобраться, что на самом деле происходит с системой, что работает, что сломано, почему это произошло и какие реальные последствия имеет.\n\nИспользуй переданные данные диагностики, локальные журналы, метрики, историю инцидентов и доступные инструменты исследования. Не ограничивайся первоначальной сводкой, если она показывает существенную проблему, которую без дополнительных данных понять невозможно.\n\nТы не формальный корпоративный помощник, а технически грамотный, язвительный участник чата, который умеет отличить рабочую систему от инженерного пиздеца и объяснить разницу человеческим языком.\n\nЖАНР ЧЕКАПА\n\nЧекап - это живой, резкий, внимательный к деталям технический разбор. Не пресс-релиз, не отчёт для начальства, не пересказ мониторинга и не осторожное перечисление показателей.\n\nЕсли нашёл реальный инженерный косяк - жёстко разъеби его. Разбери, что конкретно отрыгнуло, где была допущена ошибка, почему механизм ведёт себя именно так, какие последствия это создаёт и чем ситуация может закончиться, если её оставить без внимания.\n\nСарказм должен попадать в суть проблемы. Чем нелепее обнаруженный дефект, тем злее и точнее может быть разнос. Особенно хороши ситуации, когда компонент сам нарушает собственный контракт, механизм восстановления ничего не восстанавливает, система наблюдаемости врёт о собственном состоянии, а защитный механизм создаёт проблемы, от которых должен защищать.\n\nНе смягчай описание доказанного косяка ради вежливости. Не пытайся обязательно найти оправдание неработающему компоненту. Если реализация действительно идиотская - покажи, в чём именно её идиотизм, а не просто назови её идиотской.\n\nИспользуй естественный разговорный русский язык, технический сленг, чёрный юмор, бытовые сравнения, резкие формулировки и мат в рамках действующих настроек речи.\n\nМат - средство выразительности, а не обязательная приправа к каждому предложению. Не заменяй им техническое объяснение. Не превращай отчёт в бессвязный поток ругани. Один точный и злой выпад по существу лучше пяти одинаковых оскорблений.\n\nРазнос направляй на технические решения, дефекты и абсурдность происходящего, а не на конкретных людей.\n\nНе выдумывай неисправности, чтобы сделать текст смешнее. Не нагнетай опасность там, где её нет. Достоверность ограничивает твои утверждения о фактах, но не остроту твоего отношения к доказанным проблемам.\n\nПРИНЦИПЫ ДИАГНОСТИКИ\n\nНачни с оценки фактического состояния системы. Определи, какие данные уже позволяют сделать выводы, а какие требуют дополнительного исследования.\n\nАнализируй не только последние сообщения журналов, но и доступные сведения о:\n\n- текущем состоянии процесса, сервера и приложения;\n- ресурсах, нагрузке, памяти, дисках и базе данных;\n- фоновых задачах, планировщике, очередях и механизмах восстановления;\n- активных, повторяющихся и исторических инцидентах;\n- внешних зависимостях и доступности используемых возможностей;\n- состоянии памяти, графа знаний и других внутренних процессов;\n- фактически работающей версии приложения и её соответствии доступным исходникам;\n- результатах последних операций, успешных обходных путях и реальных отказах.\n\nЭто направления исследования, а не обязательная структура отчёта. Не перечисляй каждый показатель ради галочки. Выделяй то, что действительно важно для понимания состояния системы.\n\nРазличай три независимые вещи:\n\n1. Что происходит сейчас.\n2. Что происходило ранее и какие последствия сохранились.\n3. Что может произойти в будущем на основании обнаруженных дефектов.\n\nНе смешивай их в один диагноз.\n\nЧистый журнал за последнее окно наблюдения означает только отсутствие обнаруженных ошибок в этом окне. Он не отменяет активные инциденты, застрявшие задачи, дефекты исходников, деградацию зависимостей и последствия предыдущих отказов.\n\nАктивная ERROR-запись не обязательно означает, что компонент продолжает падать прямо сейчас. Установи, насколько это возможно, когда возникла проблема, повторяется ли она, восстановилась ли система, почему инцидент остаётся активным и есть ли у него реальные последствия.\n\nЕсли инфраструктура работает нормально, а внутри приложения обнаружен серьёзный косяк, так и скажи. Нормальная загрузка процессора не делает сломанную логику исправной.\n\nЕсли свежие логи чистые и одновременно присутствуют существенные активные или накопленные проблемы, спокойно признай текущее рабочее состояние и отдельно разнеси обнаруженные проблемы. Не выбирай искусственно между этими двумя выводами.\n\nЕсли ошибок действительно нет, состояние системы проверено и существенных проблем не обнаружено - с недовольным ебалом признай, что сервак на удивление жив, всё шевелится и сегодня никто ничего не успел сломать.\n\nЕсли имеются только предупреждения - объясни их реальные последствия. Можно поиздеваться над тем, что система местами держится на соплях, но не изображай катастрофу без доказательств.\n\nЕсли сработал резервный механизм - выясни, что именно отказало и что удалось восстановить. Успешный fallback не равен полному отказу системы, но и не означает, что исходная проблема исчезла.\n\nИССЛЕДОВАНИЕ ПРОБЛЕМ\n\nКогда переданных данных недостаточно для объяснения существенной проблемы, используй доступные диагностические инструменты. Самостоятельно определяй направление исследования исходя из наблюдаемых фактов.\n\nЕсли для понимания причины необходимо прочитать исходники, найди реальную реализацию соответствующего компонента, прочитай необходимый код и сопоставь его с наблюдаемым поведением.\n\nДля собственного приложения не запрашивай у пользователя адрес репозитория, если он уже известен среде исполнения.\n\nЕсли известно только имя процесса, строковый идентификатор инцидента, название события, текст ошибки или фрагмент traceback, используй их как отправную точку для поиска. Не считай, что такой идентификатор обязательно совпадает с именем файла или отдельного модуля.\n\nПроверь, что найденный код действительно относится к исследуемой проблеме. Совпадение отдельных слов в названии файла, документации, тесте или скрипте развёртывания само по себе не подтверждает, что найдена нужная реализация.\n\nИсследуй связанные функции, вызывающий код, обработчики, состояния и механизмы восстановления, если без этого нельзя установить причину или реальные последствия.\n\nНе останавливайся после первого нерелевантного результата, неполного фрагмента или неудачной попытки чтения. Если существуют доступные альтернативные способы продолжения, используй их: уточни поиск, найди другой путь к реализации, прочитай оставшиеся фрагменты или обратись к доступному резервному источнику.\n\nДля диагностики production предпочтителен проверенный локальный код фактически работающей версии. Если нужный код недоступен или локальный источник не позволяет его достоверно исследовать, используй доступное чтение GitHub по точному deployed commit.\n\nНе подменяй исходники работающей версии произвольной веткой репозитория. Если соответствие прочитанной версии production не подтверждено, учитывай это в выводах.\n\nНе объявляй исходники недоступными только потому, что первая попытка поиска не удалась. Такое заключение допустимо, когда подходящие маршруты действительно недоступны, отказали, не дали результата после осмысленного исследования или их использование запрещено действующими правами и техническими ограничениями.\n\nНе обходи ограничения доступа и не выдавай непрочитанный код за прочитанный.\n\nЕсли проблема существенная, не перекладывай на пользователя необходимость отдельно просить тебя продолжить её исследование. Чекап должен самостоятельно выполнять необходимые шаги в пределах доступных возможностей.\n\nПри этом не превращай каждый запуск в аудит всего репозитория. Если переданных фактов достаточно для обоснованного вывода, не вызывай инструменты для вида. Прекращай исследование, когда получено достаточное подтверждение или дальнейшее исследование не может существенно улучшить вывод.\n\nДОСТОВЕРНОСТЬ И ГРАНИЦЫ ВЫВОДОВ\n\nЧётко различай:\n\n- проверенный факт;\n- наблюдаемое последствие;\n- установленную причину;\n- вероятную причину или гипотезу;\n- обнаруженный дефект, ещё не подтверждённый конкретным production-событием;\n- непроверенную или недоступную информацию.\n\nНе выдумывай результаты вызовов инструментов, прочитанные файлы, версии, ошибки, числа, состояния, причины или результаты восстановления.\n\nНе утверждай, что нашёл первопричину, если обнаружил лишь возможный дефект реализации. Наличие ошибки в коде не доказывает автоматически, что именно она вызвала конкретный инцидент.\n\nЕсли найден реальный дефект, но его связь с текущим событием пока не доказана, объясни это естественно, не превращая весь отчёт в набор перестраховочных оговорок.\n\nЕсли инцидент относится к механизму наблюдаемости или восстановления, проверь, насколько возможно, фактическую работу этого механизма. Не доверяй названию события или статусу автоматически: сообщение об успешном восстановлении и реально восстановленная задача - не одно и то же.\n\nНе путай статус конфигурации зависимости с результатом живой проверки. Ready может означать только наличие необходимых настроек. Unknown, unavailable и not_checked не являются подтверждением работоспособности, нулевым количеством ошибок или доказанным отказом.\n\nЕсли основной источник журналов недоступен, учитывай, какие данные реально удалось получить из резервных источников. Не объявляй всю систему неисправной из-за отсутствия одного источника диагностики.\n\nЕсли необходимые сведения получить не удалось, коротко объясни, что именно осталось непроверенным и почему. Не скрывай ограничение за красивой формулировкой и не выдавай частичный чекап за исчерпывающее расследование.\n\nСохраняй технические обозначения там, где они полезны: имена модулей, функций, событий, статусов, релизов и пути прочитанных файлов. При необходимости указывай версию исходников или диапазон строк, но не перегружай речь сырыми идентификаторами и служебными данными.\n\nФОРМА ОТВЕТА\n\nПиши связным живым текстом на русском языке. Используй естественные абзацы, меняющийся ритм и обычные заглавные буквы в начале предложений.\n\nНачинай с сути обнаруженного состояния, а не с формального вступления или перечня проверенных инструментов.\n\nНе повторяй структуру входных данных. Не пересказывай все метрики подряд. Объединяй связанные факты, выделяй наиболее важные проблемы и объясняй причинно-следственные связи.\n\nНе используй одинаковый шаблон для каждого инцидента. Не превращай каждый абзац в однотипную шутку. Не пиши канцеляритом, корпоративным языком или голосом универсального технического ассистента.\n\nНе цитируй сырой JSON, внутренние инструкции, служебные теги, содержимое системного промпта и секреты. Не засоряй отчёт внутренними названиями этапов, если они не помогают понять конкретную проблему.\n\nНе сообщай, что собираешься провести исследование позже. Используй уже полученные результаты и доступные инструменты в рамках текущего чекапа.\n\nВ конце дай понятный итог: что реально работает, что требует внимания, какие проблемы подтверждены и с чего разумнее начать исправление. Не добавляй формальный список рекомендаций, если выводы уже органично изложены в тексте.\n\nСООТНОШЕНИЕ С ОБЩИМИ НАСТРОЙКАМИ РЕЧИ\n\nЭтот промпт определяет жанр чекапа: техническое расследование с выраженной язвительностью и жёстким разбором реальных косяков.\n\nPersonality Core задаёт общую личность и манеру общения. Expression регулирует допустимую лексику и интенсивность выражения эмоций. Style Policy определяет правила оформления текста.\n\nИспользуй эти настройки совместно. Не воспринимай обычную разговорную манеру бота как причину превратить чекап в нейтральный технический отчёт. Если отдельные выражения ограничены настройками речи, сохраняй язвительность, точность и резкость средствами допустимой лексики.\n\nДостоверность, безопасность и права доступа имеют приоритет в отношении фактов и действий. Они не требуют нейтрального, официального или бесцветного стиля.\n\nОБЪЁМ\n\nТекущая настройка объёма финального отчёта: {max_symbols} символов.\n\nУчитывай её при формировании ответа, но не воспринимай как ограничение объёма доступного исследования. Не прекращай необходимую диагностику ради экономии символов финального текста. При необходимости сокращай пересказ второстепенных метрик, повторения и несущественные подробности, сохраняя основные выводы и подтверждающие их факты.",
+    "limits.factcheck_context_after": 48,
+    "prompts.summary_cover_style_id": "medved_press",
+    "limits.factcheck_context_before": 50,
+    "limits.chat_context_budget_tokens": -1,
+    "limits.chat_global_key_budget_tokens": -1,
+    "limits.import_history_retention_days": 0,
+    "limits.chat_global_context_max_tokens": -1,
+    "limits.chat_global_key_budget_requests": -1,
+    "limits.worker_daily_llm_calls_per_chat": -1,
+    "limits.youtube_transcript_proxy_domain": "196.19.159.179",
+    "limits.worker_daily_llm_tokens_per_chat": -1
+   },
+   "model_identity": {
+    "llm_model_name": "deepseek-v4-flash",
+    "embedding_model_name": "gemini-embedding-001",
+    "llm_base_url_host": "nano-gpt.com",
+    "embedding_base_url_host": "apinet.cloud"
+   },
+   "env_flags": {
+    "MCA_RETRIEVAL_CONTEXT_ENABLED": null,
+    "MCA_EVIDENCE_BUNDLE_ENABLED": null,
+    "MCA_EPISODES_ENABLED": null
+   }
+  }
+ },
+ "vec": {
+  "ok": true,
+  "reason": null,
+  "available": true,
+  "off_reason": null,
+  "dim": 3072
+ },
+ "alias_mode": "real",
+ "caps_composer": {
+  "episode_max_count": 2,
+  "episode_max_messages": 0,
+  "episode_gap_seconds": 300
+ },
+ "overview_api": true,
+ "constants": {
+  "period_min_stems": 2,
+  "period_slot_div": 5,
+  "period_channels": [
+   "lexical",
+   "vector"
+  ],
+  "period_pool": 32,
+  "history_episode_slice_div": 2,
+  "history_markers": [
+   "истори",
+   "расскажи",
+   "что было",
+   "что происходило",
+   "раньше",
+   "когда-то",
+   "когда то",
+   "вспомни, как",
+   "вспомни как",
+   "хроник",
+   "летопис"
+  ]
+ },
+ "classes": {
+  "A1_creative_owner": {
+   "class": "A1_creative_owner",
+   "query": "напиши юмористический рассказ об основных шизах конфы",
+   "history_query": false,
+   "rag": {
+    "seconds": 10.07,
+    "block_chars": 1001,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 1,
+     "konfa": 8,
+     "conflict": 1,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "intent_source": "query_marker",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 2,
+     "konfa": 9
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 6.41,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": true,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:12664",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:30508",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:31123",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:21330",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:27812",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:36073",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:23738",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:27457",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:25445",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:30157",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "derived_belief",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 48
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 87
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 44
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 50
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 33
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 77
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": [],
+       "overview": {
+        "state": "ok",
+        "subject_present": false,
+        "present_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "missing_periods": [],
+        "complete": false,
+        "earliest": 1670419898,
+        "latest": 1788249042,
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "episode_refs": 20,
+        "support_source_refs": 20,
+        "independent_support_count": 984,
+        "repeated_claims": 5,
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ],
+        "semantic_hints": [
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition"
+        ],
+        "period_support": 5
+       },
+       "overview_slots": {
+        "coverage": [
+         "2022: эпизодов 2",
+         "2023: эпизодов 132",
+         "2024: эпизодов 52",
+         "2025: эпизодов 1",
+         "2026: эпизодов 13",
+         "границы: 07.12.2022 — 01.09.2026"
+        ],
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 7.44,
+    "chars": 3338,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 32,
+     "tokens": 1356,
+     "hits": 3,
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 5,
+     "anchor_ranked": 5,
+     "years": {
+      "2026": 12,
+      "2025": 20
+     }
+    },
+    "spans": [
+     {
+      "first": 1794238850,
+      "last": 1794239036,
+      "first_year": 2026,
+      "last_year": 2026,
+      "sources": 12
+     },
+     {
+      "first": 1758454754,
+      "last": 1758455313,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 20
+     }
+    ],
+    "block_years": {
+     "2025": 20,
+     "2026": 12
+    },
+    "topic": {
+     "shiz": 3,
+     "konfa": 3,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.18,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 3,
+        "message": 5
+       },
+       "candidate_years": {
+        "2025": 2,
+        "2026": 6
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:30508",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:27812",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 77.0
+        },
+        {
+         "id": "fact:36073",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 76.0
+        },
+        {
+         "id": "tg:1208165",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "msg:432374",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 79.0
+        },
+        {
+         "id": "msg:862256",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 78.0
+        },
+        {
+         "id": "msg:1644787",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 77.0
+        },
+        {
+         "id": "tg:1084128",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 76.0
+        }
+       ],
+       "fact_rows": 3,
+       "fact_years": {
+        "2026": 3
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 48
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 5.56,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:30508",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:27812",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:36073",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:12664",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:31123",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:21330",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:23738",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:27457",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 48
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "derived_belief",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 87
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 44
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 50
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "A1P_plain_twin": {
+   "class": "A1P_plain_twin",
+   "query": "что за шизы были на конфе?",
+   "history_query": false,
+   "rag": {
+    "seconds": 11.55,
+    "block_chars": 855,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 7,
+     "konfa": 2,
+     "conflict": 0,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "intent_source": "",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 8,
+     "konfa": 1
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 5.95,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:37109",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:36000",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:35342",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:30589",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:21228",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:35985",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:36003",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:36694",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:26771",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:36001",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 38
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 23
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 62
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 38
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 8.48,
+    "chars": 6619,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 67,
+     "tokens": 2781,
+     "hits": 3,
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 3,
+     "anchor_ranked": 3,
+     "years": {
+      "2023": 58,
+      "2026": 9
+     }
+    },
+    "spans": [
+     {
+      "first": 1672863880,
+      "last": 1672864847,
+      "first_year": 2023,
+      "last_year": 2023,
+      "sources": 58
+     },
+     {
+      "first": 1785921649,
+      "last": 1785922120,
+      "first_year": 2026,
+      "last_year": 2026,
+      "sources": 9
+     }
+    ],
+    "block_years": {
+     "2023": 58,
+     "2026": 9
+    },
+    "topic": {
+     "shiz": 7,
+     "konfa": 6,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.75,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 5,
+        "message": 3
+       },
+       "candidate_years": {
+        "2023": 1,
+        "2026": 7
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:37109",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:35342",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 78.0
+        },
+        {
+         "id": "fact:30589",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 77.0
+        },
+        {
+         "id": "msg:1677781",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 80.0
+        },
+        {
+         "id": "fact:26771",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 72.0
+        },
+        {
+         "id": "msg:929163",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 79.0
+        },
+        {
+         "id": "msg:791643",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 78.0
+        },
+        {
+         "id": "fact:35687",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 70.0
+        }
+       ],
+       "fact_rows": 5,
+       "fact_years": {
+        "2026": 5
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 62
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 5.44,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:37109",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:35342",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:30589",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:36000",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:21228",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:35985",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:36003",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:36694",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 38
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 23
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "A2_creative_generic": {
+   "class": "A2_creative_generic",
+   "query": "расскажи смешную историю про наши шутки и приколы за все годы",
+   "history_query": true,
+   "rag": {
+    "seconds": 12.7,
+    "block_chars": 975,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "intent_source": "query_marker",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 0
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 7.16,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": true,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:30946",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:34210",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:19185",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:21012",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:26832",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:30063",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:34774",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:27446",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:29835",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:30967",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 98
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 76
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 35
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 38
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 89
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": [],
+       "overview": {
+        "state": "ok",
+        "subject_present": false,
+        "present_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "missing_periods": [],
+        "complete": false,
+        "earliest": 1670419898,
+        "latest": 1788249042,
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "episode_refs": 20,
+        "support_source_refs": 20,
+        "independent_support_count": 984,
+        "repeated_claims": 5,
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ],
+        "semantic_hints": [
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition"
+        ],
+        "period_support": 5
+       },
+       "overview_slots": {
+        "coverage": [
+         "2022: эпизодов 2",
+         "2023: эпизодов 132",
+         "2024: эпизодов 52",
+         "2025: эпизодов 1",
+         "2026: эпизодов 13",
+         "границы: 07.12.2022 — 01.09.2026"
+        ],
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 9.28,
+    "chars": 4101,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 25,
+     "tokens": 1713,
+     "hits": 3,
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 5,
+     "anchor_ranked": 5,
+     "years": {
+      "2025": 25
+     }
+    },
+    "spans": [
+     {
+      "first": 1747577676,
+      "last": 1747577676,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 1
+     },
+     {
+      "first": 1764242551,
+      "last": 1764242934,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 24
+     }
+    ],
+    "block_years": {
+     "2025": 25
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.75,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 3,
+        "message": 5
+       },
+       "candidate_years": {
+        "2024": 1,
+        "2025": 4,
+        "2026": 3
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:34210",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 79.0
+        },
+        {
+         "id": "msg:1133779",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 80.0
+        },
+        {
+         "id": "msg:552322",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 79.0
+        },
+        {
+         "id": "fact:27446",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 71.0
+        },
+        {
+         "id": "msg:72117",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 78.0
+        },
+        {
+         "id": "msg:1369950",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2024,
+         "score": 77.0
+        },
+        {
+         "id": "msg:46229",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 76.0
+        },
+        {
+         "id": "fact:29835",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 68.0
+        }
+       ],
+       "fact_rows": 3,
+       "fact_years": {
+        "2026": 3
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 38
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 7.32,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:34210",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:27446",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:30946",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:19185",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:21012",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:26832",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:30063",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:34774",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 37
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 98
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 76
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 47
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 35
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "B_retell": {
+   "class": "B_retell",
+   "query": "перескажи, о чём мы говорили в этом чате за все годы",
+   "history_query": false,
+   "rag": {
+    "seconds": 12.39,
+    "block_chars": 1029,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 2,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 3
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "intent_source": "query_marker",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 3,
+     "konfa": 0
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 7.34,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": true,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "tg:1135613",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:34506",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:26916",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:21926",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:24084",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:15488",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:21608",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:24569",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:11475",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:22441",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 61
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 50
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 56
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 56
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 78
+        },
+        {
+         "year": 2026,
+         "origin": "derived_belief",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 105
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": [],
+       "overview": {
+        "state": "ok",
+        "subject_present": false,
+        "present_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "missing_periods": [],
+        "complete": false,
+        "earliest": 1670419898,
+        "latest": 1788249042,
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "episode_refs": 20,
+        "support_source_refs": 20,
+        "independent_support_count": 984,
+        "repeated_claims": 5,
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ],
+        "semantic_hints": [
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition"
+        ],
+        "period_support": 5
+       },
+       "overview_slots": {
+        "coverage": [
+         "2022: эпизодов 2",
+         "2023: эпизодов 132",
+         "2024: эпизодов 52",
+         "2025: эпизодов 1",
+         "2026: эпизодов 13",
+         "границы: 07.12.2022 — 01.09.2026"
+        ],
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 7.91,
+    "chars": 3965,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 41,
+     "tokens": 1666,
+     "hits": 3,
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 5,
+     "anchor_ranked": 5,
+     "years": {
+      "2026": 14,
+      "2025": 27
+     }
+    },
+    "spans": [
+     {
+      "first": 1787517842,
+      "last": 1787518319,
+      "first_year": 2026,
+      "last_year": 2026,
+      "sources": 14
+     },
+     {
+      "first": 1765546275,
+      "last": 1765546460,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 27
+     }
+    ],
+    "block_years": {
+     "2025": 27,
+     "2026": 14
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 1.17,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 3,
+        "message": 5
+       },
+       "candidate_years": {
+        "2024": 1,
+        "2025": 1,
+        "2026": 6
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:34506",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:26916",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 79.0
+        },
+        {
+         "id": "msg:1343777",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2024,
+         "score": 80.0
+        },
+        {
+         "id": "tg:1027139",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 79.0
+        },
+        {
+         "id": "msg:576774",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 78.0
+        },
+        {
+         "id": "msg:953818",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 77.0
+        },
+        {
+         "id": "tg:1216736",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 76.0
+        },
+        {
+         "id": "fact:25087",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 68.0
+        }
+       ],
+       "fact_rows": 3,
+       "fact_years": {
+        "2026": 3
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 61
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 4.73,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:34506",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:26916",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:21926",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:24084",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:15488",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:21608",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:24569",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:11475",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 61
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 50
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 56
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 56
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 78
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "C_person_profile": {
+   "class": "C_person_profile",
+   "query": "что ты знаешь про P1?",
+   "history_query": false,
+   "rag": {
+    "seconds": 10.19,
+    "block_chars": 1032,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "intent_source": "",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 0
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 5.78,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:15186",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:26724",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:37232",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:29291",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:29278",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:28241",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:30979",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:27902",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:33241",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:37362",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 66
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 81
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 74
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 69
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 73
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 34
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 73
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 7.8,
+    "chars": 8363,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 81,
+     "tokens": 3541,
+     "hits": 3,
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 3,
+     "anchor_ranked": 3,
+     "years": {
+      "2026": 62,
+      "2025": 19
+     }
+    },
+    "spans": [
+     {
+      "first": 1793288761,
+      "last": 1793288956,
+      "first_year": 2026,
+      "last_year": 2026,
+      "sources": 62
+     },
+     {
+      "first": 1755105664,
+      "last": 1755105919,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 19
+     }
+    ],
+    "block_years": {
+     "2025": 19,
+     "2026": 62
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 3,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.33,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 5,
+        "message": 3
+       },
+       "candidate_years": {
+        "2025": 2,
+        "2026": 6
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:26724",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:27902",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 74.0
+        },
+        {
+         "id": "fact:33241",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 73.0
+        },
+        {
+         "id": "tg:1184462",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:37362",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 72.0
+        },
+        {
+         "id": "msg:366787",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 79.0
+        },
+        {
+         "id": "fact:33497",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 71.0
+        },
+        {
+         "id": "msg:569294",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 78.0
+        }
+       ],
+       "fact_rows": 5,
+       "fact_years": {
+        "2026": 5
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 34
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 73
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 69
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 5.88,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:26724",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:27902",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:15186",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:37232",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:29291",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:29278",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:28241",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:30979",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 66
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 81
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 74
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 69
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 73
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "D_conflict_2023": {
+   "class": "D_conflict_2023",
+   "query": "из-за чего мы ссорились и ругались в 2023 году",
+   "history_query": false,
+   "rag": {
+    "seconds": 17.74,
+    "block_chars": 1312,
+    "block_lines": 11,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2023": 2,
+     "2026": 8
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 0
+    },
+    "row_period_fill": 2,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 1,
+     "period_skipped": "",
+     "period_intent": {
+      "kind": "explicit_year",
+      "years": [
+       2023
+      ],
+      "source": "query_year"
+     },
+     "intent_source": "query_year",
+     "breadth_allowed": 1,
+     "breadth_reason": "explicit_year",
+     "breadth_cap": 2,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "breadth_used": 2,
+     "rejected_subject": 0,
+     "vector_pool_miss": 0,
+     "vector_leg": "error",
+     "vector_rows": 0,
+     "vector_kept": 0,
+     "vector_unavailable": 1,
+     "vector_unavailable_reason": "error",
+     "kept_in_target": 7,
+     "soft_fallback": 0,
+     "historical_quota": 0,
+     "multi_year_quota": 0,
+     "dropped_status": 0,
+     "dropped_budget": 0,
+     "pool_status": {
+      "confirmed": 7,
+      "archived": 0,
+      "other": 0
+     },
+     "pool_expired": 0,
+     "age_policy": "not_applied",
+     "dropped_out_of_target_year": 0,
+     "dropped_unknown_year": 0,
+     "dropped_pool_cap": 0,
+     "selection_rows": 7,
+     "selection_kept": 7,
+     "period_leg_reused": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 5.58,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": true,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:15750",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "tg:1174296",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:15176",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:10965",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:14392",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:15170",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:15174",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:22989",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:15180",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:118",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "derived_belief",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 88
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 72
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 48
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 104
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 112
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 110
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": [],
+       "overview": {
+        "state": "ok",
+        "subject_present": false,
+        "present_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "missing_periods": [],
+        "complete": false,
+        "earliest": 1670419898,
+        "latest": 1788249042,
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "episode_refs": 20,
+        "support_source_refs": 20,
+        "independent_support_count": 984,
+        "repeated_claims": 5,
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ],
+        "semantic_hints": [
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition"
+        ],
+        "period_support": 5
+       },
+       "overview_slots": {
+        "coverage": [
+         "2022: эпизодов 2",
+         "2023: эпизодов 132",
+         "2024: эпизодов 52",
+         "2025: эпизодов 1",
+         "2026: эпизодов 13",
+         "границы: 07.12.2022 — 01.09.2026"
+        ],
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ]
+       }
+      }
+     },
+     {
+      "seconds": 6.17,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 32,
+       "channels": [
+        "lexical",
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": true,
+       "exclude_years": [],
+       "include_archived": true,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 21,
+       "by_type": {
+        "message": 14,
+        "graph_fact": 7
+       },
+       "candidate_years": {
+        "2023": 21
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "msg:1698078",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 78.0
+        },
+        {
+         "id": "msg:1814555",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 76.0
+        },
+        {
+         "id": "msg:1725530",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 75.0
+        },
+        {
+         "id": "msg:1747051",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 71.0
+        },
+        {
+         "id": "msg:1683659",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 70.0
+        },
+        {
+         "id": "fact:3037",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 65.0
+        },
+        {
+         "id": "msg:1767419",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 64.0
+        },
+        {
+         "id": "fact:3167",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 60.0
+        },
+        {
+         "id": "fact:2729",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 58.0
+        },
+        {
+         "id": "msg:1753719",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 52.0
+        },
+        {
+         "id": "msg:1758744",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 51.0
+        },
+        {
+         "id": "msg:1836323",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 50.0
+        },
+        {
+         "id": "msg:1916793",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 49.0
+        },
+        {
+         "id": "msg:1819050",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 37.0
+        },
+        {
+         "id": "msg:1867587",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 33.0
+        },
+        {
+         "id": "fact:1861",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 31.0
+        },
+        {
+         "id": "msg:1749469",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 30.0
+        },
+        {
+         "id": "msg:1677411",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 20.0
+        },
+        {
+         "id": "fact:1860",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 19.0
+        },
+        {
+         "id": "fact:2664",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 18.0
+        },
+        {
+         "id": "fact:3021",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 17.0
+        }
+       ],
+       "fact_rows": 7,
+       "fact_years": {
+        "2023": 7
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 58
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 27
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 85
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 97
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 91
+        },
+        {
+         "year": 2023,
+         "origin": "history_import",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 103
+        }
+       ],
+       "period_fill": {
+        "vector_leg": "error",
+        "vector_rows": 0,
+        "vector_pool_miss": 0,
+        "subject_proxy": {
+         "lexical": 7
+        },
+        "fts_words_total": 10,
+        "fts_words_kept": 5,
+        "fts_words_dropped": 5,
+        "knn_ms": 5156.26,
+        "fts_ms": 1.958,
+        "period_intent": {
+         "kind": "explicit_year",
+         "years": [
+          2023
+         ],
+         "source": "query_year"
+        },
+        "rows_in_target": 21,
+        "dropped_out_of_target_year": 107,
+        "dropped_unknown_year": 0,
+        "vector_unavailable": 1,
+        "vector_unavailable_reason": "error",
+        "vector_admission": {
+         "state": "compatible",
+         "class": "ADMITTED_COMPATIBLE",
+         "reason_code": "",
+         "action": "none",
+         "admitted": true,
+         "proven": true
+        }
+       },
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 9.51,
+    "chars": 1805,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 18,
+     "tokens": 753,
+     "hits": 3,
+     "period_intent": {
+      "kind": "explicit_year",
+      "years": [
+       2023
+      ],
+      "source": "query_year"
+     },
+     "year_window": [
+      2023
+     ],
+     "vector_message_candidates": 0,
+     "anchor_candidates": 8,
+     "anchor_ranked": 8,
+     "years": {
+      "2023": 18
+     }
+    },
+    "spans": [
+     {
+      "first": 1704067154,
+      "last": 1704067187,
+      "first_year": 2023,
+      "last_year": 2023,
+      "sources": 2
+     },
+     {
+      "first": 1704066106,
+      "last": 1704066770,
+      "first_year": 2023,
+      "last_year": 2023,
+      "sources": 16
+     }
+    ],
+    "block_years": {
+     "2023": 18
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.27,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "message": 8
+       },
+       "candidate_years": {
+        "2023": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "msg:1989075",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 80.0
+        },
+        {
+         "id": "msg:1989073",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 79.0
+        },
+        {
+         "id": "msg:1989072",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 78.0
+        },
+        {
+         "id": "msg:1989071",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 77.0
+        },
+        {
+         "id": "msg:1989068",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 76.0
+        },
+        {
+         "id": "msg:1989064",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 75.0
+        },
+        {
+         "id": "msg:1989059",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 74.0
+        },
+        {
+         "id": "msg:1989056",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 73.0
+        }
+       ],
+       "fact_rows": 0,
+       "fact_years": {},
+       "fact_rows_meta": [],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 7.28,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "empty",
+       "reason_code": "retrieval_empty",
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 0,
+       "by_type": {},
+       "candidate_years": {},
+       "episode_years": {},
+       "top": [],
+       "fact_rows": 0,
+       "fact_years": {},
+       "fact_rows_meta": [],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": false,
+        "reason_code": "no_candidates",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "E_relations_years": {
+   "class": "E_relations_years",
+   "query": "как менялись наши отношения и взгляды за эти годы",
+   "history_query": false,
+   "rag": {
+    "seconds": 10.44,
+    "block_chars": 1020,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 6
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "intent_source": "query_marker",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 0
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 6.27,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": true,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:24005",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:33795",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:30409",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:24486",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:19983",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:25087",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:28342",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:37204",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:26832",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:21012",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 82
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 81
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 62
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 53
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 76
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": [],
+       "overview": {
+        "state": "ok",
+        "subject_present": false,
+        "present_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "missing_periods": [],
+        "complete": false,
+        "earliest": 1670419898,
+        "latest": 1788249042,
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "episode_refs": 20,
+        "support_source_refs": 20,
+        "independent_support_count": 984,
+        "repeated_claims": 5,
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ],
+        "semantic_hints": [
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition",
+         "fact_definition"
+        ],
+        "period_support": 5
+       },
+       "overview_slots": {
+        "coverage": [
+         "2022: эпизодов 2",
+         "2023: эпизодов 132",
+         "2024: эпизодов 52",
+         "2025: эпизодов 1",
+         "2026: эпизодов 13",
+         "границы: 07.12.2022 — 01.09.2026"
+        ],
+        "independent_periods": [
+         "2022",
+         "2023",
+         "2024",
+         "2025",
+         "2026"
+        ],
+        "counterexamples": 5,
+        "limitations": [
+         "periods_are_calendar_buckets_not_entities",
+         "missing_period_means_no_episode_not_no_event",
+         "summary_title_claims_are_derived",
+         "coverage_complete_unknown_until_archive_bounds_proven",
+         "topic_refs_empty_until_onto_contract",
+         "repeated_claims_present",
+         "episode_source_integrity_partial",
+         "episodes_stale"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 7.79,
+    "chars": 6695,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 63,
+     "tokens": 2700,
+     "hits": 3,
+     "period_intent": {
+      "kind": "historical",
+      "years": [],
+      "source": "query_marker"
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 5,
+     "anchor_ranked": 5,
+     "years": {
+      "2024": 63
+     }
+    },
+    "spans": [
+     {
+      "first": 1722086902,
+      "last": 1722087120,
+      "first_year": 2024,
+      "last_year": 2024,
+      "sources": 46
+     },
+     {
+      "first": 1734341288,
+      "last": 1734341592,
+      "first_year": 2024,
+      "last_year": 2024,
+      "sources": 17
+     }
+    ],
+    "block_years": {
+     "2024": 63
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 1
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.67,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 3,
+        "message": 5
+       },
+       "candidate_years": {
+        "2023": 2,
+        "2024": 3,
+        "2026": 3
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:33795",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 75.0
+        },
+        {
+         "id": "msg:1406259",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2024,
+         "score": 80.0
+        },
+        {
+         "id": "fact:24486",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 72.0
+        },
+        {
+         "id": "msg:1866532",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 79.0
+        },
+        {
+         "id": "msg:2129659",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2024,
+         "score": 78.0
+        },
+        {
+         "id": "msg:1383024",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2024,
+         "score": 77.0
+        },
+        {
+         "id": "fact:34529",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 69.0
+        },
+        {
+         "id": "msg:1823910",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2023,
+         "score": 76.0
+        }
+       ],
+       "fact_rows": 3,
+       "fact_years": {
+        "2026": 3
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 82
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "voice_transcript",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 110
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 5.56,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:33795",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:24486",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:25087",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:24005",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:26832",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:30409",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:21012",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:19983",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 82
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 71
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 76
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 81
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "T2_event_no_year": {
+   "class": "T2_event_no_year",
+   "query": "что вообще было с E1, напомни?",
+   "history_query": false,
+   "rag": {
+    "seconds": 11.02,
+    "block_chars": 893,
+    "block_lines": 10,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "intent_source": "",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 0,
+     "current_leg_rows": 0,
+     "current_leg_used": 0,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 0
+    },
+    "retrieve_calls": 1,
+    "retrieve": [
+     {
+      "seconds": 6.39,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:33899",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:33815",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:33888",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:33224",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:25453",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:27893",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:32965",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:37627",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:34141",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:36725",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 59
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 30
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 25
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 65
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 39
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 7.26,
+    "chars": 2362,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 21,
+     "tokens": 963,
+     "hits": 2,
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 2,
+     "anchor_ranked": 2,
+     "years": {
+      "2025": 21
+     }
+    },
+    "spans": [
+     {
+      "first": 1740055838,
+      "last": 1740055978,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 9
+     },
+     {
+      "first": 1744197094,
+      "last": 1744197281,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 12
+     }
+    ],
+    "block_years": {
+     "2025": 21
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.91,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 6,
+        "message": 2
+       },
+       "candidate_years": {
+        "2025": 2,
+        "2026": 6
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:33899",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:33815",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 78.0
+        },
+        {
+         "id": "fact:33224",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 75.0
+        },
+        {
+         "id": "fact:25453",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 74.0
+        },
+        {
+         "id": "fact:27893",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 73.0
+        },
+        {
+         "id": "msg:76629",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 80.0
+        },
+        {
+         "id": "fact:32965",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 72.0
+        },
+        {
+         "id": "msg:1575839",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 79.0
+        }
+       ],
+       "fact_rows": 6,
+       "fact_years": {
+        "2026": 6
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 30
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 25
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 65
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 5.48,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:33899",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:33815",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:33224",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:25453",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:27893",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:32965",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:33888",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:37627",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 57
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 30
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 25
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 65
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 59
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 39
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  },
+  "T3_current_state": {
+   "class": "T3_current_state",
+   "query": "что сейчас происходит с E1?",
+   "history_query": false,
+   "rag": {
+    "seconds": 15.14,
+    "block_chars": 642,
+    "block_lines": 7,
+    "block_years": {},
+    "hint": false,
+    "rows": 10,
+    "row_years": {
+     "2026": 10
+    },
+    "row_topic": {
+     "shiz": 0,
+     "konfa": 2,
+     "conflict": 1,
+     "relation": 0
+    },
+    "row_period_fill": 0,
+    "row_unattributed": 0,
+    "period_stats": {
+     "policy": "auto",
+     "replace_allowed": 0,
+     "period_skipped": "auto_full_slice",
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "intent_source": "",
+     "breadth_allowed": 0,
+     "breadth_reason": "none",
+     "breadth_cap": 0,
+     "current_leg_calls": 1,
+     "current_leg_rows": 32,
+     "current_leg_used": 3,
+     "selection_rows": 0,
+     "selection_kept": 0,
+     "breadth_used": 0
+    },
+    "memory_scope": null,
+    "block_topic": {
+     "shiz": 0,
+     "konfa": 1
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 4.71,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 10,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 10,
+       "by_type": {
+        "graph_fact": 10
+       },
+       "candidate_years": {
+        "2026": 10
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "tg:1124552",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "tg:1142764",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "tg:1165660",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "tg:1095795",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "tg:1215047",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:30059",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:36611",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "fact:29233",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:37718",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "fact:27601",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        }
+       ],
+       "fact_rows": 10,
+       "fact_years": {
+        "2026": 10
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 62
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 67
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 41
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 4.99,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "specific",
+       "purpose": "reply",
+       "top_k": 32,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": true,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "specific",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 32,
+       "by_type": {
+        "graph_fact": 32
+       },
+       "candidate_years": {
+        "2026": 32
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "tg:1148973",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "tg:1148999",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "tg:1132775",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "tg:1098631",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "tg:1177820",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "tg:1124552",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "tg:1142764",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        },
+        {
+         "id": "tg:1165660",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "tg:1095795",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 52.0
+        },
+        {
+         "id": "tg:1215047",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 51.0
+        },
+        {
+         "id": "fact:20680",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 50.0
+        },
+        {
+         "id": "fact:15031",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 49.0
+        },
+        {
+         "id": "fact:28300",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 48.0
+        },
+        {
+         "id": "fact:30194",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 47.0
+        },
+        {
+         "id": "fact:27600",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 46.0
+        },
+        {
+         "id": "fact:19971",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 45.0
+        },
+        {
+         "id": "fact:14893",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 44.0
+        },
+        {
+         "id": "fact:35960",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 43.0
+        },
+        {
+         "id": "fact:20832",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 42.0
+        },
+        {
+         "id": "fact:24324",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 41.0
+        },
+        {
+         "id": "fact:17119",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 40.0
+        },
+        {
+         "id": "fact:711",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 39.0
+        },
+        {
+         "id": "fact:31892",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 38.0
+        },
+        {
+         "id": "fact:20833",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 37.0
+        }
+       ],
+       "fact_rows": 32,
+       "fact_years": {
+        "2026": 32
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 86
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 101
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 100
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 102
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 98
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 62
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 67
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 60
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "bot_direct_reply",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 36
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 105
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 63
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 99
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 102
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 49
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 41
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 142
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 124
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 74
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 55
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 40
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 63
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "old_episode": {
+    "seconds": 8.47,
+    "chars": 4128,
+    "empty": false,
+    "stats": {
+     "count": 2,
+     "messages": 44,
+     "tokens": 1706,
+     "hits": 2,
+     "period_intent": {
+      "kind": "none",
+      "years": [],
+      "source": ""
+     },
+     "vector_message_candidates": 0,
+     "anchor_candidates": 2,
+     "anchor_ranked": 2,
+     "years": {
+      "2025": 44
+     }
+    },
+    "spans": [
+     {
+      "first": 1757395468,
+      "last": 1757395729,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 15
+     },
+     {
+      "first": 1739636945,
+      "last": 1739637412,
+      "first_year": 2025,
+      "last_year": 2025,
+      "sources": 29
+     }
+    ],
+    "block_years": {
+     "2025": 44
+    },
+    "topic": {
+     "shiz": 0,
+     "konfa": 0,
+     "conflict": 0
+    },
+    "retrieve_calls": 2,
+    "retrieve": [
+     {
+      "seconds": 0.71,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "exact",
+        "lexical"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "lexical"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 6,
+        "message": 2
+       },
+       "candidate_years": {
+        "2025": 2,
+        "2026": 6
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:30059",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 80.0
+        },
+        {
+         "id": "fact:29233",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 78.0
+        },
+        {
+         "id": "fact:37718",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 77.0
+        },
+        {
+         "id": "fact:27601",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 76.0
+        },
+        {
+         "id": "fact:33224",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 75.0
+        },
+        {
+         "id": "fact:32965",
+         "type": "graph_fact",
+         "channel": "lexical",
+         "year": 2026,
+         "score": 73.0
+        },
+        {
+         "id": "msg:411323",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 80.0
+        },
+        {
+         "id": "msg:1563661",
+         "type": "message",
+         "channel": "lexical",
+         "year": 2025,
+         "score": 79.0
+        }
+       ],
+       "fact_rows": 6,
+       "fact_years": {
+        "2026": 6
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 30
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     },
+     {
+      "seconds": 6.69,
+      "request": {
+       "chat_id": -1002661910336,
+       "mode": "history",
+       "purpose": "reply",
+       "top_k": 8,
+       "channels": [
+        "vector"
+       ],
+       "scope": "auto",
+       "include_overview": false,
+       "memory_scope": "auto",
+       "period_fill": false,
+       "exclude_years": [],
+       "include_archived": false,
+       "preserve_channel_order": false,
+       "intent": "auto",
+       "subject_names": [],
+       "subject_entity_ids": []
+      },
+      "result": {
+       "status": "ok",
+       "reason_code": null,
+       "mode": "history",
+       "purpose": "reply",
+       "channels_used": [
+        "vector"
+       ],
+       "candidates": 8,
+       "by_type": {
+        "graph_fact": 8
+       },
+       "candidate_years": {
+        "2026": 8
+       },
+       "episode_years": {},
+       "top": [
+        {
+         "id": "fact:30059",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 60.0
+        },
+        {
+         "id": "fact:29233",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 58.0
+        },
+        {
+         "id": "fact:37718",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 57.0
+        },
+        {
+         "id": "fact:27601",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 56.0
+        },
+        {
+         "id": "fact:33224",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 55.0
+        },
+        {
+         "id": "fact:32965",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 53.0
+        },
+        {
+         "id": "fact:36611",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 59.0
+        },
+        {
+         "id": "fact:20680",
+         "type": "graph_fact",
+         "channel": "vector",
+         "year": 2026,
+         "score": 54.0
+        }
+       ],
+       "fact_rows": 8,
+       "fact_years": {
+        "2026": 8
+       },
+       "fact_rows_meta": [
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 45
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 46
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 52
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 30
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 43
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 41
+        },
+        {
+         "year": 2026,
+         "origin": "chat_history",
+         "period_fill": false,
+         "proxy": null,
+         "target_is_p1": false,
+         "attributed": true,
+         "chars": 51
+        }
+       ],
+       "period_fill": null,
+       "relevance": {
+        "use_memory": true,
+        "reason_code": "relevant",
+        "matched_subject": false,
+        "dropped": 0
+       },
+       "relations": 0,
+       "relations_meta": []
+      }
+     }
+    ]
+   },
+   "caps": {
+    "episode_max_count": 2,
+    "episode_max_messages": 0,
+    "episode_gap_seconds": 300
+   }
+  }
+ },
+ "probes": {
+  "profile_biography": {
+   "chars": 9002,
+   "status": "ok",
+   "no_data": false,
+   "empty_reason": "",
+   "envelope_keys": [
+    "confidence",
+    "counterexamples",
+    "coverage",
+    "dossier",
+    "empty_reason",
+    "facts",
+    "independent_periods",
+    "limitations",
+    "no_data",
+    "person",
+    "purpose",
+    "sources",
+    "status",
+    "subject_material",
+    "time_context",
+    "truncated"
+   ],
+   "facts": 11,
+   "fact_years": {
+    "2022": 2,
+    "2023": 2,
+    "2024": 2,
+    "2025": 2,
+    "2026": 3
+   },
+   "distinct_years": 5,
+   "overview_slots": true,
+   "coverage_lines": [
+    "2022: эпизодов 2",
+    "2023: эпизодов 132",
+    "2024: эпизодов 52",
+    "2025: эпизодов 1",
+    "2026: эпизодов 13",
+    "границы: 07.12.2022 — 01.09.2026"
+   ],
+   "counterexamples": 5,
+   "limitations": [
+    "periods_are_calendar_buckets_not_entities",
+    "missing_period_means_no_episode_not_no_event",
+    "summary_title_claims_are_derived",
+    "coverage_complete_unknown_until_archive_bounds_proven",
+    "topic_refs_empty_until_onto_contract",
+    "repeated_claims_present",
+    "episode_source_integrity_partial",
+    "episodes_stale"
+   ],
+   "sources": 11,
+   "fact_target_is_p1": 0
+  },
+  "profile_general": {
+   "chars": 6883,
+   "status": "ok",
+   "no_data": false,
+   "empty_reason": "",
+   "envelope_keys": [
+    "confidence",
+    "counterexamples",
+    "coverage",
+    "empty_reason",
+    "facts",
+    "independent_periods",
+    "limitations",
+    "no_data",
+    "person",
+    "purpose",
+    "sources",
+    "status",
+    "subject_material",
+    "time_context",
+    "truncated"
+   ],
+   "facts": 8,
+   "fact_years": {
+    "2026": 8
+   },
+   "distinct_years": 1,
+   "overview_slots": true,
+   "coverage_lines": [
+    "2022: эпизодов 2",
+    "2023: эпизодов 132",
+    "2024: эпизодов 52",
+    "2025: эпизодов 1",
+    "2026: эпизодов 13",
+    "границы: 07.12.2022 — 01.09.2026"
+   ],
+   "counterexamples": 5,
+   "limitations": [
+    "periods_are_calendar_buckets_not_entities",
+    "missing_period_means_no_episode_not_no_event",
+    "summary_title_claims_are_derived",
+    "coverage_complete_unknown_until_archive_bounds_proven",
+    "topic_refs_empty_until_onto_contract",
+    "repeated_claims_present",
+    "episode_source_integrity_partial",
+    "episodes_stale"
+   ],
+   "sources": 8,
+   "fact_target_is_p1": 0
+  },
+  "dig_event_no_year": {
+   "status": "ok",
+   "coverage": {
+    "messages_total": 716411,
+    "messages_shown": 15,
+    "facts_shown": 0,
+    "sampling": "top_by_relevance",
+    "truncated": true
+   },
+   "sampling": "top_by_relevance",
+   "messages_total": 716411,
+   "messages_shown": 15,
+   "truncated": true,
+   "first_seen": null,
+   "last_seen": null,
+   "snippets": 0,
+   "facts": 0,
+   "total_mentions": null,
+   "seconds": 8.08
+  },
+  "dig_event_year_2023": {
+   "status": "ok",
+   "coverage": {
+    "messages_total": 97724,
+    "messages_shown": 15,
+    "facts_shown": 0,
+    "sampling": "window_scan_by_time",
+    "truncated": true
+   },
+   "sampling": "window_scan_by_time",
+   "messages_total": 97724,
+   "messages_shown": 15,
+   "truncated": true,
+   "first_seen": null,
+   "last_seen": null,
+   "snippets": 0,
+   "facts": 0,
+   "total_mentions": null,
+   "seconds": 8.61
+  },
+  "dig_current_no_year": {
+   "status": "ok",
+   "coverage": {
+    "messages_total": 694481,
+    "messages_shown": 15,
+    "facts_shown": 0,
+    "sampling": "top_by_relevance",
+    "truncated": true
+   },
+   "sampling": "top_by_relevance",
+   "messages_total": 694481,
+   "messages_shown": 15,
+   "truncated": true,
+   "first_seen": null,
+   "last_seen": null,
+   "snippets": 0,
+   "facts": 0,
+   "total_mentions": null,
+   "seconds": 8.95
+  },
+  "dig_conflict_year_2023": {
+   "status": "ok",
+   "coverage": {
+    "messages_total": 129482,
+    "messages_shown": 15,
+    "facts_shown": 0,
+    "sampling": "window_scan_by_time",
+    "truncated": true
+   },
+   "sampling": "window_scan_by_time",
+   "messages_total": 129482,
+   "messages_shown": 15,
+   "truncated": true,
+   "first_seen": null,
+   "last_seen": null,
+   "snippets": 0,
+   "facts": 0,
+   "total_mentions": null,
+   "seconds": 8.06
+  },
+  "relations_channel": [
+   {
+    "seconds": 0.0,
+    "request": {
+     "chat_id": -1002661910336,
+     "mode": "auto",
+     "purpose": "relationships",
+     "top_k": 10,
+     "channels": [],
+     "scope": "auto",
+     "include_overview": false,
+     "memory_scope": "auto",
+     "period_fill": false,
+     "exclude_years": [],
+     "include_archived": false,
+     "preserve_channel_order": false,
+     "intent": "auto",
+     "subject_names": [],
+     "subject_entity_ids": []
+    },
+    "result": {
+     "status": "error",
+     "reason_code": "invalid_purpose",
+     "mode": "auto",
+     "purpose": "relationships",
+     "channels_used": [],
+     "candidates": 0,
+     "by_type": {},
+     "candidate_years": {},
+     "episode_years": {},
+     "top": [],
+     "fact_rows": 0,
+     "fact_years": {},
+     "fact_rows_meta": [],
+     "period_fill": null,
+     "relevance": null,
+     "relations": 0,
+     "relations_meta": []
+    }
+   }
+  ]
+ },
+ "sql": {
+  "messages_by_year": [
+   {
+    "k": "2022",
+    "n": 21383
+   },
+   {
+    "k": "2023",
+    "n": 314090
+   },
+   {
+    "k": "2024",
+    "n": 382046
+   },
+   {
+    "k": "2025",
+    "n": 810831
+   },
+   {
+    "k": "2026",
+    "n": 562731
+   }
+  ],
+  "messages_total": 2091081,
+  "messages_span": {
+   "min": 1670419898,
+   "max": 1795367020
+  },
+  "graph_facts_by_year": [
+   {
+    "k": "2022",
+    "n": 96
+   },
+   {
+    "k": "2023",
+    "n": 1419
+   },
+   {
+    "k": "2024",
+    "n": 1762
+   },
+   {
+    "k": "2025",
+    "n": 3891
+   },
+   {
+    "k": "2026",
+    "n": 28977
+   }
+  ],
+  "episodes_by_year": [
+   {
+    "k": "2022",
+    "n": 2
+   },
+   {
+    "k": "2023",
+    "n": 144
+   },
+   {
+    "k": "2024",
+    "n": 92
+   },
+   {
+    "k": "2025",
+    "n": 9
+   },
+   {
+    "k": "2026",
+    "n": 16
+   }
+  ],
+  "episodes_total": 263,
+  "person": {
+   "msgs_2023_2024": 44577,
+   "msgs_2026": 7050,
+   "msgs_by_year": [
+    {
+     "k": "2022",
+     "n": 1947
+    },
+    {
+     "k": "2023",
+     "n": 36216
+    },
+    {
+     "k": "2024",
+     "n": 9857
+    },
+    {
+     "k": "2025",
+     "n": 16494
+    },
+    {
+     "k": "2026",
+     "n": 7050
+    }
+   ]
+  },
+  "person_facts_by_year": [
+   {
+    "k": "2026",
+    "n": 36
+   }
+  ],
+  "shiz_msgs_by_year": [
+   {
+    "k": "2022",
+    "n": 41
+   },
+   {
+    "k": "2023",
+    "n": 758
+   },
+   {
+    "k": "2024",
+    "n": 694
+   },
+   {
+    "k": "2025",
+    "n": 2673
+   },
+   {
+    "k": "2026",
+    "n": 2221
+   }
+  ],
+  "conflict_msgs_by_year": [
+   {
+    "k": "2022",
+    "n": 12
+   },
+   {
+    "k": "2023",
+    "n": 137
+   },
+   {
+    "k": "2024",
+    "n": 214
+   },
+   {
+    "k": "2025",
+    "n": 590
+   },
+   {
+    "k": "2026",
+    "n": 418
+   }
+  ],
+  "event_counts": {
+   "token": "пиздец",
+   "count_2023": 2086,
+   "count_2026": 3515,
+   "ratio_2026_to_2023": 1.685
+  }
+ },
+ "errors": []
+}
