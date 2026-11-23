@@ -1832,3 +1832,63 @@ blocking=[]. Карта: `#ur_a_f3f4_fix_2026_11_23`, `#counts_2026_11_23_ur_a_f
 одна структура `ToolEvidence` для REPLY обоих режимов (capture/detector/semantic/retrieval в UR-B
 не входят). Блокеры/RFL: production trace и effective L1-флаг не сняты; зонтики
 UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE закрываются на/после UR-C/E.
+
+## Дополнения 2026-11-23 (UNIFIED-REPLY UR-B: tool/evidence fix привязан, 7 строк PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/binding-2026-11-23.md`
+(sha256 `efcb68e669a6080ae5b0af7f6b4b76d4a621b5fc1213725c64cb2e1cc35bff76`); код `462cf1b22`
+(tree `b1f4127b`), evidence `33d6b0974`, база `1e9168ea8` (UR-A F3/F4), ветка
+`fix/ur-b-tool-evidence`; независимый review `8be55c487`
+(`fix-2026-11-23/review-r1.md`, sha256 `d4784070…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]. Карта: `#ur_b_fix_2026_11_23`, `#counts_2026_11_23_ur_b`,
+`#gates_2026_11_23_ur_b`. Плана-файла у unified-reply нет — план это `slice-graph.json`.
+
+Счётчики **не менялись**: unified-reply 262 = **165 V / 97 P**; UR-B 24 = **17 V / 7 P**
+(все 7 — PARTIAL). VERIFIED не добавлен; whole-task и whole-UR-B DONE нет; нового gate/threshold
+нет, промпт не ослаблен.
+
+- [Scope / **verified**] product: только `services/direct_execution.py` **+65/−0**; test
+  `tests/test_unified_reply_ur_b_search_first.py` **+127/−0**; evidence README **+132**.
+  DDL/ACL/UI/embedding 0; `chat_prompts.py` не менялся; `diff --check` = 0. Follow-up
+  `85cc4e7c1..462cf1b22` (+144/−2) ужесточил no-growth до «только ok + out_chars>0».
+- [ToolEvidence / **verified**] Одна структура `ToolEvidence` для REPLY обоих режимов;
+  аддитивное `tool_events` (`round/tool/status/error_code/error_type/duplicate/attempt/
+  duration_ms/out_chars/truncated/metered`), raw data/args/URLs/сниппеты не проецируются;
+  `sources`/`source_ids`/`tool_trace` сохранены, `trace_fields()` не изменён (R17-safe).
+- [No-growth / **verified**] `_has_evidence_growth` = non-duplicate + `status=ok` + `out_chars>0`;
+  в `run_adaptive_chain` пустой/error/duplicate результат даёт `step_skipped` вместо нового
+  orchestrator-промпта. Cycle/max-steps/metered/limits не менялись; bounded prompt покрыт тестом.
+  RED до фикса: пустой adaptive не останавливался >120 с.
+- [Tests / **verified**] ur_b search-first **60 passed** (7 новых), asap8 d04 **35**,
+  live wiring/evol/no-topic/review **200**, turn+D+E **52**, asap7 L1 **37**, inspector **19**;
+  `py_compile`/`diff --check` 0. 15 leaked aiosqlite — test hygiene.
+- [Rows / **PARTIAL**] Адресованы 4/7: `UR-03.1` (tool_events + pre-planning capability snapshot),
+  `UR-07.3` (no-growth + bounded prompt), `UR-BAN-02` (нет loop/retry/giant prompt),
+  `UR-06.5` (Observer source без search-пути). Live RFL 3/7: `UR-17.7`, `UR-17.8`
+  (реальные live/preprod реплики + трасса), `UR-08.2` (labeled set + real provider run,
+  100%/95%, privacy, без ложных заявлений). `rows_verified=false`.
+- [UR-B-NB-01 / Low] no-growth считает `out_chars>0` без проверки `source_ids`; sources
+  переносятся отдельно.
+- [UR-B-NB-02 / Info] UR-06.5 — static source-token тест; live observer tick остаётся preprod RFL.
+- [UR-B-NB-03 / Info] UR-03.1: pre-planning provider health — capability snapshot + rate limit
+  на исполнении; live pre-planning probe — architecture/product decision, не добавлен.
+- [UR-B-NB-04 / Low] 15 leaked aiosqlite в inspector-run — test hygiene.
+- [RFL / **nonblocking**] UR-17.7/17.8 и UR-08.2 требуют live/preprod прогона и данных; UR-06.5 —
+  live tick; UR-03.1 — решение по provider-health; production trace/effective flags не снимались;
+  owner QA нет; new gate нет.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `UR-B` на map-candidate `edd7d4725`
+  (2.58.189) — **24/30/30**: 17 no-bound + 7 mandatory + (deploy/release) 6 `required dependency
+  UR-A is not evidenced VERIFIED` (три PARTIAL UR-A + три зонтика). Краснота честная: UR-A не
+  закрыт, публикация UR-B без UR-A не заявляется; не форсировалось.
+
+Следующий шаг: **UR-C (Builder running, 44 PENDING)**. Первый bounded increment — **`UR-C-1`
+«L1 без пред-усечения»**: 4 строки `UR-10`, `UR-10.0`, `UR-10.2`, `UR-10.5`; write scope
+`services/direct_l1.py` + два живых call site в `direct_chat_service.py`
+(`_plan_direct_l1`, `plan_initiative_decision`) + тесты. Зависимости: allocator core
+`UR-11.3`/`UR-11.5` VERIFIED; UR-A остаётся PARTIAL → dependency closure не evidenced VERIFIED.
+Не входит: `UR-11/11.1/11.4` (single-owner allocator), live ContextSelection wiring (9 строк),
+UI inspector/param labels `UR-21.*` (14), param_catalog legacy (6), memory types/pagination (6).
+Prework: `pending_reason` 44 строк частично устарел — `build_context_selection` и
+`tests/test_ur_context_selection.py` в HEAD отсутствуют (исторический срез `9ac64a61` переписан
+round1028 composer `2deb287c9`), live allocator — `allocate_budget` в `direct_context_composer`
+(2 call site); Builder обязан сверить строки с HEAD до кода. Статусы не менялись.

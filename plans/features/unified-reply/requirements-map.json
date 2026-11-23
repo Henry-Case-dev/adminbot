@@ -542,8 +542,51 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Права/состояние провайдеров до планирования (direct_capabilities) срезом не менялись; dedup/времена/ошибки в одной ToolEvidence тестами не проверены"
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Права/состояние провайдеров до планирования (direct_capabilities) срезом не менялись; dedup/времена/ошибки в одной ToolEvidence тестами не проверены",
+      "partial": true,
+      "partial_scope": "ToolEvidence.tool_events и общий run_tool_phase для direct/initiative доказаны тестами; pre-planning provider health остаётся capability-snapshot + execution-time rate limit — решение по live-пробе не принято.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "rfl": "UR-B-NB-03: pre-planning provider health — architecture/product decision",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "M-00105",
@@ -796,8 +839,51 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "SILENT/REACT покрыты (test_silent_react_zero_tool_calls), но утверждение про Observer (нет постоянного поиска по каждому окну) тестами не проверено"
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "SILENT/REACT покрыты (test_silent_react_zero_tool_calls), но утверждение про Observer (нет постоянного поиска по каждому окну) тестами не проверено",
+      "partial": true,
+      "partial_scope": "Observer source не содержит search/tool-пути (source-token тест), SILENT/REACT тесты существуют; живой observer tick не наблюдался.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "rfl": "UR-B-NB-02: live observer tick — preprod observation",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "M-00145",
@@ -836,11 +922,54 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
       "bgs_note": "BGS-07 §8 (UR-08 + tests): «0 утечек приватного текста» заменено на проверку реального payload — нет полного чата и секретов; разговор об участнике утечкой по умолчанию не считается.",
       "superseded_text": "На размеченном наборе открытых фактологических задач реальные поисковые вызовы происходят практически всегда: 100% явно поисковых, минимум 95% смешанных внешних, 0 утечек приватного текста и 0 ложных заявлений об успешном поиске.",
       "superseded_by": "BGS-01 (owner 2026-11-05)",
-      "pending_reason": "live_required=true, live_when=preprod: размеченного набора открытых задач и реального прогона нет"
+      "pending_reason": "live_required=true, live_when=preprod: размеченного набора открытых задач и реального прогона нет",
+      "partial": true,
+      "partial_scope": "нужен owner-approved размеченный набор и реальный прогон провайдера (100% explicit / ≥95% mixed, privacy, без ложных заявлений); unit-тестом не закрывается.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": false,
+        "rows_verified": false,
+        "rfl": "labeled set + real provider run",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "M-00153",
@@ -3893,9 +4022,36 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
       "pending_reason": "Осталось доказать остановку adaptive-добора при отсутствии прироста доказательств; дата веб-источника выделена в отдельную строку UR-SRC-DATE и здесь не требуется",
-      "split_to": ["UR-SRC-DATE"],
+      "split_to": [
+        "UR-SRC-DATE"
+      ],
       "split_note": "Разбиение по решению владельца 11.11.2026 (OI-2026-11-11-VMQ-TIME-FREEZE): дефект даты веб-источника ведётся отдельной работой со своим DONE и не ждёт VMQ-TIME и инспектора. Прежняя формулировка сохранена в acceptance_history, req_id не менялся.",
       "acceptance_history": [
         {
@@ -3906,7 +4062,25 @@
           "source_sha256": "95e5c7a13f3cbb1273ef4edd782fea980e169371c5d67ef9be9a69effb9ca056",
           "reason": "Владелец разделил работы: дата веб-источника получает собственный критерий DONE и не блокирует остаточную приёмку этой строки."
         }
-      ]
+      ],
+      "partial": true,
+      "partial_scope": "no-growth stop (`_has_evidence_growth`: non-duplicate, status=ok, out_chars>0) и bounded orchestrator prompt доказаны; L2-семантика «не приписывает поиску то, чего tool не вернул» покрыта частично.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "rfl": "L2 source/limits semantics — частично; live L2 trace не снималась",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00140",
@@ -4783,8 +4957,51 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Диалоговый сценарий «честно описывает инструменты и реально ищет» требует E2E/live (UR-G), юнит-доказательств нет"
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Диалоговый сценарий «честно описывает инструменты и реально ищет» требует E2E/live (UR-G), юнит-доказательств нет",
+      "partial": true,
+      "partial_scope": "unit/product-изменением не доказуемо: нужен реальный agent-run live/preprod turn с вопросом о доступной информации и трассой.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": false,
+        "rows_verified": false,
+        "rfl": "live/preprod dialogue turn + trace",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00249",
@@ -4799,8 +5016,51 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Диалоговый сценарий «правда, что ИИ тупеет…» требует E2E/live (UR-G), юнит-доказательств нет"
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Диалоговый сценарий «правда, что ИИ тупеет…» требует E2E/live (UR-G), юнит-доказательств нет",
+      "partial": true,
+      "partial_scope": "unit/product-изменением не доказуемо: нужен реальный live/preprod turn с научным утверждением и проверкой поиском.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": false,
+        "rows_verified": false,
+        "rfl": "live/preprod dialogue turn + trace",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00253",
@@ -8084,8 +8344,51 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Отсутствие бесконечных tool-loop/retry и запрет гигантского prompt без материала тестами не проверены; физические лимиты проверены частично"
+      "evidence": [
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "type": "test",
+          "ref": "UR-B tool/evidence fix: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "observation": "direct_execution.py +65/-0 (ToolEvidence.tool_events, _has_evidence_growth), test_unified_reply_ur_b_search_first.py +127/-0, 7 новых тестов; suites 60/35/200/52/37/19 passed; RED до фикса: empty-result adaptive не останавливался >120 c. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+          "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+          "produced_on": "8be55c487",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-B: plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md §1–§3",
+          "observation": "Одна структура ToolEvidence для обоих режимов, проекция без raw payload, trace_fields R17-safe; no-growth stop не меняет существующие лимиты; blocking=[], rows_verified=false, no VERIFIED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "review_commit": "8be55c487",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Отсутствие бесконечных tool-loop/retry и запрет гигантского prompt без материала тестами не проверены; физические лимиты проверены частично",
+      "partial": true,
+      "partial_scope": "no-growth stop и bounded prompt без полезного материала доказаны; физические API/timeout/resource/Telegram bounds не менялись и отдельно не перепроверялись.",
+      "ur_b_fix": {
+        "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+        "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "review": {
+          "commit": "8be55c487",
+          "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+          "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "rfl": "физические bounds — unchanged, отдельного прогона нет",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00481",
@@ -9473,5 +9776,281 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: строки остаются PENDING+PARTIAL; F3/F4 — инкремент без смены статусов"
+  },
+  "ur_b_fix_2026_11_23": {
+    "at": "2026-11-23",
+    "slice": "UR-B",
+    "increment": "tool/evidence minimal fix",
+    "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+    "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
+    "base": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+    "branch": "fix/ur-b-tool-evidence",
+    "code_parent": "ef6b190892a3b81636edfd142a7ffc64b60ba15f",
+    "initial_code": "85cc4e7c1b51222e6b0f19328766bc4107ae0a25",
+    "code_tree": "b1f4127b1f6edec2b1d48d8d6e1f851aa3bc0537",
+    "review": {
+      "commit": "8be55c487",
+      "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+      "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "scope": {
+      "product_files": [
+        "services/direct_execution.py"
+      ],
+      "product_lines": "+65/-0",
+      "tests": [
+        "tests/test_unified_reply_ur_b_search_first.py"
+      ],
+      "test_lines": "+127/-0",
+      "evidence_files": [
+        "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md"
+      ],
+      "other_product_files": 0,
+      "ddl": 0,
+      "acl": 0,
+      "ui": 0,
+      "embedding": 0,
+      "chat_prompts_changed": false
+    },
+    "tool_evidence": {
+      "one_structure": true,
+      "tool_events_fields": [
+        "round",
+        "tool",
+        "status",
+        "error_code",
+        "error_type",
+        "duplicate",
+        "attempt",
+        "duration_ms",
+        "out_chars",
+        "truncated",
+        "metered"
+      ],
+      "raw_data_args_urls_snippets": false,
+      "sources_source_ids_tool_trace_preserved": true,
+      "trace_fields_unchanged": true,
+      "direct_and_initiative_shared": true,
+      "no_prompt_weakening": true
+    },
+    "no_growth": {
+      "growth_condition": "non-duplicate, status == ok, out_chars > 0",
+      "empty_error_duplicate_stop": true,
+      "step_skipped": true,
+      "existing_cycle_max_steps_limits_unchanged": true,
+      "real_ok_event_counts": true,
+      "no_infinite_loop_test": true
+    },
+    "tests": {
+      "ur_b_search_first": 60,
+      "asap8_direct_d04": 35,
+      "live_wiring_evol_no_topic_review": 200,
+      "turn_d_writer_speech": 52,
+      "asap7_direct_l1": 37,
+      "ur_f_inspector_step2": 19,
+      "new_ur_b": 7,
+      "py_compile": 0,
+      "diff_check": 0,
+      "warnings": "15 leaked aiosqlite в inspector-run — hygiene, не падение"
+    },
+    "rows": {
+      "UR-03.1": "PARTIAL",
+      "UR-07.3": "PARTIAL",
+      "UR-BAN-02": "PARTIAL",
+      "UR-06.5": "PARTIAL",
+      "UR-17.7": "PARTIAL / RFL",
+      "UR-17.8": "PARTIAL / RFL",
+      "UR-08.2": "PARTIAL / RFL"
+    },
+    "addressed_rows": [
+      "UR-03.1",
+      "UR-07.3",
+      "UR-BAN-02",
+      "UR-06.5"
+    ],
+    "live_rfl_rows": [
+      "UR-17.7",
+      "UR-17.8",
+      "UR-08.2"
+    ],
+    "flags": {
+      "ur_b_increment": true,
+      "rows_verified": false,
+      "whole_ur_b": false,
+      "no_new_gate": true,
+      "threshold_change": false,
+      "prompt_weakening": false,
+      "product_scope_tool_evidence_only": true
+    },
+    "nonblocking": [
+      {
+        "id": "UR-B-NB-01",
+        "severity": "Low",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "no-growth проекция считает любой non-duplicate ok out_chars>0, даже при пустых source_ids; sources переносятся отдельно"
+      },
+      {
+        "id": "UR-B-NB-02",
+        "severity": "Info",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "UR-06.5 — static source-token тест; live observer tick остаётся preprod RFL"
+      },
+      {
+        "id": "UR-B-NB-03",
+        "severity": "Info",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "UR-03.1 provider health: capability snapshot + execution-time rate limit; pre-planning live probe — architecture/product decision"
+      },
+      {
+        "id": "UR-B-NB-04",
+        "severity": "Low",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "15 leaked aiosqlite connections в inspector-run — test hygiene"
+      }
+    ],
+    "rfl": [
+      "UR-17.7/UR-17.8 — реальные agent-run live/preprod реплики с трассой",
+      "UR-08.2 — owner-approved labeled set + real provider run (100%/95%, privacy, no false claims)",
+      "UR-06.5 — live observer tick, preprod observation",
+      "UR-03.1 — pre-planning provider health остаётся решением; текущее состояние — capability snapshot + rate limit на исполнении",
+      "production trace/effective flags не снимались; no deploy/SSH/LLM; no owner QA; no new gate"
+    ],
+    "next": {
+      "builder": "UR-C",
+      "status": "Builder running",
+      "slice_pending": 44,
+      "first_increment": {
+        "id": "UR-C-1",
+        "theme": "L1 без пред-усечения: build_l1_context получает отобранные фрагменты и бюджет стадии; L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS не режут семантику",
+        "rows": [
+          "UR-10",
+          "UR-10.0",
+          "UR-10.2",
+          "UR-10.5"
+        ],
+        "depends_on": [
+          "UR-A — PARTIAL (6 PENDING), поэтому dependency closure UR-A не evidenced VERIFIED",
+          "allocator core UR-11.3/UR-11.5 — VERIFIED (existing direct_context_composer)"
+        ],
+        "write_scope": [
+          "services/direct_l1.py",
+          "services/direct_chat_service.py (2 call sites: _plan_direct_l1, plan_initiative_decision)"
+        ],
+        "out_of_scope": [
+          "UR-11/UR-11.1/UR-11.4 — single-owner allocator/model_capacity (кластер D, следующий)",
+          "UR-09.1/09.2/09.6/09.7/11.6/12.4/23.6/23.8/UR-BAN-04 — live ContextSelection wiring (кластер B)",
+          "UR-21.* — UI inspector/param labels (14, кластер G)",
+          "UR-11.7/11.8/12.1/12.2/12.3/12.5 — param_catalog legacy (6, кластер E)",
+          "UR-13/13.1/13.4/13.6/13.8/UR-BAN-03 — memory types/pagination (6, кластер F)"
+        ]
+      },
+      "pending_clusters": {
+        "A_render_projections": [
+          "UR-RES-03",
+          "UR-09.9"
+        ],
+        "B_live_context_selection": [
+          "UR-09.1",
+          "UR-09.2",
+          "UR-09.6",
+          "UR-09.7",
+          "UR-11.6",
+          "UR-12.4",
+          "UR-23.6",
+          "UR-23.8",
+          "UR-BAN-04"
+        ],
+        "C_l1_pre_truncation": [
+          "UR-10",
+          "UR-10.0",
+          "UR-10.2",
+          "UR-10.5"
+        ],
+        "D_single_allocator": [
+          "UR-11",
+          "UR-11.1",
+          "UR-11.4"
+        ],
+        "E_param_catalog_legacy": [
+          "UR-11.7",
+          "UR-11.8",
+          "UR-12.1",
+          "UR-12.2",
+          "UR-12.3",
+          "UR-12.5"
+        ],
+        "F_memory_types_pagination": [
+          "UR-13",
+          "UR-13.1",
+          "UR-13.4",
+          "UR-13.6",
+          "UR-13.8",
+          "UR-BAN-03"
+        ],
+        "G_ui_inspector_labels": [
+          "UR-21.02",
+          "UR-21.03",
+          "UR-21.04",
+          "UR-21.05",
+          "UR-21.06",
+          "UR-21.07",
+          "UR-21.08",
+          "UR-21.09",
+          "UR-21.10",
+          "UR-21.11",
+          "UR-21.12",
+          "UR-21.14",
+          "UR-21.16",
+          "UR-21.18"
+        ]
+      },
+      "prework": "pending_reason 44 строк частично устарел: `build_context_selection` и tests/test_ur_context_selection.py в текущем HEAD отсутствуют (исторический срез 9ac64a61 переписан round1028 composer 2deb287c9); Builder обязан сверить каждую строку с HEAD до кода. Статусы этим binding не менялись; live allocator в HEAD — direct_context_composer.allocate_budget (2 call sites)."
+    },
+    "plan_note": "Отдельного plan.md у unified-reply нет: план — slice-graph.json. Состояние среза фиксируется в карте и backlog.",
+    "artifacts": [
+      {
+        "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
+        "sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
+        "commit": "33d6b0974",
+        "role": "builder evidence (code/tests/rows)"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
+        "sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
+        "commit": "8be55c487",
+        "role": "independent review APPROVED_FOR_RELEASE_PREPARATION"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/binding-2026-11-23.md",
+        "sha256": "efcb68e669a6080ae5b0af7f6b4b76d4a621b5fc1213725c64cb2e1cc35bff76",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "counts_2026_11_23_ur_b": {
+    "recorded_at": "2026-11-23",
+    "total": 262,
+    "VERIFIED": 165,
+    "PENDING": 97,
+    "changed_rows": {},
+    "why": "UR-B tool/evidence fix реализован (462cf1b22) и независимо одобрен (8be55c487 APPROVED_FOR_RELEASE_PREPARATION); 7 UR-B-строк помечены PARTIAL, VERIFIED не добавлен.",
+    "ur_b": {
+      "total": 24,
+      "VERIFIED": 17,
+      "PENDING": 7,
+      "partial_rows": 7
+    },
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус: в схеме карты статуса PARTIAL нет."
+  },
+  "gates_2026_11_23_ur_b": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_B": "check --stage review --slice UR-B --candidate edd7d4725… --repo . -> scoped=24 errors=24 (rc=1). 17 = no evidence bound к map-candidate edd7d4725 (2.58.189): VERIFIED-строки UR-B привязаны к своим историческим кандидатам; 7 = 'mandatory not [REVIEW,VERIFIED]' — все семь PARTIAL-строк.",
+    "deploy_UR_B": "check --stage deploy --slice UR-B --candidate edd7d4725… --repo . -> scoped=24 errors=30 (rc=1). 17 no-bound + 7 mandatory + 6 'required dependency UR-A is not evidenced VERIFIED' (три PARTIAL UR-A и три интеграционных зонтика).",
+    "release_UR_B": "check --stage release --slice UR-B --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=24 errors=30 (rc=1). Тот же состав; deployed==candidate==map matched, dependency closure UR-A не закрыт.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: статусы строк не менялись (PARTIAL — поле, не статус); UR-B 24 = 17 V / 7 PARTIAL."
   }
 }
