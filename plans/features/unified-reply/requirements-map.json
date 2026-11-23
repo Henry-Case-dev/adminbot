@@ -994,19 +994,38 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "inspection",
+          "ref": "Независимое ревью UR-C-2b r3, строка UR-09.1: plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "r3: canonical memory leg подключён один раз (build_memory_request + retrieve + collect_memory_fragments) с addressee_uid/reply_parent_uid/reply_parent_text/trigger_ref, fail-open; live 10/10, affected 327, 89, inspector 59, direct_chat 161, history 21 зелёные. Остаётся proof gap URC2-RFL-01: FakeDB не имеет search_messages_fts/search_graph_facts_fts, поэтому реальное извлечение старой ветки через mca_retrieval_context не доказано; строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "covers_row_acceptance": false,
+          "partial": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "pending_reason": "Memory leg реализован и проверен на FakeDB/FakeMemory, но фактическое извлечение содержимого старой ветки через mca_retrieval_context не доказано: в FakeDB нет search_messages_fts/search_graph_facts_fts (URC2-RFL-01).",
       "partial": true,
-      "partial_scope": "Seam trace: окно direct L2 по-прежнему старый block path; старая ветка не извлекается selection'ом с адресатом/reply-parent. 2b добавляет один canonical memory leg; если без регрессии нельзя — строка остаётся PARTIAL (URC2-RFL-01).",
+      "partial_scope": "Direct-L2 memory leg вызывается один раз с адресатом/reply-parent; доказательство — harness-уровень. Не доказано: реальные FTS-каналы и содержимое старой ветки, L1-пути и финальный L2-Writer adapter.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
         "target": "VERIFIED после 2b+review, иначе PARTIAL + URC2-RFL-01",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "current": "2b реализован (d17bf2e51), memory leg wired; r3 APPROVED_FOR_RELEASE_PREPARATION оставил строку PARTIAL из-за proof gap FakeDB (URC2-RFL-01).",
         "rows_verified": false,
-        "review_required": true
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
       }
     },
     {
@@ -1021,7 +1040,7 @@
       "acceptance": "ContextSelection собирается в фиксированном порядке приоритетов (P0 обращение и reply, ветка и правки, свежие соседи, память, конспект как карта тем, затем необязательный фон) с provenance у каждого фрагмента.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -1032,20 +1051,50 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-2b r3 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "direct L2 (2b): ровно один build_context_selection + один allocate_selection на live-ходе, allocate_budget=0, fixed_p0 вычитается один раз (selection_budget = budget − fixed); provenance event_blocks из selection, fallback recompose на той же полной selection без второго retrieval. Тесты test_live_one_build_one_allocate_and_zero_block_allocator, test_fallback_recompose_reuses_full_selection; live 10/10, affected 327, 89, inspector 59, direct_chat 161, history 21. Границы: direct-L1/L2 payload; финальный L2-Writer adapter и L1-пути вне (URC2B-R2-NB-02).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "test",
+          "ref": "tests/test_ur_c_2_live_wiring.py — live single-allocator и fallback recompose (candidate d17bf2e51)",
+          "observation": "test_live_one_build_one_allocate_and_zero_block_allocator: build=1, select=1, allocate_budget=0, fixed_p0>0, последний event block current; test_fallback_recompose_reuses_full_selection: fallback recompose на той же полной selection без второго retrieval; 10/10 live passed. provenance event_blocks kinds/roles/policy_version/dropped присутствуют.",
+          "artifact_path": "tests/test_ur_c_2_live_wiring.py",
+          "artifact_sha256": "45b8f45740dd617c5df85ae58f302ee22a55e61a13cc87f78bbc4ffc2444d216",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
-      "partial": true,
-      "partial_scope": "Direct L2 не собирает ContextSelection; порядок P0→…→фон и provenance per fragment появятся в 2b. 2a — только offline core/materializer.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
-        "target": "VERIFIED после 2b+review",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
-        "rows_verified": false,
-        "review_required": true
-      }
+        "target": "VERIFIED (direct-L2 scope)",
+        "current": "2b реализован (d17bf2e51) и принят r3: один build/один allocate, allocate_budget=0, provenance.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Direct-L2 payload: один ContextSelection + один allocate_selection, allocate_budget=0 в success-ветке, fixed P0 вычитается один раз, provenance per fragment (kind/role/source_ids/tokens/policy_version/dropped). Вне scope: L1-пути, финальный L2-Writer adapter (direct_execution.build_l2_fallback_adapter, URC2B-R2-NB-02), реальные FTS-каналы (URC2-RFL-01) и live mixed-tier order (UR-09.6)."
     },
     {
       "source_id": "M-00164",
@@ -4445,19 +4494,38 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "inspection",
+          "ref": "Независимое ревью UR-C-2b r3, строка UR-09.6: plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "r3: tiers 2/3/4 и порядок снятия покрыты offline/materializer-тестами, live trace dropped подтверждает классификацию (episode:7 → episode memory_tier_4, 81 tok; fact:9 → rag memory_tier_3, 41 tok), но это provenance/классификация, а не живой порядок выдачи. Candidate-bound live mixed-tier order-теста нет; строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "covers_row_acceptance": false,
+          "partial": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "pending_reason": "Tiers 2/3/4, dedup и порядок снятия реализованы; живой mixed-tier порядок (exact/lexical/reply → vector/episodes при нехватке бюджета) не подтверждён candidate-bound live-тестом.",
       "partial": true,
-      "partial_scope": "collect_memory_fragments без live caller; порядок tier 2→3→4 и dedup exact/lexical/reply → vector/episodes не в живом direct L2; 2b.",
+      "partial_scope": "Порядок tier 2→3→4 существует в selection/allocator, live dropped kinds честные (episode:7→episode tier_4, fact:9→rag tier_3); не доказан именно живой порядок выдачи при конкуренции exact/lexical/reply vs vector/episodes.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
         "target": "VERIFIED после 2b+review",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "current": "2b реализован (d17bf2e51); tiers/dedup есть, candidate-bound live mixed-tier order-теста нет — PARTIAL.",
         "rows_verified": false,
-        "review_required": true
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
       }
     },
     {
@@ -4472,7 +4540,7 @@
       "acceptance": "Running summary и широкий фон входят как карта тем с низшим доверием и не подменяют исходные источники.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "368f35055",
@@ -4483,20 +4551,59 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-C-2b r3 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "summary входит как AUTHORITY_BACKGROUND, не primary: unit test_ur_context_selection.py:847 (selection.summary[0].authority == AUTHORITY_BACKGROUND); candidate-bound live summary watermark/counts — test_summary_block_carries_window_range_not_invented_ids и test_summary_turn_composer_on_and_off_agree_on_counts (inspector 59 passed); source_ids не выдумываются, окно/счётчики сообщений не подменяются summary. affected 327, 89, direct_chat 161, history 21 зелёные на d17bf2e51.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "test",
+          "ref": "tests/test_ur_f_inspector_step1.py — summary watermark/counts и composer on/off (candidate d17bf2e51)",
+          "observation": "test_summary_block_carries_window_range_not_invented_ids: summary несёт window_start_ts/window_end_ts и не выдумывает id конспекта; test_summary_turn_composer_on_and_off_agree_on_counts: composer on/off дают одни и те же счётчики, summary не подменяет источники; inspector 59 passed.",
+          "artifact_path": "tests/test_ur_f_inspector_step1.py",
+          "artifact_sha256": "ea9b79cdabd2af804c7ad90ef8ca654aa42f93aa7ecc5af04039f27eded4407e",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "test",
+          "ref": "tests/test_ur_context_selection.py:847 — summary authority background (candidate d17bf2e51)",
+          "observation": "selection.summary[0].authority == AUTHORITY_BACKGROUND; summary не primary, provenance.memory_found=True, as_dict R17-safe.",
+          "artifact_path": "tests/test_ur_context_selection.py",
+          "artifact_sha256": "ada862b3464a503c5f24eb4dec7674628f0fa272e71a3b505c7051a9d816652f",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
-      "partial": true,
-      "partial_scope": "Summary/wide background живут как block text без authority/watermark selection; 2b даёт summary fragment P2 background и сохранение источников.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
         "target": "VERIFIED после 2b+review",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
-        "rows_verified": false,
-        "review_required": true
-      }
+        "current": "2b реализован (d17bf2e51) и принят r3: summary входит с authority=background, watermark/счётчики честные.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Summary как карта тем с низшим доверием: selection.summary[0].authority == AUTHORITY_BACKGROUND (unit), watermark window_start_ts/window_end_ts без выдуманного id, source_ids head пуст, доступные сообщения считаются по окну/цепочке/episode, а не по summary. Вне scope: полная live authority-матрица (UR-BAN-04) и mixed-tier порядок (UR-09.6)."
     },
     {
       "source_id": "L00162",
@@ -4865,19 +4972,38 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "inspection",
+          "ref": "Независимое ревью UR-C-2b r3, строка UR-11.6: plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "r3: raw double-failure сохраняет fixed P0 (map/target/sandwich) + current + reply-parent в CANONICAL_ORDER, fixed_p0_tokens = фактически отправленным fixed (84 == 84); normal capacity сохраняет current/reply-parent/fixed; part-aware materializer проходит; tight budget 20 < fixed 84 даёт явный physical_overflow без потери P0. Не хватает candidate-bound live tight-budget correction-P0 сценария → PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "covers_row_acceptance": false,
+          "partial": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "pending_reason": "Raw/fallback capacity и tight budget сохраняют P0 с явным overflow; candidate-bound live-сценарий, где correction-P0 конкурирует с остальным контекстом при tight budget, отсутствует.",
       "partial": true,
-      "partial_scope": "P0 закодирован в старом BLOCK_PRIORITY, а не в live ContextSelection; правки пользователя станут P0 (C1) только в 2b; 2a их типизирует офлайн.",
+      "partial_scope": "Correction P0/overflow покрыты materializer- и raw-capacity тестами (fixed_p0_tokens == фактически отправленным fixed); не доказан живой tight-budget сценарий с конкурирующим correction-P0.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
         "target": "VERIFIED после 2b+review",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "current": "2b реализован (d17bf2e51); raw double-failure и normal capacity держат P0, tight budget даёт явный physical_overflow; live tight-budget correction-P0 сценария нет — PARTIAL.",
         "rows_verified": false,
-        "review_required": true
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
       }
     },
     {
@@ -8763,19 +8889,38 @@
           "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+          "type": "inspection",
+          "ref": "Независимое ревью UR-C-2b r3, строка UR-BAN-04: plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "observation": "r3: fact background (AUTHORITY_BACKGROUND), bot supporting (AUTHORITY_SUPPORTING), summary background и episode primary подтверждены materializer-тестами; inspector 59 зелёный. Полная live authority-матрица (все классы × каналы × live payload) не доказана → PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "covers_row_acceptance": false,
+          "partial": true
         }
       ],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "pending_reason": "Authority-классы (primary/supporting/background) реализованы и покрыты точечно; полная живая матрица authority по всем источникам/каналам не проверена.",
       "partial": true,
-      "partial_scope": "Per-fragment authority и self_outputs в живом direct L2 отсутствуют; bot_statement=supporting / summary=background появятся в 2b.",
+      "partial_scope": "Проверены fact=background, bot=self supporting, summary=background, episode=primary (materializer + inspector); не проверена полная матрица всех источников в live payload.",
       "ur_c_2": {
         "cluster": "UR-C-2",
         "decision": "A2",
         "milestone_target": "2b",
         "target": "VERIFIED после 2b+review",
-        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "current": "2b реализован (d17bf2e51); authority-классы существуют, полная live authority matrix не доказана — PARTIAL.",
         "rows_verified": false,
-        "review_required": true
+        "review_required": true,
+        "review": {
+          "commit": "9669c32f1",
+          "candidate": "d17bf2e51",
+          "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df70809ecffeLalfFoySOlDYQT",
+          "blocking": []
+        }
       }
     },
     {
@@ -10921,6 +11066,107 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: A2 — решение/milestone-план, статусы строк не менялись (6 новых PARTIAL — поле, не статус).",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_c_2b_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-C-2",
+    "milestone": "2b",
+    "title": "live ContextSelection switch для direct L2 — PM binding после независимого ревью r3",
+    "decision": "A2",
+    "arch_decision": "20e55aa098e46c7296ff5ae25f8b87314bb450c5",
+    "branch": "fix/ur-c-2-context-selection",
+    "candidate": "d17bf2e516c77d2788896b4abc58af50ee0e607f",
+    "base": "e681d2c60fcee148627b68a15a2ebb31972e49dc",
+    "review": {
+      "commit": "9669c32f1",
+      "path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+      "sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "session": "ses_df70809ecffeLalfFoySOlDYQT",
+      "blocking": [],
+      "closed": [
+        "URC2B-R1-01",
+        "URC2B-R1-02",
+        "URC2B-R2-01",
+        "URC2B-R2-02"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-c-2b/ur-c-2b-2026-11-24.md",
+      "commit": "d17bf2e51",
+      "blob": "6caf572ed3732976a6137f5a70d70a247fc3e6fa",
+      "sha256": "218bb720e0bbdb42f2dac1d60f15d2c33dd0bde22a8b87a914680beeef880f41",
+      "note": "живёт на candidate-ветке; в planning master файла нет"
+    },
+    "rows": {
+      "UR-09.2": "VERIFIED (direct-L2 scope)",
+      "UR-09.7": "VERIFIED",
+      "UR-09.1": "PARTIAL — URC2-RFL-01 (FakeDB без FTS)",
+      "UR-09.6": "PARTIAL — нет live mixed-tier order",
+      "UR-11.6": "PARTIAL — нет live tight-budget correction-P0",
+      "UR-BAN-04": "PARTIAL — нет полной live authority matrix",
+      "UR-09.3": "VERIFIED (unchanged)",
+      "UR-09.4": "VERIFIED (unchanged, NB-01 — только emergency raw thread)",
+      "UR-09.5": "VERIFIED (unchanged)",
+      "UR-09.8": "VERIFIED (unchanged)"
+    },
+    "verified_added": 2,
+    "whole_ur_c": false,
+    "tests": {
+      "live_wiring": "10 passed (tests/test_ur_c_2_live_wiring.py)",
+      "affected": "327 passed",
+      "line_89": "89 passed",
+      "inspector": "59 passed",
+      "direct_chat": "161 passed",
+      "history_isolation": "21 passed",
+      "py_compile": "exit 0",
+      "diff_check": "exit 0"
+    },
+    "proof_limits": [
+      "Весь runtime-proof — pytest harness (FakeDB/FakeMemory/FakeLLM); реальных Telegram/DB/LLM/прод-проверок нет.",
+      "Deploy/SSH/LLM/прод не вызывались; вердикт pre-release, не выкладка.",
+      "NB-02: доказано для _build_user_content adapter, не для финального L2-Writer adapter."
+    ]
+  },
+  "counts_2026_11_24_ur_c_2b": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 167,
+    "PENDING": 95,
+    "changed_rows": {
+      "UR-09.2": "PENDING -> VERIFIED (direct-L2 scope)",
+      "UR-09.7": "PENDING -> VERIFIED"
+    },
+    "why": "r3 APPROVED_FOR_RELEASE_PREPARATION привязал UR-09.2/UR-09.7 в границах direct-L2; UR-09.1/09.6/11.6/UR-BAN-04 остались PARTIAL (PENDING); UR-09.3/09.4/09.5/09.8 остались VERIFIED; whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 24,
+      "PENDING": 42,
+      "partial_rows": 8
+    },
+    "partial_rows": [
+      "UR-10",
+      "UR-10.0",
+      "UR-10.2",
+      "UR-10.5",
+      "UR-09.1",
+      "UR-09.6",
+      "UR-11.6",
+      "UR-BAN-04"
+    ],
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_c_2b": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 42 'mandatory not [REVIEW,VERIFIED]' + 24 'no evidence bound to reviewed candidate'. Было 44 + 22: UR-09.2/09.7 перешли из mandatory в no-bound, потому что evidence привязано к slice-кандидату d17bf2e51, а map-кандидат — edd7d4725 (2.58.189); это та же ситуация, что у 21 ранее VERIFIED строки UR-C на 9ac64a61.",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата d17bf2e51. review — у UR-09.2/09.7 ошибок строк нет; deploy — у обеих только 'missing candidate-bound independent Reviewer approval', т.к. review-r3.md живёт в planning master, а тесты в ветке кода. Deploy-гейт станет проходимым в release-чекауте, где есть оба набора; подгонкой candidate_commit не форсировался.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 44/22 -> 42/24.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

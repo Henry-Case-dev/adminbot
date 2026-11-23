@@ -2034,3 +2034,68 @@ PM binding шести строк. Serialization: одна ветка `fix/ur-c-2
 2a → 2b → review → binding, без DDL/migrations/lockfiles, disjoint от parked VMQ/M5. Блокеры:
 2b ещё не реализован; production trace/effective flags не снимались; `URC2-RFL-01/02` — условные
 развилки, не разрешаются догадкой. Owner QA нет.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C-2b: r3 APPROVED, 2 строки VERIFIED, 4 PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-2b/binding-2026-11-24.md`
+(sha256 `ef430652a9b2c348d4d6c5351e4b4ff34ced5fe2444c36f0a393bd2f18925fc3`); ревью r3 — коммит `9669c32f1`,
+`ur-c-2b/review-r3.md`, sha256 `167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f`,
+вердикт **APPROVED_FOR_RELEASE_PREPARATION**, `blocking=[]`, Reviewer
+`ses_df70809ecffeLalfFoySOlDYQT`; кандидат `d17bf2e51` (base `e681d2c60`), ветка
+`fix/ur-c-2-context-selection`. Карта: `#ur_c_2b_bind_2026_11_24`,
+`#counts_2026_11_24_ur_c_2b`, `#gates_2026_11_24_ur_c_2b`. Плана-файла у unified-reply нет —
+план это `slice-graph.json`.
+
+Счётчики: unified-reply **262 = 167 V / 95 P** (было 165/97); UR-C **66 = 24 V / 42 P**
+(PARTIAL 10 → **8**). VERIFIED добавлены `UR-09.2` (direct-L2 scope) и `UR-09.7`;
+`UR-09.3/09.4/09.5/09.8` остались VERIFIED; `UR-09.1/09.6/11.6/UR-BAN-04` остались
+PENDING + PARTIAL. Whole-UR-C и whole-task DONE нет; release dependency UR-A не закрыта.
+
+- [Rows / **VERIFIED**] `UR-09.2` — direct-L2 payload: один `build_context_selection`
+  (`allocate=False`) + ровно один `allocate_selection`, `allocate_budget=0`, `fixed_p0_tokens`
+  один раз, provenance `event_blocks`, fallback recompose на той же selection без второго
+  retrieval. `UR-09.7` — summary `AUTHORITY_BACKGROUND`, watermark без выдуманного id,
+  composer on/off сходятся по счётчикам. Доказательства: review-r3 (covers=true),
+  `tests/test_ur_c_2_live_wiring.py`, `tests/test_ur_f_inspector_step1.py`,
+  `tests/test_ur_context_selection.py` (sha сняты с блобов `d17bf2e51`).
+- [Rows / **PARTIAL** — обновляет пункт выше] `UR-09.1` — memory leg реализован (один вызов,
+  addressee/reply-parent, fail-open), но реальное извлечение старой ветки не доказано:
+  в FakeDB нет `search_messages_fts`/`search_graph_facts_fts`. `UR-09.6` — tiers/dedup есть,
+  candidate-bound live mixed-tier order-теста нет. `UR-11.6` — raw double-failure и normal
+  capacity держат P0, tight budget даёт явный overflow; live tight-budget correction-P0
+  сценария нет. `UR-BAN-04` — authority-классы точечно подтверждены, полной live матрицы нет.
+- [RFL / **update** `URC2-RFL-01`] Формулировка меняется: это больше не риск регрессии
+  реализации, а **proof gap**. Owner: UR-C-2 follow-up (Builder/Reviewer следующего
+  инкремента). Trigger: harness/стенд с реальными
+  `search_messages_fts`/`search_graph_facts_fts` либо read-only staging. Гейт не создаётся.
+- [RFL / **closed** `URC2-RFL-02`] Второй cut owner не потребовался: на success-ветке
+  `allocate_budget=0`, owner — `allocate_selection`. Запись выше оставлена как история.
+- [RFL / `URC2B-R2-NB-02`, Medium, **integration**] Финальный L2 Writer fallback использует
+  `direct_execution.build_l2_fallback_adapter`; generic adapter exception по-прежнему
+  primary-as-is. Доказательство r3 покрывает только `_build_user_content` adapter, поэтому
+  «универсального no-primary» не заявляем. Owner: интеграция UR-C-2 ↔ UR-11.
+  Trigger: решение по единому fallback-контракту Writer'а. Не блокер этого среза и не новый гейт.
+- [RFL / `URC2B-R2-NB-03`, Low] persisted `turn_trace` теряет tokens/source_ids и считает
+  compression события как dropped. Owner: наблюдаемость (UR-F/инспектор). Trigger: следующая
+  правка trace-консьюмера.
+- [RFL / `URC2B-R2-NB-01`, Low] stale имя/docstring cut-header quote test в
+  `tests/test_ur_f_inspector_step1.py:1138`. Owner: тестовая гигиена. Trigger: ближайшая правка
+  этого файла.
+- [RFL / `URC2B-R3-NB-01`, Low, **backlog**] Emergency raw thread (двойной внутренний отказ
+  allocator+materializer) идёт без chain-header/branch; текст родителя сохранён и отделён от
+  `<Current_Question>`, потерь нет. Owner: `UR-09.4`, только если строку читать как «любой
+  fallback». Trigger: отдельное решение по формату raw-capacity.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` (2.58.189) — **66/72/72**. Состав review сместился **44/22 → 42/24**
+  (mandatory / no-bound): `UR-09.2/09.7` теперь связаны с slice-кандидатом `d17bf2e51`, как
+  ранее 21 строка UR-C с `9ac64a61`. Не форсировалось; зелёными гейты не объявлены.
+  deploy/release дополнительно 6 `required dependency UR-A is not evidenced VERIFIED`.
+  Probe в чекауте кандидата: review — у обеих строк ошибок нет; deploy — только отсутствие
+  review-артефакта в ветке кода (он в planning master), т.е. release-чекаут должен содержать
+  оба набора.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; весь runtime-proof — pytest harness
+  (FakeDB/FakeMemory/FakeLLM). `UR-09.2` VERIFIED только для direct-L2; L1-пути и финальный
+  L2-Writer adapter вне scope. Owner QA не назначался; новых гейтов/порогов нет.
+
+Дальше: **release preparation / очередь — Orchestrator**. PM-часть закрыта: строки, счётчики,
+гейты, RFL и binding зафиксированы; `progress_scope.json` и `workflow_state.md` не менялись.
