@@ -456,6 +456,34 @@ PENDING-строк M2 перенесены по полю `slice`, текст acc
 - **Доказательство:** `evidence/m5a/release-2.58.237/binding-2026-11-23.md`; карта
   `binding_2026_11_23_m5a_release` / `counts_2026_11_23_m5a_release`.
 
+### 7.3. M5A закрыт по строкам, M5B доведён до REVIEW — 2026-11-23 (candidate binding)
+
+- **M5A 3 REVIEW → VERIFIED:** кандидат `19a4fabbc` (код `0907dbae6`, база `f40402660`), review
+  `86dc3f32e` — `APPROVED_FOR_RELEASE_PREPARATION`, blocking=[]. Дельта: `experience_diagnostics.py`
+  +14 (API-витрина `fresh_lag.stage_status/partial/partial_reasons/semantic_batches_run`), тест
+  +125, evidence +181; `services/mca_experience_jobs.py` не тронут. M5A 24 passed, focused 318/377,
+  RED на базе, 4 мутации убиты. Закрыты `MAC-S7-392`, `MAC-S15-06`, `MAC-S7-LIMIT-01`.
+- **M5B `MAC-EXP-08` → REVIEW/RFL:** кандидат `697a28f9e` (tip `a8a3d75a2`, parent_reviewed
+  `4b79360c7`, база `f40402660`), review `e13249472` — `APPROVED_FOR_RELEASE_PREPARATION`.
+  P3 preference gate + defense-in-depth в validate/activate; RED на parent 3 failed/1 passed;
+  мутации gate/defense убиты; 11/66/309 тестов. `M5B-R1-F01` и N01–N04 CLOSED, `N05` OPEN
+  (CRLF в `evidence/m5b/mac-exp-08.md`, `git diff --check` exit 2). **Не VERIFIED:**
+  `live_required=true` (preprod) — реальная пара GLOBAL OFF+CHAT ON не измерялась.
+- **Счётчики:** 163/27/12/86 → **166 V / 25 R / 12 L / 85 P**; M5A **23 V / 0 R / 1 P** из 24;
+  M5B 0/1/0. `MAC-M5-01` остаётся PENDING (M5C + native question), эпик не DONE.
+- **Гейты (без форсирования):** plan `errors=0`; review/deploy M5A @ `19a4fabbc` `errors=21`
+  (11 deployed-bound строк не перепривязаны + `MAC-M5-01` + 9 исторических `MAC-EXP-*`; три новые
+  строки ошибок не имеют); review M5B `errors=2` (map-level candidate mismatch + live-гэп),
+  deploy M5B `errors=32` (+30 dependency-closure); release M5A `errors=22`, M5B `errors=33`.
+- **Релиз:** combined code-only **2.58.238** (`release/mod-acl-m5a3-m5b-2.58.238`, tip
+  `f5567fccd`, DDL 0) собран, но **не отревьюен и не выкачен** — binding остаётся candidate-bound.
+- **Следующий слот:** delta review + выкат 2.58.238; затем **M5C** (bounded read-only
+  production-proof + native question `MAC-AMD-01`) — единственный оставшийся срез M5 и блокер
+  `MAC-M5-01`/M6. M5B live preprod логично снять в том же ограниченном read-only сеансе.
+  VMQ MEM-07 re-measure ждёт провайдера embeddings; M6 заблокирован M5C.
+- **Доказательство:** `evidence/binding-2026-11-23-m5a3-m5b.md`; карта `candidates_2026_11_23`,
+  `binding_2026_11_23_m5a3_m5b`, `counts_2026_11_23_m5a3_m5b`.
+
 - **Немедленно исполнимого кода по опыту нет:** M5A и M5L выкачены и доказаны, новых правок продукта
   эти срезы не требуют.
 - **M5L-OBS — наблюдение, а не работа Builder.** Условия (`MAC-LSN-07…11`): архивный курсор и

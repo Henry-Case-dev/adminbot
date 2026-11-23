@@ -1159,3 +1159,56 @@ M5A — файлы M5B не пересекают). `vmq-onto-01` MEM-07 re-measu
 провайдером embeddings (`EMBED_API_FAILED`/KNN `provider_unavailable`). M5C (21 PENDING,
 `depends_on M5A, M5B`, native question) и M6 (28 PENDING, `depends_on M4C, M5C`) заблокированы
 зависимостями. Это не новый эпик/очередь, не owner QA и не основание останавливать очередь.
+
+## Дополнения 2026-11-23 (MOD-ACL-UX-01: M5A 3 REVIEW закрыты, M5B MAC-EXP-08 → REVIEW/RFL)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/binding-2026-11-23-m5a3-m5b.md`
+(sha256 `d9613597d4cd483775daa0b6dc206cdec9a17a0547a6ce288e3fd562c599c335`); карта
+`requirements-map.json#candidates_2026_11_23` / `#binding_2026_11_23_m5a3_m5b` /
+`#counts_2026_11_23_m5a3_m5b` / `#gate_status.m5a3_m5b_2_58_237_candidate_gates_2026_11_23`.
+
+M5A: независимый re-review `86dc3f32e` (`m5a/review-r2.md`, sha256 `0b28af49…`) —
+`APPROVED_FOR_RELEASE_PREPARATION`, blocking=[]. Кандидат `19a4fabbc` (код `0907dbae6`, база
+`f40402660`/2.58.237): `services/experience_diagnostics.py` +14 (API-витрина stage-полей),
+тест +125, evidence +181; M5A 24 passed, focused 318/377, RED на базе, мутации M1–M4 убиты.
+`MAC-S7-392`, `MAC-S15-06`, `MAC-S7-LIMIT-01` → **VERIFIED** (закрыты `M5A-R1-02/03/04`).
+
+M5B: независимый re-review `e13249472` (`m5b/review-r2.md`, sha256 `2bd3a1cb…`) —
+`APPROVED_FOR_RELEASE_PREPARATION`, blocking=[]. Кандидат `697a28f9e` (tip `a8a3d75a2`,
+parent_reviewed `4b79360c7`, база `f40402660`): P3 preference gate +
+defense-in-depth в validate/activate (+29 строк), новый тест +382. RED на `4b79360c7` —
+3 failed/1 passed; мутации gate/defense убиты; 11 M5B / 66 M2+M5A+M5B / 309 related.
+`M5B-R1-F01` и N01–N04 **CLOSED**, `N05` **OPEN**. `MAC-EXP-08` → **REVIEW/RFL**, не VERIFIED:
+`live_required=true` (preprod), реальная пара GLOBAL OFF + CHAT ON / GLOBAL ON + CHAT OFF
+на production не измерялась.
+
+Счётчики: 163/27/12/86 → **166 V / 25 R / 12 L / 85 P**; M5A **23 V / 0 R / 1 P** из 24;
+M5B 0 V / 1 R / 0 P. `MAC-M5-01` остаётся PENDING (M5C + native question); эпик не DONE.
+Combined code-only **2.58.238** (`release/mod-acl-m5a3-m5b-2.58.238`, tip `f5567fccd`, DDL 0)
+собран, но не отревьюен и не выкачен — привязка остаётся candidate-bound.
+
+- [M5A-R2-01 / Low, **legacy payload**] Для payload без `semantic_progress` API отдаёт
+  `stage_status="unknown"` (честно), но `partial=False` / `semantic_batches_run=0` — это default
+  отсутствующих данных, а не факт. Текущий durable payload покрыт тестом; не блокирует.
+- [M5A-R2-02 / Info, **test count**] Builder 356 focused vs Reviewer 318 (20 файлов) / 377
+  (23 файла); разный выбор файлов, падений нет.
+- [M5A-R2-03 / Info, **pre-existing**] `test_deep_sleep_not_mixed_with_lessons` падает и на базе;
+  файл/код кандидатом не менялись.
+- [M5A-R2-04 / **release**] Включать M5A 3 REVIEW в 2.58.238 (combined с M5B); не ждать M5B для
+  верификации строк и не создавать дублирующий релизный поезд.
+- [M5B-R1-N05 / Low, **evidence hygiene**] `evidence/m5b/mac-exp-08.md` хранится с CRLF;
+  `git diff --check f40402660..a8a3d75a2` = exit 2 (только этот файл). Продуктового влияния нет;
+  нормализовать при сборке релиза или принять как evidence-гигиену. Проверено PM независимо.
+- [M5B live / **RFL, blocking VERIFIED**] Реальная пара GLOBAL OFF + CHAT ON / GLOBAL ON + CHAT OFF
+  (тик, job, данные, effective-state) на production не измерялась — единственная причина, почему
+  `MAC-EXP-08` не VERIFIED. Предложенная Builder'ом `live`-запись не принята: измерения нет.
+- [M5B consumer gate / **RFL**] Гейт для уже существующих OFF-уроков в retrieval — `MAC-M2-01`
+  PENDING, вне write scope M5B; в M5B не менялся.
+
+Следующий dependency-ready слот: delta review + выкат **2.58.238** (Reviewer/DevOps), затем
+**M5C** — bounded read-only production-proof (60–90 мин) + **native question `MAC-AMD-01`**:
+единственный оставшийся срез M5, блокер `MAC-M5-01` и M6. M5B live preprod логично снять в том же
+ограниченном read-only сеансе (те же курсоры/тик/effective-state) — это закрывает `MAC-EXP-08`
+до VERIFIED без отдельного поезда. `vmq-onto-01` MEM-07 re-measure — read-only, внешне заблокирован
+провайдером embeddings. M6 (`depends_on M4C, M5C`, 28 PENDING) начинается только после M5C.
+Owner QA не назначается; Human Gate — только реальный вопрос `MAC-AMD-01`.
