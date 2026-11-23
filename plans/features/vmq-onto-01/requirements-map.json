@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
   "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
   "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
-  "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
+  "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
   "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
   "current_production_2026_11_13": {
     "version": "2.58.198",
@@ -43,7 +43,7 @@
     "scope_effect": "Привязка читается как «на какой прод-базе снят baseline после выката», а не как приёмка строк: ни одна строка VMQ этим полем не закрывается.",
     "not_an_owner_input": "факт производства, а не новое требование владельца"
   },
-  "candidate_note": "[историческая запись: верна до 2026-11-15; текущее верхнеуровневое значение — см. top_level_binding_note_2026_11_15] candidate_commit обозначает кандидата в ревью: замороженный кандидат слайса VMQ-MEM-TIME 709865f6 (ветка vmq/time-bias, цепочка 31991b6f -> 81d98530 -> 709865f6, линия прода 92070d0e). deployed_commit = 0fed5845 (2.58.183) с 11.11.2026: слайс впервые вышел в 2.58.182 (446cbf0b) и остаётся на проде в 2.58.183, единственное отличие которой — перенос stem_word и таблиц окончаний в нейтральный services/text_morphology.py с байт-идентичным поведением (раздел deployment_evidence.follow_up_2_58_183). Каждая запись evidence несёт собственный candidate_commit, поэтому привязки слайса к 709865f6 не переоцениваются и не переносятся, а все девять строк VMQ-TIME-01..09 остаются PENDING. [2026-11-11: верхнеуровневый deployed_commit переведён на 952b9ebd (2.58.187, следующая ступень памяти); привязки слайса VMQ-MEM-TIME к 709865f6 и запись follow_up_2_58_183 сохранены без переоценки — см. deployment_evidence.follow_up_2_58_187.]",
+  "candidate_note": "[историческая запись: верна до 2026-11-15; текущее верхнеуровневое значение — см. top_level_binding_note_2026_11_15] candidate_commit обозначает кандидата в ревью: замороженный кандидат слайса VMQ-MEM-TIME 709865f6 (ветка vmq/time-bias, цепочка 31991b6f -> 81d98530 -> 709865f6, линия прода 92070d0e). deployed_commit = 0fed5845 (2.58.183) с 11.11.2026: слайс впервые вышел в 2.58.182 (446cbf0b) и остаётся на проде в 2.58.183, единственное отличие которой — перенос stem_word и таблиц окончаний в нейтральный services/text_morphology.py с байт-идентичным поведением (раздел deployment_evidence.follow_up_2_58_183). Каждая запись evidence несёт собственный candidate_commit, поэтому привязки слайса к 709865f6 не переоцениваются и не переносятся, а все девять строк VMQ-TIME-01..09 остаются PENDING. [2026-11-11: верхнеуровневый deployed_commit переведён на 952b9ebd (2.58.187, следующая ступень памяти); привязки слайса VMQ-MEM-TIME к 709865f6 и запись follow_up_2_58_183 сохранены без переоценки — см. deployment_evidence.follow_up_2_58_187.] | 2026-11-23 (M5C/VMQ root cause): production = 2.58.238 @ b81ec52aa (release-only tip); evidence строк VMQ-MEM-02/03/04 привязано к read-only root-cause 0e84f545a на snapshot 2.58.225 (retrieval-функции между 2.58.225 и 2.58.238 не менялись, RC §0). Ни одна VMQ-строка не повышена: MEM-02 PENDING→REVIEW, MEM-04 READY_FOR_LIVE→REVIEW (честная коррекция), MEM-03 остаётся REVIEW. VERIFIED не заявлен; vector leg/L1 — RFL.",
   "deployment_note_2_58_183": {
     "slice": "VMQ-MEM-TIME",
     "shipped_in": "2.58.182 @ 446cbf0b (с линии 92070d0e), затем 2.58.183 @ 0fed5845",
@@ -4072,7 +4072,7 @@
       "acceptance": "Для каждого прогона каждого класса сохранён фактический retrieval-след: какие эпизоды реально извлечены (episode/source ref), из каких периодов (даты), с какими источниками (source refs и авторы) и связями (тип и направление отношения). След снят с существующего retrieve()/Writer bundle, а не восстановлен из текста ответа, и позволяет проверить каждое фактическое утверждение по оригиналу в том же чате.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "REVIEW",
       "evidence": [
         {
           "type": "inspection",
@@ -4083,6 +4083,18 @@
           "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
           "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
           "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
+        },
+        {
+          "candidate_commit": "0e84f545ad4e0f1f29ba78c81dedfc0c25453b1f",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "type": "inspection",
+          "ref": "VMQ-MEM-02 root cause §2.1/§2.2/§3: фасад cap 200, episode-канал не запрашивается, message→anchor без порога",
+          "observation": "Read-only root cause на deployed 2.58.238 (snapshot 2.58.225) объясняет пробелы трейса: фасад `list_stories_for_retrieval` сортирует 213 новых + legacy по updated_at и режет до 200, поэтому legacy 8 (2022/нач. 2023) вытеснены 198 новыми историями; mapping legacy↔new пуст, поэтому новые UUID-истории не засчитываются как попадания в 14 lore (3/14). Production `<Old_Episode>` вообще не запрашивает episode-канал (channels=('exact','lexical')), а `_add_anchor` не принимает entity_type='episode' — поэтому per-run episode/source-ref на строку отсутствует не случайно, а by design. Закрытие строки (per-row episode/source ref, авторы, связи тип/направление) требует фикса RC-B1/RC-B2 и новой трассы; VERIFIED не заявляется.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+          "artifact_sha256": "6ffae4fac3641d7ce7cbe6250d691d1a432a0b18cdf63eb1868d38d5ebe1cdf5",
+          "covers_row_acceptance": false,
+          "evidence_class": "root_cause_analysis_read_only",
+          "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
         }
       ],
       "expected_evidence": [
@@ -4149,6 +4161,17 @@
         "remaining": "В следе нет episode/source-ref на строку и нет авторов на строку (origin — только тип источника; sources есть лишь счётчиком в tool-envelope). Связи типа/направления не наблюдались ни разу и в корпусе отсутствуют. Один чат, одна формулировка на класс, один прогон, копия БД ≠ live; L1 не измерен; векторная нога не исполнена (compat_not_proven).",
         "why_not_review": "Клаузы «episode/source ref», «авторы» и «связи (тип и направление)» не покрыты; перевод в REVIEW скрыл бы реальный пробел.",
         "owner_action_required": false
+      },
+      "rc_root_cause_2026_11_23": {
+        "status": "REVIEW (PENDING → REVIEW)",
+        "covered": "причина отсутствия episode/source-ref в трейсе (RC-B1 фасад, RC-B2 production-путь), SQL-подтверждение вытеснения legacy",
+        "still_missing": [
+          "episode/source ref на каждую строку и авторы на строку в per-run трейсе",
+          "связи: тип/направление не наблюдались ни разу (mca_associations=0, edges есть)",
+          "ссылка на выложенное поколение 2.58.238 (трейс снят на 2.58.217/кандидате)"
+        ],
+        "why_not_verified": "root cause объясняет пробел, но не создаёт отсутствующий трейс; приёмочные клаузы не покрыты",
+        "owner_action_required": false
       }
     },
     {
@@ -4165,7 +4188,7 @@
       "live_when": "preprod",
       "status": "REVIEW",
       "evidence": [
-                {
+        {
           "type": "inspection",
           "ref": "plans/features/vmq-onto-01/evidence/vmq-mem/metrics-comparison.json (metric_definitions, by_class, temporal_accuracy, relations_metric, limits) + measurement-2026-11-15.md §3/§7",
           "observation": "Четыре величины посчитаны со знаменателями по каждому из 9 классов: coverage_ratio_vs_support с coverage_hit_years/coverage_miss_years (0.0–1.0); chronological_accuracy только там, где цель явная (D 2023: 0/9 строк и 0/82 сообщений; T2 pre-2026: 0/10; T3 2026: 10/10); relevance — детерминированный предикат (0.111…0.5) без LLM-судьи; fabricated_relations 0/0 — вакуумно (relations_delivered=0, edges_with_sources=0), и сам артефакт фиксирует это в limits. Метод и знаменатели воспроизводимы из run-retrieval-trace.json того же прогона; sha256 харнесса зафиксированы в harness. Ограничение: прогон на c97c06e4/f7a9c596, не на 5046090c7.",
@@ -4175,6 +4198,18 @@
           "candidate_deployed": false,
           "evidence_class": "candidate_probe_not_live",
           "remaining": "fabricated_relations вакуумна (0/0); relevance — предикат, не судья; прогон не на 5046090c7; один чат/один прогон; Reviewer close-out отсутствует"
+        },
+        {
+          "candidate_commit": "0e84f545ad4e0f1f29ba78c81dedfc0c25453b1f",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "type": "inspection",
+          "ref": "VMQ-MEM-03 root cause §2.1–§2.5, §3: почему метрики матрицы именно такие",
+          "observation": "Root cause объясняет значения четырёх метрик: coverage 3/14 по эпизодам — вытеснение legacy фасадом (RC-B1) и отсутствие episode-канала в production (RC-B2); хронологическая ошибка D — нет graph_fact у 60823 (RC-D1), consumer выбрасывает message-кандидаты (RC-D2), `<Old_Episode>` берёт order='time' LIMIT 8 (RC-D3); relevance базы — degraded FTS OR по 'с' (19 823) и historical-сортировка по weight (RC-B3); fabricated_relations 0/0 остаётся вакуумной (RC-E2). Методика и знаменатели не менялись; Reviewer close-out по-прежнему отсутствует, поэтому REVIEW сохранён.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+          "artifact_sha256": "6ffae4fac3641d7ce7cbe6250d691d1a432a0b18cdf63eb1868d38d5ebe1cdf5",
+          "covers_row_acceptance": false,
+          "evidence_class": "root_cause_analysis_read_only",
+          "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
         }
       ],
       "expected_evidence": [
@@ -4241,6 +4276,16 @@
         "remaining": "Четыре метрики (coverage vs размеченный эталон, chronological accuracy, relevance, fabricated relations) на этом поколении не пересчитывались; metrics-comparison.json остаётся на c97c06e4/f7a9c596, fabricated_relations 0/0 вакуумно, relevance — детерминированный предикат. Независимый Reviewer close-out отсутствует.",
         "why_not_verified": "A2 даёт воспроизводимость состава, но не метрики и не Reviewer-вердикт; REVIEW сохранён.",
         "owner_action_required": false
+      },
+      "rc_root_cause_2026_11_23": {
+        "status": "REVIEW (сохранён)",
+        "covered": "причинное объяснение всех четырёх метрик на уровне кода + read-only SQL",
+        "still_missing": [
+          "пересчёт метрик на выложенном поколении 2.58.238",
+          "независимый Reviewer close-out методики",
+          "fabricated_relations остаётся вакуумной (0/0)"
+        ],
+        "owner_action_required": false
       }
     },
     {
@@ -4269,10 +4314,9 @@
         "status_effect": "none",
         "wait_note": "Wait не менялся; паритет читается по семи сценариям/метрикам, без годовой доли и без закрытия одним кейсом."
       },
-
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "REVIEW",
       "evidence": [
         {
           "type": "inspection",
@@ -4293,9 +4337,21 @@
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/slice-d-final-approval.md",
           "artifact_sha256": "e5c99b6c80e158bf4df17568ceee1444ce570d2cf589a24bd1dd82d60bae446f",
           "observation": "Reviewer Approved (predeploy) на Slice D; N10 (L1 `memory_scope` не измерен) записан как честный gap, разрешающий predeploy-одобрение, но НЕ закрывающий MEM-04/TIME-01."
+        },
+        {
+          "candidate_commit": "0e84f545ad4e0f1f29ba78c81dedfc0c25453b1f",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "type": "inspection",
+          "ref": "VMQ-MEM-04 root cause §2.1–§2.5, §3: паритет не достигается, причины стабильные",
+          "observation": "Root cause доказывает, что не-паритет обычного пути — не случайность и не vector-артефакт: B (3/14 legacy, нет episode-канала), D (нет graph_fact у цели, message-drop, time-order LIMIT 8, append 2), A1 (стемминг 'шизах', query_marker без period_replace), C (598/611 subject-фактов помечены world_knowledge и исключены), E (порог 2 общих основы режет Диану, append 2) — все RC стабильны и не зависят от vector-ноги. Поэтому live-наблюдение паритета до corrective дало бы ложный результат; READY_FOR_LIVE понижен до REVIEW.",
+          "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+          "artifact_sha256": "6ffae4fac3641d7ce7cbe6250d691d1a432a0b18cdf63eb1868d38d5ebe1cdf5",
+          "covers_row_acceptance": false,
+          "evidence_class": "root_cause_analysis_read_only",
+          "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
         }
       ],
-            "expected_evidence": [
+      "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/parity-report.md",
@@ -4369,7 +4425,16 @@
         "action": "Независимый Reviewer подтверждает или отклоняет точные объекты postrelease_wait; до этого строка остаётся READY_FOR_LIVE без VERIFIED."
       },
       "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
-      "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: инженерия (Slice C/D) выложена, оставшееся обязательное доказательство — реальный L1-ход deployed-процесса и численная матрица; не отменяет и не понижает приёмку, VERIFIED не заявляется."
+      "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: инженерия (Slice C/D) выложена, оставшееся обязательное доказательство — реальный L1-ход deployed-процесса и численная матрица; не отменяет и не понижает приёмку, VERIFIED не заявляется.",
+      "status_correction_2026_11_23": {
+        "from": "READY_FOR_LIVE",
+        "to": "REVIEW",
+        "why": "root cause установил причины не-паритета (RC-B1/B2, D1–D4, A2, C1/C2, E1); обязательный live-паритет до corrective не может пройти, а READY_FOR_LIVE означал бы «инженерия принята, ждём наблюдения» — это неверно",
+        "not_a_silent_downgrade": "понижение зафиксировано здесь и в evidence; acceptance строки (включая owner direction 2026-11-20) не менялся",
+        "postrelease_wait_effect": "существующий postrelease_wait сохранён как история и не активируется: паритет (parity-report.md) не может быть снят до corrective RC-B/D/A1/C/E",
+        "restore_condition": "после corrective: пересчёт матрицы на 2.58.239+, Reviewer close-out, затем REViEW→READY_FOR_LIVE→live parity",
+        "owner_action_required": false
+      }
     },
     {
       "source_id": "MAN-MEM-05",
@@ -17745,7 +17810,7 @@
     "not_an_owner_input": "факт производства, а не требование владельца"
   },
   "candidate_version": "2.58.217",
-  "deployed_version": "2.58.220",
+  "deployed_version": "2.58.238",
   "current_production_2026_11_16": {
     "version": "2.58.208",
     "deployed_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
@@ -20926,5 +20991,360 @@
       "relations/provenance data absent (mca_associations=0); fabricated-relations metric not_applicable"
     ],
     "owner_action_required": false
+  },
+  "gates_2026_11_23_vmq_rc": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет candidate-bound Reviewer approval + live-clause. Это историческая бухгалтерия: строки привязаны к разным поколениям, нового product-кандидата нет (binding — evidence-уровня).",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' (MEM-01/02/03/04/07) + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0
+  },
+  "current_production_2026_11_23_vmq_rc": {
+    "at": "2026-11-23",
+    "commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "version": "2.58.238",
+    "note": "release-only tip; e64e837f0 docs-only не выкачен; retrieval-функции VMQ между 2.58.225 и 2.58.238 не менялись"
+  },
+  "root_cause_2026_11_23_mem02_03": {
+    "at": "2026-11-23",
+    "evidence": {
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+      "sha256": "6ffae4fac3641d7ce7cbe6250d691d1a432a0b18cdf63eb1868d38d5ebe1cdf5",
+      "commit": "0e84f545ad4e0f1f29ba78c81dedfc0c25453b1f"
+    },
+    "deployed": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "deployed_version": "2.58.238",
+    "snapshot": {
+      "path": "WorkspaceData/accept/p0-hc/snapshot-2.58.225.db",
+      "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+      "schema": 48,
+      "chat": "-1002661910336",
+      "messages": 2087571,
+      "as_of": "2026-11-20T15:14:26Z"
+    },
+    "mode": "read-only (mode=ro, query_only=ON); продукт/тесты/DDL/карта не менялись; SSH/deploy/Telegram/LLM не вызывались",
+    "verdict": "root causes установлены на уровне кода + read-only SQL; REVIEW/RFL, не VERIFIED",
+    "root_causes": {
+      "RC-B1": {
+        "class": "B",
+        "type": "episode selection/truncation",
+        "cause": "фасад list_stories_for_retrieval сортирует 213 новых + legacy по updated_at и режет до 200; старые lore вытесняются; mapping legacy↔new пуст",
+        "code": "services/mca_episodes.py:1741-1790; services/mca_retrieval_context.py:3751-3798"
+      },
+      "RC-B2": {
+        "class": "B",
+        "type": "episode/production path",
+        "cause": "production <Old_Episode> не запрашивает episode-канал; _add_anchor не принимает entity_type='episode'; нет story→message bridge",
+        "code": "services/direct_chat_service.py:11673-11682, :11793-11860"
+      },
+      "RC-B3": {
+        "class": "B",
+        "type": "degraded FTS",
+        "cause": "при недоступной vector-ноге base FTS OR-ит 'с' (19 823), 'начала' (35); historical сортирует по weight×importance, не по совпадению",
+        "code": "services/summary_memory.py:6311-6312, :6353-6379",
+        "stable": false
+      },
+      "RC-D1": {
+        "class": "D",
+        "type": "producer/provenance",
+        "cause": "у сообщения 60823 нет graph_fact; окно 60821-60832 фактов не дало",
+        "code": "graph_facts SQL; summary_memory producer вне retrieval"
+      },
+      "RC-D2": {
+        "class": "D",
+        "type": "append/budget",
+        "cause": "базовый срез не фильтруется по explicit year; append limit//5=2; _rag_rows_from_result читает только fact_rows и выбрасывает message-кандидаты",
+        "code": "services/direct_chat_service.py:15709-15820, :15919-15945"
+      },
+      "RC-D3": {
+        "class": "D",
+        "type": "<Old_Episode> sampling",
+        "cause": "explicit-year message-поиск идёт order='time' + LIMIT 8; апрельский 60823 не в top20",
+        "code": "services/direct_chat_service.py:11683-11695; services/database.py:9503-9519"
+      },
+      "RC-D4": {
+        "class": "D",
+        "type": "FTS noise",
+        "cause": "год '2025'/'году' остаётся content-токеном, хотя год — структурный фильтр",
+        "code": "services/mca_retrieval_context.py:3293; summary_memory.build_fts_query:1775"
+      },
+      "RC-A1": {
+        "class": "A1",
+        "type": "policy/L1",
+        "cause": "auto + query_marker не разрешает period replace",
+        "code": "services/mca_retrieval_context.py:643-666; direct_chat_service.py:15680-15734"
+      },
+      "RC-A2": {
+        "class": "A1",
+        "type": "morphology/selection",
+        "cause": "stem_word('шизах') не даёт 'шиз' (min stem 4); 'шизах'* = 2 факта против 103 'шиз'*; strict threshold 2 оставляет 1",
+        "code": "services/text_morphology.py:33-61; mca_retrieval_context.py:527,928"
+      },
+      "RC-C1": {
+        "class": "C",
+        "type": "provenance/profile",
+        "cause": "598/611 subject_ref фактов о Лехе помечены world_knowledge и всегда исключаются; card/profile видят 7",
+        "code": "services/database.py:12668-12685; summary_memory.py:1955-1993, :5081-5150"
+      },
+      "RC-C2": {
+        "class": "C",
+        "type": "profile metadata",
+        "cause": "get_persona_card возвращает только fact; у 598 нет message_timestamp; links по точному entity_name",
+        "code": "services/database.py:12596-12631"
+      },
+      "RC-E1": {
+        "class": "E",
+        "type": "selection/budget",
+        "cause": "пул 24/32 — 2026; старые строки делят только 'диан' (1), порог 2 режет; soft fallback не включается; append 2",
+        "code": "services/mca_retrieval_context.py:527,928-964; direct_chat_service.py:15709-15820"
+      },
+      "RC-E2": {
+        "class": "E",
+        "type": "measurement",
+        "cause": "relations 0 — projection не запрашивалась; C links 0 — exact-name probe без alias-canon",
+        "code": "services/mca_retrieval_context.py:1524; database.py:12631"
+      }
+    },
+    "not_causes": [
+      "квота 50, decay 60/0.1, freshness 12.0 — отвергнуты TIME-05 как граница/штраф на снимке",
+      "отсутствие годового предиката в FTS — старые годы в индексе есть; отсечение на отборе/бюджете",
+      "vector-нога как причина base 2026 — не доказано; нога недоступна, MEM-07 числа degraded",
+      "'выдуманные связи' — not_applicable: 0 санкционированных relations; mca_associations=0"
+    ],
+    "stable_causes": "RC-B1/B2, D1/D2/D3/D4, A2, C1/C2, E1 — не зависят от vector-ноги",
+    "degraded_causes": "RC-B3 и base-2026-доминирование — degraded path, нужен KNN-повтор",
+    "rows_effect": {
+      "VMQ-MEM-02": "PENDING → REVIEW (причина пробела трейса доказана; сам трейс не создан)",
+      "VMQ-MEM-03": "REVIEW сохранён (метрики объяснены; close-out и пересчёт на 2.58.238 нет)",
+      "VMQ-MEM-04": "READY_FOR_LIVE → REVIEW (честная коррекция: паритет не достигается до corrective)"
+    },
+    "rfl": [
+      "vector leg недоступна (compat_not_proven, vector_rows=0, knn_ms=None) — base-2026/B-literal/A1/E base degraded",
+      "L1 memory_scope/response_act и Writer/Telegram не наблюдались; A1 auto/historical — управляемый вход",
+      "snapshot 2.58.225 предшествует 2.58.230 embeddings fix; нужен свежий snapshot 2.58.236+",
+      "полный _build_old_episodes не исполнялся (нужен композер); подтверждение SQL-пробой",
+      "mca_associations=0 и mca_entity_canonical=0; C links 0 — exact-name probe",
+      "полный list_stories_for_retrieval на 213+14 не прогонялся (SQL-симуляция updated_at)"
+    ],
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+        "sha256": "6ffae4fac3641d7ce7cbe6250d691d1a432a0b18cdf63eb1868d38d5ebe1cdf5",
+        "commit": "0e84f545a",
+        "role": "root-cause analysis (read-only)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/binding-root-cause-2026-11-23.md",
+        "sha256": "8b6fa389da6b3acfdf3c50b55d9858dcfa3d61925a43ce0013618ade83cede1c",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "corrective_slice_2026_11_23": {
+    "at": "2026-11-23",
+    "id": "VMQ-MEM-RC1",
+    "kind": "bounded corrective; первый инкремент без нового store/DDL/LLM",
+    "rows": [
+      "VMQ-MEM-02",
+      "VMQ-MEM-03",
+      "VMQ-MEM-04"
+    ],
+    "source": "plans/features/vmq-onto-01/evidence/vmq-mem/root-cause-mem02-03-2026-11-23.md",
+    "scope_note": "только retrieval/provenance-пути; никаких новых хранилищ, DDL, эмбеддингов, квот, изменения L1 и порогов subject-уровня",
+    "increments": [
+      {
+        "id": "RC1",
+        "priority": "P0",
+        "root_causes": [
+          "RC-B1"
+        ],
+        "files": [
+          "services/mca_episodes.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc1_episode_facade.py"
+        ],
+        "change": "фасад list_stories_for_retrieval не теряет legacy при cap: отдельный проход/приоритет legacy либо limit покрывает len(new)+len(legacy); scoring не менять",
+        "acceptance": "fixture 213 new + 14 legacy: 2022 IDs 4-8 достижимы в top-200; текущий cap их теряет; негатив — новые истории не вытесняют legacy 2022",
+        "serialization": "services/mca_episodes.py — срез VMQ-M1 (один писатель)"
+      },
+      {
+        "id": "RC2",
+        "priority": "P1",
+        "root_causes": [
+          "RC-D3"
+        ],
+        "files": [
+          "services/database.py",
+          "services/direct_chat_service.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc2_message_rank.py"
+        ],
+        "change": "для explicit year не order='time'+LIMIT 8 по широкому match: узкий content-match (без '2025'/'году'/предлогов) + rank либо time-window sampling",
+        "acceptance": "D: 60823 (апрель 2025) в top8/16; негатив — декабрьские сообщения не вытесняют апрельскую цель",
+        "serialization": "database.py и direct_chat_service.py — срез VMQ-M2 (один писатель)"
+      },
+      {
+        "id": "RC3",
+        "priority": "P1",
+        "root_causes": [
+          "RC-D2"
+        ],
+        "files": [
+          "services/direct_chat_service.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc3_period_slots.py"
+        ],
+        "change": "при explicit year — year-window на базовый срез либо adaptive period slots; message-кандидаты period-вызова конвертировать в anchor, не выбрасывать",
+        "acceptance": "D known-answer: цель или её source anchor в доставленном блоке; 2026:10 не остаётся при explicit year",
+        "serialization": "тот же файл, что RC2 — один инкремент/один писатель"
+      },
+      {
+        "id": "RC4",
+        "priority": "P1",
+        "root_causes": [
+          "RC-A2",
+          "RC-D4"
+        ],
+        "files": [
+          "services/text_morphology.py",
+          "services/mca_retrieval_context.py",
+          "services/summary_memory.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc4_short_stem.py"
+        ],
+        "change": "аддитивный FTS-вариант для 3-символьной основы (шизах→шиз) только в retrieval; explicit-year токены и предлоги не в content-FTS; subject threshold не менять",
+        "acceptance": "A1: 'шизах' находит 103, не 2; факты 2023-2025 достижимы; негатив — 2026-строка не подменяет старую",
+        "serialization": "mca_retrieval_context.py — срез VMQ-MEM (один писатель); text_morphology.py/summary_memory.py — новые bounded scope"
+      },
+      {
+        "id": "RC5",
+        "priority": "P1",
+        "root_causes": [
+          "RC-C1"
+        ],
+        "files": [
+          "services/summary_memory.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc5_subject_provenance.py"
+        ],
+        "change": "не помечать персональные subject_ref-факты world_knowledge; либо card/profile читает их с явной меткой weak/world, не исключая silently",
+        "acceptance": "C: 611 subject_ref → ≥N non-world; card years >1; негатив — news/world остаются world",
+        "serialization": "summary_memory.py — один писатель (не параллельно RC4)"
+      },
+      {
+        "id": "RC6",
+        "priority": "P2",
+        "root_causes": [
+          "RC-C2",
+          "RC-E2",
+          "RC-E1"
+        ],
+        "files": [
+          "services/database.py",
+          "services/mca_retrieval_context.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc6_persona_card.py"
+        ],
+        "change": "get_persona_card возвращает message_timestamp/created_at/source_ref_id; links по alias/canon или subject_ref_id node; select_period_rows для subject-scoped строк не требует 2 общих основы (общий порог не ослаблять)",
+        "acceptance": "C card: годы/источники в envelope, 'Леха' links ≥1 при alias-canon; E: Диана 2023/2024/2025 достижима, current-state остаётся 2026",
+        "serialization": "database.py — после RC2 (M2-срез); mca_retrieval_context.py — MEM-срез"
+      },
+      {
+        "id": "RC7",
+        "priority": "P0/P1",
+        "root_causes": [
+          "RC-B2"
+        ],
+        "files": [
+          "services/direct_chat_service.py",
+          "services/mca_episodes.py"
+        ],
+        "tests": [
+          "tests/test_vmq_mem_rc7_episode_bridge.py"
+        ],
+        "change": "story→message bridge для <Old_Episode> (episode/story refs → source message anchors) либо явно не обещать episode в docstring",
+        "acceptance": "B known-answer: 14 lore → ≥N source spans; негатив — сообщения 'начала' не занимают B-слоты",
+        "serialization": "direct_chat_service.py — M2-срез (после RC2/RC3); mca_episodes.py — M1"
+      }
+    ],
+    "order": [
+      "RC1",
+      "RC2+RC3",
+      "RC4",
+      "RC5",
+      "RC6",
+      "RC7"
+    ],
+    "order_rationale": "сначала один файл и минимальный blast radius (RC1), затем M2-путь message-ранжирования/слотов (RC2+RC3 в одном писателе), затем MEM-путь стемминга/полосы (RC4), provenance (RC5), metadata/alias (RC6) и самой крупный story→message bridge (RC7) — после того как фасад и ранжирование уже исправлены",
+    "dependencies": {
+      "graph": "VMQ-MEM depends_on VMQ-M2; VMQ-M2 depends_on VMQ-M1, VMQ-ONTO-B; corrective наследует эти зависимости, но не добавляет новых узлов в slice-graph.json (файл не менялся — вне commit scope)",
+      "new_slice_graph_node": false
+    },
+    "serialization": {
+      "one_writer_per_file": "mca_episodes.py (VMQ-M1); mca_retrieval_context.py (VMQ-MEM); direct_chat_service.py + database.py (VMQ-M2); summary_memory.py и text_morphology.py — новые bounded scope",
+      "same_increment": "RC2+RC3 оба в direct_chat_service.py — один инкремент, один писатель",
+      "no_parallel": "нельзя одновременно править mca_retrieval_context.py и direct_chat_service.py разными писателями; RC4 и RC5 не параллельны (summary_memory.py)"
+    },
+    "tests": {
+      "new": [
+        "tests/test_vmq_mem_rc1_episode_facade.py",
+        "tests/test_vmq_mem_rc2_message_rank.py",
+        "tests/test_vmq_mem_rc3_period_slots.py",
+        "tests/test_vmq_mem_rc4_short_stem.py",
+        "tests/test_vmq_mem_rc5_subject_provenance.py",
+        "tests/test_vmq_mem_rc6_persona_card.py",
+        "tests/test_vmq_mem_rc7_episode_bridge.py"
+      ],
+      "acceptance_harness": "tests/test_memory_multi_formulation_parity.py — файла ещё нет; это приёмочный harness MEM-04 (7 сценариев), а не unit-тест инкремента",
+      "must_stay_green": [
+        "tests/test_mca05_episodes_stories_round1027.py",
+        "tests/test_mca07_retrieval_context_round1027.py",
+        "tests/test_bot_persona.py"
+      ],
+      "read_only_probes": "root cause §5: A1 morphology, B facade, D target 60823, C provenance, E Diana years, relations alias-canon"
+    },
+    "blockers": [
+      "vector leg (RFL-1): base-2026/B-literal/A1/E base degraded; before/after на базовом fact-блоке — только на рабочем KNN или с явной пометкой degraded",
+      "L1/Writer (RFL-2): auto/historical — управляемый вход, а не реальное решение L1",
+      "snapshot age (RFL-3): snapshot 2.58.225; нужен свежий snapshot 2.58.236+",
+      "нет Reviewer close-out методики MEM-03 и нет parity-report для MEM-04"
+    ],
+    "second_track": {
+      "vmq_rc1_parallel_safe": true,
+      "why": "mca_episodes.py не пересекается с mod-acl M5C (experience_diagnostics/mca_experience_jobs) и с M6 (gated); один файл, один писатель",
+      "m5c_write_test": "заблокирован: нет тестового чата с явным OFF + нужны settings writes и rollback",
+      "m6": "закрыт: M5C имеет 6 REVIEW/RFL, MAC-M5-01 PENDING",
+      "vmq_remeasure": "VMQ-MEM-07 retry 61281b076: провайдер всё ещё недоступен (26 EMBED_API_FAILED, vector_leg=error, rows=0)"
+    },
+    "not_done": "whole-VMQ не DONE; corrective не начат; кода/тестов/DDL в этом binding нет"
+  },
+  "counts_2026_11_23_vmq_mem_rc": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {
+      "VMQ-MEM-02": "PENDING → REVIEW (root cause: причина пробела трейса доказана; трейс не создан)",
+      "VMQ-MEM-03": "REVIEW сохранён (+ причинное объяснение метрик)",
+      "VMQ-MEM-04": "READY_FOR_LIVE → REVIEW (честная коррекция: паритет не достигается до corrective)"
+    },
+    "why": "Read-only root cause 0e84f545a на deployed 2.58.238 / snapshot 2.58.225 установил стабильные причины RC-B1/B2, D1-D4, A2, C1/C2, E1 (плюс degraded RC-B3) для B/D/A1/C/E. Строки не повышены: MEM-02 переведён в REVIEW (причина есть, трейса нет), MEM-03 остаётся REVIEW (метрики объяснены, close-out нет), MEM-04 понижен в REVIEW (live-паритет до corrective невозможен). VERIFIED не заявлен.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_18 остаётся историческим блоком (12/8/6/43 из 69; расхождение — поздние bindings без отдельного counts-блока). Дельта этого binding: MEM-02 -1 P +1 R; MEM-04 -1 L +1 R."
   }
 }

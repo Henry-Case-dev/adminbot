@@ -1344,3 +1344,71 @@ decision 2026-11-09 + PET_PROJECT: агенты выполняют провер�
 Безопасная параллельная полоса: **VMQ-ONTO-01 MEM-07 re-measure** — read-only, не пересекается
 с M5C; провайдер embeddings мог восстановиться после `2026-11-23T00:05Z`; блокер — фактическая
 доступность провайдера и KNN-совместимость. M5B live-пара снимается в том же write-тесте.
+
+## Дополнения 2026-11-23 (VMQ-ONTO-01: root cause MEM-02/03/04, corrective mapping)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/binding-root-cause-2026-11-23.md`
+(sha256 `8b6fa389da6b3acfdf3c50b55d9858dcfa3d61925a43ce0013618ade83cede1c`); root-cause
+`root-cause-mem02-03-2026-11-23.md` (sha256 `6ffae4fa…`, коммит `0e84f545a`); карта
+`#root_cause_2026_11_23_mem02_03`, `#corrective_slice_2026_11_23`,
+`#counts_2026_11_23_vmq_mem_rc`, `#gates_2026_11_23_vmq_rc`.
+
+Read-only root cause на deployed 2.58.238 / snapshot 2.58.225 установил стабильные причины:
+RC-B1 (фасад `list_stories_for_retrieval` cap 200 вытесняет legacy → 3/14), RC-B2 (production
+`<Old_Episode>` не запрашивает episode-канал и не принимает episode-anchor), RC-D1 (у 60823 нет
+`graph_fact`), RC-D2 (append `limit//5=2`, message-кандидаты выбрасываются), RC-D3 (`order="time"`
++ `LIMIT 8` для explicit year), RC-D4 (год/предлоги в content-FTS), RC-A2 (`шизах` не стеммится до
+`шиз`: 2 против 103), RC-C1 (598/611 subject_ref помечены `world_knowledge`), RC-C2 (persona-card
+без годов/источников, links по точному имени), RC-E1 (порог 2 режет Диану, append 2), RC-E2
+(relations не запрашивались). Degraded: RC-B3 и base-2026 (vector-нога недоступна).
+
+Строки: `VMQ-MEM-02` PENDING → **REVIEW** (причина пробела трейса доказана, трейс не создан);
+`VMQ-MEM-03` **REVIEW** (метрики объяснены, close-out/пересчёт нет); `VMQ-MEM-04` READY_FOR_LIVE →
+**REVIEW** (честная коррекция: паритет не достигается до corrective; acceptance не менялся,
+восстановление — после corrective + пересчёта матрицы + Reviewer close-out).
+Счёт VMQ: 16 / 10 / 7 / 37 → **16 V / 12 R / 6 L / 36 P** из 70; VMQ-MEM 3/5/0/0.
+Гейты: plan `0`; review/deploy/release VMQ-MEM на `f68e7631d` — 6/8/7 (историческая бухгалтерия:
+разные поколения строк, `VMQ-M2`/`O-04` не VERIFIED, deployed≠candidate).
+
+- [RC-B1 / P0, **episode selection**] Фасад теряет legacy при cap 200: 8 (2022/нач. 2023) имеет
+  198 новых историй новее. Fix — не терять legacy (отдельный проход/приоритет/pagination), scoring
+  не менять. Тест `test_vmq_mem_rc1_episode_facade.py` на 213+14.
+- [RC-B2 / P0-P1, **production path**] `<Old_Episode>` не запрашивает episode-канал; story→message
+  bridge отсутствует. Fix в RC7 (после RC1/RC2): episode refs → source message anchors либо честно
+  убрать обещание episode из docstring.
+- [RC-D1 / P1, **producer gap**] У 60823 нет `graph_fact` — fact-канал физически не может его
+  доставить; это extraction/provenance, не ранжирование. В corrective не входит (вне retrieval
+  scope); фиксируется как известное ограничение D-кейса.
+- [RC-D2 / P1, **budget**] Append `limit//5=2` + выбрасывание message-кандидатов. Fix в RC3
+  (adaptive period slots / message→anchor), один писатель с RC2.
+- [RC-D3 / P1, **sampling**] `order="time"`+`LIMIT 8` для explicit year. Fix в RC2: узкий
+  content-match (без `2025`/`году`/предлогов) + rank либо time-window sampling.
+- [RC-D4 / P1, **FTS noise**] Год и предлоги остаются content-токенами. Fix в RC4 (аддитивный
+  режим `build_fts_query`), default `prefix_or` не менять.
+- [RC-A1 / P1, **policy/L1**] `auto` + `query_marker` не разрешает period replace. В corrective не
+  входит: это L1/политика, RFL-2 (L1 не наблюдался).
+- [RC-A2 / P1, **morphology**] `шизах` не стеммится до `шиз` (min stem 4). Fix в RC4: аддитивный
+  3-символьный FTS-вариант только в retrieval; subject threshold не менять.
+- [RC-C1 / P1, **provenance**] 598/611 персональных subject_ref помечены `world_knowledge` и всегда
+  исключаются. Fix в RC5 (`summary_memory`), card/profile читает их с явной меткой.
+- [RC-C2/RC-E2 / P2, **metadata/measurement**] Persona-card без годов/источников; links по точному
+  имени; relations не запрашивались. Fix в RC6 + отдельный alias-canon замер; 0 links не считать
+  product defect без alias-пробы.
+- [RC-E1 / P2, **selection**] Пул 2026-тяжёлый, старые строки делят только `диан` (1) и режутся
+  порогом 2. Fix в RC6: subject-scoped allowance, общий порог не ослаблять.
+- [RC-B3/base-2026 / **degraded, RFL**] OR по `с` (19 823) и сортировка по weight наблюдаются только
+  при недоступной vector-ноге; сертифицировать после рабочего KNN.
+- [Corrective order / **plan**] `RC1 → RC2+RC3 → RC4 → RC5 → RC6 → RC7`; один писатель на файл;
+  `mca_episodes.py` — VMQ-M1, `mca_retrieval_context.py` — VMQ-MEM, `direct_chat_service.py` и
+  `database.py` — VMQ-M2; RC4 и RC5 не параллельны; новый узел в `slice-graph.json` не добавлялся.
+- [Tests / **plan**] 7 новых `tests/test_vmq_mem_rc1…rc7_*.py`;
+  `tests/test_memory_multi_formulation_parity.py` пока не существует — приёмочный harness MEM-04,
+  не unit-тест; `test_mca05_episodes_stories_round1027.py`,
+  `test_mca07_retrieval_context_round1027.py`, `test_bot_persona.py` — должны остаться зелёными.
+
+Блокеры: vector leg (`compat_not_proven`, `vector_rows=0`), L1/Writer не наблюдались, snapshot
+2.58.225 предшествует 2.58.230 embeddings fix, нет Reviewer close-out MEM-03 и `parity-report.md`
+MEM-04. Второй трек: VMQ RC1 (`mca_episodes.py`) безопасен параллельно (не пересекается с mod-acl
+M5C/M6); M5C write-тест заблокирован отсутствием тестового чата с OFF; M6 закрыт; VMQ re-measure
+`61281b076` — провайдер недоступен (26 `EMBED_API_FAILED`). Кода corrective нет; whole-VMQ не DONE;
+owner QA нет.
