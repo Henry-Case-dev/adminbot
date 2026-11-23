@@ -1461,3 +1461,60 @@ vector leg, L1/Writer, snapshot age. Параллельно безопасно �
 `mca_retrieval_context.py`+`direct_chat_service.py`; M5C write-тест заблокирован (нет тестового
 чата с явным OFF + settings writes/rollback), M6 закрыт (M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING).
 Whole-VMQ не DONE; owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC2+RC3 D3+D2: инкремент привязан, B/D не закрыты)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc2-rc3/binding-2026-11-23.md`
+(sha256 `319d7e5f5b5f75bdcffb873ba358ea9034b836b1c8a5b73c659d6e469ab6e4f6`); независимое ревью
+`cf445aef7` (`rc2-rc3/review-r1.md`, sha256 `c6960ffc…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]; контракт `08851280e`. Кандидат **`3d33b15f9`** (база `b81ec52aa`/2.58.238, ветка
+`fix/vmq-mem-rc2-rc3`). Карта: `#binding_2026_11_23_vmq_mem_rc2_rc3`,
+`#counts_2026_11_23_vmq_mem_rc2_rc3`, `#gates_2026_11_23_vmq_mem_rc2_rc3`, обновлённый
+`#corrective_slice_2026_11_23`.
+
+Флаги: `rc2_rc3_bound=true`, `b_closure=false`, `d_closure=false`, `whole_vmq_verified=false`,
+`rows_verified_added=0`. Счётчики **не менялись**: 16 V / 12 R / 6 L / 36 P из 70;
+`VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [RC2 (D3) / **verified on snapshot**] Старый `order="time"`: 60823 отсутствует в top8, 2556.5 ms,
+  декабрь 2025 выбран. Новый rank: **позиция 2**, top8/top16 true, только 2025, 101.9/105.5/102.6 ms
+  (committed 99.7/99.8/101.7). Декабрь не вытесняет; 2024/2026 исключены; узкий content-match без
+  года/предлогов; `lexical_window_rank` аддитивен (default — старый путь).
+- [RC3 (D2) / **verified on snapshot**] Explicit 2025 → **12/12 2025**, `base_out_of_year_dropped`
+  10/10, `breadth_cap` 10, `period_message_candidates` 12 (`fact_only_consumer`). Current state →
+  12/12 2026, breadth 2, candidates 16, period fill нет. Capacity = `limit − base_target_rows`,
+  не годовая квота; `_RAG_PERIOD_SLOT_DIV` не менялся; honest S7 fallback (`base_year_fallback=1`)
+  — единственный путь с out-of-year, явно помечен; threshold не ослаблен.
+- [RC2+RC3 scope / **verified**] `mca_retrieval_context.py` +168/−8, `direct_chat_service.py`
+  +106/−7, `database.py` +47; 2 новых теста +109/+129; 7 evidence. `mca_episodes.py`/RC1 не
+  тронуты; DDL/ACL/UI/embedding нет; карта/progress/workflow не менялись.
+- [Tests / **verified**] focused 4 passed; suite **408 passed** (11 файлов; warning 7 leaked
+  aiosqlite — hygiene, не падение); `py_compile` 0; `diff --check` product/test 0; мутации M1–M5
+  убиты в disposable worktree.
+- [RC23-NB-01 / Low, **telemetry**] `base_year_fallback=1` остаётся, когда period-строки заменили
+  пустой base; доставленные строки и capacity корректны.
+- [RC23-NB-02 / Low, **semantics**] `history_sample` override: `lexical_window_rank`/
+  `year_window_order` остаются после pop `year_window`; возможная telemetry-несогласованность для
+  P0-HA + explicit year; второго поиска нет.
+- [RC23-NB-03 / Info, **docs**] `implementation.md` 1434 ms vs `rc3-snapshot.json` 1543.6 ms.
+- [RC23-B-01 / Low, **evidence hygiene**] Независимый `git diff --check b81ec52aa..3d33b15f9` =
+  exit 2: trailing whitespace в `rc2-snapshot.json`, `rc3-snapshot.json`, `tests.txt`; product/test
+  чистые. Review §4 сообщает 0 — вероятно, локальный diff без диапазона. Нормализовать при
+  следующем evidence-коммите; не блокирует.
+- [B/D closure / **false**] Цель D 60823 доставлена как message-anchor через RC2 `<Old_Episode>`,
+  а не как `graph_fact` (RC-D1 producer gap вне retrieval). B closure нет: `<Old_Episode>`
+  episode-канал и legacy bridge — RC7. `VMQ-MEM-02/03/04` не повышены.
+- [RFL / **nonblocking**] vector leg (`compat_not_proven`); L1/Writer/Telegram не наблюдались;
+  snapshot 2.58.225 vs deployed 2.58.238 + 2.58.230 embeddings fix; `candidate_cap=128`/квартал —
+  bounded sampling; `operative early return` обходит explicit-year filter;
+  `search_messages_fts_ranked_window` → `[]` при ошибке; production Writer latency не измерена.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `VMQ-MEM` на `f68e7631d` — 6/8/7, те же,
+  что до привязки: статусы строк не менялись.
+
+Следующий слот: **RC4 (A2, D4)** — Builder running; файлы `text_morphology.py`,
+`mca_retrieval_context.py`, `summary_memory.py`; тест `tests/test_vmq_mem_rc4_short_stem.py`.
+Последовательность после RC4: `RC5a` (producer-only; 598 existing — RC5b вне RC1–RC7) → `RC6a`
+(persona-card metadata/alias; E1 исключён) → `RC7` (narrowed story→episode→message bridge без DDL).
+Блокеры: vector leg, L1/Writer, snapshot age. Параллельно — только при одном писателе; M5C
+write-тест заблокирован (нет тестового чата с явным OFF + settings writes/rollback), M6 закрыт
+(M5C 6 REVIEW/RFL, `MAC-M5-01` PENDING). Whole-VMQ не DONE; owner QA нет.
