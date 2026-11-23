@@ -1291,9 +1291,62 @@
       "acceptance": "model_capacity и auto_budget определяют окно конкретной модели на конкретной стадии, а direct_context_composer является единственным активным allocator для Direct и Initiative.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/model_capacity.py — файла нет в diff среза 9ac64a61; «единственный allocator на model_capacity/auto_budget» доказан только частично (auto_budget изменён, capacity-резолвер нет). Stopped by planner honesty rule"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-11a r2 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "observation": "r2: B1/B2 CLOSED; single budget/guard/allocator подтверждены; real sqlite3.Row Direct/Initiative тесты и независимые probes; allocate_budget/select_l1_window не live; window_budget=stage−fixed, trigger/reply исключены; RFL-04 CLOSED; RFL-01/03 nonblocking.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "test",
+          "ref": "tests/test_ur_11_single_owner.py — single budget, P0 guard, real Row, live allocator",
+          "observation": "test_tight_budget_keeps_full_p0_and_reports_overflow (:79), test_p0_exclusion_uses_tg_message_id_not_db_pk (:111), test_live_window_rows_are_normalized_from_sqlite_row_direct (:128), test_live_window_rows_are_normalized_from_sqlite_row_initiative (:149), test_live_l1_uses_selection_not_legacy_allocators (:229), test_cap_context_guard_only_returns_text_unchanged (:260), test_initiative_writer_renders_full_line_with_zero_cap (:279); 12 new passed.",
+          "artifact_path": "tests/test_ur_11_single_owner.py",
+          "artifact_sha256": "7aa2c9e48e1aed190dc384fc2b4e41814197e360a3ae341af16f5d3c6a44805f",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "static",
+          "ref": "services/direct_l1.py (+52/-20) — L1 single budget, guard, Row normalizer",
+          "observation": "build_l1_context(preallocated=True): fixed считается один раз, window_budget=max(1,stage−fixed), trigger/reply исключены, _cap_context(guard_only=True); normalize_window_rows в select/build/render и на live-сайтах.",
+          "artifact_path": "services/direct_l1.py",
+          "artifact_sha256": "45a321689350cf5929caac9b6bea14d18efa60e51c802d95f94d2b9b6eef403a",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_11a": {
+        "cluster": "UR-11a",
+        "arch_decision": "628800dd0",
+        "base": "0ee0d6b11e2d49ca0ba22ac1a6516293834d2782",
+        "candidate": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+        "implementation": "51ac8dc6b0800a3d802dfdf33cded94a553c710c",
+        "target": "VERIFIED (UR-11a scope)",
+        "current": "UR-11a: L1 fixed once, window=stage−fixed, P0 guard, no live legacy allocators.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "4a13b39aa",
+          "candidate": "7b370e7b4",
+          "path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df69dd4b4ffex9rOq03rtxq3Jw",
+          "blocking": []
+        }
+      },
+      "verified_scope": "L1: fixed-секции считаются один раз; window_budget=max(1,stage−fixed); trigger/reply исключены из окна; _cap_context(guard_only=True) не режет; P0 полный или explicit overflow; allocate_budget/select_l1_window на live L1 = 0; initiative line_chars=0; composer — единственный allocator окна. Real sqlite3.Row Direct/Initiative нормализуются. RFL-01 (L1 остаётся отдельной window-проекцией; единый объект — UR-04.3) и RFL-03 (P0 > stage → full P0 + overflow) nonblocking."
     },
     {
       "source_id": "M-00188",
@@ -1307,9 +1360,62 @@
       "acceptance": "Вместо ручных квот по MAP/Global/Thread/Anchors действует приоритет, ценность фрагмента и реальная ёмкость; отдельный LLM-судья для выбора блоков не создаётся, при равной ценности предпочитается цельная реплика.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-11a r2 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "observation": "r2: P3 drop first, compression with ref, whole P1 drop; Dynamic default; без LLM-судьи; реальное окно доходит до allocator'а; RFL-02/05 nonblocking.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "test",
+          "ref": "tests/test_ur_11_single_owner.py — allocator policy окна",
+          "observation": "test_window_budget_is_stage_minus_fixed_and_p3_dropped_first (:181), test_window_projection_drops_background_before_compressing_p1 (:206), test_window_projection_excludes_fixed_p0_rows (:221); 12 new passed.",
+          "artifact_path": "tests/test_ur_11_single_owner.py",
+          "artifact_sha256": "7aa2c9e48e1aed190dc384fc2b4e41814197e360a3ae341af16f5d3c6a44805f",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "static",
+          "ref": "services/direct_context_composer.py (+109/-2) — allocate_window_projection",
+          "observation": "allocate_window_projection использует существующий allocate_selection: P3 первым, сжатие со ссылкой, цельные P1; ручные доли MAP/Global/Thread/Anchors не режут; LLM-судья не создан.",
+          "artifact_path": "services/direct_context_composer.py",
+          "artifact_sha256": "36e3d251fed222f17742aa51a0552d4244c90bf3bdc214828adf0cee3e2f8a48",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_11a": {
+        "cluster": "UR-11a",
+        "arch_decision": "628800dd0",
+        "base": "0ee0d6b11e2d49ca0ba22ac1a6516293834d2782",
+        "candidate": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+        "implementation": "51ac8dc6b0800a3d802dfdf33cded94a553c710c",
+        "target": "VERIFIED (UR-11a scope)",
+        "current": "UR-11a: приоритет/ёмкость вместо ручных долей, цельные реплики, без LLM-судьи.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "4a13b39aa",
+          "candidate": "7b370e7b4",
+          "path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df69dd4b4ffex9rOq03rtxq3Jw",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Окно выбирается composer'ом по приоритету/ценности/ёмкости: P3 снимается первым, сжатие со ссылкой, P1 предпочитает цельную реплику; Dynamic default сохранён; отдельного LLM-судьи нет; реальное окно доходит до allocator'а. RFL-02 (initiative memory/summary вне окна) и RFL-05 (reply-edge label: [msg:] — DB id, reply_to — TG id) nonblocking."
     },
     {
       "source_id": "M-00192",
@@ -5087,9 +5193,62 @@
       "acceptance": "Legacy *_MAX_CHARS, *_MAX_TOKENS и CHAT_BUDGET_*_RATIO перестают быть несколькими последовательными владельцами отсечки и не режут смысл дважды в новом пути.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-11a r2 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "observation": "r2: metadata r2 не менялась; r1-доказательство действительно; 65 metadata/UI-contract тестов зелёные; legacy caps не читаются live L1; значения/override сохранены.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "test",
+          "ref": "tests/test_ur_11_single_owner.py — legacy caps/meta",
+          "observation": "test_legacy_caps_do_not_change_active_l1_payload (:290), test_effective_meta_marks_legacy_and_no_op (:306); 65 test_ur_ui_effective_config/test_param_catalog passed.",
+          "artifact_path": "tests/test_ur_11_single_owner.py",
+          "artifact_sha256": "7aa2c9e48e1aed190dc384fc2b4e41814197e360a3ae341af16f5d3c6a44805f",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+          "type": "static",
+          "ref": "services/param_catalog.py (+61) — legacy/no-op metadata",
+          "observation": "EFFECTIVE_STATUS_META помечает legacy-параметры; значения и per-chat overrides не тронуты; live L1 не читает *_MAX_CHARS/*_MAX_TOKENS/CHAT_BUDGET_*_RATIO как владельцев отсечки.",
+          "artifact_path": "services/param_catalog.py",
+          "artifact_sha256": "915825441ca9c71655333545614963a036a937767fa44249f79be70fdb12d8b4",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_11a": {
+        "cluster": "UR-11a",
+        "arch_decision": "628800dd0",
+        "base": "0ee0d6b11e2d49ca0ba22ac1a6516293834d2782",
+        "candidate": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+        "implementation": "51ac8dc6b0800a3d802dfdf33cded94a553c710c",
+        "target": "VERIFIED (UR-11a scope)",
+        "current": "UR-11a: legacy caps помечены legacy/no-op, live L1 их не читает.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "4a13b39aa",
+          "candidate": "7b370e7b4",
+          "path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df69dd4b4ffex9rOq03rtxq3Jw",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Legacy *_MAX_CHARS/*_MAX_TOKENS/CHAT_BUDGET_*_RATIO не участвуют в активном L1-пути: values/overrides сохранены, metadata помечает legacy/no-op; 65 metadata/UI-contract тестов зелёные. Новых порогов/флагов нет."
     },
     {
       "source_id": "L00190",
@@ -11481,6 +11640,105 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 42/24 -> 37/29.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_11a_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-11a",
+    "title": "L1 single budget / P0 guard / initiative cap / legacy meta — PM binding после ревью r2",
+    "arch_decision": "628800dd0",
+    "base": "0ee0d6b11e2d49ca0ba22ac1a6516293834d2782",
+    "candidate": "7b370e7b411fca18d7045fc2425089ee3b57588d",
+    "implementation": "51ac8dc6b0800a3d802dfdf33cded94a553c710c",
+    "branch": "fix/ur-c-2-context-selection",
+    "review": {
+      "commit": "4a13b39aa",
+      "path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+      "sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "session": "ses_df69dd4b4ffex9rOq03rtxq3Jw",
+      "blocking": [],
+      "closed": [
+        "UR11A-R1-B1",
+        "UR11A-R1-B2",
+        "UR11A-R1-NB1",
+        "UR11-RFL-04"
+      ],
+      "open_nonblocking": [
+        "UR11-RFL-01",
+        "UR11-RFL-02",
+        "UR11-RFL-03",
+        "UR11-RFL-05",
+        "UR11A-R2-NB1",
+        "UR11A-R1-NB2",
+        "UR11A-R1-NB3",
+        "UR11A-R1-NB4"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-11a/builder-2026-11-24.md",
+      "commit": "7b370e7b4",
+      "sha256": "420e53dee1ce3e4e313bdd00febfc7de2bad8b6966aa299bb6fa0caad3a3c4ec",
+      "note": "живёт на candidate-ветке; в planning master файла нет"
+    },
+    "rows": {
+      "UR-11.1": "VERIFIED",
+      "UR-11.7": "VERIFIED",
+      "UR-11.8": "VERIFIED",
+      "UR-11": "PENDING (UR-11b; umbrella)",
+      "UR-11.4": "PENDING (UR-11b)",
+      "UR-11.6": "CLOSED in UR-C-3 (not reopened)"
+    },
+    "rfl": {
+      "UR11-RFL-04": "CLOSED",
+      "UR11-RFL-01": "OPEN_NONBLOCKING — L1 отдельная window-проекция (UR-04.3)",
+      "UR11-RFL-02": "OPEN_NONBLOCKING — initiative memory/summary вне окна",
+      "UR11-RFL-03": "OPEN_NONBLOCKING — P0 > stage: full P0 + overflow",
+      "UR11-RFL-05": "OPEN_NONBLOCKING — reply-edge label DB id vs TG reply_to (pre-existing)",
+      "UR11B-RFL-01": "NOT_TRIGGERED (UR-11b)"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-11a/binding-2026-11-24.md",
+      "sha256": "6aef2ef5000bc39bc0d6475630bf2779e1e1ccfe965d93a7bf425be53236b252"
+    },
+    "verified_added": 3,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_11a": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 175,
+    "PENDING": 87,
+    "changed_rows": {
+      "UR-11.1": "PENDING -> VERIFIED",
+      "UR-11.7": "PENDING -> VERIFIED",
+      "UR-11.8": "PENDING -> VERIFIED"
+    },
+    "why": "UR-11a: L1 single budget/guard, real sqlite3.Row, legacy meta, allocator policy; UR-11/UR-11.4 остаются PENDING (UR-11b); whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 32,
+      "PENDING": 34,
+      "partial_rows": 4
+    },
+    "partial_rows": [
+      "UR-10",
+      "UR-10.0",
+      "UR-10.2",
+      "UR-10.5"
+    ],
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_11a": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 34 'mandatory not [REVIEW,VERIFIED]' + 32 'no evidence bound to reviewed candidate' (было 37 + 29; UR-11.1/11.7/11.8 привязаны к slice-кандидату 7b370e7b4, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата 7b370e7b4. review — 63 (34 mandatory + 29 no-bound; три UR-11a строки ошибок не дают); deploy — у трёх строк только 'missing candidate-bound independent Reviewer approval', т.к. review-r2.md живёт в planning master, а тесты/код в ветке. Гейт станет проходимым в release-чекауте, где есть оба набора; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 37/29 -> 34/32.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

@@ -2191,3 +2191,47 @@ PENDING + PARTIAL. Whole-UR-C и whole-task DONE нет; release dependency UR-A
 
 Дальше: **release preparation / очередь — Orchestrator**. Release-гейт остаётся красным:
 37 PENDING UR-C + dependency UR-A. Отдельно — UR-11a после решения Architect.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-11a: binding, 3 строки VERIFIED)
+
+Основание: `plans/features/unified-reply/evidence/ur-11a/binding-2026-11-24.md`
+(sha256 `6aef2ef5000bc39bc0d6475630bf2779e1e1ccfe965d93a7bf425be53236b252`); ревью r2 — коммит
+`4a13b39aa`, `ur-11a/review-r2.md`, sha256
+`bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c`, вердикт
+**APPROVED_FOR_RELEASE_PREPARATION**, `blocking=[]`, Reviewer `ses_df69dd4b4ffex9rOq03rtxq3Jw`;
+кандидат `7b370e7b4` (implementation `51ac8dc6b`, base `0ee0d6b11`), ветка
+`fix/ur-c-2-context-selection`; arch decision `628800dd0`. Карта:
+`#ur_11a_bind_2026_11_24`, `#counts_2026_11_24_ur_11a`, `#gates_2026_11_24_ur_11a`.
+
+Счётчики: unified-reply **262 = 175 V / 87 P** (было 172/90); UR-C **66 = 32 V / 34 P**
+(PARTIAL без изменений — **4**: `UR-10`, `UR-10.0`, `UR-10.2`, `UR-10.5`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-11.1` — L1 fixed один раз, `window_budget=max(1,stage−fixed)`,
+  trigger/reply исключены, `_cap_context(guard_only=True)` не режет, P0 полный или explicit
+  overflow, `allocate_budget`/`select_l1_window` live=0, real `sqlite3.Row` Direct/Initiative.
+  `UR-11.7` — legacy caps не читаются live L1, metadata legacy/no-op, значения/override сохранены.
+  `UR-11.8` — P3 первым, сжатие со ссылкой, цельные P1, Dynamic default, без LLM-судьи.
+  B1 (DB PK ≠ TG id) и B2 (Row) закрыты; `UR11-RFL-04` CLOSED.
+- [Rows / **PENDING**] `UR-11` (umbrella) и `UR-11.4` — UR-11b; `UR-11.6` закрыт в UR-C-3 и не
+  переоткрывается.
+- [RFL / **open**] `UR11-RFL-01` — L1 остаётся отдельной window-проекцией (единый L1/L2-объект —
+  UR-04.3); `UR11-RFL-02` — initiative memory/summary вне окна; `UR11-RFL-03` — P0 > stage:
+  полный P0 + explicit overflow; `UR11-RFL-05` — reply-edge label: `[msg:]` = DB id, `reply_to` =
+  TG id (pre-existing). Backlog-only: `UR11A-R2-NB1` (reply-parent lookup), `UR11A-R1-NB2`
+  (метрики окна), `UR11A-R1-NB3` (pre-clip reply >4096), `UR11A-R1-NB4` (clock-тест, not
+  attributable). `UR11B-RFL-01` — NOT_TRIGGERED.
+- [Next / **UR-11b**] Ревью разрешает dispatch: base `7b370e7b4`, один writer; architect
+  stop-condition `UR11B-RFL-01` (final fit/порядок writer-extras) сохраняется. Это решает
+  Orchestrator; PM строки `UR-11`/`UR-11.4` не привязывал.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**. Состав review сместился **37/29 → 34/32**; три новые VERIFIED
+  привязаны к slice-кандидату `7b370e7b4`. Probe в чекауте кандидата: review — 63 (у трёх строк
+  ошибок нет); deploy — только `missing candidate-bound independent Reviewer approval`
+  (review-артефакт в planning master, тесты/код в ветке). 6 `required dependency UR-A` остаются.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; proof — pytest + temp SQLite; production
+  effective-config (composer/capacity/auto-budget, per-chat overrides) — release-гейт.
+  `UR-11.1` VERIFIED в границах UR-11a; `UR-11.8` — в границах политики allocator'а окна.
+  Owner QA не назначался; новых гейтов/очередей нет.
+
+Дальше: **Orchestrator** — UR-11b (base `7b370e7b4`) и release preparation. Release-гейт
+остаётся красным: 34 PENDING UR-C + dependency UR-A.
