@@ -1278,3 +1278,69 @@ candidate→validated→active и OFF/GLOBAL-пары (453–455), read-only г�
 (15-1-07, PROD-02/03), агрегат AC-17 и S7-456. Native question **не нужен** (отвечен 09.11).
 M5B live-пара — только при появлении чата с явным OFF без записи настроек. VMQ MEM-07 re-measure
 ждёт провайдера embeddings; M6 (`depends_on M4C, M5C`, 28 PENDING) — после M5C. Owner QA нет.
+
+## Дополнения 2026-11-23 (MOD-ACL-UX-01: M5C bounded read-only proof 2.58.238)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/m5c/binding-2026-11-23.md`
+(sha256 `38b84c4ba9f2d4d624acb4d24e90ebc5a501025d4df3d3f4244d97f475aad83a`); карта
+`requirements-map.json#binding_2026_11_23_m5c` / `#counts_2026_11_23_m5c` /
+`#gate_status.m5c_2_58_238_proof_gates_2026_11_23`.
+
+Proof `9abd8731a` на deployed `b81ec52aa`/2.58.238: окно 05:13:37–05:39:38Z (26 мин), read-only
+(`settings/acl/product writes=0`, `llm_calls=0`, `personal_content_dumped=false`), 2 SSH.
+Независимое ревью `2ad7812e8` — `APPROVED_FOR_BINDING`, blocking=[].
+
+Наблюдено: scheduler `_tick_experience_review` (interval 15:00, last tick 05:39:31Z), GLOBAL
+`true`, cadence daily, override нет; 3 job подряд (`088d53d0` 307 s, `3612cea9` 628 s,
+`c990ef73` 274 s) с монотонными курсорами и `CONTINUITY drops={}`; lag 2 041 784→2 038 591
+(−3 193), pending 4 317→1 110 (−3 207); 57 job/24 ч, throughput 10 517, proposed/validated/
+activated 381, catch-up 39, write_failures 0; воронка episodes 4 078 / feedback 3 286 /
+lessons 2 228 (candidate 1) / applications 0; 128 активаций, единственный candidate с 1
+источником не активирован; `no_evidence=119`, hearsay 285, low_confidence 139.
+
+Счётчики: 171/25/12/80 → **181 V / 31 R / 12 L / 64 P**; M5A 23/0/1; M5B 0/1/0;
+M5C **15/6/0** из 21. `MAC-M5-01` PENDING; **M6 закрыт** (`depends_on [M4C, M5C]`).
+
+- [M5C-R1-01 / `MAC-S7-407`, Low, **evidence → REVIEW**] Причины нуля есть (`no_evidence=119`
+  и semantic-reasons), но не выведены точный id единственного `proposed=0` job, all-time counts
+  (в JSON только 24 ч) и per-rule independent grounds. Закрытие: вывести id, all-time срез и
+  распределение независимых оснований.
+- [M5C-R1-02 / `MAC-S7-408`, Medium, **live gap → REVIEW**] Маршрут `evidence_bundle.lessons →
+  render_lessons_block → system_prompt → record_applications` доказан кодом и read-only render
+  (3 урока/490 символов/`<Verified_Lessons>`), candidate исключён; но `mca_lesson_applications=0`
+  — живого Writer-применения нет.
+- [M5C-R1-03 / `MAC-S7-451`, Low, **write-dependent → REVIEW**] 3 job без reset и `CONTINUITY
+  drops={}` доказаны; рестарт и отказ записи кандидата не проверялись.
+- [M5C-R1-04 / `MAC-S7-454`, Medium, **settings-write → REVIEW**] OFF/GLOBAL-пара и env stop не
+  наблюдаемы без записи настроек (per-chat override отсутствует, GLOBAL ON).
+- [M5C-R1-05 / `MAC-S15-1-07`, Low, **live CRUD → REVIEW**] Read-only гигиена подтверждена
+  (mode=ro+query_only, без текстов), live CRUD/delivery в тестовом чате не выполнялись.
+- [M5C-R1-06 / `MAC-AC-17`, Medium, **aggregate → REVIEW**] checkpoint/pending/backlog/hot-ON/
+  candidate→retrieval/нули подтверждены; write failure, restart, live Writer, OFF-пара — RFL.
+- [M5C-PROD / **VERIFIED**] `MAC-S7-PROD-01/02/03`: 26 мин (< 60–90), один краткий отчёт
+  (md+json), мини-таблицы и списки «исправлено/блокирует/развилка» со ссылками на код/SQL.
+- [M5C-456 / **VERIFIED по owner decision**] `MAC-S7-456`: bounded проверка выполнена, native
+  question отвечен 2026-11-09 (`e1101272…`, контракт FROZEN). Reviewer строку в §6 не
+  перечислил — PM привязал по proof §11 + owner decision; оговорка: ответ получен раньше
+  проверки, секвенция перекрыта решением владельца.
+- [M5C-APPROVAL / Low, **known gap**] 4 owner-decision строки (`MAC-AMD-01`, `01B`, `01C`,
+  `MAC-S13-Q-01`) не имеют независимого Reviewer approval: deploy-гейт M5C даёт 41 ошибку
+  против 37 в release (release approval не требует). Owner decision самодостаточен для
+  VERIFIED, но при следующем ревью closure стоит подтвердить отдельной записью.
+- [M6 gate / **blocked**] M6 не открывается: M5C имеет 6 REVIEW/RFL, `MAC-M5-01` PENDING,
+  accepted-RFL решения нет. `MAC-EXP-08` (M5B) остаётся REVIEW/RFL.
+- [RFL / nonblocking] `applications=0` (live Writer не наблюдался); точный id zero-proposed job;
+  распределение `independent_sources`; 21 `llm_unavailable`/24 ч (внешний провайдер);
+  2–5 тыс. входящих/сутки отдельно не измерены.
+
+Следующий dependency-ready слот: **контролируемый M5C write-dependency тест** — тестовый чат с
+явным OFF, рестарт, отказ записи кандидата, один реальный Writer-вызов, live CRUD/delivery и
+**rollback**; закрывает 6 REVIEW-строк и открывает M6. Риски: изменение поведения живого чата
+(даже тестового) → обязательный rollback и проверка effective-state; окно рестарта; внешний LLM
+(21 unavailable/24 ч) может сорвать live Writer; публикация в реальный чат запрещена.
+Блокеры: нет готового чата с явным OFF и окно DevOps; нового Human Gate не требуется (owner
+decision 2026-11-09 + PET_PROJECT: агенты выполняют проверки сами).
+
+Безопасная параллельная полоса: **VMQ-ONTO-01 MEM-07 re-measure** — read-only, не пересекается
+с M5C; провайдер embeddings мог восстановиться после `2026-11-23T00:05Z`; блокер — фактическая
+доступность провайдера и KNN-совместимость. M5B live-пара снимается в том же write-тесте.

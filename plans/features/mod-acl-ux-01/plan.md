@@ -518,6 +518,36 @@ PENDING-строк M2 перенесены по полю `slice`, текст acc
 - **Доказательство:** `evidence/binding-2026-11-23-2.58.238.md`; карта
   `question_mac_amd_01_2026_11_09`, `binding_2026_11_23_2_58_238`, `counts_2026_11_23_2_58_238`.
 
+### 7.5. M5C bounded read-only proof привязан — 2026-11-23
+
+- **Proof:** `9abd8731a` на deployed **`b81ec52aa`/2.58.238**; окно 05:13:37–05:39:38Z (**26 мин**),
+  read-only (`settings/acl/product writes=0`, `llm_calls=0`, telegram=false, персональный контент
+  не выгружался). Независимое ревью `2ad7812e8` — **`APPROVED_FOR_BINDING`**, blocking=[].
+- **Наблюдено:** scheduler `_tick_experience_review` (interval 15:00, last tick 05:39:31Z), GLOBAL
+  `experience_learning_enabled=true`, cadence daily, override нет; 3 job подряд
+  (`088d53d0`/`3612cea9`/`c990ef73`) с монотонными курсорами и `CONTINUITY drops={}`;
+  lag 2 041 784→2 038 591 (**−3 193**), pending 4 317→1 110 (**−3 207**); 57 job/24 ч,
+  throughput **10 517**, proposed/validated/activated 381; `applications=0`; 128 активаций;
+  единственный candidate с 1 источником не активирован; `no_evidence=119` и semantic-reasons.
+- **M5C 15 V / 6 R / 0 P из 21.** REVIEW (write-dependent, не наблюдалось): `MAC-S7-407`
+  (id zero-proposed/all-time/per-rule grounds), `MAC-S7-408` (live Writer application),
+  `MAC-S7-451` (restart/write-refusal), `MAC-S7-454` (OFF/GLOBAL-пара, env stop),
+  `MAC-S15-1-07` (live CRUD/delivery), `MAC-AC-17` (агрегат RFL).
+- **`MAC-S7-456` → VERIFIED:** bounded проверка выполнена, native question отвечен 2026-11-09
+  (`e1101272…`, контракт FROZEN); Reviewer строку не перечислил — PM привязал по proof §11 +
+  owner decision с оговоркой о секвенции. `MAC-S7-PROD-01/02/03` → VERIFIED (26 мин в бюджете,
+  один отчёт, мини-таблицы и списки).
+- **`MAC-M5-01` PENDING**, M5B REVIEW/RFL. **M6 закрыт**: `depends_on [M4C, M5C]`, в M5C шесть
+  REVIEW/RFL, accepted-RFL решения нет.
+- **Счётчики:** 171/25/12/80 → **181 V / 31 R / 12 L / 64 P**; M5C 15/6/0; эпик не DONE.
+- **Гейты:** plan `0`; review M5A `21`, M5B `1`, M5C `6`; deploy M5A `21`, M5B `31`, M5C `41`;
+  release M5A `21`, M5B `31`, M5C `37`.
+- **Следующий слот:** контролируемый M5C write-dependency тест (тестовый чат с явным OFF,
+  рестарт, отказ записи, live Writer, live CRUD + rollback) — закрывает 6 REVIEW и открывает M6;
+  параллельно безопасен VMQ MEM-07 re-measure (read-only, провайдер мог восстановиться).
+- **Доказательство:** `evidence/m5c/binding-2026-11-23.md`; карта `binding_2026_11_23_m5c`,
+  `counts_2026_11_23_m5c`.
+
 - **Немедленно исполнимого кода по опыту нет:** M5A и M5L выкачены и доказаны, новых правок продукта
   эти срезы не требуют.
 - **M5L-OBS — наблюдение, а не работа Builder.** Условия (`MAC-LSN-07…11`): архивный курсор и

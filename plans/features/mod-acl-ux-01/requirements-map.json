@@ -491,6 +491,9 @@
     }
   ],
   "gate_status": {
+    "m5c_2_58_238_proof_gates_2026_11_23": {
+      "pending": "filled in phase 2"
+    },
     "release_2_58_238_gates_2026_11_23": {
       "pending": "filled in phase 2"
     },
@@ -3744,8 +3747,44 @@
       "acceptance": "Production-проверка ограничена заранее заданным read-only проходом с целевым бюджетом 60–90 минут; при недоступности VPS фиксируется unverified с конкретной причиной.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Проход 26 мин (< 60–90), read-only, VPS доступен — unverified не требуется; deployed_sha и effective-параметры зафиксированы. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §14]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): read-only проход 26 мин на проде, VPS доступен — unverified не требуется.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -3766,8 +3805,44 @@
       "acceptance": "Возвращается один краткий доказательный отчёт, а не гигантский архив.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Один краткий отчёт: proof-2026-11-23.md + proof-2026-11-23.json; архива и массовых выгрузок нет. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §14]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): получен один краткий отчёт (md + json), архива нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -3788,8 +3863,44 @@
       "acceptance": "Выход проверки — мини-таблица «этап / входы / выходы / отклонено / reason / подтверждено», списки «исправлено», «реально блокирует», «развилка для владельца» и ссылки на код/SQL.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Выход — мини-таблицы (job-таблица §2, воронка §3), списки «исправлено: M5A stage и M5B grouping», «блокирует: нет», «развилка владельца: OFF/GLOBAL-пара и live Writer», ссылки на код (direct_chat_service.py:3139) и SQL-aggregate. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §14]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): мини-таблицы и списки исправлено/блокирует/развилка получены со ссылками на код и SQL-aggregate.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -5134,7 +5245,7 @@
           "description": "наблюдаемый артефакт проверки MAC-M5-01"
         }
       ],
-      "pending_condition": "Полный M5 требует M5B (MAC-EXP-08: shared review при GLOBAL OFF + CHAT ON) и M5C (bounded production-proof + native question MAC-AMD-01). M5A-часть (11 VERIFIED + 3 REVIEW) не выдаётся за выполненный M5; статус строки не повышается до закрытия M5B и M5C. | 2026-11-23: 2.58.237 @ f4040266 выкачен, M5A-часть подтверждена на deployed-байтах; M5B (MAC-EXP-08) и M5C/native question по-прежнему не выполнены, строка остаётся PENDING. | 2026-11-23: M5A закрыт по строкам (23 VERIFIED / 1 PENDING), M5B доведён до REVIEW/RFL (live preprod не измерен). Остаётся M5C: bounded production-proof + native question MAC-AMD-01; до него M5 не закрыт. | 2026-11-23: 2.58.238 @ b81ec52aa выкачен (M5A 23/24 VERIFIED, M5B REVIEW/RFL). Native question §7.4 уже отвечен 2026-11-09 и заморожен — новых owner-гейтов нет. Остаётся M5C bounded read-only production-proof (60–90 мин) и его отчёт; до этого M5 не закрыт.",
+      "pending_condition": "Полный M5 требует M5B (MAC-EXP-08: shared review при GLOBAL OFF + CHAT ON) и M5C (bounded production-proof + native question MAC-AMD-01). M5A-часть (11 VERIFIED + 3 REVIEW) не выдаётся за выполненный M5; статус строки не повышается до закрытия M5B и M5C. | 2026-11-23: 2.58.237 @ f4040266 выкачен, M5A-часть подтверждена на deployed-байтах; M5B (MAC-EXP-08) и M5C/native question по-прежнему не выполнены, строка остаётся PENDING. | 2026-11-23: M5A закрыт по строкам (23 VERIFIED / 1 PENDING), M5B доведён до REVIEW/RFL (live preprod не измерен). Остаётся M5C: bounded production-proof + native question MAC-AMD-01; до него M5 не закрыт. | 2026-11-23: 2.58.238 @ b81ec52aa выкачен (M5A 23/24 VERIFIED, M5B REVIEW/RFL). Native question §7.4 уже отвечен 2026-11-09 и заморожен — новых owner-гейтов нет. Остаётся M5C bounded read-only production-proof (60–90 мин) и его отчёт; до этого M5 не закрыт. | 2026-11-23 (M5C proof 2.58.238): read-only proof выполнен и одобрен (7 строк VERIFIED, 6 REVIEW/RFL). M5B остаётся REVIEW/RFL (OFF/GLOBAL-пара не упражнялась), M5C имеет 6 REVIEW-строк с write-dependent RFL. Whole-M5 не DONE; M6 не открывается.",
       "pending_gap": "M5B (MAC-EXP-08) не начат; M5C/native question не выполнены."
     },
     {
@@ -15130,8 +15241,44 @@
       "acceptance": "Отчёт фиксирует deployed_sha, effective-параметры GLOBAL и выбранного чата, registered scheduler job, last tick, review_cadence и статус LLM.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "deployed b81ec52aa/2.58.238, health 200, 1 bot.py, NRestarts=0; GLOBAL memory.experience_learning_enabled=true, cadence daily, per-chat override отсутствует; scheduler MemoryMaintenanceService._tick_experience_review interval 15:00, last tick 05:39:31Z; LLM-ключи 2, 0 unavailable в 3 job, 21/24 ч — внешний провайдер. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §1]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): scheduler tick 05:39:31Z completed (next 05:49:57Z), GLOBAL true, cadence daily, per-chat override none, health 200, 1 process/NRestarts 0.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -15152,8 +15299,44 @@
       "acceptance": "Отчёт разбирает последние 2–3 experience.review: status, timestamps, reason, payload counters и все курсоры; backlog, возраст старейшего pending и обработанное за 24 ч посчитаны.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "3 job (088d53d0 307 s, 3612cea9 628 s, c990ef73 274 s): status/timestamps/reasons/counters по каждому; курсоры main 49387→51428→52050, second 2423434→2423888→2424674, watermark 2428459→2428502→2428552 — монотонны; lag 2 041 784→2 038 591, pending 4 317→1 110; 57 job/24 ч, через 10 517 строк. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §2]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): три job подряд с монотонными main/second/watermark; lag и pending снижаются на живой базе, CONTINUITY drops={}.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -15174,8 +15357,44 @@
       "acceptance": "Отчёт даёт counts по episodes/feedback/lessons/applications по статусам и scope по этапам capture→apply без массовой выгрузки текстов.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Воронка: episodes 4 078; feedback 3 286 (participant_correction 2 679, llm_hypothesis 399, social_reaction 112, owner_correction 96), все active; lessons 2 228 (suspended 1 818, active 258, superseded 151, candidate 1), scope chat 1 317 / user_in_chat 911; applications 0; templates 157. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §3]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): живая воронка: episodes 4 078, feedback 3 286, lessons 2 228 (candidate 1), applications 0, templates 157.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -15196,15 +15415,41 @@
       "acceptance": "Причины proposed=0 разобраны по независимым verified основаниям и semantic_reject_reasons; ноль за сутки отделён от all-time.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Причины есть: no_evidence=119 и semantic reasons (hearsay/low_confidence/parse/bad_msg_ref/dispute), ноль объяснён отсутствием verified-оснований. НЕ показаны: точный id единственного zero-proposed job, all-time counts (только 24 ч), per-rule independent grounds. M5C-R1-01. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §4]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-s7-407.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-407"
         }
-      ]
+      ],
+      "pending_condition": "Причины есть: no_evidence=119 и semantic reasons (hearsay/low_confidence/parse/bad_msg_ref/dispute), ноль объяснён отсутствием verified-оснований. НЕ показаны: точный id единственного zero-proposed job, all-time counts (только 24 ч), per-rule independent grounds. M5C-R1-01."
     },
     {
       "source_id": "L00408",
@@ -15218,15 +15463,41 @@
       "acceptance": "Показан реальный маршрут возврата урока в Writer и один негативный случай; массовые LLM/eval не запускались.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Маршрут в коде (evidence_bundle.lessons → render_lessons_block → system_prompt → record_applications) и read-only render на реальных строках (3 active, 490 символов, header <Verified_Lessons>), candidate исключён. НЕ наблюдалось: живое Writer-применение — mca_lesson_applications=0. M5C-R1-02. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §5]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-s7-408.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-408"
         }
-      ]
+      ],
+      "pending_condition": "Маршрут в коде (evidence_bundle.lessons → render_lessons_block → system_prompt → record_applications) и read-only render на реальных строках (3 active, 490 символов, header <Verified_Lessons>), candidate исключён. НЕ наблюдалось: живое Writer-применение — mca_lesson_applications=0. M5C-R1-02."
     },
     {
       "source_id": "L00412",
@@ -15285,15 +15556,41 @@
       "acceptance": "Два новых review-job подряд продолжают реальные позиции без возврата к началу и потери строк; проверены рестарт и отказ записи кандидата.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "3 job подряд: курсоры и watermark монотонны, CONTINUITY drops={}, pending снижается, write_failures=0. НЕ проверялись: рестарт и отказ записи кандидата (нет рестарта/записи). M5C-R1-03. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §6]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-s7-451.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-451"
         }
-      ]
+      ],
+      "pending_condition": "3 job подряд: курсоры и watermark монотонны, CONTINUITY drops={}, pending снижается, write_failures=0. НЕ проверялись: рестарт и отказ записи кандидата (нет рестарта/записи). M5C-R1-03."
     },
     {
       "source_id": "L00452",
@@ -15307,8 +15604,44 @@
       "acceptance": "При 1–2 чатах и 2–5 тыс. сообщений в сутки показан capacity/backlog trend и управляемый catch-up без взрывного числа LLM-запросов.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "2 активных чата; 170 батчей/24 ч, 10 517 строк (~62/батч), максимум 19 батчей в job (без взрывного LLM); catch-up 39; lag −3 193, pending −3 207. Наблюдённая нагрузка выше 2–5 тыс./сутки, backlog управляем; exact incoming rate отдельно не измерен (nonblocking note). [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §7]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): на живом проде 57 job/24 ч, 170 батчей, 10 517 строк, catch-up 39; backlog снижается, взрывного LLM нет.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -15329,8 +15662,33 @@
       "acceptance": "Без независимых оснований недоказанные уроки не создаются; при достаточном входе candidate→validated→active срабатывает на verified fixture.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "128 активаций за 26 мин (proposed=validated=activated по job: 61/52/15); все 258 active — validator mca16-validator-2, confirmation_count 1…784; единственный candidate (85770c2c…, user_in_chat, main) с 1 источником остаётся candidate — недоказанные уроки не активируются. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §8]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -15351,15 +15709,41 @@
       "acceptance": "Chat OFF прекращает чтение новых сообщений чата без уничтожения сохранённого; GLOBAL OFF + CHAT ON продолжает обучение; env stop остаётся отдельным gate.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Наблюдались GLOBAL ON и отсутствие per-chat override; пара GLOBAL OFF+CHAT ON / GLOBAL ON+CHAT OFF не наблюдаема без записи настроек, env-gate не переключался. M5C-R1-04. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §9]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-s7-454.md",
           "description": "наблюдаемый артефакт проверки MAC-S7-454"
         }
-      ]
+      ],
+      "pending_condition": "Наблюдались GLOBAL ON и отсутствие per-chat override; пара GLOBAL OFF+CHAT ON / GLOBAL ON+CHAT OFF не наблюдаема без записи настроек, env-gate не переключался. M5C-R1-04."
     },
     {
       "source_id": "L00455",
@@ -15373,8 +15757,44 @@
       "acceptance": "При proposed=0 показана правдивая причина и возраст необработанных данных; completed review не скрывает semantic_failed/partial.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "proposed=0 — 1 job из 57, с причинами (no_evidence=119; hearsay_or_joke=285, low_confidence=139, semantic_parse_error=34, bad_msg_ref=12, dispute=10) и возрастом старейших ≈3.96 г.; все 3 job completed, но semantic stage partial — completed review не скрывает partial. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §10]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "live",
+          "ref": "M5C live read-only observation on deployed 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "observation": "Живое read-only наблюдение на b81ec52aa/2.58.238 (26 мин, settings/acl/product writes 0, LLM 0): proposed=0 встречается 1/57 с причинами и возрастом ≈3.96 г.; completed и partial сосуществуют у всех трёх job.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+          "artifact_sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
@@ -15395,8 +15815,45 @@
       "acceptance": "После ограниченной проверки вызван native question; без ответа не реализуется только расширенная семантика, совместимые работы продолжаются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Ограниченная проверка выполнена (этот proof) и native question §7.4 уже отвечен 2026-11-09 (owner input sha e1101272…, контракт FROZEN); повторно вопрос не задавался, расширенная семантика без нового решения не реализуется. Reviewer в §6 строку не перечислил — PM привязывает её по записи самого proof и замороженному контракту, с явной оговоркой о секвенции (ответ раньше проверки). [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §11]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2026-11-09",
+          "type": "contract",
+          "ref": "Owner decision 2026-11-09: plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md; контракт FROZEN: plans/features/mod-acl-ux-01/lesson-strategy-contract.md",
+          "observation": "Native question §7.4 отвечен 2026-11-09 (вариант «Проверяемые смысловые уроки»), контракт имеет статус FROZEN «реализация без нового Human Gate»; повторный вопрос запрещён постоянным правилом.",
+          "artifact_path": "plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md",
+          "artifact_sha256": "e1101272ea31a5d0ef1ef16bbb27d91f59cf13b8ed6b4bdc48701118a70e4c4e",
+          "covers_row_acceptance": true,
+          "owner_decision": true
+        }
+      ],
       "expected_evidence": [
         {
           "type": "test",
@@ -15404,7 +15861,6 @@
           "description": "наблюдаемый артефакт проверки MAC-S7-456"
         }
       ],
-      "pending_condition": "Вопрос §7.4 уже отвечен и заморожен 2026-11-09 (plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md), повторно не задаётся. Остаётся вторая половина строки: bounded read-only production-proof M5C (60–90 мин) и фиксация его результата; без этого строка не закрывается.",
       "question_status": "ANSWERED_FROZEN_2026_11_09"
     },
     {
@@ -18524,15 +18980,41 @@
       "acceptance": "EXP-FIX-01…10 исправлены и проверены: checkpoint наследуется, pending не теряется, ошибки записи и парсинга не съедают события, backlog управляем, hot-ON работает без рестарта; на verified fixture доказан путь candidate→retrieval; production даёт причину нулей или честное unverified; native question предъявлен до реализации выбранной стратегии.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Агрегат: checkpoint/pending/backlog/hot-ON/candidate→retrieval/production-нули подтверждены. RFL: write failure, restart, live Writer application, OFF-пара — агрегат не VERIFIED. M5C-R1-06. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §13]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-ac-17.md",
           "description": "наблюдаемый артефакт проверки MAC-AC-17"
         }
-      ]
+      ],
+      "pending_condition": "Агрегат: checkpoint/pending/backlog/hot-ON/candidate→retrieval/production-нули подтверждены. RFL: write failure, restart, live Writer application, OFF-пара — агрегат не VERIFIED. M5C-R1-06."
     },
         {
       "source_id": "L00633",
@@ -20305,15 +20787,41 @@
       "acceptance": "Диагностические выборки read-only без чужого персонального контента; живые CRUD и delivery — только разрешённый тестовый чат с доказанным rollback.",
       "live_required": true,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+          "type": "production",
+          "ref": "M5C read-only production proof 2.58.238: plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "observation": "Read-only гигиена подтверждена: SQLite mode=ro+query_only, journalctl, PG SELECT; тексты/персональный контент не выгружались; temp не создавался. НЕ выполнялись: live CRUD/delivery в тестовом чате. M5C-R1-05. [plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json §12]",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+          "artifact_sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+          "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 (APPROVED_FOR_BINDING, blocking=[]): proof 9abd8731a (tree cd5f8503) на deployed b81ec52aa/2.58.238; read-only подтверждён (settings/acl/product writes 0, llm 0, telegram false, 2 SSH, 26 мин, personal_content_dumped=false); safety/fidelity замечаний нет; nonblocking M5C-R1-01…06 относятся к REVIEW-строкам, не к самому proof.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
+        }
+      ],
       "expected_evidence": [
         {
           "type": "live",
           "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/mac-s15-1-07.md",
           "description": "наблюдаемый артефакт проверки MAC-S15-1-07"
         }
-      ]
+      ],
+      "pending_condition": "Read-only гигиена подтверждена: SQLite mode=ro+query_only, journalctl, PG SELECT; тексты/персональный контент не выгружались; temp не создавался. НЕ выполнялись: live CRUD/delivery в тестовом чате. M5C-R1-05."
     },
     {
       "source_id": "L00692",
@@ -20536,6 +21044,19 @@
           "artifact_path": "plans/features/mod-acl-ux-01/lesson-strategy-contract.md",
           "artifact_sha256": "cae09280429eaf26bc811eaca80ba74166503e38dd914cb1730384dcdce2fae6",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+          "produced_on": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_BINDING",
+          "ref": "Независимое ревью M5C proof r1: plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md §6 (по-строчный леджер), §8 (M6 gate)",
+          "observation": "Reviewer r1 §6: MAC-S17-729 VERIFIED (already) — Owner decision 2026-11-09, sha256 e1101272…, contract FROZEN; native question не перезадавался.",
+          "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+          "artifact_sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+          "review_commit": "2ad7812e815405aeccc173fbeed0894b91e29f39"
         }
       ],
       "expected_evidence": [
@@ -20571,7 +21092,7 @@
       ]
     }
   ],
-  "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся. | 2026-11-23 (M5A): map-level candidate_commit = d1315bf86 (reviewed tip, tree e4c89fdd), deployed_commit = e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236). Это первая привязка, где candidate и deployed различаются намеренно: M5A — code-only кандидат поверх выкаченной базы 2.58.236, релиз 2.58.237 (ветка release/mod-acl-m5a-2.58.237) собирается параллельно и на момент привязки имеет идентичные кандидату продуктовые байты. После выката 2.58.237 deployed_commit приводится к фактическому релизному SHA отдельным binding, а не этой записью. | 2026-11-23 (M5A deployed): candidate_commit = deployed_commit = f40402660 (2.58.237, ветка release/mod-acl-m5a-2.58.237). Row-level reviewed candidate — d1315bf86 (код de6472e1f), release tip f4040266 собран cherry-pick'ом (patch-id совпал), продуктовые байты равны кандидату, bump меняет только config/settings.py и пины версий; delta review 0902e824c APPROVED_FOR_DEPLOY, deploy evidence f25c2ffc3. Строки несут оба слоя evidence: candidate-bound (review 8238a33eb) и deployed-byte (2.58.237). Статусы не менялись: 11 VERIFIED / 3 REVIEW / MAC-M5-01 PENDING. | 2026-11-23 (M5A 3 REVIEW + M5B): map-level candidate_commit = 19a4fabbc (кандидат среза, закрывшего 3 строки в этом binding; код 0907dbae6), deployed_commit = f40402660 (2.58.237). M5B-кандидат 697a28f9e (tip a8a3d75a2, parent_reviewed 4b79360c7) записан отдельно в candidates_2026_11_23 и slice_candidates.M5B: одно поле карты не может нести два кандидата, а M5B остаётся REVIEW/RFL (live preprod не измерен), поэтому map-level слот занимает кандидат закрытых строк. 2.58.238 (release/mod-acl-m5a3-m5b-2.58.238) собирается параллельно; после выката отдельный binding приведёт candidate/deployed к релизному SHA. | 2026-11-23 (2.58.238 deployed): candidate_commit = deployed_commit = b81ec52aa (2.58.238, release/mod-acl-m5a3-m5b-2.58.238; content f5567fccd, bump 7a36f4fc8, база/откат f40402660). Row-level кандидаты 19a4fabbc/0907dbae6 (M5A) и 697a28f9e/a8a3d75a2 (M5B) сохранены в evidence строк; release tip e64e837f0 — docs-only и не выкачен. Native question §7.4 отвечен 2026-11-09 и заморожен: 5 gate-строк M5C закрыты по owner decision, MAC-S7-456 остаётся PENDING из-за bounded proof.",
+  "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся. | 2026-11-23 (M5A): map-level candidate_commit = d1315bf86 (reviewed tip, tree e4c89fdd), deployed_commit = e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236). Это первая привязка, где candidate и deployed различаются намеренно: M5A — code-only кандидат поверх выкаченной базы 2.58.236, релиз 2.58.237 (ветка release/mod-acl-m5a-2.58.237) собирается параллельно и на момент привязки имеет идентичные кандидату продуктовые байты. После выката 2.58.237 deployed_commit приводится к фактическому релизному SHA отдельным binding, а не этой записью. | 2026-11-23 (M5A deployed): candidate_commit = deployed_commit = f40402660 (2.58.237, ветка release/mod-acl-m5a-2.58.237). Row-level reviewed candidate — d1315bf86 (код de6472e1f), release tip f4040266 собран cherry-pick'ом (patch-id совпал), продуктовые байты равны кандидату, bump меняет только config/settings.py и пины версий; delta review 0902e824c APPROVED_FOR_DEPLOY, deploy evidence f25c2ffc3. Строки несут оба слоя evidence: candidate-bound (review 8238a33eb) и deployed-byte (2.58.237). Статусы не менялись: 11 VERIFIED / 3 REVIEW / MAC-M5-01 PENDING. | 2026-11-23 (M5A 3 REVIEW + M5B): map-level candidate_commit = 19a4fabbc (кандидат среза, закрывшего 3 строки в этом binding; код 0907dbae6), deployed_commit = f40402660 (2.58.237). M5B-кандидат 697a28f9e (tip a8a3d75a2, parent_reviewed 4b79360c7) записан отдельно в candidates_2026_11_23 и slice_candidates.M5B: одно поле карты не может нести два кандидата, а M5B остаётся REVIEW/RFL (live preprod не измерен), поэтому map-level слот занимает кандидат закрытых строк. 2.58.238 (release/mod-acl-m5a3-m5b-2.58.238) собирается параллельно; после выката отдельный binding приведёт candidate/deployed к релизному SHA. | 2026-11-23 (2.58.238 deployed): candidate_commit = deployed_commit = b81ec52aa (2.58.238, release/mod-acl-m5a3-m5b-2.58.238; content f5567fccd, bump 7a36f4fc8, база/откат f40402660). Row-level кандидаты 19a4fabbc/0907dbae6 (M5A) и 697a28f9e/a8a3d75a2 (M5B) сохранены в evidence строк; release tip e64e837f0 — docs-only и не выкачен. Native question §7.4 отвечен 2026-11-09 и заморожен: 5 gate-строк M5C закрыты по owner decision, MAC-S7-456 остаётся PENDING из-за bounded proof. | 2026-11-23 (M5C proof): на deployed b81ec52aa/2.58.238 выполнен bounded read-only production-proof (26 мин, settings/acl/product writes 0, LLM 0) и независимо одобрен (2ad7812e8, APPROVED_FOR_BINDING). 7 строк -> VERIFIED (404/405/406/452/453/455 + S7-456 по owner decision), 6 -> REVIEW/RFL (407/408/451/454/S15-1-07/AC-17), PROD-01/02/03 -> VERIFIED. M6 остаётся закрытым: M5C имеет REVIEW/RFL, MAC-M5-01 PENDING.",
   "slice_candidate_bindings": {
     "m4a_w2b3_2_58_214": {
       "at": "2026-11-17",
@@ -21033,7 +21554,8 @@
     "M5A": "4e07817e9a4836a6e68837bbb815aa3ffdfe3dc8 (EXP-FIX-01..07/09/10); d1315bf8698afc526eab7699998894021fd2211b (row-level candidate, код de6472e1fb442cc407674e18016d6a6a958433a2; reviewed 8238a33eb); f4040266013bb19374c24c39ed001ba1ccb815f4 (deployed 2.58.237, content 2c39abed2, delta review 0902e824c; product bytes = candidate) — 20 VERIFIED (11 из них deployed-bound) / 3 REVIEW / MAC-M5-01 PENDING; 19a4fabbcd4fa4a8c7b25fa746f220ab51a42811 (3 REVIEW закрыты: API stage-теле­метрия, 3-кандидатный сценарий, durable hypotheses; код 0907dbae6; review 86dc3f32e; база f40402660); b81ec52aa4834896c8e901269e69058612ae81bf (2.58.238 release-bound: M5A 3 строки deployed-byte, product = 19a4fabbc/0907dbae6)",
     "M5L": "c51933d0f29bd70d746b15529504cb4b8a645fc5 (deployed bee14188f5d554021813db332ab35abea2ecbff5)",
     "M4A": "3421399961c11a6b8d5441f3430a7bfb4e15ea0e (содержимое 0833035a, 7faa9d7c, 827d4a3b, 6e175ced; стенд и JS/pytest — в этом же коммите)",
-    "M5B": "697a28f9ec17181377a2e219a10af34e083d1fb3 (код; tip a8a3d75a2c4e11c5993ad988436ed25d70a22414, parent_reviewed 4b79360c7a324a0a385d1d3356a71edbd634d17d; база f40402660/2.58.237; review e13249472 APPROVED_FOR_RELEASE_PREPARATION; MAC-EXP-08 REVIEW/RFL, live preprod не измерен); b81ec52aa4834896c8e901269e69058612ae81bf (2.58.238 release-bound: MAC-EXP-08 production-наблюдение, статус REVIEW/RFL сохранён — live пара не упражнялась)"
+    "M5B": "697a28f9ec17181377a2e219a10af34e083d1fb3 (код; tip a8a3d75a2c4e11c5993ad988436ed25d70a22414, parent_reviewed 4b79360c7a324a0a385d1d3356a71edbd634d17d; база f40402660/2.58.237; review e13249472 APPROVED_FOR_RELEASE_PREPARATION; MAC-EXP-08 REVIEW/RFL, live preprod не измерен); b81ec52aa4834896c8e901269e69058612ae81bf (2.58.238 release-bound: MAC-EXP-08 production-наблюдение, статус REVIEW/RFL сохранён — live пара не упражнялась)",
+    "M5C": "deployed b81ec52aa4834896c8e901269e69058612ae81bf / 2.58.238 (read-only proof 9abd8731a, review 2ad7812e8 APPROVED_FOR_BINDING): 15 VERIFIED / 6 REVIEW / 0 PENDING из 21; write-dependent RFL (OFF-пара, live Writer application, restart/write-refusal, live CRUD) не закрыты; M6 не открыт"
   },
   "m1_audit_2_58_180": {
     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/acl-audit-2.58.180.md",
@@ -23321,5 +23843,256 @@
       "PENDING": 24
     },
     "note": "counts_2026_11_23_m5a3_m5b остаётся историческим блоком candidate binding. Дельта статусов этого binding: +5 VERIFIED / −5 PENDING (owner decision), остальные статусы не менялись."
+  },
+  "binding_2026_11_23_m5c": {
+    "date": "2026-11-23",
+    "scope": "MOD-ACL-UX-01 M5C: bounded read-only production-proof на 2.58.238 — 7 VERIFIED, 6 REVIEW/RFL, M6 закрыт",
+    "deployed": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "deployed_version": "2.58.238",
+    "proof": {
+      "commit": "9abd8731a962cd8468000bf6d3e57cce63641f9b",
+      "md": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+        "sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68"
+      },
+      "json": {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+        "sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2"
+      }
+    },
+    "review": {
+      "commit": "2ad7812e815405aeccc173fbeed0894b91e29f39",
+      "path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+      "sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+      "verdict": "APPROVED_FOR_BINDING",
+      "blocking": []
+    },
+    "proof_facts": {
+      "window_utc": "2026-11-23T05:13:37Z..05:39:38Z (26 мин), recon 05:12:17Z",
+      "read_only": "settings_writes=0, acl_writes=0, product_writes=0, telegram=false, llm_calls=0, personal_content_dumped=false; 2 SSH",
+      "deployed": "b81ec52aa/2.58.238, health 200, 1 process, NRestarts 0",
+      "jobs": [
+        "088d53d0 307 s partial parse_invalid+deferred",
+        "3612cea9 628 s partial budget_exhausted",
+        "c990ef73 274 s partial truncated+deferred"
+      ],
+      "cursors": "main 49387→51428→52050; second 2423434→2423888→2424674; watermark 2428459→2428502→2428552; CONTINUITY drops={}",
+      "lag": {
+        "rows": [
+          2041784,
+          2038591,
+          -3193
+        ],
+        "pending": [
+          4317,
+          1110,
+          -3207
+        ]
+      },
+      "24h": {
+        "jobs": 57,
+        "batches": 170,
+        "throughput": 10517,
+        "selected": 17868,
+        "extracted": 1043,
+        "proposed_validated_activated": 381,
+        "catch_up": 39,
+        "write_failures": 0,
+        "truncated": 94,
+        "llm_unavailable": 21
+      },
+      "funnel": {
+        "episodes": 4078,
+        "feedback": 3286,
+        "lessons": 2228,
+        "lessons_by_status": {
+          "suspended": 1818,
+          "active": 258,
+          "superseded": 151,
+          "candidate": 1
+        },
+        "applications": 0,
+        "templates": 157
+      },
+      "candidate_to_active": "128 активаций/26 мин; все 258 active validator mca16-validator-2; single-source candidate остаётся candidate",
+      "writer": "route evidence_bundle.lessons → render_lessons_block → system_prompt → record_applications; read-only render 3 урока/490 символов/<Verified_Lessons>; applications=0 → live применения нет",
+      "off_pair": "GLOBAL ON, per-chat override нет; OFF/GLOBAL-пара и env stop не упражнялись (RFL)"
+    },
+    "changed_rows": {
+      "verified": [
+        "MAC-S7-404",
+        "MAC-S7-405",
+        "MAC-S7-406",
+        "MAC-S7-452",
+        "MAC-S7-453",
+        "MAC-S7-455",
+        "MAC-S7-456",
+        "MAC-S7-PROD-01",
+        "MAC-S7-PROD-02",
+        "MAC-S7-PROD-03"
+      ],
+      "review": [
+        "MAC-S7-407",
+        "MAC-S7-408",
+        "MAC-S7-451",
+        "MAC-S7-454",
+        "MAC-S15-1-07",
+        "MAC-AC-17"
+      ],
+      "pending": [
+        "MAC-M5-01"
+      ],
+      "already_verified": [
+        "MAC-S17-729",
+        "MAC-AMD-01",
+        "MAC-AMD-01B",
+        "MAC-AMD-01C",
+        "MAC-S13-Q-01"
+      ]
+    },
+    "s7_456_decision": {
+      "status": "VERIFIED",
+      "why": "bounded проверка выполнена этим proof, native question §7.4 отвечен 2026-11-09 и заморожен; повторный вопрос запрещён. Reviewer в §6 строку не перечислил — PM привязал её по записи proof §11 и owner decision, оговорка: ответ получен раньше проверки (секвенция перекрыта решением владельца).",
+      "evidence": [
+        "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+        "plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md",
+        "plans/features/mod-acl-ux-01/lesson-strategy-contract.md"
+      ]
+    },
+    "m6_gate": {
+      "open": false,
+      "reason": "slice-graph: M6 depends_on [M4C, M5C]; M5C имеет 6 REVIEW/RFL строк, MAC-M5-01 PENDING; accepted-RFL решения нет. M6 открывается только после закрытия M5C.",
+      "blocking_rows": [
+        "MAC-S7-407",
+        "MAC-S7-408",
+        "MAC-S7-451",
+        "MAC-S7-454",
+        "MAC-S15-1-07",
+        "MAC-AC-17",
+        "MAC-M5-01"
+      ]
+    },
+    "status_change": "10 строк PENDING->VERIFIED (404,405,406,452,453,455,456,PROD-01..03), 6 PENDING->REVIEW (407,408,451,454,S15-1-07,AC-17), MAC-M5-01 остаётся PENDING. M5C 15 V / 6 R / 0 P из 21; M5A 23/0/1; M5B 0/1/0. M6 закрыт, whole-M5 не DONE.",
+    "evidence_semantics": "Приёмка — deployed-byte read-only на b81ec52aa/2.58.238: proof фиксирует scheduler/effective, 3 job с курсорами, воронку, причины нулей, Writer-маршрут (render), capacity и OFF-пару; независимость — review 2ad7812e8. PM не вызывал SSH/прод/LLM и не перезапускал тесты. Write-dependent сценарии (OFF-пара, live Writer application, restart/write-refusal, live CRUD) не выполнялись и честно остаются RFL — VERIFIED по ним не заявляется.",
+    "rfl": [
+      "OFF/GLOBAL-пара не проверена: нет per-chat override, запись настроек запрещена",
+      "рестарт и отказ записи кандидата не проверялись",
+      "mca_lesson_applications=0: живое Writer-применение не наблюдалось",
+      "точный id единственного zero-proposed job и all-time counts не выведены",
+      "распределение independent_sources по active-урокам не считалось",
+      "21 llm_unavailable/24 ч — внешний провайдер; по-проходная сверка cursor-freeze не выполнялась",
+      "live CRUD/delivery в тестовом чате не выполнялись",
+      "M5B MAC-EXP-08 остаётся REVIEW/RFL; MAC-M5-01 PENDING; M6 не открыт; owner QA нет"
+    ],
+    "next_slot": {
+      "primary": "контролируемый M5C write-dependency тест (разрешённый тестовый чат + включённый OFF + rollback) — закрывает 407/408/451/454/S15-1-07/AC-17 и открывает M6",
+      "alternative": "VMQ-ONTO-01 MEM-07 re-measure — read-only, провайдер мог восстановиться после 2026-11-23T00:05Z; не пересекается с M5C",
+      "blocked": {
+        "M6": "depends_on M4C, M5C; M5C 6 REVIEW/RFL"
+      }
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.md",
+        "sha256": "f3e763c9abbcf8aab9f2edc7f738573eb9145a00040f8926cde4dbaf58be2b68",
+        "commit": "9abd8731a",
+        "role": "read-only proof (human)"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+        "sha256": "d437af8371e7e0195c8440116c6cf1e3d0c820e51a4ea0d24489f160430236b2",
+        "commit": "9abd8731a",
+        "role": "read-only proof (machine)"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r1.md",
+        "sha256": "e186c44c61911600db7031e1f628b036cea7aafa4755aa0328112e060ef2a9f6",
+        "commit": "2ad7812e8",
+        "role": "independent review APPROVED_FOR_BINDING"
+      },
+      {
+        "path": "plans/features/mod-acl-ux-01/evidence/m5c/binding-2026-11-23.md",
+        "sha256": "38b84c4ba9f2d4d624acb4d24e90ebc5a501025d4df3d3f4244d97f475aad83a",
+        "role": "этот M5C binding-артефакт"
+      }
+    ],
+    "gates": {
+      "plan": "check --map plans/features/mod-acl-ux-01/requirements-map.json --stage plan --repo . -> inventory=279 manual=102 scoped=0 errors=0 (rc=0)",
+      "review_M5C": "check --stage review --slice M5C --candidate b81ec52aa… --repo . -> scoped=21 errors=6 (rc=1). 6 = ровно шесть REVIEW-строк с live_required=true, чьё живое поведение не наблюдалось (407/408/451/454/AC-17/S15-1-07). Все 15 VERIFIED проходят bound evidence + live + artifacts.",
+      "deploy_M5C": "check --stage deploy --slice M5C --candidate b81ec52aa… --repo . -> scoped=21 errors=41 (rc=1). 6 live + 31 dependency-closure (M1 14, M2 10, M2.1 5, MAC-M5-01 1, MAC-EXP-08 1) + 4 отсутствующих независимых approval у owner-decision строк (AMD-01/01B/01C/S13-Q-01; S17-729 approval взят из review r1 §6).",
+      "release_M5C": "check --stage release --slice M5C --candidate b81ec52aa… --deployed-commit b81ec52aa… --repo . -> scoped=21 errors=37 (rc=1). 6 'mandatory not VERIFIED (got REVIEW)' + 31 dependency-closure; approval на release не требуется.",
+      "review_M5A": "check --stage review --slice M5A --candidate b81ec52aa… -> scoped=24 errors=21 (11 строк, VERIFIED на f40402660 и не перепривязанных + MAC-M5-01 + 9 MAC-EXP-*).",
+      "review_M5B": "check --stage review --slice M5B --candidate b81ec52aa… -> scoped=1 errors=1 (MAC-EXP-08 live-гэп).",
+      "deploy_M5A": "--stage deploy --slice M5A -> scoped=24 errors=21.",
+      "deploy_M5B": "--stage deploy --slice M5B -> scoped=1 errors=31 (1 live + 30 dependency-closure).",
+      "release_M5A": "--stage release --slice M5A --deployed-commit b81ec52aa… -> scoped=24 errors=21.",
+      "release_M5B": "--stage release --slice M5B --deployed-commit b81ec52aa… -> scoped=1 errors=31.",
+      "not_forced": true,
+      "new_gates": 0
+    }
+  },
+  "counts_2026_11_23_m5c": {
+    "recorded_at": "2026-11-23",
+    "total": 288,
+    "VERIFIED": 181,
+    "REVIEW": 31,
+    "READY_FOR_LIVE": 12,
+    "PENDING": 64,
+    "changed_rows": {
+      "MAC-S7-404": "PENDING→VERIFIED",
+      "MAC-S7-405": "PENDING→VERIFIED",
+      "MAC-S7-406": "PENDING→VERIFIED",
+      "MAC-S7-452": "PENDING→VERIFIED",
+      "MAC-S7-453": "PENDING→VERIFIED",
+      "MAC-S7-455": "PENDING→VERIFIED",
+      "MAC-S7-456": "PENDING→VERIFIED",
+      "MAC-S7-PROD-01": "PENDING→VERIFIED",
+      "MAC-S7-PROD-02": "PENDING→VERIFIED",
+      "MAC-S7-PROD-03": "PENDING→VERIFIED",
+      "MAC-S7-407": "PENDING→REVIEW",
+      "MAC-S7-408": "PENDING→REVIEW",
+      "MAC-S7-451": "PENDING→REVIEW",
+      "MAC-S7-454": "PENDING→REVIEW",
+      "MAC-S15-1-07": "PENDING→REVIEW",
+      "MAC-AC-17": "PENDING→REVIEW",
+      "MAC-M5-01": "PENDING (unchanged)"
+    },
+    "why": "Bounded read-only production-proof 9abd8731a на deployed b81ec52aa/2.58.238, независимо одобрен 2ad7812e8 (APPROVED_FOR_BINDING, blocking=[]): scheduler/effective, 3 job без reset, воронка, причины proposed=0, Writer-маршрут (render), capacity, candidate→active. Write-dependent сценарии не выполнялись и остаются RFL — 6 строк REVIEW. M5B REVIEW/RFL и MAC-M5-01 PENDING; M6 закрыт.",
+    "m5a": {
+      "total": 24,
+      "VERIFIED": 23,
+      "REVIEW": 0,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 1
+    },
+    "m5b": {
+      "total": 1,
+      "VERIFIED": 0,
+      "REVIEW": 1,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "m5c": {
+      "total": 21,
+      "VERIFIED": 15,
+      "REVIEW": 6,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "items": {
+      "total": 186,
+      "VERIFIED": 118,
+      "REVIEW": 17,
+      "READY_FOR_LIVE": 8,
+      "PENDING": 43
+    },
+    "manual": {
+      "total": 102,
+      "VERIFIED": 63,
+      "REVIEW": 14,
+      "READY_FOR_LIVE": 4,
+      "PENDING": 21
+    },
+    "note": "counts_2026_11_23_2_58_238 остаётся блоком release binding. Дельта M5C: было 5/0/0/16, стало 15/6/0/0. M6 не открыт."
   }
 }
