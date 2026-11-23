@@ -2325,3 +2325,34 @@ base = UR-11b tip). Параллельно сейчас допустим тол�
 
 Дальше: **Orchestrator** — dispatch UR-10 proof от `a5dbc26f6`; release-гейт красный
 (32 PENDING UR-C + dependency UR-A), whole UR-C не закрыт.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-10: binding, 4 PARTIAL -> VERIFIED)
+
+Основание: `plans/features/unified-reply/evidence/ur-10/binding-2026-11-24.md`
+(sha256 `614d5c447cff43db8c606ca403ba0a5b035a210deeb03550d8120174dec5d26d`); ревью r1 — коммит
+`b7f6b2149`, `ur-10/review-r1.md`, sha256
+`83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7`, вердикт **APPROVED**,
+`blocking=[]`, Reviewer `ses_df5e9a096ffeueIe16zu3NdVFT`; кандидат `1fa1fbc22`
+(base `a5dbc26f6`), **product diff 0** (tests-only). Карта: `#ur_10_bind_2026_11_24`,
+`#counts_2026_11_24_ur_10`, `#gates_2026_11_24_ur_10`.
+
+Счётчики: unified-reply **262 = 181 V / 81 P** (было 177/85); UR-C **66 = 38 V / 28 P**,
+**PARTIAL 4 -> 0**. Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-10` — active L1 26 строк, L2 direct/initiative из full selection,
+  legacy 20/200 отдельно. `UR-10.0` — 800/700/12/200 сняты с active route, legacy сохранён.
+  `UR-10.2` — current/reply полные, reply-маркеры, нет второго cut; tight budget P1 честный.
+  `UR-10.5` — `resolve_l1_context_budget`: model window + fallback min, slot meta.
+  Falsification: 10 мутаций, 8 падают; M1a/M10 обоснованно PASSED.
+- [NB / **backlog**] `UR10-R1-NB-01` (meta-assert'ы), `NB-02` (избыточный `line_chars` в
+  preallocated), `NB-03` (внутренности резолвера), `NB-04` (усилить tight-budget тест);
+  `UR11A-R1-NB3` (reply >4096) — pre-existing.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**. Состав review сместился **32/34 -> 28/38**; четыре строки
+  привязаны к slice-кандидату `1fa1fbc22`. Probe: review 62 (строки ошибок не дают), deploy —
+  только approval (review-артефакт в planning master). 6 `required dependency UR-A` остаются.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; proof — pytest/harness; production
+  effective-config — release-гейт. Оконный proof изолирует бюджет monkeypatch'ем (UR-10.5 —
+  реальная функция, внутренности инжектированы). Owner QA не назначался; новых гейтов нет.
+
+Дальше: следующий кластер UR-C (см. отдельный раздел ниже) и release preparation.

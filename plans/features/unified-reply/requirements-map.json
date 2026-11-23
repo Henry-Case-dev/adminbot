@@ -1147,7 +1147,7 @@
       "acceptance": "Перечисленные ниже способы пред-усечения удалены именно из активного маршрута, а совместимость старых путей обеспечена отдельно и не влияет на новый.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
@@ -1172,40 +1172,52 @@
           "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
           "review_commit": "36b62156d",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-10 proof r1 (APPROVED): plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "observation": "r1: удаление 800/700/12/200 подтверждено мутациями; legacy 20/200 сохранён отдельно.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "type": "test",
+          "ref": "tests/test_ur_10_no_pre_truncation.py — tests-only proof активного маршрута",
+          "observation": "test_live_l1_question_has_no_800_cap (:90), test_legacy_l1_still_applies_20_and_200 (:103), test_initiative_render_keeps_all_rows_without_12_cap (:173); 7 passed.",
+          "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
+          "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
-      "partial": true,
-      "partial_scope": "Снятие пред-усечения доказано на двух live call sites (direct/initiative); старые пути сохранены как legacy defaults. PARTIAL: 800-символьный вопрос, max_tokens=700 и L2 render-путь этим инкрементом не проверялись.",
-      "ur_c_1_fix": {
-        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
-        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
-        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
-        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+      "ur_10": {
+        "cluster": "UR-10",
+        "plan": "faffe0a20",
+        "arch_decision": "628800dd0",
+        "base": "a5dbc26f6",
+        "candidate": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "target": "VERIFIED (tests-only proof)",
+        "current": "UR-10.0: 800/700/12/200 сняты с active route; legacy совместим.",
+        "rows_verified": true,
+        "review_required": true,
         "review": {
-          "r1": {
-            "commit": "975521a1a",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
-            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
-            "verdict": "NEEDS_FIXES",
-            "blocker": "URC-R1-01"
-          },
-          "r2": {
-            "commit": "36b62156d",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
-            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
-            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-            "blocker_status": {
-              "URC-R1-01": "CLOSED"
-            }
-          }
-        },
-        "addressed": true,
-        "rows_verified": false,
-        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
-        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
-        "status": "increment reviewed; строка остаётся PARTIAL"
-      }
+          "commit": "b7f6b2149",
+          "candidate": "1fa1fbc22",
+          "path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "verdict": "APPROVED",
+          "session": "ses_df5e9a096ffeueIe16zu3NdVFT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "800: вопрос 4200 символов целиком (начало и хвост); 700: initiative/L2 не передают max_tokens=700, grep по services = 0; 12: initiative рендерит 24 строки; 200: active L1 полные хвосты. Legacy preallocated=False применяет 20/200 и не влияет на новый путь. Мутации M2/M4a/M4b/M5/M8 падают."
     },
     {
       "source_id": "M-00175",
@@ -1219,7 +1231,7 @@
       "acceptance": "L1 получает компактный осмысленный текст (не случайный хвост 20x200), а его бюджет вычисляется по реальной L1-модели, включая dedicated slot и fallback.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
@@ -1244,40 +1256,52 @@
           "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
           "review_commit": "36b62156d",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-10 proof r1 (APPROVED): plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "observation": "r1: M6 (отключён fallback-min) падает; slot meta и бюджет честные; внутренности резолвера — внешняя граница (NB-03).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "type": "test",
+          "ref": "tests/test_ur_10_no_pre_truncation.py — tests-only proof активного маршрута",
+          "observation": "test_l1_budget_uses_model_window_and_fallback_min (:273); 7 passed.",
+          "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
+          "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
-      "partial": true,
-      "partial_scope": "L1 получает компактный осмысленный selected window вместо случайного хвоста 20×200; budget стадии передаётся в existing allocator. PARTIAL: fallback-модель L1 и dedicated slot в этом инкременте не проверялись.",
-      "ur_c_1_fix": {
-        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
-        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
-        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
-        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+      "ur_10": {
+        "cluster": "UR-10",
+        "plan": "faffe0a20",
+        "arch_decision": "628800dd0",
+        "base": "a5dbc26f6",
+        "candidate": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "target": "VERIFIED (tests-only proof)",
+        "current": "UR-10.5: бюджет по реальной L1-модели, min slot/fallback.",
+        "rows_verified": true,
+        "review_required": true,
         "review": {
-          "r1": {
-            "commit": "975521a1a",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
-            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
-            "verdict": "NEEDS_FIXES",
-            "blocker": "URC-R1-01"
-          },
-          "r2": {
-            "commit": "36b62156d",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
-            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
-            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-            "blocker_status": {
-              "URC-R1-01": "CLOSED"
-            }
-          }
-        },
-        "addressed": true,
-        "rows_verified": false,
-        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
-        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
-        "status": "increment reviewed; строка остаётся PARTIAL"
-      }
+          "commit": "b7f6b2149",
+          "candidate": "1fa1fbc22",
+          "path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "verdict": "APPROVED",
+          "session": "ses_df5e9a096ffeueIe16zu3NdVFT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "resolve_l1_context_budget реально: без fallback budget=stage effective (8000), source=model_window; с fallback — минимум двух бюджетов, source=model_window_fallback, effective_limit<=available_input_budget, fallback_model=fb-small; _resolve_turn_slot_meta: slot=l1_slot, budget_source=model_window_fallback, бюджет>0 и <= fallback. Внутренности model_capacity/auto_budget инжектированы (NB-03), наследуются из UR-11a."
     },
     {
       "source_id": "M-00179",
@@ -4793,7 +4817,7 @@
       "acceptance": "Пред-усечение смыслового входа удалено из активного маршрута: ввод L1/L2 формируется из отобранных фрагментов и бюджета стадии.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
@@ -4818,40 +4842,52 @@
           "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
           "review_commit": "36b62156d",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-10 proof r1 (APPROVED): plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "observation": "r1: M1b (preallocated->legacy) и M8 (line_chars=200 в cut owner) падают; active L1/L2 и initiative используют full selection; legacy отдельно.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "type": "test",
+          "ref": "tests/test_ur_10_no_pre_truncation.py — tests-only proof активного маршрута",
+          "observation": "test_live_l1_keeps_all_rows_and_long_lines (:69), test_direct_l2_payload_uses_full_selection (:134), test_initiative_render_keeps_all_rows_without_12_cap (:173); 7 passed.",
+          "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
+          "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
-      "partial": true,
-      "partial_scope": "Активный маршрут L1 больше не применяет L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS дважды: selected window, line_chars=0, window_limit=len(selected). PARTIAL: physical overflow 2×2000@1600 принят как explicit, capacity-контракт L1-модели — RFL; L2-пред-усечение и UR-11 не закрыты.",
-      "ur_c_1_fix": {
-        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
-        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
-        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
-        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+      "ur_10": {
+        "cluster": "UR-10",
+        "plan": "faffe0a20",
+        "arch_decision": "628800dd0",
+        "base": "a5dbc26f6",
+        "candidate": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "target": "VERIFIED (tests-only proof)",
+        "current": "UR-10 proof: active L1/L2 без пред-усечения; legacy отдельно.",
+        "rows_verified": true,
+        "review_required": true,
         "review": {
-          "r1": {
-            "commit": "975521a1a",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
-            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
-            "verdict": "NEEDS_FIXES",
-            "blocker": "URC-R1-01"
-          },
-          "r2": {
-            "commit": "36b62156d",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
-            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
-            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-            "blocker_status": {
-              "URC-R1-01": "CLOSED"
-            }
-          }
-        },
-        "addressed": true,
-        "rows_verified": false,
-        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
-        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
-        "status": "increment reviewed; строка остаётся PARTIAL"
-      }
+          "commit": "b7f6b2149",
+          "candidate": "1fa1fbc22",
+          "path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "verdict": "APPROVED",
+          "session": "ses_df5e9a096ffeueIe16zu3NdVFT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Active direct L1: 26 строк, l1_window_rows_raw=selected=26, полные хвосты; direct L2: все 26 строк в blocks, selection_texts == blocks; initiative L2: selection 24 строки, полные хвосты. Legacy preallocated=False сохраняет 20/200 отдельно. Оконный proof изолирует бюджет monkeypatch'ем resolver; бюджет — UR-10.5."
     },
     {
       "source_id": "L00170",
@@ -4889,7 +4925,7 @@
       "acceptance": "L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS не обрезают семантику: build_l1_context принимает отобранные фрагменты, полный текст важных сообщений, маркеры reply и рассчитанный бюджет стадии.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
@@ -4914,40 +4950,52 @@
           "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
           "review_commit": "36b62156d",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-10 proof r1 (APPROVED): plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "observation": "r1: M7 (reply 400) и M9 (current 800) падают; P1 подтверждает отсутствие второго cut; свойство связано с UR-C-1 review-r2 и не отменено (product diff 0).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+          "type": "test",
+          "ref": "tests/test_ur_10_no_pre_truncation.py — tests-only proof активного маршрута",
+          "observation": "test_preallocated_l1_keeps_full_p0_and_reply_id (:228); 7 passed; P1 probe в review (§2).",
+          "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
+          "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
-      "partial": true,
-      "partial_scope": "build_l1_context принимает selected fragments, window_limit/line_chars=0, полный текст P0, reply-маркеры и бюджет стадии. PARTIAL: реальный hard-context L1-модели и dedicated-slot/fallback budget не измерялись.",
-      "ur_c_1_fix": {
-        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
-        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
-        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
-        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+      "ur_10": {
+        "cluster": "UR-10",
+        "plan": "faffe0a20",
+        "arch_decision": "628800dd0",
+        "base": "a5dbc26f6",
+        "candidate": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "target": "VERIFIED (tests-only proof)",
+        "current": "UR-10.2: build_l1_context(preallocated) принимает selection, P0 полный, budget стадии.",
+        "rows_verified": true,
+        "review_required": true,
         "review": {
-          "r1": {
-            "commit": "975521a1a",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
-            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
-            "verdict": "NEEDS_FIXES",
-            "blocker": "URC-R1-01"
-          },
-          "r2": {
-            "commit": "36b62156d",
-            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
-            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
-            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-            "blocker_status": {
-              "URC-R1-01": "CLOSED"
-            }
-          }
-        },
-        "addressed": true,
-        "rows_verified": false,
-        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
-        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
-        "status": "increment reviewed; строка остаётся PARTIAL"
-      }
+          "commit": "b7f6b2149",
+          "candidate": "1fa1fbc22",
+          "path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "verdict": "APPROVED",
+          "session": "ses_df5e9a096ffeueIe16zu3NdVFT",
+          "blocking": []
+        }
+      },
+      "verified_scope": "current ~3003 и reply ~3000 полные; [user:77] и (ответ на msg:5) на месте; clip_body после сборки reply не вызывается; window_rows_selected=6, overflow=False, used<=budget. Tight budget P1 (2000+2000@1600): оба P0 полные, used=1640, overflow=True — второго semantic cut нет. Reply >4096 — pre-existing UR11A-R1-NB3, вне acceptance."
     },
     {
       "source_id": "L00172",
@@ -11996,6 +12044,90 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 34/32 -> 32/34.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_10_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-10",
+    "title": "pre-truncation removal — tests-only proof binding после ревью r1",
+    "plan": "faffe0a20",
+    "arch_decision": "628800dd0",
+    "base": "a5dbc26f6",
+    "candidate": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+    "branch": "fix/ur-c-2-context-selection",
+    "product_diff": 0,
+    "review": {
+      "commit": "b7f6b2149",
+      "path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+      "sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+      "verdict": "APPROVED",
+      "session": "ses_df5e9a096ffeueIe16zu3NdVFT",
+      "blocking": [],
+      "nonblocking": [
+        "UR10-R1-NB-01",
+        "UR10-R1-NB-02",
+        "UR10-R1-NB-03",
+        "UR10-R1-NB-04"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-10/builder-2026-11-24.md",
+      "commit": "1fa1fbc22",
+      "sha256": "c29a1d8614ac649365f13d4f85b6e294bd3733c571c633f333da0a85902956b9"
+    },
+    "rows": {
+      "UR-10": "VERIFIED",
+      "UR-10.0": "VERIFIED",
+      "UR-10.2": "VERIFIED",
+      "UR-10.5": "VERIFIED",
+      "UR-C": "NOT_CLOSED"
+    },
+    "rfl": {
+      "UR10-R1-NB-01": "BACKLOG — meta/status assert'ы",
+      "UR10-R1-NB-02": "BACKLOG — preallocated line_chars избыточен",
+      "UR10-R1-NB-03": "BACKLOG — внутренности резолвера окна",
+      "UR10-R1-NB-04": "BACKLOG — усилить tight-budget тест",
+      "UR11A-R1-NB3": "BACKLOG — reply >4096 pre-clip (pre-existing)"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-10/binding-2026-11-24.md",
+      "sha256": "614d5c447cff43db8c606ca403ba0a5b035a210deeb03550d8120174dec5d26d"
+    },
+    "verified_added": 4,
+    "partial_rows_cleared": 4,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_10": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 181,
+    "PENDING": 81,
+    "changed_rows": {
+      "UR-10": "PENDING/PARTIAL -> VERIFIED",
+      "UR-10.0": "PENDING/PARTIAL -> VERIFIED",
+      "UR-10.2": "PENDING/PARTIAL -> VERIFIED",
+      "UR-10.5": "PENDING/PARTIAL -> VERIFIED"
+    },
+    "why": "UR-10 tests-only proof: active L1/L2 без пред-усечения, legacy отдельно, L1-бюджет из реальной модели; PARTIAL 4 -> 0. Whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 38,
+      "PENDING": 28,
+      "partial_rows": 0
+    },
+    "partial_rows": [],
+    "note": "PARTIAL — поле строки, не статус; после binding partial-строк в UR-C нет."
+  },
+  "gates_2026_11_24_ur_10": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 28 'mandatory not [REVIEW,VERIFIED]' + 38 'no evidence bound to reviewed candidate' (было 32 + 34; UR-10.* привязаны к slice-кандидату 1fa1fbc22, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата 1fa1fbc22. review — 62 (28 mandatory + 34 no-bound; четыре UR-10 строки ошибок не дают); deploy — у четырёх только 'missing candidate-bound independent Reviewer approval', т.к. review-r1.md живёт в planning master, а тест в ветке. Гейт станет проходимым в release-чекауте, где есть оба; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 32/34 -> 28/38.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }
