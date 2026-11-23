@@ -984,8 +984,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "Seam trace: окно direct L2 по-прежнему старый block path; старая ветка не извлекается selection'ом с адресатом/reply-parent. 2b добавляет один canonical memory leg; если без регрессии нельзя — строка остаётся PARTIAL (URC2-RFL-01).",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review, иначе PARTIAL + URC2-RFL-01",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "M-00155",
@@ -1000,8 +1022,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "Direct L2 не собирает ContextSelection; порядок P0→…→фон и provenance per fragment появятся в 2b. 2a — только offline core/materializer.",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "M-00164",
@@ -4391,8 +4435,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "collect_memory_fragments без live caller; порядок tier 2→3→4 и dedup exact/lexical/reply → vector/episodes не в живом direct L2; 2b.",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "L00161",
@@ -4407,8 +4473,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "Summary/wide background живут как block text без authority/watermark selection; 2b даёт summary fragment P2 background и сохранение источников.",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "L00162",
@@ -4767,8 +4855,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "P0 закодирован в старом BLOCK_PRIORITY, а не в live ContextSelection; правки пользователя станут P0 (C1) только в 2b; 2a их типизирует офлайн.",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "L00186",
@@ -8643,8 +8753,30 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "368f35055",
+          "type": "inspection",
+          "ref": "UR-C-2 seam trace §1–§3: plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "observation": "Docs-only trace (product/test diff 0): direct L2 собирает старые (kind,text) blocks и вызывает allocate_budget; ContextSelection/allocate_selection живут только в initiative L2; все шесть строк остаются PARTIAL, fix разбит на 2a offline core и 2b live switch.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+          "artifact_sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны",
+      "partial": true,
+      "partial_scope": "Per-fragment authority и self_outputs в живом direct L2 отсутствуют; bot_statement=supporting / summary=background появятся в 2b.",
+      "ur_c_2": {
+        "cluster": "UR-C-2",
+        "decision": "A2",
+        "milestone_target": "2b",
+        "target": "VERIFIED после 2b+review",
+        "current": "2a offline core (Builder running); live payload не изменён; product diff 0",
+        "rows_verified": false,
+        "review_required": true
+      }
     },
     {
       "source_id": "L00483",
@@ -10590,5 +10722,205 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по статусам: строки остались PENDING+PARTIAL; UR-C 66 = 22 V / 44 PENDING. Изменение 24/30 -> 66/72 — не регрессия, а точный счёт всех UR-C-строк (ранее дважды читался только видимый хвост вывода).",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL-строк; точный total — только в строке stage=... errors=N."
+  },
+  "ur_c_2_a2_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-C-2",
+    "title": "live ContextSelection wiring для direct L2",
+    "decision": "A2",
+    "status": "ACCEPTED_WITH_ADJUSTMENTS",
+    "architect_verdict": "ARCHITECT_ADJUSTMENT_REQUIRED",
+    "arch_decision": {
+      "commit": "20e55aa09",
+      "path": "plans/features/unified-reply/evidence/ur-c-2/arch-decision-2026-11-24.md",
+      "blob": "afbf8386bb196834797893a60c3e905c4dd1f951",
+      "sha256": "a2b7db6f7d05297b51ff590187853463ac2259595bb38392affe07c8c7f538ef",
+      "base": "368f35055",
+      "branch": "fix/ur-c-2-context-selection"
+    },
+    "trace": {
+      "commit": "368f35055",
+      "base": "50981ca88",
+      "path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+      "sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+      "product_diff": 0,
+      "diff": "50981ca88..368f35055 — только seam-trace (+101); product/test diff 0"
+    },
+    "alternatives": {
+      "A1_window_only_parity": "REJECT — selection только для окна; memory/summary/self-output/retrieval остаются вне selection; второй производитель окна; ни одна из шести строк не закрывается",
+      "A2_full_fragment_materializer": "ACCEPT — один selection из текущих кандидатов + материализатор в канонические блоки + один allocator на payload direct L2; два инкремента одного кандидата",
+      "A3_hybrid_second_allocator": "FORBIDDEN — два владельца отсечки на одном payload (UR-11/UR-11.7)"
+    },
+    "contract": {
+      "path": "plans/features/unified-reply/arch/unified-reply-contract.md",
+      "commit": "4359b966",
+      "status": "ARCHITECT_VALIDATED",
+      "sections": [
+        "§2.2 ContextSelection",
+        "§5 self-output/ledger",
+        "§6 пакеты/параллельность",
+        "§7 риски и инварианты"
+      ],
+      "base_blob": "bbbda11d7725688ea5a5e8791d5f08c6bfd29bf6",
+      "presence": "файл есть в base 368f35055 (blob bbbda11d…), в planning master отсутствует; номера строк и контракт читать с base, не с master"
+    },
+    "corrections": {
+      "C1": "Актуальные пользовательские правки — P0: detect_corrections, аддитивный correction=True, старая версия superseded_by → P3; без этого UR-11.6 ложен",
+      "C2": "Порядок payload — CANONICAL_ORDER, не ROLE_ORDER (UR-09 порядок = приоритет отбора, не перестановка промпта); материализатор в direct_chat_service, composer без рендера; новых тегов нет",
+      "C3": "Один владелец отсечки на успешном L2 — allocate_selection; allocate_budget/_apply_context_budget только L1/fail-open; AST/spy: в success-ветке allocate_budget=0",
+      "C4": "selection_budget = max(0, effective_input_budget − fixed_p0_tokens); fixed P0 (map/target/relations/protected/lore/correction/nostalgia/sandwich) вычитаются один раз; tool evidence/Chat_Time уже учтены; build budget_tokens=0 → полный selection → allocate_selection primary/fallback на той же selection; fail-open/overflow явные; provenance as_dict R17-safe (коды/числа/ссылки, без текста)"
+    },
+    "fixed_p0_outside_selection": [
+      "<UserResolutionMap>",
+      "<Target_User>",
+      "<user_relations>",
+      "<protected_facts>",
+      "<chat_lore>",
+      "<Correction_Frame>",
+      "nostalgia hint",
+      "sandwich",
+      "tool evidence",
+      "<Chat_Time_Context>"
+    ],
+    "milestones": {
+      "2a": {
+        "title": "offline core: roles/tiers/correction/compressible + producer adapters + materializer parity",
+        "status": "Builder running",
+        "base": "368f35055",
+        "write_scope": {
+          "product": [
+            "services/direct_context_composer.py — аддитивно ROLE_REPLY_BRANCH, correction/memory_tier/compressible, producer-адаптеры fact/episode/self-output/summary (без нового retrieval)",
+            "services/direct_chat_service.py — _build_l2_selection_candidates и _materialize_selection как чистые helper'ы; live _compose_user_content не меняется"
+          ],
+          "tests": [
+            "tests/test_ur_context_selection.py — роли/tiers/correction P0/authority/dedup/provenance + parity 'всё влезает'"
+          ],
+          "forbidden": [
+            "services/direct_l1.py",
+            "services/mca_retrieval_context.py",
+            "services/bot_output_ledger.py",
+            "services/database.py",
+            "DDL/ACL/UI/param_catalog/web",
+            "новый gate/порог",
+            "второй allocator"
+          ]
+        },
+        "dod": [
+          "новый pipeline вызывается только тестами",
+          "live payload не изменился",
+          "affected suite 311 зелёный",
+          "py_compile + git diff --check = 0",
+          "2a не мержится и не ревьюится отдельно — milestone внутри кандидата"
+        ]
+      },
+      "2b": {
+        "title": "live switch: один selection в _compose_user_content + materializer",
+        "status": "not started; после 2a",
+        "write_scope": {
+          "product": [
+            "services/direct_chat_service.py — _compose_user_content: build_context_selection(budget_tokens=0) один раз, fixed-P0 subtraction один раз, allocate_selection на payload-вариант, материализация, provenance; fallback recompose на той же selection; fail-open только при исключении",
+            "canonical memory leg: build_memory_request + retrieve + collect_memory_fragments (один bounded read-only вызов)",
+            "снятие смысловых caps с активного direct L2; safety caps остаются"
+          ],
+          "tests": [
+            "tests/test_ur_c_2_live_wiring.py — live-сценарии шести строк + parity/fail-open/бюджет/«нет второго аллокатора»",
+            "affected 311 + 89 зелёные"
+          ]
+        },
+        "dod": [
+          "все шесть строк подтверждены candidate-bound тестами",
+          "UR-09.1 закрывается только при наличии memory leg с адресом/reply-parent; иначе PARTIAL + URC2-RFL-01",
+          "AST/spy allocate_budget=0 на success-пути",
+          "независимое ревью до привязки строк"
+        ]
+      }
+    },
+    "rows": {
+      "UR-09.1": "PARTIAL / RFL-01 conditional",
+      "UR-09.2": "PARTIAL",
+      "UR-09.6": "PARTIAL",
+      "UR-09.7": "PARTIAL",
+      "UR-11.6": "PARTIAL",
+      "UR-BAN-04": "PARTIAL"
+    },
+    "flags": {
+      "a2_accepted": true,
+      "arch_adjustment_required": true,
+      "two_milestones": true,
+      "rows_verified": false,
+      "whole_ur_c": false,
+      "no_new_gate": true,
+      "threshold_change": false,
+      "prompt_weakening": false,
+      "product_diff_in_trace": 0,
+      "live_payload_changed": false
+    },
+    "rfl": [
+      "URC2-RFL-01: memory leg с адресом/reply-parent может регрессировать принятое episode/RAG поведение → UR-09.1 остаётся PARTIAL, остальные пять закрываются",
+      "URC2-RFL-02: если allocate_budget нельзя оставить только на L1/fail-open без второго владельца на L2 — 2b останавливается и возвращается к Architect, не гибрид",
+      "UR-11.1/11.4/11.7/11.8 — отдельный UR-11-инкремент",
+      "UR-12.4/12.5 — UI/UR-F; UR-13/13.1/13.2/13.4/13.6/13.8 + BAN-03 — memory types/pagination",
+      "UR-23.6/23.7/23.8 — self-repeat/ledger полнота вне direct read-path",
+      "UR-04.3 — L1 (UR-C-1) и L2 (UR-C-2) разные проекции одного набора",
+      "initiative memory/self/summary producers, UI UR-20/21, PVR, VMQ/M5 — не входят",
+      "production trace/deploy/SSH/LLM нет; owner QA нет; new gate/threshold/prompt weakening нет"
+    ],
+    "next": {
+      "builder": "UR-C-2a",
+      "status": "Builder running",
+      "after": [
+        "UR-C-2b live switch",
+        "independent review",
+        "PM binding of the six rows"
+      ],
+      "serialization": "одна ветка fix/ur-c-2-context-selection и один writer; 2a -> 2b -> review -> binding; 2a не мержится отдельно; никаких DDL/migrations/lockfiles; не пересекается с parked VMQ/M5"
+    },
+    "plan_note": "Отдельного plan.md у unified-reply нет: план — slice-graph.json. A2 не закрывает UR-C и не заменяет независимое ревью.",
+    "artifacts": [
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c-2/arch-decision-2026-11-24.md",
+        "blob": "afbf8386bb196834797893a60c3e905c4dd1f951",
+        "sha256": "a2b7db6f7d05297b51ff590187853463ac2259595bb38392affe07c8c7f538ef",
+        "commit": "20e55aa09",
+        "role": "architect decision A2 + C1-C4 + 2a/2b"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c-2/seam-trace-2026-11-24.md",
+        "sha256": "d9049349d46d284433b964f687aa34e68adbad9d86c3516f91ff85e158642021",
+        "commit": "368f35055",
+        "role": "seam trace, base 50981ca88, product diff 0"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c-2/binding-2026-11-24.md",
+        "sha256": "30f12203fed37fb3d9d887f349f4dfdb1705326911b929e8fbddeb77bcc8324d",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "counts_2026_11_24_ur_c_2": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 165,
+    "PENDING": 97,
+    "changed_rows": {},
+    "why": "A2 materializer decision принят (20e55aa09), trace 368f35055; шесть UR-C-2 строк помечены PARTIAL, VERIFIED не добавлен, live payload не менялся.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 22,
+      "PENDING": 44,
+      "partial_rows": 10
+    },
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_c_2": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 22 no-bound к map-candidate edd7d4725 (2.58.189) + 44 mandatory not [REVIEW,VERIFIED] (все 44 PENDING; PARTIAL — поле, не статус).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). 22 no-bound + 44 mandatory + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched, dependency closure UR-A не закрыт.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: A2 — решение/milestone-план, статусы строк не менялись (6 новых PARTIAL — поле, не статус).",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

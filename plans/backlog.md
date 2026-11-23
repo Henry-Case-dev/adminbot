@@ -1960,3 +1960,77 @@ parked VMQ/M5C. Architecture decision для `UR-C-2` не требуется (s
 L2); single-owner `UR-11` остаётся отдельным решением. Исключены `UR-12.4`, `UR-23.6/23.8`,
 `UR-09.9`, `UR-11*`, `UR-21.*`, `UR-13.x/BAN-03`. Блокеры: UR-A/UR-C-1 PARTIAL → deploy dependency
 closure; production trace/effective flags; NB-02/03 — follow-ups.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C-2: A2 принят, milestones 2a/2b, 6 строк PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-2/binding-2026-11-24.md`
+(sha256 `30f12203fed37fb3d9d887f349f4dfdb1705326911b929e8fbddeb77bcc8324d`); Architect decision
+`20e55aa09` (`ur-c-2/arch-decision-2026-11-24.md`, blob `afbf8386…`) —
+`ARCHITECT_ADJUSTMENT_REQUIRED`, решение **A2**; trace `368f35055` (base `50981ca88`, product/test
+diff 0, +101 evidence), ветка `fix/ur-c-2-context-selection`. Карта:
+`#ur_c_2_a2_2026_11_24`, `#counts_2026_11_24_ur_c_2`, `#gates_2026_11_24_ur_c_2`.
+Плана-файла у unified-reply нет — план это `slice-graph.json`.
+
+Счётчики **не менялись**: unified-reply 262 = **165 V / 97 P**; UR-C 66 = **22 V / 44 P**
+(10 PARTIAL: 4 UR-C-1 + 6 UR-C-2). VERIFIED не добавлен; whole-UR-C и whole-task DONE нет.
+
+- [A2 / **accepted**] Full fragment materializer: один `ContextSelection` из текущих кандидатов +
+  материализатор в канонические блоки + один allocator на payload direct L2. A1 (window-only
+  parity) **REJECT** — memory/summary/self-output вне selection, второй производитель окна, ни
+  одна строка не закрывается. A3 (hybrid second allocator) **FORBIDDEN** — два владельца отсечки
+  на одном payload.
+- [C1 / **P0 correction**] `detect_corrections`: актуальная правка получает `correction=True` и
+  P0; старая версия остаётся `superseded_by` → P3 (факт прошлого утверждения не стирается). Без
+  этого `UR-11.6` ложен.
+- [C2 / **payload order**] Материализатор в `direct_chat_service.py` рендерит выжившие фрагменты
+  существующими рендерерами в порядке **`CANONICAL_ORDER`**, не `ROLE_ORDER`; composer без
+  рендера; новых тегов/перестановок промпта нет; `<Conversation_Branch>` — проекция
+  `reply_branch`, thread — `reply_branch + thread`.
+- [C3/C4 / **one cut owner + budget**] На success-пути direct L2 ровно один владелец отсечки —
+  `allocate_selection`; `allocate_budget`/`_apply_context_budget` только L1/fail-open (AST/spy:
+  `allocate_budget=0`). `selection_budget = max(0, effective_input_budget − fixed_p0_tokens)`,
+  fixed P0 (map/target/relations/protected/lore/correction/nostalgia/sandwich) вычитаются один
+  раз; tool evidence/`<Chat_Time_Context>` уже учтены. `build_context_selection(budget_tokens=0)`
+  → полный selection → `allocate_selection` primary/fallback на той же selection; fail-open/
+  overflow явные; provenance `as_dict` — коды/числа/ссылки, без текста (R17-safe).
+- [Fixed P0 outside selection] `<UserResolutionMap>`, `<Target_User>`, `<user_relations>`,
+  `<protected_facts>`, `<chat_lore>`, `<Correction_Frame>`, nostalgia hint, sandwich, tool
+  evidence, `<Chat_Time_Context>` — не режутся allocator'ом.
+- [2a / **Builder running**] Write scope: `services/direct_context_composer.py` (аддитивно
+  `ROLE_REPLY_BRANCH`, `correction`/`memory_tier`/`compressible`, producer-адаптеры fact/episode/
+  self-output/summary без нового retrieval); `services/direct_chat_service.py`
+  (`_build_l2_selection_candidates`/`_materialize_selection` как чистые helper'ы, live
+  `_compose_user_content` не меняется); `tests/test_ur_context_selection.py` (роли/tiers/
+  correction P0/authority/dedup/provenance + parity «всё влезает»). DoD: pipeline только в
+  тестах, live payload не изменён, affected 311 зелёный, `py_compile`/`diff` 0, **нет**
+  `direct_l1.py`/`mca_retrieval_context.py`/`bot_output_ledger.py`/`database.py`; 2a отдельно не
+  мержится и не ревьюится.
+- [2b / **not started**] `_compose_user_content`: один `build_context_selection(budget_tokens=0)`,
+  fixed-P0 subtraction один раз, `allocate_selection` на payload-вариант, материализация,
+  provenance; fallback recompose — та же полная selection. Единственный новый read — canonical
+  memory leg (`build_memory_request` + `retrieve` + `collect_memory_fragments`, bounded, fail-open);
+  RAG/episode переиспользуют уже выполненные вызовы. Смысловые caps снимаются с активного пути;
+  safety caps остаются; fail-open только при исключении. Новый `tests/test_ur_c_2_live_wiring.py`
+  + affected 311/89. После независимого ревью — привязка строк; иначе PARTIAL + RFL.
+- [Rows / **PARTIAL**] 6 строк `UR-09.1`, `UR-09.2`, `UR-09.6`, `UR-09.7`, `UR-11.6`,
+  `UR-BAN-04` остаются PENDING + PARTIAL (`rows_verified=false`). `UR-09.1` — VERIFIED только при
+  memory leg с адресатом/reply-parent, иначе **PARTIAL + URC2-RFL-01**; остальные пять — цель
+  VERIFIED после 2b + review.
+- [RFL / **nonblocking**] `URC2-RFL-01` — memory leg может регрессировать принятое episode/RAG;
+  `URC2-RFL-02` — если `allocate_budget` нельзя оставить только на L1/fail-open, 2b
+  останавливается и возвращается к Architect (не гибрид). Вне среза: `UR-11.1/11.4/11.7/11.8`,
+  `UR-12.4/12.5`, `UR-13.x/BAN-03`, `UR-23.6-23.8`, `UR-04.3`, initiative producers, UI UR-20/21,
+  PVR, VMQ/M5.
+- [Contract / **base note**] `arch/unified-reply-contract.md`, коммит `4359b966`,
+  `ARCHITECT_VALIDATED`, §2.2/§5/§6/§7; в base `368f35055` blob `bbbda11d…`, в planning master
+  файла нет — номера строк/контракт читать с base, не с master.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `UR-C` на map-candidate `edd7d4725` —
+  **66/72/72**: review 22 no-bound + 44 mandatory; deploy/release + 6 `required dependency UR-A
+  is not evidenced VERIFIED`. Числа те же, что в UR-C-1 binding: A2 — решение/milestone-план, не
+  смена статусов; не форсировалось.
+
+Следующий шаг: **Builder UR-C-2a (running)** → **UR-C-2b live switch** → независимое ревью →
+PM binding шести строк. Serialization: одна ветка `fix/ur-c-2-context-selection`, один writer,
+2a → 2b → review → binding, без DDL/migrations/lockfiles, disjoint от parked VMQ/M5. Блокеры:
+2b ещё не реализован; production trace/effective flags не снимались; `URC2-RFL-01/02` — условные
+развилки, не разрешаются догадкой. Owner QA нет.
