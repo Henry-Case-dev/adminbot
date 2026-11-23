@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-11-23T16:35:00+12:00",
+  "updated": "2026-11-23T17:15:00+12:00",
   "tasks": [
     {
       "id": "voice-transcription-recovery-01",
@@ -2982,7 +2982,7 @@
           "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
         }
       ],
-      "active_work": " | 2026-11-23 P0 start: UR-A residual trace (UR-RES-01 direct/initiative L1 stages, UR-01.7 TurnRequest data not prompt, UR-02.7 L1 no ready response); read-only evidence, no new architectural gate; next UR-A fix scope after binding. | 2026-11-23 UR-A evidence re-review APPROVED 21558e70f (f42cd3e20): F3/F4 UR-A only; F1/F2/F5 transferred; rows PARTIAL; F3/F4 Builder next.",
+      "active_work": " | 2026-11-23 P0 start: UR-A residual trace (UR-RES-01 direct/initiative L1 stages, UR-01.7 TurnRequest data not prompt, UR-02.7 L1 no ready response); read-only evidence, no new architectural gate; next UR-A fix scope after binding. | 2026-11-23 UR-A evidence re-review APPROVED 21558e70f (f42cd3e20): F3/F4 UR-A only; F1/F2/F5 transferred; rows PARTIAL; F3/F4 Builder next. | 2026-11-23 UR-A F3/F4 APPROVED 79bd2f0ef (code b9b9317c7): trust boundary protected, kill-switch test, 19/71; rows remain PARTIAL; PM bind fix increment; UR-B next.",
       "convergence": {
         "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
         "contract_ref": "unified-reply UR-A: slice-graph sha256 90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7; residual trace sha256 11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937; review r2 sha256 18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
@@ -2997,6 +2997,33 @@
             "verdict_raw": "APPROVED_FOR_FIX",
             "scope": "UR-A evidence classification re-review",
             "blocking_findings": []
+          },
+          {
+            "candidate": "b9b9317c7",
+            "review_ref": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md#sha256=8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+            "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
+            "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+            "scope": "UR-A F3/F4 fix review",
+            "blocking_findings": [],
+            "nonblocking_findings": [
+              {
+                "id": "UR-A-F3F4-NB-01",
+                "classification": "BACKLOG_ONLY",
+                "evidence_ref": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md#sha256=8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227#NB-01"
+              },
+              {
+                "id": "UR-A-F3F4-NB-02",
+                "classification": "BACKLOG_ONLY",
+                "evidence_ref": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md#sha256=8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227#NB-02"
+              },
+              {
+                "id": "UR-A-F3F4-NB-03",
+                "classification": "BACKLOG_ONLY",
+                "evidence_ref": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md#sha256=8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227#NB-03"
+              }
+            ]
           }
         ]
       }
