@@ -1,0 +1,77 @@
+{
+  "proof": "M5C bounded read-only production proof",
+  "release": "2.58.238",
+  "deployed_sha": "b81ec52aa4834896c8e901269e69058612ae81bf",
+  "observed_at_utc": {"start": "2026-11-23T05:12:17Z", "end": "2026-11-23T05:39:38Z", "duration_min": 26},
+  "read_only": true,
+  "service": {"health": {"status": "ok", "version": "2.58.238"}, "main_pid": 3464535, "nrestarts": 0, "bot_procs": 1},
+  "effective": {
+    "global_experience_learning_enabled": true,
+    "review_cadence": "daily",
+    "per_chat_override": "absent_for_all_chat_profiles",
+    "scheduler_job": "MemoryMaintenanceService._tick_experience_review",
+    "scheduler_interval": "0:15:00",
+    "last_tick_utc": "2026-11-23T05:39:31Z",
+    "llm_keys_present": true,
+    "llm_unavailable_24h_events": 21
+  },
+  "jobs": [
+    {"id": "088d53d0", "created": "2026-11-23T04:49:57Z", "finished": "2026-11-23T04:55:04Z", "duration_s": 307, "status": "completed", "stage": "partial", "reasons": ["parse_invalid", "deferred"], "batches": 16, "throughput": 1864, "selected": 1790, "extracted": 175, "candidates": 95, "rejected": 78, "truncated": 2, "llm_unavailable": 0, "proposed": 61, "validated": 61, "activated": 61, "feedback": 95},
+    {"id": "3612cea9", "created": "2026-11-23T05:19:57Z", "finished": "2026-11-23T05:30:25Z", "duration_s": 628, "status": "completed", "stage": "partial", "reasons": ["budget_exhausted"], "batches": 19, "throughput": 2397, "selected": 2181, "extracted": 221, "candidates": 116, "rejected": 104, "truncated": 5, "llm_unavailable": 0, "proposed": 52, "validated": 52, "activated": 52, "feedback": 100},
+    {"id": "c990ef73", "created": "2026-11-23T05:34:57Z", "finished": "2026-11-23T05:39:31Z", "duration_s": 274, "status": "completed", "stage": "partial", "reasons": ["truncated", "deferred"], "batches": 8, "throughput": 809, "selected": 866, "extracted": 82, "candidates": 36, "rejected": 46, "truncated": 2, "llm_unavailable": 0, "proposed": 15, "validated": 15, "activated": 15, "feedback": 54}
+  ],
+  "cursors": {
+    "088d53d0": {"main": 49387, "second": 2423434, "watermark": 2428459, "lag": 2041784, "pending": 4317},
+    "3612cea9": {"main": 51428, "second": 2423888, "watermark": 2428502, "lag": 2039402, "pending": 1920},
+    "c990ef73": {"main": 52050, "second": 2424674, "watermark": 2428552, "lag": 2038591, "pending": 1110},
+    "continuity_drops": {},
+    "oldest_ts": 1670419898,
+    "oldest_age_seconds": 124989500
+  },
+  "aggregate_24h": {"jobs": 57, "zero_proposed_jobs": 1, "batches": 170, "throughput": 10517, "selected": 17868, "extracted": 1043, "proposed": 381, "validated": 381, "activated": 381, "lesson_rejections": 119, "llm_unavailable": 21, "truncated": 94, "fresh_rows": 2276, "catch_up_runs": 39, "write_failures": 0},
+  "reasons_24h": {
+    "lesson_reject_reasons": {"no_evidence": 119},
+    "semantic_reject_reasons": {"hearsay_or_joke": 285, "low_confidence": 139, "semantic_parse_error": 34, "bad_msg_ref": 12, "dispute": 10}
+  },
+  "funnel": {
+    "episodes": 4078,
+    "feedback": {"total": 3286, "status": {"active": 3286}, "source_kind": {"participant_correction": 2679, "llm_hypothesis": 399, "social_reaction": 112, "owner_correction": 96}},
+    "lessons": {"rows": 2228, "status": {"suspended": 1818, "active": 258, "superseded": 151, "candidate": 1}, "scope": {"chat": 1317, "user_in_chat": 911}, "active_by_chat": {"-1002661910336": 212, "-1004482340693": 46}, "validator": "mca16-validator-2", "confirmation_count_range": [1, 784]},
+    "applications": 0,
+    "semantic_templates": 157
+  },
+  "writer_route": {
+    "code_path": "evidence_bundle.lessons -> render_lessons_block -> Writer system_prompt -> record_applications (direct_chat_service.py:3139)",
+    "active_selected": 3,
+    "rendered_chars": 490,
+    "rendered_items": 3,
+    "header_present": true,
+    "candidate_in_active_selection": false,
+    "applications_total": 0,
+    "negative_case": "candidate lesson excluded from active selection; no application recorded"
+  },
+  "s7_453": {"activated_in_window": 128, "validated_equals_activated": true, "active_with_validator": 258, "candidate_remaining": 1, "candidate_sources": ["message:6311"]},
+  "s7_454": {"global_on": true, "chat_override": "absent", "pair_global_off_chat_on": "not_observed/RFL", "chat_off": "not_observed/RFL", "env_stop_tested": false},
+  "s7_455": {"zero_proposed_jobs_24h": 1, "reasons_present": true, "completed_hides_partial": false},
+  "s7_456": {"owner_decision_file": "plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md", "sha256": "e1101272ea31a5d0ef1ef16bbb27d91f59cf13b8ed6b4bdc48701118a70e4c4e", "contract": "FROZEN", "native_question_reasked": false},
+  "s15_1_07": {"read_only": true, "personal_content_dumped": false, "live_crud_delivery": "not_observed/RFL"},
+  "ac17": {
+    "checkpoint_inherited": true,
+    "pending_not_lost": true,
+    "parse_write_errors_do_not_eat_events": true,
+    "backlog_manageable": true,
+    "hot_on_without_restart": true,
+    "candidate_to_retrieval": "proven_read_only_render",
+    "production_zero_reasons": true
+  },
+  "rfl": [
+    "OFF/GLOBAL pair not observable without settings writes",
+    "restart and candidate write-refusal not tested",
+    "no live Writer application recorded (applications=0); route proven only via product render on real rows",
+    "exact id of the single zero-proposed job not captured (per-job list truncated)",
+    "independent_sources distribution not computed (JSON arrays); only confirmation_count range",
+    "21 llm_unavailable events over 24h are external; per-pass cursor-freeze not verified in this window",
+    "live CRUD/delivery in a test chat not performed"
+  ],
+  "safety": {"settings_writes": 0, "acl_writes": 0, "product_writes": 0, "telegram": false, "llm_calls": 0, "deploy": false, "progress_scope_touched": false, "workflow_state_touched": false}
+}
