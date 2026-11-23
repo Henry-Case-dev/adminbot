@@ -1740,3 +1740,49 @@ UR-C/E; первые actionable — trace/design evidence (`UR-RES-01`, `UR-01.7
 `smart-execution-reliability-01` — 794 V / 34 REVIEW (postdeploy RFL); `fc-trust-01` —
 `blocked_by [vmq-onto-01, self-diag-01]`; `web-search-quality-01` — `[fc-trust-01]`;
 llm-vision/voice/smart-corrective/p0-history — WAITING_EXTERNAL. Owner QA нет.
+
+## Дополнения 2026-11-23 (UNIFIED-REPLY UR-A residual: PARTIAL + fix scope F3/F4)
+
+Основание: `plans/features/unified-reply/evidence/ur-a/binding-2026-11-23.md`
+(sha256 `055d0f8b5939b4f705533bfa96fe297bc7c0ea6f3ee846cea7655975bbbd8424`); trace
+`c711cbebe` (`residual-trace-2026-11-23.md`, sha256 `11b80759…`), evidence fix `f42cd3e20`
+(docs-only, product/test/config diff 0), re-review r2 `21558e70f` (`review-r2.md`,
+sha256 `18eb251d…`) — **`APPROVED_FOR_FIX`**, `URA-RV-01` RESOLVED. Карта:
+`#ur_a_residual_2026_11_23`, `#counts_2026_11_23_ur_a`, `#gates_2026_11_23_ur_a`.
+Плана-файла у unified-reply нет — план это `slice-graph.json`; новый файл не создавался.
+
+Счётчики **не менялись**: 262 = **165 V / 97 P**; UR-A 15 V / 6 P. Строки `UR-RES-01`, `UR-01.7`,
+`UR-02.7` помечены **PARTIAL** (`partial: true`, evidence `covers_row_acceptance: false`) при
+сохранённом статусе PENDING: PARTIAL — поле, не новый статус (в схеме карты его нет). VERIFIED не
+добавлен; whole-task DONE нет; нового архитектурного гейта нет.
+
+- [F1 / **UR-D send + UR-G acceptance**] У initiative нет `turn_trace note_delivery` (доставка
+  видна только в `mca_intents`), нет единого теста полной последовательности этапов для обоих
+  путей; post-fix preprod trace — UR-G. В UR-A не входит.
+- [F2 / **UR-D**] Разные L2 kwargs/checks у direct и initiative, `response_mode` у initiative
+  отбрасывается; общие входы/проверки L2 — UR-D. В UR-A не входит.
+- [F3 / **UR-A fix**] Direct-only `direct_l1_enabled`: при OFF «один L1 для обоих триггеров»
+  неверно. Минимальный fix — документировать OFF как emergency-only исключение + явный
+  acceptance-тест/заметка в `tests/test_ur_turn_engine.py`; kill-switch остаётся, product-кода не
+  требуется, нового gate нет.
+- [F4 / **UR-A fix**] Нет trust-boundary строки в L1-промпте. Минимальный fix — аддитивная
+  фиксированная trust-строка в `direct_l1.build_l1_context` + тест (system message точный и без
+  `raw_text`; user package содержит текст чата как данные + trust line; `TurnRequest` без
+  prompt/messages). Не квота и не ослабление промпта. `chat_prompts.py` — **PVR**, вне UR-A.
+- [F5 / **UR-D/contract**] Для простой текстовой реплики L2 всё ещё обязателен; literal meaning
+  «L2 не обязателен» — UR-D/contract, без тихого понижения требования. В UR-A не входит.
+- [URA-RV-01 / **RESOLVED**] Review r1 (`b540b75fc`, sha256 `85e90459…`) ошибочно приписывал
+  F1/F2 к UR-A; r2 подтвердил перенос F1/F2/F5 и ограничил UR-A до F3/F4.
+- [RFL / **nonblocking**] Production trace не снималась; **effective `direct_l1` flag не читался**
+  (только factory default ON); F1/F2/F5 вне UR-A; F5 — UR-D/contract; F4 prompt migration — PVR;
+  owner QA нет.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `UR-A` на map-candidate `edd7d4725`
+  (2.58.189) — **21/21/21**: 15 no-bound (VERIFIED-строки на своих исторических кандидатах) +
+  6 mandatory not VERIFIED (три PARTIAL + UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE). Краснота —
+  историческая бухгалтерия и незакрытый UR-A, не новый дефект; не форсировалось.
+
+Следующий шаг: **F3+F4 Builder (running)** — `tests/test_ur_turn_engine.py` и
+`direct_l1.build_l1_context` (+тест), затем независимый review r3 по fact-scope; после этого
+**UR-B** (`depends_on [UR-A]`, 7 PENDING: один tool-этап и одна структура `ToolEvidence` для REPLY
+обоих режимов), затем `UR-C` (44). Блокеры: production trace и effective `direct_l1` flag (RFL);
+интеграционные зонтики UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE закрываются на/после UR-C/E.

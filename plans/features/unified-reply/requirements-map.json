@@ -324,8 +324,38 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Недоверенность полей и отсутствие дублирования системного промпта зафиксированы только docstring'ом services/turn_types.py:165-166; теста или проверки сборки промпта (значение из чата не становится инструкцией) в срезе нет — сборка промпта вне UR-A."
+      "evidence": [
+        {
+          "candidate_commit": "f42cd3e20",
+          "type": "inspection",
+          "ref": "UR-01.7 residual trace §3–§5",
+          "observation": "Docs-only residual trace (product/test/config diff = 0) + независимое re-review r2 (APPROVED_FOR_FIX, URA-RV-01 RESOLVED). Строка остаётся PARTIAL: только часть приёмки доказана, fix scope передан F3/F4, остальное — UR-D/UR-G/PVR.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/residual-trace-2026-11-23.md",
+          "artifact_sha256": "11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937",
+          "covers_row_acceptance": false,
+          "partial": true,
+          "review_commit": "21558e70f",
+          "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+          "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+          "review_verdict": "APPROVED_FOR_FIX"
+        }
+      ],
+      "pending_reason": "Недоверенность полей и отсутствие дублирования системного промпта зафиксированы только docstring'ом services/turn_types.py:165-166; теста или проверки сборки промпта (значение из чата не становится инструкцией) в срезе нет — сборка промпта вне UR-A.",
+      "partial": true,
+      "partial_scope": "Данные отделены от промпта (docstring + статическая проверка), но недоверенность контента не зафиксирована в L1-промпте и не покрыта тестом.",
+      "ur_a_fix_scope": [
+        "F4: аддитивная trust-boundary строка в direct_l1.build_l1_context + тест (system message точный, user package содержит текст чата как данные и trust-строку, TurnRequest без prompt/messages); не квота и не ослабление промпта"
+      ],
+      "transferred_findings": [
+        "F4 chat_prompts.py prompt migration → PVR (только по решению Architect/PM; вне UR-A)"
+      ],
+      "review_r2": {
+        "commit": "21558e70f",
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+        "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+        "verdict": "APPROVED_FOR_FIX",
+        "URA-RV-01": "RESOLVED"
+      }
     },
     {
       "source_id": "M-00095",
@@ -388,8 +418,36 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Выбор L1 (action/tone/extent/capabilities_needed) подтверждён схемой плана и тестами среза, но вторая часть требования — «для простой реплики или реакции L2 не обязателен» — относится к L2 и срезом не доказана (UR-D)."
+      "evidence": [
+        {
+          "candidate_commit": "f42cd3e20",
+          "type": "inspection",
+          "ref": "UR-02.7 residual trace §3–§5",
+          "observation": "Docs-only residual trace (product/test/config diff = 0) + независимое re-review r2 (APPROVED_FOR_FIX, URA-RV-01 RESOLVED). Строка остаётся PARTIAL: только часть приёмки доказана, fix scope передан F3/F4, остальное — UR-D/UR-G/PVR.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/residual-trace-2026-11-23.md",
+          "artifact_sha256": "11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937",
+          "covers_row_acceptance": false,
+          "partial": true,
+          "review_commit": "21558e70f",
+          "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+          "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+          "review_verdict": "APPROVED_FOR_FIX"
+        }
+      ],
+      "pending_reason": "Выбор L1 (action/tone/extent/capabilities_needed) подтверждён схемой плана и тестами среза, но вторая часть требования — «для простой реплики или реакции L2 не обязателен» — относится к L2 и срезом не доказана (UR-D).",
+      "partial": true,
+      "partial_scope": "Выбор L1 (action/tone/extent/capabilities) доказан схемой плана и тестами; «для простой реплики/реакции L2 не обязателен» не доказано.",
+      "ur_a_fix_scope": [],
+      "transferred_findings": [
+        "F5 L2 optionality → UR-D/contract (reaction-only meaning либо поддержанный simple-reply путь; L1 не пишет ответ; без тихого понижения требования)"
+      ],
+      "review_r2": {
+        "commit": "21558e70f",
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+        "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+        "verdict": "APPROVED_FOR_FIX",
+        "URA-RV-01": "RESOLVED"
+      }
     },
     {
       "source_id": "M-00103",
@@ -2984,8 +3042,40 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G."
+      "evidence": [
+        {
+          "candidate_commit": "f42cd3e20",
+          "type": "inspection",
+          "ref": "UR-RES-01 residual trace §3–§5",
+          "observation": "Docs-only residual trace (product/test/config diff = 0) + независимое re-review r2 (APPROVED_FOR_FIX, URA-RV-01 RESOLVED). Строка остаётся PARTIAL: только часть приёмки доказана, fix scope передан F3/F4, остальное — UR-D/UR-G/PVR.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/residual-trace-2026-11-23.md",
+          "artifact_sha256": "11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937",
+          "covers_row_acceptance": false,
+          "partial": true,
+          "review_commit": "21558e70f",
+          "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+          "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+          "review_verdict": "APPROVED_FOR_FIX"
+        }
+      ],
+      "pending_reason": "UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G.",
+      "partial": true,
+      "partial_scope": "Планирующая стадия доказана (оба триггера через один _execute_turn, совпадают слот/схема/repair/capabilities); полная сопоставимая трасса L1→tools→evidence→L2→проверка→речь→отправка не доказана.",
+      "ur_a_fix_scope": [
+        "F3: direct-only L1 kill-switch — документировать OFF как emergency-only исключение + явный acceptance-тест/заметка в tests/test_ur_turn_engine.py; kill-switch остаётся, product-кода не требуется"
+      ],
+      "transferred_findings": [
+        "F1 initiative note_delivery → UR-D send",
+        "F1 полная сопоставимая трасса → UR-G acceptance + post-fix preprod trace",
+        "F2 L2 inputs/outputs/check → UR-D (tests/test_ur_d_writer.py или UR-D test)"
+      ],
+      "review_r2": {
+        "commit": "21558e70f",
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+        "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+        "verdict": "APPROVED_FOR_FIX",
+        "URA-RV-01": "RESOLVED"
+      }
     },
     {
       "source_id": "L00030",
@@ -8995,5 +9085,123 @@
         "own_done": true
       }
     ]
+  },
+  "ur_a_residual_2026_11_23": {
+    "at": "2026-11-23",
+    "slice": "UR-A",
+    "trace": {
+      "commit": "c711cbebe",
+      "path": "plans/features/unified-reply/evidence/ur-a/residual-trace-2026-11-23.md",
+      "sha256": "11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937"
+    },
+    "evidence_fix": {
+      "commit": "f42cd3e20",
+      "diff": "765b6256b..f42cd3e20 — только residual-trace evidence; product/test/config diff = 0; diff --check 0"
+    },
+    "review": {
+      "r1": {
+        "commit": "b540b75fc",
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r1.md",
+        "sha256": "85e904594e0e129bacc34d9a90801b16742dba81fe0dadf5cc8c498669d29c45",
+        "blocker": "URA-RV-01"
+      },
+      "r2": {
+        "commit": "21558e70f",
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+        "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+        "verdict": "APPROVED_FOR_FIX",
+        "URA-RV-01": "RESOLVED"
+      }
+    },
+    "runtime_anchor": "b81ec52aa4834896c8e901269e69058612ae81bf (2.58.238)",
+    "release_worktree": "e64e837f07d6d8d2a81ceb9203192e808e9cd212",
+    "classification": {
+      "F1": "UR-D send + UR-G acceptance",
+      "F2": "UR-D L2",
+      "F3": "UR-A acceptance/emergency exclusion",
+      "F4": "UR-A via build_l1_context",
+      "F5": "UR-D/contract"
+    },
+    "ur_a_fix_scope": {
+      "F3": "acceptance/emergency-exclusion test или note в tests/test_ur_turn_engine.py; kill-switch остаётся; product-кода не требуется",
+      "F4": "аддитивная trust-boundary строка в direct_l1.build_l1_context + тест (system prompt exact; user package = chat text как данные + trust line; TurnRequest без prompt field)"
+    },
+    "transferred": {
+      "F1_delivery_event": "UR-D send path",
+      "F1_full_trace": "UR-G acceptance test + post-fix preprod trace",
+      "F2_l2": "UR-D; tests/test_ur_d_writer.py или UR-D test",
+      "F5_l2_optional": "UR-D/contract",
+      "F4_prompt_migration": "PVR (только по решению Architect/PM; chat_prompts.py вне UR-A)"
+    },
+    "rows": {
+      "UR-RES-01": "PARTIAL",
+      "UR-01.7": "PARTIAL",
+      "UR-02.7": "PARTIAL"
+    },
+    "flags": {
+      "no_new_gate": true,
+      "no_threshold_change": true,
+      "no_prompt_weakening": true,
+      "product_code_changed": false,
+      "verified": false,
+      "whole_task_done": false
+    },
+    "next": {
+      "builder": "F3+F4",
+      "after": "UR-B (depends_on UR-A)",
+      "status": "Builder running"
+    },
+    "rfl": [
+      "production trace не снималась; runtime anchor b81ec52aa соответствует release worktree e64e837f0 по коду",
+      "effective direct_l1 flag не читался; известен только factory default ON",
+      "F1/F2/F5 закрываются вне UR-A; post-fix preprod trace — агентская работа",
+      "F5 literal meaning L2-not-mandatory — UR-D/contract",
+      "F4 chat_prompts.py prompt migration — PVR, не UR-A",
+      "owner QA нет; нового gate нет; threshold не менялся; промпт не ослаблен"
+    ],
+    "plan_note": "Отдельного plan.md у unified-reply нет: план — slice-graph.json (UR-A → UR-B → UR-C → …). Состояние среза фиксируется здесь и в backlog, отдельный plan-файл не создавался.",
+    "artifacts": [
+      {
+        "path": "plans/features/unified-reply/evidence/ur-a/residual-trace-2026-11-23.md",
+        "sha256": "11b807590172f272aab82eaa56e629faf79f64b993a362db20f67ea50e096937",
+        "commit": "c711cbebe",
+        "role": "residual trace (docs-only)"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
+        "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
+        "commit": "21558e70f",
+        "role": "re-review APPROVED_FOR_FIX"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-a/binding-2026-11-23.md",
+        "sha256": "055d0f8b5939b4f705533bfa96fe297bc7c0ea6f3ee846cea7655975bbbd8424",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "counts_2026_11_23_ur_a": {
+    "recorded_at": "2026-11-23",
+    "total": 262,
+    "VERIFIED": 165,
+    "PENDING": 97,
+    "changed_rows": {},
+    "why": "UR-A residual trace + re-review r2 APPROVED_FOR_FIX; строки UR-RES-01/UR-01.7/UR-02.7 помечены PARTIAL (status PENDING сохранён). VERIFIED не добавлен; счётчики не менялись.",
+    "ur_a": {
+      "total": 21,
+      "VERIFIED": 15,
+      "PENDING": 6,
+      "partial_rows": 3
+    },
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance=false), не новый статус: в map-схеме статусов PARTIAL нет."
+  },
+  "gates_2026_11_23_ur_a": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_A": "check --stage review --slice UR-A --candidate edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). 15 = no evidence bound к map-candidate edd7d4725 (2.58.189): VERIFIED-строки привязаны к своим историческим кандидатам; 6 = 'mandatory not [REVIEW,VERIFIED]': три PARTIAL-строки + UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE.",
+    "deploy_UR_A": "check --stage deploy --slice UR-A --candidate edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). Тот же состав; UR-A depends_on [] — dependency-closure нет.",
+    "release_UR_A": "check --stage release --slice UR-A --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). 15 no-bound + 6 mandatory not VERIFIED; deployed==candidate==map matched.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: статусы строк не менялись (PARTIAL — поле, не статус)"
   }
 }
