@@ -1786,3 +1786,49 @@ sha256 `18eb251d…`) — **`APPROVED_FOR_FIX`**, `URA-RV-01` RESOLVED. Карт
 **UR-B** (`depends_on [UR-A]`, 7 PENDING: один tool-этап и одна структура `ToolEvidence` для REPLY
 обоих режимов), затем `UR-C` (44). Блокеры: production trace и effective `direct_l1` flag (RFL);
 интеграционные зонтики UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE закрываются на/после UR-C/E.
+
+## Дополнения 2026-11-23 (UNIFIED-REPLY UR-A F3/F4: fix привязан, строки PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/binding-2026-11-23.md`
+(sha256 `04f94516c67a5507d81c5acc38852094a2f1aa6bf4473834648585901801a4ac`); код `b9b9317c7`
+(tree `31163373`), evidence `1e9168ea8`, база `b81ec52aa`; независимый review `79bd2f0ef`
+(`fix-2026-11-23/review-r1.md`, sha256 `8c3d281d…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]. Карта: `#ur_a_f3f4_fix_2026_11_23`, `#counts_2026_11_23_ur_a_f3f4`,
+`#gates_2026_11_23_ur_a_f3f4`. Плана-файла у unified-reply нет — план это `slice-graph.json`.
+
+Счётчики **не менялись**: unified-reply 262 = **165 V / 97 P**; UR-A 15 V / 6 P. Строки
+`UR-RES-01`, `UR-01.7`, `UR-02.7` остаются **PARTIAL** (PENDING + `partial:true`); VERIFIED не
+добавлен; whole-task DONE нет; новых архитектурных гейтов нет.
+
+- [F3 / **done**] `direct_l1_enabled()` остаётся env AND product flag, default ON; OFF —
+  emergency-only исключение; kill-switch сохранён; **product-кода не менялось**, нового gate нет;
+  acceptance-тест пинит resolver-семантику (env+product AND). Замечание `URA-F3-NB-01`: тест не
+  прогоняет direct bypass путь — acceptance-scope note, не дефект.
+- [F4 / **done**] Точная секция **`[ГРАНИЦА ДОВЕРИЯ]`** добавлена в `build_l1_context` после
+  current/reply и перед остальными блоками; `_cap_context` её защищает; system prompt остаётся
+  каноническим `resolve_prompt(...)`, маркер `raw` в нём отсутствует и присутствует в user package;
+  `TurnRequest` без prompt/messages; покрыты direct и initiative; промпт не ослаблен, system prompt
+  не менялся.
+- [Tests / **verified**] `test_ur_turn_engine.py` **19 passed**, combined UR B/D/E **71 passed**,
+  **4** новых F3/F4 теста; `py_compile`/`diff-check` 0; affected **343/3** — все три падения
+  base-identical на `e64e837f0`; `asap_speech_i_matrix` 9/16 — те же 9 на базе.
+- [Scope / **verified**] product: только `services/direct_l1.py` **+18/−2**; test
+  `tests/test_ur_turn_engine.py` **+98**; evidence README **+82**. `chat_prompts.py` не менялся;
+  DDL/ACL/UI/embedding нет. Примечание: review §1 указывает «+20/−2», фактический numstat **+18/−2**.
+- [URA-F4-NB-01 / Low] Внешний `except` в `build_l1_context` возвращает только query — trust-строка
+  может отсутствовать на исключительном fallback; normal/tested путь корректен.
+- [URA-F4-NB-02 / Info] Tight-budget тест проверяет presence; protected section может превысить очень
+  тесный бюджет (existing behavior).
+- [Rows / **PARTIAL**] `UR-RES-01` (F3 сделан; F1/F2 — UR-D/UR-G), `UR-01.7` (F4 сделан; prompt
+  migration — PVR), `UR-02.7` (F5 — UR-D/contract). `rows_verified=false`.
+- [RFL / **nonblocking**] F1 note_delivery/полная трасса — UR-D send + UR-G acceptance; F2
+  `_l2_inputs`/L2 checks — UR-D; F5 optional L2 — UR-D/contract; F4 `chat_prompts.py` — PVR;
+  production trace не снималась, effective `DIRECT_L1_ENABLED`/flags не читались; owner QA нет.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `UR-A` на map-candidate `edd7d4725` —
+  **21/21/21**: 15 no-bound (VERIFIED-строки на своих исторических кандидатах) + 6 mandatory not
+  VERIFIED (три PARTIAL + UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE). Не форсировалось.
+
+Следующий слот: **UR-B (Builder running)** — `depends_on [UR-A]`, **7 PENDING**: один tool-этап и
+одна структура `ToolEvidence` для REPLY обоих режимов (capture/detector/semantic/retrieval в UR-B
+не входят). Блокеры/RFL: production trace и effective L1-флаг не сняты; зонтики
+UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE закрываются на/после UR-C/E.

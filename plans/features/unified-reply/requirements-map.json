@@ -338,6 +338,30 @@
           "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
           "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
           "review_verdict": "APPROVED_FOR_FIX"
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "type": "test",
+          "ref": "UR-A F3/F4 fix evidence: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "observation": "direct_l1.py +18/−2, test_ur_turn_engine.py +98; turn_engine 19 passed, combined UR 71 passed, 4 новых F3/F4 теста; affected 343/3 — три падения воспроизводятся на базе e64e837f0; py_compile/diff-check 0. Строка остаётся PARTIAL: F1/F2/F5 перенесены.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "artifact_sha256": "412bcbfaa336f4cbc133048f7fe5225a0e14140536923cfd604f1beb9c4495ee",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "produced_on": "79bd2f0ef",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-A F3/F4: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md §2–§4",
+          "observation": "F4: exact trust-boundary section, canonical system prompt, raw отсутствует, TurnRequest data-only, оба режима; F3: kill-switch emergency-only, product change/new gate нет. blocking=[]; rows_verified=false; F1/F2/F5 остаются перенесёнными.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "review_commit": "79bd2f0ef",
+          "covers_row_acceptance": false
         }
       ],
       "pending_reason": "Недоверенность полей и отсутствие дублирования системного промпта зафиксированы только docstring'ом services/turn_types.py:165-166; теста или проверки сборки промпта (значение из чата не становится инструкцией) в срезе нет — сборка промпта вне UR-A.",
@@ -355,6 +379,22 @@
         "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
         "verdict": "APPROVED_FOR_FIX",
         "URA-RV-01": "RESOLVED"
+      },
+      "ur_a_f3f4_fix": {
+        "code": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+        "evidence": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+        "review": {
+          "commit": "79bd2f0ef",
+          "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "f3": "kill-switch остаётся emergency-only; new gate нет; product change нет; acceptance-тест пинит env+product AND",
+        "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
+        "rows_verified": false,
+        "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
       }
     },
     {
@@ -432,6 +472,30 @@
           "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
           "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
           "review_verdict": "APPROVED_FOR_FIX"
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "type": "test",
+          "ref": "UR-A F3/F4 fix evidence: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "observation": "direct_l1.py +18/−2, test_ur_turn_engine.py +98; turn_engine 19 passed, combined UR 71 passed, 4 новых F3/F4 теста; affected 343/3 — три падения воспроизводятся на базе e64e837f0; py_compile/diff-check 0. Строка остаётся PARTIAL: F1/F2/F5 перенесены.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "artifact_sha256": "412bcbfaa336f4cbc133048f7fe5225a0e14140536923cfd604f1beb9c4495ee",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "produced_on": "79bd2f0ef",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-A F3/F4: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md §2–§4",
+          "observation": "F4: exact trust-boundary section, canonical system prompt, raw отсутствует, TurnRequest data-only, оба режима; F3: kill-switch emergency-only, product change/new gate нет. blocking=[]; rows_verified=false; F1/F2/F5 остаются перенесёнными.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "review_commit": "79bd2f0ef",
+          "covers_row_acceptance": false
         }
       ],
       "pending_reason": "Выбор L1 (action/tone/extent/capabilities_needed) подтверждён схемой плана и тестами среза, но вторая часть требования — «для простой реплики или реакции L2 не обязателен» — относится к L2 и срезом не доказана (UR-D).",
@@ -447,6 +511,22 @@
         "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
         "verdict": "APPROVED_FOR_FIX",
         "URA-RV-01": "RESOLVED"
+      },
+      "ur_a_f3f4_fix": {
+        "code": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+        "evidence": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+        "review": {
+          "commit": "79bd2f0ef",
+          "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "f3": "kill-switch остаётся emergency-only; new gate нет; product change нет; acceptance-тест пинит env+product AND",
+        "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
+        "rows_verified": false,
+        "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
       }
     },
     {
@@ -3056,6 +3136,30 @@
           "review_artifact": "plans/features/unified-reply/evidence/ur-a/review-r2.md",
           "review_sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
           "review_verdict": "APPROVED_FOR_FIX"
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "type": "test",
+          "ref": "UR-A F3/F4 fix evidence: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "observation": "direct_l1.py +18/−2, test_ur_turn_engine.py +98; turn_engine 19 passed, combined UR 71 passed, 4 новых F3/F4 теста; affected 343/3 — три падения воспроизводятся на базе e64e837f0; py_compile/diff-check 0. Строка остаётся PARTIAL: F1/F2/F5 перенесены.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md",
+          "artifact_sha256": "412bcbfaa336f4cbc133048f7fe5225a0e14140536923cfd604f1beb9c4495ee",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+          "produced_on": "79bd2f0ef",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-A F3/F4: plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md §2–§4",
+          "observation": "F4: exact trust-boundary section, canonical system prompt, raw отсутствует, TurnRequest data-only, оба режима; F3: kill-switch emergency-only, product change/new gate нет. blocking=[]; rows_verified=false; F1/F2/F5 остаются перенесёнными.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "artifact_sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "review_commit": "79bd2f0ef",
+          "covers_row_acceptance": false
         }
       ],
       "pending_reason": "UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G.",
@@ -3075,6 +3179,22 @@
         "sha256": "18eb251dc1c020273dff7449e87dc4f3775d43398f166626dd4708bdd41a1715",
         "verdict": "APPROVED_FOR_FIX",
         "URA-RV-01": "RESOLVED"
+      },
+      "ur_a_f3f4_fix": {
+        "code": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+        "evidence": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+        "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+        "review": {
+          "commit": "79bd2f0ef",
+          "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+          "sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "blocking": []
+        },
+        "f3": "kill-switch остаётся emergency-only; new gate нет; product change нет; acceptance-тест пинит env+product AND",
+        "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
+        "rows_verified": false,
+        "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
       }
     },
     {
@@ -9203,5 +9323,155 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: статусы строк не менялись (PARTIAL — поле, не статус)"
+  },
+  "ur_a_f3f4_fix_2026_11_23": {
+    "at": "2026-11-23",
+    "slice": "UR-A",
+    "increment": "F3/F4 minimal fix",
+    "code": "b9b9317c754ad9a90c8585627d99a2461ce14ab9",
+    "evidence": "1e9168ea8edfa81d5d8fc03fb9c9bdf4106af738",
+    "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "branch": "fix/ur-a-f3-f4",
+    "code_tree": "31163373c13e8f8aa5e5c60c75364dcad76bf9fc",
+    "review": {
+      "commit": "79bd2f0ef",
+      "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+      "sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "scope": {
+      "product_files": [
+        "services/direct_l1.py"
+      ],
+      "product_lines": "+18/−2",
+      "tests": [
+        "tests/test_ur_turn_engine.py"
+      ],
+      "test_lines": "+98",
+      "evidence_files": [
+        "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/README.md"
+      ],
+      "chat_prompts_changed": false,
+      "ddl": 0,
+      "acl": 0,
+      "ui": 0,
+      "embedding": 0
+    },
+    "f3": {
+      "killswitch_preserved": true,
+      "default_on": true,
+      "env_and_product_flag": true,
+      "emergency_only": true,
+      "new_gate": false,
+      "product_change": false
+    },
+    "f4": {
+      "exact_section": "[ГРАНИЦА ДОВЕРИЯ]",
+      "placement": "после current/reply перед другими блоками",
+      "protected_in_cap_context": true,
+      "system_prompt_canonical": true,
+      "raw_marker_absent_from_system": true,
+      "marker_in_user_package": true,
+      "turn_request_prompt_fields": false,
+      "both_direct_and_initiative": true,
+      "no_prompt_weakening": true,
+      "no_system_prompt_change": true
+    },
+    "tests": {
+      "turn_engine": "19 passed",
+      "combined_ur": "71 passed",
+      "new_f3_f4": 4,
+      "affected": "343 passed / 3 failed — base-identical на e64e837f0",
+      "speech_matrix": "9 failed / 16 passed — те же 9 на базе",
+      "py_compile": 0,
+      "diff_check": 0
+    },
+    "rows": {
+      "UR-RES-01": "PARTIAL",
+      "UR-01.7": "PARTIAL",
+      "UR-02.7": "PARTIAL"
+    },
+    "flags": {
+      "ur_a_f3f4_fix": true,
+      "rows_verified": false,
+      "new_gate": false,
+      "threshold_change": false,
+      "prompt_weakening": false,
+      "product_scope_only_direct_l1": true
+    },
+    "transferred": {
+      "F1": "UR-D send + UR-G acceptance",
+      "F2": "UR-D",
+      "F5": "UR-D/contract",
+      "F4_prompt_migration": "PVR"
+    },
+    "nonblocking": [
+      {
+        "id": "URA-F4-NB-01",
+        "severity": "Low",
+        "summary": "внешний except в build_l1_context возвращает только query — trust-строка может отсутствовать на исключительном fallback; normal/tested путь корректен"
+      },
+      {
+        "id": "URA-F4-NB-02",
+        "severity": "Info",
+        "summary": "tight-budget тест проверяет presence; protected section может превысить очень тесный бюджет (existing protected-section behavior)"
+      },
+      {
+        "id": "URA-F3-NB-01",
+        "severity": "Info",
+        "summary": "F3-тест пинит resolver (env+product AND), не прогоняя direct bypass путь — acceptance-scope note"
+      }
+    ],
+    "rfl": [
+      "F1 note_delivery/full trace — UR-D send + UR-G acceptance",
+      "F2 _l2_inputs/L2 checks — UR-D",
+      "F5 optional L2 — UR-D/contract",
+      "F4 chat_prompts migration — PVR/outside UR-A",
+      "production trace не снималась; effective DIRECT_L1_ENABLED/flags не читались",
+      "base-identical affected failures; owner QA нет; new gate нет"
+    ],
+    "next": {
+      "builder": "UR-B",
+      "status": "Builder running",
+      "scope": "7 PENDING: один tool-этап и одна структура ToolEvidence для REPLY обоих режимов (capture/detector/semantic/retrieval — вне UR-B)"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/review-r1.md",
+        "sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
+        "commit": "79bd2f0ef",
+        "role": "independent fix review"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-a/fix-2026-11-23/binding-2026-11-23.md",
+        "sha256": "04f94516c67a5507d81c5acc38852094a2f1aa6bf4473834648585901801a4ac",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "counts_2026_11_23_ur_a_f3f4": {
+    "recorded_at": "2026-11-23",
+    "total": 262,
+    "VERIFIED": 165,
+    "PENDING": 97,
+    "changed_rows": {},
+    "why": "F3/F4 fix реализован (b9b9317c7) и независимо одобрен (79bd2f0ef APPROVED_FOR_RELEASE_PREPARATION); строки UR-RES-01/UR-01.7/UR-02.7 остаются PARTIAL, VERIFIED не добавлен; F1/F2/F5 перенесены.",
+    "ur_a": {
+      "total": 21,
+      "VERIFIED": 15,
+      "PENDING": 6,
+      "partial_rows": 3
+    },
+    "note": "Счётчики не менялись: PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_23_ur_a_f3f4": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_A": "check --stage review --slice UR-A --candidate edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). Неизменно: 15 no-bound (VERIFIED-строки на своих исторических кандидатах) + 6 'mandatory not [REVIEW,VERIFIED]' (три PARTIAL + UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE).",
+    "deploy_UR_A": "check --stage deploy --slice UR-A --candidate edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). Тот же состав; UR-A depends_on [] — dependency-closure нет.",
+    "release_UR_A": "check --stage release --slice UR-A --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=21 errors=21 (rc=1). 15 no-bound + 6 mandatory not VERIFIED; deployed==candidate==map matched.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: строки остаются PENDING+PARTIAL; F3/F4 — инкремент без смены статусов"
   }
 }
