@@ -1212,3 +1212,69 @@ Combined code-only **2.58.238** (`release/mod-acl-m5a3-m5b-2.58.238`, tip `f5567
 до VERIFIED без отдельного поезда. `vmq-onto-01` MEM-07 re-measure — read-only, внешне заблокирован
 провайдером embeddings. M6 (`depends_on M4C, M5C`, 28 PENDING) начинается только после M5C.
 Owner QA не назначается; Human Gate — только реальный вопрос `MAC-AMD-01`.
+
+## Дополнения 2026-11-23 (MOD-ACL-UX-01: 2.58.238 deployed + MAC-AMD-01 отвечен)
+
+Основание: `plans/features/mod-acl-ux-01/evidence/binding-2026-11-23-2.58.238.md`
+(sha256 `086d0578fe786d4f3813afd866f7caca47e63805afc36586013a61c763118d94`); карта
+`requirements-map.json#binding_2026_11_23_2_58_238` / `#counts_2026_11_23_2_58_238` /
+`#question_mac_amd_01_2026_11_09` / `#gate_status.release_2_58_238_gates_2026_11_23`.
+
+Выкачен **2.58.238 @ `b81ec52aa`** (content `f5567fccd`, bump `7a36f4fc8`, база/откат
+`f40402660`/2.58.237; release tip `e64e837f0` — docs-only, не выкачен). Delta re-review
+`3ab200d1c` `APPROVED_FOR_DEPLOY` на exact SHA, identity blocker `M5A-DR-238-01` CLOSED;
+deploy evidence `04e5427df`. Product-байты равны кандидатам `19a4fabbc` (M5A) и `697a28f9e` (M5B).
+
+Production: identity `verified_deployed`, health 200, NRestarts 0, 1 процесс, SQLite 48 / DDL 0,
+ACL 4/0/3/1 и `positive_writes=0`, `positive_settings_writes=false`, backup keep=2.
+Semantic stage: job `088d53d0` 307 s, `partial`, reasons `["parse_invalid","deferred"]`,
+batches=16, throughput=1864, selected=1790, extracted=175, candidates=95, truncated=2/retries=2,
+llm_unavailable=0, write_failures=0; lag 2 043 637 → 2 041 784 (−1853), pending 6 181 → 4 317.
+`completed`-стадии не было — полное обучение не заявляется.
+
+Счётчики: 166/25/12/85 → **171 V / 25 R / 12 L / 80 P**; M5A 23/0/1; M5B 0/1/0; M5C 5/0/16.
+Дельта +5 VERIFIED / −5 PENDING — только закрытие gate-строк по owner decision 2026-11-09.
+`MAC-M5-01` PENDING, эпик не DONE.
+
+- [MAC-AMD-01 / **ANSWERED_FROZEN_2026_11_09**] Native question §7.4 был вызван и отвечен
+  владельцем 2026-11-09 (`plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md`,
+  sha256 `e1101272…`): выбран вариант «Проверяемые смысловые уроки» с уточнениями (порог 2
+  независимых наблюдения для повторяющихся локальных паттернов, 1 для явных просьб и достоверных
+  технических ошибок; структурированный контракт; detect/store/confirm/apply разделены). Контракт
+  `lesson-strategy-contract.md` (sha256 `cae09280…`) — **FROZEN «реализация без нового Human Gate»**.
+  Реализовано в M5L (`MAC-LSN-01…06` VERIFIED). Повторный вопрос запрещён постоянным правилом;
+  новых owner-гейтов не создаётся.
+- [M5A-DR-238-02 / Low, **docs-only**] В `assembly.md` строка 40 всё ещё говорит «`d455d9025` —
+  parent `697a28f9e`»; фактическая цепочка `4b79360c7` → `d455d9025` → `697a28f9e` → `a8a3d75a2`.
+  Product/identity не затронуты; исправить docs-only.
+- [M5A-DR-238-03 / **addressed**] N05: `evidence/m5b/mac-exp-08.md` нормализован CRLF→LF
+  docs-only; product equality exit 0.
+- [M5A-DR-238-04 / Info, **test count**] Reviewer 310 related vs assembly 312 — разный выбор
+  18 файлов; падений нет.
+- [M5A-DR-238-05 / Info, **pre-existing**] 4 version-pin failures (те же node IDs на базе
+  `f40402660`), не регрессия кандидата.
+- [M5A-DR-238-06 / **honesty**] `MAC-EXP-08` REVIEW/RFL, live preprod pair не выполнялась;
+  `MAC-M5-01` PENDING (M5C); whole-M5 не DONE; owner QA нет.
+- [M5A-DR-238-07 / **addressed**] Runbook §3.3 использует release content `f5567fccd` +
+  product-equality diff вместо обязательного candidate-коммита.
+- [M5A-PROD-238-R01 / **RFL, nonblocking**] Один новый post-deploy проход (307 s); 2–3 прохода
+  не достигнуты, `completed`-стадии в окне не было.
+- [M5A-PROD-238-R02 / **RFL, nonblocking**] Stage partial из-за `parse_invalid` (ответ LLM не
+  разобрался) и `deferred` (отложенные чаты); разбор конкретных причин — в M5C proof.
+- [M5A-PROD-238-R03 / **RFL, nonblocking**] `worker_lost` не воспроизведён; durable counters на
+  failed/worker_lost не проверены; archive re-anchor не выполнен.
+- [M5B pair / **RFL, blocking VERIFIED**] На проде нет ни одного чата с явным OFF
+  (`chat_override_present=false`, GLOBAL ON), поэтому пара GLOBAL OFF+CHAT ON / GLOBAL ON+CHAT OFF
+  не упражнялась; `off_chat_suppression_verified=false`. Нужен чат с OFF без settings writes или
+  разрешённая запись настроек — иначе `MAC-EXP-08` остаётся REVIEW.
+- [M5A-PROD-238-R04 / Info] `traceback=1` в journal — `services/initiative_observer.py`,
+  pre-existing и вне diff релиза.
+
+Следующий dependency-ready слот: **M5C bounded read-only production-proof** (60–90 мин) и его
+краткий отчёт — единственный оставшийся блокер `MAC-M5-01` и M6. Scope: deployed_sha/effective/
+scheduler/last tick (404), 2–3 последних job + курсоры (405, 451), воронка и причины `proposed=0`
+(406, 407), один возврат урока в Writer + негативный случай (408), capacity/backlog trend (452),
+candidate→validated→active и OFF/GLOBAL-пары (453–455), read-only гигиена и формат отчёта
+(15-1-07, PROD-02/03), агрегат AC-17 и S7-456. Native question **не нужен** (отвечен 09.11).
+M5B live-пара — только при появлении чата с явным OFF без записи настроек. VMQ MEM-07 re-measure
+ждёт провайдера embeddings; M6 (`depends_on M4C, M5C`, 28 PENDING) — после M5C. Owner QA нет.

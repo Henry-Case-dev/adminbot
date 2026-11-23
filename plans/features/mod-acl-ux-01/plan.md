@@ -484,6 +484,40 @@ PENDING-строк M2 перенесены по полю `slice`, текст acc
 - **Доказательство:** `evidence/binding-2026-11-23-m5a3-m5b.md`; карта `candidates_2026_11_23`,
   `binding_2026_11_23_m5a3_m5b`, `counts_2026_11_23_m5a3_m5b`.
 
+### 7.4. 2.58.238 выкачен; MAC-AMD-01 уже отвечен — 2026-11-23 (deployed binding)
+
+- **Релиз:** **2.58.238 @ `b81ec52aa`** (content `f5567fccd`, bump `7a36f4fc8`, база/откат
+  `f40402660`/2.58.237), ветка `release/mod-acl-m5a3-m5b-2.58.238`. Release tip `e64e837f0` —
+  docs-only и **не выкачен**. Delta re-review `3ab200d1c` — `APPROVED_FOR_DEPLOY` на exact
+  `b81ec52aa`, identity blocker `M5A-DR-238-01` CLOSED; deploy evidence `04e5427df`.
+- **Product-байты:** `experience_diagnostics.py` `dede0969…` = кандидат `19a4fabbc`;
+  `mca_experience_jobs.py` `a74d2f1f…` = кандидат `697a28f9e`; оба теста идентичны.
+- **Production:** identity `verified_deployed` (detached, deployed=HEAD), health 200 local+public,
+  NRestarts 0, 1 процесс, SQLite 48 / **DDL 0**, ACL 4/0/3/1 и `positive_writes=0`,
+  `positive_settings_writes=false`, backup keep=2, rollback не использован.
+- **Semantic stage — partial:** job `088d53d0` 307 s, `partial`, reasons
+  **`["parse_invalid","deferred"]`**, counters batches=16 / throughput=**1864** / selected=1790 /
+  extracted=175 / candidates=95 / truncated=2 / retries=2 / llm_unavailable=0 / write_failures=0;
+  lag 2 043 637 → 2 041 784 (**−1853**), pending 6 181 → 4 317 (−1864); `completed`-стадии в окне
+  не было — полное обучение не заявляется.
+- **M5B:** `MAC-EXP-08` остаётся **REVIEW/RFL** — на проде нет per-chat override, пара
+  GLOBAL OFF+CHAT ON / GLOBAL ON+CHAT OFF не упражнялась (нужны settings writes).
+- **MAC-AMD-01 — вопрос уже отвечен и заморожен 2026-11-09:** owner input
+  `plans/owner_inputs/2026-11-09-lesson-strategy-human-gate.md`, контракт
+  `lesson-strategy-contract.md` — «FROZEN — реализация без нового Human Gate». Выбран вариант
+  «Проверяемые смысловые уроки» (порог 2/1, структурированный контракт), реализован в M5L.
+  Повторный вопрос **запрещён**; закрыты `MAC-AMD-01`, `MAC-AMD-01B`, `MAC-AMD-01C`,
+  `MAC-S17-729`, `MAC-S13-Q-01`; `MAC-S7-456` ждёт только bounded proof.
+- **Счётчики:** 166/25/12/85 → **171 V / 25 R / 12 L / 80 P**; M5A 23/0/1; M5B 0/1/0;
+  M5C 5/0/16. `MAC-M5-01` PENDING, эпик не DONE.
+- **Гейты:** plan `errors=0`; review M5A `21`, M5B `1`, M5C `16`; deploy M5A `21`, M5B `31`;
+  release M5A `21`, M5B `31`; candidate/deployed mismatch отсутствует.
+- **Следующий слот:** **M5C bounded read-only production-proof** (60–90 мин) — единственный
+  блокер `MAC-M5-01` и M6; native question не нужен. M5B live-пара — только при появлении чата с
+  явным OFF без записи настроек; VMQ MEM-07 ждёт провайдера embeddings.
+- **Доказательство:** `evidence/binding-2026-11-23-2.58.238.md`; карта
+  `question_mac_amd_01_2026_11_09`, `binding_2026_11_23_2_58_238`, `counts_2026_11_23_2_58_238`.
+
 - **Немедленно исполнимого кода по опыту нет:** M5A и M5L выкачены и доказаны, новых правок продукта
   эти срезы не требуют.
 - **M5L-OBS — наблюдение, а не работа Builder.** Условия (`MAC-LSN-07…11`): архивный курсор и
