@@ -2283,3 +2283,45 @@ base = UR-11b tip). Параллельно сейчас допустим тол�
 - [VMQ-ONTO-01 / QRNG / `BL-QRNG-IBM-RUNTIME-DEP`, зависимость `qiskit-ibm-runtime`/`qiskit` для P5, severity **medium (packaging/release risk)**] Официальный IBM API требует `qiskit-ibm-runtime`; в текущем `requirements.txt` qiskit/numpy отсутствуют. Риск: размер образа, wheels/rust-расширения, import-time/память, pinned-версия и совместимость с Python на production. **Disposition:** не отдельный продукт-фикс; часть P5A (`QAN-REC-IBM-01`). Обязательны проверенный пин, lazy import на hot path, targeted install/import/timeout checks и release notes; при несовместимости — остановиться и вернуть узкое решение, не подменять Sampler симулятором.
 - [QRNG / существующие `BL-QRNG-LFDR-CONNECT-BUTTON`, `BL-QRNG-DUP-PREFIX`] При следующем касании `web/app.js`/`web/index.html` (UI-07/P5B) закрыть известные next-touch пункты: disabled-кнопка LfDR с честной причиной и дубли префиксов в шапке модуля. Отдельную задачу/лейн не создавать; acceptance `QAN-REC-UI-07` они не расширяют.
 - [QRNG / evidence semantics / `BL-QRNG-FALLBACK-ORDER-DTO`, `random.fallback_order` в `/api/status` — effective-производное, не сохранённая настройка, severity **low (evidence/reporting trap)**] В `services/mca_random_source.py::resolve_selection` DTO получает `fallback_order=tuple(effective[1:])`; сохранённое raw-значение и его состояние — только `fallback_order_raw`/`fallback_order_state`. Будущие отчёты/ревью не должны цитировать `fallback_order` как «сохранённую настройку»; для UI-06 использовать raw/state. Evidence: `intake-2026-11-24.md` §3.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-11b: binding, UR-11.4 + umbrella UR-11 VERIFIED)
+
+Основание: `plans/features/unified-reply/evidence/ur-11b/binding-2026-11-24.md`
+(sha256 `faa7045934e76310c99f105c1375c7da698d4320c299d5ac11a5a3246854c9ee`); ревью r3 — коммит
+`0f02d3a00`, `ur-11b/review-r3.md`, sha256
+`a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517`, вердикт
+**APPROVED_FOR_RELEASE_PREPARATION**, `blocking=[]`, Reviewer `ses_df64ec9b5ffeHgEh6sBFlL3Wr7`;
+кандидат `a5dbc26f6` (base `5261f3db5`), ветка `fix/ur-c-2-context-selection`.
+Карта: `#ur_11b_bind_2026_11_24`, `#counts_2026_11_24_ur_11b`, `#gates_2026_11_24_ur_11b`.
+
+Счётчики: unified-reply **262 = 177 V / 85 P** (было 175/87); UR-C **66 = 34 V / 32 P**
+(PARTIAL без изменений — **4**: `UR-10`, `UR-10.0`, `UR-10.2`, `UR-10.5`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-11.4` — Writer fallback пересобирает payload на той же selection
+  с теми же приоритетами; anchored media/voice/dig/ev-note/evidence/closing/history_assembly
+  считаются один раз; Initiative default final fit без fallback-модели; при неудаче —
+  capacity-only prepared с primary budget, фактическим payload и явным overflow, primary-as-is
+  не отправляется; success path без legacy adapter. `UR-11` (umbrella) — закрыт составом
+  `11.1/11.7/11.8` (UR-11a) + `11.4` (UR-11b); единственный allocator composer на
+  `model_capacity/auto_budget`, учёт один раз.
+- [RFL / **closed**] `UR11B-RFL-01` — anchored fixed-block recompose реализован.
+- [RFL / **backlog**] `UR11B-RFL-02` — legacy/tool adapter primary-as-is (вне writer-пути
+  UR-11.4); `UR11B-RFL-03` — tool/single Writer selection factory, pre-existing.
+- [Nonblocking / test-scope] `UR11B-F10` — Initiative fallback-recompose с fallback-моделью
+  только в probe, не в suite; `UR11B-F7` (fixture 11000→11400) и `UR11B-F8` (tiny 40→450) —
+  fixture headroom, assertions не ослаблены; `UR11B-F4` — legacy/tool primary-as-is.
+- [Next / **UR-10 proof**] Dispatch разрешён **только с accepted HEAD `a5dbc26f6`**
+  (`ur10_dispatch: ONLY_AFTER_ACCEPTED_HEAD`). План/scope — `#ur_10_plan_2026_11_24`,
+  `evidence/ur-10/next-cluster-2026-11-24.md`; один writer, тесты-доказательство
+  4 PARTIAL-строк, без новых контрактов.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**. Состав review сместился **34/32 → 32/34**; `UR-11`/`UR-11.4`
+  привязаны к slice-кандидату `a5dbc26f6`. Probe в чекауте кандидата: review — 64 (у двух строк
+  ошибок нет); deploy — только `missing candidate-bound independent Reviewer approval`
+  (review-артефакт в planning master, тесты/код в ветке). 6 `required dependency UR-A` остаются.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; proof — pytest/harness; production
+  effective-config и реальные fallback-модели — release-гейт. `UR-11.4` VERIFIED в границах
+  Writer fallback/final fit; legacy/tool — RFL-02. Owner QA не назначался; новых гейтов/очередей нет.
+
+Дальше: **Orchestrator** — dispatch UR-10 proof от `a5dbc26f6`; release-гейт красный
+(32 PENDING UR-C + dependency UR-A), whole UR-C не закрыт.

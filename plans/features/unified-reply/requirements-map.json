@@ -5009,9 +5009,61 @@
       "acceptance": "Единственный allocator direct_context_composer на базе model_capacity/auto_budget; промпты, схемы, current request, evidence, медиа и выходной резерв учитываются ровно один раз.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/model_capacity.py — файла нет в diff среза 9ac64a61; «единственный allocator на model_capacity/auto_budget» доказан только частично (auto_budget изменён, capacity-резолвер нет). Stopped by planner honesty rule"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "produced_on": "0f02d3a00",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-11b r3 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "observation": "r3: 11.1/11.7/11.8 уже VERIFIED + 11.4 подтверждён; 11b ACCEPTABLE; F2/F5 закрыты, anchored extras/budget counted once; blockers нет.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "artifact_sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "review_commit": "0f02d3a00",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "type": "test",
+          "ref": "tests/test_ur_11_writer_fallback.py — один allocator и учёт один раз",
+          "observation": "test_success_path_does_not_build_legacy_adapter (:540), test_live_recompose_uses_selection_texts_not_legacy (:199), test_fallback_pressure_keeps_anchored_order (:576); плюс UR-11a tests/test_ur_11_single_owner.py (12 passed) — allocate_budget/select_l1_window live=0.",
+          "artifact_path": "tests/test_ur_11_writer_fallback.py",
+          "artifact_sha256": "f54a7c82c70a6d376d579bab6f14d301e2880adeee8ce9a227534339b866e1d6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "type": "contract",
+          "ref": "arch-ur-11-2026-11-24.md §2-§5 — единый allocator/capacity/legacy",
+          "observation": "ARCHITECT_ADJUSTMENT_REQUIRED: единственный владелец отсечки — composer; capacity — model_capacity/auto_budget; legacy caps — compat; UR-11b — final Writer fallback; UR-11a закрыт (11.1/11.7/11.8 VERIFIED).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/arch-ur-11-2026-11-24.md",
+          "artifact_sha256": "97d3f648065669408650752f28acf44ce53dbb70ed8428fe587029e72bb15e28",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_11b": {
+        "cluster": "UR-11b",
+        "arch_decision": "628800dd0",
+        "base": "5261f3db5",
+        "candidate": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+        "target": "VERIFIED (UR-11b scope)",
+        "current": "UR-11b: umbrella закрыт составом 11.1/11.7/11.8 + 11.4; RFL-02/03 nonblocking.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "0f02d3a00",
+          "candidate": "a5dbc26f6",
+          "path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df64ec9b5ffeHgEh6sBFlL3Wr7",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Единственный allocator direct_context_composer на model_capacity/auto_budget: 11.1/11.7/11.8 связаны в UR-11a (L1 single budget, legacy meta, allocator policy), 11.4 — fallback recompose/final fit/capacity в UR-11b. Промпты/схемы/current/evidence/медиа/выходной резерв учитываются один раз (anchored extras, budget once). Legacy/tool paths primary-as-is (UR11B-RFL-02) и tool/single Writer factory (UR11B-RFL-03) остаются backlog, не блокируют umbrella."
     },
     {
       "source_id": "L00181",
@@ -5073,9 +5125,61 @@
       "acceptance": "При fallback на модель с меньшим окном payload пересобирается с теми же приоритетами; при неудаче выдаётся честная capacity error, а не отправка primary-payload как есть.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/model_capacity.py — файла нет в diff среза 9ac64a61; «единственный allocator на model_capacity/auto_budget» доказан только частично (auto_budget изменён, capacity-резолвер нет). Stopped by planner honesty rule"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "produced_on": "0f02d3a00",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Независимое ревью UR-11b r3 (APPROVED_FOR_RELEASE_PREPARATION): plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "observation": "r3: F6/F9/F2/F5/F1 подтверждены — Initiative default final fit без fallback-модели; capacity prepared использует primary budget, payload фактический; anchored extras считаются один раз; Direct/Initiative recompose на selection; primary-as-is не отправляется. Blockers нет.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "artifact_sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "review_commit": "0f02d3a00",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "type": "test",
+          "ref": "tests/test_ur_11_writer_fallback.py — fallback recompose/final fit/capacity",
+          "observation": "test_live_recompose_uses_selection_texts_not_legacy (:199), test_fallback_capacity_keeps_all_anchored_extras (:242), test_initiative_l2_receives_provenance_and_recomposes (:285), test_final_fit_without_fallback_model_uses_primary_budget (:418), test_final_fit_capacity_prepared_uses_primary_budget (:483), test_success_path_does_not_build_legacy_adapter (:540), test_fallback_pressure_keeps_anchored_order (:576), test_legacy_plain_truncation_marks_capacity (:655); 15 passed.",
+          "artifact_path": "tests/test_ur_11_writer_fallback.py",
+          "artifact_sha256": "f54a7c82c70a6d376d579bab6f14d301e2880adeee8ce9a227534339b866e1d6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+          "type": "static",
+          "ref": "services/direct_chat_service.py — final fit/fallback factory/capacity budget",
+          "observation": "F6: _init_fb_factory при budget/stage, _base_budget без двойного вычитания fixed; F9: _fit_capacity ставит primary budget + фактический payload_tokens + capacity_limited/physical_overflow; final_fit не выставляется.",
+          "artifact_path": "services/direct_chat_service.py",
+          "artifact_sha256": "b423bdd27d908e8914bf9a8e74d7286db3e224dcfd1118fdc6cd8190d56dea81",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_11b": {
+        "cluster": "UR-11b",
+        "arch_decision": "628800dd0",
+        "base": "5261f3db5",
+        "candidate": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+        "target": "VERIFIED (UR-11b scope)",
+        "current": "UR-11b: fallback recompose/final fit/capacity prepared; legacy не active.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "0f02d3a00",
+          "candidate": "a5dbc26f6",
+          "path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "session": "ses_df64ec9b5ffeHgEh6sBFlL3Wr7",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Direct и Initiative Writer: fallback пересобирает payload на той же selection с теми же приоритетами (anchored media/voice/dig/ev-note, evidence, closing, history_assembly); Initiative default final fit без fallback-модели; при неудаче — capacity-only prepared с primary budget, payload_tokens и явным physical_overflow/capacity_limited, primary-as-is не отправляется; success path не строит legacy adapter. Legacy/tool adapter — RFL-02; tool/single Writer — RFL-03, вне scope."
     },
     {
       "source_id": "L00184",
@@ -11808,5 +11912,90 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ur_11b_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-11b",
+    "title": "final Writer fallback + final fit — PM binding после ревью r3",
+    "arch_decision": "628800dd0",
+    "base": "5261f3db5",
+    "candidate": "a5dbc26f6b5123b05d9c1830d674c74f8f845ba3",
+    "branch": "fix/ur-c-2-context-selection",
+    "review": {
+      "commit": "0f02d3a00",
+      "path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+      "sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "session": "ses_df64ec9b5ffeHgEh6sBFlL3Wr7",
+      "blocking": [],
+      "nonblocking": [
+        "UR11B-F7",
+        "UR11B-F8",
+        "UR11B-F10",
+        "UR11B-F4"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-11b/builder-2026-11-24.md",
+      "commit": "a5dbc26f6",
+      "sha256": "296fea8b9669ec0025ee3f4f63e664b1bc11866fc6400e16d016dc88e8bc94f9"
+    },
+    "rows": {
+      "UR-11.4": "VERIFIED",
+      "UR-11": "VERIFIED (umbrella: 11.1/11.7/11.8 + 11.4)",
+      "UR-11b": "ACCEPTABLE",
+      "UR-C": "NOT_CLOSED"
+    },
+    "rfl": {
+      "UR11B-RFL-01": "CLOSED",
+      "UR11B-RFL-02": "BACKLOG — legacy/tool primary-as-is",
+      "UR11B-RFL-03": "BACKLOG — tool/single Writer factory (pre-existing)",
+      "UR11B-F10": "NONBLOCKING — Initiative fallback-model only in probe",
+      "UR11B-F7": "NONBLOCKING — fixture headroom 11400",
+      "UR11B-F8": "NONBLOCKING — fixture headroom 450"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-11b/binding-2026-11-24.md",
+      "sha256": "faa7045934e76310c99f105c1375c7da698d4320c299d5ac11a5a3246854c9ee"
+    },
+    "ur10_dispatch": "ONLY_AFTER_ACCEPTED_HEAD a5dbc26f6",
+    "verified_added": 2,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_11b": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 177,
+    "PENDING": 85,
+    "changed_rows": {
+      "UR-11.4": "PENDING -> VERIFIED",
+      "UR-11": "PENDING -> VERIFIED"
+    },
+    "why": "UR-11b: final Writer fallback/final fit/capacity; umbrella UR-11 закрыт составом UR-11a + UR-11b. Whole UR-C не закрыт; UR-10 proof — следующий.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 34,
+      "PENDING": 32,
+      "partial_rows": 4
+    },
+    "partial_rows": [
+      "UR-10",
+      "UR-10.0",
+      "UR-10.2",
+      "UR-10.5"
+    ],
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_11b": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 32 'mandatory not [REVIEW,VERIFIED]' + 34 'no evidence bound to reviewed candidate' (было 34 + 32; UR-11/UR-11.4 привязаны к slice-кандидату a5dbc26f6, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата a5dbc26f6. review — 64 (32 mandatory + 32 no-bound; UR-11/UR-11.4 ошибок не дают); deploy — у двух строк только 'missing candidate-bound independent Reviewer approval', т.к. review-r3.md живёт в planning master, а тесты/код в ветке. Гейт станет проходимым в release-чекауте, где есть оба набора; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 34/32 -> 32/34.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }
