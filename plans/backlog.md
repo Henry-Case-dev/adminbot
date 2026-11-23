@@ -1892,3 +1892,71 @@ Prework: `pending_reason` 44 строк частично устарел — `bui
 `tests/test_ur_context_selection.py` в HEAD отсутствуют (исторический срез `9ac64a61` переписан
 round1028 composer `2deb287c9`), live allocator — `allocate_budget` в `direct_context_composer`
 (2 call site); Builder обязан сверить строки с HEAD до кода. Статусы не менялись.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C-1: selected L1 window привязан, 4 строки PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-c/binding-2026-11-24.md`
+(sha256 `1e0a7fe77278e0ca4d116b8ffe34fcc290e34bf6520f0f736f606f12fb7ca26f`); код `b381a13de`
+(tree `3ad98e98`), evidence `50981ca88`, база `33d6b0974` (UR-B), ветка `fix/ur-c-context-selection`;
+review r1 `975521a1a` NEEDS_FIXES (`URC-R1-01`), re-review `36b62156d`
+(`ur-c/review-r2.md`, sha256 `114dc855…`) — `APPROVED_FOR_RELEASE_PREPARATION`, `URC-R1-01` CLOSED.
+Карта: `#ur_c_1_fix_2026_11_24`, `#counts_2026_11_24_ur_c_1`, `#gates_2026_11_24_ur_c_1`.
+Плана-файла у unified-reply нет — план это `slice-graph.json`.
+
+Счётчики **не менялись**: unified-reply 262 = **165 V / 97 P**; UR-C 66 = **22 V / 44 P**
+(4 PARTIAL). VERIFIED не добавлен; whole-UR-C и whole-task DONE нет.
+
+- [Scope / **verified**] `services/direct_chat_service.py` +47/−11, `services/direct_l1.py`
+  +130/−18, `tests/test_ur_context_selection.py` +146/−0 = **+323/−29** в трёх файлах; других
+  product-файлов нет; DDL/ACL/UI/embedding 0; `param_catalog.py`/`chat_prompts.py` не менялись;
+  `diff --check` = 0.
+- [Selected L1 window / **verified**] `select_l1_window` строит `ContextPiece` на строку
+  (P0 trigger/reply non-evictable full, P1 свежий хвост, P3 фон) и вызывает existing
+  `direct_context_composer.allocate_budget`; `build_l1_context` принимает `window_limit`/
+  `line_chars=0`; оба live call site (`_plan_direct_l1`, `plan_initiative_decision`) передают
+  selected window. Legacy `L1_WINDOW_MESSAGES`/`L1_WINDOW_LINE_CHARS` остаются defaults.
+- [P0 preserve / **verified**] `_cap_context(preserve_sections=("ПОСЛЕДНИЕ СООБЩЕНИЯ",))` не режет
+  и не rescale'ит окно; reply не пред-клипается, physical `L1_CLIP_CHARS_MAX=4096`. RED
+  `995444671`: reply 640, trigger/last-messages потеряны; GREEN `b381a13de`: reply 2000 + trigger
+  2000 full.
+- [Physical overflow / **accepted**] 2×2000 при `budget_tokens=1600` → `used_tokens=2558`,
+  `overflow=true`, `window_preserved=true`; `out_status`/meta на обоих call site. Решение
+  **ACCEPT_WITH_EXPLICIT_OVERFLOW**: P0 сохранён, overflow явный, не silent cut; если реальный
+  hard context L1-модели ниже used_tokens — capacity RFL, не VERIFIED.
+- [Tests / **verified**] `test_ur_context_selection.py` + `test_ur_bot_output_history.py` **43**;
+  affected context **311**; asap7/UR-B/UR-D/UR-E **89**; 5 новых UR-C-1; `py_compile`/`diff` 0.
+- [Rows / **PARTIAL**] `UR-10` (активный L1 без двойного cap; L2/UR-11 не закрыты), `UR-10.0`
+  (два call site; 800/max_tokens=700/L2 не проверялись), `UR-10.2` (selected fragments/P0/reply;
+  hard-context/fallback не измерялись), `UR-10.5` (компактный selected window; fallback/dedicated
+  slot не проверялись). `rows_verified=false`; 44 UR-C PENDING.
+- [URC-R2-NB-01 / Low] `used_tokens` может превышать budget для preserved window; overflow
+  записан явно — принятая политика, capacity caveat.
+- [URC-R2-NB-02 / Info] P0 matching: existing tg key с `None` может не найти reply parent для
+  импортированной истории; edge без теста.
+- [URC-R2-NB-03 / Info] direct `history_partial` считается от raw DB history, не от raw>selected;
+  в meta только counts.
+- [RFL / **nonblocking**] `UR-11/11.1/11.4` (single-owner allocator) и `UR-11.7/11.8/12.1-12.5`
+  (param_catalog/legacy) не тронуты; `UR-21.*` (14) — UI/param_catalog; `UR-09/12.4/23.6/23.8/
+  BAN-04` (live ContextSelection) не тронуты, direct L2 на старом `ContextPiece`-пути;
+  `UR-13.x/BAN-03` не тронуты; production trace/deploy/SSH/LLM нет; owner QA нет.
+- [Correction / **superseded**] Prework UR-B binding (`build_context_selection` отсутствует) был
+  снят с master-чекаута, а не с base `33d6b0974`: на base `ContextSelection`/`allocate_selection`/
+  `build_context_selection` (`direct_context_composer.py:1017/1585/1829`) и
+  `tests/test_ur_context_selection.py` существуют; live L1 sites `:8427`/`:17461`. Старый текст
+  сохранён, помечен `prework_superseded_by`; группировка 44 строк по `pending_reason` тоже была
+  stale.
+- [Gates / **unchanged**] plan `0`; review/deploy/release `UR-C` на map-candidate `edd7d4725`
+  (2.58.189) — **66/72/72**: review 22 no-bound + 44 mandatory; deploy/release те же 22 + 44 + 6
+  `required dependency UR-A is not evidenced VERIFIED` (стандартный вывод печатает первые 50 FAIL
+  и `... and N more`; счёт — из summary `errors=`). Краснота честная: UR-A PARTIAL, UR-C-1 —
+  инкремент; не форсировалось.
+
+Следующий bounded cluster — **`UR-C-2` live ContextSelection wiring для direct L2**: 6 строк
+`UR-09.1`, `UR-09.2`, `UR-09.6`, `UR-09.7`, `UR-11.6`, `UR-BAN-04`. Files:
+`services/direct_chat_service.py` (`_build_user_content`, `allocate_budget`), composer read-only;
+tests `test_ur_context_selection.py`, `test_ur_bot_output_history.py`, affected context (311).
+Serialization: один writer, без DDL/lockfiles, code → evidence → review → binding; не пересекается с
+parked VMQ/M5C. Architecture decision для `UR-C-2` не требуется (selection API уже live в initiative
+L2); single-owner `UR-11` остаётся отдельным решением. Исключены `UR-12.4`, `UR-23.6/23.8`,
+`UR-09.9`, `UR-11*`, `UR-21.*`, `UR-13.x/BAN-03`. Блокеры: UR-A/UR-C-1 PARTIAL → deploy dependency
+closure; production trace/effective flags; NB-02/03 — follow-ups.

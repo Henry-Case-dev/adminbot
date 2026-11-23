@@ -1032,8 +1032,64 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом"
+      "evidence": [
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "type": "test",
+          "ref": "UR-C-1 selected live L1 window: plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "observation": "direct_l1.py select_l1_window/preallocated/out_status + direct_chat_service.py два call site; 5 new tests; 43/311/89 passed; RED 995444671: reply 640, trigger/last-messages потеряны при 1600; GREEN b381a13de: 2000+2000 full, used 2558, overflow explicit. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "artifact_sha256": "89ca2de06cc3f7cab132ede8ae8ff0de69c6a7be465bd50fb3e1f7f00975d0d2",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "produced_on": "36b62156d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Re-review URC-R1-01: plans/features/unified-reply/evidence/ur-c/review-r2.md §1–§3",
+          "observation": "P0 full и selected window сохранены; _cap_context preserve_sections их не режет; physical overflow 2×2000@1600 явный (used 2558 > 1600); blocking=[], URC-R1-01 CLOSED, rows_verified=false.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+          "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+          "review_commit": "36b62156d",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
+      "partial": true,
+      "partial_scope": "Снятие пред-усечения доказано на двух live call sites (direct/initiative); старые пути сохранены как legacy defaults. PARTIAL: 800-символьный вопрос, max_tokens=700 и L2 render-путь этим инкрементом не проверялись.",
+      "ur_c_1_fix": {
+        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
+        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+        "review": {
+          "r1": {
+            "commit": "975521a1a",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
+            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+            "verdict": "NEEDS_FIXES",
+            "blocker": "URC-R1-01"
+          },
+          "r2": {
+            "commit": "36b62156d",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocker_status": {
+              "URC-R1-01": "CLOSED"
+            }
+          }
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
+        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "M-00175",
@@ -1048,8 +1104,64 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом"
+      "evidence": [
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "type": "test",
+          "ref": "UR-C-1 selected live L1 window: plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "observation": "direct_l1.py select_l1_window/preallocated/out_status + direct_chat_service.py два call site; 5 new tests; 43/311/89 passed; RED 995444671: reply 640, trigger/last-messages потеряны при 1600; GREEN b381a13de: 2000+2000 full, used 2558, overflow explicit. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "artifact_sha256": "89ca2de06cc3f7cab132ede8ae8ff0de69c6a7be465bd50fb3e1f7f00975d0d2",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "produced_on": "36b62156d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Re-review URC-R1-01: plans/features/unified-reply/evidence/ur-c/review-r2.md §1–§3",
+          "observation": "P0 full и selected window сохранены; _cap_context preserve_sections их не режет; physical overflow 2×2000@1600 явный (used 2558 > 1600); blocking=[], URC-R1-01 CLOSED, rows_verified=false.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+          "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+          "review_commit": "36b62156d",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
+      "partial": true,
+      "partial_scope": "L1 получает компактный осмысленный selected window вместо случайного хвоста 20×200; budget стадии передаётся в existing allocator. PARTIAL: fallback-модель L1 и dedicated slot в этом инкременте не проверялись.",
+      "ur_c_1_fix": {
+        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
+        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+        "review": {
+          "r1": {
+            "commit": "975521a1a",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
+            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+            "verdict": "NEEDS_FIXES",
+            "blocker": "URC-R1-01"
+          },
+          "r2": {
+            "commit": "36b62156d",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocker_status": {
+              "URC-R1-01": "CLOSED"
+            }
+          }
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
+        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "M-00179",
@@ -4335,8 +4447,64 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом"
+      "evidence": [
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "type": "test",
+          "ref": "UR-C-1 selected live L1 window: plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "observation": "direct_l1.py select_l1_window/preallocated/out_status + direct_chat_service.py два call site; 5 new tests; 43/311/89 passed; RED 995444671: reply 640, trigger/last-messages потеряны при 1600; GREEN b381a13de: 2000+2000 full, used 2558, overflow explicit. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "artifact_sha256": "89ca2de06cc3f7cab132ede8ae8ff0de69c6a7be465bd50fb3e1f7f00975d0d2",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "produced_on": "36b62156d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Re-review URC-R1-01: plans/features/unified-reply/evidence/ur-c/review-r2.md §1–§3",
+          "observation": "P0 full и selected window сохранены; _cap_context preserve_sections их не режет; physical overflow 2×2000@1600 явный (used 2558 > 1600); blocking=[], URC-R1-01 CLOSED, rows_verified=false.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+          "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+          "review_commit": "36b62156d",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
+      "partial": true,
+      "partial_scope": "Активный маршрут L1 больше не применяет L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS дважды: selected window, line_chars=0, window_limit=len(selected). PARTIAL: physical overflow 2×2000@1600 принят как explicit, capacity-контракт L1-модели — RFL; L2-пред-усечение и UR-11 не закрыты.",
+      "ur_c_1_fix": {
+        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
+        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+        "review": {
+          "r1": {
+            "commit": "975521a1a",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
+            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+            "verdict": "NEEDS_FIXES",
+            "blocker": "URC-R1-01"
+          },
+          "r2": {
+            "commit": "36b62156d",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocker_status": {
+              "URC-R1-01": "CLOSED"
+            }
+          }
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
+        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00170",
@@ -4375,8 +4543,64 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом"
+      "evidence": [
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "type": "test",
+          "ref": "UR-C-1 selected live L1 window: plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "observation": "direct_l1.py select_l1_window/preallocated/out_status + direct_chat_service.py два call site; 5 new tests; 43/311/89 passed; RED 995444671: reply 640, trigger/last-messages потеряны при 1600; GREEN b381a13de: 2000+2000 full, used 2558, overflow explicit. Строка остаётся PARTIAL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+          "artifact_sha256": "89ca2de06cc3f7cab132ede8ae8ff0de69c6a7be465bd50fb3e1f7f00975d0d2",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+          "produced_on": "36b62156d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "Re-review URC-R1-01: plans/features/unified-reply/evidence/ur-c/review-r2.md §1–§3",
+          "observation": "P0 full и selected window сохранены; _cap_context preserve_sections их не режет; physical overflow 2×2000@1600 явный (used 2558 > 1600); blocking=[], URC-R1-01 CLOSED, rows_verified=false.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+          "artifact_sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+          "review_commit": "36b62156d",
+          "covers_row_acceptance": false
+        }
+      ],
+      "pending_reason": "Зависит от services/direct_l1.py (вне diff UR-C): снятие L1_WINDOW_MESSAGES/L1_WINDOW_LINE_CHARS и переход build_l1_context на отобранные фрагменты не реализованы этим срезом",
+      "partial": true,
+      "partial_scope": "build_l1_context принимает selected fragments, window_limit/line_chars=0, полный текст P0, reply-маркеры и бюджет стадии. PARTIAL: реальный hard-context L1-модели и dedicated-slot/fallback budget не измерялись.",
+      "ur_c_1_fix": {
+        "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+        "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
+        "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
+        "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+        "review": {
+          "r1": {
+            "commit": "975521a1a",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
+            "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+            "verdict": "NEEDS_FIXES",
+            "blocker": "URC-R1-01"
+          },
+          "r2": {
+            "commit": "36b62156d",
+            "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+            "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocker_status": {
+              "URC-R1-01": "CLOSED"
+            }
+          }
+        },
+        "addressed": true,
+        "rows_verified": false,
+        "physical_overflow": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
+        "notation": "selected P0 full + selected window preserved; 2000+2000@1600 -> used_tokens=2558, overflow=true; silent second cut отсутствует",
+        "status": "increment reviewed; строка остаётся PARTIAL"
+      }
     },
     {
       "source_id": "L00172",
@@ -10006,7 +10230,12 @@
           "UR-21.18"
         ]
       },
-      "prework": "pending_reason 44 строк частично устарел: `build_context_selection` и tests/test_ur_context_selection.py в текущем HEAD отсутствуют (исторический срез 9ac64a61 переписан round1028 composer 2deb287c9); Builder обязан сверить каждую строку с HEAD до кода. Статусы этим binding не менялись; live allocator в HEAD — direct_context_composer.allocate_budget (2 call sites)."
+      "prework": "pending_reason 44 строк частично устарел: `build_context_selection` и tests/test_ur_context_selection.py в текущем HEAD отсутствуют (исторический срез 9ac64a61 переписан round1028 composer 2deb287c9); Builder обязан сверить каждую строку с HEAD до кода. Статусы этим binding не менялись; live allocator в HEAD — direct_context_composer.allocate_budget (2 call sites).",
+      "prework_superseded_by": {
+        "at": "2026-11-24",
+        "by": "ur_c_1_fix_2026_11_24.correction",
+        "reason": "prework был снят с master-чекаута, а не с base 33d6b0974; на base build_context_selection и tests/test_ur_context_selection.py существуют"
+      }
     },
     "plan_note": "Отдельного plan.md у unified-reply нет: план — slice-graph.json. Состояние среза фиксируется в карте и backlog.",
     "artifacts": [
@@ -10052,5 +10281,314 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: статусы строк не менялись (PARTIAL — поле, не статус); UR-B 24 = 17 V / 7 PARTIAL."
+  },
+  "ur_c_1_fix_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "increment": "UR-C-1 selected live L1 window",
+    "code": "b381a13de6bc4af6337c372b2e31948b24ddecd9",
+    "evidence": "50981ca88155745abdc1a3d80632ee09b853df4e",
+    "base": "33d6b0974b87823721ad7f8419724f4d379032c1",
+    "branch": "fix/ur-c-context-selection",
+    "initial_code": "995444671a2514ff10f9d7d7faf2d46981bea0ec",
+    "code_tree": "3ad98e980c872eb7885946143c6e4d22bb8d1c0f",
+    "review": {
+      "r1": {
+        "commit": "975521a1a",
+        "path": "plans/features/unified-reply/evidence/ur-c/review-r1.md",
+        "sha256": "527009293d1c568817ff45469f98abcb1c267a61e13881e352429e59ff5dc397",
+        "verdict": "NEEDS_FIXES",
+        "blocker": "URC-R1-01",
+        "reason": "final cap dropped selected P0: reply clipped 640, trigger/last-messages lost"
+      },
+      "r2": {
+        "commit": "36b62156d",
+        "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+        "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+        "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+        "blocker_status": {
+          "URC-R1-01": "CLOSED"
+        },
+        "blocking": []
+      }
+    },
+    "scope": {
+      "product_files": [
+        "services/direct_l1.py",
+        "services/direct_chat_service.py"
+      ],
+      "product_lines": "+177/−29",
+      "tests": [
+        "tests/test_ur_context_selection.py"
+      ],
+      "test_lines": "+146/−0",
+      "evidence_files": [
+        "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+        "plans/features/unified-reply/evidence/ur-c/first-increment-2026-11-23.md"
+      ],
+      "other_product_files": 0,
+      "diff": "+323/−29 in three files",
+      "ddl": 0,
+      "acl": 0,
+      "ui": 0,
+      "embedding": 0,
+      "param_catalog_changed": false,
+      "chat_prompts_changed": false
+    },
+    "fix": {
+      "preallocated": true,
+      "reply_preclippass": "reply не пред-клипается; preserve использует physical L1_CLIP_CHARS_MAX=4096",
+      "preserve_sections": [
+        "ПОСЛЕДНИЕ СООБЩЕНИЯ"
+      ],
+      "cap_context_no_rescale_drop": true,
+      "line_chars_zero": true,
+      "legacy_default_unchanged": true,
+      "out_status": [
+        "budget_tokens",
+        "used_tokens",
+        "overflow",
+        "window_preserved"
+      ],
+      "meta_both_sites": [
+        "l1_context_overflow",
+        "l1_context_used_tokens",
+        "l1_window_preserved"
+      ],
+      "select_l1_window": "existing direct_context_composer.allocate_budget; P0 trigger/reply non-evictable full; P1 fresh tail; P3 background; id/tg/author/reply_to preserved",
+      "live_call_sites": [
+        "_plan_direct_l1:8427",
+        "plan_initiative_decision:17461"
+      ]
+    },
+    "tight_budget": {
+      "red": "995444671: reply clipped 640, trigger/last-messages lost",
+      "green": "b381a13de: reply 2000 и trigger 2000 full; [ПОСЛЕДНИЕ СООБЩЕНИЯ] present; used_tokens=2558 > budget 1600; overflow=True; window_preserved=True",
+      "direct_and_initiative": true,
+      "markers_preserved": true
+    },
+    "overflow_decision": {
+      "decision": "ACCEPT_WITH_EXPLICIT_OVERFLOW",
+      "reason": "P0 full и selected window сохранены; overflow явно возвращается в out_status/meta, а не режется молча; нового gate нет",
+      "caveat": "Если реальный hard context L1-модели ниже used_tokens — это capacity/L1-model contract RFL, не silent truncation"
+    },
+    "tests": {
+      "context_selection_bot_history": 43,
+      "affected_context": 311,
+      "ur_b_d_e_asap7": 89,
+      "new_ur_c_tests": 5,
+      "py_compile": 0,
+      "diff_check": 0,
+      "red_green": "RED helper/build до b381a13de; GREEN tight-budget helper и оба live spy"
+    },
+    "rows": {
+      "UR-10": "PARTIAL",
+      "UR-10.0": "PARTIAL",
+      "UR-10.2": "PARTIAL",
+      "UR-10.5": "PARTIAL"
+    },
+    "flags": {
+      "ur_c_1_increment": true,
+      "rows_verified": false,
+      "whole_ur_c": false,
+      "no_new_gate": true,
+      "threshold_change": false,
+      "prompt_weakening": false,
+      "physical_overflow_accepted": true,
+      "product_scope_l1_live_window_only": true
+    },
+    "nonblocking": [
+      {
+        "id": "URC-R2-NB-01",
+        "severity": "Low",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "used_tokens может превышать budget для preserved window; overflow записывается явно — принятая политика, capacity caveat"
+      },
+      {
+        "id": "URC-R2-NB-02",
+        "severity": "Info",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "P0 matching: existing tg key с None может не найти reply parent для импортированной истории; edge без теста"
+      },
+      {
+        "id": "URC-R2-NB-03",
+        "severity": "Info",
+        "status": "OPEN_NONBLOCKING",
+        "summary": "direct history_partial считается от raw DB history, не от raw>selected; в meta только counts"
+      }
+    ],
+    "rfl": [
+      "UR-11/11.1/11.4 (single-owner allocator/capacity) и UR-11.7/11.8/12.1-12.5 (param_catalog/legacy) не тронуты",
+      "UR-21.* (14) остаются UI/param_catalog вне этого среза",
+      "UR-09/12.4/23.6/23.8/BAN-04 (live ContextSelection wiring) не тронуты; direct L2 по-прежнему на старом ContextPiece-пути",
+      "UR-13.x/BAN-03 (memory types/pagination) не тронуты",
+      "physical overflow принят явно; real L1 hard-context/capacity — RFL",
+      "production trace/deploy/SSH/LLM нет; owner QA нет; new gate/threshold/prompt weakening нет"
+    ],
+    "correction": {
+      "of": "ur_b_fix_2026_11_23.next.prework",
+      "status": "SUPERSEDED",
+      "reason": "PM prework 2026-11-23 был снят с master-чекаута, а не с base 33d6b0974: master не содержит release-линию 2.58.238; на base build_context_selection (direct_context_composer.py:1829) и tests/test_ur_context_selection.py существуют",
+      "facts": {
+        "base_has_build_context_selection": true,
+        "base_has_allocate_selection": true,
+        "base_has_context_selection_test": true,
+        "live_allocator": "direct_context_composer.allocate_budget (direct L2) + build_context_selection (initiative L2)",
+        "live_l1_call_sites": [
+          "_plan_direct_l1:8427",
+          "plan_initiative_decision:17461"
+        ]
+      }
+    },
+    "next_cluster": {
+      "id": "UR-C-2",
+      "theme": "live ContextSelection wiring для direct L2: единый порядок приоритетов P0 -> ветка/правки -> свежие соседи -> память -> конспект -> фон",
+      "rows": [
+        "UR-09.1",
+        "UR-09.2",
+        "UR-09.6",
+        "UR-09.7",
+        "UR-11.6",
+        "UR-BAN-04"
+      ],
+      "depends_on": [
+        "UR-C-1 (PARTIAL) — selected L1 window уже в живом ходе",
+        "existing build_context_selection/allocate_selection — уже live в initiative L2"
+      ],
+      "files": [
+        "services/direct_chat_service.py — _build_user_content:11084, allocate_budget:12316/12441",
+        "services/direct_context_composer.py — build_context_selection:1829, allocate_selection:1585 (read-only, если не найден seam-дефект)"
+      ],
+      "tests": [
+        "tests/test_ur_context_selection.py",
+        "tests/test_ur_bot_output_history.py",
+        "affected context suite (baseline 311)"
+      ],
+      "serialization": "один writer в direct_chat_service.py; direct_context_composer.py read-only; никаких DDL/migrations/lockfiles; порядок code -> evidence -> independent review -> PM binding; не пересекается с parked VMQ (services/mca_episodes.py/direct_chat_service.py RC7 не мержится) и M5C",
+      "excluded": [
+        "UR-12.4 — UI показывает охват, вне кода",
+        "UR-23.6/UR-23.8 — self-history semantics, отдельный cluster",
+        "UR-09.9 — render projections, кластер с UR-RES-03",
+        "UR-11/11.1/11.4 — single-owner allocator, отдельное architecture decision",
+        "UR-21.* — UI/param_catalog",
+        "UR-13.x/BAN-03 — memory types/pagination"
+      ],
+      "architecture_decision": "не требуется для A1: selection API уже существует и live в initiative L2; решение о единственном allocator (UR-11) остаётся отдельным и не подменяется",
+      "blockers": [
+        "UR-A/UR-C-1 PARTIAL -> deploy dependency closure не evidenced VERIFIED",
+        "production trace/effective flags не снимались",
+        "URC-R2-NB-02/03 — edge/observability follow-ups, не блокеры"
+      ]
+    },
+    "pending_clusters_corrected": {
+      "A_live_selection_wiring": [
+        "UR-09.1",
+        "UR-09.2",
+        "UR-09.6",
+        "UR-09.7",
+        "UR-11.6",
+        "UR-12.4",
+        "UR-23.6",
+        "UR-23.8",
+        "UR-BAN-04"
+      ],
+      "B_l1_pre_truncation": [
+        "UR-RES-03",
+        "UR-09.9",
+        "UR-10",
+        "UR-10.0",
+        "UR-10.2",
+        "UR-10.5"
+      ],
+      "C_single_allocator_capacity_legacy": [
+        "UR-11",
+        "UR-11.1",
+        "UR-11.4",
+        "UR-11.7",
+        "UR-11.8"
+      ],
+      "D_memory_types_retrieval_pagination": [
+        "UR-13",
+        "UR-13.1",
+        "UR-13.4",
+        "UR-13.6",
+        "UR-13.8",
+        "UR-BAN-03"
+      ],
+      "E_summary_params": [
+        "UR-12.1",
+        "UR-12.2",
+        "UR-12.3",
+        "UR-12.5"
+      ],
+      "F_ui_param_catalog": [
+        "UR-21.02",
+        "UR-21.03",
+        "UR-21.04",
+        "UR-21.05",
+        "UR-21.06",
+        "UR-21.07",
+        "UR-21.08",
+        "UR-21.09",
+        "UR-21.10",
+        "UR-21.11",
+        "UR-21.12",
+        "UR-21.14",
+        "UR-21.16",
+        "UR-21.18"
+      ],
+      "source": "Builder trace first-increment-2026-11-23.md §1 против фактического base 33d6b0974; предыдущая группировка по pending_reason была stale"
+    },
+    "plan_note": "Отдельного plan.md у unified-reply нет: план — slice-graph.json. Состояние среза фиксируется в карте и backlog; UR-C-1 не закрывает UR-C.",
+    "artifacts": [
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c/ur-c-1-2026-11-24.md",
+        "sha256": "89ca2de06cc3f7cab132ede8ae8ff0de69c6a7be465bd50fb3e1f7f00975d0d2",
+        "commit": "50981ca88",
+        "role": "builder evidence (code/tests/overflow)"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c/first-increment-2026-11-23.md",
+        "sha256": "f827c65c09cbd60b4b8414c889fe98a0c18d8141d6347c0fd9f263b39e6707d8",
+        "commit": "50981ca88",
+        "role": "live trace + точная группировка 44 PENDING"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c/review-r2.md",
+        "sha256": "114dc85545615a807f1d55b77eabc6b3e1360fa8a0667595422b7e2e96afd52d",
+        "commit": "36b62156d",
+        "role": "re-review APPROVED_FOR_RELEASE_PREPARATION (URC-R1-01 CLOSED)"
+      },
+      {
+        "path": "plans/features/unified-reply/evidence/ur-c/binding-2026-11-24.md",
+        "sha256": "1f9b8351a0808aae07085676b0f0d900d0f3b089006f635bd2019009c8878748",
+        "role": "этот binding-артефакт"
+      }
+    ]
+  },
+  "counts_2026_11_24_ur_c_1": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 165,
+    "PENDING": 97,
+    "changed_rows": {},
+    "why": "UR-C-1 selected live L1 window реализован (b381a13de) и независимо одобрен (36b62156d, URC-R1-01 CLOSED); 4 UR-C-строки помечены PARTIAL, VERIFIED не добавлен.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 22,
+      "PENDING": 44,
+      "partial_rows": 4
+    },
+    "note": "PARTIAL — поле строки (partial:true, covers_row_acceptance:false), не новый статус."
+  },
+  "gates_2026_11_24_ur_c_1": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). Полный состав: 22 'no evidence bound' к map-candidate edd7d4725 (2.58.189) — VERIFIED-строки UR-C на своих исторических кандидатах + 44 'mandatory not [REVIEW,VERIFIED]' (все 44 PENDING). Стандартный вывод печатает первые 50 FAIL и '... and N more', поэтому счёт из summary errors=66.",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). 22 no-bound + 44 mandatory + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched, dependency closure UR-A не закрыт.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по статусам: строки остались PENDING+PARTIAL; UR-C 66 = 22 V / 44 PENDING. Изменение 24/30 -> 66/72 — не регрессия, а точный счёт всех UR-C-строк (ранее дважды читался только видимый хвост вывода).",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL-строк; точный total — только в строке stage=... errors=N."
   }
 }
