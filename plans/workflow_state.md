@@ -1,23 +1,23 @@
 # Workflow State
 
-Task: **M5B (`MAC-EXP-08`) + M5A 3 REVIEW + M5A release binding** on deployed 2.58.237; S12/FC bound; E-TRUNC/E-LAG 2V/2R; C3 bound
+Task: **M5B (`MAC-EXP-08`) + M5A 3 REVIEW** (resumed after usage-limit interruption) on deployed 2.58.237; S12/FC bound; E-TRUNC/E-LAG 2V/2R; C3 bound
 Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + replay amendment; plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md; plans/owner_inputs/2026-11-17-qrng-recovery.md + Lizaonair exclusion; plans/owner_inputs/2026-11-09-vmq-onto-01.md; plans/owner_inputs/2026-11-09-mod-acl-ux-01.md; plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md; plans/owner_inputs/2026-11-22-p0-embed-503-failover.md; plans/owner_inputs/2026-11-22-p0-embed-admission-clarification.md
 Status: in_progress
-Primary phase: **2.58.237 live (M5A)**; M5B and M5A 3 REVIEW active; VMQ re-measure provider-blocked; S12/FC 4V/7R; C3 28/28
+Primary phase: **2.58.237 live (M5A)**; M5B + M5A 3 REVIEW resumed; VMQ re-measure provider-blocked; S12/FC 4V/7R; C3 28/28
 Active feature: mod-acl-ux-01 (M5A deployed 2.58.237; M5B `MAC-EXP-08` + M5A 3 REVIEW active; M5C/M6 blocked) + smart-execution-reliability-01 (S12/FC 4 V/7 REVIEW; E-TRUNC/E-LAG 2 V/2 REVIEW) + vmq-onto-01 (16 V/10 R/7 L/37 P; MEM-07 REVIEW, KNN provider-blocked) + p0-embed postdeploy VERIFIED + llm-vision parked + voice; p0-history WAITING_EXTERNAL
-Active lanes: Builder M5B ses_dfd9d7e46ffe3iEhClbsdXRN5A (MAC-EXP-08 from deployed f40402660, mca_experience_jobs.py) + Builder M5A 3 REVIEW ses_dfb7c54acffeq58yi30JV9vvRF (experience_diagnostics/API + tests, no mca_experience_jobs.py). PM release binding 9ab9a03ea: 163 V/27 R/12 L/86 P; M5A 20 V/3 R/1 P; 11 V release-bound f40402660; semantic partial truncated/deferred. VMQ re-measure provider-blocked; S12/FC 1454/1533 4V/7R; C3 1bef0d970
+Active lanes: Builder M5B ses_dfd9d7e46ffe3iEhClbsdXRN5A resumed (worktree m5b-exp-08, uncommitted mca_experience_jobs.py/evidence/test preserved) + Reviewer M5A 3 REVIEW ses_dfd780a0affeZ4528J1WnEFXVD resumed (candidate 19a4fabbc, code 0907dbae6, base f40402660; no review-r2 yet). PM release binding 9ab9a03ea: 163 V/27 R/12 L/86 P; M5A 20 V/3 R/1 P; 11 V release-bound f40402660; semantic partial. VMQ provider-blocked; S12/FC 1454/1533 4V/7R; C3 1bef0d970
 Join barriers: one writer in services/mca_experience_jobs.py (+ llm_client seam if needed); DevOps read-only; no prod writes; no C3/ACL files
-Last verified: **2.58.234 deployed at 56e2450d2** (branch release/mod-acl-m4c3-2.58.234, content 3b18ca1dd, rollback f232a3a3/2.58.233; prepared DDL-compatible rollback be23f5ef for access rows>0); health 200 local+public, identity verified_deployed, SQLite 48/DDL 0, PG DDL 1 CHECK access, NRestarts 0, single process, PG+SQLite backups; previous 2.58.233 @ f232a3a3, 2.58.232 @ 462568ed.
+Last verified: **2.58.237 deployed at f40402660** (branch release/mod-acl-m5a-2.58.237, content 2c39abed2, bump c7db72be0, base/rollback e0cc93246/2.58.236); health 200 local+public, identity verified_deployed, SQLite 48/DDL 0, NRestarts 0, 1 process; semantic stage partial truncated/deferred, counters 198, lag −142; SQLite backup e0d4ee41…, keep=2; deploy f25c2ffc3. Previous 2.58.236 @ e0cc93246.
 Acceptance: mod-acl 163 V/27 REVIEW/12 LIVE/86 PENDING (M5A 20 V/3 R/1 P; M4C 28/28); 2.58.237 live, semantic stage partial (truncated/deferred) honest, one completed pass, full completed RFL; SMART main+FC 1454/1533 (94.8%), 4 V/7 REVIEW; EXP amendment 2 V/2 RFL; VMQ 16 V/10 R/7 L/37 P (MEM-07 REVIEW, KNN provider-blocked); no owner QA.
-Next unlocks: E-TRUNC/E-LAG fix -> independent review -> 2.58.235; then M5C/M6 live acceptance or next P0 queue; VMQ TIME-04/05/08/09.
-Next execution: awaiting_children (M5B + M5A 3 REVIEW; then next P0/M5C gate; VMQ retry after provider recovery)
+Next unlocks: M5B/3 REVIEW -> independent review -> code-only 2.58.238; then M5C/M6 gate; VMQ re-measure after provider recovery; S12/FC REVIEW rows.
+Next execution: awaiting_children (Builder M5B ses_dfd9d7e46ffe3iEhClbsdXRN5A + Reviewer M5A 3 REVIEW ses_dfd780a0affeZ4528J1WnEFXVD; then 2.58.238 review/deploy)
 Review: M5A release binding 9ab9a03ea (163 V/27 R/12 L/86 P; 11 V deployed f40402660); 2.58.237 delta 0902e824c APPROVED, deploy f25c2ffc3; M5A 8238a33eb APPROVED; VMQ binding a0a4fc1a7; S12 binding 2659a895b; E-TRUNC/E-LAG r3 55aafa79f; B03 e91c9ccfc; C3 r1 840300cc7 / c3.1 e96314dc7; no open Arbiter case.
 Deployment: **2.58.237 @ `f40402660`** (branch release/mod-acl-m5a-2.58.237, content 2c39abed2, bump c7db72be0, base/rollback e0cc93246/2.58.236), code-only, SQLite 48/DDL 0, health 200, identity verified, NRestarts 0, 1 process; SQLite backup e0d4ee41…, keep=2; deploy f25c2ffc3; semantic stage partial truncated/deferred, counters 198, lag −142. Previous 2.58.236 @ e0cc93246, 2.58.235 @ f4ad6902f.
 Human gate: none
 External observation: Google 429 spend until 2026-11-23T00:05Z; apinet 503; VMQ KNN provider_unavailable (EMBED_API_FAILED); nano-gpt 402 top-up — external, not blocking; agents own live checks, no owner QA.
 Progress scope: plans/progress_scope.json | done 16/61; queue complete 45/45, issues 0; owner inputs 102 registered / 102 reconciled, stale []; convergence needs_arbiter [].
 Checkpoint audit 2026-11-22 20:35: owner inputs registered (3 files; measurable=true, stale_sources=[]); queue complete 45/45, issues 0; no Arbiter; lineage_checked=false (local copy only). Housekeeping 22.11: 14 completed clean release worktrees + 6 intelligence scratch dirs released, +12.3 GB; branches preserved; unit-check cleanup_complete for closed units. Retained: rollback be23f5ef, current 2.58.234, active exp-e, dirty/parked units (no force).
-2026-11-22T21:12:00+12:00
+Updated: 2026-11-23T07:05:00+12:00
 
 ## Continuity defect and minimal fix (2026-11-22)
 
