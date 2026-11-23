@@ -21961,7 +21961,193 @@
         ],
         "change": "story→message bridge для <Old_Episode> (episode/story refs → source message anchors) либо явно не обещать episode в docstring",
         "acceptance": "B known-answer: 14 lore → ≥N source spans; негатив — сообщения 'начала' не занимают B-слоты",
-        "serialization": "direct_chat_service.py — M2-срез (после RC2/RC3); mca_episodes.py — M1"
+        "serialization": "direct_chat_service.py — M2-срез (после RC2/RC3); mca_episodes.py — M1",
+        "status": "BOUND (increment); B row REVIEW; legacy RFL-7",
+        "bound": {
+          "candidate_head": "7ded3e68a0c4389349c59e22318d3f88d13d32e2",
+          "product_commit": "bc96e934b9112377b47b3dee0301114a397c8dfc",
+          "base": "2982fd7dc860cc4966549996168c16b10924ae21",
+          "base_version": "2.58.238 + RC1..RC6a",
+          "branch": "fix/vmq-mem-rc7",
+          "contract": {
+            "commit": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/corrective-contract-2026-11-23.md",
+            "section": "§5.4 (RC7 = B2 narrowed, story→episode→message bridge без DDL)"
+          },
+          "review": {
+            "commit": "bd85da081",
+            "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/review-r1.md",
+            "sha256": "63bc45df21dc5bb89dec72e9ad711f59af012f7b0e7fc11279f403c3aa158078",
+            "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+            "blocking": []
+          },
+          "rc7_bound": true,
+          "b_row": "REVIEW",
+          "b_closure": false,
+          "d_closure": false,
+          "whole_vmq_verified": false,
+          "rows_verified_added": 0,
+          "scope": {
+            "product_files": [
+              "services/mca_episodes.py",
+              "services/direct_chat_service.py"
+            ],
+            "product_lines": "+68, +55",
+            "tests": [
+              "tests/test_vmq_mem_rc7_story_bridge.py"
+            ],
+            "test_lines": "+179",
+            "evidence": 6,
+            "new_store": false,
+            "ddl": 0,
+            "mapping_or_backfill": 0,
+            "acl": 0,
+            "ui": 0,
+            "embedding": 0,
+            "e1_threshold_changed": false,
+            "rc1_5a_rewrite": false
+          },
+          "bridge": {
+            "source": "existing mca_story_episode_links → mca_episodes.message_keys_json → valid smart_messages",
+            "canonical_refs": [
+              "tg:<id>",
+              "msg:<db_id>"
+            ],
+            "invented_anchors": false,
+            "absent_story_empty": true,
+            "legacy_5_16_fake": false,
+            "per_story_max": 2,
+            "total_limit": 8,
+            "story_ids_limit": 16,
+            "main_retrieval_changed": false,
+            "separate_bounded_leg": true,
+            "read_only": true
+          },
+          "snapshot": {
+            "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7",
+            "stories": 212,
+            "episode_links": 212,
+            "episodes_with_keys": 212,
+            "sample_stories": 16,
+            "stories_with_anchors": 5,
+            "anchors_total": 8,
+            "anchor_tg": 0,
+            "anchor_msg": 8,
+            "per_story_max": 2,
+            "absent_story_anchors": false,
+            "legacy_links": 0,
+            "snapshot_unchanged": true,
+            "probe_reproduced": true
+          },
+          "hygiene": {
+            "head": "7ded3e68a0c4389349c59e22318d3f88d13d32e2",
+            "product_commit": "bc96e934b9112377b47b3dee0301114a397c8dfc",
+            "remote_equals_head": true,
+            "hygiene_files": 11,
+            "files": [
+              "rc2-rc3/rc2-snapshot.json",
+              "rc2-rc3/rc3-snapshot.json",
+              "rc2-rc3/tests.txt",
+              "rc4/rc4-snapshot.json",
+              "rc4/red.txt",
+              "rc4/tests.txt",
+              "rc5a/rc5a-snapshot.json",
+              "rc5a/red.txt",
+              "rc5a/tests.txt",
+              "rc6a/rc6a-snapshot.json",
+              "rc6a/tests.txt"
+            ],
+            "json_semantic_equal": true,
+            "text_only_eol_trailing_ws": true,
+            "product_test_diff_product_to_head": 0,
+            "product_test_diff_base_to_head": "только RC7 три файла",
+            "rc1_evidence_absent": true,
+            "note": "rc1 evidence в этой линии отсутствует — RC1 привязан отдельной веткой fix/vmq-mem-rc1-facade; переноса чужих файлов нет"
+          },
+          "tests": {
+            "focused": "5 passed",
+            "builder_adversarial": "681 passed",
+            "independent_broad": "803 collected; 801 passed; 2 failures base-identical на 2982",
+            "preexisting": "test_nostalgia_w2 4 failures, test_vmq_mem_slice_b quota, test_mca16 deep-sleep — те же на базе 2982, не RC7",
+            "py_compile": 0,
+            "diff_check": 0,
+            "red_base": "на 2982 нет story_message_anchors/bridge; новые тесты падают",
+            "warnings": "7 leaked aiosqlite — hygiene"
+          },
+          "evidence": [
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/implementation.md",
+              "sha256": "10d419e8edc4c257141392d51d307eb2eec2e632e306af59e76467ecc7a5509f",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/rc7_probe.py",
+              "sha256": "0704b14c31e3b13081c0e7cee05c4751c736085d6ef502983f355bb95e9d133e",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/rc7-snapshot.json",
+              "sha256": "6e3440035f2d1b98a9c46f98f7dd1c747fc15054c25a3a0ac422dcf22e90284b",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/red.txt",
+              "sha256": "0826b0426c64444e8fa79a89c59926bc3166ecaa778ff5d9fea7a8ff7d1cfafa",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/tests.txt",
+              "sha256": "498051ed7df16a63f0b957e8fa9ed411c277c89b54a7a26d6efc4cfe03dbf1de",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/candidate.diff",
+              "sha256": "7fa8867fde78f3e55dd363519355cf1996748515e7131d403f243d755c7bb9cc",
+              "commit": "7ded3e68a0c4389349c59e22318d3f88d13d32e2"
+            },
+            {
+              "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/review-r1.md",
+              "sha256": "63bc45df21dc5bb89dec72e9ad711f59af012f7b0e7fc11279f403c3aa158078",
+              "commit": "bd85da081",
+              "role": "independent review r1 (master)"
+            }
+          ],
+          "product_blobs": {
+            "services/mca_episodes.py": "208f5d77655d079b428ef0d754126f965caf67007fb8a2d4f5ced1e70c3e5137",
+            "services/direct_chat_service.py": "4503cb365cb0463c03d322955391c1fa30726b6b3169aa81d4d94ccde6b3303d",
+            "tests/test_vmq_mem_rc7_story_bridge.py": "1763709b24f2020609ce19f34d0245e685848ce4ff89297df352c802e78c0640"
+          },
+          "nonblocking": [
+            {
+              "id": "RC7-NB-01",
+              "severity": "Info",
+              "summary": "тест называется tests/test_vmq_mem_rc7_story_bridge.py вместо контрактного test_vmq_mem_rc7_episode_bridge.py; покрытие эквивалентно"
+            },
+            {
+              "id": "RC7-NB-02",
+              "severity": "Low",
+              "summary": "test_nostalgia_w2 (4), slice_b quota и mca16 deep-sleep падают и на базе 2982 — pre-existing, вне RC7"
+            },
+            {
+              "id": "RC7-NB-03",
+              "severity": "Low",
+              "summary": "story_message_anchors читает все link-строки для ≤32 story ids до применения per-story/global cap; на snapshot 212 строк, латентность не измерена"
+            },
+            {
+              "id": "RC7-NB-04",
+              "severity": "Low",
+              "summary": "7 leaked aiosqlite — test hygiene"
+            }
+          ],
+          "rfl": [
+            "legacy 5–16 mapping/message-refs — RFL-7; mca_story_legacy_links нет, backfill не делался",
+            "bridge только по существующим links; absent/legacy истории остаются пустыми",
+            "main exact/lexical composition не менялась; bridge — отдельная bounded нога",
+            "per-story 2 / global 8 / story_ids 16; запрос читает все link-строки до cap (snapshot 212)",
+            "E1 subject-threshold не тронут; только canonical tg/msg",
+            "vector/L1/Writer/Telegram и live production не наблюдались; snapshot 2.58.225 < 2.58.238"
+          ]
+        }
       }
     ],
     "order": [
@@ -22014,19 +22200,40 @@
       "vmq_remeasure": "VMQ-MEM-07 retry 61281b076: провайдер всё ещё недоступен (26 EMBED_API_FAILED, vector_leg=error, rows=0)"
     },
     "not_done": "whole-VMQ не DONE; corrective не начат; кода/тестов/DDL в этом binding нет",
-    "next_increment": {
-      "id": "RC7",
-      "status": "Builder running",
-      "files": [
-        "services/direct_chat_service.py",
-        "services/mca_episodes.py"
+    "next_increment": null,
+    "completed_increments": [
+      "RC1",
+      "RC2",
+      "RC3",
+      "RC4",
+      "RC5a",
+      "RC6a",
+      "RC7"
+    ],
+    "out_of_scope": [
+      "RC5b (existing 598/6810)",
+      "E1 (subject threshold)",
+      "legacy 5–16 mapping/backfill (RFL-7)"
+    ],
+    "release_decision": {
+      "status": "PARKED_CANDIDATE_BOUND",
+      "can_release_now": false,
+      "why": [
+        "нет релизной сборки: инкременты живут на разных ветках (fix/vmq-mem-rc1-facade, rc2-rc3, rc4, rc5a, rc6a, rc7) от разных баз; combined release branch и delta review не создавались",
+        "deploy-гейт VMQ-MEM блокирован dependency closure: VMQ-M2 и O-04 не VERIFIED",
+        "vector leg недоступна (compat_not_proven, vector_rows=0): KNN-путь не сертифицирован",
+        "L1 memory_scope/response_act и Writer/Telegram не наблюдались",
+        "snapshot 2.58.225 < deployed 2.58.238 и 2.58.230 embeddings fix; production latency не измерена",
+        "legacy 5–16 (RFL-7) остаётся без mapping/backfill; B/D closure false"
       ],
-      "tests": [
-        "tests/test_vmq_mem_rc7_episode_bridge.py"
-      ],
-      "acceptance": "story→episode→message bridge: mca_story_episode_links → mca_episodes.message_keys_json → {chat}:tg:{id}/{chat}:db:{id} → anchors; без DDL/новых таблиц",
-      "after_rc7": "release/PM decision: повторный Reviewer по B2 + решение о выкате/повторном замере; M6 — только после mod-acl M5C",
-      "sequence_note": "RC5b и E1 исключены; закрытие B/D-строк только после RC7 + замера; whole-VMQ не DONE"
+      "not_forced": true,
+      "no_verified_claim": true,
+      "conditions_to_reopen": [
+        "свежий snapshot 2.58.236+ с рабочим vec0/KNN и повторным замером",
+        "решение по dependency closure VMQ-M2/O-04 (привязка/переоценка)",
+        "combined release branch + независимый delta review",
+        "latency-замер bridge/RC2 на production-профиле"
+      ]
     }
   },
   "counts_2026_11_23_vmq_mem_rc": {
@@ -22682,5 +22889,171 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous_binding": "0 по всем стадиям: RC6a не меняет статусы строк"
+  },
+  "binding_2026_11_23_vmq_mem_rc7": {
+    "date": "2026-11-23",
+    "scope": "VMQ-MEM-RC7 (B2 narrowed) инкремент: bound к 7ded3e68a/product bc96e934b; corrective train parked candidate-bound",
+    "corrective_slice": "VMQ-MEM-RC1",
+    "increment": "RC7",
+    "candidate_head": "7ded3e68a0c4389349c59e22318d3f88d13d32e2",
+    "product_commit": "bc96e934b9112377b47b3dee0301114a397c8dfc",
+    "base": "2982fd7dc860cc4966549996168c16b10924ae21",
+    "base_version": "2.58.238 + RC1..RC6a",
+    "branch": "fix/vmq-mem-rc7",
+    "contract": "08851280ecf189a4ac90cb81048f0747ca9c9611",
+    "review": {
+      "commit": "bd85da081",
+      "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/review-r1.md",
+      "sha256": "63bc45df21dc5bb89dec72e9ad711f59af012f7b0e7fc11279f403c3aa158078",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "blocking": []
+    },
+    "flags": {
+      "rc7_bound": true,
+      "b_row": "REVIEW",
+      "b_closure": false,
+      "d_closure": false,
+      "whole_vmq_verified": false,
+      "rows_verified_added": 0
+    },
+    "scope_summary": "mca_episodes.py +68, direct_chat_service.py +55, тест +179 (5), 6 evidence; без DDL/mapping/backfill/store; E1 не тронут",
+    "bridge_summary": "212 stories/links/episodes keys; sample 16 → 5 stories с anchors, 8 anchors (все msg:<db_id>), per-story max 2, total 8, story_ids 16; absent/legacy — пусто",
+    "hygiene_summary": "HEAD — docs-коммит: 11 evidence-файлов rc2-rc3/rc4/rc5a/rc6a CRLF→LF; JSON semantic equal; product/test diff product→HEAD = 0; rc1 evidence в линии нет (отдельная ветка)",
+    "tests": {
+      "focused": "5 passed",
+      "builder": "681 passed",
+      "independent_broad": "801/803; 2 failures base-identical",
+      "py_compile": 0,
+      "diff_check": 0
+    },
+    "rows": {
+      "VMQ-MEM-02": "REVIEW",
+      "VMQ-MEM-03": "REVIEW",
+      "VMQ-MEM-04": "REVIEW",
+      "B_row": "REVIEW"
+    },
+    "counts_effect": "нет: 16 V / 12 R / 6 L / 36 P до и после",
+    "rfl": [
+      "legacy 5–16 (RFL-7): нет mca_story_legacy_links и backfill",
+      "bridge только по существующим links; absent/legacy пусто",
+      "main retrieval не менялся; bridge — отдельная bounded нога",
+      "query читает все link-строки до cap (snapshot 212); latency не измерена",
+      "E1 не тронут; vector/L1/Writer/snapshot age",
+      "pre-existing nostalgia/slice_b/mca16 failures base-identical"
+    ],
+    "release_decision": {
+      "status": "PARKED_CANDIDATE_BOUND",
+      "can_release_now": false,
+      "blockers": [
+        "нет combined release branch/delta review (инкременты на разных ветках и базах)",
+        "VMQ-M2 и O-04 не VERIFIED → deploy-гейт dependency closure",
+        "vector leg недоступна (KNN не сертифицирован)",
+        "L1/Writer не наблюдались",
+        "snapshot 2.58.225 < deployed 2.58.238; production latency не измерена",
+        "legacy 5–16 RFL-7"
+      ],
+      "no_verified": true,
+      "no_done": true,
+      "not_forced": true
+    },
+    "next_slot": {
+      "recommended": "unified-reply (queue 44, P0, blocked_by [], 97 PENDING)",
+      "first_slice": "UR-A residual (6 PENDING: UR-RES-01, UR-01.7, UR-02.7, UR-30.1, UR-PKG-PARALLEL, UR-INTEG-MERGE) — корень зависимостей UR-B/UR-C",
+      "why": "единственный dependency-ready P0 с реальными pending-строками: llm-vision/voice/smart-corrective/p0-history — WAITING_EXTERNAL; self-diag и S12/FC — RFL-only; fc-trust/web-search блокированы; mod-acl M5C заблокирован write-тестом; VMQ parked",
+      "blockers": [
+        "UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE — интеграционные зонтики, закрываются только на/после UR-C/E; первые actionable — UR-RES-01, UR-01.7, UR-02.7 (trace/design evidence)",
+        "UR-C (44 PENDING) зависит от UR-A; без закрытия UR-A следующий срез не стартует"
+      ],
+      "not_started": true
+    },
+    "m5c_m6": {
+      "m5c": "15 V / 6 R / 0 P",
+      "m5c_write_test": "заблокирован: нет тестового чата с OFF",
+      "m6": "закрыт"
+    },
+    "artifacts": [
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/review-r1.md",
+        "sha256": "63bc45df21dc5bb89dec72e9ad711f59af012f7b0e7fc11279f403c3aa158078",
+        "commit": "bd85da081",
+        "role": "independent review r1 (master)"
+      },
+      {
+        "path": "plans/features/vmq-onto-01/evidence/vmq-mem/rc7/binding-2026-11-23.md",
+        "sha256": "14c9162a475048eed2c7ba0dfe5c805790157487f5ce8baf21ff80dc719e3e55",
+        "role": "этот binding-артефакт"
+      }
+    ],
+    "gates": {}
+  },
+  "counts_2026_11_23_vmq_mem_rc7": {
+    "recorded_at": "2026-11-23",
+    "total": 70,
+    "VERIFIED": 16,
+    "REVIEW": 12,
+    "READY_FOR_LIVE": 6,
+    "PENDING": 36,
+    "changed_rows": {},
+    "why": "RC7 связан как инкремент (HEAD 7ded3e68a, product bc96e934b, review bd85da081 APPROVED_FOR_RELEASE_PREPARATION). Статусы строк не менялись: VMQ-MEM-02/03/04 и B-строка остаются REVIEW; VERIFIED не добавлен; corrective train parked candidate-bound.",
+    "vmq_mem": {
+      "total": 8,
+      "VERIFIED": 3,
+      "REVIEW": 5,
+      "READY_FOR_LIVE": 0,
+      "PENDING": 0
+    },
+    "note": "counts_2026_11_23_vmq_mem_rc6a остаётся блоком RC6a; дельта RC7 — нулевая по статусам."
+  },
+  "gates_2026_11_23_vmq_mem_rc7": {
+    "plan": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=69 scoped=0 errors=0 (rc=0)",
+    "review_VMQ_MEM": "check --stage review --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=6 (rc=1). Те же 6, что до привязки RC7: MEM-01/03/04/07 no-bound к f68e7631d; MEM-02 нет approval + live. Статусы строк не менялись.",
+    "deploy_VMQ_MEM": "check --stage deploy --slice VMQ-MEM --candidate f68e7631d… --repo . -> scoped=8 errors=8 (rc=1). Те же 8: 6 + O-04 dependency VMQ-M2 + MEM-06 нет approval. O-04/VMQ-M2 — причина release-блокера.",
+    "release_VMQ_MEM": "check --stage release --slice VMQ-MEM --candidate f68e7631d… --deployed-commit b81ec52aa… --repo . -> scoped=8 errors=7 (rc=1). O-04 dependency + 5 'mandatory not VERIFIED' + deployed≠candidate.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по всем стадиям: RC7 не меняет статусы строк"
+  },
+  "next_slot_2026_11_23": {
+    "at": "2026-11-23",
+    "recommended_task": "unified-reply",
+    "queue_position": 44,
+    "priority": "P0",
+    "blocked_by": [],
+    "map": {
+      "required": 262,
+      "VERIFIED": 165,
+      "PENDING": 97
+    },
+    "first_slice": "UR-A",
+    "first_rows": [
+      "UR-RES-01",
+      "UR-01.7",
+      "UR-02.7",
+      "UR-30.1",
+      "UR-PKG-PARALLEL",
+      "UR-INTEG-MERGE"
+    ],
+    "slice_order": [
+      "UR-A",
+      "UR-B",
+      "UR-C",
+      "UR-C-CLOCK",
+      "UR-C-SCHED",
+      "UR-D",
+      "UR-E",
+      "UR-F",
+      "UR-G"
+    ],
+    "blockers": "UR-30.1/PKG-PARALLEL/INTEG-MERGE — зонтики на/после UR-C/E; первый actionable инкремент — trace/design evidence UR-RES-01/01.7/02.7",
+    "not_started": true,
+    "alternatives_rejected": {
+      "vmq-onto-01": "corrective train parked candidate-bound; remaining rows REVIEW/RFL",
+      "mod-acl-ux-01": "M5C write test blocked (no OFF test chat), M6 gated",
+      "self-diag-01": "171 V / 41 READY_FOR_LIVE, RFL-only",
+      "smart-execution-reliability-01": "794 V / 34 REVIEW (RFL postdeploy)",
+      "fc-trust-01": "blocked_by [vmq-onto-01, self-diag-01]",
+      "web-search-quality-01": "blocked_by [fc-trust-01]",
+      "llm-vision/voice/smart-corrective/p0-history": "WAITING_EXTERNAL"
+    }
   }
 }

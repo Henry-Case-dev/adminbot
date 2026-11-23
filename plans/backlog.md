@@ -1682,3 +1682,61 @@ blocking=[]; контракт `08851280e` §5.3. Кандидат **`2982fd7dc`*
 Reviewer по B2, решение о выкате и повторном замере на свежем snapshot; закрытие B/D-строк только
 после RC7 + замера. M6 — только после mod-acl M5C. Блокеры: vector leg, L1/Writer, snapshot age;
 M5C write-тест заблокирован (нет тестового чата с OFF), M6 закрыт. Whole-VMQ не DONE; owner QA нет.
+
+## Дополнения 2026-11-23 (VMQ-MEM-RC7: инкремент привязан, train припаркован, next slot unified-reply)
+
+Основание: `plans/features/vmq-onto-01/evidence/vmq-mem/rc7/binding-2026-11-23.md`
+(sha256 `14c9162a475048eed2c7ba0dfe5c805790157487f5ce8baf21ff80dc719e3e55`); независимое ревью
+`bd85da081` (`rc7/review-r1.md`, sha256 `63bc45df…`) — `APPROVED_FOR_RELEASE_PREPARATION`,
+blocking=[]; контракт `08851280e` §5.4. RC7 HEAD **`7ded3e68a`** (product `bc96e934b`, база
+`2982fd7dc`/RC6a, ветка `fix/vmq-mem-rc7`). Карта: `#binding_2026_11_23_vmq_mem_rc7`,
+`#counts_2026_11_23_vmq_mem_rc7`, `#gates_2026_11_23_vmq_mem_rc7`, `#next_slot_2026_11_23`,
+обновлённый `#corrective_slice_2026_11_23` (`release_decision`, `completed_increments`).
+
+Флаги: `rc7_bound=true`, `b_row=REVIEW`, `b_closure=false`, `d_closure=false`,
+`whole_vmq_verified=false`, `rows_verified_added=0`. Счётчики **не менялись**: 16 V / 12 R / 6 L /
+36 P из 70; `VMQ-MEM-02/03/04` остаются REVIEW.
+
+- [RC7 bridge / **verified**] Существующие `mca_story_episode_links` (212) → `mca_episodes.
+  message_keys_json` (212) → валидные `smart_messages` → канонические `tg:<id>`/`msg:<db_id>`.
+  Sample 16 → **5 stories с anchors, 8 anchors** (`msg` 8), per-story max 2, total 8, story_ids 16;
+  absent/legacy — пусто; выдуманных anchors нет; основной retrieval не менялся; DDL/mapping/
+  backfill нет; E1 не тронут.
+- [Legacy 5–16 / **RFL-7**] `mca_story_legacy_links` отсутствует, mapping/backfill не делался;
+  legacy истории остаются пустыми, фейковых anchors нет.
+- [Hygiene / **closed**] HEAD — docs-only: 11 evidence-файлов `rc2-rc3`/`rc4`/`rc5a`/`rc6a` CRLF→LF,
+  JSON семантически равен; product/test diff product→HEAD = 0; `git diff --check 2982..HEAD` = 0.
+  Накопленный класс `RC1-B-01`/`RC23-B-01`/`RC4-B-01`/`RC5a-B-01`/`RC6a-B-01` закрыт без изменения
+  продукта; rc1 evidence в этой линии отсутствует (отдельная ветка `fix/vmq-mem-rc1-facade`).
+- [Tests / **verified**] focused **5 passed**, Builder **681**, независимый broad **801/803**;
+  2 failures (`slice_b` quota, `mca16` deep-sleep) и 4 `nostalgia_w2` — base-identical на 2982,
+  не RC7; `py_compile`/diff 0.
+- [RC7-NB-01 / Info, **naming**] Тест `test_vmq_mem_rc7_story_bridge.py` вместо контрактного
+  `test_vmq_mem_rc7_episode_bridge.py`; покрытие эквивалентно.
+- [RC7-NB-02 / Low, **pre-existing**] 6 base-identical failures вне RC7 — backlog, не регрессия.
+- [RC7-NB-03 / Low, **performance/RFL**] `story_message_anchors` читает все link-строки для ≤32
+  story ids до cap; snapshot 212 строк, latency не измерена.
+- [RC7-NB-04 / Low, **test hygiene**] 7 leaked aiosqlite.
+- [Release / **PARKED_CANDIDATE_BOUND**] Train **нельзя** выкатывать: нет combined release
+  branch/delta review (инкременты на разных ветках и базах); deploy-гейт блокирован dependency
+  closure (`VMQ-M2`, `O-04` не VERIFIED); vector leg недоступна (KNN не сертифицирован);
+  L1/Writer/Telegram не наблюдались; snapshot 2.58.225 < deployed 2.58.238, production latency не
+  измерена; legacy 5–16 RFL-7. Условия переоткрытия: свежий snapshot 2.58.236+ с рабочим
+  `vec0`/KNN + повторный замер; решение по `VMQ-M2`/`O-04`; combined release branch + независимый
+  delta review; latency-замер. Никаких VERIFIED/DONE, никакого форсированного deploy.
+- [Counts / **unchanged**] 16 V / 12 R / 6 L / 36 P; VMQ-MEM 3 V / 5 R / 0 L / 0 P; гейты
+  plan `0`, review/deploy/release `VMQ-MEM` — 6/8/7 (те же).
+
+**Следующий dependency-ready P0 slot: `unified-reply`** (queue 44, `blocked_by=[]`, карта 262 =
+165 V / **97 PENDING**) — единственный P0 без внешних блокеров с реальными pending-строками.
+Первый срез — **`UR-A` residual** (6 из 21): `UR-RES-01`, `UR-01.7`, `UR-02.7`, `UR-30.1`,
+`UR-PKG-PARALLEL`, `UR-INTEG-MERGE`; порядок графа `UR-A → UR-B → UR-C → UR-C-CLOCK → UR-C-SCHED →
+UR-D → UR-E → UR-F → UR-G`. Нюанс: `UR-30.1`/`UR-PKG-PARALLEL`/`UR-INTEG-MERGE` — зонтики на/после
+UR-C/E; первые actionable — trace/design evidence (`UR-RES-01`, `UR-01.7`, `UR-02.7`). Новый
+архитектурный гейт не нужен: slice-graph и контракты есть. Слот **не запущен**.
+
+Почему не другие: `vmq-onto-01` — parked candidate-bound; `mod-acl-ux-01` — M5C write-тест
+заблокирован отсутствием OFF-чата, M6 закрыт; `self-diag-01` — 171 V / 41 READY_FOR_LIVE (RFL-only);
+`smart-execution-reliability-01` — 794 V / 34 REVIEW (postdeploy RFL); `fc-trust-01` —
+`blocked_by [vmq-onto-01, self-diag-01]`; `web-search-quality-01` — `[fc-trust-01]`;
+llm-vision/voice/smart-corrective/p0-history — WAITING_EXTERNAL. Owner QA нет.

@@ -663,3 +663,23 @@ Binding: `VMQ-MEM-07` PENDING → **REVIEW** (независимое сравн�
 **Следующий инкремент RC7 (B2, narrowed) — Builder running.** Файлы `services/direct_chat_service.py` (M2-срез) и `services/mca_episodes.py` (M1). Мост по существующим таблицам: `mca_story_episode_links` (213) → `mca_episodes.message_keys_json` (212) → `{chat}:tg:{id}`/`{chat}:db:{id}` → anchors, **без DDL**. Тест `tests/test_vmq_mem_rc7_episode_bridge.py`.
 
 **После RC7:** release/PM decision — повторный независимый Reviewer по B2, решение о выкате и повторном замере на свежем snapshot; закрытие B/D-строк только после RC7 + замера. M6 — только после mod-acl M5C. Блокеры: vector leg, L1/Writer, snapshot age; M5C write-тест заблокирован (нет тестового чата с OFF), M6 закрыт. Перед RC7-ревью — нормализовать evidence (docs-only) по накопленному `*-B-01`.
+
+## 23. RC7 (B2 narrowed) привязан; corrective train припаркован — 2026-11-23
+
+Основание: `evidence/vmq-mem/rc7/binding-2026-11-23.md`; RC7 HEAD **`7ded3e68a`** (product `bc96e934b`, база `2982fd7dc`/RC6a, ветка `fix/vmq-mem-rc7`), контракт `08851280e` §5.4, независимое ревью `bd85da081` (`rc7/review-r1.md`, sha256 `63bc45df…`) — **`APPROVED_FOR_RELEASE_PREPARATION`**, blocking=[]. Флаги: `rc7_bound=true`, `b_row=REVIEW`, `b_closure=false`, `d_closure=false`, `whole_vmq_verified=false`; строки не повышены.
+
+- **Мост:** существующие `mca_story_episode_links` (212) → `mca_episodes.message_keys_json` (212) → валидные `smart_messages`; sample 16 → **5 stories с anchors, 8 anchors** (`msg` 8, `tg` 0), per-story max 2, total 8, story_ids 16; absent/legacy — пусто (legacy 5–16 остаётся **RFL-7**, `mca_story_legacy_links` нет); основной retrieval не менялся; DDL/mapping/backfill нет; E1 не тронут.
+- **Гигиена (закрытие класса `*-B-01`):** HEAD — docs-only коммит, **11 evidence-файлов** `rc2-rc3`/`rc4`/`rc5a`/`rc6a` переведены CRLF→LF, JSON семантически равен; product/test diff product→HEAD = 0; `git diff --check 2982..HEAD` = **0**. rc1 evidence в линии нет (отдельная ветка).
+- **Тесты:** focused **5 passed**, Builder **681**, независимый broad **801/803** (2 failures base-identical: slice_b quota, mca16 deep-sleep; nostalgia_w2 4 — тоже base-identical); `py_compile`/diff 0.
+- **Nonblocking:** `RC7-NB-01` (имя теста ≠ контрактному), `RC7-NB-02` (pre-existing base-identical failures), `RC7-NB-03` (query читает все link-строки до cap; latency не измерена), `RC7-NB-04` (aiosqlite).
+- **Счётчики не менялись:** 16 V / 12 R / 6 L / 36 P; `VMQ-MEM-02/03/04` и B-строка — REVIEW.
+
+### Release-решение: **PARKED_CANDIDATE_BOUND** (deploy запрещён)
+
+Corrective train **нельзя** выкатывать сейчас: (1) нет combined release branch/delta review — инкременты на разных ветках и базах; (2) deploy-гейт блокирован dependency closure (`VMQ-M2`, `O-04` не VERIFIED); (3) vector leg недоступна (KNN не сертифицирован); (4) L1/Writer/Telegram не наблюдались; (5) snapshot 2.58.225 < deployed 2.58.238, production latency не измерена; (6) legacy 5–16 RFL-7. Условия переоткрытия: свежий snapshot 2.58.236+ с рабочим `vec0`/KNN и повторным замером, решение по `VMQ-M2`/`O-04`, combined release branch + независимый delta review, latency-замер. Никаких VERIFIED/DONE и форсированного deploy.
+
+### Следующий dependency-ready P0 slot: `unified-reply` (queue 44)
+
+Единственный P0 без внешних блокеров с реальными pending-строками: карта 262 = 165 V / **97 PENDING**. Первый срез — **`UR-A` residual** (6 из 21): `UR-RES-01` (одинаковые этапы L1 на трассе direct/initiative), `UR-01.7` (TurnRequest — данные), `UR-02.7` (L1 не пишет ответ), `UR-30.1` (интеграция UR-23..29 в Context Builder/delivery), `UR-PKG-PARALLEL`, `UR-INTEG-MERGE`. Порядок графа: `UR-A → UR-B → UR-C → UR-C-CLOCK → UR-C-SCHED → UR-D → UR-E → UR-F → UR-G`. Нюанс: три зонтика (`UR-30.1`, `UR-PKG-PARALLEL`, `UR-INTEG-MERGE`) закрываются только на/после UR-C/E; первые actionable — trace/design evidence (`UR-RES-01`, `UR-01.7`, `UR-02.7`). Не запущено.
+
+Почему не другие: VMQ — parked; mod-acl M5C — заблокирован write-тестом, M6 закрыт; `self-diag` — 171 V / 41 RFL; `smart-execution` — 794 V / 34 REVIEW (RFL); `fc-trust` — blocked_by `[vmq, self-diag]`; `web-search` — `[fc-trust]`; llm-vision/voice/smart-corrective/p0-history — WAITING_EXTERNAL.
