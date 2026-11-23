@@ -12129,5 +12129,74 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 32/34 -> 28/38.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_12_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-12",
+    "status": "PLANNED",
+    "title": "running summary по watermark/вытеснению, параметры legacy/compat, soft bound чтения",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-12/next-cluster-2026-11-24.md",
+    "decision_sha256": "420265fa1aafb18c221c8c2c56f921ead871d782f6b534424e2638ba772df427",
+    "rows": [
+      "UR-12.1",
+      "UR-12.2",
+      "UR-12.3",
+      "UR-12.5"
+    ],
+    "deferred_rows": {
+      "UR-12.4": "UI-часть — UR-21.12 / UR-F"
+    },
+    "base_required": "tip после UR-10 (сейчас 1fa1fbc22) + QRNG param_catalog released",
+    "dispatch_timing": "after QRNG P5A/UI-06 releases services/param_catalog.py; not parallel on that file",
+    "architect_required": false,
+    "already_implemented": {
+      "running_summary_decision": "summary_memory.py:670, live trigger :3968 по watermark/вытеснению",
+      "singleflight": "summary_memory.py:3986 TaskSupervisor coalesce, default ON (ADR-1027-7 D8)",
+      "level2_advance": "summary_memory.py:738, live :4177 — прирост покрытого диапазона",
+      "ttl_semantics": "TTL только хранение, актуальность по watermark (:646, :4129)",
+      "retrieval_older": "UR-09.1: retrieval старше CHAT_GLOBAL_CONTEXT_LIMIT доказан"
+    },
+    "remaining_work": "metadata-only в param_catalog: fill_ratio no_op, tail legacy/internal, level2_min_raw_count legacy, global_context_limit active soft bound; честные тексты; tests-only proof",
+    "counts_unchanged": {
+      "total": 262,
+      "VERIFIED": 181,
+      "PENDING": 81,
+      "ur_c_verified": 38,
+      "ur_c_pending": 28,
+      "note": "план не меняет статусы; цель после успеха и ревью — 185/77 и 42/24"
+    },
+    "write_scope": [
+      "services/param_catalog.py (metadata/texts only)",
+      "tests/test_ur_12_summary_watermark.py (new)",
+      "services/summary_memory.py (только доказанный wiring-дефект)"
+    ],
+    "forbidden": [
+      "web/** (UR-21/UR-F, QRNG UI-06)",
+      "services/mca_random_source.py",
+      "requirements.txt (QRNG P5A)",
+      "config/settings.py (ключи остаются для compat)",
+      "database.py/DDL",
+      "миграции",
+      "промпты/пороги/квоты",
+      "второй allocator",
+      "progress_scope.json",
+      "workflow_state.md",
+      "plans/current_task.md"
+    ],
+    "dependencies": [
+      "UR-09.1 (retrieval старше окна)",
+      "UR-11a (summary authority/watermark)"
+    ],
+    "serialization": "QRNG владеет param_catalog.py/web/app.js; UR-12 стартует после их кандидата; read-only prep lane допустим; один writer на файл",
+    "risks": [
+      "смена видимости параметра ломает catalog-baseline — обновлять ожидания без ослабления",
+      "fill ratio ключ остаётся в settings для compat; скрытие поля — UR-21.08",
+      "singleflight-тест через fake supervisor, без sleep",
+      "при необходимости менять summary-поведение или UI — stop"
+    ],
+    "new_gates": 0,
+    "owner_qa": false,
+    "whole_ur_c": false
   }
 }

@@ -2356,3 +2356,38 @@ base = UR-11b tip). Параллельно сейчас допустим тол�
   реальная функция, внутренности инжектированы). Owner QA не назначался; новых гейтов нет.
 
 Дальше: следующий кластер UR-C (см. отдельный раздел ниже) и release preparation.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: следующий кластер — UR-12 summary/watermark)
+
+Основание: `plans/features/unified-reply/evidence/ur-12/next-cluster-2026-11-24.md`
+(sha256 `420265fa1aafb18c221c8c2c56f921ead871d782f6b534424e2638ba772df427`). Карта:
+`#ur_12_plan_2026_11_24`. Счётчики **не менялись**: 262 = 181 V / 81 P; UR-C 66 = 38 V / 28 P.
+Это план, не binding.
+
+- [Cluster / **UR-12**] Строки `UR-12.1`, `UR-12.2`, `UR-12.3`, `UR-12.5`. Поведение уже
+  реализовано: `running_summary_decision` (summary_memory.py:670) live по watermark/вытеснению
+  (:3968), singleflight ON через TaskSupervisor (:3986, ADR-1027-7 D8), `level2_advance_decision`
+  (:738, live :4177), TTL — только хранение. Остаток — **metadata-only в param_catalog**:
+  `fill_ratio=no_op`, `running_summary_tail=legacy/internal`, `level2_min_raw_count=legacy`,
+  `global_context_limit=active soft bound` + честные тексты, и tests-only proof.
+  `UR-12.4` (UI охват/новизна) отложен к UR-21.12/UR-F.
+- [Scope / **tests + param_catalog**] Новый `tests/test_ur_12_summary_watermark.py`:
+  watermark/вытеснение, live-триггер, singleflight coalesce (fake supervisor, без sleep),
+  tail-независимость L1/L2, soft bound + retrieval старше лимита, effective_meta. Продуктовый
+  диф — только `services/param_catalog.py` (ключи settings остаются для compat); при
+  необходимости менять summary-поведение/UI — stop.
+- [Serialization / **QRNG barrier**] QRNG P5A/UI-06 сейчас владеет `services/param_catalog.py`
+  и `web/app.js`; UR-12 **не стартует параллельно** на param_catalog — только после коммита
+  QRNG-кандидата (или согласованного file-lock), один writer на файл. Read-only prep lane
+  (черновик тестов/diff метаданных) допустим.
+- [Why not others] `UR-21.*` (14) — web/app.js занят QRNG UI-06 + Playwright/UR-F;
+  `UR-13/13.1/13.4/13.8`/`BAN-03` — масштаб/пагинация/факт-конвейер; `UR-23.6/23.8` — нужен
+  re-triage; `UR-RES-03`/`UR-09.9` — частично покрыты UR-10/UR-11a, закроют 2 строки.
+- [Blockers / RFL] Блокер только serialization с QRNG. RFL без изменений:
+  `UR11-RFL-01/02/03/05`, `UR11A-R1-NB2/3/4`, `UR10-R1-NB-01..04`, `URC2B-R2-NB-02/03`,
+  `URC3-*`. Новых гейтов/очередей нет; owner QA не назначается; whole UR-C не закрывается.
+- [Target] После успеха и ревью: 185 V / 77 P, UR-C 42 V / 24 P. Release-гейт красный:
+  24 PENDING + dependency UR-A.
+
+Дальше: **Orchestrator** — дождаться освобождения `param_catalog.py` от QRNG, затем dispatch
+UR-12 (один writer); `UR-12.4` — в UI-кластер UR-21.12.
