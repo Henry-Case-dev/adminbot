@@ -482,14 +482,24 @@
   },
   {
    "id": "embed-identity-compat",
-   "status": "VERIFIED",
+   "status": "PENDING",
    "source_path": "plans/features/embed-identity-compat/source-2026-10-23.md",
    "source_sha256": "429A986838D5F7539F89517BB2C33E77B9E2007C4BCFEEA30264A86B49FF66FB",
    "maps": [
     "plans/features/embed-identity-compat/requirements-map.json"
    ],
    "coverage_complete": true,
-   "source_note": "P0 23.10 (дословный снимок, 109 строк): разделить Embedding Model Identity и Provider Connection Identity; смена API-шлюза при той же модели не повод для полной перевекторизации; canary по СТАРЫМ сохранённым векторам (запрет new-vs-new); три исхода compatible/divergent/insufficient_data; rebuild только по доказанной несовместимости; согласование summary_memory/control plane/graphrag/generations/MiniApp; 10 сценариев приёмки отдельными req_id; без новых сервисов/таблиц/реестров/хардкода. 59 required / 13 context / 0 unclassified, plan-гейт EXIT 0; ARCHITECT_REQUIRED (контракт identity/fingerprint и legacy-отпечатков). | BIND 23.10 (PM-BIND-EMBED-IDENTITY): candidate_commit=570e1eee; 59 required → 54 VERIFIED, 2 READY_FOR_LIVE (ACC-10/11, postdeploy), 3 PENDING (IDENT-02 MSI-поля, CANARY-03 revision, DEC-09 откат допуска) с next_check; evidence с artifact_sha256; A0-probe compatible (mean/min/hit5=1.0, KNN top-1 42/42) на 30a2f868, проба байт-идентична 570e1eee; resolve_index_compat на прод-строках не измерялся — B3 NEEDS_AGENT_CHECK; деплой не выполнен. docs-коммиты 21114cf8/8d716351. | 23.10.2026 PM-BIND-258113: карта привязана к релизному коммиту e4ee54f3 (2.58.113): IDENT-02/CANARY-03/DEC-09 -> VERIFIED (gaps-closure d62e9720/128abcab + meta-wire ddf139a1), ACC-10/ACC-11 READY_FOR_LIVE (postdeploy). Required: 57 VERIFIED / 2 READY_FOR_LIVE / 0 PENDING. Gate review: IDENT-SPLIT/CANARY/DECISION/ACCEPT EXIT 0. Статус остаётся BUILDING до деплоя и postdeploy-проверки. Binding: plans/features/embed-identity-compat/binding-258113.md | 23.10.2026 PM-BIND-DEPLOYED-258113: деплой 2.58.113 @ e4ee54f3 подтверждён (healthz 200, PID 715288, NRestarts=0, adopt gen1 fp=96f80838f683, canary 12/1.0/1.0/1.0, BUILD_START=0, backlog 4234→3619, KNN cosine 0.832); ACC-10/ACC-11 → VERIFIED по замороженному deploy-снимку коммита b92226cf; release-gate EXIT 0; required 59/59 VERIFIED. Задача VERIFIED."
+   "source_note": "P0 23.10 (дословный снимок, 109 строк): разделить Embedding Model Identity и Provider Connection Identity; смена API-шлюза при той же модели не повод для полной перевекторизации; canary по СТАРЫМ сохранённым векторам (запрет new-vs-new); три исхода compatible/divergent/insufficient_data; rebuild только по доказанной несовместимости; согласование summary_memory/control plane/graphrag/generations/MiniApp; 10 сценариев приёмки отдельными req_id; без новых сервисов/таблиц/реестров/хардкода. 59 required / 13 context / 0 unclassified, plan-гейт EXIT 0; ARCHITECT_REQUIRED (контракт identity/fingerprint и legacy-отпечатков). | BIND 23.10 (PM-BIND-EMBED-IDENTITY): candidate_commit=570e1eee; 59 required → 54 VERIFIED, 2 READY_FOR_LIVE (ACC-10/11, postdeploy), 3 PENDING (IDENT-02 MSI-поля, CANARY-03 revision, DEC-09 откат допуска) с next_check; evidence с artifact_sha256; A0-probe compatible (mean/min/hit5=1.0, KNN top-1 42/42) на 30a2f868, проба байт-идентична 570e1eee; resolve_index_compat на прод-строках не измерялся — B3 NEEDS_AGENT_CHECK; деплой не выполнен. docs-коммиты 21114cf8/8d716351. | 23.10.2026 PM-BIND-258113: карта привязана к релизному коммиту e4ee54f3 (2.58.113): IDENT-02/CANARY-03/DEC-09 -> VERIFIED (gaps-closure d62e9720/128abcab + meta-wire ddf139a1), ACC-10/ACC-11 READY_FOR_LIVE (postdeploy). Required: 57 VERIFIED / 2 READY_FOR_LIVE / 0 PENDING. Gate review: IDENT-SPLIT/CANARY/DECISION/ACCEPT EXIT 0. Статус остаётся BUILDING до деплоя и postdeploy-проверки. Binding: plans/features/embed-identity-compat/binding-258113.md | 23.10.2026 PM-BIND-DEPLOYED-258113: деплой 2.58.113 @ e4ee54f3 подтверждён (healthz 200, PID 715288, NRestarts=0, adopt gen1 fp=96f80838f683, canary 12/1.0/1.0/1.0, BUILD_START=0, backlog 4234→3619, KNN cosine 0.832); ACC-10/ACC-11 → VERIFIED по замороженному deploy-снимку коммита b92226cf; release-gate EXIT 0; required 59/59 VERIFIED. Задача VERIFIED.",
+   "execution_state": "queued",
+   "queue_position": 47,
+   "priority": "P0",
+   "priority_label": "owner-priority corrective",
+   "blocked_by": [],
+   "blocker_sources": {},
+   "position_status": "appended",
+   "position_basis": "Owner corrective 2026-11-24 (OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX §1) declared embedding simplification the priority corrective because the compatibility machinery blocks memory work and VMQ acceptance. Queue position appended (47) to avoid renumbering; P0. Reopened from VERIFIED because the amendment added 12 required rows (SIMPL-01..07, MODEL-SWAP-01..05) that are PENDING.",
+   "status_note": "2026-11-24: reopened by Orchestrator after the PM amendment (previous VERIFIED referred to the pre-amendment 43-row map). SIMPLIFY slice is being implemented now; MODEL-SWAP follows. No new epic/task/queue was created - this is the existing embedding-compatibility requirements map gaining amendment rows.",
+   "updated": "2026-11-24"
   },
   {
    "id": "asap3-corrective",
@@ -9081,17 +9091,65 @@
    "id": "OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX",
    "received": "2026-11-24",
    "origin": "owner chat 2026-11-24 (corrective to existing embedding/VMQ/IBM/QRNG-UX requirements)",
-   "reconciled": false,
+   "reconciled": true,
    "kind": "amendment",
-   "note": "Explicit owner corrective, not a new epic: (1) simplify embedding compatibility (provider/key change is not an embedding-space change; drop duplicate MSI/PCI/admission/compat gates that do not protect data; keep dimension/numeric/generation-parameter validation); (2) real model-change UX with background rebuild (no rebuild now, model unchanged); (3) unblock VMQ RC1-RC7 on the current NanoGPT+Google configuration with current-environment evidence; (4) finish IBM P5A/P5B including admin API key/CRN fields and runtime adapter without requiring the owner's credentials; (5) simplify the Randomness admin UX (one editable fallback sequence, effective source, statuses, technical detail collapsed); (6) amendments only, keep auto-continuing the durable queue, use Arbiter only per contract.",
+   "note": "Explicit owner corrective, not a new epic: (1) simplify embedding compatibility (provider/key change is not an embedding-space change; drop duplicate MSI/PCI/admission/compat gates that do not protect data; keep dimension/numeric/generation-parameter validation); (2) real model-change UX with background rebuild (no rebuild now, model unchanged); (3) unblock VMQ RC1-RC7 on the current NanoGPT+Google configuration with current-environment evidence; (4) finish IBM P5A/P5B including admin API key/CRN fields and runtime adapter without requiring the owner's credentials; (5) simplify the Randomness admin UX (one editable fallback sequence, effective source, statuses, technical detail collapsed); (6) amendments only, keep auto-continuing the durable queue, use Arbiter only per contract. | PM 2026-11-24: reconciled=true; intake plans/features/embed-identity-compat/evidence/intake-2026-11-24.md.",
    "source_path": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
    "source_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
    "target_task_ids": [
     "vmq-onto-01",
-    "p0-embed-503-failover",
-    "mod-acl-ux-01"
+    "embed-identity-compat"
    ],
-   "coverage_refs": []
+   "coverage_refs": [
+    {
+     "task_id": "embed-identity-compat",
+     "map": "plans/features/embed-identity-compat/requirements-map.json",
+     "req_ids": [
+      "SIMPL-01",
+      "SIMPL-02",
+      "SIMPL-03",
+      "SIMPL-04",
+      "SIMPL-05",
+      "SIMPL-06",
+      "SIMPL-07",
+      "MODEL-SWAP-01",
+      "MODEL-SWAP-02",
+      "MODEL-SWAP-03",
+      "MODEL-SWAP-04",
+      "MODEL-SWAP-05"
+     ]
+    },
+    {
+     "task_id": "vmq-onto-01",
+     "map": "plans/features/vmq-onto-01/requirements-map.json",
+     "req_ids": [
+      "VMQ-ENV-01",
+      "VMQ-ENV-02",
+      "VMQ-ENV-03"
+     ]
+    },
+    {
+     "task_id": "vmq-onto-01",
+     "map": "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+     "req_ids": [
+      "QAN-REC-IBM-01",
+      "QAN-REC-IBM-02",
+      "QAN-REC-IBM-03",
+      "QAN-REC-UI-08",
+      "QAN-REC-UI-09",
+      "QAN-REC-UI-10"
+     ]
+    }
+   ],
+   "reconciled_at": "2026-11-24",
+   "recorded_in": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+   "cross_checked_tasks": [
+    "p0-embed-503-failover",
+    "mod-acl-ux-01",
+    "unified-reply"
+   ],
+   "cross_check_note": "§6 требует сверить пересечения. p0-embed-503-failover закрыт (2.58.230) и его контракт не отменяется этим входом; snapshot 2.58.225 — историческое evidence, не строка. mod-acl-ux-01 и unified-reply — только сверка, новых строк нет. Поэтому эти задачи в target_task_ids не входят: иначе coverage_refs не имел бы обязательных строк.",
+   "coverage_note": "PM-разметка 2026-11-24: §1/§2 → embed-identity-compat (12 строк: SIMPLIFY 7, MODEL-SWAP 5; DEC-07 superseded, ACC-14/CANARY-02/IDENT-05/CANARY-09/CANARY-10/DEC-10 narrowed); §3 → vmq-onto-01 map (VMQ-ENV-01..03, слайс VMQ-MEM); §4 → существующие QAN-REC-IBM-01..03 (строки не добавлены, статусы REVIEW); §5 → QAN-REC-UI-08..10 (новый узкий corrective поверх VERIFIED UI-06/07). Задача embed-identity-compat исторически VERIFIED без queue_position: PM статус не меняет, Orchestrator переоткрывает её или принимает узкий corrective."
   }
  ],
  "source_inventory": {

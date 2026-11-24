@@ -50,3 +50,42 @@
 * A0-проба на реальных прод-данных: `compatible`, `checked=12`, `mean/min/hit5=1.0`, top-1 KNN 42/42, прод не изменён (read-only). Проба выполнялась на `30a2f868`; функции пробы/порогов байт-идентичны `570e1eee`.
 * B3 остаётся `NEEDS_AGENT_CHECK` до pre-deploy прогона `resolve_index_compat` на read-only копии прод-БД: A0 не фиксировал `state/reason_code/candidate` для реальных legacy-строк.
 * Деплой не выполнен. Следующий шаг: закрыть 3 PENDING (малые тесты + решение Architect по revision), выполнить pre-deploy resolve-пробу, затем объединённый поезд 2.58.113 и postdeploy-проверки `ACC-10/11`.
+
+## Поправка владельца 24.11.2026 — упрощение совместимости и смена модели
+
+Основание: `plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md` (OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX),
+§1–§2; sha256 `6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d`. Это корректировка прежних
+требований, а не новый эпик/задача/очередь. Разбор и таблица замещения — `evidence/intake-2026-11-24.md`.
+
+**Правило:** смена API-провайдера, endpoint, ключа, credential alias, PCI или quota group при той же модели
+и совместимых параметрах генерации **не является** сменой embedding-space. Память пишет и ищет на существующем
+индексе без ручного допуска, пересертификации, rebuild и без ожидания прежнего провайдера. Несовместимость
+определяется свойствами модели/векторов; «нет служебной записи/допуска» — не доказательство несовместимости.
+Проверка подключения — лёгкая и автоматическая, не блокирующий workflow. Валидация ответа (размерность, числа,
+параметры генерации, защита от смешивания пространств) сохраняется.
+
+**Срезы** (`slice-graph.json`, добавлены к завершённой цепочке IDENT-SPLIT→CANARY→DECISION→INTEGRATION→GOV→ACCEPT):
+
+| id | depends_on | write scope | строки |
+|---|---|---|---|
+| SIMPLIFY | ACCEPT | `services/embedding_control_plane.py`, `services/summary_memory.py`, `services/llm_client.py`, `tests/test_embed_simplify_2026_11_24.py`, `tests/test_embed_identity_compat.py`, `tests/test_embed_identity_compat_restart_legacy.py`, `tests/test_p0_embed_admission_msi.py`, `plans/features/embed-identity-compat/evidence/simplify-2026-11-24/` | SIMPL-01..07 |
+| MODEL-SWAP | SIMPLIFY | `services/embedding_control_plane.py`, `services/graphrag_rebuild.py`, `web/app.js`, `web/index.html`, `web/api/memory_agi.py`, `tests/test_embed_model_swap_ux.py`, `plans/features/embed-identity-compat/evidence/model-swap/` | MODEL-SWAP-01..05 |
+
+Зависимость `SIMPLIFY → ACCEPT` — сериализация писателей по уже завершённым файлам, старые строки не
+переоткрываются. Все 12 строк — **PENDING**: evidence ещё нет.
+
+Изменение существующих embed-тестов делает их прежние `artifact_sha256` историческими: строки
+ACCEPT/IDENT остаются историей, новая приёмка опирается на новые строки и новый candidate-bound evidence;
+повторная привязка старой карты — решение Orchestrator/Reviewer, не PM.
+
+**Замещение:** `DEC-07` superseded (обслуживание/durable-допуск), контрактные клаузы `arch-design.md:28/52/55-56`
+замещены; `ACC-14`, `CANARY-02`, `IDENT-05`, `CANARY-09/10`, `DEC-10`, `ACC-11` narrowed (принцип остаётся,
+формальный допуск уходит). Остальные строки не переоткрываются.
+
+**Исключения:** массовая перестройка эмбеддингов сейчас **не запускается** — модель не менялась (§2 стр. 55;
+`MODEL-SWAP` — сценарий на будущее). Новых identity-систем/таблиц/реестров/агентов нет. VMQ/IBM/QRNG-UX —
+в `vmq-onto-01` (см. его план §24), не здесь.
+
+**Следующий шаг:** Orchestrator переоткрывает `embed-identity-compat` (в `progress_scope.json` она VERIFIED
+без queue_position) или принимает узкий corrective на этой карте; первый инкремент — `SIMPL-05` (аудит) →
+`SIMPL-01..04,06,07`, затем `MODEL-SWAP`.

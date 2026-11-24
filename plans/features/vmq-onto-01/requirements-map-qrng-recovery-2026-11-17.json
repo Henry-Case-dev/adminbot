@@ -10120,6 +10120,91 @@
     ]
    },
    "status_note_2026_11_24": "VERIFIED: UI-07 APPROVED (review-ui07-r1); whole QRNG/P5 не закрыт; IBM P5B live остаётся REVIEW/external (package/key/CRN/QPU)."
+  },
+  {
+   "source_id": "REC-UI-08",
+   "disposition": "required",
+   "reason": "Поправка 2026-11-24 §5: на основном экране «Случайность» остаётся только необходимый набор, заводские значения показаны как значения элементов управления, служебная терминология убрана.",
+   "req_id": "QAN-REC-UI-08",
+   "slice": "VMQ-Q0",
+   "acceptance": "На основном экране раздела «Случайность» остаются: выбор основного источника, переключатель автоматического резервирования, одна понятная редактируемая последовательность резервных источников, фактически используемый источник с причиной переключения, состояние подключения и доступный запас каждого провайдера, последнее успешное получение. Заводские значения показаны непосредственно как действующие значения элементов управления. С основного экрана убраны дублирующиеся карточки, подписи внутренних ключей, этапы P5B, adapter_not_implemented и прочая служебная терминология; одна конфигурация не представлена несколькими параллельными списками.",
+   "live_required": true,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "priority": "P1",
+   "blocked_by": [
+    "QAN-REC-UI-06"
+   ],
+   "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §5",
+   "covers_existing_req_ids": [
+    "QAN-REC-UI-01",
+    "QAN-REC-UI-03",
+    "QAN-REC-UI-04",
+    "QAN-REC-UI-07"
+   ],
+   "evidence": [],
+   "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+   "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+   "source_owner_input_line": 108,
+   "source_owner_input_line_sha256": "8f04faf93e225a767d2dfb2f04275712b6a5d5077fec1c2ba64e2b39958aee9c",
+   "source_owner_input_excerpt": "На основном экране должны остаться:"
+  },
+  {
+   "source_id": "REC-UI-09",
+   "disposition": "required",
+   "reason": "Поправка 2026-11-24 §5: различать наследование заводского порядка и намеренное отключение резервирования; заводские настройки не заставлять сопоставлять с сохранёнными и действующими; устранить противоречия состояний.",
+   "req_id": "QAN-REC-UI-09",
+   "slice": "VMQ-Q0",
+   "acceptance": "Интерфейс различает наследование заводского порядка и намеренное отключение резервирования, и явное решение владельца не подменяется заводской цепочкой молча. Заводские настройки отображаются как действующие значения элементов управления, без сопоставления нескольких представлений одной конфигурации. Противоречия «проверено / не проверялось» и «действует / не проверено» на экране отсутствуют: разрешённый резервный источник, успешно проверенное подключение и фактически используемый источник показаны краткими различимыми состояниями, наличие ключа/CRN не выглядит как проверка.",
+   "live_required": true,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "priority": "P1",
+   "blocked_by": [
+    "QAN-REC-UI-08"
+   ],
+   "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §5",
+   "covers_existing_req_ids": [
+    "QAN-REC-UI-02",
+    "QAN-REC-UI-06"
+   ],
+   "evidence": [],
+   "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+   "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+   "source_owner_input_line": 117,
+   "source_owner_input_line_sha256": "31a41a3562d56f36dceb63fd654e4c4455227fda14c5419a8dbebc5e7881fe32",
+   "source_owner_input_excerpt": "Заводские настройки должны отображаться непосредственно как действующие значения элементов управления. Не заставлять пользователя сопоставлять несколько представлений одной конфигурации."
+  },
+  {
+   "source_id": "REC-UI-10",
+   "disposition": "required",
+   "reason": "Поправка 2026-11-24 §5: технические подробности — в компактных раскрываемых разделах; страница не раздувается; приёмка оценивает реальную понятность, а не только отсутствие скролла/ошибок JavaScript.",
+   "req_id": "QAN-REC-UI-10",
+   "slice": "VMQ-Q0",
+   "acceptance": "Ключи, расширенная диагностика, сырые reason codes, происхождение конфигурации и технические подробности находятся в компактных свёрнутых по умолчанию разделах; страница не раздувается новыми карточками и пояснениями, использует доступную ширину, сохраняет мобильную адаптивность и визуальный стиль админки. Приёмка включает оценку понятности: сценарий владельца (выбрать источник, изменить резерв, сохранить, увидеть фактический источник и причину) проходится без знания внутренних кодов; повторяющихся представлений одной конфигурации не больше одного; mobile 390/320 без горизонтальной прокрутки.",
+   "live_required": true,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "priority": "P1",
+   "blocked_by": [
+    "QAN-REC-UI-08"
+   ],
+   "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §5",
+   "covers_existing_req_ids": [
+    "QAN-REC-UI-07"
+   ],
+   "evidence": [],
+   "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+   "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+   "source_owner_input_line": 129,
+   "source_owner_input_line_sha256": "e68d842ddd6d8f2eaf76cd9b3114833a61f64d148987c54a52851b2911497719",
+   "source_owner_input_excerpt": "Проверять не только отсутствие горизонтального скролла и ошибок JavaScript, но и реальную понятность интерфейса, количество повторяющихся элементов и логичность действий пользователя."
   }
  ],
  "candidate_product_commit": "52662927",
@@ -11003,5 +11088,80 @@
   "review_artifact": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/review-report-01-r1.md",
   "review_artifact_sha256": "ee43d61a73ac0018ef57702eed06dbb4602aceb3b20b0673a4790922cff75180",
   "deployed_commit": "f68e7631d"
+ },
+ "owner_amendment_2026_11_24_sent": {
+  "recorded_at": "2026-11-24",
+  "author_role": "PM (read-only planning)",
+  "owner_id": "OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX",
+  "source_path": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+  "source_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+  "kind": "final sent revision of the 2026-11-24 QRNG/IBM corrective",
+  "document_supersession": {
+   "supersedes_as_normative_text": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md (unsent draft; §«Предыдущая редакция уточнения не отправлялась»)",
+   "effect": "Строки, созданные по черновику (amendment IBM-01..03 и UI-06/07), сохраняют силу: отправленная редакция повторяет те же требования. Статусы существующих строк этим блоком не меняются."
+  },
+  "section_4_ibm": {
+   "new_rows": [],
+   "mapping": {
+    "рабочий runtime adapter + реальные QPU-значения": "QAN-REC-IBM-01",
+    "защищённые поля API key и CRN в админке": "QAN-REC-IBM-01",
+    "проверка авторизации, instance и доступных QPU без платного job": "QAN-REC-IBM-02",
+    "фоновая работа с QPU jobs, очередью, лимитами и запасом": "QAN-REC-IBM-03",
+    "автоматическое резервирование при недоступности IBM": [
+     "QAN-REC-IBM-03",
+     "QAN-REC-FALL-01"
+    ]
+   },
+   "statuses": "QAN-REC-IBM-01..03 остаются REVIEW; P5A-поля ещё не выложены",
+   "owner_credentials": "отсутствие ключа/CRN не блокирует разработку и выпуск полей; ожидает только авторизованная аппаратная проверка",
+   "no_verified_without_qpu": "IBM-01/02 не могут стать VERIFIED без реального QPU-вызова: симулятор, quasi_dists и фиктивные counts не засчитываются",
+   "report_obligation": "после выпуска полей указать в релизном отчёте, что реквизиты вводятся через админку (не owner action item и не гейт)"
+  },
+  "section_5_ui": {
+   "rows_added": [
+    "QAN-REC-UI-08",
+    "QAN-REC-UI-09",
+    "QAN-REC-UI-10"
+   ],
+   "why_new_rows": "UI-06/07 VERIFIED (2.58.239) и их контракт сохраняется; отправленная редакция требует следующего шага — убрать «технический инспектор» с основного экрана. Это узкий corrective теми же UI-строками без переоткрытия UI-06/07.",
+   "narrowed_clause": {
+    "req_id": "QAN-REC-UI-07",
+    "clause": "для IBM — состояние адаптера («не реализован», «не настроен», «доступен», «недоступен»)",
+    "effect": "на основном экране показывается пользовательское состояние; внутренняя стадия адаптера/P5B и adapter_not_implemented уходят в свёрнутую диагностику (UI-10). Контракт компактного блока и честности состояния сохраняется.",
+    "authority": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §5 стр. 121, 125"
+   },
+   "write_scope": [
+    "web/app.js",
+    "web/index.html",
+    "tests/js/qrng_ui_simplify_2026_11_24_test.js"
+   ],
+   "one_writer": "web/app.js и web/index.html — один писатель; VMQ-U и другие UI-полосы не затрагиваются"
+  },
+  "not_reopened": [
+   "QAN-REC-UI-01",
+   "QAN-REC-UI-02",
+   "QAN-REC-UI-03",
+   "QAN-REC-UI-04",
+   "QAN-REC-UI-05",
+   "QAN-REC-UI-06",
+   "QAN-REC-UI-07",
+   "QAN-REC-REG-01",
+   "QAN-REC-SEL-01",
+   "QAN-REC-SEL-02",
+   "QAN-REC-FALL-01",
+   "QAN-REC-FALL-02",
+   "P1–P4"
+  ],
+  "counts": {
+   "required_before": 36,
+   "required_after": 39,
+   "VERIFIED": 24,
+   "REVIEW": 3,
+   "READY_FOR_LIVE": 9,
+   "PENDING": 3
+  },
+  "new_gates": 0,
+  "human_gate": "none",
+  "gates": "check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage plan --repo . -> inventory=310 manual=39 scoped=0 errors=0 (rc=0)"
  }
 }

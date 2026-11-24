@@ -685,3 +685,26 @@ Corrective train **нельзя** выкатывать сейчас: (1) нет 
 Единственный P0 без внешних блокеров с реальными pending-строками: карта 262 = 165 V / **97 PENDING**. Первый срез — **`UR-A` residual** (6 из 21): `UR-RES-01` (одинаковые этапы L1 на трассе direct/initiative), `UR-01.7` (TurnRequest — данные), `UR-02.7` (L1 не пишет ответ), `UR-30.1` (интеграция UR-23..29 в Context Builder/delivery), `UR-PKG-PARALLEL`, `UR-INTEG-MERGE`. Порядок графа: `UR-A → UR-B → UR-C → UR-C-CLOCK → UR-C-SCHED → UR-D → UR-E → UR-F → UR-G`. Нюанс: три зонтика (`UR-30.1`, `UR-PKG-PARALLEL`, `UR-INTEG-MERGE`) закрываются только на/после UR-C/E; первые actionable — trace/design evidence (`UR-RES-01`, `UR-01.7`, `UR-02.7`). Не запущено.
 
 Почему не другие: VMQ — parked; mod-acl M5C — заблокирован write-тестом, M6 закрыт; `self-diag` — 171 V / 41 RFL; `smart-execution` — 794 V / 34 REVIEW (RFL); `fc-trust` — blocked_by `[vmq, self-diag]`; `web-search` — `[fc-trust]`; llm-vision/voice/smart-corrective/p0-history — WAITING_EXTERNAL.
+
+## 24. Поправка 24.11.2026 — VMQ-ENV: разблокировка RC1–RC7 на текущем окружении
+
+Основание: `plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md` §3 (OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX),
+sha256 `6631186c…8c73d`. Карта: `requirements-map.json` → `owner_amendment_2026_11_24_embed_env`; разбор —
+`plans/features/embed-identity-compat/evidence/intake-2026-11-24.md`.
+
+- **Строки:** `VMQ-ENV-01` (effective-конфигурация production, а не snapshot), `VMQ-ENV-02` (реальная генерация
+  через NanoGPT + резервные Google с endpoint/операцией/ошибкой/временем при отказе), `VMQ-ENV-03` (запись в
+  действующий индекс + полноценный semantic retrieval, непустой vector leg). Все три — **PENDING**,
+  слайс `VMQ-MEM`, правок `slice-graph.json` не требуется (новых писателей нет).
+- **Окружение:** production `2.58.239 @ 6123a1469`; primary — NanoGPT, резервные — Google, модель прежняя
+  `gemini-embedding-001`. Snapshot `2.58.225` с `compat_not_proven` — **историческое evidence**, не текущий гейт.
+- **Правило парковки:** внешний блокер принимается только с endpoint + операция + ошибка + время проверки;
+  «провайдер недоступен» без доказательств — не блокер. Не ждать apinet, если другой настроенный провайдер
+  обслуживает ту же модель.
+- **Снятие блокера:** `VMQ-ENV-03` закрывает причину «vector leg недоступна (KNN не сертифицирован)» из §23.
+  Остаются combined release branch + delta review, dependency closure `VMQ-M2`/`O-04`, L1/Writer-наблюдение,
+  legacy 5–16 RFL-7.
+- **Не делается:** переписывание VMQ, повтор уже пройденных проверок, возврат отменённых календарных квот
+  retrieval, новые VERIFIED/DONE без evidence. RC-кандидаты (`a5fee8c7d`, `3d33b15f9`, `385e9b0916`, `4828f30a9`,
+  `2982fd7dc`, `7ded3e68a`) не пересобираются.
+- **IBM/QRNG-UX** — в QRNG-карте (`owner_amendment_2026_11_24_sent`), здесь не дублируются.

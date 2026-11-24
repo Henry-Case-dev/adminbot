@@ -6,6 +6,174 @@
   "deployed_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
+  "owner_amendment_2026_11_24": {
+    "recorded_at": "2026-11-24",
+    "author_role": "PM (read-only planning)",
+    "owner_id": "OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX",
+    "kind": "owner corrective to the existing embedding-compatibility requirements; no new epic/task/queue/gate",
+    "source_path": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+    "source_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+    "sections": [
+      "§1 упрощение работы с эмбеддингами",
+      "§2 смена embedding-модели (на будущее)"
+    ],
+    "intake_artifact": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+    "priority": "P0: упрощение совместимости блокирует работу памяти и приёмку VMQ RC1–RC7",
+    "decision": [
+      "Смена API-провайдера, endpoint, ключа, credential alias, PCI или quota group при сохранении модели и совместимых параметров генерации не является сменой embedding-space.",
+      "Память продолжает работать (запись и поиск) без ручного допуска, повторной сертификации, перестройки индекса и ожидания прежнего провайдера.",
+      "Все настроенные совместимые подключения полноценно используются и для записи, и для поиска.",
+      "Реальная несовместимость определяется свойствами модели и векторов; отсутствие служебной записи или формального допуска не доказывает несовместимость.",
+      "Функциональная проверка подключения лёгкая и автоматическая, а не самостоятельный блокирующий workflow.",
+      "Необходимая техническая валидация ответа (размерность, числа, параметры генерации, защита от смешивания пространств) сохраняется.",
+      "Реальная смена модели получает отдельный пользовательский сценарий: предупреждение, подтверждение, фоновая перестройка с прогрессом/возобновлением/отменой и переключение поколения только после готовности."
+    ],
+    "new_rows": [
+      "SIMPL-01",
+      "SIMPL-02",
+      "SIMPL-03",
+      "SIMPL-04",
+      "SIMPL-05",
+      "SIMPL-06",
+      "SIMPL-07",
+      "MODEL-SWAP-01",
+      "MODEL-SWAP-02",
+      "MODEL-SWAP-03",
+      "MODEL-SWAP-04",
+      "MODEL-SWAP-05"
+    ],
+    "superseded": [
+      {
+        "scope": "обслуживание памяти при неизвестной/неподтверждённой совместимости",
+        "superseded_req_ids": [
+          "DEC-07"
+        ],
+        "aspect_superseded": "«пространство не объявляется совместимым» как условие обслуживания: нет ACTIVE/допуска под новым fp → serviceable=false, запись закрыта, поиск только FTS",
+        "replacement_req_ids": [
+          "SIMPL-01",
+          "SIMPL-03",
+          "SIMPL-04"
+        ],
+        "retained_aspect": "фактическая проверка свойств и защита от смешивания действительно несовместимых пространств сохраняются (SIMPL-06)",
+        "contract_clauses": [
+          "plans/features/embed-identity-compat/arch-design.md:52 — compatible: adopt → ACTIVE = старый fp + допуск",
+          "plans/features/embed-identity-compat/arch-design.md:55-56 — insufficient: не активируем, поиск FTS, generation.state=compat_insufficient, serviceable=false",
+          "plans/features/embed-identity-compat/arch-design.md:28 — _index_generation_ok/_vec_write_allowed требуют ACTIVE + допуск"
+        ],
+        "authority": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §1 стр. 17-21, 25, 29-31"
+      },
+      {
+        "scope": "durable-допуск как предусловие записи (механизм, не отдельная строка карты)",
+        "superseded_req_ids": [],
+        "mechanisms": [
+          "format_admission / parse_admission / admission_valid / _admission_canary",
+          "EMBEDDING_COMPAT_ADMITTED и config_revision adopt1:<space>:<conn>:...",
+          "canary_blocks_writes как блокировка записи при drift"
+        ],
+        "aspect_superseded": "формальный допуск и ожидание вердикта как предусловие записи/поиска",
+        "replacement_req_ids": [
+          "SIMPL-01",
+          "SIMPL-04",
+          "SIMPL-05"
+        ],
+        "retained_aspect": "провенанс/диагностика совместимости допустимы как информационные поля, но не как разрешение на обслуживание",
+        "authority": "§1 стр. 11-13, 17-21"
+      }
+    ],
+    "narrowed": [
+      {
+        "req_id": "ACC-14",
+        "what": "запрет заявлять compatible без измерений сохраняется; отсутствие допуска больше не означает необслуживаемость"
+      },
+      {
+        "req_id": "CANARY-02",
+        "what": "проба при смене подключения остаётся, но лёгкая и автоматическая, без блокировки обслуживания"
+      },
+      {
+        "req_id": "IDENT-05",
+        "what": "фактическая проверка остаётся автоматической; обязательная процедура допуска перед обслуживанием — нет"
+      },
+      {
+        "req_id": "CANARY-09",
+        "what": "анти-теорема new-vs-new действует для явных заявлений о совместимости, а не как предусловие"
+      },
+      {
+        "req_id": "CANARY-10",
+        "what": "эталоны из старых векторов остаются корректным способом проверки, но не единственным условием обслуживания"
+      },
+      {
+        "req_id": "DEC-10",
+        "what": "FTS остаётся честной деградацией при действительно недоступном векторном чтении, а не следствием отсутствия допуска"
+      },
+      {
+        "req_id": "ACC-11",
+        "what": "критерий результата сохраняется и становится основной приёмкой упрощения"
+      }
+    ],
+    "retained_not_reopened": [
+      "IDENT-01",
+      "IDENT-03",
+      "IDENT-04",
+      "IDENT-06",
+      "IDENT-07",
+      "CANARY-01",
+      "CANARY-03",
+      "CANARY-04",
+      "CANARY-05",
+      "CANARY-06",
+      "CANARY-07",
+      "CANARY-08",
+      "DEC-01",
+      "DEC-02",
+      "DEC-03",
+      "DEC-04",
+      "DEC-05",
+      "DEC-06",
+      "DEC-08",
+      "DEC-09",
+      "DEC-11",
+      "DEC-12",
+      "DEC-13",
+      "DEC-14",
+      "DEC-15",
+      "INT-01",
+      "INT-02",
+      "INT-03",
+      "INT-04",
+      "INT-05",
+      "INT-06",
+      "GOV-01",
+      "GOV-02",
+      "GOV-03",
+      "GOV-04",
+      "GOV-05",
+      "GOV-06",
+      "GOV-07",
+      "ACC-01",
+      "ACC-02",
+      "ACC-03",
+      "ACC-04",
+      "ACC-05",
+      "ACC-06",
+      "ACC-07",
+      "ACC-08",
+      "ACC-09",
+      "ACC-10",
+      "ACC-12",
+      "ACC-13"
+    ],
+    "audit_scope": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md §1",
+    "not_doing": [
+      "Массовая перестройка существующих эмбеддингов не запускается: модель не менялась (§2 стр. 55).",
+      "Новые identity-системы, таблицы, реестры моделей и агенты не создаются (SIMPL-07).",
+      "VMQ/IBM/QRNG-UX ведутся в своих картах (vmq-onto-01), а не здесь.",
+      "Ранее завершённые строки не удаляются и не переоцениваются: история сохраняется."
+    ],
+    "task_status_note": "embed-identity-compat в plans/progress_scope.json = VERIFIED без queue_position. 12 новых обязательных строк PENDING: Orchestrator должен переоткрыть задачу или принять узкий corrective на этой карте; PM статусы задач и очередь не меняет.",
+    "new_gates": 0,
+    "human_gate": "none",
+    "gates": "check --map plans/features/embed-identity-compat/requirements-map.json --stage plan --repo . -> inventory=43 manual=41 scoped=0 errors=0 (rc=0)"
+  },
   "additional_requirements": [
     {
       "source_id": "M00011",
@@ -1032,6 +1200,367 @@
       "live_when": "preprod",
       "status": "PENDING",
       "evidence": []
+    },
+    {
+      "source_id": "SIMPL-01",
+      "source_line": 16,
+      "source_text_sha256": "7c85a164370d16802e46e1a1a17dd2f83b56214a1d3d0aa651c912bb06e07b8c",
+      "source_excerpt": "Смена Provider Connection Identity сама по себе НЕ доказывает несовместимость векторов и НЕ является достаточным основанием для полной перестройки индекса.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: смена API-провайдера/endpoint/ключа/alias/PCI/quota не является сменой embedding-space. Строка уточняет IDENT-04 в сторону полного обслуживания без допуска и ожидания прежнего провайдера.",
+      "req_id": "SIMPL-01",
+      "slice": "SIMPLIFY",
+      "acceptance": "Смена только API-провайдера, endpoint, ключа, credential alias, PCI или quota group при той же модели и совместимых параметрах генерации: реальная запись и реальный поиск продолжают работать на существующем индексе без ручного допуска, повторной сертификации, rebuild и без ожидания восстановления прежнего провайдера. Проверяется по каждому виду смены отдельно и в комбинации (тест + проба на текущем окружении).",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "IDENT-04",
+        "ACC-11",
+        "ACC-12"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 17,
+      "source_owner_input_line_sha256": "8d47cfae7d1b2eb40ef4fa21cc42606a8309fe060d5c15cc879d90dbcec7ab23",
+      "source_owner_input_excerpt": "- Смена API-провайдера, адреса сервера, ключа, credential alias, PCI или quota group сама по себе не является сменой embedding-space."
+    },
+    {
+      "source_id": "SIMPL-02",
+      "source_line": 74,
+      "source_text_sha256": "371ad0f0797dc1c4641db9399f8ae95c4ce889902b7f4800af888b7734df94ff",
+      "source_excerpt": "Не допустить ситуации, когда одна часть системы признала векторы совместимыми, а другая продолжает блокировать поиск из-за другого URL.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: все настроенные совместимые подключения используются и для записи, и для поиска. Расширяет INT-06 (не блокировать поиск из-за другого endpoint) на резервные подключения.",
+      "req_id": "SIMPL-02",
+      "slice": "SIMPLIFY",
+      "acceptance": "Каждое настроенное совместимое подключение пригодно и для записи, и для поиска: при недоступном primary следующее подключение выполняет реальный embed новой записи и реальный поиск без смены пространства; ни один потребитель не блокирует память из-за другого endpoint/alias.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "INT-06",
+        "DEC-05"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 19,
+      "source_owner_input_line_sha256": "84534da47c69f66ecfb06abd8d64230a68c7a6cbab2d8b44016f76ebba1556a9",
+      "source_owner_input_excerpt": "- Все настроенные совместимые резервные подключения должны полноценно использоваться для записи и поиска."
+    },
+    {
+      "source_id": "SIMPL-03",
+      "source_line": 18,
+      "source_text_sha256": "00f037b3930c5ade9d51450a05c2ca0455190bd332009fdc6d6ea58f9e7195bb",
+      "source_excerpt": "При совпадении модели и существенных параметров проводить проверку фактической совместимости старого и нового векторного пространства.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: несовместимость устанавливается свойствами модели/векторов, а не происхождением подключения или отсутствием служебной записи/допуска.",
+      "req_id": "SIMPL-03",
+      "slice": "SIMPLIFY",
+      "acceptance": "Несовместимость устанавливается только наблюдаемыми свойствами модели/векторов (размерность, корректные числа, поведение поиска): отсутствие реестровой строки, формального допуска или провенанс-ссылки не даёт вердикт incompatible и не останавливает обслуживание; несовпадающие свойства по-прежнему дают incompatible.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "IDENT-06",
+        "ACC-14"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 20,
+      "source_owner_input_line_sha256": "7f8a8d93562269a60b1cfc72044d22029acee63b576c52677a4d88a7b45e22ee",
+      "source_owner_input_excerpt": "- Реальная несовместимость определяется свойствами модели и векторов, а не происхождением подключения или отсутствием служебной записи."
+    },
+    {
+      "source_id": "SIMPL-04",
+      "source_line": 7,
+      "source_text_sha256": "bd9c3f7407d172ff495d2e9ceecfb0dc955e901466de520bac3f3c581a99e869",
+      "source_excerpt": "Это неприемлемо: в проекте несколько лет истории сообщений, десятки тысяч фактов и два активных чата. Обычная смена поставщика API не должна приводить к длитель",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: проверка подключения лёгкая и автоматическая, не самостоятельный блокирующий workflow. Конкретизирует IDENT-05/CANARY-02 без их ослабления по существу проверки.",
+      "req_id": "SIMPL-04",
+      "slice": "SIMPLIFY",
+      "acceptance": "Функциональная проверка подключения запускается автоматически при смене профиля/ключа, ограничена по стоимости и времени, не блокирует запись/поиск и не требует отдельного ручного шага; её неуспех не останавливает память (FTS, граф, эпизоды продолжают работать).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "IDENT-05",
+        "CANARY-02"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 21,
+      "source_owner_input_line_sha256": "f20e5bcab23985d99abb5ef3700bfa65fb50362b609e7079eef603d44c1a2c05",
+      "source_owner_input_excerpt": "- Функциональная проверка подключения должна быть лёгкой, автоматической и не превращаться в самостоятельный блокирующий workflow."
+    },
+    {
+      "source_id": "SIMPL-05",
+      "source_line": 24,
+      "source_text_sha256": "b525df1df1437245b0698718c31ba8722979640eee9379062ec770416d42d8a4",
+      "source_excerpt": "Расширить существующий механизм проверки совместимости в `services/embedding_control_plane.py`.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: короткая ревизия существующих MSI, PCI, admission, compatibility probes, generation/adoption gates, credential health в Embedding Control Plane с удалением дублирующих проверок. Прямое указание владельца упрощать архитектуру.",
+      "req_id": "SIMPL-05",
+      "slice": "SIMPLIFY",
+      "acceptance": "Датированный аудит существующего Embedding Control Plane по каждому механизму (MSI, PCI, admission, compatibility probes, generation/adoption gates, credential health): что защищает от реального повреждения данных, что дублирует или устарело. В диффе удалены или слиты признанные избыточными проверки и промежуточные сущности; новых сервисов, таблиц, реестров и агентов нет; целевые регрессии зелёные; таблица решений приложена к evidence.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "CANARY-01",
+        "GOV-01"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 23,
+      "source_owner_input_line_sha256": "143b518cd483b8c6ed80600a7e8f41b4c8b141a6f4170a4defbedab5c8abc9b8",
+      "source_owner_input_excerpt": "Провести короткую ревизию существующих MSI, PCI, admission, compatibility probes, generation/adoption gates, credential health и связанных механизмов в Embedding Control Plane."
+    },
+    {
+      "source_id": "SIMPL-06",
+      "source_line": 76,
+      "source_text_sha256": "c23ff5fa514c2324ef6f33e63be773e4eafb2b812fbaa1e4735386ba1218b194",
+      "source_excerpt": "Сохранить защиту от реальной смены модели, размерности и дрейфа эмбеддингов.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: при упрощении сохраняется техническая валидация ответа. Сохраняет IDENT-07 как обязательный негативный инвариант.",
+      "req_id": "SIMPL-06",
+      "slice": "SIMPLIFY",
+      "acceptance": "Техническая валидация ответа сохранена и не ослаблена упрощением: неверная размерность, NaN/inf/нечисловые элементы, несоответствие параметров генерации и попытка смешать действительно несовместимые пространства по-прежнему отвергаются или изолируются (негативные тесты на каждое условие).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "IDENT-07"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 29,
+      "source_owner_input_line_sha256": "e2e2cfa9290913b919aa6ea6581ccaffa325c6805fdbd6f60e7b06b0baecb8f7",
+      "source_owner_input_excerpt": "При этом сохранить необходимую техническую валидацию ответа: размерность, корректность чисел, параметры генерации и защиту от смешивания действительно несовместимых пространств."
+    },
+    {
+      "source_id": "SIMPL-07",
+      "source_line": 80,
+      "source_text_sha256": "5d939093516bd5e54ea7e2dc73455d76f6f4822c0889cabed2739265dec20cbe",
+      "source_excerpt": "**Никаких новых сервисов, таблиц, параллельных реестров моделей и дополнительных агентов.** Использовать существующий Embedding Control Plane, Canary, кеш и сис",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §1: не вводить новые identity-системы взамен упрощённых; упрощение только в существующих структурах. Сохраняет GOV-01/02 для этой корректировки.",
+      "req_id": "SIMPL-07",
+      "slice": "SIMPLIFY",
+      "acceptance": "Упрощение не вводит новых identity-систем, таблиц, реестров или агентов: изменения только в существующих структурах; существующие пользовательские значения, история и накопленные векторы не переписаны (аудит диффа, DDL=0).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P0",
+      "blocked_by": [
+        "SIMPL-05"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "GOV-01",
+        "GOV-02"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 31,
+      "source_owner_input_line_sha256": "9633520f75558e0e84dcf1316f1c641a0a7a1b45acd26eb8e8bc5f28ec9f5b69",
+      "source_owner_input_excerpt": "Не считать отсутствие формального допуска доказанной несовместимостью. Не вводить новые identity-системы взамен упрощённых."
+    },
+    {
+      "source_id": "MODEL-SWAP-01",
+      "source_line": 105,
+      "source_text_sha256": "31fadb8c7bb939a2e38a716d550af7075b3fcbd84b91d92fab3fee7588de061a",
+      "source_excerpt": "**Критерий результата:** при смене API-провайдера без изменения фактического embedding-пространства память продолжает работать с существующим индексом без полно",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §2: при изменении только провайдера или ключа предупреждений о перестройке памяти быть не должно. Сохраняет ACC-11 как критерий результата.",
+      "req_id": "MODEL-SWAP-01",
+      "slice": "MODEL-SWAP",
+      "acceptance": "Изменение только провайдера или ключа не показывает предупреждение о перестройке памяти и не создаёт поколение/rebuild; проверка раздела «Модели и подключения» на desktop и mobile, плюс отсутствие побочных записей поколений.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P1",
+      "blocked_by": [
+        "SIMPL-07"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "ACC-11"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 37,
+      "source_owner_input_line_sha256": "2e6433e8c3fdac53fe3f18990cbdf92eed2dea3ede9fe032e601d16ba2d5717f",
+      "source_owner_input_excerpt": "При изменении только провайдера или ключа никаких предупреждений о необходимости перестройки памяти быть не должно.",
+      "related_owner_input_lines": [
+        38,
+        39
+      ]
+    },
+    {
+      "source_id": "MODEL-SWAP-02",
+      "source_line": 76,
+      "source_text_sha256": "c23ff5fa514c2324ef6f33e63be773e4eafb2b812fbaa1e4735386ba1218b194",
+      "source_excerpt": "Сохранить защиту от реальной смены модели, размерности и дрейфа эмбеддингов.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §2: при реальной смене модели или параметров, меняющих векторное пространство, — понятное предупреждение в разделе «Модели и подключения» с объяснением старая/новая модель и причины перестройки.",
+      "req_id": "MODEL-SWAP-02",
+      "slice": "MODEL-SWAP",
+      "acceptance": "При выборе другой модели или параметров, меняющих векторное пространство, раздел «Модели и подключения» показывает явное предупреждение: какая модель использовалась раньше, какая выбрана теперь и почему необходима перестройка векторного индекса; до подтверждения rebuild не стартует.",
+      "live_required": true,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P1",
+      "blocked_by": [
+        "SIMPL-07"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "IDENT-07"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 41,
+      "source_owner_input_line_sha256": "166f2142532c9e722b98c54fd775a84a9ad238d4affbd61deab1f29804cbe882",
+      "source_owner_input_excerpt": "- Показать понятное визуальное предупреждение непосредственно в разделе «Модели и подключения».",
+      "related_owner_input_lines": [
+        42
+      ]
+    },
+    {
+      "source_id": "MODEL-SWAP-03",
+      "source_line": 63,
+      "source_text_sha256": "f8a3fbed742162f18c44b247a041e21948fa3780943f21acdc95aa48cf7f377f",
+      "source_excerpt": "- Обеспечить безопасное возобновление после сбоя или рестарта.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §2: подтверждение запускает фоновую перестройку с прогрессом, ошибками, безопасным продолжением после рестарта и отменой; бот не останавливается.",
+      "req_id": "MODEL-SWAP-03",
+      "slice": "MODEL-SWAP",
+      "acceptance": "После подтверждения запускается фоновая перестройка производных векторов: видны прогресс, число обработанных записей, ошибки и состояние; после рестарта работа продолжается с сохранённого места, отмена и сбой не разрушают текущее состояние; бот и память остаются доступны (наблюдаемый сценарий с рестартом).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P1",
+      "blocked_by": [
+        "SIMPL-07"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "DEC-13",
+        "DEC-15"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 43,
+      "source_owner_input_line_sha256": "323d4d8d602ffc32eec31999a3d143705ac5ede373561cf6ade14e67573e6530",
+      "source_owner_input_excerpt": "- Предоставить возможность подтвердить смену и запустить фоновую перестройку.",
+      "related_owner_input_lines": [
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "source_id": "MODEL-SWAP-04",
+      "source_line": 43,
+      "source_text_sha256": "a20b7219d71d2c2d713f9e9703b46f83bb215a0ffd5d2ee386f4c1fb00deea98",
+      "source_excerpt": "- Продолжить использование существующего векторного индекса.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §2: пока новый индекс строится, прежний индекс продолжает обслуживать память через совместимую модель; при её недоступности остаются остальные каналы памяти.",
+      "req_id": "MODEL-SWAP-04",
+      "slice": "MODEL-SWAP",
+      "acceptance": "Пока новый индекс строится, поиск продолжает использовать прежний векторный индекс через совместимую модель; при её недоступности остаются FTS, графовые связи, эпизоды, архив и оперативный контекст; перестройка не даёт пустых ответов памяти.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P1",
+      "blocked_by": [
+        "SIMPL-07"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "DEC-10",
+        "DEC-14"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 49,
+      "source_owner_input_line_sha256": "ac10b1d80466ae58da2e6ea96b00faf1aa8aba10b283cc92947b7824654a230f",
+      "source_owner_input_excerpt": "Пока новый индекс строится, продолжать использовать прежний векторный индекс через совместимую модель, если она доступна. При её недоступности сохранять остальные механизмы памяти: FTS, графовые связи, эпизоды, архив, оп"
+    },
+    {
+      "source_id": "MODEL-SWAP-05",
+      "source_line": 60,
+      "source_text_sha256": "b9c4c8936bb5410820667de0b62c97ea6c0d98f726978e3552a05105a24a736b",
+      "source_excerpt": "- Не смешивать несовместимые векторы.",
+      "disposition": "required",
+      "reason": "Поправка 2026-11-24 §2: несовместимые векторы не смешиваются, переключение поколения только после готовности, переиспользуются существующие поколения/recovery/backfill, перестраиваются только производные индексы.",
+      "req_id": "MODEL-SWAP-05",
+      "slice": "MODEL-SWAP",
+      "acceptance": "Несовместимые векторы не смешиваются в одном поисковом пространстве; переключение на новое поколение индекса выполняется только после подтверждённой готовности; переиспользуются существующие поколения, recovery и backfill; перестраиваются только производные векторные индексы, а исходная история, факты, эпизоды и уроки не меняются (счётчики неизменны).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "priority": "P1",
+      "blocked_by": [
+        "SIMPL-07"
+      ],
+      "evidence": [],
+      "covers_existing_req_ids": [
+        "DEC-12",
+        "DEC-13",
+        "DEC-14"
+      ],
+      "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+      "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+      "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+      "source_owner_input_line": 51,
+      "source_owner_input_line_sha256": "ec347c5c486dfbf47d4925667070c78e445fd0f10ef3b088618b7ac4b8a570f5",
+      "source_owner_input_excerpt": "Не смешивать несовместимые векторы в одном поисковом пространстве. Переключение на новое поколение индекса выполнять после подтверждения его готовности. Переиспользовать существующий механизм поколений, recovery и backfi",
+      "related_owner_input_lines": [
+        53
+      ]
     }
   ],
   "items": [

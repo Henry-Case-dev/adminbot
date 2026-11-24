@@ -98,6 +98,63 @@
       "acceptance": "10 сценариев ACC-01…ACC-10 имеют отдельные проверки и артефакты; ACC-11 подтверждён на проде (индекс работает без полной перевекторизации); ACC-10 — реальная семантическая выдача; ACC-13/ACC-14 — отчёт с числами косинуса/search-пробы и без недоказанных заявлений.",
       "risk": "R2",
       "next": "Reviewer -> DevOps"
+    },
+    {
+      "id": "SIMPLIFY",
+      "depends_on": [
+        "ACCEPT"
+      ],
+      "writer": "Builder -> Reviewer",
+      "write_scope": [
+        "services/embedding_control_plane.py",
+        "services/summary_memory.py",
+        "tests/test_embed_simplify_2026_11_24.py",
+        "plans/features/embed-identity-compat/evidence/simplify-2026-11-24/",
+        "services/llm_client.py",
+        "tests/test_embed_identity_compat.py",
+        "tests/test_embed_identity_compat_restart_legacy.py",
+        "tests/test_p0_embed_admission_msi.py"
+      ],
+      "outcome": "Смена подключения/ключа/alias/PCI/quota не требует допуска, пересертификации или rebuild: память пишет и ищет на существующем индексе, все совместимые подключения участвуют, дублирующие проверки сняты по датированному аудиту, валидация ответа сохранена.",
+      "acceptance": "SIMPL-01..07: каждое изменение подключения отдельно и в комбинации не останавливает запись/поиск; резервное подключение реально пишет и ищет; incompatible только по свойствам; проверка лёгкая/автоматическая; аудит с таблицей keep/remove; негативные тесты размерности/чисел/параметров/смешивания; DDL=0 и новые сущности отсутствуют.",
+      "risk": "R2",
+      "next": "Builder",
+      "rows": [
+        "SIMPL-01",
+        "SIMPL-02",
+        "SIMPL-03",
+        "SIMPL-04",
+        "SIMPL-05",
+        "SIMPL-06",
+        "SIMPL-07"
+      ]
+    },
+    {
+      "id": "MODEL-SWAP",
+      "depends_on": [
+        "SIMPLIFY"
+      ],
+      "writer": "Builder -> Reviewer",
+      "write_scope": [
+        "services/embedding_control_plane.py",
+        "services/graphrag_rebuild.py",
+        "web/app.js",
+        "web/index.html",
+        "web/api/memory_agi.py",
+        "tests/test_embed_model_swap_ux.py",
+        "plans/features/embed-identity-compat/evidence/model-swap/"
+      ],
+      "outcome": "Реальная смена модели/параметров пространства получает пользовательский сценарий: предупреждение в «Модели и подключения», подтверждение, фоновая перестройка с прогрессом/возобновлением/отменой, обслуживание старого индекса до готовности, отсутствие смешивания пространств.",
+      "acceptance": "MODEL-SWAP-01..05: провайдер/ключ без предупреждения и без поколения; реальная смена модели — предупреждение с прежней/новой моделью и причиной; подтверждение запускает фоновую перестройку с прогрессом/ошибками/рестартом/отменой без остановки бота; старый индекс сервит через совместимую модель, иначе FTS/граф/эпизоды/архив; переключение поколения только после готовности, история/факты/эпизоды неизменны.",
+      "risk": "R3",
+      "next": "Builder",
+      "rows": [
+        "MODEL-SWAP-01",
+        "MODEL-SWAP-02",
+        "MODEL-SWAP-03",
+        "MODEL-SWAP-04",
+        "MODEL-SWAP-05"
+      ]
     }
   ]
 }

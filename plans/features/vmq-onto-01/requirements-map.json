@@ -687,6 +687,56 @@
   },
   "deployment_note": "Почему строки не закрыты: строки VMQ-MEM-01..08 требуют матрицы пяти классов, следа retrieve(), четырёх метрик, паритета «факт не хуже рассказа», e2e Architect и независимого сравнения Reviewer — выкат доказывает только три исправленных дефекта; строки VMQ-TIME-01..09 требуют реализованного временнóго охвата по time/fix-contract.md. Три дефекта и три честные границы зафиксированы в deployment_evidence.defect_bindings/honest_boundaries с unblocks_req_ids и closes_req_ids=[]; отдельные строки под дефекты не создаются, потому что дефекты найдены измерением 2.58.179, а не сформулированы владельцем, и выдумывать им source_line нельзя.",
   "strict_evidence": true,
+  "owner_amendment_2026_11_24_embed_env": {
+   "recorded_at": "2026-11-24",
+   "author_role": "PM (read-only planning)",
+   "owner_id": "OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX",
+   "source_path": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+   "source_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+   "section": "§3 Разблокировать VMQ",
+   "why_here": "RC1–RC7 — инкременты corrective VMQ-MEM-RC1, а строки VMQ-MEM-02/03/04 и их parked-статусы живут в этой карте. Новые строки — приёмка окружения внутри слайса VMQ-MEM, а не новый код-слайс.",
+   "why_not_p0_embed_503": "p0-embed-503-failover (задача VERIFIED, деплой 2.58.230) закрыт: его контракт — failover внутри Control Plane, а не приёмка VMQ. Вход не заявляет дефект того релиза; snapshot 2.58.225 с compat_not_proven — историческое evidence, а не текущий гейт. Новые строки в закрытую карту не добавляются.",
+   "current_environment": {
+    "production": "2.58.239 @ 6123a1469 (plans/workflow_state.md)",
+    "embedding_primary": "NanoGPT (по поручению владельца 2026-11-24)",
+    "fallbacks": "Google (прежние подключения)",
+    "model": "gemini-embedding-001",
+    "stale_evidence": "snapshot 2.58.225 / compat_not_proven — не использовать как текущий блокер"
+   },
+   "rows_added": [
+    "VMQ-ENV-01",
+    "VMQ-ENV-02",
+    "VMQ-ENV-03"
+   ],
+   "slice_graph_change": "не требуется: строки входят в существующий слайс VMQ-MEM (scope evidence/vmq-mem/), новых писателей нет",
+   "parking_policy": {
+    "rule": "Парковка строки/слайса допустима только при названном внешнем блокере: endpoint + операция + ошибка + время проверки.",
+    "forbidden": "«Провайдер недоступен» без актуальных доказательств; ожидание apinet.cloud, если другой настроенный провайдер обслуживает ту же модель.",
+    "verification": "Reviewer сверяет поля блокера в evidence; отсутствие полей — не блокер, а незавершённая проверка."
+   },
+   "resume_from_saved_state": {
+    "corrective": "VMQ-MEM-RC1",
+    "parked_candidates": [
+     "RC1 a5fee8c7d",
+     "RC2+RC3 3d33b15f9",
+     "RC4 385e9b0916",
+     "RC5a 4828f30a9",
+     "RC6a 2982fd7dc",
+     "RC7 7ded3e68a"
+    ],
+    "removed_blocker": "vector leg (compat_not_proven, vector_rows=0) снимается evidence VMQ-ENV-03 на текущем окружении",
+    "remaining": "combined release branch + delta review; VMQ-M2/O-04 dependency closure; L1/Writer observation; legacy 5-16 RFL-7"
+   },
+   "constraints": [
+    "Не переписывать VMQ с нуля и не повторять уже пройденные проверки без необходимости.",
+    "Не возвращать ранее отменённые календарные квоты retrieval.",
+    "Не менять статусы существующих строк этим блоком: они обновляются только по реальному evidence."
+   ],
+   "task_status_note": "Задача vmq-onto-01 остаётся PENDING (queue 7): строки добавляют обязательную приёмку окружения, очередь и статусы не меняются этим блоком.",
+   "new_gates": 0,
+   "gates": "check --map plans/features/vmq-onto-01/requirements-map.json --stage plan --repo . -> inventory=380 manual=72 scoped=0 errors=0 (rc=0)",
+   "human_gate": "none"
+  },
   "slice_graph_path": "slice-graph.json",
   "epic": "VMQ-ONTO-01",
   "created": "2026-11-09",
@@ -7808,7 +7858,97 @@
       "amendment_ref": "plans/owner_inputs/2026-11-12-evidence-grounds-persistence.md",
       "amendment_sha256": "bd8e5dfcc584d2fcbf63f4715c8a20628c9cd939c378362e8ee428c7be085665",
       "amendment_excerpt": "дефект доказательной базы: основания решений присутствуют в текстовом отчёте, но отсутствуют в машиночитаемом JSON; шесть требований владельца (структурное хранение с id источников/происхождением/связью, единый источник для отчёта и JSON, независимость по происхождению, восстановление только достоверного и без ложного VERIFIED, полный цикл с перезапуском, без новой архитектуры и нового хранилища); Reviewer независимо подтверждает JSON и перезапуск"
-    }
+    },
+   {
+    "source_id": "ENV-01",
+    "source_line": 1037,
+    "source_text_sha256": "d2db469ae1c9db2be538246b6d50a9902261774f6ad7a1aaa26d50f65d38f0c2",
+    "source_excerpt": "Новые готовые функции проекта при **первой установке и первой поставке в production работают глобально по умолчанию**: default OFF, «ручное решение после деплоя",
+    "disposition": "required",
+    "reason": "Поправка 2026-11-24 §3: проверять актуальную effective-конфигурацию production, а не snapshot 2.58.225/прежние данные apinet. Строка привязывает требование effective runtime configuration (L1037) к текущей приёмке VMQ.",
+    "req_id": "VMQ-ENV-01",
+    "slice": "VMQ-MEM",
+    "acceptance": "На актуальном deployed-окружении снят read-only снимок effective embedding-конфигурации: основной провайдер, резервные подключения, модель/размерность, источник каждого действующего значения (БД/env/дефолт) и фактический effective route; устаревший snapshot 2.58.225 и compat_not_proven не используются как доказательство. Артефакт — машинно-читаемый JSON и человеческая сводка с timestamp и SHA.",
+    "live_required": true,
+    "live_when": "preprod",
+    "status": "PENDING",
+    "priority": "P0",
+    "blocked_by": [],
+    "evidence": [],
+    "related_existing_req_ids": [
+     "VMQ-MEM-02",
+     "VMQ-MEM-03",
+     "VMQ-MEM-07"
+    ],
+    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+    "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §3",
+    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+    "source_owner_input_line": 67,
+    "source_owner_input_line_sha256": "9dd16b465faddb4a37ee217931001a29efcc80af6534da7086aef36cf2c48fe9",
+    "source_owner_input_excerpt": "- Проверить актуальную effective-конфигурацию production, а не старый snapshot или прежние данные apinet."
+   },
+   {
+    "source_id": "ENV-02",
+    "source_line": 1196,
+    "source_text_sha256": "14787d10d9aa41460483db152f22ae3effbd2a29d603743e34416fe6a81bff51",
+    "source_excerpt": "**Граница проверенности:** наличие определённых функций/лимитов следует из исследования; дополнительно изучен исходный commit 2.58.168 и текущие официальные док",
+    "disposition": "required",
+    "reason": "Поправка 2026-11-24 §3: подтвердить реальную генерацию эмбеддингов через NanoGPT и резервные подключения; внешняя доступность подтверждается runtime-пробами (L1196), а не прежними данными.",
+    "req_id": "VMQ-ENV-02",
+    "slice": "VMQ-MEM",
+    "acceptance": "Реальная генерация эмбеддингов подтверждена отдельным ограниченным запросом по каждому фактически настроенному подключению (primary NanoGPT и резервные Google): успешный ответ несёт вектор нужной размерности с корректными числами; отказ фиксируется как endpoint + операция + HTTP-статус/ошибка + время проверки. Абстрактное «провайдер недоступен» без этих полей не принимается как внешний блокер.",
+    "live_required": true,
+    "live_when": "preprod",
+    "status": "PENDING",
+    "priority": "P0",
+    "blocked_by": [
+     "VMQ-ENV-01"
+    ],
+    "evidence": [],
+    "related_existing_req_ids": [
+     "VMQ-MEM-01",
+     "VMQ-MEM-04"
+    ],
+    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+    "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §3",
+    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+    "source_owner_input_line": 68,
+    "source_owner_input_line_sha256": "531579b4528a61ff54d7061f54939e5f1f57840c68ce3c1215f3322e367d2064",
+    "source_owner_input_excerpt": "- Подтвердить реальную генерацию эмбеддингов через NanoGPT и резервные подключения."
+   },
+   {
+    "source_id": "ENV-03",
+    "source_line": 247,
+    "source_text_sha256": "e3a229d01c5920ec560377b623819f8ddd1c772adc517f32c37a3b3ec0bfe62a",
+    "source_excerpt": "- Проверять корректность vector/index compatibility при ранее созданных embedding generations. Нельзя считать векторы совместимыми только потому, что совпадает ",
+    "disposition": "required",
+    "reason": "Поправка 2026-11-24 §3: проверить запись в действующий индекс и полноценный semantic retrieval на текущем окружении; L247 уже требует проверять vector/index compatibility при ранее созданных generations.",
+    "req_id": "VMQ-ENV-03",
+    "slice": "VMQ-MEM",
+    "acceptance": "Векторная нога подтверждена на актуальном окружении: реальная запись вектора в действующий индекс и полноценный semantic retrieval (запрос находит записанный или известный объект), RC-трасса содержит непустой vector leg; проверка не опирается на snapshot 2.58.225 и не ждёт восстановления apinet.cloud.",
+    "live_required": true,
+    "live_when": "preprod",
+    "status": "PENDING",
+    "priority": "P0",
+    "blocked_by": [
+     "VMQ-ENV-02"
+    ],
+    "evidence": [],
+    "related_existing_req_ids": [
+     "VMQ-MEM-02",
+     "VMQ-MEM-04",
+     "VMQ-TIME-04"
+    ],
+    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
+    "source_ref": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §3",
+    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+    "source_owner_input_line": 69,
+    "source_owner_input_line_sha256": "3c6f2a6ac52f969a37add69cdc8c60ee7095347f050f60fc34da5601ed4d9662",
+    "source_owner_input_excerpt": "- Проверить запись в действующий индекс и полноценный semantic retrieval."
+   }
   ],
   "postrelease_wait_approval_2026_11_17": {
     "approved_by": "Orchestrator delivery disposition",
