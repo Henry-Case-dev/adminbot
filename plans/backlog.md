@@ -3004,3 +3004,12 @@ Recorded from `plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-2
 - `URC-CLOCK-N6` - composed tool-turn case (Direct turn whose tool result carries its own clock block) not covered by a test.
 - `URC-CLOCK-N7` - fallback-adapter log line could state the reason for a dropped block more explicitly.
 - `URC-CLOCK-N8` - `refresh_time_context` style inconsistent with the rest of `chat_clock` (cosmetic).
+
+## M5C MAC-S7-407 review outcomes (2026-11-24)
+
+From `plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md` (independent review, NEEDS_FIXES on the artifact only).
+
+- Blocking `M5C-R2-407-B01` (being fixed): the proof's privacy attestation claimed `recommendation` was not read while `method.sql_core[1]` was `SELECT l.*`. No leak in the artifact; the attestation must be made literally true by re-executing with explicit columns.
+- Accepted RFL: `R01` exact id of the previous window's zero-proposed job (data were in the same pass; only the printout was truncated) and `R02` per-lesson refusal reason (derivable read-only via `_preference_evidence`/`learning_enabled_for_chat`, so the "SQL cannot show it" wording was wrong).
+- Backlog: `N01` 150+16 vs 164 and 294-233 vs 61 counters; `N02` 76 vs 72 parse and 4 555 vs 4 343 extracted (archive band explanation); `N03` 80/150 detail and 5 NULLs; `N04` 24h=3 jobs vs 57; `N05` §4 candidate framing.
+- M5C is not closed by this row: 408/451/454/S15-1-07/AC-17 stay REVIEW and MAC-M5-01 PENDING; M6 only after M5C closure.
