@@ -1,16 +1,42 @@
 {
- "artifact": "MAC-S7-407 read-only production proof",
+ "artifact": "MAC-S7-407 read-only production proof (corrective re-execution)",
  "candidate": {
   "count": 1,
-  "meets_contract_default_threshold": 1,
-  "per_lesson_rejection_reason_persisted": false,
-  "queue_liveness": {
-   "last_job_id": "bc65e28696a94a7ca9d688f34ed75935",
-   "last_job_utc": "2026-11-24T08:23:14Z",
-   "resume_rejected_all_time": 1486
+  "counter_proof_of_attempt": {
+   "candidate_rows": 1,
+   "conclusion": "with a single candidate and zero validated rows, the 3 resume_rejected increments in the last 24h prove the row was attempted (learning gate passed); lesson_rejections=3 and no_evidence=3 attribute all three to the no_evidence branch",
+   "validated_rows": 0,
+   "window_24h_lesson_rejections": 3,
+   "window_24h_no_evidence": 3,
+   "window_24h_resume_rejected": 3
+  },
+  "diagnosis": {
+   "applicability_parsed": true,
+   "learning_gate_passed_by_counter_proof": true,
+   "learning_layer": {
+    "chat_id_hashed": "bb8fd239",
+    "chat_state": "INHERIT",
+    "effective": null,
+    "emergency_block": false,
+    "global_source": "default",
+    "global_value": true,
+    "pg_available": false,
+    "pg_error": "asyncpg_missing",
+    "verified": false
+   },
+   "outcome_code": "no_durable_provenance__no_evidence",
+   "per_lesson_reason_persisted": false,
+   "provenance_found": false,
+   "provenance_window": {
+    "rows": 500,
+    "window": 500
+   },
+   "token_sha256_8": "d336d529",
+   "type_scope_match": true,
+   "verified_contradictions": 0
   },
   "row": {
-   "age_days": 13.7,
+   "age_days": 13.72,
    "confirmation_count": 1,
    "contract_default_threshold": 1,
    "indep": 1,
@@ -25,14 +51,8 @@
  },
  "deployed": {
   "app_version": "2.58.239",
-  "db_bytes": 5845147648,
-  "experience_contour_diff_238_239": "empty",
   "git_dirty": 0,
   "health_http": {
-   "body": {
-    "status": "ok",
-    "version": "2.58.239"
-   },
    "checked_utc": "2026-11-24T08:36:07Z",
    "status": 200
   },
@@ -43,43 +63,307 @@
   "sqlite_user_version": 48,
   "unit": "active"
  },
+ "jobs": {
+  "active": 0,
+  "all_time": {
+   "jobs": 940,
+   "reasons": {
+    "lesson_reject_reasons": {
+     "forbidden_effect": 2,
+     "no_evidence": 1080
+    },
+    "semantic_parse_reasons": {
+     "json_error": 67,
+     "no_json_array": 4,
+     "no_usable_candidates": 1
+    },
+    "semantic_reject_reasons": {
+     "bad_msg_ref": 21,
+     "dispute": 154,
+     "hearsay_or_joke": 1035,
+     "low_confidence": 460,
+     "semantic_parse_error": 227
+    },
+    "semantic_truncation_reasons": {
+     "truncated_reasoning": 97
+    }
+   },
+   "sums": {
+    "activated": 2320,
+    "archive_rows_scanned": 8818,
+    "batches": 954,
+    "errors": 0,
+    "lesson_candidates": 2316,
+    "lesson_rejections": 1082,
+    "lessons_activated": 2314,
+    "proposed": 2322,
+    "reconfirmations": 488,
+    "resume_rejected": 1486,
+    "resumed_activated": 0,
+    "resumed_validated": 0,
+    "semantic_batches_run": 812,
+    "semantic_candidates": 2658,
+    "semantic_duplicates": 37,
+    "semantic_extracted": 4343,
+    "semantic_llm_unavailable": 448,
+    "semantic_parse_invalid": 76,
+    "semantic_rejected": 1897,
+    "semantic_scanned": 65299,
+    "semantic_selected": 95561,
+    "semantic_throughput_rows": 60168,
+    "semantic_write_failures": 0,
+    "skipped_existing": 33979,
+    "validated": 2320
+   }
+  },
+  "before_24h": {
+   "jobs": 937,
+   "reasons": {
+    "lesson_reject_reasons": {
+     "forbidden_effect": 2,
+     "no_evidence": 1077
+    },
+    "semantic_parse_reasons": {
+     "json_error": 63,
+     "no_json_array": 4,
+     "no_usable_candidates": 1
+    },
+    "semantic_reject_reasons": {
+     "bad_msg_ref": 12,
+     "dispute": 152,
+     "hearsay_or_joke": 1009,
+     "low_confidence": 448,
+     "semantic_parse_error": 227
+    },
+    "semantic_truncation_reasons": {
+     "truncated_reasoning": 96
+    }
+   },
+   "sums": {
+    "activated": 2292,
+    "archive_rows_scanned": 8818,
+    "batches": 951,
+    "errors": 0,
+    "lesson_candidates": 2288,
+    "lesson_rejections": 1079,
+    "lessons_activated": 2286,
+    "proposed": 2294,
+    "reconfirmations": 484,
+    "resume_rejected": 1483,
+    "resumed_activated": 0,
+    "resumed_validated": 0,
+    "semantic_batches_run": 800,
+    "semantic_candidates": 2615,
+    "semantic_duplicates": 36,
+    "semantic_extracted": 4250,
+    "semantic_llm_unavailable": 448,
+    "semantic_parse_invalid": 72,
+    "semantic_rejected": 1848,
+    "semantic_scanned": 61969,
+    "semantic_selected": 94188,
+    "semantic_throughput_rows": 59539,
+    "semantic_write_failures": 0,
+    "skipped_existing": 33850,
+    "validated": 2292
+   }
+  },
+  "first_created_utc": "2026-10-05T06:11:49Z",
+  "last_created_utc": "2026-11-24T08:23:14Z",
+  "last_job_id": "bc65e28696a94a7ca9d688f34ed75935",
+  "statuses": {
+   "completed": 937,
+   "failed": 2,
+   "interrupted": 1
+  },
+  "terminal": 940,
+  "total": 940,
+  "window_24h": {
+   "cutoff_utc": "2026-11-23T09:01:19Z",
+   "jobs": 3,
+   "reasons": {
+    "lesson_reject_reasons": {
+     "no_evidence": 3
+    },
+    "semantic_parse_reasons": {
+     "json_error": 4
+    },
+    "semantic_reject_reasons": {
+     "bad_msg_ref": 9,
+     "dispute": 2,
+     "hearsay_or_joke": 26,
+     "low_confidence": 12
+    },
+    "semantic_truncation_reasons": {
+     "truncated_reasoning": 1
+    }
+   },
+   "sums": {
+    "activated": 28,
+    "archive_rows_scanned": 0,
+    "batches": 3,
+    "errors": 0,
+    "lesson_candidates": 28,
+    "lesson_rejections": 3,
+    "lessons_activated": 28,
+    "proposed": 28,
+    "reconfirmations": 4,
+    "resume_rejected": 3,
+    "resumed_activated": 0,
+    "resumed_validated": 0,
+    "semantic_batches_run": 12,
+    "semantic_candidates": 43,
+    "semantic_duplicates": 1,
+    "semantic_extracted": 93,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 4,
+    "semantic_rejected": 49,
+    "semantic_scanned": 3330,
+    "semantic_selected": 1373,
+    "semantic_throughput_rows": 629,
+    "semantic_write_failures": 0,
+    "skipped_existing": 129,
+    "validated": 28
+   }
+  }
+ },
  "method": {
   "counter_semantics": {
-   "all_time_proposed": 2322,
-   "all_time_semantic_candidates": 2658,
-   "lesson_candidates": "same deterministic batch counter (deployed line)",
+   "lesson_candidates": "same deterministic counter",
    "lesson_reject_reasons": "durable-candidate validation refusals (_note_rejection)",
    "proposed": "deterministic _propose_batch only (mca_experience_jobs.py:2144-2146)",
-   "semantic_candidates": "accepted semantic candidates (mca_experience_jobs.py:3017)"
+   "semantic_candidates": "accepted semantic candidates (:3017)"
   },
+  "exceptions_selected": false,
+  "identical_checks": {
+   "active_lessons": [
+    207,
+    207
+   ],
+   "all_time_jobs": [
+    940,
+    940
+   ],
+   "ground_tokens": [
+    3880,
+    3880
+   ],
+   "latest_lessons": [
+    2161,
+    2161
+   ],
+   "lesson_rejections": [
+    1082,
+    1082
+   ],
+   "proposed": [
+    2322,
+    2322
+   ],
+   "semantic_rejected": [
+    1897,
+    1897
+   ],
+   "templates": [
+    164,
+    164
+   ],
+   "zero_proposed": [
+    294,
+    294
+   ]
+  },
+  "jobs_selected_columns": [
+   "job_id",
+   "status",
+   "reason_code",
+   "created_at",
+   "finished_at",
+   "payload"
+  ],
+  "lesson_selected_columns": [
+   "lesson_id",
+   "version",
+   "status",
+   "type",
+   "scope",
+   "scope_chat_id",
+   "scope_user_id",
+   "applicability",
+   "source_ref_id",
+   "origin_kind",
+   "confirmation_count",
+   "independent_sources",
+   "recheck_required",
+   "created_at",
+   "historical",
+   "semantic_rule_key",
+   "last_validated_at",
+   "policy_version",
+   "validator_version",
+   "temporal_rank"
+  ],
   "mode": "one SSH login, read-only SQLite mode=ro + PRAGMA query_only=ON",
-  "personal_content": "not selected/printed (no recommendation/text columns read)",
+  "pg_learning_read": {
+   "attempted": true,
+   "available": false,
+   "error": "asyncpg_missing",
+   "note": "asyncpg missing in checked deployed interpreters; PG chat_params/global flag not read in this pass. Not needed for the R02 conclusion, which is proven from recorded counters."
+  },
+  "recommendation_selected": false,
   "select_statements": 10,
   "sources": {
-   "jobs": "task_jobs WHERE kind='experience.review' (full history; no prune caller in deployed code)",
-   "lessons": "mca_lessons latest version (v46 columns)",
+   "jobs": "task_jobs kind='experience.review' (full history; no prune caller in deployed code)",
+   "lessons": "mca_lessons latest version (explicit columns)",
    "rules": "mca_lessons_semantic_templates"
   },
   "sql_core": [
    "SELECT job_id,status,reason_code,created_at,finished_at,payload FROM task_jobs WHERE kind='experience.review' ORDER BY created_at,rowid",
-   "SELECT l.* FROM mca_lessons l WHERE l.version=(SELECT MAX(x.version) FROM mca_lessons x WHERE x.lesson_id=l.lesson_id)",
+   "SELECT l.lesson_id,l.version,l.status,l.type,l.scope,l.scope_chat_id,l.scope_user_id,l.applicability,l.source_ref_id,l.origin_kind,l.confirmation_count,l.independent_sources,l.recheck_required,l.created_at,l.historical,l.semantic_rule_key,l.last_validated_at,l.policy_version,l.validator_version,l.temporal_rank FROM mca_lessons l WHERE l.version=(SELECT MAX(x.version) FROM mca_lessons x WHERE x.lesson_id=l.lesson_id)",
    "SELECT lesson_type,rule_key FROM mca_lessons_semantic_templates",
+   "SELECT rowid,chat_id,signal_json FROM mca_experience_feedback WHERE status='active' AND source_kind IN ('owner_correction','participant_correction') AND signal_json IS NOT NULL ORDER BY rowid DESC LIMIT 500",
+   "SELECT COUNT(*) FROM mca_evidence_links WHERE subject_ref_id=? AND link_type='contradicts' AND verification='verified'",
    "PRAGMA user_version; PRAGMA table_info(mca_lessons); PRAGMA table_info(task_jobs)"
   ],
   "ssh_sessions": 1,
-  "window_utc": {
-   "end": "2026-11-24T08:33:26Z",
-   "start": "2026-11-24T08:33:25Z"
+  "values_identical_first_vs_corrective": true,
+  "values_note": "headline facts (jobs/zero/reasons/lessons) identical; per-rule aggregate corrected to 149/150 from the full rule-group set",
+  "windows_utc": {
+   "corrective_pass": {
+    "observed_at": "2026-11-24T09:01:19Z"
+   },
+   "first_pass": {
+    "end": "2026-11-24T08:33:26Z",
+    "lesson_select": "SELECT l.* (superseded by corrective)",
+    "start": "2026-11-24T08:33:25Z"
+   }
   },
   "write_statements": 0
  },
  "next_actions": [
-  "Independent Reviewer r2 (not the probe author) on this artifact; writes review-r2-407.md",
-  "If exact id required: one bounded read-only window; SELECT job_id, datetime(created_at,'unixepoch') FROM task_jobs WHERE kind='experience.review' AND status IN ('completed','failed','interrupted','cancelled') AND json_extract(payload,'$.counters.proposed')=0 ORDER BY created_at;",
-  "Do not bind MAC-S7-407 status from this file; PM/Orchestrator bind after APPROVED review"
+  "Independent Reviewer delta re-review of this corrective (r2) and hashes",
+  "PM/Orchestrator bind MAC-S7-407 to corrected proof + deployed 6123a1469 after APPROVED",
+  "Keep M6 closed: 5 other M5C REVIEW rows + MAC-M5-01 remain"
  ],
- "produced_on_utc": "2026-11-24T08:33:26Z",
- "raw_output_sha256": "bc06b3e18ffdf9acbf0711c0dfb73f98025082292df973acddfa2a48af616c8a",
+ "privacy": {
+  "exceptions_selected": false,
+  "lesson_columns_not_selected": [
+   "recommendation",
+   "exceptions"
+  ],
+  "printed": [
+   "counts",
+   "ids",
+   "codes",
+   "booleans",
+   "token sha256[:8]"
+  ],
+  "recommendation_selected": false,
+  "selected_in_memory_not_printed": [
+   "mca_experience_feedback.signal_json (typed detector signal: preference token, ids, msg)"
+  ]
+ },
+ "produced_on_utc": "2026-11-24T09:01:19Z",
+ "raw_output_sha256": "128fffe36b52b7632eb1f55b7e80789788d21c3a10ff06d61a14f016c7ed12ab",
  "reasons": {
   "all_time": {
    "lesson_reject_reasons": {
@@ -117,14 +401,12 @@
    "semantic_parse_invalid": 76,
    "semantic_rejected": 1897,
    "semantic_write_failures": 0,
-   "skipped_existing": 33979,
    "validated": 2320
   },
   "cumulative_analytics_inflation": {
    "candidates_total": 20198948,
    "cause": "cumulative chain inherited via merge_analytics; inflation observed (~8700x vs per-job sums); exact mechanism not proven in this pass",
    "job_id": "bc65e28696a94a7ca9d688f34ed75935",
-   "lessons_activated": 20157476,
    "lessons_rejected_by_reason": {
     "forbidden_effect": 41472,
     "no_evidence": 3516100
@@ -132,12 +414,7 @@
    "source": "task_jobs.payload.analytics of newest job",
    "usable_as_all_time": false
   },
-  "interpretation": "proposed=0 is the deterministic catalog having nothing to propose, not queue loss; semantic candidates are counted separately and rejected by semantic_reject_reasons; durable candidates fail validation mainly on no_evidence",
-  "rejection_stage": {
-   "lesson_reject_reasons": "durable candidate validation (_note_rejection)",
-   "semantic_parse_reasons": "semantic output parsing",
-   "semantic_reject_reasons": "semantic candidate admission"
-  },
+  "note_archive_lane": "semantic_parse_invalid (76) vs parse reasons (72) and accepted+rejected > extracted are explained by the archive lane (:4306,:4310-4316) which does not increment extracted/parse reason (N02).",
   "window_24h": {
    "lesson_reject_reasons": {
     "no_evidence": 3
@@ -174,7 +451,18 @@
  },
  "requirement": {
   "acceptance": "Причины proposed=0 разобраны по независимым verified основаниям и semantic_reject_reasons; ноль за сутки отделён от all-time.",
-  "prior_evidence": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+  "independent_review_r2": {
+   "accepted_rfl": [
+    "M5C-R2-407-R01",
+    "M5C-R2-407-R02"
+   ],
+   "blocking": [
+    "M5C-R2-407-B01"
+   ],
+   "path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
+   "sha256": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
+   "verdict": "NEEDS_FIXES"
+  },
   "req_id": "MAC-S7-407",
   "reviewer_gap": "M5C-R1-01",
   "slice": "M5C",
@@ -200,7 +488,6 @@
    "tool_usage": 1
   },
   "canonical_rules_with_lessons_without_grounds": 0,
-  "canonical_rules_without_any_lesson": 16,
   "canonical_templates": 164,
   "confirmation_count": {
    "max": 1072,
@@ -221,6 +508,7 @@
    "null": 5
   },
   "latest_lessons": 2161,
+  "null_independent_sources_rows": 5,
   "per_rule_detail_80": [
    {
     "active": 191,
@@ -1353,10 +1641,25 @@
     "type": "social_preference"
    }
   ],
-  "per_rule_detailed": 80,
   "per_rule_redaction": "rule_key replaced by rk_sha256[:10] (tokens may embed participant names)",
-  "per_rule_total": 150,
-  "per_rule_truncated": true
+  "per_rule_truncated": true,
+  "rules_with_lessons_and_ge1": 149,
+  "rules_with_lessons_and_zero_ge1": 1,
+  "templates_without_any_lesson": 16,
+  "zero_ge1_group": {
+   "active": 0,
+   "distinct_ground_tokens": 0,
+   "ge1_independent": 0,
+   "ge2": 0,
+   "ge3": 0,
+   "max_confirm": 0,
+   "n": 2,
+   "rule_key": null,
+   "statuses": {
+    "suspended": 2
+   },
+   "type": "failure_pattern"
+  }
  },
  "safety": {
   "acl_writes": 0,
@@ -1369,31 +1672,1223 @@
   "telegram": false
  },
  "verdict": {
-  "all_time_reason_counts": "PROVEN",
-  "daily_vs_all_time_separation": "PROVEN",
-  "exact_cause_of_remaining_candidate": "NOT_PROVEN",
-  "exact_id_of_prior_single_zero_proposed_job": "NOT_PROVEN",
-  "per_rule_independent_grounds": "PROVEN (aggregate over 150; detailed 80)",
-  "reason": "probe author cannot self-approve; independent Reviewer verdict required",
+  "M5C-R2-407-B01": "FIXED: per-rule query re-executed with explicit column list; recommendation/exceptions not selected; attestation now literal (signal_json read in memory, not printed)",
+  "M5C-R2-407-R01": "PROVIDED: previous 24h window has exactly one zero-proposed job f5b29a8518aa492ca3b039f6a445e7e3 (2026-11-22T22:08:29Z), details recorded",
+  "M5C-R2-407-R02": "MECHANISM_PROVEN: row is in EXP-FIX-07 rotation and attempted (3 resume_rejected/3 lesson_rejections/3 no_evidence in 24h with a single candidate); _preference_evidence returns None because its provenance is absent from the handler's newest-500 window; per-lesson reason is not persisted but the branch is deterministically no_evidence",
+  "acceptance_covered": true,
+  "reason": "corrective evidence only; independent delta re-review required before binding",
   "verified_claimed": false
  },
  "zero_proposed": {
   "all_time_terminal_jobs": 940,
-  "all_time_zero_lesson_candidates_jobs": 233,
   "all_time_zero_proposed_jobs": 294,
-  "all_time_zero_proposed_listed": 50,
-  "all_time_zero_proposed_truncated": true,
-  "oldest_listed_span": [
-   "2026-10-05T06:11:49Z",
-   "2026-11-09T02:39:12Z"
+  "all_zero_ids_created": [
+   [
+    "c4054fb94f5b4641813ac9dd5f2dacb3",
+    1791180709
+   ],
+   [
+    "f3d4f412e7e04aceacdeef385fc64ec9",
+    1791267820
+   ],
+   [
+    "44f65d85863b42f1b86e9a456e35fe97",
+    1791354512
+   ],
+   [
+    "6a845c6a5c81438f81526674a4c87825",
+    1791441408
+   ],
+   [
+    "d1bf9da1e78142a9b6c648b597de6349",
+    1791529259
+   ],
+   [
+    "0d99d26c9c324ad5be4e033a6a4fca16",
+    1791616541
+   ],
+   [
+    "1139a7ebf7274c219303a3a68feb0a62",
+    1791703841
+   ],
+   [
+    "5bd613ec973a47bca9a203d4b78992a3",
+    1791790241
+   ],
+   [
+    "876b82df6f7a4bde9fa14ed1afda6fc8",
+    1791876970
+   ],
+   [
+    "7e6cb2837e8040e988a4050ce3704113",
+    1791963942
+   ],
+   [
+    "600bfd7c14134e1eb9df9bee0937e9cc",
+    1792050342
+   ],
+   [
+    "f8c837606fb9400f8bc9eb823b0d871d",
+    1792223738
+   ],
+   [
+    "e53265a39895478aaddf1cac8cb60885",
+    1792310855
+   ],
+   [
+    "ca25893a4aef467d87ab8e4e88f17417",
+    1792397503
+   ],
+   [
+    "7f55af35bbc144bd8ba879f57f1d7208",
+    1792484670
+   ],
+   [
+    "99f25ed193654f28b15e1543ae52de56",
+    1792571455
+   ],
+   [
+    "2ada0dd85a344b9ba518f70f583f2933",
+    1792658335
+   ],
+   [
+    "3a30807c9fd94995848c36380ca50880",
+    1792745101
+   ],
+   [
+    "4e880689572e43beb76155ddf01fd44d",
+    1792832170
+   ],
+   [
+    "ebc29861476b4fb98c3439013f274b40",
+    1792919016
+   ],
+   [
+    "b7de1415a16449eebfe0a5ee24de6167",
+    1793006091
+   ],
+   [
+    "ceb0ec96d990468c8a9f15a886ef7a8e",
+    1793093387
+   ],
+   [
+    "ba06123bc3294a5e82955e0493a12219",
+    1793180358
+   ],
+   [
+    "c1592f7c1cf04d59bccf653a5457fe44",
+    1793266865
+   ],
+   [
+    "00eaf602e229418e8a46b0d3285e6ec1",
+    1793354165
+   ],
+   [
+    "e4b1dd0510b84591a11d097ad88530cb",
+    1793441465
+   ],
+   [
+    "5d86938723c9403ba1ec974e786711c4",
+    1793528705
+   ],
+   [
+    "db0d45b934f64f04bedac1d88292e985",
+    1793615862
+   ],
+   [
+    "e484042015da4d81a773e638c04b0eac",
+    1793702976
+   ],
+   [
+    "dd495928a1544144bb9304695fae6a51",
+    1793789446
+   ],
+   [
+    "665b8faae7034abaa2a0de0f939dac09",
+    1793876712
+   ],
+   [
+    "541441237627465ebaa8e7b65dd05eef",
+    1794050653
+   ],
+   [
+    "aa00e0d770a640b986a6fa32bb4b806b",
+    1794137187
+   ],
+   [
+    "84cfa436040e45468f28e8cf10035e6c",
+    1794177552
+   ],
+   [
+    "7b455b74199d40db95c13ce210413cfa",
+    1794178452
+   ],
+   [
+    "b606be97a64e453f9c97451a8fdd9dee",
+    1794179352
+   ],
+   [
+    "eb72589addab482bb2be020c0ec36073",
+    1794180252
+   ],
+   [
+    "7553edc181a340da82047ef174542d6e",
+    1794181152
+   ],
+   [
+    "b9f6566212da4f33af2ed854d4ee88bb",
+    1794182052
+   ],
+   [
+    "1caeb1d34e824097b4d547605380269a",
+    1794182952
+   ],
+   [
+    "7d7389813d904a3287cec27f8eb8e7cb",
+    1794183852
+   ],
+   [
+    "7c098db403504bf7aae499491692f37f",
+    1794184752
+   ],
+   [
+    "8684c510d18348a4b2cdfcbe3b54ee04",
+    1794185652
+   ],
+   [
+    "ac009be04bad47aea31fa0cb3835e24c",
+    1794186552
+   ],
+   [
+    "5ef1d10fff11415b9b0c2fbfd4fb574e",
+    1794187452
+   ],
+   [
+    "f9239fc4ef67403ba393b84855aa9cda",
+    1794188352
+   ],
+   [
+    "47879fb51c6645eda1c47e1e6ba8a34a",
+    1794189252
+   ],
+   [
+    "10ee488340b34b5cb6611928f5fac52b",
+    1794190152
+   ],
+   [
+    "4b32cada6d97486cbcff768ef89d1acd",
+    1794191052
+   ],
+   [
+    "9f866634503d4ac39757a8254e225845",
+    1794191952
+   ],
+   [
+    "d4c8a8ff193f495ea6c99570ca0c6e87",
+    1794192852
+   ],
+   [
+    "57f1fb726bb84fdc812ecf0560990fc0",
+    1794193752
+   ],
+   [
+    "f03d4a5d0a164c6db4546ec7d784e49e",
+    1794194652
+   ],
+   [
+    "d0e3f902ff174a20bdb850f256af1042",
+    1794195552
+   ],
+   [
+    "0d5c36cdd16a464db0a6bbb5f806f974",
+    1794197352
+   ],
+   [
+    "d4752155df9f41679e2bec2b1bfa2a77",
+    1794198252
+   ],
+   [
+    "0d0026f875fd40288d57056e05dcff02",
+    1794199152
+   ],
+   [
+    "c3322a20a919425388aaa262afdb2989",
+    1794200052
+   ],
+   [
+    "1ea0fd9aeb594b34b84b32eb52a7b051",
+    1794202054
+   ],
+   [
+    "85346e0cc3574479809f74e616b18b4d",
+    1794202954
+   ],
+   [
+    "9f6d8fcf328e42f7866bf654d7dcfdbb",
+    1794203854
+   ],
+   [
+    "b79904d651d44e9782c81d8e21376b42",
+    1794206973
+   ],
+   [
+    "ab6af78e41424f368f1502f7f682e6a2",
+    1794207873
+   ],
+   [
+    "5b534f47e0ec411f93c86fdf971c311c",
+    1794208774
+   ],
+   [
+    "29c1258e36e24533a57ee4e4956ce941",
+    1794211803
+   ],
+   [
+    "92bcacb0e8cf4e48b41a6f8e2661de32",
+    1794212703
+   ],
+   [
+    "506ea20f226748109b0081464ccb2270",
+    1794215403
+   ],
+   [
+    "1ef3d85add464262948f36d37f6e4def",
+    1794218047
+   ],
+   [
+    "cd49688a9e2b40a7a7f92edb097f21c5",
+    1794218947
+   ],
+   [
+    "4e1b1c3046f147e2907fad4e7a8a3dec",
+    1794223447
+   ],
+   [
+    "546676c7c5c34000811dc5a8bfe25b40",
+    1794227947
+   ],
+   [
+    "fb6595f34f774288831f0f859d8afec8",
+    1794229747
+   ],
+   [
+    "ef7f5bcf72df4a62a8f2dce34a1ec8c2",
+    1794236589
+   ],
+   [
+    "a334ea88568c4023b52f81dd9fb16d40",
+    1794238384
+   ],
+   [
+    "adc74a149e5d40829b49e766889e5a7c",
+    1794240184
+   ],
+   [
+    "426201b8f0cb4d3c82614b4e06bafb0b",
+    1794243511
+   ],
+   [
+    "11d8434cec414d888fd6f14d916e46fa",
+    1794250760
+   ],
+   [
+    "5caacdb080864878b42040a51909c9a3",
+    1794252560
+   ],
+   [
+    "c9998683431948239ce33669aaec9dd7",
+    1794253460
+   ],
+   [
+    "69b232e3bfbf482eb333c6b7a981313e",
+    1794255260
+   ],
+   [
+    "32a1f1033b564f5f8d5a601f00b059ba",
+    1794256160
+   ],
+   [
+    "9dbf9aaf157e4699af3a6c210d1fac00",
+    1794257060
+   ],
+   [
+    "52c1c16c96d44d0f913520a2e5f79e37",
+    1794301774
+   ],
+   [
+    "94956894203448aca9b01a9ce1fb2525",
+    1794302674
+   ],
+   [
+    "edea8ab0c7db498d8857150c37aed6b6",
+    1794304474
+   ],
+   [
+    "f8aad644202d49b2af5609ff1f4423e6",
+    1794305379
+   ],
+   [
+    "2ddf10012ff145b09fdcd350880a3fd8",
+    1794309929
+   ],
+   [
+    "954a9fcd41be4ae3b39cd0398c2f24e3",
+    1794313529
+   ],
+   [
+    "ce9ac4373d4d490fbac162ac088c889b",
+    1794314429
+   ],
+   [
+    "c37b1adc2b584742b3db0d28a4c6d7ba",
+    1794320729
+   ],
+   [
+    "ebcc08583bfe4513b387d74e499d2580",
+    1794336064
+   ],
+   [
+    "545198734a4e491e87cc614554652eda",
+    1794337864
+   ],
+   [
+    "462dbf003e864ee9821a248c00e3c021",
+    1794340564
+   ],
+   [
+    "749967dc9aa848148d96173bfe34926a",
+    1794346864
+   ],
+   [
+    "d2c947a8de0f463c8a6fe182c2aa6109",
+    1794347764
+   ],
+   [
+    "e5d7eed3ae9645fe820c3f8b20520c7e",
+    1794350464
+   ],
+   [
+    "03a51431f7d7413784a46d0c09fb5042",
+    1794351364
+   ],
+   [
+    "29aeb53ef4eb4d7a9bd88b8926f50e1a",
+    1794352264
+   ],
+   [
+    "dc3540f2ce25480ea80819b8d400dc6e",
+    1794353164
+   ],
+   [
+    "09163479cdf14736b17bdb6171f0e0fe",
+    1794355864
+   ],
+   [
+    "b3afedf5d39f40a3a5bc0dac6e04e374",
+    1794359464
+   ],
+   [
+    "b6421bcc3f00423f836049fbfe173e7d",
+    1794360364
+   ],
+   [
+    "e05748c6871444c68afd5d118cd8d77f",
+    1794363964
+   ],
+   [
+    "bb785ad427e84364bd90687b189a6a97",
+    1794372064
+   ],
+   [
+    "02da8bf03f10474a861569c30ad2f196",
+    1794382034
+   ],
+   [
+    "d572d8ddf5304f3cadaa65ce8a5ae41e",
+    1794412314
+   ],
+   [
+    "f07ce1e631e24c95804062ffa3e2871b",
+    1794413214
+   ],
+   [
+    "4f4f0cb58e1e468ca8aa504dfefdabed",
+    1794420524
+   ],
+   [
+    "3413a50f49f54ffc984f3b9a84bc85d6",
+    1794421424
+   ],
+   [
+    "e26662ba77e44276941702abe6f65a46",
+    1794475502
+   ],
+   [
+    "764bd6ce56b04b1db03e5c38b99ac769",
+    1794481126
+   ],
+   [
+    "68fec81ea4b24352b2381e0c02e95d00",
+    1794482026
+   ],
+   [
+    "d3db4738118341e489dd083e01432fb4",
+    1794482926
+   ],
+   [
+    "9dd15445008b4d679273fff9c2e1c3d1",
+    1794483826
+   ],
+   [
+    "65bce90201dc42cdb54a409e6e38cb8f",
+    1794484726
+   ],
+   [
+    "89bf03d863284814a359087540f88e24",
+    1794486526
+   ],
+   [
+    "58cb644dff384ad38b86560bc7acaa13",
+    1794488326
+   ],
+   [
+    "71dbd9ab827a4a018049489de7188be7",
+    1794490126
+   ],
+   [
+    "68bbfdc054a7463aadd5dcbb205f2d92",
+    1794491026
+   ],
+   [
+    "dc05d2b1db2848278917cd2609ea08cc",
+    1794493726
+   ],
+   [
+    "3aedda96591c4e7d8e9328436692dc40",
+    1794496426
+   ],
+   [
+    "78f24ade794044f79cb405c64cdf19c3",
+    1794497331
+   ],
+   [
+    "7cae842b09de4f6090ab47d749a83bef",
+    1794499126
+   ],
+   [
+    "e8dea1deea424741b0499bb1f2d05035",
+    1794501826
+   ],
+   [
+    "9a878ed7a87544d0bae09ae2bc2ac5d3",
+    1794502726
+   ],
+   [
+    "479e9a427ba04ef1813fca87e1fa6052",
+    1794503626
+   ],
+   [
+    "ee3d0fe892ab4efc9d86465fb9561d22",
+    1794505426
+   ],
+   [
+    "3a35f815253f45c797c4f57d5895282a",
+    1794506326
+   ],
+   [
+    "f6dbb7854117483fbfbd4f65b5902ca6",
+    1794506422
+   ],
+   [
+    "da8d438bfe1e4e1ea9544d50f1bc2df2",
+    1794508126
+   ],
+   [
+    "8ec5b43aac3044e18018e66c7c931bdd",
+    1794509026
+   ],
+   [
+    "242645e6a7d040d0b48211f125e488f9",
+    1794509926
+   ],
+   [
+    "1bcf8f4e469345e4a60561e950ecef35",
+    1794511726
+   ],
+   [
+    "22e7a4af8974458790721cd997f5f1ae",
+    1794512626
+   ],
+   [
+    "4e9a1b981e8b4d9995af9d07565764f0",
+    1794513526
+   ],
+   [
+    "308faa830065433ba8a90ff261bcb292",
+    1794515326
+   ],
+   [
+    "cc70050f2abc40d59619c9c7b618970f",
+    1794516226
+   ],
+   [
+    "08d9234445ba466e94c7915e5a42a5f0",
+    1794518026
+   ],
+   [
+    "974140e74953427fb20fe3ac201d0c33",
+    1794523244
+   ],
+   [
+    "7ba14e6986ec498d9f3ca5c417a0b29c",
+    1794524144
+   ],
+   [
+    "3567c00f3a5e41e8aca60c6205881a9c",
+    1794525044
+   ],
+   [
+    "28664088cc83488c9a7fe7885d1eb73b",
+    1794525944
+   ],
+   [
+    "fab2b0e54a7043b1bbe58e1db7658f7e",
+    1794527744
+   ],
+   [
+    "286d1f429fd2463187dadc5cb225a17a",
+    1794528644
+   ],
+   [
+    "bd032ad65737450fa28d565afc64202b",
+    1794529544
+   ],
+   [
+    "e29156ed7b8b45e2b9cdfb96debce800",
+    1794530444
+   ],
+   [
+    "4c81afedec98444c8398a7233096e19f",
+    1794531344
+   ],
+   [
+    "545259610f0a4dec972fce90a41cb2c6",
+    1794532244
+   ],
+   [
+    "a1b880434368436cabe098d71501bfa8",
+    1794533144
+   ],
+   [
+    "94c07e764c2143f8bbdef9b66af8a323",
+    1794534044
+   ],
+   [
+    "558c48a087fd426ca721dafdd41d2669",
+    1794534944
+   ],
+   [
+    "5b2e644ae1024fdb8a2b43f3cd8a47e0",
+    1794535844
+   ],
+   [
+    "a5cca3c660fb44e0b25c1e9ead18ba48",
+    1794536744
+   ],
+   [
+    "4f5d0b99b7444a00980e25830d55b43b",
+    1794537644
+   ],
+   [
+    "502f55b013684e4ea40fdbc830fd035e",
+    1794538544
+   ],
+   [
+    "6f6809ed48574baab0c4ac8e5c4e0f4f",
+    1794539444
+   ],
+   [
+    "3ef0ab0479d44969ab025d91262685ad",
+    1794540344
+   ],
+   [
+    "0b6953334a36419c9622827d391af8fc",
+    1794541244
+   ],
+   [
+    "29304ccdcd704d758b3225adde26faa0",
+    1794542151
+   ],
+   [
+    "8fcf29596fe94a8aa5c82403f182a61f",
+    1794543044
+   ],
+   [
+    "a05653852cf94ea1bc94b3a3ea940049",
+    1794544099
+   ],
+   [
+    "1a78f1645f9741339df27f0fd91549fb",
+    1794544999
+   ],
+   [
+    "433fca00f2d94b9298eda08185912aa7",
+    1794545899
+   ],
+   [
+    "0850c0934a21494daf1dc31526ab052c",
+    1794546799
+   ],
+   [
+    "5b412ed750074e38b15f43eb0dcf273f",
+    1794547699
+   ],
+   [
+    "ec0083ada93144d184e3991d5dd6057c",
+    1794548599
+   ],
+   [
+    "aad67b1d8f69492697f854c9fac0374c",
+    1794549499
+   ],
+   [
+    "a03156a734b14d2898f4f04ebbf39a03",
+    1794550399
+   ],
+   [
+    "9114070dddd64df2a9e92d2f8a33ecf6",
+    1794551299
+   ],
+   [
+    "c92c35794ffa4e86b8e5f4b633082e35",
+    1794552199
+   ],
+   [
+    "84b263d7e752442e985ede0a7c38a3e1",
+    1794553099
+   ],
+   [
+    "d312e550488542b3a4ad343d29440ebd",
+    1794553999
+   ],
+   [
+    "a4f1f40104f0475085e8bde6fa8f45c8",
+    1794555799
+   ],
+   [
+    "8d017234b29641f89d7cd1b644197b8e",
+    1794556699
+   ],
+   [
+    "cc5e47e1170846a2a032487522732f9d",
+    1794558499
+   ],
+   [
+    "7963145d78c84afcaff1e609998de8bf",
+    1794562581
+   ],
+   [
+    "2bb3c2cecbb44b58955ede2a604c439f",
+    1794564381
+   ],
+   [
+    "503066948ab84666add1179e0ca1af4d",
+    1794565281
+   ],
+   [
+    "486185c00aa84053ae285dacb033ac20",
+    1794566181
+   ],
+   [
+    "a50496e5190b4607b960f004d41e1b56",
+    1794567081
+   ],
+   [
+    "0b827cbfa7604c2db55f6ca5cee34fbc",
+    1794568881
+   ],
+   [
+    "bda3cd45f99b44578af656d31a5b4d5e",
+    1794569781
+   ],
+   [
+    "60f3515ade534a32adaf647fd6f57254",
+    1794571581
+   ],
+   [
+    "fa34835f1e1042f4bfe0475e12b5d7cd",
+    1794573381
+   ],
+   [
+    "14a69c8210694ca092fe747523a75e48",
+    1794574281
+   ],
+   [
+    "d487124a518d4f01bbab58cf10bd52b5",
+    1794575181
+   ],
+   [
+    "4b3c0014bd72436f8c64d769aa2e7e23",
+    1794576081
+   ],
+   [
+    "5895b700ce204d9fb7be52028fdf97df",
+    1794576981
+   ],
+   [
+    "0f995f63aa40487db5870b03ac948e7b",
+    1794578781
+   ],
+   [
+    "5cc4afc67668461fa94aa9db649f1d79",
+    1794579681
+   ],
+   [
+    "8a28eed7e75e4fbba0fb9af716a54d02",
+    1794580581
+   ],
+   [
+    "27036625ac2e4e429bfed2c27853d8a1",
+    1794581481
+   ],
+   [
+    "a8c7c43e356a45dfa0a99805e83361ac",
+    1794582381
+   ],
+   [
+    "39103ab36b254136b63eeaab924c840c",
+    1794585081
+   ],
+   [
+    "910eba7e9a614544853b5cf688d15d05",
+    1794585981
+   ],
+   [
+    "540f2ac008864e8388110b45211c1ccf",
+    1794586881
+   ],
+   [
+    "34d7aa7888e84c57a70d895f873bbd29",
+    1794587781
+   ],
+   [
+    "68e1609814ae4ec583d5e14cb11d55de",
+    1794590481
+   ],
+   [
+    "574abfc5c248407fb66b226e3399319f",
+    1794591381
+   ],
+   [
+    "2efe25cc0fd94c6f9df8db875a0e16c0",
+    1794592281
+   ],
+   [
+    "1cd9edd777b24eeebc150d1b3ccd90c2",
+    1794593181
+   ],
+   [
+    "547f61dae6fa4d089fc2c91534a9517c",
+    1794594981
+   ],
+   [
+    "8ae74ca8f29d48179ea6db3eee5a8a98",
+    1794595881
+   ],
+   [
+    "e8ebea5e88b641eaa58d959425bdb21e",
+    1794596781
+   ],
+   [
+    "f47c9c5c32ff4a37b1a318dda5488dda",
+    1794598581
+   ],
+   [
+    "5cfe369e32f04e288ed8149669fd3641",
+    1794599481
+   ],
+   [
+    "1c0522a51f6e4257a8318ec1d0e56772",
+    1794600381
+   ],
+   [
+    "a7fbcd6d336b4ee7b01e3e849aae32c9",
+    1794602181
+   ],
+   [
+    "cb27e7601cc94d6d9feb1f6517b0f7d2",
+    1794606681
+   ],
+   [
+    "b3aa74413c2d41ccb775aea74e9bb01e",
+    1794607581
+   ],
+   [
+    "62622e1afdb045af8f85f2b5d6dc4780",
+    1794609381
+   ],
+   [
+    "651c9bd842474441938857769a7c7511",
+    1794612981
+   ],
+   [
+    "cf288ce3f4d74b9590e3fd00e08bf538",
+    1794613881
+   ],
+   [
+    "963506d897414f5888c9082ffcb840c1",
+    1794614781
+   ],
+   [
+    "66ba6d1b50c742d991463c5a5407fb63",
+    1794619281
+   ],
+   [
+    "0f99de45919e48c497f81dcda79d64e5",
+    1794620181
+   ],
+   [
+    "d3d89b530bca4dbd86418a938956e4c6",
+    1794621081
+   ],
+   [
+    "9c2ee57bb1ec442e8072096b3ddc09cf",
+    1794621981
+   ],
+   [
+    "b0ce2f1a6ea44f1baa4eb71f13075a25",
+    1794622881
+   ],
+   [
+    "0a1f4e1782bc4aa8bab3bef9e1ff8ecb",
+    1794624681
+   ],
+   [
+    "5716edfb310c4a0ab7ec2f9306c45cb8",
+    1794625581
+   ],
+   [
+    "5597f59e155a4bb884911a323b270282",
+    1794626481
+   ],
+   [
+    "c1c9bcad3c7944cba9e17a81d98b086a",
+    1794627381
+   ],
+   [
+    "82ef30071b0e404c9c34a82a56e0c274",
+    1794628281
+   ],
+   [
+    "5c82656b3d114b65bf9949aa254c61c7",
+    1794629181
+   ],
+   [
+    "85fe494aeff04a2da766f91bef4d64d4",
+    1794630081
+   ],
+   [
+    "fde498f68e744c1e9858f6f389c0f3c1",
+    1794630981
+   ],
+   [
+    "d163e91cec6f4c3cb8d43813cbbc99d2",
+    1794631881
+   ],
+   [
+    "bc1bc0f544934d1b8390bdfe17dd2225",
+    1794632781
+   ],
+   [
+    "3dc1fff704d24f3497c43360fe860fff",
+    1794636243
+   ],
+   [
+    "e1251a4a91874db1a68dce2d80ddfe6b",
+    1794637144
+   ],
+   [
+    "d4f8a314431f443bb3a25a6770e67877",
+    1794638043
+   ],
+   [
+    "0da1e29f5f1e45048fae446c066dac8c",
+    1794638944
+   ],
+   [
+    "25027b95110548cb91980b80d48416e9",
+    1794639843
+   ],
+   [
+    "caf0b292cc824e8db98e0cf7d80af70b",
+    1794640744
+   ],
+   [
+    "3787cb33267c4273849b6b23d59ab4db",
+    1794641643
+   ],
+   [
+    "d0e1c5ec5e1844f19da235b6c2bb58f3",
+    1794642544
+   ],
+   [
+    "3f9c31965c164e7f8354ba8c6200cd3c",
+    1794643443
+   ],
+   [
+    "96628164c793447bbea597dd9ab6e71d",
+    1794644344
+   ],
+   [
+    "1a8b609b0c44496ab6399ec8a27cce51",
+    1794645243
+   ],
+   [
+    "c7e2ab9eb1114b4ebbbccddb21eab33a",
+    1794646144
+   ],
+   [
+    "e79eff35d6c643c6a800301a71ed542d",
+    1794647043
+   ],
+   [
+    "958daf5a04e841d6b8adcb2ab9eeebda",
+    1794647943
+   ],
+   [
+    "26af5921ebc34a419b65b15e6c62f997",
+    1794648843
+   ],
+   [
+    "175752cee8fd4288b7a617b407d0d208",
+    1794649743
+   ],
+   [
+    "12dc97067b624bf78d914a7c1920807c",
+    1794650643
+   ],
+   [
+    "ed87f509d9d54e1797529203fee3e0e8",
+    1794651544
+   ],
+   [
+    "3b9f37b8ef26453ab22876654b706ec3",
+    1794652443
+   ],
+   [
+    "a7f0c91c926f4914b7b1e386f955dd06",
+    1794653343
+   ],
+   [
+    "b29f67eaf2294752864887ff16375112",
+    1794656944
+   ],
+   [
+    "347631a512c244f9820375f6c6f35ad6",
+    1794658744
+   ],
+   [
+    "e5ef2b48d0094716a729ccf326a9386f",
+    1794660544
+   ],
+   [
+    "25f126ecd3fc4957a26afe717da9cad5",
+    1794673788
+   ],
+   [
+    "54a8ce26eece4ef59064e1991a464c82",
+    1794681888
+   ],
+   [
+    "20fa64cc48de4a2f8bd094649262a9d9",
+    1794706012
+   ],
+   [
+    "7da0f916f484462cb8ca449f7c8bf131",
+    1794706912
+   ],
+   [
+    "c5ca448e7796495894e772cd7892846e",
+    1794707812
+   ],
+   [
+    "23cb968b45fa43d28ce9dcd897f33473",
+    1794715220
+   ],
+   [
+    "c73dfd9204ed4b5f8f1cf9d8346bef90",
+    1794825141
+   ],
+   [
+    "30ea2e6babc84fd0885b905311f939a9",
+    1794828411
+   ],
+   [
+    "6412bff6e5af4858bc4afa481a84c1cb",
+    1794829311
+   ],
+   [
+    "16aed148f22445bcbdae17200c118ac0",
+    1794830211
+   ],
+   [
+    "96da13f94c9540caabc7b5babe5e4508",
+    1794832011
+   ],
+   [
+    "356cd4d43e6740bfa3d92bd0c53c2bf2",
+    1794832911
+   ],
+   [
+    "4da3044c2b7542cda7a55ae1047cd984",
+    1794835764
+   ],
+   [
+    "bd303474612d4c5297d9535a1ef7f70d",
+    1794836665
+   ],
+   [
+    "a793e0a2349d417aa866481299e28247",
+    1794837564
+   ],
+   [
+    "c169613a957d4f72830af296303ba086",
+    1794845271
+   ],
+   [
+    "9d6be0c57605410bb4ac63329ed89812",
+    1794847071
+   ],
+   [
+    "c22d61d4c4884d7dba59149411b388de",
+    1794847971
+   ],
+   [
+    "ce29cd9cfb6c4df29856a7f9046ec266",
+    1794848871
+   ],
+   [
+    "b1b3c660dd534e80aa20898351aa6ffa",
+    1794849771
+   ],
+   [
+    "4d59887a8c9c45e28d3300248fc7b9fa",
+    1794850671
+   ],
+   [
+    "6a6fd4214cca4774b73bcd7d0b969c4d",
+    1794851571
+   ],
+   [
+    "61f70f3f4aef4d6dab8bc95047bc1a05",
+    1794852471
+   ],
+   [
+    "456d1e284d5d4f188accf1105d042515",
+    1794855171
+   ],
+   [
+    "dcc155efda764fc6bfe1efecc22b4ed4",
+    1794944394
+   ],
+   [
+    "088ba663270f490582ce0b903a016ce8",
+    1794945294
+   ],
+   [
+    "0bc8bfd025dd419699ded40d38c3add1",
+    1794946194
+   ],
+   [
+    "6c58e5b22d8747038ddd4524ef1acfcc",
+    1794947094
+   ],
+   [
+    "0b69b54f1ac349b4a7b8b6704b365d76",
+    1794947994
+   ],
+   [
+    "239d601fe8ef4fec8a246998a98a4b26",
+    1794948894
+   ],
+   [
+    "50a174a0f555445481727c0a3c575d1a",
+    1794949794
+   ],
+   [
+    "d30d4e51814642e59941e24cca3bed88",
+    1794950694
+   ],
+   [
+    "e6a3b91deede4c7cbb7fb85e9426cd11",
+    1794951594
+   ],
+   [
+    "80ac4701887544909420659338d92b7e",
+    1794953394
+   ],
+   [
+    "febddad8312d4ad6896c476a9dd649ab",
+    1794954294
+   ],
+   [
+    "0d2c13bdd1a04562a34b87727a197ad4",
+    1794955194
+   ],
+   [
+    "014fd63810534c84a08331ec70b23f46",
+    1794957894
+   ],
+   [
+    "a21c265d823245b68ff40de4fcc64886",
+    1794958794
+   ],
+   [
+    "9b6e1cecf7764ff2b0977c41af5f80ab",
+    1794963294
+   ],
+   [
+    "e968c1ce39f64d8499b0419c53e68d18",
+    1794964194
+   ],
+   [
+    "ae4060bae4bd44508581fd926e919cb9",
+    1794977694
+   ],
+   [
+    "f5b29a8518aa492ca3b039f6a445e7e3",
+    1795385309
+   ]
   ],
-  "oldest_listed_with_semantic_activity": 8,
-  "prior_window_2026_11_23": {
-   "id_captured": false,
+  "interpretation": "proposed=0 is the deterministic catalog having nothing to propose, not queue loss; semantic candidates are counted separately",
+  "lesson_candidates_explicit_zero": 233,
+  "lesson_candidates_explicit_zero_note": "jobs with explicit key=0 (first pass; job set unchanged 940)",
+  "lesson_candidates_missing_key_jobs": 65,
+  "prev_window": {
+   "end_utc": "2026-11-23T05:39:38Z",
    "jobs": 57,
+   "start_utc": "2026-11-22T05:39:38Z",
+   "zero_proposed_job": {
+    "batches": 1,
+    "created_utc": "2026-11-22T22:08:29Z",
+    "finished_utc": "2026-11-22T22:09:06Z",
+    "job_id": "f5b29a8518aa492ca3b039f6a445e7e3",
+    "lesson_candidates": 0,
+    "lesson_reject_reasons": {
+     "no_evidence": 2
+    },
+    "lesson_rejections": 2,
+    "lessons_activated": 0,
+    "proposed": 0,
+    "semantic_candidates": 0,
+    "semantic_extracted": 0,
+    "semantic_reject_reasons": {},
+    "semantic_rejected": 0,
+    "status": "completed"
+   },
    "zero_proposed_jobs": 1
   },
-  "window_24h_cutoff_utc": "2026-11-23T08:33:26Z",
+  "window_24h_cutoff_utc": "2026-11-23T09:01:19Z",
   "window_24h_jobs": 3,
   "window_24h_zero_proposed_jobs": 0
  }
