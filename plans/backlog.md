@@ -2391,3 +2391,38 @@ base = UR-11b tip). Параллельно сейчас допустим тол�
 
 Дальше: **Orchestrator** — дождаться освобождения `param_catalog.py` от QRNG, затем dispatch
 UR-12 (один writer); `UR-12.4` — в UI-кластер UR-21.12.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-12: binding, 3 VERIFIED, 12.1 PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-12/binding-2026-11-24.md`
+(sha256 `560413b1e78e02aebbd37fe966ca30e897ad24ec11148eb3ecea8f93a024d215`); ревью r1 — коммит
+`3c2081f17`, `ur-12/review-r1.md`, sha256
+`9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54`, вердикт **APPROVED**,
+`blocking=[]`, Reviewer `ses_df512181dffeZVEeMMRcBJJQ0N`; кандидат `b78c28efe`
+(base `1fa1fbc22`), metadata + tests (param_catalog +32/−8, 8 тестов). Карта:
+`#ur_12_bind_2026_11_24`, `#counts_2026_11_24_ur_12`, `#gates_2026_11_24_ur_12`.
+
+Счётчики: unified-reply **262 = 184 V / 78 P** (было 181/81); UR-C **66 = 41 V / 25 P**,
+PARTIAL **1** (`UR-12.1`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-12.2` — tail читается только сборкой конспекта, окно от него не
+  зависит. `UR-12.3` — level2 по непокрытому диапазону/watermark, тот же диапазон не
+  пересобирает, текст не перезаписывается, DDL нет. `UR-12.5` — soft bound 100 и retrieval
+  старше границы (real SQLite FTS), без расширения до 1000.
+- [Row / **PARTIAL** `UR-12.1`] Backend доказан (no_op, watermark-триггер, singleflight
+  coalesce), но literal acceptance «CHAT_CONTEXT_FILL_RATIO удалён из пользовательской
+  настройки» не выполнен: ключ видим/редактируем в UI (`hidden=False`, `per_chat=True`).
+  Удаление поля — **UR-21.08/UR-F** (`web/**` вне среза). Строка остаётся PENDING + PARTIAL,
+  `covers_row_acceptance=false`; dependency зафиксирована в `ur_12`.
+- [NB / **backlog**] `UR12-R1-NB-01` — устаревшие docs/README/settings-комментарии;
+  `NB-02` — `active_consumer` level2 неточен; `NB-03` — усилить real-FTS retrieval proof.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**. Состав review **28/38 → 25/41**; три строки привязаны к
+  slice-кандидату `b78c28efe`. Probe: review 63 (12.1 mandatory, 12.2/3/5 ошибок не дают),
+  deploy — 12.1 mandatory, у трёх только approval (review-артефакт в planning master).
+  6 `required dependency UR-A` остаются.
+- [Boundaries] Deploy/SSH/LLM/прод не вызывались; visual gate не применялся (`web/**` не
+  менялся); 12.1 не заявляется VERIFIED; 12.4 — UR-21.12/UR-F. Owner QA не назначался;
+  новых гейтов нет.
+
+Дальше: следующий кластер UR-C (отдельный раздел ниже) и release preparation.

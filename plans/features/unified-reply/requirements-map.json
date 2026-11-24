@@ -1454,8 +1454,66 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "evidence": [
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-12 r1 (APPROVED): plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "observation": "r1: backend-часть подтверждена — effective_meta no_op, живой trigger по watermark/вытеснению, singleflight coalesce; НО literal acceptance «удалён из пользовательской настройки» не выполнен: ключ hidden=False, per_chat=True, видим/редактируем в UI. Удаление поля — UR-21.08/UR-F; web/** в срезе запрещён.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "test",
+          "ref": "tests/test_ur_12_summary_watermark.py — summary/watermark и параметры",
+          "observation": "test_live_trigger_ignores_fill_ratio_and_uses_watermark (:88), test_singleflight_coalesces_by_chat_key (:110), test_effective_meta_summary_watermark_contract (:340); 8 passed. Доказывает backend, не удаление поля из user setting.",
+          "artifact_path": "tests/test_ur_12_summary_watermark.py",
+          "artifact_sha256": "005253425c8d66eecb6aac3ff3d5d6a04b322b36a602e05ba10f6d2f6fc19b96",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "static",
+          "ref": "services/param_catalog.py (+32/-8) — EFFECTIVE_STATUS_META и тексты",
+          "observation": "EFFECTIVE_STATUS_META: limits.chat_context_fill_ratio=no_op; runtime-чтений нет. Ключ остаётся в _PARAM_SPECS (hidden=False, per_chat=True) — UI-удаление UR-21.08.",
+          "artifact_path": "services/param_catalog.py",
+          "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "Backend UR-12.1 доказан (no_op, watermark-триггер, singleflight), но literal acceptance «CHAT_CONTEXT_FILL_RATIO удалён из пользовательской настройки» не выполнен: ключ видим и редактируем в UI; удаление поля — UR-21.08/UR-F, web/** вне этого среза.",
+      "partial": true,
+      "partial_scope": "Backend-часть закрыта; остаток — убрать поле fill ratio из пользовательского UI/формы (UR-21.08/UR-F). До этого строка остаётся PARTIAL, несмотря на no_op в effective_meta.",
+      "ur_12": {
+        "cluster": "UR-12",
+        "plan": "3c44c2f58",
+        "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+        "target": "VERIFIED (UR-12 metadata/proof)",
+        "current": "UR-12: backend no_op/watermark/singleflight доказан; UI-удаление поля — UR-21.08/UR-F.",
+        "rows_verified": false,
+        "review_required": true,
+        "review": {
+          "commit": "3c2081f17",
+          "candidate": "b78c28efe",
+          "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "verdict": "APPROVED",
+          "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+          "blocking": []
+        },
+        "dependency": "UR-21.08/UR-F (web/**, Playwright)"
+      }
     },
     {
       "source_id": "M-00194",
@@ -1469,9 +1527,61 @@
       "acceptance": "CHAT_RUNNING_SUMMARY_TAIL остаётся внутренним fallback-параметром формирования конспекта и не является вторым барьером доступа L1/L2 к исходным репликам.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-12 r1 (APPROVED): plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "observation": "r1: tail применяется только в сборке конспекта; live-окно неизменно при tail 0/30; статус legacy и текст честные.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "test",
+          "ref": "tests/test_ur_12_summary_watermark.py — summary/watermark и параметры",
+          "observation": "test_tail_only_changes_summary_build_not_window (:174); 8 tests passed.",
+          "artifact_path": "tests/test_ur_12_summary_watermark.py",
+          "artifact_sha256": "005253425c8d66eecb6aac3ff3d5d6a04b322b36a602e05ba10f6d2f6fc19b96",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "static",
+          "ref": "services/param_catalog.py (+32/-8) — EFFECTIVE_STATUS_META и тексты",
+          "observation": "effective_meta: fill_ratio=no_op (runtime не читает), tail=legacy (только сборка конспекта), level2_min_raw_count=legacy (заменён watermark-продвижением), global_context_limit=active soft bound; значения settings 100/30/250/0.8 сохранены.",
+          "artifact_path": "services/param_catalog.py",
+          "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_12": {
+        "cluster": "UR-12",
+        "plan": "3c44c2f58",
+        "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+        "target": "VERIFIED (UR-12 metadata/proof)",
+        "current": "UR-12: tail читается только сборкой конспекта, окно от него не зависит.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "3c2081f17",
+          "candidate": "b78c28efe",
+          "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "verdict": "APPROVED",
+          "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+          "blocking": []
+        }
+      },
+      "verified_scope": "CHAT_RUNNING_SUMMARY_TAIL читается только в _build_running_summary_impl (summary_memory.py:4085), tail-блок prompt; get_window_messages использует SUMMARY_MAX_WINDOW_MESSAGES, не tail. Тест 1→4 и probe tail 0/30 не меняют окно; барьером L1/L2 не является. Каталог: legacy, consumer — сборка конспекта."
     },
     {
       "source_id": "M-00196",
@@ -1485,9 +1595,61 @@
       "acceptance": "CHAT_LEVEL2_MIN_RAW_COUNT заменён продвижением конспекта по непокрытому новому диапазону и source watermark; текст существующих конспектов сохранён, деструктивной миграции БД нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-12 r1 (APPROVED): plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "observation": "r1: live level2 по watermark; тот же диапазон не пересобирает; текст не перезаписывается; DDL нет; consumer-строка неточна (NB-02, не блокер).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "test",
+          "ref": "tests/test_ur_12_summary_watermark.py — summary/watermark и параметры",
+          "observation": "test_level2_advance_by_watermark_and_no_same_range_rebuild (:224), test_level2_does_not_overwrite_same_covered_range (:258); 8 passed.",
+          "artifact_path": "tests/test_ur_12_summary_watermark.py",
+          "artifact_sha256": "005253425c8d66eecb6aac3ff3d5d6a04b322b36a602e05ba10f6d2f6fc19b96",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "static",
+          "ref": "services/param_catalog.py (+32/-8) — EFFECTIVE_STATUS_META и тексты",
+          "observation": "effective_meta: fill_ratio=no_op (runtime не читает), tail=legacy (только сборка конспекта), level2_min_raw_count=legacy (заменён watermark-продвижением), global_context_limit=active soft bound; значения settings 100/30/250/0.8 сохранены.",
+          "artifact_path": "services/param_catalog.py",
+          "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_12": {
+        "cluster": "UR-12",
+        "plan": "3c44c2f58",
+        "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+        "target": "VERIFIED (UR-12 metadata/proof)",
+        "current": "UR-12: L2 продвигается по непокрытому диапазону/watermark, не по порогу.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "3c2081f17",
+          "candidate": "b78c28efe",
+          "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "verdict": "APPROVED",
+          "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+          "blocking": []
+        }
+      },
+      "verified_scope": "level2_advance_decision (:738) live (:4177): равный/устаревший диапазон не пересобирает (range_already_covered), новый watermark — uncovered_range_advanced; существующий текст не перезаписывается на том же диапазоне; DDL/миграций нет, settings 250 сохранён; ключ помечен legacy."
     },
     {
       "source_id": "M-00198",
@@ -1517,9 +1679,61 @@
       "acceptance": "CHAT_GLOBAL_CONTEXT_LIMIT остаётся soft bound первичного чтения и пагинации: retrieval может брать релевантную историю старше него, механического расширения до 1000 нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует services/param_catalog.py (правка каталога/legacy-параметров) — файла нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-12 r1 (APPROVED): plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "observation": "r1: real-FTS probe — retrieval старше soft bound; search_long_term не содержит CHAT_GLOBAL_CONTEXT_LIMIT; значение не расширяется.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "test",
+          "ref": "tests/test_ur_12_summary_watermark.py — summary/watermark и параметры",
+          "observation": "test_global_context_limit_is_soft_read_bound (:298); независимый probe — реальный SQLite FTS (review §3); 8 passed.",
+          "artifact_path": "tests/test_ur_12_summary_watermark.py",
+          "artifact_sha256": "005253425c8d66eecb6aac3ff3d5d6a04b322b36a602e05ba10f6d2f6fc19b96",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+          "type": "static",
+          "ref": "services/param_catalog.py (+32/-8) — EFFECTIVE_STATUS_META и тексты",
+          "observation": "effective_meta: fill_ratio=no_op (runtime не читает), tail=legacy (только сборка конспекта), level2_min_raw_count=legacy (заменён watermark-продвижением), global_context_limit=active soft bound; значения settings 100/30/250/0.8 сохранены.",
+          "artifact_path": "services/param_catalog.py",
+          "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
+          "covers_row_acceptance": false
+        }
+      ],
+      "ur_12": {
+        "cluster": "UR-12",
+        "plan": "3c44c2f58",
+        "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+        "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+        "target": "VERIFIED (UR-12 metadata/proof)",
+        "current": "UR-12: CHAT_GLOBAL_CONTEXT_LIMIT — soft bound, retrieval берёт старше.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "3c2081f17",
+          "candidate": "b78c28efe",
+          "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "verdict": "APPROVED",
+          "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Global_Context первично читает последние N (ts 51..150 при 150 строках); search_long_term/ retrieval достаёт сообщение старше границы (ts=1001 < 1051) на реальном SQLite FTS; лимит не 1000; history-пагинация от ключа не зависит. Поле помечено active soft bound."
     },
     {
       "source_id": "M-00204",
@@ -12198,5 +12412,87 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ur_12_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-12",
+    "title": "summary/watermark metadata + proof — PM binding после ревью r1",
+    "plan": "3c44c2f58",
+    "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
+    "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
+    "branch": "fix/ur-c-2-context-selection",
+    "review": {
+      "commit": "3c2081f17",
+      "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+      "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+      "verdict": "APPROVED",
+      "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+      "blocking": [],
+      "nonblocking": [
+        "UR12-R1-NB-01",
+        "UR12-R1-NB-02",
+        "UR12-R1-NB-03"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-12/builder-2026-11-24.md",
+      "commit": "b78c28efe",
+      "sha256": "b08875d6abb6da15353cc04e9e19aad347ef993ef91fbb65b8eadec5adcc8d2d"
+    },
+    "rows": {
+      "UR-12.2": "VERIFIED",
+      "UR-12.3": "VERIFIED",
+      "UR-12.5": "VERIFIED",
+      "UR-12.1": "PARTIAL (backend proven; UI removal UR-21.08/UR-F)",
+      "UR-12.4": "PENDING (UI coverage/newness — UR-21.12)",
+      "UR-C": "NOT_CLOSED"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-12/binding-2026-11-24.md",
+      "sha256": "560413b1e78e02aebbd37fe966ca30e897ad24ec11148eb3ecea8f93a024d215"
+    },
+    "dependency": "UR-12.1: UR-21.08/UR-F (удаление fill ratio из пользовательского UI)",
+    "rfl": {
+      "UR12-R1-NB-01": "BACKLOG — устаревшие docs/settings-комментарии/README",
+      "UR12-R1-NB-02": "BACKLOG — active_consumer level2 неточен",
+      "UR12-R1-NB-03": "BACKLOG — усилить real-FTS retrieval proof"
+    },
+    "verified_added": 3,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_12": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 184,
+    "PENDING": 78,
+    "changed_rows": {
+      "UR-12.2": "PENDING -> VERIFIED",
+      "UR-12.3": "PENDING -> VERIFIED",
+      "UR-12.5": "PENDING -> VERIFIED",
+      "UR-12.1": "PENDING -> PARTIAL (backend proven; UI removal UR-21.08/UR-F)"
+    },
+    "why": "UR-12 metadata/proof: tail внутренний, level2 по watermark, soft bound чтения; 12.1 остаётся PARTIAL из-за UI-удаления fill ratio (UR-21.08/UR-F).",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 41,
+      "PENDING": 25,
+      "partial_rows": 1
+    },
+    "partial_rows": [
+      "UR-12.1"
+    ],
+    "note": "PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_24_ur_12": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 25 'mandatory not [REVIEW,VERIFIED]' + 41 'no evidence bound to reviewed candidate' (было 28 + 38; UR-12.2/12.3/12.5 привязаны к slice-кандидату b78c28efe, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe (не канонический гейт): --repo = worktree кандидата b78c28efe. review — 63 (25 mandatory + 38 no-bound; UR-12.2/3/5 ошибок не дают, UR-12.1 — mandatory). deploy — UR-12.1 mandatory; у 12.2/3/5 только 'missing candidate-bound independent Reviewer approval' (review-r1.md в planning master). Гейт станет проходимым в release-чекауте, где есть оба набора.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 28/38 -> 25/41.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }
