@@ -1,0 +1,1400 @@
+{
+ "artifact": "MAC-S7-407 read-only production proof",
+ "candidate": {
+  "count": 1,
+  "meets_contract_default_threshold": 1,
+  "per_lesson_rejection_reason_persisted": false,
+  "queue_liveness": {
+   "last_job_id": "bc65e28696a94a7ca9d688f34ed75935",
+   "last_job_utc": "2026-11-24T08:23:14Z",
+   "resume_rejected_all_time": 1486
+  },
+  "row": {
+   "age_days": 13.7,
+   "confirmation_count": 1,
+   "contract_default_threshold": 1,
+   "indep": 1,
+   "lesson_id8": "85770c2c",
+   "meets_contract_default_threshold": true,
+   "origin_kind": "explicit",
+   "recheck_required": 0,
+   "rule_key": "rk_9430b6c2d8",
+   "scope": "user_in_chat",
+   "type": "social_preference"
+  }
+ },
+ "deployed": {
+  "app_version": "2.58.239",
+  "db_bytes": 5845147648,
+  "experience_contour_diff_238_239": "empty",
+  "git_dirty": 0,
+  "health_http": {
+   "body": {
+    "status": "ok",
+    "version": "2.58.239"
+   },
+   "checked_utc": "2026-11-24T08:36:07Z",
+   "status": 200
+  },
+  "main_pid": 3777360,
+  "nrestarts": 0,
+  "release": "2.58.239",
+  "sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "sqlite_user_version": 48,
+  "unit": "active"
+ },
+ "method": {
+  "counter_semantics": {
+   "all_time_proposed": 2322,
+   "all_time_semantic_candidates": 2658,
+   "lesson_candidates": "same deterministic batch counter (deployed line)",
+   "lesson_reject_reasons": "durable-candidate validation refusals (_note_rejection)",
+   "proposed": "deterministic _propose_batch only (mca_experience_jobs.py:2144-2146)",
+   "semantic_candidates": "accepted semantic candidates (mca_experience_jobs.py:3017)"
+  },
+  "mode": "one SSH login, read-only SQLite mode=ro + PRAGMA query_only=ON",
+  "personal_content": "not selected/printed (no recommendation/text columns read)",
+  "select_statements": 10,
+  "sources": {
+   "jobs": "task_jobs WHERE kind='experience.review' (full history; no prune caller in deployed code)",
+   "lessons": "mca_lessons latest version (v46 columns)",
+   "rules": "mca_lessons_semantic_templates"
+  },
+  "sql_core": [
+   "SELECT job_id,status,reason_code,created_at,finished_at,payload FROM task_jobs WHERE kind='experience.review' ORDER BY created_at,rowid",
+   "SELECT l.* FROM mca_lessons l WHERE l.version=(SELECT MAX(x.version) FROM mca_lessons x WHERE x.lesson_id=l.lesson_id)",
+   "SELECT lesson_type,rule_key FROM mca_lessons_semantic_templates",
+   "PRAGMA user_version; PRAGMA table_info(mca_lessons); PRAGMA table_info(task_jobs)"
+  ],
+  "ssh_sessions": 1,
+  "window_utc": {
+   "end": "2026-11-24T08:33:26Z",
+   "start": "2026-11-24T08:33:25Z"
+  },
+  "write_statements": 0
+ },
+ "next_actions": [
+  "Independent Reviewer r2 (not the probe author) on this artifact; writes review-r2-407.md",
+  "If exact id required: one bounded read-only window; SELECT job_id, datetime(created_at,'unixepoch') FROM task_jobs WHERE kind='experience.review' AND status IN ('completed','failed','interrupted','cancelled') AND json_extract(payload,'$.counters.proposed')=0 ORDER BY created_at;",
+  "Do not bind MAC-S7-407 status from this file; PM/Orchestrator bind after APPROVED review"
+ ],
+ "produced_on_utc": "2026-11-24T08:33:26Z",
+ "raw_output_sha256": "bc06b3e18ffdf9acbf0711c0dfb73f98025082292df973acddfa2a48af616c8a",
+ "reasons": {
+  "all_time": {
+   "lesson_reject_reasons": {
+    "forbidden_effect": 2,
+    "no_evidence": 1080
+   },
+   "semantic_parse_reasons": {
+    "json_error": 67,
+    "no_json_array": 4,
+    "no_usable_candidates": 1
+   },
+   "semantic_reject_reasons": {
+    "bad_msg_ref": 21,
+    "dispute": 154,
+    "hearsay_or_joke": 1035,
+    "low_confidence": 460,
+    "semantic_parse_error": 227
+   },
+   "semantic_truncation_reasons": {
+    "truncated_reasoning": 97
+   }
+  },
+  "all_time_sums": {
+   "activated": 2320,
+   "batches": 954,
+   "lesson_candidates": 2316,
+   "lesson_rejections": 1082,
+   "lessons_activated": 2314,
+   "proposed": 2322,
+   "reconfirmations": 488,
+   "resume_rejected": 1486,
+   "semantic_candidates": 2658,
+   "semantic_extracted": 4343,
+   "semantic_llm_unavailable": 448,
+   "semantic_parse_invalid": 76,
+   "semantic_rejected": 1897,
+   "semantic_write_failures": 0,
+   "skipped_existing": 33979,
+   "validated": 2320
+  },
+  "cumulative_analytics_inflation": {
+   "candidates_total": 20198948,
+   "cause": "cumulative chain inherited via merge_analytics; inflation observed (~8700x vs per-job sums); exact mechanism not proven in this pass",
+   "job_id": "bc65e28696a94a7ca9d688f34ed75935",
+   "lessons_activated": 20157476,
+   "lessons_rejected_by_reason": {
+    "forbidden_effect": 41472,
+    "no_evidence": 3516100
+   },
+   "source": "task_jobs.payload.analytics of newest job",
+   "usable_as_all_time": false
+  },
+  "interpretation": "proposed=0 is the deterministic catalog having nothing to propose, not queue loss; semantic candidates are counted separately and rejected by semantic_reject_reasons; durable candidates fail validation mainly on no_evidence",
+  "rejection_stage": {
+   "lesson_reject_reasons": "durable candidate validation (_note_rejection)",
+   "semantic_parse_reasons": "semantic output parsing",
+   "semantic_reject_reasons": "semantic candidate admission"
+  },
+  "window_24h": {
+   "lesson_reject_reasons": {
+    "no_evidence": 3
+   },
+   "semantic_parse_reasons": {
+    "json_error": 4
+   },
+   "semantic_reject_reasons": {
+    "bad_msg_ref": 9,
+    "dispute": 2,
+    "hearsay_or_joke": 26,
+    "low_confidence": 12
+   },
+   "semantic_truncation_reasons": {
+    "truncated_reasoning": 1
+   }
+  },
+  "window_24h_sums": {
+   "activated": 28,
+   "errors": 0,
+   "lesson_candidates": 28,
+   "lesson_rejections": 3,
+   "proposed": 28,
+   "resume_rejected": 3,
+   "semantic_batches_run": 12,
+   "semantic_candidates": 43,
+   "semantic_extracted": 93,
+   "semantic_rejected": 49,
+   "semantic_scanned": 3330,
+   "semantic_selected": 1373,
+   "semantic_write_failures": 0,
+   "validated": 28
+  }
+ },
+ "requirement": {
+  "acceptance": "Причины proposed=0 разобраны по независимым verified основаниям и semantic_reject_reasons; ноль за сутки отделён от all-time.",
+  "prior_evidence": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-23.json",
+  "req_id": "MAC-S7-407",
+  "reviewer_gap": "M5C-R1-01",
+  "slice": "M5C",
+  "source_id": "L00407",
+  "source_line": 407
+ },
+ "rules": {
+  "by_origin": {
+   "None": 6,
+   "explicit": 867,
+   "semantic": 1287,
+   "technical": 1
+  },
+  "by_status": {
+   "active": 207,
+   "candidate": 1,
+   "suspended": 1953
+  },
+  "by_type": {
+   "context": 1206,
+   "failure_pattern": 136,
+   "social_preference": 818,
+   "tool_usage": 1
+  },
+  "canonical_rules_with_lessons_without_grounds": 0,
+  "canonical_rules_without_any_lesson": 16,
+  "canonical_templates": 164,
+  "confirmation_count": {
+   "max": 1072,
+   "min": 0,
+   "sum": 11276
+  },
+  "distinct_ground_tokens_total": 3880,
+  "distinct_rules_with_lessons": 150,
+  "independent_sources_active": {
+   "1": 163,
+   "2": 23,
+   "3": 21
+  },
+  "independent_sources_state": {
+   "1": 756,
+   "2": 1041,
+   "3": 359,
+   "null": 5
+  },
+  "latest_lessons": 2161,
+  "per_rule_detail_80": [
+   {
+    "active": 191,
+    "distinct_ground_tokens": 944,
+    "ge1_independent": 814,
+    "ge2": 82,
+    "ge3": 29,
+    "max_confirm": 2,
+    "n": 814,
+    "rule_key": "rk_9430b6c2d8",
+    "statuses": {
+     "active": 191,
+     "candidate": 1,
+     "suspended": 622
+    },
+    "type": "social_preference"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 17,
+    "ge1_independent": 175,
+    "ge2": 175,
+    "ge3": 5,
+    "max_confirm": 5,
+    "n": 175,
+    "rule_key": "rk_9421740b15",
+    "statuses": {
+     "suspended": 175
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 164,
+    "ge2": 164,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 164,
+    "rule_key": "rk_b1c3d3ad12",
+    "statuses": {
+     "suspended": 164
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 56,
+    "ge1_independent": 67,
+    "ge2": 67,
+    "ge3": 28,
+    "max_confirm": 12,
+    "n": 67,
+    "rule_key": "rk_a4b80afae3",
+    "statuses": {
+     "active": 1,
+     "suspended": 66
+    },
+    "type": "context"
+   },
+   {
+    "active": 2,
+    "distinct_ground_tokens": 2651,
+    "ge1_independent": 53,
+    "ge2": 30,
+    "ge3": 29,
+    "max_confirm": 1072,
+    "n": 53,
+    "rule_key": "rk_1ad14376b8",
+    "statuses": {
+     "active": 2,
+     "suspended": 51
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 57,
+    "ge1_independent": 43,
+    "ge2": 43,
+    "ge3": 37,
+    "max_confirm": 24,
+    "n": 43,
+    "rule_key": "rk_0b386b131f",
+    "statuses": {
+     "active": 1,
+     "suspended": 42
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 24,
+    "ge1_independent": 30,
+    "ge2": 30,
+    "ge3": 30,
+    "max_confirm": 13,
+    "n": 30,
+    "rule_key": "rk_d8c8b9df73",
+    "statuses": {
+     "suspended": 30
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 24,
+    "ge1_independent": 29,
+    "ge2": 29,
+    "ge3": 24,
+    "max_confirm": 5,
+    "n": 29,
+    "rule_key": "rk_3f041accbe",
+    "statuses": {
+     "active": 1,
+     "suspended": 28
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 25,
+    "ge1_independent": 29,
+    "ge2": 29,
+    "ge3": 14,
+    "max_confirm": 6,
+    "n": 29,
+    "rule_key": "rk_58d02cc4cc",
+    "statuses": {
+     "suspended": 29
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 6,
+    "ge1_independent": 27,
+    "ge2": 27,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 27,
+    "rule_key": "rk_770ee1ad1c",
+    "statuses": {
+     "suspended": 27
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 26,
+    "ge2": 26,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 26,
+    "rule_key": "rk_bc5b424d50",
+    "statuses": {
+     "suspended": 26
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 5,
+    "ge1_independent": 25,
+    "ge2": 25,
+    "ge3": 23,
+    "max_confirm": 3,
+    "n": 25,
+    "rule_key": "rk_1faf70b71a",
+    "statuses": {
+     "suspended": 25
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 23,
+    "ge2": 23,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 23,
+    "rule_key": "rk_67f26b87f9",
+    "statuses": {
+     "suspended": 23
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 21,
+    "ge2": 21,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 21,
+    "rule_key": "rk_b3c5e78af2",
+    "statuses": {
+     "suspended": 21
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 21,
+    "ge2": 21,
+    "ge3": 21,
+    "max_confirm": 3,
+    "n": 21,
+    "rule_key": "rk_eede7aef4e",
+    "statuses": {
+     "suspended": 21
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 24,
+    "ge1_independent": 19,
+    "ge2": 19,
+    "ge3": 6,
+    "max_confirm": 9,
+    "n": 19,
+    "rule_key": "rk_20d624432f",
+    "statuses": {
+     "active": 1,
+     "suspended": 18
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 19,
+    "ge2": 19,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 19,
+    "rule_key": "rk_5825d6edcd",
+    "statuses": {
+     "suspended": 19
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 18,
+    "ge2": 18,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 18,
+    "rule_key": "rk_447e1b44d0",
+    "statuses": {
+     "suspended": 18
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 8,
+    "ge1_independent": 16,
+    "ge2": 16,
+    "ge3": 2,
+    "max_confirm": 4,
+    "n": 16,
+    "rule_key": "rk_afa5cf6afb",
+    "statuses": {
+     "suspended": 16
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 16,
+    "ge2": 16,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 16,
+    "rule_key": "rk_335ca9c8a4",
+    "statuses": {
+     "suspended": 16
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 13,
+    "ge2": 13,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 13,
+    "rule_key": "rk_9b36212ec5",
+    "statuses": {
+     "suspended": 13
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 13,
+    "ge2": 13,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 13,
+    "rule_key": "rk_e47afe439d",
+    "statuses": {
+     "suspended": 13
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 7,
+    "ge1_independent": 12,
+    "ge2": 12,
+    "ge3": 1,
+    "max_confirm": 3,
+    "n": 12,
+    "rule_key": "rk_bcbb7bce75",
+    "statuses": {
+     "suspended": 12
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 15,
+    "ge1_independent": 12,
+    "ge2": 12,
+    "ge3": 7,
+    "max_confirm": 7,
+    "n": 12,
+    "rule_key": "rk_fef679f351",
+    "statuses": {
+     "suspended": 12
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 12,
+    "ge2": 12,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 12,
+    "rule_key": "rk_6fed0afd84",
+    "statuses": {
+     "suspended": 12
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 5,
+    "ge1_independent": 11,
+    "ge2": 11,
+    "ge3": 11,
+    "max_confirm": 5,
+    "n": 11,
+    "rule_key": "rk_b40396bffb",
+    "statuses": {
+     "suspended": 11
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 11,
+    "ge1_independent": 11,
+    "ge2": 11,
+    "ge3": 5,
+    "max_confirm": 3,
+    "n": 11,
+    "rule_key": "rk_859ea59b9a",
+    "statuses": {
+     "active": 1,
+     "suspended": 10
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 11,
+    "ge2": 11,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 11,
+    "rule_key": "rk_e00614bc6e",
+    "statuses": {
+     "suspended": 11
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 10,
+    "ge2": 10,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 10,
+    "rule_key": "rk_d3fe0f5f63",
+    "statuses": {
+     "suspended": 10
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 10,
+    "ge2": 10,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 10,
+    "rule_key": "rk_4e2f2a24d7",
+    "statuses": {
+     "suspended": 10
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 9,
+    "ge2": 9,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 9,
+    "rule_key": "rk_1f16f62f86",
+    "statuses": {
+     "suspended": 9
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 9,
+    "ge2": 9,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 9,
+    "rule_key": "rk_a93140f342",
+    "statuses": {
+     "suspended": 9
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 8,
+    "ge2": 8,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 8,
+    "rule_key": "rk_1c50012d4a",
+    "statuses": {
+     "suspended": 8
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 9,
+    "ge1_independent": 8,
+    "ge2": 8,
+    "ge3": 8,
+    "max_confirm": 4,
+    "n": 8,
+    "rule_key": "rk_2e7ff47d4a",
+    "statuses": {
+     "active": 1,
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 8,
+    "ge2": 8,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 8,
+    "rule_key": "rk_ea2e50f05f",
+    "statuses": {
+     "suspended": 8
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_6947d6d771",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_4f8f4e4137",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 1,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_54072052a6",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_76ef053e94",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 3,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_46915377e9",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_d7588ad913",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_d3f04d4ead",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_9058ca748a",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_55136def26",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 3,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_ee8607dc8a",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 2,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_12ba98bcdf",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 7,
+    "rule_key": "rk_c0edbf20a1",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 5,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 1,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_7df6c88024",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 8,
+    "ge1_independent": 7,
+    "ge2": 7,
+    "ge3": 2,
+    "max_confirm": 3,
+    "n": 7,
+    "rule_key": "rk_11d00fe21c",
+    "statuses": {
+     "suspended": 7
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_8e9c26e7a8",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_5c4bc7c2b1",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_b1c531cdb3",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_3833dc3587",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 25,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 4,
+    "max_confirm": 17,
+    "n": 6,
+    "rule_key": "rk_38df8026d1",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_6d355878ad",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_3273615863",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_6766459f59",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 6,
+    "ge2": 6,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 6,
+    "rule_key": "rk_f870839d0f",
+    "statuses": {
+     "suspended": 6
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 9,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 2,
+    "max_confirm": 4,
+    "n": 5,
+    "rule_key": "rk_85261b500f",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 6,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 1,
+    "max_confirm": 3,
+    "n": 5,
+    "rule_key": "rk_b56d38daf2",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 5,
+    "rule_key": "rk_15b8912683",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 5,
+    "max_confirm": 3,
+    "n": 5,
+    "rule_key": "rk_a882ad4904",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 2,
+    "max_confirm": 3,
+    "n": 5,
+    "rule_key": "rk_06391c20d0",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 5,
+    "rule_key": "rk_3583600278",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 5,
+    "max_confirm": 3,
+    "n": 5,
+    "rule_key": "rk_889219a2d0",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 5,
+    "rule_key": "rk_a14b670b78",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 5,
+    "rule_key": "rk_7fb79b49e9",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 5,
+    "max_confirm": 4,
+    "n": 5,
+    "rule_key": "rk_1b38b853fd",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 6,
+    "ge1_independent": 5,
+    "ge2": 5,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 5,
+    "rule_key": "rk_b506fc2be7",
+    "statuses": {
+     "suspended": 5
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 12,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 3,
+    "max_confirm": 7,
+    "n": 4,
+    "rule_key": "rk_7f62cbe75c",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_e52b2ae1f8",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 4,
+    "max_confirm": 4,
+    "n": 4,
+    "rule_key": "rk_5651e936f8",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 1,
+    "distinct_ground_tokens": 5,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_728180b27c",
+    "statuses": {
+     "active": 1,
+     "suspended": 3
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_f3c96d5ba0",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_916fdb6787",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_5d21ba5277",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 3,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 4,
+    "max_confirm": 3,
+    "n": 4,
+    "rule_key": "rk_70cdeba760",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_177f9dd291",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "context"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 2,
+    "ge1_independent": 4,
+    "ge2": 4,
+    "ge3": 0,
+    "max_confirm": 2,
+    "n": 4,
+    "rule_key": "rk_6d9333a761",
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "failure_pattern"
+   },
+   {
+    "active": 0,
+    "distinct_ground_tokens": 4,
+    "ge1_independent": 1,
+    "ge2": 1,
+    "ge3": 1,
+    "max_confirm": 1,
+    "n": 4,
+    "rule_key": null,
+    "statuses": {
+     "suspended": 4
+    },
+    "type": "social_preference"
+   }
+  ],
+  "per_rule_detailed": 80,
+  "per_rule_redaction": "rule_key replaced by rk_sha256[:10] (tokens may embed participant names)",
+  "per_rule_total": 150,
+  "per_rule_truncated": true
+ },
+ "safety": {
+  "acl_writes": 0,
+  "deploy": false,
+  "git_status_may_refresh_index_stat_cache": true,
+  "llm_calls": 0,
+  "prod_temp_files": 0,
+  "product_writes": 0,
+  "settings_writes": 0,
+  "telegram": false
+ },
+ "verdict": {
+  "all_time_reason_counts": "PROVEN",
+  "daily_vs_all_time_separation": "PROVEN",
+  "exact_cause_of_remaining_candidate": "NOT_PROVEN",
+  "exact_id_of_prior_single_zero_proposed_job": "NOT_PROVEN",
+  "per_rule_independent_grounds": "PROVEN (aggregate over 150; detailed 80)",
+  "reason": "probe author cannot self-approve; independent Reviewer verdict required",
+  "verified_claimed": false
+ },
+ "zero_proposed": {
+  "all_time_terminal_jobs": 940,
+  "all_time_zero_lesson_candidates_jobs": 233,
+  "all_time_zero_proposed_jobs": 294,
+  "all_time_zero_proposed_listed": 50,
+  "all_time_zero_proposed_truncated": true,
+  "oldest_listed_span": [
+   "2026-10-05T06:11:49Z",
+   "2026-11-09T02:39:12Z"
+  ],
+  "oldest_listed_with_semantic_activity": 8,
+  "prior_window_2026_11_23": {
+   "id_captured": false,
+   "jobs": 57,
+   "zero_proposed_jobs": 1
+  },
+  "window_24h_cutoff_utc": "2026-11-23T08:33:26Z",
+  "window_24h_jobs": 3,
+  "window_24h_zero_proposed_jobs": 0
+ }
+}

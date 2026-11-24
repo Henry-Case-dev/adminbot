@@ -9024,6 +9024,22 @@
      ]
     }
    ]
+  },
+  {
+   "id": "OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX",
+   "received": "2026-11-24",
+   "origin": "owner chat 2026-11-24 (corrective to existing embedding/VMQ/IBM/QRNG-UX requirements)",
+   "reconciled": false,
+   "kind": "amendment",
+   "note": "Explicit owner corrective, not a new epic: (1) simplify embedding compatibility (provider/key change is not an embedding-space change; drop duplicate MSI/PCI/admission/compat gates that do not protect data; keep dimension/numeric/generation-parameter validation); (2) real model-change UX with background rebuild (no rebuild now, model unchanged); (3) unblock VMQ RC1-RC7 on the current NanoGPT+Google configuration with current-environment evidence; (4) finish IBM P5A/P5B including admin API key/CRN fields and runtime adapter without requiring the owner's credentials; (5) simplify the Randomness admin UX (one editable fallback sequence, effective source, statuses, technical detail collapsed); (6) amendments only, keep auto-continuing the durable queue, use Arbiter only per contract.",
+   "source_path": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
+   "source_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
+   "target_task_ids": [
+    "vmq-onto-01",
+    "p0-embed-503-failover",
+    "mod-acl-ux-01"
+   ],
+   "coverage_refs": []
   }
  ],
  "source_inventory": {
