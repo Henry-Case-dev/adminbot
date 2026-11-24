@@ -1,0 +1,88 @@
+{
+  "release": "2.58.243",
+  "slice": "VMQ-MEM-RC1-RC7",
+  "rows": ["VMQ-MEM-02", "VMQ-MEM-03", "VMQ-MEM-04"],
+  "deploy_mode": "code-only",
+  "verdict": "DEPLOY_OK",
+  "deployed_sha": "10f7c0f5e52cc0eb6efbb88e78e01943d449a3c6",
+  "deployed_tree": "28aff208fa4641d4ac1800d993fc40e0cc4af13d",
+  "product_tree": "d340bf473e9c7742ca00e019713114c33d56aa21",
+  "version": "2.58.243",
+  "base_sha": "ff226ca0ae187e8f41fa6cbb3de5317bdcce8f6e",
+  "base_version": "2.58.242",
+  "authorization": {
+    "artifact": "plans/features/vmq-onto-01/evidence/release-2.58.243/delta-review-r1.md",
+    "sha256": "0ecfc45ad7ba0e72cadbeb56423e16565579a7d63a0783a89602d57098fc4b76",
+    "verdict": "APPROVED_FOR_DEPLOY",
+    "blocking_findings": 0
+  },
+  "manifest": {
+    "deployed_at": "2026-11-24T16:07:06.235924Z",
+    "previous_sha": "ff226ca0ae187e8f41fa6cbb3de5317bdcce8f6e",
+    "previous_version": "2.58.242",
+    "dirty_tracked": false,
+    "effect": "deploy"
+  },
+  "backup": {
+    "path": "backups/predeploy-258243-20261124T160301Z.db",
+    "bytes": 5943320576,
+    "sha256": "177503513a53cbf34c430da17690e67f61427b1454a34607f10c9e458ba8cf3c",
+    "quick_check": "ok",
+    "schema_sha16": "93fe8dba8ba2f34b",
+    "mode": "connection_backup",
+    "elapsed_s": 122.7
+  },
+  "health": {"local": "2.58.243", "public": "2.58.243"},
+  "identity": {
+    "code": "verified_deployed",
+    "deployed_sha": "10f7c0f5e52cc0eb6efbb88e78e01943d449a3c6",
+    "checkout_sha": "10f7c0f5e52cc0eb6efbb88e78e01943d449a3c6",
+    "consistent": true,
+    "dirty": false
+  },
+  "schema": {"user_version": 48, "tables": 130, "migrations": "37/48", "ddl": 0},
+  "service": {"nrestarts": 0, "main_pid": 3904044, "procs": 1},
+  "served": {
+    "app_js_bytes": 2676044,
+    "app_js_sha256": "52be44385c3fcddffa8f8c44c67555a6080dec8fe87a7972d58e536c264ae809",
+    "index_pins": ["app.css?v=2.58.243", "app.js?v=2.58.243"],
+    "disk_local_public_equal": true
+  },
+  "journal_since_restart": {"lines": 1531, "error": 2, "critical": 0, "traceback": 0, "release_markers": 0},
+  "episodes": {
+    "mca_episodes": 265,
+    "mca_stories": 265,
+    "mca_story_episode_links": 265,
+    "graph_facts": 39839,
+    "smart_messages": 2111101
+  },
+  "rc2": {"target_position": 2, "years": [2025], "p50_ms": 145.9},
+  "rc3": {
+    "explicit_year": {"rows": 12, "years": {"2025": 12}, "out_of_year_dropped": 11, "breadth_cap": 11},
+    "current_state": {"rows": 12, "years": {"2026": 12}}
+  },
+  "semantic_knn": {
+    "graph_facts_vec": 39952,
+    "rows": 8,
+    "years": [2026],
+    "dim": 3072,
+    "knn_ms": 72.3,
+    "embed_fallback": "primary 503, fallback OK"
+  },
+  "reserve": {
+    "quantum_draws": 5399,
+    "pseudorandom_draws": 44,
+    "reserve_remaining": 2102,
+    "provider_reserve": {"ibm_quantum": 0, "anu": 1079, "lfdr": 1023},
+    "prng_active": false
+  },
+  "focused_tests": {"files": 7, "passed": 31, "elapsed_s": 4.8},
+  "disk": {"avail_final": 53694103552, "cleanup_freed": 5609562112, "keep": 2},
+  "rollback": {
+    "code_only_sha": "ff226ca0ae187e8f41fa6cbb3de5317bdcce8f6e",
+    "executed": false,
+    "ddl": 0,
+    "migrations": 0,
+    "flags": 0
+  }
+}
