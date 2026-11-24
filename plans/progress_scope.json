@@ -4817,8 +4817,10 @@
    "status": "REVIEW",
    "source_path": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
    "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
-   "maps": [],
-   "coverage_complete": false,
+   "maps": [
+    "plans/features/vmq-onto-01/requirements-map-cognitive-research-2026-11-24.json"
+   ],
+   "coverage_complete": true,
    "queue_position": 45,
    "priority": "P3",
    "priority_label": "planned",
@@ -4835,7 +4837,8 @@
    "updated": "2026-11-20T17:15:00+12:00",
    "result_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
    "result_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-   "review_note": "Research doc produced; independent review not yet performed; nonblocking P3."
+   "review_note": "Research doc produced; independent review not yet performed; nonblocking P3.",
+   "map_note": "2026-11-24: dedicated coverage map created (7 required rows, all REVIEW) so project-wide requirements progress is measurable; the research stays nonblocking."
   },
   {
    "id": "p0-history-coverage-temporal-egress-01",
