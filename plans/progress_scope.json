@@ -4288,6 +4288,58 @@
        }
       ],
       "recorded_at": "2026-11-24"
+     },
+     {
+      "candidate": "46e059e6c",
+      "review_ref": "plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-25.md#sha256=b5f997a60ccd73c8f6f70f0230e4d01254deeb7e78694bc03996e6662834fa3f",
+      "reviewer_session": "ses_df35b73deffeTicMaQUD2TVuth",
+      "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+      "scope": "UR-C-CLOCK r2 targeted re-review (URC-CLOCK-R1 fix)",
+      "blocking_findings": [],
+      "resolved_findings": [
+       {
+        "id": "URC-CLOCK-R1",
+        "status": "RESOLVED",
+        "evidence_ref": "plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-25.md#sha256=b5f997a60ccd73c8f6f70f0230e4d01254deeb7e78694bc03996e6662834fa3f"
+       }
+      ],
+      "nonblocking_findings": [
+       {
+        "id": "URC-CLOCK-N1",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N2",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N3",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N4",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N5",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N6",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N7",
+        "classification": "BACKLOG_ONLY"
+       },
+       {
+        "id": "URC-CLOCK-N8",
+        "classification": "BACKLOG_ONLY"
+       }
+      ],
+      "recorded_at": "2026-11-24"
      }
     ]
    }
