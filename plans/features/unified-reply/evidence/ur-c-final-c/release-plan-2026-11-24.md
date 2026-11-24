@@ -1,8 +1,8 @@
 # UR-C — release plan (PM, 2026-11-24)
 
-Роль: **PM**. Локальное время 2026-11-24 18:35 +12:00 (2026-11-24 06:35Z).
-Режим: планирование/rebind; продукт/тесты/конфиг не менялись. Deploy/SSH/LLM/прод не вызывались.
-Assembly выполнен Builder, delta review APPROVED; **deploy ещё не выполнялся**.
+Роль: **PM**. Локальное время 2026-11-24 19:05 +12:00 (2026-11-24 07:05Z).
+Режим: планирование/rebind/deploy-binding; продукт/тесты/конфиг не менялись.
+Assembly выполнен Builder, delta review APPROVED; **deploy 2.58.239 выполнен DevOps**.
 
 Вход: binding `ur_c_final_c_bind_2026_11_24` (`a2624fe4f`, review `b80d7d961`, UR-23.6
 `ac8ceb703`), карта **262 = 209 V / 53 P**, UR-C **66 = 66 V / 0 P**, PARTIAL **0**;
@@ -20,12 +20,35 @@ merge-proof clean). 66 UR-C строк привязаны к actual RC; map `can
 Гейты: `plan 0`, `review 0`, `deploy 0`; `release 1` — только `deployed_commit` (deploy
 не выполнялся). Deploy готов к predeploy approval на exact RC. См. §10.
 
+**Update 2026-11-24 (deployed):** выложен **exact `6123a1469` / 2.58.239**; deploy evidence
+`998e5c6ca` (`deploy-2026-11-25.md`, sha `05f548d0…`). Health 200 local+public, NRestarts 0,
+SQLite 48/DDL 0, флаги ON; probe `output_reserve_source=ratio_fallback` (нет provider
+max-output — не дефект). Map `deployed_commit=6123a1469`, `deployed_release=2.58.239`;
+release gate **0**. Живой Direct-turn/`context-diagnostics` — natural-turn observation,
+не release blocker. См. §11.
+
 ```json
 {
   "decision": "ur_c_release_plan",
   "recorded_at": "2026-11-24",
-  "release_allowed_now": false,
-  "blocking": ["deploy/postdeploy evidence (deploy не выполнялся)"],
+  "release_allowed_now": true,
+  "blocking": [],
+  "status": "DEPLOYED",
+  "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "deployed_version": "2.58.239",
+  "deploy_evidence": {
+    "commit": "998e5c6ca",
+    "path": "plans/features/unified-reply/evidence/release-2.58.239/deploy-2026-11-25.md",
+    "sha256": "05f548d03afff1a5d14157d754ea5190930c107c3b7d323ca7544c2ec09d2384",
+    "verdict": "DEPLOY_OK"
+  },
+  "postdeploy_observation": {
+    "live_direct_turn": false,
+    "context_diagnostics_available": "unobserved",
+    "reason_code_repetition": "unobserved",
+    "status": "natural_turn_pending",
+    "release_blocker": false
+  },
   "ur_a_dependency_resolved": true,
   "ur_a_after": {"total": 16, "VERIFIED": 16, "PENDING": 0},
   "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
@@ -43,8 +66,7 @@ merge-proof clean). 66 UR-C строк привязаны к actual RC; map `can
     "verdict": "APPROVED"
   },
   "rebind_done": true,
-  "gates": {"plan": 0, "review_UR_C": 0, "deploy_UR_C": 0, "release_UR_C": 1,
-            "release_error": "map deployed_commit does not match actual deployment"},
+  "gates": {"plan": 0, "review_UR_C": 0, "deploy_UR_C": 0, "release_UR_C": 0},
   "proposed_version": "2.58.239",
   "release_branch": "release/unified-reply-ur-c-2.58.239",
   "ddl": 0,
@@ -54,7 +76,7 @@ merge-proof clean). 66 UR-C строк привязаны к actual RC; map `can
   "qrng_ibm_p5b_included": false,
   "delivery_applicable": false,
   "deploy_ready": true,
-  "deployed": false,
+  "deployed": true,
   "new_gates": 0,
   "owner_qa": false
 }
@@ -250,3 +272,29 @@ rollback runbook. Delivery не применим.
 
 Дальше: Orchestrator — predeploy approval → deploy exact `6123a1469` → postdeploy evidence →
 release gate. Delivery не применим.
+
+
+## 11. Deployed result 2.58.239 (2026-11-24, exact RC)
+
+- **Deployed:** `6123a1469` / **2.58.239**, base/rollback `b81ec52aa` (2.58.238);
+  deploy evidence `998e5c6ca`, `release-2.58.239/deploy-2026-11-25.md`,
+  sha256 `05f548d03afff1a5d14157d754ea5190930c107c3b7d323ca7544c2ec09d2384`,
+  verdict **DEPLOY_OK**.
+- **Health/identity:** `/healthz` 200 local+public, version 2.58.239; service active,
+  NRestarts 0, 1 процесс; served bytes == git == HTTP; `APP_VERSION=2.58.239`.
+- **Schema/DDL:** SQLite 48, `pending=[]`, DDL 0, PG DDL 0; pre-deploy backup
+  `predeploy-258239-20261124T061843Z.db`, sha256 `f88fc8e0…`, `quick_check=ok`.
+- **Flags:** `DIRECT_RESERVE_MODEL_AWARE_ENABLED=ON`, `AUTO_BUDGET_RESOLVER_ENABLED=ON`,
+  `MODEL_CAPACITY_RESOLVER_ENABLED=ON`; env overrides 0; settings/chat overrides не сбрасывались.
+- **Probe:** `output_reserve_source=ratio_fallback`, `model_max_output_tokens=null`
+  (провайдер не отдаёт max-output) — честная деградация по контракту, не дефект.
+- **Map:** `deployed_commit=6123a1469`, `deployed_release=2.58.239`; release gate **0**.
+- **Postdeploy observation:** живой Direct-turn не выполнялся (LLM запрещён в задаче);
+  `context-diagnostics.available`, live `reason_code`/`repetition` — natural-turn pending,
+  не release blocker, не заявляются проверенными.
+- **Disk:** free 54 956 621 824 B; deploy pool keep=2; cleanup freed 5 245 775 872 B.
+- **Rollback:** не выполнялся; готовность code-only `b81ec52aa`, env
+  `DIRECT_RESERVE_MODEL_AWARE_ENABLED=0`, DDL 0.
+
+Дальше: наблюдение первого естественного Direct-turn (агентское, без owner QA); при
+появлении данных — compact postdeploy update. Новых гейтов/задач/очередей нет.

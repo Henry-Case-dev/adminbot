@@ -2917,3 +2917,39 @@ RC **`6123a1469`** (base `b81ec52aa`/2.58.238, functional `a2624fe4f`, evidence 
   не входит; QRNG release отдельный, не UR-C blocker.
 - [Boundaries] Docs/planning-only: продукт/тесты/конфиг/DDL не менялись; deploy/SSH/LLM
   не вызывались; owner QA/новых гейтов/задач/очередей нет.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: 2.58.239 deployed; release gate 0)
+
+Основание: `plans/features/unified-reply/evidence/release-2.58.239/deploy-2026-11-25.md`
+(commit `998e5c6ca`, sha256 `05f548d03afff1a5d14157d754ea5190930c107c3b7d323ca7544c2ec09d2384`,
+verdict **DEPLOY_OK**); release plan `ur-c-final-c/release-plan-2026-11-24.md`
+(sha256 `c743711d59300fe0028a024e694da81f3100eb32ba16bea5f7578dc9a9533629`).
+Карта: `#release_deploy_2026_11_24`, `#gates_2026_11_24_release_deploy`;
+`deployed_commit=6123a1469`, `deployed_release=2.58.239`.
+
+- [Deploy / **OK**] Выложен **exact `6123a1469` / 2.58.239** (base/rollback `b81ec52aa`
+  / 2.58.238; evidence tip `8bccc274` docs-only не выкладывался). Health 200 local+public,
+  APP_VERSION 2.58.239, NRestarts 0, 1 процесс, SQLite 48/DDL 0, journal 0 ERROR/Traceback.
+- [Backup/disk] `predeploy-258239-20261124T061843Z.db`, sha256 `f88fc8e0…`,
+  quick_check ok, user_version 48; deploy pool keep=2; cleanup freed 5 245 775 872 B;
+  free 54 956 621 824 B.
+- [Flags] `DIRECT_RESERVE_MODEL_AWARE_ENABLED=ON`, `AUTO_BUDGET_RESOLVER_ENABLED=ON`,
+  `MODEL_CAPACITY_RESOLVER_ENABLED=ON`; env overrides 0; настройки/chat-override не сбрасывались.
+- [Probe] `output_reserve_source=ratio_fallback`, `model_max_output_tokens=null` —
+  провайдер не отдаёт max-output; честная деградация по контракту, не дефект deploy.
+- [Release gate / **0**] `plan 0`; `review 0`; `deploy 0`; **`release 0`**
+  (`--candidate 6123a1469 --deployed-commit 6123a1469`). `gates_waived=0`.
+  Строки/acceptance не менялись: **262 = 210 V / 52 P**, UR-C 66/66, UR-A 16/16.
+- [Postdeploy observation / **pending, not blocker**] Живой Direct-turn не выполнялся
+  (LLM запрещён в deploy-задаче); `context-diagnostics.available`, live `reason_code` и
+  `repetition` остаются непроверенными до первого естественного turn. Это наблюдение,
+  не release blocker; verified-live не заявляется. Owner QA не назначается.
+- [Rollback] Не выполнялся; готовность code-only `b81ec52aa` (2.58.238), env
+  `DIRECT_RESERVE_MODEL_AWARE_ENABLED=0`, DDL 0; backup на месте.
+- [QRNG] UI-06 `196447979`, UI-07 `3cd6270f3`; IBM/P5B внешний, QRNG release отдельный,
+  не UR-C blocker.
+- [Boundaries] Только map/backlog/evidence; product/tests/config не менялись;
+  deploy/SSH/LLM из PM-задачи не вызывались; новых гейтов/задач/очередей нет.
+
+Дальше: release 2.58.239 закрыт; Orchestrator — post-closure queue validation и следующая
+dependency-ready задача. Пассивное natural-turn наблюдение не занимает execution slot.

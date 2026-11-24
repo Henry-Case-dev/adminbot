@@ -3,8 +3,8 @@
   "source_path": "plans/owner_inputs/2026-11-05-unified-reply.md",
   "source_sha256": "68ef29be4ac838b80ade0507e76c94eb1ec8046fb9b3bca99d293aefc121f25a",
   "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
-  "deployed_commit": "edd7d47255c36ec5ce4504a086c5db87798518cf",
-  "deployed_release": "2.58.189",
+  "deployed_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "deployed_release": "2.58.239",
   "candidate_note": "ОБНОВЛЕНИЕ 2026-11-12 (выкладка 2.58.189 выполнена): выложенный кандидат — edd7d47255c36ec5ce4504a086c5db87798518cf (ветка release/2.58.189, дерево ba196a9b), прод 2.58.189, схема v47, Δ DDL = 0, откат c087253d (2.58.188). Релиз вывозит порт f328611f, а не ветку среза ur/f-inspector-step1: второй независимый ревьюер измерил расхождение ветки с портом в 121 файл при идентичных routes.py, turn_trace.py, index.html и JS-тесте (app.js отличается одним комментарием); edd7d472 = этот порт + два релизных коммита (пины версии и digest ROUTES_SHA256_F11), продуктовые файлы байт-в-байт. Два независимых живых ревью на d3e74eef — оба Approved; по ним UR-20.6 и UR-20.7 привязаны VERIFIED, родитель UR-20 закрыт по фактическим статусам девяти агрегируемых строк. Пост-деплойная проверка сделана на реальном ходе, записанном уже после выкладки (trace_id 71a18f9a940041a7af749a75936da6d1, чат -1004482340693): 200 и available=true, context.l1.slot = main из фактической записи хода, delivery.outcome = success, source.reply_to_ts присутствует; трасса прошлого релиза честно отдаёт null для новых полей — принятое поведение, а не дефект (notes[NOTE-2026-11-12-UR-F-OLD-TRACE-NULL]). Отданный /web/app.js побайтово равен протестированному блобу. Прежнее состояние записи (2026-11-11): ОБНОВЛЕНИЕ 2026-11-11 (привязка доработки шага 3): текущий проверенный кандидат — b457ad0e41d40a3d73f8ab2926bd0eba8dc83193 (ветка ur/f-inspector-step1, родитель 3713298cd2bd4ee4a8d41e546b7cb8fecece27f9, база dbf89a96), ревью Approved; по нему VERIFIED привязаны UR-20.4 (дата reply-parent), UR-20.5 (дата/диапазон конспекта), UR-20.8 (локальное время хода со смещением), а UR-20.6 остаётся PENDING ровно на поле слота L1 (`l1.slot`). Выкладки нет: прод — 2.58.185/186, доработка ждёт отдельного релиза (notes[NOTE-2026-11-11-UR-F-STEP3-GAPS-NOT-DEPLOYED]). Живой проход Browser Use по этому кандидату не завершён (notes[NOTE-2026-11-11-UR-F-STEP3-BU-LIMITATION]). Предыдущее состояние записи: candidate_commit — последний проверенный кандидат: срез UR-F, шаг 3 (UI инспектора хода), dbf89a96bf1979b515dc1294d20ce75125100f4f, ветка ur/f-inspector-step1, родитель d82705170367cef0f5e5c5e5d1412f03dce2d441, база 92070d0e, ревью Approved. Закрыты все три шага среза: шаг 1 (durable events, c9ef6e7281fe8cbdfdb4039af66f56fc6c4673da), шаг 2 (проекция API, d8270517) и шаг 3 (UI: подписи, карточки, сворачивание, mobile-first приёмка). Шаг 3 закрыт по UI, но срез НЕ выложен: ветка не влита, переноса на текущую прод-линию и деплоя не было (см. notes[NOTE-2026-11-11-UR-F-STEP3-NOT-RELEASED]); строки UR-20.4/20.5/20.6/20.8 остаются PENDING по недопоставленным частям, UR-20.7 — VERIFIED. Предыдущий кандидат поля — UR-SRC-DATE: 7cf8e1699d2a689c5a4249da9478ac4215e5701d (ветка fix/search-source-dates, родитель 82d21889, база 92070d0e), ревью Approved с DONE на уровне строки UR-SRC-DATE. deployed_commit — фактический выкат: 77a63bc523ce3e5f5537cf11e8d0a3a9737e01f7, ветка release/2.58.184 (релиз 2.58.184), собранный из 0fed584598cbf103017a401a117eee236e2be0e5 (2.58.183) переносом среза combined-diff'ом 92070d0e..7cf8e169 (продуктовый коммит 5e85f990). Это семантический перенос кандидата на релизную линию, а не равенство SHA: одиночный cherry-pick 7cf8e169 конфликтовал и терял импорт services.search_aggregator в direct_execution.py. Идентичность среза подтверждена побайтово по tests/test_search_source_dates.py (sha256 fa3e3cae…, как в кандидате); DDL нет (user_version=47 до и после); security-блобы (permissions.py, avatars.py, deps.py) и text_morphology.py/summary_memory.py/mca_retrieval_context.py не изменены относительно 0fed5845. КОНТРОЛЬНЫЙ ПРОХОД 2026-11-11: более глубокое ревью того же кандидата нашло в строках поиска/инструмента внутренние коды (execute_web_search, search_timeout, l1_silent, source_restored, form_guard_leak_blocked), сырую карту llm_calls и text_source — закрытие UR-20.7 ПЕРЕКРЫТО, строка снова PENDING (см. review_evidence[UR-F / шаг 3 — контрольный проход по расшифровке кодов]), исправление в работе; UR-20.4/20.5/20.8 остаются VERIFIED, UR-20.6 — PENDING по слоту L1.",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
@@ -16681,11 +16681,11 @@
   "ur_c_release_plan_2026_11_24": {
     "at": "2026-11-24",
     "slice": "UR-C",
-    "status": "REBIND_DONE_NO_DEPLOY",
-    "title": "release plan / assembly / RC rebind UR-C (no deploy)",
+    "status": "DEPLOYED",
+    "title": "release plan / assembly / RC rebind / deploy UR-C",
     "decision_ref": "plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md",
-    "decision_sha256": "4bb655dc13f0a9adc26e0a919abd43411e9f0fde2249f46fcdfc795073bbf80b",
-    "release_allowed_now": false,
+    "decision_sha256": "c743711d59300fe0028a024e694da81f3100eb32ba16bea5f7578dc9a9533629",
+    "release_allowed_now": true,
     "ur_a_dependency_resolved": true,
     "ur_a_after": {
       "total": 16,
@@ -16695,7 +16695,6 @@
     "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
     "ur_01_7_review": "0de3036a3",
     "blocking": [
-      "deploy/postdeploy evidence (deploy не выполнялся)"
     ],
     "rc": "6123a1469bbfe1019d0a1ecdb65c383988444655",
     "rc_evidence_tip": "8bccc27414d95551d908fa423bcb5aca43b0cf04",
@@ -16706,14 +16705,28 @@
       "verdict": "APPROVED"
     },
     "rebind_done": true,
-    "deployed": false,
+    "deployed": true,
     "deploy_ready": true,
+    "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "deployed_version": "2.58.239",
+    "deploy_evidence": {
+      "commit": "998e5c6ca",
+      "path": "plans/features/unified-reply/evidence/release-2.58.239/deploy-2026-11-25.md",
+      "sha256": "05f548d03afff1a5d14157d754ea5190930c107c3b7d323ca7544c2ec09d2384",
+      "verdict": "DEPLOY_OK"
+    },
+    "postdeploy_observation": {
+      "live_direct_turn": false,
+      "context_diagnostics_available": "unobserved",
+      "reason_code_repetition": "unobserved",
+      "status": "natural_turn_pending",
+      "release_blocker": false
+    },
     "gates": {
       "plan": 0,
       "review_UR_C": 0,
       "deploy_UR_C": 0,
-      "release_UR_C": 1,
-      "release_error": "map deployed_commit does not match actual deployment"
+      "release_UR_C": 0
     },
     "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
     "base_version": "2.58.238",
@@ -17019,5 +17032,94 @@
       "PENDING": 52,
       "ur_c_verified": 66
     }
+  },
+  "release_deploy_2026_11_24": {
+    "at": "2026-11-24",
+    "release": "2.58.239",
+    "status": "DEPLOY_OK",
+    "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "base_rollback": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "base_version": "2.58.238",
+    "evidence": {
+      "commit": "998e5c6ca",
+      "path": "plans/features/unified-reply/evidence/release-2.58.239/deploy-2026-11-25.md",
+      "sha256": "05f548d03afff1a5d14157d754ea5190930c107c3b7d323ca7544c2ec09d2384",
+      "verdict": "DEPLOY_OK"
+    },
+    "health": {
+      "local": 200,
+      "public": 200,
+      "version": "2.58.239"
+    },
+    "service": {
+      "active": "active",
+      "nrestarts": 0,
+      "procs": 1
+    },
+    "schema": {
+      "sqlite": 48,
+      "pending": [],
+      "ddl": 0,
+      "pg_ddl": 0
+    },
+    "backup": {
+      "path": "/var/www/admin_bot/backups/predeploy-258239-20261124T061843Z.db",
+      "sha256": "f88fc8e01b1569e7be2272d7029c92f1a5f53d07b1fd2d71b44cbcdf6ec97d8f",
+      "quick_check": "ok",
+      "user_version": 48
+    },
+    "flags": {
+      "direct_reserve_model_aware": true,
+      "auto_budget_resolver": true,
+      "model_capacity_resolver": true,
+      "env_overrides": 0
+    },
+    "probe": {
+      "output_reserve_source": "ratio_fallback",
+      "model_max_output_tokens": null,
+      "reason": "provider max-output metadata absent; conformant fallback, not a deploy defect"
+    },
+    "postdeploy_observation": {
+      "live_direct_turn": false,
+      "context_diagnostics_available": "unobserved",
+      "reason_code_repetition": "unobserved",
+      "status": "natural_turn_pending",
+      "release_blocker": false,
+      "note": "LLM generation prohibited in deploy task; natural turn pending, not claimed verified"
+    },
+    "disk": {
+      "avail_final_bytes": 54956621824,
+      "deploy_pool_keep": 2,
+      "cleanup_freed_bytes": 5245775872
+    },
+    "rollback": {
+      "executed": false,
+      "code_only_sha": "b81ec52aa4834896c8e901269e69058612ae81bf",
+      "env_kill_switch": "DIRECT_RESERVE_MODEL_AWARE_ENABLED=0",
+      "ddl": 0
+    },
+    "map": {
+      "deployed_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+      "deployed_release": "2.58.239",
+      "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+      "release_gate": 0
+    },
+    "counts": {
+      "total": 262,
+      "VERIFIED": 210,
+      "PENDING": 52,
+      "ur_c_verified": 66,
+      "ur_a_verified": 16
+    },
+    "new_gates": 0,
+    "owner_qa": false
+  },
+  "gates_2026_11_24_release_deploy": {
+    "plan": "stage=plan inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "stage=review --slice UR-C --candidate 6123a1469 --repo . -> scoped=66 errors=0 (rc=0)",
+    "deploy_UR_C": "stage=deploy --slice UR-C --candidate 6123a1469 --repo . -> scoped=66 errors=0 (rc=0)",
+    "release_UR_C": "stage=release --slice UR-C --candidate 6123a1469 --deployed-commit 6123a1469 --repo . -> scoped=66 errors=0 (rc=0)",
+    "not_forced": true,
+    "gates_waived": 0
   }
 }
