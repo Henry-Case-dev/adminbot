@@ -138,3 +138,212 @@
 ## 8. Ограничения ревью
 
 SSH/прод не использовались; SQL не переисполнялся; счётчики 940/294/2 161 и health/PID/NRestarts — recorded-only. Проверены хеши, git-объекты/версия, experience-контур, ссылки на код, схема, пороги, prune-caller и арифметика артефакта. Карта, proof и продуктовые файлы не менялись; VERIFIED не заявляется.
+
+## r3 delta re-review — 2026-11-24
+
+Роль: **Reviewer**, read-only. Проверен только дельта-кандидат: `proof-2026-11-24-407.md` `c161f349…`, `proof-2026-11-24-407.json` `6e88b46a…`; предыдущий r2 `34ef4425…`; deployed `6123a1469` / 2.58.239; corrective pass `2026-11-24T09:01:19Z`. Карта, proof, r2-секция и продуктовые файлы не менялись. VERIFIED не заявляется.
+
+```json
+{
+ "review": "M5C r3 delta — MAC-S7-407 corrective proof",
+ "verdict": "NEEDS_FIXES",
+ "candidate": {
+  "proof_md": {"path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-24-407.md", "sha256": "c161f3490256c5a4c2d7a6db65172cfd8382c80a6c25ae41ccd70fcc2793edb6"},
+  "proof_json": {"path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-24-407.json", "sha256": "6e88b46a3a82e13baaf2ee610b33887ce6f82752a7b60b39dc56eabee4fc1ab7"},
+  "previous_review_sha256": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
+  "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "release": "2.58.239",
+  "first_pass_utc": "2026-11-24T08:33:25Z..08:33:26Z",
+  "corrective_pass_utc": "2026-11-24T09:01:19Z"
+ },
+ "prior_findings": {
+  "M5C-R2-407-B01": "FIXED",
+  "M5C-R2-407-R01": "RESOLVED",
+  "M5C-R2-407-R02": "SUBSTANTIALLY_RESOLVED; md wording defect M5C-R3-407-B01"
+ },
+ "checks": {
+  "b01_literal": true,
+  "aggregate_149_1": true,
+  "r01_consistent": true,
+  "r02_mechanism_derivable": true,
+  "headline_numbers_identical": true,
+  "silent_drift": false,
+  "new_defect": "M5C-R3-407-B01 (md: validate-branch does not increment lesson_rejections — false)"
+ },
+ "blocking": ["M5C-R3-407-B01"],
+ "accepted_rfl": ["M5C-R3-407-R03"],
+ "backlog": ["M5C-R3-407-N01", "M5C-R3-407-N02", "M5C-R3-407-N03"],
+ "row": {
+  "MAC-S7-407": {
+   "acceptance_covered": true,
+   "bind_now": false,
+   "bind_after": "исправить md §4 (R02) на 24h proposed=validated=28; новый md sha; дельта-ревью; без нового SSH/прода",
+   "deployed": "6123a1469bbfe1019d0a1ecdb65c383988444655 / 2.58.239"
+  }
+ },
+ "m5c_closure": "407: binding после текстовой правки; M5C целиком: 5 REVIEW (408/451/454/S15-1-07/AC-17) закрыть фактами или formal accepted-RFL + MAC-M5-01; M6 отдельно и только после M5C",
+ "verified_claimed": false
+}
+```
+
+### 1. B01 — FIXED (литерально)
+
+- Уроки читаются явным списком 20 колонок (`lesson_selected_columns`); `recommendation` и `exceptions` в нём отсутствуют; `sql_core[1]` совпадает с этим списком. Ни `SELECT l.*`, ни `SELECT *` в записанном SQL нет.
+- `recommendation_selected=false`, `exceptions_selected=false`; `privacy.lesson_columns_not_selected` перечисляет обе колонки; `privacy.printed` — counts/ids/codes/booleans/token sha256[:8]. В артефактах нет текста рекомендаций, `signal_json`-объекта и известных chat id (`-1002661910336`, `-1004482340693`, `5885953495`, `2409611`, `2415180` не встречаются).
+- `signal_json` читается отдельным запросом `SELECT rowid,chat_id,signal_json ... LIMIT 500` только в память и не печатается; это прямо заявлено в `privacy.selected_in_memory_not_printed` и md §5. `raw_output_sha256` новый (`128fffe3…`), что согласуется с повторным проходом.
+- Остаточная широта (не блокер): тот же feedback-запрос выбирает raw `chat_id`, а jobs-запрос — `payload`; оба не печатаются (chat id — только hash `bb8fd239`, payload — только агрегаты), но в `selected_in_memory_not_printed` перечислен только `signal_json` → N02.
+
+### 2. §3 aggregate — CORRECT, «0» явно заменён
+
+- `rules_with_lessons_and_ge1=149`, `rules_with_lessons_and_zero_ge1=1`; `zero_ge1_group` — `rule_key=NULL`, `failure_pattern`, n=2, обе suspended, `independent_sources=NULL`, tokens 0. `canonical_rules_with_lessons_without_grounds=0`; `canonical_templates=164`; `templates_without_any_lesson=16`; detail-таблица содержит NULL social-группу n=4 с ge1=1.
+- Арифметика: 2 NULL-группы (social n=4, failure n=2) → 148 канонических групп с уроками + 16 без уроков = 164; 149 с ge1 + 1 без = 150. Сходится.
+- Прежнее «0 правил с уроками без grounds» не потеряно: md §1/§3 прямо говорит «149/150 вместо неверного «0»», JSON несёт оба поля (`canonical_...without_grounds=0` и `rules_with_lessons_and_zero_ge1=1`). Correction honest.
+- **R03 (accepted-RFL, non-blocking):** 1 неканоническая NULL failure_pattern-группа (2 suspended, NULL sources) без grounds. Она не отменяет объяснение `proposed=0` (канонические правила с уроками — 0 без grounds; группа legacy NULL), но должна быть записана в остатки строки, а не исчезнуть.
+
+### 3. R01 — RESOLVED
+
+- `prev_window`: `2026-11-22T05:39:38Z..2026-11-23T05:39:38Z`, 57 jobs, ровно 1 zero-proposed: `f5b29a8518aa492ca3b039f6a445e7e3`, created `22:08:29Z`, finished `22:09:06Z`, `completed`, `proposed=0`, `lesson_candidates=0`, `semantic_extracted=0`, `semantic_candidates=0`, `lesson_rejections=2` (`no_evidence=2`), `batches=1`.
+- `all_zero_ids_created` содержит 294 уникальных id с timestamps; целевой id присутствует, его timestamp = `2026-11-22T22:08:29Z`; max timestamp списка совпадает с ним; min — `2026-10-05T06:11:49Z`. Окно и id согласованы с JSON; прежняя обрезка 50 снята. RESOLVED.
+
+### 4. R02 — mechanism derivable, но md содержит ложную посылку
+
+- Счётчики: `candidate_rows=1`, `validated_rows=0`; 24 ч `resume_rejected=3`, `lesson_rejections=3`, `no_evidence=3`; 24 ч `proposed=28`, `validated=28` — proposal-ветка не дала отказов, значит три `lesson_rejections` пришли из resume-ветки. `learning_enabled_for_chat` silent-skip не инкрементит `resume_rejected`, поэтому три resume-отказа доказывают пройденный гейт. Provenance: newest-500 `owner/participant_correction`, пара `(user_id, token)` отсутствует, `verified_contradictions=0` → `_preference_evidence` None → `_note_rejection("no_evidence")`. Это выводимо из записанных данных, не только заявлено.
+- **M5C-R3-407-B01 (blocking, text-only):** md §4 утверждает «validate-ветка не инкрементит `lesson_rejections`». Это неверно: `_validate_and_activate` вызывает `_note_rejection(code, payload)` (`mca_experience_jobs.py:5043`), а `_note_rejection` инкрементит `lesson_rejections`/`lesson_reject_reasons` (`:5055-5066`). Вывод всё равно верен, но через `proposed=validated=28` (в этом окне proposal-отказов не было), а не через ложную посылку. Исправить одну фразу в md; JSON `counter_proof_of_attempt` ложной посылки не содержит и правки не требует.
+- Остаток: PG effective learning не прочитан (`asyncpg_missing`, `effective=null`), но пройденный гейт доказан счётчиками; per-lesson причина по-прежнему не персистится, но детерминированная ветка `no_evidence` доказана. Это остаток, не блокер acceptance.
+
+### 5. Числа между проходами
+
+- 9 headline-пар `identical_checks` совпадают: 940/294/2322; 24 ч 3/0/28; 2320; 2161; 150; 164; 3880; 1082; 1897; 207. `before_24h` + `window_24h` = all-time по всем ключевым суммам (proposed 2294+28, validated 2292+28, lesson_candidates 2288+28, lesson_rejections 1079+3, resume_rejected 1483+3, semantic_* и др.); `reasons.*_sums` и `jobs.*.sums` не имеют value-расхождений (второй набор содержит дополнительные поля).
+- Изменения только заявленные: B01 (SQL/attestation), §3 149/1, R01 полный список id, R02 mechanism. 24h cutoff сдвинулся `08:33:26Z → 09:01:19Z`, но набор job'ов не менялся (940, последний `08:23:14Z`), поэтому 3/0/28 те же — это объяснено в md.
+- N01 (non-blocking): JSON `deployed` не содержит `db_bytes` и body health (md их сохраняет); `health_http.checked_utc=08:36:07Z` — первый проход, хотя md говорит «наблюдено дважды». Добавить второй deployment-check timestamp или смягчить формулировку.
+- N03 (non-blocking): all-time `semantic_selected=95 561` > `semantic_scanned=65 299` (before: 94 188 > 61 969; 24 ч: 1 373 < 3 330) — семантика не объяснена, в выводах не используется; отметить как data-semantics backlog.
+
+### 6. Row status / условие
+
+**MAC-S7-407 acceptance (§1-§3) покрыт**: B01 fixed, R01 resolved, §3 corrected; R03 (1 NULL failure_pattern group) — accepted-RFL. Но пара артефактов содержит ложную фразу R02 в md, поэтому **bind_now=false**: исправить md §4 (заменить «validate-ветка не инкрементит» на «24 ч proposed=validated=28, поэтому proposal-отказов не было»), пересчитать md sha, провести дельта-ревью изменённой фразы. Новый SSH/прод не нужен. После этого Orchestrator/PM может привязать `MAC-S7-407` к proof-паре (`c161f349…`/`6e88b46a…` или новому md sha) и deployed `6123a1469`/2.58.239; R01/R02/R03 фиксируются в evidence/observation строки.
+**M5C целиком** этим не закрывается: после binding 407 остаются 5 REVIEW (`MAC-S7-408`, `MAC-S7-451`, `MAC-S7-454`, `MAC-S15-1-07`, `MAC-AC-17`) и `MAC-M5-01` PENDING; M6 остаётся закрытым до M5C. Точное условие M5C: все 21 строки VERIFIED или formal accepted-RFL, `MAC-M5-01` закрыт последним; M6 — отдельный гейт.
+
+### 7. Ограничения r3
+
+SSH/прод не использовались; SQL не переисполнялся; числа 940/294/2322 и provenance-окно — recorded-only. Проверены хеши, SQL/колонки, `privacy`-блок, агрегаты 149/1, 294 id, окно 57/1, счётчики 3/3/3 и 28/28, код `_validate_and_activate`/`_note_rejection`, отсутствие recommendation/signal_json/chat-id в артефактах. VERIFIED не заявляется.
+
+## r4 confirmation — 2026-11-24
+
+Роль: **Reviewer**, read-only. Проверены только исправленный абзац §4 md, `counter_proof_of_attempt.conclusion` JSON, код deployed `6123a1469` и хеши. Proof md `fa7db00a…`, json `b267034d…`; предыдущий r3 `9a447669…`. Карта, proof и r2/r3-секции не менялись.
+
+```json
+{
+ "review": "M5C r4 confirmation — MAC-S7-407 R02 mechanism text",
+ "verdict": "NEEDS_FIXES",
+ "candidate": {
+  "proof_md_sha256": "fa7db00ae3508d066fd8d1520de1b3aa9fd5aa6ec6837a2350f4893e33d0f8f9",
+  "proof_json_sha256": "b267034dfeff2546580d8d3086839454cf9b8092dc954073432dd3e1a337b050",
+  "previous_review_sha256": "9a4476695eff48f03b4acbfd29fcbc7325bc540fcea42329bcadfa950a5bdc46",
+  "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "release": "2.58.239"
+ },
+ "checks": {
+  "hashes_match": true,
+  "other_files_changed": false,
+  "corrected_paragraph_matches_code": false,
+  "json_conclusion_matches_code": false,
+  "prior_r2_r3_accepted_findings_contradicted": false
+ },
+ "blocking": ["M5C-R4-407-B01"],
+ "row": {
+  "MAC-S7-407": {
+   "acceptance_covered": true,
+   "bind_now": false,
+   "bind_after": "исправить md §4 и JSON conclusion: _resume_incomplete -> _preference_evidence -> _note_rejection('no_evidence') at services/mca_experience_jobs.py:4428 (resume_rejected :2133), не _validate_and_activate/summary_memory.py:5043; новые hashes; дельта-подтверждение; без нового SSH/прода",
+   "deployed": "6123a1469bbfe1019d0a1ecdb65c383988444655 / 2.58.239"
+  }
+ },
+ "m5c_closure": "407: binding после текстовой правки; M5C: 5 REVIEW (408/451/454/S15-1-07/AC-17) + MAC-M5-01; M6 отдельно",
+ "verified_claimed": false
+}
+```
+
+### 1. Факты
+
+- Хеши совпадают с заявленными (`fa7db00a…`, `b267034d…`). В рабочем дереве изменён только этот review-файл; карта и proof не менялись относительно текущего состояния.
+- Фактические счётчики не изменились и остаются верными: 1 candidate / 0 validated; 24 ч `resume_rejected=3`, `lesson_rejections=3`, `no_evidence=3` (3/3); 24 ч `proposed=validated=28`; provenance newest-500 без пары `(user_id, token)`, `verified_contradictions=0`.
+- Ранее принятые r2/r3-находки (B01 fixed, §3 149/150 + 1 NULL, R01 exact id/window) новыми текстами не опровергаются.
+
+### 2. M5C-R4-407-B01 — исправленный абзац всё ещё неверен
+
+Новый md §4 и JSON `counter_proof_of_attempt.conclusion` утверждают: три отказа пришли из `_validate_and_activate -> _note_rejection("no_evidence")` по адресу `services/summary_memory.py:5043`. Это не соответствует коду:
+
+- `_note_rejection` существует только в `services/mca_experience_jobs.py` (`:4418`, `:4428`, `:5043`, `:5055`); в `services/summary_memory.py` такого символа нет, а `:5043` — это код graphrag memorize (saved/skipped/deduped), не lesson-review.
+- Строка — `social_preference`/`user_in_chat`. `_resume_incomplete` (`mca_experience_jobs.py:4338`) берёт preference-ветку: `_preference_evidence` (`:4403`) возвращает `None`, после чего напрямую вызывается `_note_rejection("no_evidence", payload)` (`:4428`); `resume_rejected` инкрементится на `:2133` из возвращённого `rejected`. `_validate_and_activate` здесь не вызывается.
+- `_validate_and_activate` — proposal-путь (`:4988`, вызов `:2149`). Как раз `proposed=validated=28` показывает, что в этом окне у него не было отказов; поэтому он не может быть источником трёх `lesson_rejections`. Новый текст использует 28/28 в обратную сторону: это исключение proposal-пути, а не доказательство, что отказ пришёл из него.
+- Верный механизм: три попытки дошли до preference-ветки `_resume_incomplete`; `_preference_evidence` вернул `None`; сработал `_note_rejection("no_evidence")` на `:4428`; `resume_rejected=3`; `proposed=validated=28` подтверждает, что proposal-путь отказов не дал. Reason-код `no_evidence` (3/3) и пройденный гейт — верны; неверны путь, файл и строка.
+
+### 3. Row status
+
+`MAC-S7-407` acceptance (§1-§3) по-прежнему покрыт, но evidence-текст содержит ложную атрибуцию в md и JSON, поэтому **bind_now=false**. Нужна только текстовая правка обоих артефактов (без нового SSH/прода), новые хеши и дельта-подтверждение; после этого — bind к `6123a1469`/2.58.239. M5C целиком не закрыт: 5 REVIEW (`408`, `451`, `454`, `S15-1-07`, `AC-17`) + `MAC-M5-01`; M6 закрыт.
+
+### 4. Ограничения r4
+
+SSH/прод не использовались; SQL не переисполнялся; проверены хеши, md §4, JSON conclusion, `summary_memory.py` и `mca_experience_jobs.py` в `6123a1469`, статус файлов. VERIFIED не заявляется.
+
+## r5 confirmation — 2026-11-24
+
+Роль: **Reviewer**, read-only. Проверены исправленные md §4 и JSON `counter_proof_of_attempt.conclusion`, пять cited-строк в `6123a1469`, отсутствие `summary_memory` и хеши. Proof md `da104ed8…`, json `cc9d6539…`; предыдущий r4 `3a1e7940…`. Карта, proof и предыдущие секции не менялись.
+
+```json
+{
+ "review": "M5C r5 confirmation — MAC-S7-407 R02 mechanism text",
+ "verdict": "APPROVED_FOR_BINDING",
+ "candidate": {
+  "proof_md_sha256": "da104ed8d7ab279f59864eb4b9b9c9b16e335406894bae42422b8a9ecd56970d",
+  "proof_json_sha256": "cc9d65394eeacd134843d9c9c32b612e8bb5c609c2b3c4363be53d7beb821d85",
+  "previous_review_sha256": "3a1e7940dff8c0bd15e91e0ddbebdae7796a720f6ec419a684015c3f3605c88e",
+  "deployed_sha": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "release": "2.58.239"
+ },
+ "checks": {
+  "hashes_match": true,
+  "cited_lines_exist": {
+   "4338": "_resume_incomplete",
+   "4471": "_preference_evidence (definition; call :4403)",
+   "4428": "_note_rejection('no_evidence', payload)",
+   "2133": "resume_rejected increment",
+   "5043": "other _note_rejection inside proposal/validate path"
+  },
+  "summary_memory_refs": 0,
+  "validate_cannot_reject_overclaim": false,
+  "acceptance_covered": true,
+  "prior_findings_contradicted": false
+ },
+ "row": {
+  "MAC-S7-407": {
+   "bind": true,
+   "status": "VERIFIED-eligible",
+   "deployed": "6123a1469bbfe1019d0a1ecdb65c383988444655 / 2.58.239",
+   "note": "PM/Orchestrator binds; this review does not bind"
+  }
+ },
+ "m5c_closure": "M5C не закрыт: 5 REVIEW (408/451/454/S15-1-07/AC-17) + MAC-M5-01; M6 после M5C",
+ "verified_claimed": false
+}
+```
+
+### 1. Строки кода
+
+- `4338` — `async def _resume_incomplete(...)`; `4471` — `async def _preference_evidence(...)`; `4428` — `self._note_rejection("no_evidence", payload)` внутри resume-ветки; `2133` — `counters["resume_rejected"] += ...`; `5043` — `self._note_rejection(code, payload)` внутри proposal/validate-пути. Все строки существуют и соответствуют тексту.
+- Уточнение без влияния на вывод: `4471` — определение `_preference_evidence`, вызов — `:4403`. Текст цитирует функцию, а не call-site; фактической ошибки нет.
+
+### 2. Механизм и отсутствие overclaim
+
+- Исправленный md §4 и JSON conclusion теперь описывают именно resume-путь: `_resume_incomplete` -> `_preference_evidence` (None) -> `_note_rejection("no_evidence", payload)`; `resume_rejected` — `:2133`.
+- `proposal/validate`-путь описан корректно: 24 ч `proposed=validated=28`, его собственный `_note_rejection` на `:5043` к этой строке не применялся. Текст **не** утверждает, что `_validate_and_activate` не может отбраковывать; он утверждает только, что в этом окне отказов не было и к данной строке путь не применялся. Overclaim отсутствует.
+- `summary_memory.py` в md и JSON больше не встречается; `_validate_and_activate` как причина отказа не упоминается. JSON conclusion зеркалит исправленную формулировку.
+- Acceptance §1-§3 не менялся и остаётся покрытым; числа не изменились; ранее принятые r2/r3-находки (B01 fixed, §3 149/150 + 1 NULL, R01 exact id/window, R02 substance) не опровергнуты.
+
+### 3. Bind recommendation
+
+**APPROVED_FOR_BINDING.** `MAC-S7-407` можно привязать к VERIFIED на deployed `6123a1469` / 2.58.239 по proof-паре `da104ed8…` / `cc9d6539…` и этому ревью. Привязку выполняет PM/Orchestrator, не Reviewer. M5C этим не закрывается: остаются 5 REVIEW (`MAC-S7-408`, `MAC-S7-451`, `MAC-S7-454`, `MAC-S15-1-07`, `MAC-AC-17`) и `MAC-M5-01`; M6 остаётся закрытым до M5C.
+
+### 4. Ограничения r5
+
+SSH/прод не использовались; SQL не переисполнялся; проверены хеши, md §4, JSON conclusion, пять строк `mca_experience_jobs.py`, отсутствие `summary_memory`, статус файлов. VERIFIED не заявляется; binding — за PM/Orchestrator.

@@ -15465,7 +15465,7 @@
    "acceptance": "Причины proposed=0 разобраны по независимым verified основаниям и semantic_reject_reasons; ноль за сутки отделён от all-time.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
@@ -15497,6 +15497,15 @@
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
      "artifact_sha256": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
      "observation": "Verdict NEEDS_FIXES on the evidence artifact only: acceptance covered and arithmetic consistent, but the privacy attestation was false (SELECT l.* reads `recommendation`). Row stays REVIEW until the proof is re-executed with explicit columns and the delta is re-reviewed. Accepted residuals: R01 (exact id of the previous window's zero-proposed job) and R02 (per-lesson refusal reason derivable read-only); N01-N05 backlog."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "6123a1469",
+     "deployed_commit": "6123a1469",
+     "ref": "proof-2026-11-24-407.md/.json (read-only proof, second pass) + review-r2-407.md (r2-r5)",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/proof-2026-11-24-407.md",
+     "artifact_sha256": "da104ed8d7ab279f59864eb4b9b9c9b16e335406894bae42422b8a9ecd56970d",
+     "observation": "All-time causes 1 080 no_evidence / 1 035 hearsay / 460 low_confidence / 227 parse / 154 dispute / 21 bad_msg_ref, write_failures 0; 294 zero-proposed jobs vs 940 total; 149/150 rule groups with grounds, 1 NULL failure_pattern (n=2, suspended)."
     }
    ],
    "expected_evidence": [
@@ -15506,7 +15515,8 @@
      "description": "наблюдаемый артефакт проверки MAC-S7-407"
     }
    ],
-   "pending_condition": "Причины есть: no_evidence=119 и semantic reasons (hearsay/low_confidence/parse/bad_msg_ref/dispute), ноль объяснён отсутствием verified-оснований. НЕ показаны: точный id единственного zero-proposed job, all-time counts (только 24 ч), per-rule independent grounds. M5C-R1-01."
+   "pending_condition": "Причины есть: no_evidence=119 и semantic reasons (hearsay/low_confidence/parse/bad_msg_ref/dispute), ноль объяснён отсутствием verified-оснований. НЕ показаны: точный id единственного zero-proposed job, all-time counts (только 24 ч), per-rule independent grounds. M5C-R1-01.",
+   "status_note": "2026-11-24: bound VERIFIED on deployed 6123a1469 / 2.58.239. Read-only proof (one bounded SSH window, mode=ro + query_only=ON, 0 writes, explicit 20-column lesson projection without recommendation/exceptions) plus independent review r2-r5 (review-r2-407.md). r2 blocker was the false privacy attestation (SELECT l.*), fixed literally by the second pass; r3 blocker was a wrong rejection-mechanism sentence, fixed to the resume path mca_experience_jobs.py:4338 -> :4403/:4471 -> :4428 with resume_rejected at :2133 and proposed=validated=28 for the proposal path. Accepted RFL: exact previous-window job id (now found: f5b29a85..., 2026-11-22T22:08:29Z-22:09:06Z, 57 jobs / 1 zero-proposed) and per-lesson refusal mechanism (proven by counters 3/3/3). M5C is NOT closed by this row: 408/451/454/S15-1-07/AC-17 remain REVIEW and MAC-M5-01 PENDING."
   },
   {
    "source_id": "L00408",
@@ -24172,5 +24182,26 @@
   ],
   "row_status": "REVIEW (unchanged; proof repair in flight)",
   "note": "Acceptance of MAC-S7-407 is covered by the proof; the only blocker is a false privacy attestation. M5C is NOT closed by this slice: 408/451/454/S15-1-07/AC-17 remain REVIEW and MAC-M5-01 PENDING; M6 only after M5C closure."
+ },
+ "m5c_binding_2026_11_24": {
+  "row": "MAC-S7-407",
+  "from": "REVIEW",
+  "to": "VERIFIED",
+  "deployed_commit": "6123a1469",
+  "version": "2.58.239",
+  "proof_md_sha256": "da104ed8d7ab279f59864eb4b9b9c9b16e335406894bae42422b8a9ecd56970d",
+  "proof_json_sha256": "cc9d65394eeacd134843d9c9c32b612e8bb5c609c2b3c4363be53d7beb821d85",
+  "review_artifact": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
+  "review_artifact_sha256": "acd5a792c802e01a1e98224e643d8244b24d53d7428c799c6234fbe0e0e9db44",
+  "review_verdict": "APPROVED_FOR_BINDING",
+  "remaining_m5c": [
+   "MAC-S5-276",
+   "MAC-S5-277",
+   "MAC-S5-278",
+   "MAC-S5-279",
+   "MAC-S5-280",
+   "MAC-M5-01"
+  ],
+  "note": "M5C closure still requires 408/451/454/S15-1-07/AC-17 REVIEW rows and MAC-M5-01; M6 stays gated."
  }
 }
