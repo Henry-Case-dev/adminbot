@@ -1453,7 +1453,7 @@
       "acceptance": "CHAT_CONTEXT_FILL_RATIO удалён из пользовательской настройки; singleflight running summary запускается по появлению вытесняемого содержания с проверкой watermark и source range.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
@@ -1489,31 +1489,61 @@
           "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-12.1: UI-hiding verified; literal backend key/API deletion — отдельный контракт (RFL-UI21-4).",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-12.1: fill ratio отсутствует в DOM/text на 1440/1280/390/320.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-12.1: base b054b8d35 RED; fill-visible mutation killed.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Backend UR-12.1 доказан (no_op, watermark-триггер, singleflight), но literal acceptance «CHAT_CONTEXT_FILL_RATIO удалён из пользовательской настройки» не выполнен: ключ видим и редактируем в UI; удаление поля — UR-21.08/UR-F, web/** вне этого среза.",
-      "partial": true,
-      "partial_scope": "Backend-часть закрыта; остаток — убрать поле fill ratio из пользовательского UI/формы (UR-21.08/UR-F). До этого строка остаётся PARTIAL, несмотря на no_op в effective_meta.",
-      "ur_12": {
-        "cluster": "UR-12",
-        "plan": "3c44c2f58",
-        "base": "1fa1fbc228f28db615964a213f0d8b7f271e2c9f",
-        "candidate": "b78c28efecff5a1d010278e8bdcfeb8ca11b101a",
-        "target": "VERIFIED (UR-12 metadata/proof)",
-        "current": "UR-12: backend no_op/watermark/singleflight доказан; UI-удаление поля — UR-21.08/UR-F.",
-        "rows_verified": false,
-        "review_required": true,
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: fill ratio отсутствует в пользовательской настройке; backend no_op сохранён; backend key/permission сохранены.",
+        "rows_verified": true,
+        "scope": "ui_hiding",
         "review": {
-          "commit": "3c2081f17",
-          "candidate": "b78c28efe",
-          "path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
-          "sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
-          "verdict": "APPROVED",
-          "session": "ses_df512181dffeZVEeMMRcBJJQ0N",
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
           "blocking": []
-        },
-        "dependency": "UR-21.08/UR-F (web/**, Playwright)"
-      }
+        }
+      },
+      "verified_scope": "UI-hiding only: fill ratio отсутствует в UI groups/search/inputs; backend registry/permission/API сохранены, значения/override не сброшены (RFL-UI21-4). Literal backend/API deletion не заявляется."
     },
     {
       "source_id": "M-00194",
@@ -1663,9 +1693,62 @@
       "acceptance": "RUNNING_SUMMARY_TTL_MINUTES не подаётся как «после часа бот забывает»: актуальность определяется содержанием и watermark, UI показывает охват сообщений и появление новых реплик.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-12.4: VERIFIED-UI (presentation-only); backend residual — RFL-UI21-2.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-12.4: coverage/TTL/newer visible, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-12.4: node UNIFIED-UI21-OK.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: TTL не «забывание»; охват/новизна конспекта из существующих блоков",
+        "rows_verified": true,
+        "scope": "ui",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-only: UI: TTL не «забывание»; охват/новизна конспекта из существующих блоков. Backend summary/TTL semantics уже VERIFIED в UR-12.3/12.4 backend-части; literal contract — отдельно (RFL-UI21-2)."
     },
     {
       "source_id": "M-00200",
@@ -2324,9 +2407,62 @@
       "acceptance": "CHAT_GLOBAL_CONTEXT_LIMIT показан как «сколько сообщений реально использовано», а не как фиксированная «память 200».",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.02: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.02: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.02: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI показывает soft bound и фактически использованные сообщения; 200 — не «память»; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI показывает soft bound и фактически использованные сообщения; 200 — не «память»; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00293",
@@ -2340,9 +2476,62 @@
       "acceptance": "SUMMARY_MAX_WINDOW_MESSAGES и SUMMARY_WINDOW_HOURS помечены как граница первичной выборки и пагинация, а не источник истины для всей памяти.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.03: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.03: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.03: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "summary-выборка помечена как граница/пагинация, не истина; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "summary-выборка помечена как граница/пагинация, не истина; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00294",
@@ -2356,9 +2545,62 @@
       "acceptance": "CHAT_GLOBAL_CONTEXT_MAX_CHARS выведен из активного двойного урезания и показан как legacy/read-only (единый allocator, UR-11.5).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.04: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.04: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.04: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "legacy max chars disabled/помечен, не двойное урезание; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "legacy max chars disabled/помечен, не двойное урезание; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00295",
@@ -2372,9 +2614,62 @@
       "acceptance": "CHAT_GLOBAL_CONTEXT_MAX_TOKENS и CHAT_THREAD_MAX_TOKENS переведены в compat-профили: в Dynamic-режиме отбор идёт по ёмкости и не редактируется в обычном режиме.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.05: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.05: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.05: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "TOKENS compat-профили read-only/Advanced, Dynamic не редактирует; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "TOKENS compat-профили read-only/Advanced, Dynamic не редактирует; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00296",
@@ -2388,9 +2683,62 @@
       "acceptance": "CHAT_THREAD_MAX_CHARS и CHAT_THREAD_MAX_DEPTH не режут ветку посимвольно: ветка выбирается по связям, целостности и ёмкости, а UI показывает фактическую глубину выбранной ветки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.06: VERIFIED-UI (presentation-only); backend residual — RFL-UI21-2.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.06: визуальный gate, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.06: node UNIFIED-UI21-OK; backend не менялся.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: фактическая глубина ветки; CHAT_THREAD_MAX_CHARS/DEPTH остаются backend-параметрами (RFL-UI21-2)",
+        "rows_verified": true,
+        "scope": "ui",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-only: UI: фактическая глубина ветки; CHAT_THREAD_MAX_CHARS/DEPTH остаются backend-параметрами (RFL-UI21-2). Literal backend semantics — отдельный контракт (RFL-UI21-2), не заявляется."
     },
     {
       "source_id": "M-00297",
@@ -2404,9 +2752,62 @@
       "acceptance": "CHAT_BRANCH_CONTEXT_HOPS не ограничивает цепь ровно тремя ходами: выбирается завершённая релевантная reply-цепь, а параметр остаётся внутренним safety/debug.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.07: VERIFIED-UI (presentation-only); backend residual — RFL-UI21-2.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.07: визуальный gate, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.07: node UNIFIED-UI21-OK; backend не менялся.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: hops — debug/Advanced; backend hops остаётся (RFL-UI21-2)",
+        "rows_verified": true,
+        "scope": "ui",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-only: UI: hops — debug/Advanced; backend hops остаётся (RFL-UI21-2). Literal backend semantics — отдельный контракт (RFL-UI21-2), не заявляется."
     },
     {
       "source_id": "M-00298",
@@ -2420,9 +2821,62 @@
       "acceptance": "CHAT_CONTEXT_FILL_RATIO и поле «заполнение окна» удалены; триггер конспекта определяется вытесняемым содержанием и watermark (UR-12.1).",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.08: UI-hiding verified; literal backend key/API deletion — отдельный контракт (RFL-UI21-4).",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.08: fill ratio отсутствует в DOM/text на 1440/1280/390/320.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.08: base b054b8d35 RED; fill-visible mutation killed.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: fill ratio и поле «заполнение окна» отсутствуют в группах/search/inputs; backend key сохранён.",
+        "rows_verified": true,
+        "scope": "ui_hiding",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-hiding only: UI: fill ratio и поле «заполнение окна» отсутствуют в группах/search/inputs; backend key/permission сохранены (RFL-UI21-4); literal backend deletion не заявляется."
     },
     {
       "source_id": "M-00299",
@@ -2436,9 +2890,62 @@
       "acceptance": "CHAT_RUNNING_SUMMARY_TAIL показан только в advanced debug как internal summary fallback, а не как ограничение сознания L1/L2.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.09: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.09: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.09: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "running summary tail — Advanced/debug, не барьер; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "running summary tail — Advanced/debug, не барьер; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00300",
@@ -2452,9 +2959,62 @@
       "acceptance": "CHAT_LEVEL2_MIN_RAW_COUNT не редактируется как «качество ответа»: обновление идёт по непокрытому диапазону и source watermark.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.10: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.10: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.10: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "level2 min raw count не «качество ответа», watermark/непокрытый диапазон; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "level2 min raw count не «качество ответа», watermark/непокрытый диапазон; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00301",
@@ -2469,8 +3029,66 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.11: PARTIAL — UI честный, backend literal не выполнен.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.11: визуальный gate подтверждает UI-часть; backend residual — RFL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.11: node/pytest подтверждают UI-часть, не backend literal.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "Legacy context-diagnostics не отдаёт reason_code: current turn показывает код+подпись, legacy — честное «не зафиксировано». RFL-UI21-6; нужен read-only DTO/поле для legacy.",
+      "partial": true,
+      "partial_scope": "Проверен current-turn reason (код+метка+count); legacy context-diagnostics reason отсутствует, UI не выдумывает.",
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: current turn reduction reason code+label; legacy path — «не зафиксировано»",
+        "rows_verified": false,
+        "scope": "partial",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      }
     },
     {
       "source_id": "M-00302",
@@ -2484,9 +3102,62 @@
       "acceptance": "RUNNING_SUMMARY_TTL_MINUTES не подаётся как «время жизни памяти»: UI показывает статус актуальности конспекта по source/watermark.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.12: VERIFIED-UI (presentation-only); backend residual — RFL-UI21-2.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.12: визуальный gate, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.12: node UNIFIED-UI21-OK; backend не менялся.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: TTL — техническое хранение, охват/watermark видимы; backend TTL остаётся (RFL-UI21-2)",
+        "rows_verified": true,
+        "scope": "ui",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-only: UI: TTL — техническое хранение, охват/watermark видимы; backend TTL остаётся (RFL-UI21-2). Literal backend semantics — отдельный контракт (RFL-UI21-2), не заявляется."
     },
     {
       "source_id": "M-00303",
@@ -2533,9 +3204,62 @@
       "acceptance": "CHAT_MAP_PARTICIPANTS_HOURS и карта участников остаются вспомогательными: авторство и алиас держатся по UID и карта не авторитетнее reply-source; UI объясняет идентичность.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.14: VERIFIED-UI (presentation-only); backend residual — RFL-UI21-2.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.14: визуальный gate, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.14: node UNIFIED-UI21-OK; backend не менялся.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: карта участников — вспомогательная, UID/алиас не подменяются; backend map hours остаётся (RFL-UI21-2)",
+        "rows_verified": true,
+        "scope": "ui",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UI-only: UI: карта участников — вспомогательная, UID/алиас не подменяются; backend map hours остаётся (RFL-UI21-2). Literal backend semantics — отдельный контракт (RFL-UI21-2), не заявляется."
     },
     {
       "source_id": "M-00305",
@@ -2573,9 +3297,62 @@
       "acceptance": "CHAT_BUDGET_MAP/GLOBAL/THREAD/RAG/BRANCH/TARGET/ANCHORS_RATIO не распределяют интеллект фиксированными долями в Dynamic-пути и показаны как legacy/read-only либо удалены после совместимости.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.16: UI-смысл подтверждён ревью; backend не менялся.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.16: визуальный gate 1440/1280/390/320, no overflow, pageerror=[].",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.16: node UNIFIED-UI21-OK + pytest 49/52.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "budget ratios — legacy/read-only, не распределяют интеллект; backend не менялся.",
+        "rows_verified": true,
+        "scope": "full",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "verified_scope": "budget ratios — legacy/read-only, не распределяют интеллект; presentation/backend не менялись; production/TMA live не заявляется."
     },
     {
       "source_id": "M-00307",
@@ -2614,8 +3391,66 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Требует UI-инспектора и services/param_catalog.py (подписи/legacy-пометки): web/** и param_catalog.py не входят в diff UR-C — это срез UR-F"
+      "evidence": [
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью UI-21 r1: plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "observation": "UR-21.18: PARTIAL — UI честный, backend literal не выполнен.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "e2e",
+          "ref": "visual-ui21-2026-11-24.json — Playwright + Browser Use 1440/1280/390/320",
+          "observation": "UR-21.18: визуальный gate подтверждает UI-часть; backend residual — RFL.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/visual-ui21-2026-11-24.json",
+          "artifact_sha256": "5a880e72238b70909ac7811c2aa3b0f3759fb36db3dfa5501f7af2bd641943b6",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "UR-21.18: node/pytest подтверждают UI-часть, не backend literal.",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "CHAT_BUDGET_RESERVE_RATIO остаётся editable/backend-active; model-aware physical replacement не доказан. RFL-UI21-1; literal backend contract — отдельно.",
+      "partial": true,
+      "partial_scope": "UI показывает фактический output reserve и ratio; backend replacement не выполнен и не заявлен.",
+      "ui21": {
+        "cluster": "UI-21",
+        "plan": "ui21_plan_2026_11_24",
+        "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+        "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (UI scope)",
+        "current": "UI: фактический reserve виден и ratio помечен техническим; backend ratio активен",
+        "rows_verified": false,
+        "scope": "partial",
+        "review": {
+          "commit": "9076cf085",
+          "candidate": "8cf500325",
+          "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      }
     },
     {
       "source_id": "M-00309",
@@ -13190,5 +14025,131 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ui21_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UI-21",
+    "title": "UR-21 UI presentation + UI-часть 12.1/12.4 — PM binding после ревью r1",
+    "plan": "ui21_plan_2026_11_24",
+    "base": "b054b8d35cfacc5df351511c5a50116d97dbe25e",
+    "candidate": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+    "product_test_commit": "aec594fa763e5244d57c8b760be4eebb742f794a",
+    "branch": "fix/ur-21-ui",
+    "review": {
+      "commit": "9076cf085",
+      "path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+      "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+      "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+      "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+      "blocking": [],
+      "nonblocking": [
+        "RFL-UI21-1",
+        "RFL-UI21-2",
+        "RFL-UI21-3",
+        "RFL-UI21-4",
+        "RFL-UI21-5",
+        "RFL-UI21-6"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ui21/builder-2026-11-24.md",
+      "commit": "8cf500325",
+      "sha256": "954551a1e42cc3052c252670e6021a52c678f82239668f71f59b35a4e308262d"
+    },
+    "rows_verified": [
+      "UR-21.02",
+      "UR-21.03",
+      "UR-21.04",
+      "UR-21.05",
+      "UR-21.06",
+      "UR-21.07",
+      "UR-21.08",
+      "UR-21.09",
+      "UR-21.10",
+      "UR-21.12",
+      "UR-21.14",
+      "UR-21.16",
+      "UR-12.1",
+      "UR-12.4"
+    ],
+    "rows_verified_ui": [
+      "UR-21.06",
+      "UR-21.07",
+      "UR-21.12",
+      "UR-21.14",
+      "UR-12.4"
+    ],
+    "rows_ui_hiding": [
+      "UR-21.08",
+      "UR-12.1"
+    ],
+    "rows_partial": [
+      "UR-21.11",
+      "UR-21.18"
+    ],
+    "rfl": {
+      "RFL-UI21-1": "PARTIAL — reserve ratio backend-active",
+      "RFL-UI21-2": "BACKLOG — depth/hops/TTL/map backend active",
+      "RFL-UI21-3": "BACKLOG — >=N depth test gap",
+      "RFL-UI21-4": "BACKLOG — fill ratio UI-hidden only",
+      "RFL-UI21-5": "BACKLOG — stale e2e/mod_time",
+      "RFL-UI21-6": "PARTIAL — legacy reduction reason"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ui21/binding-2026-11-24.md",
+      "sha256": "314743d8a9d742866e9e0d0925be117f7a03be9c98a178fde456c75f505de1f0"
+    },
+    "verified_added": 14,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ui21": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 201,
+    "PENDING": 61,
+    "changed_rows": {
+      "UR-21.02": "PENDING -> VERIFIED",
+      "UR-21.03": "PENDING -> VERIFIED",
+      "UR-21.04": "PENDING -> VERIFIED",
+      "UR-21.05": "PENDING -> VERIFIED",
+      "UR-21.06": "PENDING -> VERIFIED",
+      "UR-21.07": "PENDING -> VERIFIED",
+      "UR-21.08": "PENDING -> VERIFIED",
+      "UR-21.09": "PENDING -> VERIFIED",
+      "UR-21.10": "PENDING -> VERIFIED",
+      "UR-21.12": "PENDING -> VERIFIED",
+      "UR-21.14": "PENDING -> VERIFIED",
+      "UR-21.16": "PENDING -> VERIFIED",
+      "UR-12.1": "PENDING -> VERIFIED",
+      "UR-12.4": "PENDING -> VERIFIED"
+    },
+    "why": "UI-21: 14 UI-строк привязаны (7 full, 5 UI-scope, 2 UI-hiding); 21.11/21.18 остаются PARTIAL (legacy reason / backend reserve). Whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 58,
+      "PENDING": 8,
+      "partial_rows": 6
+    },
+    "partial_rows": [
+      "UR-21.11",
+      "UR-21.18",
+      "UR-13",
+      "UR-13.8",
+      "UR-BAN-03",
+      "UR-23.6"
+    ],
+    "note": "PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_24_ui21": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 8 'mandatory not [REVIEW,VERIFIED]' + 58 'no evidence bound to reviewed candidate' (было 22 + 44; 14 UI-строк привязаны к кандидату 8cf500325, map-кандидат — edd7d4725).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe в worktree fix/ur-21-ui (tip 8cf500325): review — 52 (8 mandatory + 44 no-bound); из UR-21 mandatory только 21.11/21.18; 14 UI-строк ошибок не дают. Не канонический гейт; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 22/44 -> 8/58.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

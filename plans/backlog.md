@@ -2656,3 +2656,34 @@ Whole QRNG/P5 не закрыт.
 
 Дальше: Orchestrator — dispatch UI-21 (web) и P5B (install/read-only/hardware smoke после
 credentials). Whole QRNG/P5 не закрыт; новых гейтов/очередей/owner QA нет.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UI-21: binding, 14 строк; 21.11/21.18 partial)
+
+Основание: `plans/features/unified-reply/evidence/ui21/binding-2026-11-24.md`
+(sha256 `314743d8a9d742866e9e0d0925be117f7a03be9c98a178fde456c75f505de1f0`); ревью r1 — коммит
+`9076cf085`, `ui21/review-r1.md`, sha256
+`e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5`,
+**APPROVED_WITH_PARTIAL_ROWS**, Reviewer `ses_df5a3f54cffe2tgbzjBdYBmhPr`; кандидат `8cf500325`
+(base `b054b8d35`, product/test `aec594fa7`), ветка `fix/ur-21-ui`. Карта:
+`#ui21_bind_2026_11_24`, `#counts_2026_11_24_ui21`, `#gates_2026_11_24_ui21`.
+
+Счётчики: unified-reply **262 = 201 V / 61 P** (было 187/75); UR-C **66 = 58 V / 8 P**,
+PARTIAL **6** (`21.11`, `21.18`, `13`, `13.8`, `BAN-03`, `23.6`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED** (7)] `21.02/03/04/05/09/10/16` — смысловые подписи, legacy/read-only,
+  Advanced, used-vs-setting; backend не менялся.
+- [Rows / **VERIFIED-UI** (5)] `21.06/07/12/14` + `12.4` — presentation-only: фактическая
+  глубина/hops/TTL/map/coverage видны, backend-параметры остаются (**RFL-UI21-2**).
+- [Rows / **UI-hiding** (2)] `21.08` + `12.1` — fill ratio отсутствует в UI groups/search/inputs;
+  backend key/permission/API сохранены (**RFL-UI21-4**); literal backend deletion не заявляется.
+- [Rows / **PARTIAL**] `21.11` — legacy context-diagnostics без reason_code (**RFL-UI21-6**);
+  `21.18` — reserve ratio editable/backend-active, model-aware replacement не доказан
+  (**RFL-UI21-1**). Плюс прежние `13`, `13.8`, `BAN-03`, `23.6`.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**; состав review **22/44 → 8/58**. Probe в worktree UI-21: review 52
+  (из UR-21 mandatory только 21.11/21.18). 6 `required dependency UR-A` остаются.
+- [Boundaries] Только UI-presentation; backend/API/DB/params не менялись; production/TMA live
+  и device 320/390 не проверялись. Owner QA не назначался; новых гейтов нет.
+
+Дальше: финальный путь к релизу UR-C — отдельный артефакт `next-final-2026-11-24.md`
+(классификация partials и release preparation).
