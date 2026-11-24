@@ -2716,3 +2716,58 @@ UR-C 66 = 58 V / 8 P.
 
 Дальше: Orchestrator — merge UI-21 в UR-линию → dispatch cluster A → решения B → release
 preparation. Release-гейт остаётся красным.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-C: final A+B1 binding и cluster C plan)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-final-a/binding-2026-11-24.md`
+(sha256 `f9c6e8acfd74004058798592189bf1afed5e65b08a69a2659e28626360462cae`);
+cluster A review — коммит `98a9a8e8e`, `ur-c-final-a/review-r1.md`, sha256
+`a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948`,
+**APPROVED_WITH_PARTIAL_ROWS**, Reviewer `ses_df459523dffeM70mPUg1Qox0to`, кандидат
+`9312e7acc` (base `8cf500325`). B1 — кандидат `8919a7c2e`, review `fe254f1d`,
+`ur-13/review-r6.md`, sha256 `fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa`,
+**APPROVED**. Architect B — `710f8e223`
+(`arch-final-b-2026-11-24.md`, sha256 `4be5f31d…`). Main UR line — `61d54788f`.
+Карта: `#ur_c_final_bind_2026_11_24`, `#counts_2026_11_24_ur_c_final`,
+`#gates_2026_11_24_ur_c_final`.
+
+Счётчики: unified-reply **262 = 205 V / 57 P** (было 201/61); UR-C
+**66 = 62 V / 4 P**, PARTIAL **4** (`21.11`, `21.18`, `RES-03`, `23.6`).
+Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED** (4)] `UR-09.9` — один live selection/allocator, блоки и source
+  refs, `allocate_budget=0`; `UR-BAN-03` — bounded reads + relevance/provenance
+  (probe: старый relevant выжил против bulk); `UR-13` — real SQLite retrieve
+  (lexical/graph/episode + vector fallback), PG companion NOT_APPLICABLE;
+  `UR-13.8` — 20k seed, bounded 500, поиск старше окна. Literal PG/millions не
+  заявляются (`URC-B-13.8-NB-01`).
+- [Rows / **PARTIAL**] `UR-21.11` — backend `reason_code` аддитивен, legacy UI-карточка
+  его не читает (**URCA-R1-03**); `UR-RES-03` — caps сняты/сохранены, anti-cycle
+  cap/TTL только в `repetition_view`, не в production trace/API (**URCA-R1-02**);
+  `UR-21.18` — reserve всё ещё ratio-based (**RFL-UI21-1**); `UR-23.6` — **не повышен**:
+  Reviewer r1 (`4f709aab…`) оставил PARTIAL (semantic paraphrase не доказан);
+  Architect `710f8e223` — не Reviewer verdict.
+- [Correction] `UR-23.6` НЕ привязан по Architect decision; только узкий Reviewer
+  verdict может повысить строку. Автоповышения нет.
+- [Gates / **composition shift**] plan `0`; review `UR-C` **66** = 4 mandatory +
+  62 no-bound; deploy/release **72** (+6 `required dependency UR-A`); map-candidate
+  `edd7d4725`. Totals не форсировались.
+- [Cluster C plan] `plans/features/unified-reply/evidence/ur-c-final-a/next-cluster-c-2026-11-24.md`
+  (sha256 `d41bedbd8870d0f09a28b54e3deaa0bc59b3b0057a60699bfe3966002eb55777`),
+  карта `#ur_c_cluster_c_2026_11_24`, base `61d54788f`, один writer:
+  `UR-21.18` — `reserve=max(1024,min(model_max,target+256))`, target=
+  `longform_max_output_tokens()`, ratio только fallback, env-rollback, source в
+  DTO/событии/инспекторе; `UR-RES-03` — read-only `repetition` в
+  context-diagnostics и одном production-событии; `UR-21.11` — legacy-карточка
+  читает `reason_code`, unknown honest, visual gate; `UR-23.6` — только узкий
+  Reviewer verdict (не Builder patch). Без DDL/QRNG/requirements/owner QA.
+- [Release] пока нельзя: 4 PENDING UR-C + `required dependency UR-A`; после cluster C
+  нужен PM binding на фактический candidate SHA и закрытие UR-A; гейты не ослабляются.
+- [Future/backlog] `URCA-R1-01`, `URCA-R1-NB-02/03`, `URC-B-21.18-NB-01/02`,
+  `URC-B-13.8-NB-01`, прежние `RFL-UI21-*`/`UR23-R1-NB-*`/`UR13-R5-NB-*`/
+  `UR12-R1-NB-*`/`UR11*`/`UR10-R1-NB-*`/`URC2B-*`/`URC3-*` — не acceptance.
+- [P5B/QRNG] IBM-01..03 REVIEW, external package/key/CRN/QPU; отдельный трек, не
+  UR-C blocker, но блокирует QRNG release.
+
+Дальше: Orchestrator — dispatch cluster C (один writer, base `61d54788f`), параллельно
+read-only Reviewer decision по `UR-23.6`; затем PM binding и release preparation.

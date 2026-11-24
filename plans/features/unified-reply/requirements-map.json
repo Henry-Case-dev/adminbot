@@ -1131,9 +1131,51 @@
       "acceptance": "Блоки Current_Question, Conversation_Thread, Global_Context, RAG_Memory, Old_Episode и source refs сохранены там, где их читают действующие компоненты, а право на усечение принадлежит одному allocator.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Снятие 800/12x200/max_tokens=700 и сохранение render-проекций требует direct_chat_service.py/direct_l1.py — этих файлов нет в diff UR-C"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью cluster A r1: plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "observation": "r1: live _compose_user_content собирает полную selection, один allocate_selection, payload из allocated; блоки Current/Thread/Global/RAG/OldEpisode и source refs в payload; allocate_budget=0.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "reviewer_session": "ses_df459523dffeM70mPUg1Qox0to",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "type": "test",
+          "ref": "tests/test_ur_c_final_a.py — 8 tests",
+          "observation": "test_live_selection_keeps_blocks_and_source_refs (:55); реальный DatabaseService; Spy allocate_selection=1/allocate_budget=0.",
+          "artifact_path": "tests/test_ur_c_final_a.py",
+          "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
+          "covers_row_acceptance": true
+        }
+      ],
+      "final_a": {
+        "cluster": "UR-C-final-A",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "candidate": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+        "target": "VERIFIED",
+        "current": "Блоки и source refs живут в одном live selection; второй резак в success-пути отсутствует.",
+        "rows_verified": true,
+        "review": {
+          "commit": "98a9a8e8e",
+          "candidate": "9312e7acc",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "verdict": "APPROVED",
+          "session": "ses_df459523dffeM70mPUg1Qox0to",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Live direct L2: один ContextSelection/allocate_selection; Current_Question, Conversation_Thread, Global_Context, RAG_Memory, Old_Episode и source refs в payload; allocate_budget=0 в success-ветке; legacy allocator только fail-open. Real SQLite; production/live не заявляется."
     },
     {
       "source_id": "M-00168",
@@ -1890,7 +1932,7 @@
       "acceptance": "Миллионы сообщений не загружаются целиком в каждый ответ: запросы по старым данным идут через существующий retrieval с пагинацией и ограничением физического ресурса.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
@@ -1917,31 +1959,49 @@
           "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+          "produced_on": "fe254f1d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13/13.8 r6: plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "observation": "r6: UR-13.8 VERIFIED по proof-only контракту architect 710f8e223; real SQLite, product diff 0, PG memory NOT_APPLICABLE.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "artifact_sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
+          "review_commit": "fe254f1d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — 11 tests",
+          "observation": "test_large_seed_bounded_paging_and_old_retrieval: 20k smart_messages; get_smart_window(500)=500; search_long_term находит id=1 старше окна; LIMIT<=500, 20000 не передаётся; 11 passed.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "436c010493f8cea2920c3ef2684d244af8d301ef3515aad90e998133c8eaf836",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "20k seed, 4×<=500, 2000 и FTS старше окна доказаны; get_smart_window/search_long_term не упражнялись; literal millions и PG — ограничения.",
-      "partial": true,
-      "partial_scope": "Bounded-чтение и paging 500 доказаны на 20k; не доказаны get_smart_window/search_long_term и literal millions/PG.",
-      "ur_13": {
-        "cluster": "UR-13",
-        "plan": "faffe0a20",
-        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
-        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
-        "target": "VERIFIED (UR-13 scope)",
-        "current": "UR-13.8: 20k/4x500/2000/FTS старше окна; get_smart_window/search_long_term не упражнялись.",
-        "rows_verified": false,
-        "review_required": true,
+      "final_b": {
+        "cluster": "UR-C-final-B",
+        "architect": "710f8e223",
+        "arch_path": "plans/features/unified-reply/evidence/ui21/arch-final-b-2026-11-24.md",
+        "arch_sha256": "4be5f31d15a92b0b104c9926b9edc8895aab4237511d4579b699063f7d89ddef",
+        "candidate": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (proof-only)",
+        "rows_verified": true,
         "review": {
-          "commit": "ef6d8bbb8",
-          "candidate": "1851389d5",
-          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
-          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "commit": "fe254f1d",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
           "verdict": "APPROVED",
-          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
           "blocking": []
-        },
-        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
-      }
+        }
+      },
+      "verified_scope": "Bounded/LIMIT: 20k seed, paging 500, search_long_term старше окна, LIMIT<=500; literal millions — documented residual URC-B-13.8-NB-01 (architect: не acceptance), PG отдельно."
     },
     {
       "source_id": "M-00221",
@@ -3065,11 +3125,37 @@
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью cluster A r1: plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "observation": "r1: additive read-only reason_code в legacy context-diagnostics есть; UI legacy-карточка его не читает — видимая причина не появилась.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "reviewer_session": "ses_df459523dffeM70mPUg1Qox0to",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "type": "test",
+          "ref": "tests/test_ur_c_final_a.py — 8 tests",
+          "observation": "test_legacy_diagnostics_reason_code (:121), test_reduction_reason_code_unknown_is_honest (:158); 8 passed — backend DTO, не UI legacy card.",
+          "artifact_path": "tests/test_ur_c_final_a.py",
+          "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
+          "covers_row_acceptance": false,
+          "partial": true
         }
       ],
-      "pending_reason": "Legacy context-diagnostics не отдаёт reason_code: current turn показывает код+подпись, legacy — честное «не зафиксировано». RFL-UI21-6; нужен read-only DTO/поле для legacy.",
+      "pending_reason": "Backend DTO закрыт: legacy context-diagnostics отдаёт additive reason_code. UI legacy-карточка по-прежнему читает только counts и показывает «не зафиксировано» (URCA-R1-03).",
       "partial": true,
-      "partial_scope": "Проверен current-turn reason (код+метка+count); legacy context-diagnostics reason отсутствует, UI не выдумывает.",
+      "partial_scope": "Current-turn reason (код+метка) есть; legacy UI-карточка не рендерит directDiagnostics.reason_code; нужен UI-binding/визуальная проверка (web/**) — cluster C.",
       "ui21": {
         "cluster": "UI-21",
         "plan": "ui21_plan_2026_11_24",
@@ -3086,6 +3172,23 @@
           "sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
           "verdict": "APPROVED_WITH_PARTIAL_ROWS",
           "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+          "blocking": []
+        }
+      },
+      "final_a": {
+        "cluster": "UR-C-final-A",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "candidate": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+        "target": "VERIFIED",
+        "current": "Backend reason_code аддитивен; legacy UI card не отображает.",
+        "rows_verified": false,
+        "review": {
+          "commit": "98a9a8e8e",
+          "candidate": "9312e7acc",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df459523dffeM70mPUg1Qox0to",
           "blocking": []
         }
       }
@@ -4908,8 +5011,54 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Снятие 800/12x200/max_tokens=700 и сохранение render-проекций требует direct_chat_service.py/direct_l1.py — этих файлов нет в diff UR-C"
+      "evidence": [
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью cluster A r1: plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "observation": "r1: 800/12x200/max700 сняты, Telegram 4096 и Writer max в trace; anti-cycle cap/TTL есть только в repetition_view (tests/probe), не в production trace/API.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "reviewer_session": "ses_df459523dffeM70mPUg1Qox0to",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "type": "test",
+          "ref": "tests/test_ur_c_final_a.py — 8 tests",
+          "observation": "test_live_l1_has_no_800_or_12x200 (:177), test_telegram_and_writer_limits_are_traced (:196); 8 passed — anti-cycle trace отсутствует (URCA-R1-02).",
+          "artifact_path": "tests/test_ur_c_final_a.py",
+          "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "Смысловые caps сняты, физические пределы сохранены, Writer max виден в trace; anti-cycle cap/TTL не выводится в production trace/API, только repetition_view (URCA-R1-02).",
+      "partial": true,
+      "partial_scope": "Нет 800/12×200/max700; Telegram 4096 и Writer max в trace. Не закрыто literal «антицикл-лимиты видны в трассе»: нужен read-only trace/API field — cluster C.",
+      "final_a": {
+        "cluster": "UR-C-final-A",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "candidate": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+        "target": "VERIFIED",
+        "current": "Caps сняты/сохранены; anti-cycle trace не добавлен.",
+        "rows_verified": false,
+        "review": {
+          "commit": "98a9a8e8e",
+          "candidate": "9312e7acc",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+          "session": "ses_df459523dffeM70mPUg1Qox0to",
+          "blocking": []
+        }
+      }
     },
     {
       "source_id": "L00032",
@@ -6624,7 +6773,7 @@
       "acceptance": "Память работает на существующих SQLite/PostgreSQL, mca_retrieval_context, FTS, graph/vector facts, lore_stories и текущем провайдере/модели эмбеддингов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
@@ -6651,31 +6800,49 @@
           "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+          "produced_on": "fe254f1d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13/13.8 r6: plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "observation": "r6: UR-13 VERIFIED по proof-only контракту architect 710f8e223; real SQLite, product diff 0, PG memory NOT_APPLICABLE.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "artifact_sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
+          "review_commit": "fe254f1d",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — 11 tests",
+          "observation": "test_real_sqlite_retrieval_channels_and_sources: реальный DatabaseService, lexical/graph/episode найдены, vector — честный fallback; test_vector_search_fts_fallback_old_and_bounded; test_pg_is_companion_not_memory_backend; 11 passed.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "436c010493f8cea2920c3ef2684d244af8d301ef3515aad90e998133c8eaf836",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "SQLite + FTS доказаны; mca_retrieval_context.retrieve, graph/vector и lore_stories — только callable/hasattr; PostgreSQL не прогнан. Нужен real-SQLite probe retrieve или переиспользование UR-C-3/13.2/13.3/13.6.",
-      "partial": true,
-      "partial_scope": "Хранилища/провайдер прежние, SQLite/FTS proof есть; не доказаны реальный retrieve/graph/vector/lore на живых строках и PG.",
-      "ur_13": {
-        "cluster": "UR-13",
-        "plan": "faffe0a20",
-        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
-        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
-        "target": "VERIFIED (UR-13 scope)",
-        "current": "UR-13: SQLite/FTS доказаны; retrieve/graph/vector/lore и PG не упражнялись.",
-        "rows_verified": false,
-        "review_required": true,
+      "final_b": {
+        "cluster": "UR-C-final-B",
+        "architect": "710f8e223",
+        "arch_path": "plans/features/unified-reply/evidence/ui21/arch-final-b-2026-11-24.md",
+        "arch_sha256": "4be5f31d15a92b0b104c9926b9edc8895aab4237511d4579b699063f7d89ddef",
+        "candidate": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "target": "VERIFIED (proof-only)",
+        "rows_verified": true,
         "review": {
-          "commit": "ef6d8bbb8",
-          "candidate": "1851389d5",
-          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
-          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "commit": "fe254f1d",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
           "verdict": "APPROVED",
-          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
           "blocking": []
-        },
-        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
-      }
+        }
+      },
+      "verified_scope": "Real SQLite retrieve: lexical message, graph_fact, lore episode; vector fallback (_vec_available=False), PG — companion, не memory-backend (architect NOT_APPLICABLE); реальный PG/LLM не прогонялся."
     },
     {
       "source_id": "L00208",
@@ -8137,9 +8304,9 @@
           "partial": true
         }
       ],
-      "pending_reason": "Semantic paraphrase не доказан: evaluate_duplicate(paraphrase)=False, detect_repetition видит sticky n-грамм, но локальный ремонт оставляет paraphrase. Exact/n-gram/local-context, цитата и отсутствие imitate-директивы доказаны.",
+      "pending_reason": "Semantic paraphrase не доказан (Reviewer r1 4f709aab: evaluate_duplicate=False). Architect 710f8e223 предлагает finite n-грамм как интерпретацию, но это не Reviewer-вердикт; строка остаётся PARTIAL до узкого подтверждения Reviewer. Автоматически не повышается.",
       "partial": true,
-      "partial_scope": "Доказаны: повтор на новом ходе допустим; exact-хвост старой шутки снимается; цитата по просьбе сохраняется; imitate-директивы/style_anchors нет. Не доказан смысловой повтор (paraphrase). UR23-R1-NB-01 — backlog/follow-up, не блокер.",
+      "partial_scope": "Exact/n-грамм/локальный контекст и снятие точного хвоста доказаны; semantic paraphrase не доказан. Finite n-грамм интерпретация требует узкого Reviewer-подтверждения (не Builder patch); до этого строка PARTIAL.",
       "ur_23": {
         "cluster": "UR-23",
         "plan": "81885b496",
@@ -10632,7 +10799,7 @@
       "acceptance": "Большое контекстное окно не является поводом загружать сотни тысяч нерелевантных сообщений: решают provenance, целостность цепочки и релевантность.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
@@ -10659,31 +10826,50 @@
           "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "Независимое ревью cluster A r1: plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "observation": "r1: 5000 строк, get_smart_window(50)=50, get_recent_messages(1200)=1200 страницами 500, LIMIT в SQL; relevance/provenance probe: старый relevant msg:999 выживает против bulk, 92 background сняты irrelevant_background.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "reviewer_session": "ses_df459523dffeM70mPUg1Qox0to",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+          "type": "test",
+          "ref": "tests/test_ur_c_final_a.py — 8 tests",
+          "observation": "test_large_context_reads_are_bounded_not_full_scan (:264), test_relevance_and_provenance_beat_chronological_bulk (:296); 8 passed. URCA-R1-01 — тест не дискриминирует возраст, product подтверждён probe.",
+          "artifact_path": "tests/test_ur_c_final_a.py",
+          "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Нет расширения лимитов и bounded-чтение одного канала; provenance/relevance-часть не упражнялась (UR-11/12/09).",
-      "partial": true,
-      "partial_scope": "Bounded-чтение и отсутствие расширения лимитов доказаны; provenance/целостность/релевантность как решающий фактор не упражнялись.",
-      "ur_13": {
-        "cluster": "UR-13",
-        "plan": "faffe0a20",
-        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
-        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
-        "target": "VERIFIED (UR-13 scope)",
-        "current": "BAN-03: лимиты не расширяются + bounded одного канала; provenance/relevance не упражнялись.",
-        "rows_verified": false,
-        "review_required": true,
+      "final_a": {
+        "cluster": "UR-C-final-A",
+        "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+        "candidate": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+        "target": "VERIFIED",
+        "current": "Bounded reads и provenance/relevance доказаны; тестовая дискриминация возраста — backlog URCA-R1-01.",
+        "rows_verified": true,
         "review": {
-          "commit": "ef6d8bbb8",
-          "candidate": "1851389d5",
-          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
-          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "commit": "98a9a8e8e",
+          "candidate": "9312e7acc",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
           "verdict": "APPROVED",
-          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "session": "ses_df459523dffeM70mPUg1Qox0to",
           "blocking": []
-        },
-        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
-      }
+        }
+      },
+      "verified_scope": "Bounded reads: LIMIT/keyset-пагинация 500, max LIMIT 500, 5000 не передаётся; relevant старее bulk выживает, background снимается по irrelevant_background. SQLite real; literal load/прод не заявляется. URCA-R1-01 (тест возраста) — backlog, product подтверждён reviewer probe."
     },
     {
       "source_id": "L00482",
@@ -14182,6 +14368,142 @@
     "release_reason": "8 PENDING UR-C (preprod) + required dependency UR-A в map-candidate; delivery/future evidence не применим (строки не postdeploy); gates не ослабляются",
     "p5b_note": "QRNG IBM-01..03 REVIEW; external package/key/CRN/QPU; отдельный трек, не UR-C blocker",
     "serialization": "A — один writer в UR-линии после merge UI-21; B — Architect/owner decision lane; QRNG/UI — отдельный worktree",
+    "new_gates": 0,
+    "owner_qa": false,
+    "gates_waived": 0
+  },
+  "ur_c_final_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-C final A+B1",
+    "title": "final UR-C rows — PM binding после cluster A r1 и UR-13 r6",
+    "correction": "UR-23.6 НЕ привязан: Architect 710f8e223 не заменяет Reviewer; r1 4f709aab оставил PARTIAL. Нужно узкое Reviewer-подтверждение finite n-грамм либо отдельный инкремент.",
+    "cluster_a": {
+      "candidate": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
+      "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
+      "review": {
+        "commit": "98a9a8e8e",
+        "path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+        "sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+        "verdict": "APPROVED_WITH_PARTIAL_ROWS",
+        "session": "ses_df459523dffeM70mPUg1Qox0to"
+      },
+      "rows": {
+        "UR-09.9": "VERIFIED",
+        "UR-BAN-03": "VERIFIED",
+        "UR-21.11": "PARTIAL",
+        "UR-RES-03": "PARTIAL"
+      }
+    },
+    "cluster_b1": {
+      "candidate": "8919a7c2e7a7b82424d28defa8f2b9029a0d006e",
+      "review": {
+        "commit": "fe254f1d",
+        "path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+        "sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
+        "verdict": "APPROVED"
+      },
+      "architect": {
+        "commit": "710f8e223",
+        "path": "plans/features/unified-reply/evidence/ui21/arch-final-b-2026-11-24.md",
+        "sha256": "4be5f31d15a92b0b104c9926b9edc8895aab4237511d4579b699063f7d89ddef"
+      },
+      "rows": {
+        "UR-13": "VERIFIED",
+        "UR-13.8": "VERIFIED"
+      },
+      "residual": "URC-B-13.8-NB-01 literal millions; PG memory NOT_APPLICABLE"
+    },
+    "main_line": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+    "rows_verified_added": [
+      "UR-09.9",
+      "UR-BAN-03",
+      "UR-13",
+      "UR-13.8"
+    ],
+    "rows_partial": [
+      "UR-21.11",
+      "UR-21.18",
+      "UR-RES-03",
+      "UR-23.6"
+    ],
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-c-final-a/binding-2026-11-24.md",
+      "sha256": "f9c6e8acfd74004058798592189bf1afed5e65b08a69a2659e28626360462cae"
+    },
+    "verified_added": 4,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_c_final": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 205,
+    "PENDING": 57,
+    "changed_rows": {
+      "UR-09.9": "PENDING -> VERIFIED",
+      "UR-BAN-03": "PENDING/PARTIAL -> VERIFIED",
+      "UR-13": "PENDING/PARTIAL -> VERIFIED",
+      "UR-13.8": "PENDING/PARTIAL -> VERIFIED",
+      "UR-RES-03": "PENDING -> PARTIAL",
+      "UR-21.11": "PARTIAL (backend DTO closed; legacy UI pending)",
+      "UR-23.6": "PARTIAL (Reviewer confirmation pending; not upgraded)"
+    },
+    "why": "Cluster A: 09.9/BAN-03 verified, 21.11/RES-03 partial. B1: 13/13.8 proof-only verified, PG NOT_APPLICABLE. 23.6 remains PARTIAL (Architect != Reviewer).",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 62,
+      "PENDING": 4,
+      "partial_rows": 4
+    },
+    "partial_rows": [
+      "UR-21.11",
+      "UR-21.18",
+      "UR-RES-03",
+      "UR-23.6"
+    ],
+    "note": "PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_24_ur_c_final": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 4 'mandatory not [REVIEW,VERIFIED]' (UR-21.11, UR-21.18, UR-RES-03, UR-23.6) + 62 'no evidence bound to reviewed candidate' (было 8 + 58; 4 строки привязаны к 9312e7acc/8919a7c2e).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review 8/58 -> 4/62.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_c_cluster_c_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "status": "PLANNED",
+    "title": "cluster C — финальные 4 строки UR-C",
+    "base": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-c-final-a/next-cluster-c-2026-11-24.md",
+    "decision_sha256": "d41bedbd8870d0f09a28b54e3deaa0bc59b3b0057a60699bfe3966002eb55777",
+    "rows": [
+      "UR-21.18",
+      "UR-RES-03",
+      "UR-21.11",
+      "UR-23.6"
+    ],
+    "rows_product": [
+      "UR-21.18",
+      "UR-RES-03",
+      "UR-21.11"
+    ],
+    "rows_reviewer_only": [
+      "UR-23.6"
+    ],
+    "ur_21_18_contract": "reserve=max(1024,min(model_max,target+256)); target=longform_max_output_tokens(); ratio only fallback; env rollback DIRECT_RESERVE_MODEL_AWARE_ENABLED=0 default ON",
+    "ur_res_03_contract": "read-only repetition window/cap/ttl/ngram/source в context-diagnostics и одном production-событии; лимиты не меняются",
+    "ur_21_11_contract": "legacy UI card читает directDiagnostics.reason_code; unknown honest; visual gate",
+    "ur_23_6_contract": "только узкий Reviewer verdict (finite n-грамм), не Builder patch; до этого PARTIAL; Architect 710f8e223 не заменяет Reviewer",
+    "one_writer": true,
+    "integrated_candidate": true,
+    "visual_gate": true,
+    "ddl": false,
+    "qrng": false,
     "new_gates": 0,
     "owner_qa": false,
     "gates_waived": 0
