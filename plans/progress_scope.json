@@ -4222,6 +4222,72 @@
        }
       ],
       "note": "UR-01.7 VERIFIED-recommended; fallback test-only follow-up; canonical system boundary."
+     },
+     {
+      "candidate": "0eba142e2",
+      "review_ref": "plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-25.md#sha256=82a86322c32c235c9d4fad8dec51e56f9fd4ad501f70c8dff44ca7ee7f437ee6",
+      "reviewer_session": "ses_df35b73deffeTicMaQUD2TVuth",
+      "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
+      "verdict": "Needs Fixes",
+      "verdict_raw": "NEEDS_FIXES",
+      "scope": "UR-C-CLOCK slice review (D1-D9, 10 open rows)",
+      "blocking_findings": [
+       {
+        "id": "URC-CLOCK-R1",
+        "classification": "IN_SCOPE",
+        "summary": "worker_budget._chat_tz_name is a second per-chat timezone resolver; legacy-only chat resolves Asia/Almaty via ChatClock vs Asia/Yekaterinburg via the image_day budget; D2 'exactly one resolver' violated.",
+        "source_ref": "plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-25.md#sha256=82a86322c32c235c9d4fad8dec51e56f9fd4ad501f70c8dff44ca7ee7f437ee6",
+        "evidence_ref": "probe in review artifact (legacy-only chat, two resolvers)",
+        "resolution": "write_scope amended with services/worker_budget.py (slice-graph commit 96da04ed3); narrow Builder corrective in flight",
+        "contract_refs": [
+         "plans/features/unified-reply/evidence/ur-c-clock/arch-2026-11-25.md#D2-ur-25-единственный-резолвер",
+         "UR-25"
+        ]
+       }
+      ],
+      "nonblocking_findings": [
+       {
+        "id": "URC-CLOCK-N1",
+        "classification": "BACKLOG_ONLY",
+        "summary": "slot_claims keeps a second calendar algorithm"
+       },
+       {
+        "id": "URC-CLOCK-N2",
+        "classification": "BACKLOG_ONLY",
+        "summary": "BYOK/budget effect of passing chat_id"
+       },
+       {
+        "id": "URC-CLOCK-N3",
+        "classification": "BACKLOG_ONLY",
+        "summary": "skip_reason granularity"
+       },
+       {
+        "id": "URC-CLOCK-N4",
+        "classification": "BACKLOG_ONLY",
+        "summary": "oracle depends on environment settings"
+       },
+       {
+        "id": "URC-CLOCK-N5",
+        "classification": "BACKLOG_ONLY",
+        "summary": "scope table/bookkeeping"
+       },
+       {
+        "id": "URC-CLOCK-N6",
+        "classification": "BACKLOG_ONLY",
+        "summary": "composed tool-turn case"
+       },
+       {
+        "id": "URC-CLOCK-N7",
+        "classification": "BACKLOG_ONLY",
+        "summary": "fallback log detail"
+       },
+       {
+        "id": "URC-CLOCK-N8",
+        "classification": "BACKLOG_ONLY",
+        "summary": "refresh() style"
+       }
+      ],
+      "recorded_at": "2026-11-24"
      }
     ]
    }

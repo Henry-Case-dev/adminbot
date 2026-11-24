@@ -2991,3 +2991,16 @@ unified-reply **262 = 210 V / 52 P**, UR-C 66/66, UR-A 16/16.
 Дальше: Orchestrator — dispatch narrow Architect decision по UR-C-CLOCK; после freeze —
 Builder на `6123a1469`; затем delta review/rebind/deploy. Пассивное natural-turn наблюдение
 2.58.239 не занимает execution slot.
+
+## UR-C-CLOCK review r1 non-blocking findings (2026-11-24)
+
+Recorded from `plans/features/unified-reply/evidence/ur-c-clock/review-2026-11-25.md` (independent review of `0eba142e2`). The single blocking finding `URC-CLOCK-R1` (second per-chat timezone resolver in `worker_budget._chat_tz_name`) is corrected in the slice; everything below is BACKLOG ONLY, not a release blocker.
+
+- `URC-CLOCK-N1` - `slot_claims` keeps its own calendar algorithm; candidate for the "single calendar math owner" cleanup after UR-C-SCHED.
+- `URC-CLOCK-N2` - passing `chat_id` into `llm.generate` interacts with BYOK/budget attribution; behaviour not observed live (no LLM calls in review).
+- `URC-CLOCK-N3` - `skip_reason` granularity is coarse (`no_time_block` covers several technical cases); refine only if telemetry needs the split.
+- `URC-CLOCK-N4` - the p0im s6 oracle depends on environment settings (`SUMMARY_TIMEZONE` vs `CHAT_TIMEZONE`); make it explicit if the two ever diverge.
+- `URC-CLOCK-N5` - scope table/bookkeeping drift between slice-graph and the arch §4 list (now referenced by the 2026-11-24 amendment).
+- `URC-CLOCK-N6` - composed tool-turn case (Direct turn whose tool result carries its own clock block) not covered by a test.
+- `URC-CLOCK-N7` - fallback-adapter log line could state the reason for a dropped block more explicitly.
+- `URC-CLOCK-N8` - `refresh_time_context` style inconsistent with the rest of `chat_clock` (cosmetic).
