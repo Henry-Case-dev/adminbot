@@ -2500,3 +2500,36 @@ live/postdeploy); `QAN-REC-UI-07` остаётся PENDING. Whole QRNG/P5 не �
 - [Backlog] `P5A-R8-N01`, `P5A-R7-N01`, `P5A-R4-N01`, `P5A-N01..N04`;
   `RFL-UI06-R1-01..06` и `RFL-UI06-7..10` — backlog/UI-07. Новых гейтов/очередей нет;
   owner QA не назначается.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-13: binding, 13.1/13.4 VERIFIED, 3 PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-13/binding-2026-11-24.md`
+(sha256 `8f8d9b982cc0ccb8f025abb796df56110688bb5e5d0d9b47c05c7dc5bc823a0a`); ревью r5 — коммит
+`ef6d8bbb8`, `ur-13/review-r5.md`, sha256
+`f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787`, вердикт **APPROVED**,
+`blocking=[]`, Reviewer `ses_df4f95546ffe9vRO1OxbRWm2Z1`; кандидат `1851389d5`
+(base `f03d504ea`, original `b78c28efe`), ветка `fix/ur-13-memory-types`. Карта:
+`#ur_13_bind_2026_11_24`, `#counts_2026_11_24_ur_13`, `#gates_2026_11_24_ur_13`.
+
+Счётчики: unified-reply **262 = 186 V / 76 P** (было 184/78); UR-C **66 = 43 V / 23 P**,
+PARTIAL **4** (`UR-12.1`, `UR-13`, `UR-13.8`, `UR-BAN-03`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-13.1` — новых хранилищ/провайдеров/модели эмбеддингов нет;
+  config/requirements/индексация не тронуты. `UR-13.4` — KIND 5 типов; 24 roleplay-варианта
+  gated; literal/B1/past accepted; joke/retell precedence; R4-B1 CLOSED.
+- [Rows / **PARTIAL**] `UR-13` — SQLite/FTS ok, `retrieve`/graph/vector/lore только
+  callable/hasattr, PG не прогнан. `UR-13.8` — 20k/4×≤500/2000/FTS старше окна;
+  `get_smart_window`/`search_long_term` не упражнялись. `UR-BAN-03` — нет расширения лимитов +
+  bounded одного канала; provenance/relevance не упражнялись. `UR-12.1` — UI-удаление fill ratio
+  (UR-21.08/UR-F).
+- [NB / **backlog**] `UR13-R5-NB-01` present-tense hypothetical; `NB-02` role-noun closed list;
+  `NB-03` evidence reproducibility; `NB-04` retell pre-existing. Закрыты: R4-B1/R3-B1/R2-B1/
+  R1-B1/R1-B2/R3-NB-02/03.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**; состав review **25/41 → 23/43**. Probe в worktree UR-13: review 64
+  (13.1/13.4 ошибок не дают; 13/13.8/BAN-03 mandatory). 6 `required dependency UR-A` остаются.
+- [Integration] `fix/ur-13-memory-types` — потомок `b78c28efe`; UR main
+  `fix/ur-c-2-context-selection` fast-forward на `1851389d5` (конфликтов нет: `claim_envelope`
+  vs `param_catalog`). Следующий UR-кластер — от `1851389d5`.
+
+Дальше: следующий не-UI кластер (см. отдельный раздел) и release preparation.

@@ -1747,9 +1747,53 @@
       "acceptance": "Хранилища и провайдер остаются прежними: SQLite/PostgreSQL, mca_retrieval_context, FTS, graph/vector facts, lore_stories и текущая модель эмбеддингов; перестройки векторов и переноса в другую систему нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13 r5 (APPROVED): plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "observation": "r5: static/diff — новых хранилищ/провайдеров/модели эмбеддингов нет; config/requirements/индексация не тронуты; SQLite/FTS/graph/vector/lore остаются прежними.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — types/scale/real-SQLite proof",
+          "observation": "test_existing_storage_and_provider_modules_are_preserved (:271); 8 passed; broad 471, affected 327/89/241/60 зелёные.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ur_13": {
+        "cluster": "UR-13",
+        "plan": "faffe0a20",
+        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+        "target": "VERIFIED (UR-13 scope)",
+        "current": "UR-13: хранилища/провайдер прежние (static/diff).",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "ef6d8bbb8",
+          "candidate": "1851389d5",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Static/diff: нет новых хранилищ/драйверов/провайдеров/модели эмбеддингов, перестройки векторов и переноса в другую систему; config/requirements/индексация не тронуты. Production PostgreSQL не прогонялся — release-гейт."
     },
     {
       "source_id": "M-00215",
@@ -1764,8 +1808,57 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "evidence": [
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13 r5 (APPROVED): plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "observation": "r5: UR-13.8 PARTIAL — 20k/4x500/2000/FTS ok; get_smart_window/search_long_term не упражнялись.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — types/scale/real-SQLite proof",
+          "observation": "test_large_seed_bounded_paging_and_old_retrieval (:232) и taxonomy/identity tests; 8 passed — покрывает часть acceptance.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "20k seed, 4×<=500, 2000 и FTS старше окна доказаны; get_smart_window/search_long_term не упражнялись; literal millions и PG — ограничения.",
+      "partial": true,
+      "partial_scope": "Bounded-чтение и paging 500 доказаны на 20k; не доказаны get_smart_window/search_long_term и literal millions/PG.",
+      "ur_13": {
+        "cluster": "UR-13",
+        "plan": "faffe0a20",
+        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+        "target": "VERIFIED (UR-13 scope)",
+        "current": "UR-13.8: 20k/4x500/2000/FTS старше окна; get_smart_window/search_long_term не упражнялись.",
+        "rows_verified": false,
+        "review_required": true,
+        "review": {
+          "commit": "ef6d8bbb8",
+          "candidate": "1851389d5",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        },
+        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
+      }
     },
     {
       "source_id": "M-00221",
@@ -5653,8 +5746,57 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "evidence": [
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13 r5 (APPROVED): plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "observation": "r5: UR-13 PARTIAL — SQLite+FTS ok; retrieve/graph/vector/lore только callable; PG не прогнан.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — types/scale/real-SQLite proof",
+          "observation": "test_large_seed_bounded_paging_and_old_retrieval (:232) и taxonomy/identity tests; 8 passed — покрывает часть acceptance.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "SQLite + FTS доказаны; mca_retrieval_context.retrieve, graph/vector и lore_stories — только callable/hasattr; PostgreSQL не прогнан. Нужен real-SQLite probe retrieve или переиспользование UR-C-3/13.2/13.3/13.6.",
+      "partial": true,
+      "partial_scope": "Хранилища/провайдер прежние, SQLite/FTS proof есть; не доказаны реальный retrieve/graph/vector/lore на живых строках и PG.",
+      "ur_13": {
+        "cluster": "UR-13",
+        "plan": "faffe0a20",
+        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+        "target": "VERIFIED (UR-13 scope)",
+        "current": "UR-13: SQLite/FTS доказаны; retrieve/graph/vector/lore и PG не упражнялись.",
+        "rows_verified": false,
+        "review_required": true,
+        "review": {
+          "commit": "ef6d8bbb8",
+          "candidate": "1851389d5",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        },
+        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
+      }
     },
     {
       "source_id": "L00208",
@@ -5716,9 +5858,62 @@
       "acceptance": "Типы памяти разделены (user_statement, chat_event, bot_statement, summary_inference, external_evidence); слова бота, шутки и roleplay не подтверждают факт автоматически.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13 r5 (APPROVED): plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "observation": "r5: типы разведены; 24 roleplay-варианта gated; literal/B1 accepted; R4-B1 закрыт (5 role nouns, -ка, hyphen, «мы поиграем»); R1/R2/R3 findings CLOSED.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — types/scale/real-SQLite proof",
+          "observation": "test_kind_taxonomy_distinguishes_authority_classes (:31), test_claim_envelope_gates_joke_roleplay_question_hypothesis (:66), test_claim_gate_does_not_overblock_legitimate_first_person_facts (:94), test_joke_and_retell_precedence_over_roleplay_frame (:175); 8 passed.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "static",
+          "ref": "services/claim_envelope.py (+10/-7) — role-noun/hyphen/-ка fix",
+          "observation": "claim_envelope: role-noun exception в P2, -ка, hyphen «как-будто», (?<!мы\\s) «поиграем»; literary/hypothetical gated, literal past accepted.",
+          "artifact_path": "services/claim_envelope.py",
+          "artifact_sha256": "509462fe413a689084b9f25556cf883953995758cf1b43a71774cc89e9e7e6ad",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ur_13": {
+        "cluster": "UR-13",
+        "plan": "faffe0a20",
+        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+        "target": "VERIFIED (UR-13 scope)",
+        "current": "UR-13: типы/факт-гейт подтверждены (representative).",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "ef6d8bbb8",
+          "candidate": "1851389d5",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        }
+      },
+      "verified_scope": "UR-13.4 representative acceptance: KIND-таксономия 5 типов; 24 roleplay-варианта gated; literal/B1 и past-факты accepted; joke/retell precedence; R4-B1 CLOSED. Documented residuals UR13-R5-NB-01 (present-tense hypothetical) и NB-02 (role-noun closed list) — backlog, не блокеры; универсальный roleplay-detection не заявляется."
     },
     {
       "source_id": "L00211",
@@ -9510,8 +9705,57 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "Не покрыто тестами среза: объём чтения под нагрузкой, разделение типов памяти, identity-prior при семантическом конфликте и физическая пагинация на больших объёмах требуют отдельного доказательства"
+      "evidence": [
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-13 r5 (APPROVED): plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "observation": "r5: BAN-03 PARTIAL — extends нет + bounded одного канала; provenance/relevance не упражнялись.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "1851389d565f024df5d37f4422722e46804b7854",
+          "type": "test",
+          "ref": "tests/test_ur_13_memory_types_scale.py — types/scale/real-SQLite proof",
+          "observation": "test_large_seed_bounded_paging_and_old_retrieval (:232) и taxonomy/identity tests; 8 passed — покрывает часть acceptance.",
+          "artifact_path": "tests/test_ur_13_memory_types_scale.py",
+          "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "Нет расширения лимитов и bounded-чтение одного канала; provenance/relevance-часть не упражнялась (UR-11/12/09).",
+      "partial": true,
+      "partial_scope": "Bounded-чтение и отсутствие расширения лимитов доказаны; provenance/целостность/релевантность как решающий фактор не упражнялись.",
+      "ur_13": {
+        "cluster": "UR-13",
+        "plan": "faffe0a20",
+        "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+        "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+        "target": "VERIFIED (UR-13 scope)",
+        "current": "BAN-03: лимиты не расширяются + bounded одного канала; provenance/relevance не упражнялись.",
+        "rows_verified": false,
+        "review_required": true,
+        "review": {
+          "commit": "ef6d8bbb8",
+          "candidate": "1851389d5",
+          "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        },
+        "residual": "real retrieve/graph/vector/lore, get_smart_window/search_long_term, provenance/relevance, PG"
+      }
     },
     {
       "source_id": "L00482",
@@ -12563,5 +12807,100 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ur_13_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-13",
+    "title": "memory types/scale — PM binding после ревью r5",
+    "plan": "faffe0a20",
+    "base": "f03d504ea35a4f653eb14eab517d567c41fbeff0",
+    "original_base": "b78c28efe",
+    "candidate": "1851389d565f024df5d37f4422722e46804b7854",
+    "branch": "fix/ur-13-memory-types",
+    "review": {
+      "commit": "ef6d8bbb8",
+      "path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+      "sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+      "verdict": "APPROVED",
+      "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+      "session_provenance": "plans/progress_scope.json / workflow_state.md @ef6d8bbb8 (артефакт review-r5 session не содержит)",
+      "blocking": [],
+      "nonblocking": [
+        "UR13-R5-NB-01",
+        "UR13-R5-NB-02",
+        "UR13-R5-NB-03",
+        "UR13-R5-NB-04"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-13/builder-2026-11-24.md",
+      "commit": "1851389d5",
+      "sha256": "939f347b6f901d04dd724bdd2e1c177872c6afb8904ca7cf81d8ebb779426091"
+    },
+    "rows": {
+      "UR-13.1": "VERIFIED",
+      "UR-13.4": "VERIFIED",
+      "UR-13": "PARTIAL",
+      "UR-13.8": "PARTIAL",
+      "UR-BAN-03": "PARTIAL",
+      "UR-C": "NOT_CLOSED"
+    },
+    "rfl": {
+      "UR13-R4-B1": "CLOSED",
+      "UR13-R3-B1": "CLOSED",
+      "UR13-R2-B1": "CLOSED",
+      "UR13-R1-B1": "CLOSED",
+      "UR13-R1-B2": "CLOSED",
+      "UR13-R5-NB-01": "BACKLOG — present-tense hypothetical",
+      "UR13-R5-NB-02": "BACKLOG — role-noun closed list",
+      "UR13-R5-NB-03": "BACKLOG — evidence reproducibility (точные списки)",
+      "UR13-R5-NB-04": "BACKLOG — retell residual (pre-existing)"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-13/binding-2026-11-24.md",
+      "sha256": "8f8d9b982cc0ccb8f025abb796df56110688bb5e5d0d9b47c05c7dc5bc823a0a"
+    },
+    "integration": "branch fix/ur-c-2-context-selection ff to 1851389d5 после binding (descendant b78c28efe)",
+    "verified_added": 2,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_13": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 186,
+    "PENDING": 76,
+    "changed_rows": {
+      "UR-13.1": "PENDING -> VERIFIED",
+      "UR-13.4": "PENDING -> VERIFIED",
+      "UR-13": "PENDING -> PARTIAL",
+      "UR-13.8": "PENDING -> PARTIAL",
+      "UR-BAN-03": "PENDING -> PARTIAL"
+    },
+    "why": "UR-13 r5: типы/факт-гейт и статические хранилища приняты; retrieve/scale/provenance остаются PARTIAL. UR-12.1 остаётся PARTIAL (UI).",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 43,
+      "PENDING": 23,
+      "partial_rows": 4
+    },
+    "partial_rows": [
+      "UR-12.1",
+      "UR-13",
+      "UR-13.8",
+      "UR-BAN-03"
+    ],
+    "note": "PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_24_ur_13": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 23 'mandatory not [REVIEW,VERIFIED]' + 43 'no evidence bound to reviewed candidate' (было 25 + 41; UR-13.1/13.4 привязаны к slice-кандидату 1851389d5, map-кандидат — edd7d4725/2.58.189).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe в worktree fix/ur-13-memory-types: review — 64 (23 mandatory + 39 no-bound; UR-13.1/13.4 ошибок не дают; 13/13.8/BAN-03 mandatory); deploy — 72 (три PARTIAL mandatory + approval у 13.1/13.4, review-r5.md в planning master). Не канонический гейт; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 25/41 -> 23/43.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }
