@@ -2533,3 +2533,30 @@ PARTIAL **4** (`UR-12.1`, `UR-13`, `UR-13.8`, `UR-BAN-03`). Whole UR-C не за
   vs `param_catalog`). Следующий UR-кластер — от `1851389d5`.
 
 Дальше: следующий не-UI кластер (см. отдельный раздел) и release preparation.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: следующий кластер — UR-23 self-repeat/ledger)
+
+Основание: `plans/features/unified-reply/evidence/ur-23/next-cluster-2026-11-24.md`
+(sha256 `6705c71be7a4cd9b4b1536f37dc36424dc9fa919d33a7cc2a4cf01702046cdfc`). Карта:
+`#ur_23_plan_2026_11_24`. Счётчики **не менялись**: 262 = 186 V / 76 P; UR-C 66 = 43 V / 23 P.
+
+- [Cluster / **UR-23**] `UR-23.6` (самоповтор по смыслу/контексту, цитата по просьбе, без
+  imitate-директивы) + umbrella `UR-23.8` (ledger после TTL, дата/адресат «вчера»,
+  Summary/Initiative, старый самообман не факт, без style-anchor циклов). Основа уже VERIFIED:
+  `23.1-23.5`, `23.7`, `UR-09.5`; новых контрактов не требуется.
+- [Scope / **tests + read-path**] Новый `tests/test_ur_23_self_repeat.py`; при доказанном
+  дефекте — `style_policy.py`, `prompt_registry.py` (imitate), `bot_output_ledger.py` read-path.
+  Запрещены DDL/схема, `web/**`, `param_catalog.py`, `mca_random_source.py`, `requirements.txt`,
+  ослабление промптов/порогов, второй allocator.
+- [Serialization] Один writer на UR-ветке от `1851389d5` (UR main уже ff). QRNG UI-07 —
+  отдельный web worktree, пересечения нет. UR-21 (14 строк) + `UR-12.1/12.4` ждут `web/app.js`
+  после UI-07; их scope — `UR-21.02–21.18` + UI-часть 12.1/12.4, Playwright/BU visual gate.
+- [Risks] loop-детект только точного повтора — semantic finite cases; 23.8 собирается из
+  VERIFIED 23.1-23.5/23.7, не переоткрывать; TTL/ledger только read-path, иначе stop/PARTIAL.
+- [Blockers / RFL] Блокеров нет. RFL без изменений: `UR13-R5-NB-01..04`, `UR12-R1-NB-01..03`,
+  `UR11*`, `UR10-R1-NB-01..04`, `URC2B-R2-NB-02/03`, `URC3-*`. Новых гейтов/очередей нет;
+  owner QA не назначается; whole UR-C не закрывается.
+- [Target] После успеха и ревью: 188 V / 74 P, UR-C 45 V / 21 P. Release-гейт красный:
+  21 PENDING + dependency UR-A.
+
+Дальше: Builder UR-23 (один writer) → независимое ревью → PM binding; UI-21 — после UI-07.

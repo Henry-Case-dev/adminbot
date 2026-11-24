@@ -12902,5 +12902,60 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 25/41 -> 23/43.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_23_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-23",
+    "status": "PLANNED",
+    "title": "self-repeat/ledger authority — 23.6 + umbrella 23.8 proof",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-23/next-cluster-2026-11-24.md",
+    "decision_sha256": "6705c71be7a4cd9b4b1536f37dc36424dc9fa919d33a7cc2a4cf01702046cdfc",
+    "rows": [
+      "UR-23.6",
+      "UR-23.8"
+    ],
+    "base_required": "1851389d5 (UR main после ff)",
+    "dispatch_timing": "now; QRNG UI-07 в web-ветке, файлы не пересекаются",
+    "architect_required": false,
+    "counts_unchanged": {
+      "total": 262,
+      "VERIFIED": 186,
+      "PENDING": 76,
+      "ur_c_verified": 43,
+      "ur_c_pending": 23,
+      "note": "план не меняет статусы; цель после успеха и ревью — 188/74 и 45/21"
+    },
+    "write_scope": [
+      "tests/test_ur_23_self_repeat.py (new)",
+      "services/style_policy.py (только доказанный дефект)",
+      "services/prompt_registry.py (imitate-директива, только дефект)",
+      "services/bot_output_ledger.py (read-path, только дефект)"
+    ],
+    "forbidden": [
+      "DDL/схема/миграции",
+      "web/**",
+      "services/param_catalog.py",
+      "services/mca_random_source.py",
+      "requirements.txt",
+      "промпты-ослабления/пороги",
+      "второй allocator",
+      "progress_scope.json",
+      "workflow_state.md"
+    ],
+    "dependencies": [
+      "UR-23.1-23.5/23.7 VERIFIED",
+      "UR-09.5 VERIFIED"
+    ],
+    "serialization": "один writer на UR-ветке от 1851389d5; QRNG UI-07 — отдельный web worktree; UR-21/12.1/12.4 ждут web после UI-07",
+    "risks": [
+      "loop-детект только точного повтора — semantic cases, finite acceptance",
+      "23.8 umbrella собирается из VERIFIED 23.1-23.5/23.7, не переоткрывать",
+      "TTL/ledger-контракт — только read-path; иначе stop/PARTIAL",
+      "не ослаблять assertions"
+    ],
+    "new_gates": 0,
+    "owner_qa": false,
+    "whole_ur_c": false
   }
 }
