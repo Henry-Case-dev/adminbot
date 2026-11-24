@@ -2426,3 +2426,39 @@ PARTIAL **1** (`UR-12.1`). Whole UR-C не закрыт.
   новых гейтов нет.
 
 Дальше: следующий кластер UR-C (отдельный раздел ниже) и release preparation.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: следующий кластер — UR-13 memory types/scale)
+
+Основание: `plans/features/unified-reply/evidence/ur-13/next-cluster-2026-11-24.md`
+(sha256 `f682e8f2ed5d0873fa6e447c730f6c3eb55a6172c8417863d4497959bda65ffc`). Карта:
+`#ur_13_plan_2026_11_24`. Счётчики **не менялись**: 262 = 184 V / 78 P; UR-C 66 = 41 V / 25 P.
+
+- [Cluster / **UR-13**] Строки `UR-13`, `UR-13.1`, `UR-13.4`, `UR-13.8`, `UR-BAN-03` — последний
+  не-UI продуктовый блок. Уже реализовано: KIND-таксономия и `claim_envelope` факт-гейт
+  (joke/roleplay/question/hypothesis/bot_statement), `get_recent_messages` пагинация 500 +
+  LIMIT в `get_smart_window`/FTS/`search_long_term`, identity-prior (UR-13.6) и real-FTS
+  old-branch (UR-09.1) доказаны в UR-C-3. Остаток — candidate-bound proof типов/гейта,
+  bounded reads на большом seed (≥20k) и «хранилища/провайдер прежние».
+- [Scope / **tests + read-path**] Новый `tests/test_ur_13_memory_types_scale.py`; продуктовый
+  фикс — только при доказанном дефекте и только read-path (`claim_envelope.py`,
+  `mca_retrieval_context.py`, `database.py` без DDL, `summary_memory.py`). Запрещены
+  схема/DDL/миграции, эмбеддинги/провайдер/переиндексация, `web/**`, `param_catalog.py`,
+  `mca_random_source.py`, `requirements.txt`, промпты/пороги, второй allocator.
+- [Serialization / **QRNG parallel OK**] QRNG P5A/UI-06 владеет `mca_random_source.py`,
+  `web/app.js`, `param_catalog.py`, `requirements.txt`; UR-13 — другие файлы, поэтому
+  допустим отдельный worktree параллельно. Planning-файлы (карта/backlog) — один writer.
+  UI-трек (`UR-21.*`, `UR-12.1`, `UR-12.4`) остаётся заблокированным QRNG web.
+- [Honest limits] «Миллионы» буквально не симулируются: большой seed + инвариант
+  bounded/LIMIT + фактическое число строк; PostgreSQL отдельно не прогоняется (SQLite real +
+  static/code, production — release-гейт). Если нужен DDL/провайдер/UI — stop.
+- [Why not others] `UR-21.*` (14) + 12.1/12.4 — web/app.js занят QRNG UI-06/07, нужен
+  Playwright/visual gate; `UR-23.6/23.8` — re-triage self-repeat/ledger; `UR-RES-03/09.9` —
+  частично покрыты UR-10/UR-11a, закроют 2 строки.
+- [Blockers / RFL] Блокеров нет. RFL без изменений: `UR12-R1-NB-01/02/03`, `UR11*`,
+  `UR10-R1-NB-01..04`, `URC2B-R2-NB-02/03`, `URC3-*`. Новых гейтов/очередей нет; owner QA
+  не назначается; whole UR-C не закрывается.
+- [Target] После успеха и ревью: 189 V / 73 P, UR-C 46 V / 20 P. Release-гейт красный:
+  20 PENDING + dependency UR-A.
+
+Дальше: **Orchestrator** — dispatch UR-13 в отдельном worktree (параллельно QRNG допустимо),
+один writer; UI-трек — после освобождения `web/app.js`.

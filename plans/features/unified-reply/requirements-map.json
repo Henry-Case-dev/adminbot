@@ -12494,5 +12494,74 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 28/38 -> 25/41.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_13_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-13",
+    "status": "PLANNED",
+    "title": "memory types/identity/scale — proof на существующих хранилищах и bounded reads",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-13/next-cluster-2026-11-24.md",
+    "decision_sha256": "f682e8f2ed5d0873fa6e447c730f6c3eb55a6172c8417863d4497959bda65ffc",
+    "rows": [
+      "UR-13",
+      "UR-13.1",
+      "UR-13.4",
+      "UR-13.8",
+      "UR-BAN-03"
+    ],
+    "base_required": "tip после UR-12 (сейчас b78c28efe)",
+    "dispatch_timing": "parallel with QRNG P5A/UI-06 в отдельном worktree безопасен (файлы не пересекаются)",
+    "architect_required": false,
+    "already_implemented": {
+      "types": "KIND_* в direct_context_composer; claim_envelope speech acts/joke/bot_statement",
+      "paging": "get_recent_messages 500; get_smart_window/search_* LIMIT",
+      "identity": "UR-13.6 identity-prior VERIFIED (UR-C-3)",
+      "retrieval": "UR-09.1 old-branch real-FTS VERIFIED (UR-C-3)"
+    },
+    "counts_unchanged": {
+      "total": 262,
+      "VERIFIED": 184,
+      "PENDING": 78,
+      "ur_c_verified": 41,
+      "ur_c_pending": 25,
+      "note": "план не меняет статусы; цель после успеха и ревью — 189/73 и 46/20"
+    },
+    "write_scope": [
+      "tests/test_ur_13_memory_types_scale.py (new)",
+      "services/claim_envelope.py (только доказанный гейт-дефект)",
+      "services/mca_retrieval_context.py (bounded/identity, только дефект)",
+      "services/database.py (только read-query LIMIT/пагинация, без DDL)",
+      "services/summary_memory.py (read-лимиты, только дефект)"
+    ],
+    "forbidden": [
+      "схема/DDL/миграции",
+      "модель/провайдер эмбеддингов",
+      "переиндексация",
+      "web/**",
+      "services/param_catalog.py",
+      "services/mca_random_source.py",
+      "requirements.txt",
+      "промпты/пороги/квоты",
+      "второй allocator",
+      "progress_scope.json",
+      "workflow_state.md",
+      "plans/current_task.md"
+    ],
+    "dependencies": [
+      "UR-C-3 (real-FTS/identity)",
+      "UR-11a/11b (allocator)",
+      "UR-12 (summary/watermark)"
+    ],
+    "serialization": "QRNG P5A/UI-06 — отдельный worktree, файлы disjoint; planning-файлы — один writer",
+    "risks": [
+      "literal millions не симулируются — больший seed + инвариант bounded/LIMIT",
+      "PostgreSQL не прогоняется — SQLite real + static/code; production на release",
+      "при отсутствии пагинации в канале — минимальный read-path fix, DDL запрещён",
+      "не переоткрывать UR-13.6/09.1 — их proof переиспользуется"
+    ],
+    "new_gates": 0,
+    "owner_qa": false,
+    "whole_ur_c": false
   }
 }
