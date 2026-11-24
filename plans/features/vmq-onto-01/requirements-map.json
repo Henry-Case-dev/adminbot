@@ -4122,7 +4122,7 @@
    "acceptance": "Для каждого прогона каждого класса сохранён фактический retrieval-след: какие эпизоды реально извлечены (episode/source ref), из каких периодов (даты), с какими источниками (source refs и авторы) и связями (тип и направление отношения). След снят с существующего retrieve()/Writer bundle, а не восстановлен из текста ответа, и позволяет проверить каждое фактическое утверждение по оригиналу в том же чате.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "inspection",
@@ -4145,6 +4145,24 @@
      "covers_row_acceptance": false,
      "evidence_class": "root_cause_analysis_read_only",
      "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
+    },
+    {
+     "type": "measurement",
+     "candidate_commit": "95336488d",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "vmq-mem/remeasure-2026-11-25.md",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/remeasure-2026-11-25.md",
+     "artifact_sha256": "853eb58f5158a7e4c8a3eccf865f8faf3b134d7ac9559d41e3de9c365696c261",
+     "observation": "RC1-RC4/RC5a/RC6a/RC7 measured PROVEN on the current environment; gaps RC5b/E1/RFL-7 stay open."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "10f7c0f5e",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "release-2.58.243/{delta-review-r1.md,deploy-2.58.243.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.243/deploy-2.58.243.md",
+     "artifact_sha256": "15b58e5d545d0acfd2cfe044442f80679331c75af73db27fe1a2407f9a3e29fc",
+     "observation": "Deployed 2.58.243 with RC-specific postdeploy numbers (episodes, position, year scope, semantic hits, reserve untouched)."
     }
    ],
    "expected_evidence": [
@@ -4222,7 +4240,8 @@
     ],
     "why_not_verified": "root cause объясняет пробел, но не создаёт отсутствующий трейс; приёмочные клаузы не покрыты",
     "owner_action_required": false
-   }
+   },
+   "status_note": "2026-11-25: released in 2.58.243 (deployed 10f7c0f5e, identity verified_deployed, schema 48/DDL 0, NRestarts 0) and proven on the deployed tree: 265 episodes / 263 main chat / 265 links, years 2022:2 2023:144 2024:92 2025:9 2026:18; RC2 target message 60823 at position 2 in top-8/16 (3/3) with years {2025} and p50 145.9 ms while the old time-order never found it; RC3 explicit-year 12x2025 with out-of-year dropped 11/11, cap 11, fallback 0, and current-state 12x2026 with no old year substituted; semantic KNN over graph_facts_vec (39 952 rows, dim 3072) returned 8 hits in 72 ms with the provider fallback working. Independent delta review APPROVED_FOR_DEPLOY."
   },
   {
    "source_id": "MAN-MEM-03",
@@ -4236,7 +4255,7 @@
    "acceptance": "По матрице прогонов посчитаны и сравнены между классами четыре величины: покрытие (сколько релевантных периодов и эпизодов реально попало в основу ответа относительно размеченного эталона), хронологическая точность (совпадение дат и порядка событий с источником), релевантность (доля извлечённого, подтверждённого источником по данному запросу) и число выдуманных связей (утверждения без подтверждающего source ref). Методика подсчёта и знаменатели зафиксированы, значения воспроизводимы из следа прогонов.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "inspection",
@@ -4260,6 +4279,24 @@
      "covers_row_acceptance": false,
      "evidence_class": "root_cause_analysis_read_only",
      "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
+    },
+    {
+     "type": "measurement",
+     "candidate_commit": "95336488d",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "vmq-mem/remeasure-2026-11-25.md",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/remeasure-2026-11-25.md",
+     "artifact_sha256": "853eb58f5158a7e4c8a3eccf865f8faf3b134d7ac9559d41e3de9c365696c261",
+     "observation": "RC1-RC4/RC5a/RC6a/RC7 measured PROVEN on the current environment; gaps RC5b/E1/RFL-7 stay open."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "10f7c0f5e",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "release-2.58.243/{delta-review-r1.md,deploy-2.58.243.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.243/deploy-2.58.243.md",
+     "artifact_sha256": "15b58e5d545d0acfd2cfe044442f80679331c75af73db27fe1a2407f9a3e29fc",
+     "observation": "Deployed 2.58.243 with RC-specific postdeploy numbers (episodes, position, year scope, semantic hits, reserve untouched)."
     }
    ],
    "expected_evidence": [
@@ -4336,7 +4373,8 @@
      "fabricated_relations остаётся вакуумной (0/0)"
     ],
     "owner_action_required": false
-   }
+   },
+   "status_note": "2026-11-25: released in 2.58.243 (deployed 10f7c0f5e, identity verified_deployed, schema 48/DDL 0, NRestarts 0) and proven on the deployed tree: 265 episodes / 263 main chat / 265 links, years 2022:2 2023:144 2024:92 2025:9 2026:18; RC2 target message 60823 at position 2 in top-8/16 (3/3) with years {2025} and p50 145.9 ms while the old time-order never found it; RC3 explicit-year 12x2025 with out-of-year dropped 11/11, cap 11, fallback 0, and current-state 12x2026 with no old year substituted; semantic KNN over graph_facts_vec (39 952 rows, dim 3072) returned 8 hits in 72 ms with the provider fallback working. Independent delta review APPROVED_FOR_DEPLOY."
   },
   {
    "source_id": "MAN-MEM-04",
@@ -4366,7 +4404,7 @@
    },
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "inspection",
@@ -4399,6 +4437,24 @@
      "covers_row_acceptance": false,
      "evidence_class": "root_cause_analysis_read_only",
      "generation_note": "root-cause на snapshot 2.58.225 + код deployed 2.58.238; retrieval-функции между 2.58.225 и 2.58.238 не менялись (RC §0)"
+    },
+    {
+     "type": "measurement",
+     "candidate_commit": "95336488d",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "vmq-mem/remeasure-2026-11-25.md",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/remeasure-2026-11-25.md",
+     "artifact_sha256": "853eb58f5158a7e4c8a3eccf865f8faf3b134d7ac9559d41e3de9c365696c261",
+     "observation": "RC1-RC4/RC5a/RC6a/RC7 measured PROVEN on the current environment; gaps RC5b/E1/RFL-7 stay open."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "10f7c0f5e",
+     "deployed_commit": "10f7c0f5e",
+     "ref": "release-2.58.243/{delta-review-r1.md,deploy-2.58.243.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.243/deploy-2.58.243.md",
+     "artifact_sha256": "15b58e5d545d0acfd2cfe044442f80679331c75af73db27fe1a2407f9a3e29fc",
+     "observation": "Deployed 2.58.243 with RC-specific postdeploy numbers (episodes, position, year scope, semantic hits, reserve untouched)."
     }
    ],
    "expected_evidence": [
@@ -4484,7 +4540,8 @@
     "postrelease_wait_effect": "существующий postrelease_wait сохранён как история и не активируется: паритет (parity-report.md) не может быть снят до corrective RC-B/D/A1/C/E",
     "restore_condition": "после corrective: пересчёт матрицы на 2.58.239+, Reviewer close-out, затем REViEW→READY_FOR_LIVE→live parity",
     "owner_action_required": false
-   }
+   },
+   "status_note": "2026-11-25: released in 2.58.243 (deployed 10f7c0f5e, identity verified_deployed, schema 48/DDL 0, NRestarts 0) and proven on the deployed tree: 265 episodes / 263 main chat / 265 links, years 2022:2 2023:144 2024:92 2025:9 2026:18; RC2 target message 60823 at position 2 in top-8/16 (3/3) with years {2025} and p50 145.9 ms while the old time-order never found it; RC3 explicit-year 12x2025 with out-of-year dropped 11/11, cap 11, fallback 0, and current-state 12x2026 with no old year substituted; semantic KNN over graph_facts_vec (39 952 rows, dim 3072) returned 8 hits in 72 ms with the provider fallback working. Independent delta review APPROVED_FOR_DEPLOY."
   },
   {
    "source_id": "MAN-MEM-05",
@@ -23261,5 +23318,28 @@
   "deployed": "f7e20e15d / 2.58.240",
   "artifact_sha256": "5563d724b49018a2808ef986e388b1feb1e8e9e882caf153580b6e92c15b5bc6",
   "note": "Owner §3 satisfied at environment level: apinet is no longer involved, the active provider is NanoGPT with Google fallbacks, the same model/dimensions, and a real write + semantic read works. The stale 2.58.225 snapshot with compat_not_proven is history. RC1-RC7 re-measurement can proceed on this environment."
+ },
+ "binding_2026_11_25_2_58_243": {
+  "release": "2.58.243",
+  "deployed_sha": "10f7c0f5e",
+  "previous": "ff226ca0a",
+  "rows": [
+   "VMQ-MEM-02",
+   "VMQ-MEM-03",
+   "VMQ-MEM-04"
+  ],
+  "measurement_sha256": "853eb58f5158a7e4c8a3eccf865f8faf3b134d7ac9559d41e3de9c365696c261",
+  "delta_review_sha256": "0ecfc45ad7ba0e72cadbeb56423e16565579a7d63a0783a89602d57098fc4b76",
+  "deploy_sha256": "15b58e5d545d0acfd2cfe044442f80679331c75af73db27fe1a2407f9a3e29fc",
+  "open_gaps": [
+   "RC5b C-data",
+   "RC6a E1 (E/Диана)",
+   "RC7 RFL-7 legacy anchors"
+  ],
+  "left_review": [
+   "VMQ-MEM-01",
+   "VMQ-MEM-07"
+  ],
+  "note": "Only the rows the independent reviewer approved are bound (02/03/04). VMQ-MEM-01 still needs the baseline-vs-candidate comparison wording and VMQ-MEM-07 needs an independent Reviewer reproduction; the three measurement gaps stay open and are not claimed as verified."
  }
 }
