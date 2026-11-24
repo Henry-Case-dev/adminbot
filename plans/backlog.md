@@ -2826,3 +2826,52 @@ evidence `9c6bfd0a4`). UR-23.6 — узкий r2 `ac8ceb703`, `ur-23/review-r2.m
 
 Дальше: Orchestrator — dependency work по UR-A (не PM waiver), затем release assembly
 (DevOps/Builder) с delta review; QRNG IBM/P5B остаётся отдельным внешним треком.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: UR-A binding/rehome; dependency UR-C закрыт)
+
+Основание: `plans/features/unified-reply/evidence/ur-a/binding-2026-11-24.md`
+(sha256 `cf80f4326b727c416514678cd29b7b8d9f5b23d3839475f0e207cb7460c773a5`);
+UR-01.7 narrow Review `0de3036a3`, `review-ur-01.7-2026-11-24.md`, sha256
+`fbd48a412c1ee597fcc66cbe282b8c4bb09ea87565de21169b40db57f8ead903`, candidate
+`a2624fe4f`, **APPROVED** (`row_recommendation=VERIFIED`). Architect `d39a0ed1c`,
+`arch-ur-a-dependency-2026-11-24.md`, amendment `ur_a_dependency_scope_2026_11_24`.
+Карта: `#ur_a_final_bind_2026_11_24`, `#ur_a_dependency_scope_2026_11_24`,
+`#counts_2026_11_24_ur_a_final`, `#gates_2026_11_24_ur_a_final`.
+
+Счётчики: unified-reply **262 = 210 V / 52 P** (было 209/53); **UR-A 16/16**;
+**UR-D 21 = 18 V / 3 P**; **UR-G 50 = 33 V / 17 P**.
+
+- [UR-01.7 / **VERIFIED**] Узкий row-level verdict: `TurnRequest` data-only, system prompt
+  канонический, текст чата/сайта только в `role=user`, точный `[ГРАНИЦА ДОВЕРИЯ]` в обоих
+  путях, tight-budget; 19 passed, файл теста байт-идентичен `b9b9317c7`. `URA-F4-NB-01`
+  fallback adjudicated acceptable (test-only follow-up); `URA-F4-NB-03` spoofing residual.
+- [Rehome / **ownership only**] `UR-RES-01`, `UR-30.1`, `UR-INTEG-MERGE` → **UR-G**;
+  `UR-02.7`, `UR-PKG-PARALLEL` → **UR-D**. Изменены только `slice` + tracing
+  (`rehomed_from`, `rehome_reason`, `rehome_class`, `rehome_authority`) и префикс
+  `pending_reason`. Acceptance/live/tier/disposition/status/source не менялись;
+  `slice-graph.depends_on` не менялся; `waived=0`. `slice-graph.json` `UR-A.status_note`
+  обновлён (16/16, 5 строк перепривязаны).
+- [Gates / **dependency closed**] plan `0`; review UR-C `66` = 0 mandatory + 66 historical
+  no-bound; deploy/release `66` (было 72) — **0 `required dependency UR-A`**; остаются только
+  historical candidate-binding, это работа release assembly. Не форсировалось.
+- [Release plan / **updated**] `ur-c-final-c/release-plan-2026-11-24.md` sha256
+  `e3eaa0ef925e270ce26e6f9614411e39aeadd728c9ebd3a7a1e342fb67d0b844`:
+  `release_allowed_now=false`; блокер — assembly + rebind 66 UR-C + deploy/postdeploy,
+  не UR-A. Точные inputs: base `b81ec52aa`/2.58.238, candidate `a2624fe4f`/evidence
+  `9c6bfd0a4`, версия **2.58.239**, ветка `release/unified-reply-ur-c-2.58.239`;
+  обязательны UR-A/B/C ancestry и QRNG UI-06/07 (`b52c4cec9`, `8097c0b9e`).
+- [Merge-proof / **required at assembly**] `UR-INTEG-MERGE` теперь UR-G: нужен артефакт
+  ancestry `b81ec52aa → RC`, diff-scope только UR + QRNG UI, отсутствие откатов чужих
+  изменений, byte-identity owner-файлов; Reviewer подтверждает в delta review. PM может
+  привязать `UR-INTEG-MERGE` (UR-G) этим артефактом досрочно; UR-C не блокируется.
+- [Release next action] Assembly/бамп 2.58.239 + delta review; rebind 66 UR-C на actual
+  release SHA; plan/review/deploy; выкат exact SHA; postdeploy evidence; release gate.
+  Delivery не применим.
+- [QRNG / **separate**] QRNG UI-06/07 входит как VERIFIED preprod; QRNG backend/IBM/P5B
+  не входит. QRNG-карта **23 V / 4 REVIEW / 9 RFL / 0 P**; IBM-01..03 REVIEW postdeploy;
+  IBM P5B external — не UR-C blocker, QRNG release отдельный.
+- [Boundaries] Docs-only: продукт/тесты/конфиг/DDL/промпты/флаги не менялись;
+  deploy/SSH/LLM не вызывались; owner QA/новых гейтов/задач/очередей нет.
+
+Дальше: Orchestrator — release assembly (Builder/DevOps) от `b81ec52aa`, merge `a2624fe4f`,
+bump 2.58.239, merge-proof + delta review, rebind 66 UR-C, затем deploy/postdeploy.

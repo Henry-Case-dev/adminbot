@@ -323,7 +323,7 @@
       "acceptance": "TurnRequest является данными и не дублирует системный промпт; любое значение из чата или сайта трактуется как недоверенный контент, а не как инструкция.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "f42cd3e20",
@@ -362,13 +362,34 @@
           "artifact_sha256": "8c3d281d7f7086c922c78e58d28a9ae5cd70a0a945fe401745c4b7a2e5fde227",
           "review_commit": "79bd2f0ef",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "produced_on": "0de3036a3",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "UR-01.7 narrow row verdict: L1 trust boundary on a2624fe4f",
+          "observation": "Reviewer: acceptance UR-01.7 покрыт — TurnRequest data-only, system prompt canonical, chat/site text only in user package, exact [ГРАНИЦА ДОВЕРИЯ], both direct/initiative, tight-budget; fallback URA-F4-NB-01 adjudicated acceptable (test-only follow-up), section spoofing URA-F4-NB-03 residual, not invulnerability.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a/review-ur-01.7-2026-11-24.md",
+          "artifact_sha256": "fbd48a412c1ee597fcc66cbe282b8c4bb09ea87565de21169b40db57f8ead903",
+          "review_commit": "0de3036a3",
+          "covers_row_acceptance": true,
+          "partial": false,
+          "row_scope": [
+            "UR-01.7"
+          ]
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "type": "test",
+          "ref": "tests/test_ur_turn_engine.py: F3/F4 trust-boundary tests",
+          "observation": "19 passed on a2624fe4f; F3/F4 test file byte-identical to reviewed b9b9317c7 (sha256 594b85ee…); 3 trust-boundary tests.",
+          "artifact_path": "tests/test_ur_turn_engine.py",
+          "artifact_sha256": "594b85ee269575dc8326b7bece60f549fd196dae66e606c747bd51fd007a56be",
+          "covers_row_acceptance": true
         }
-      ],
-      "pending_reason": "Недоверенность полей и отсутствие дублирования системного промпта зафиксированы только docstring'ом services/turn_types.py:165-166; теста или проверки сборки промпта (значение из чата не становится инструкцией) в срезе нет — сборка промпта вне UR-A.",
-      "partial": true,
-      "partial_scope": "Данные отделены от промпта (docstring + статическая проверка), но недоверенность контента не зафиксирована в L1-промпте и не покрыта тестом.",
-      "ur_a_fix_scope": [
-        "F4: аддитивная trust-boundary строка в direct_l1.build_l1_context + тест (system message точный, user package содержит текст чата как данные и trust-строку, TurnRequest без prompt/messages); не квота и не ослабление промпта"
       ],
       "transferred_findings": [
         "F4 chat_prompts.py prompt migration → PVR (только по решению Architect/PM; вне UR-A)"
@@ -395,7 +416,27 @@
         "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
         "rows_verified": false,
         "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
-      }
+      },
+      "ur_01_7_verdict": {
+        "review_commit": "0de3036a3",
+        "artifact": "plans/features/unified-reply/evidence/ur-a/review-ur-01.7-2026-11-24.md",
+        "sha256": "fbd48a412c1ee597fcc66cbe282b8c4bb09ea87565de21169b40db57f8ead903",
+        "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+        "verdict": "APPROVED",
+        "row_recommendation": "VERIFIED",
+        "partial": false,
+        "row_scope": [
+          "UR-01.7"
+        ],
+        "product_change": false,
+        "nonblocking": [
+          "URA-F4-NB-01 test-only follow-up",
+          "URA-F4-NB-02 tight-budget test note",
+          "URA-F4-NB-03 section-spoofing residual"
+        ],
+        "residual": "fallback без trust-строки и подделка секции — приняты как residual; не доказательство неуязвимости"
+      },
+      "verified_scope": "Preprod: TurnRequest data-only; system prompt canonical (resolve_prompt), chat/site text only in role=user; exact [ГРАНИЦА ДОВЕРИЯ] both direct/initiative; fallback adjudicated acceptable with test-only follow-up; section spoofing residual, not invulnerability. Product diff 0."
     },
     {
       "source_id": "M-00095",
@@ -453,7 +494,7 @@
       "disposition": "required",
       "reason": "",
       "req_id": "UR-02.7",
-      "slice": "UR-A",
+      "slice": "UR-D",
       "acceptance": "L1 выбирает действие, адресата, тон, полноту, источники и инструменты, но не пишет готовый ответ; для простой реплики или реакции L2 не обязателен.",
       "live_required": false,
       "live_when": "preprod",
@@ -498,7 +539,7 @@
           "covers_row_acceptance": false
         }
       ],
-      "pending_reason": "Выбор L1 (action/tone/extent/capabilities_needed) подтверждён схемой плана и тестами среза, но вторая часть требования — «для простой реплики или реакции L2 не обязателен» — относится к L2 и срезом не доказана (UR-D).",
+      "pending_reason": "Владелец после rehome — UR-D (l2_contract). Выбор L1 (action/tone/extent/capabilities_needed) подтверждён схемой плана и тестами среза, но вторая часть требования — «для простой реплики или реакции L2 не обязателен» — относится к L2 и срезом не доказана (UR-D).",
       "partial": true,
       "partial_scope": "Выбор L1 (action/tone/extent/capabilities) доказан схемой плана и тестами; «для простой реплики/реакции L2 не обязателен» не доказано.",
       "ur_a_fix_scope": [],
@@ -527,7 +568,11 @@
         "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
         "rows_verified": false,
         "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
-      }
+      },
+      "rehomed_from": "UR-A",
+      "rehome_reason": "вторая половина acceptance — обязательность L2 для простой реплики/реакции — поведение UR-D",
+      "rehome_class": "l2_contract",
+      "rehome_authority": "arch_ur_a_dependency_2026_11_24"
     },
     {
       "source_id": "M-00103",
@@ -4238,13 +4283,17 @@
       "disposition": "required",
       "reason": "",
       "req_id": "UR-30.1",
-      "slice": "UR-A",
+      "slice": "UR-G",
       "acceptance": "UR-23..29 внедрены в общий Context Builder и delivery path с сохранением mca_retrieval_context, bot_output_ledger, chat_params, model_capacity, summary_llm_supervisor и контроля версий промптов; изменения БД только аддитивные и повторно применимые, reset памяти и перестройки эмбеддингов нет.",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
       "evidence": [],
-      "pending_reason": "Внедрение UR-23..29 в общий Context Builder и delivery path — эпический объём (UR-C/UR-D/UR-E); UR-A дал только общий вход/L1 и не менял retrieval, ledger, summary_llm_supervisor и версии промптов."
+      "pending_reason": "Владелец после rehome — UR-G (epic_umbrella). Внедрение UR-23..29 в общий Context Builder и delivery path — эпический объём (UR-C/UR-D/UR-E); UR-A дал только общий вход/L1 и не менял retrieval, ledger, summary_llm_supervisor и версии промптов.",
+      "rehomed_from": "UR-A",
+      "rehome_reason": "эпический зонтик UR-23..29 в Context Builder/delivery path; родственные UR-30.* уже UR-G",
+      "rehome_class": "epic_umbrella",
+      "rehome_authority": "arch_ur_a_dependency_2026_11_24"
     },
     {
       "source_id": "M-00405",
@@ -4269,13 +4318,17 @@
       "disposition": "required",
       "reason": "",
       "req_id": "UR-PKG-PARALLEL",
-      "slice": "UR-A",
+      "slice": "UR-D",
       "acceptance": "Пакеты распараллелены по независимым контрактам и интегрируются через Reviewer; две постоянно поддерживаемые копии L1/L2 не остаются, а старый путь допустим только как короткоживущий rollback с документированным удалением.",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
       "evidence": [],
-      "pending_reason": "Первая часть (две постоянно поддерживаемые копии L1 больше не нужны — единственный _execute_turn) выполнена, но вторая копия L2 и короткоживущий rollback-путь с документированным удалением относятся к UR-D и ещё не поставлены."
+      "pending_reason": "Владелец после rehome — UR-D (l2_single_copy_and_rollback). Первая часть (две постоянно поддерживаемые копии L1 больше не нужны — единственный _execute_turn) выполнена, но вторая копия L2 и короткоживущий rollback-путь с документированным удалением относятся к UR-D и ещё не поставлены.",
+      "rehomed_from": "UR-A",
+      "rehome_reason": "вторая копия L2 и rollback-путь с документированным удалением — UR-D",
+      "rehome_class": "l2_single_copy_and_rollback",
+      "rehome_authority": "arch_ur_a_dependency_2026_11_24"
     },
     {
       "source_id": "M-00421",
@@ -4315,13 +4368,17 @@
       "disposition": "required",
       "reason": "",
       "req_id": "UR-INTEG-MERGE",
-      "slice": "UR-A",
+      "slice": "UR-G",
       "acceptance": "Интеграция в более новый HEAD сохраняет семантику ТЗ: чужие изменения не откатываются, сохранённые владельцем тексты не переписываются.",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
       "evidence": [],
-      "pending_reason": "Процессное требование к интеграции в более новый HEAD; проверяется фактом слияния (dc296207 поверх caa5aacd меняет только файлы UR-A), но в карте нет artifact-bound доказательства этого класса, а тестами оно не выражается — оставлено PENDING до приёмки UR-G."
+      "pending_reason": "Владелец после rehome — UR-G (process_integration_invariant). Процессное требование к интеграции в более новый HEAD; проверяется фактом слияния (dc296207 поверх caa5aacd меняет только файлы UR-A), но в карте нет artifact-bound доказательства этого класса, а тестами оно не выражается — оставлено PENDING до приёмки UR-G.",
+      "rehomed_from": "UR-A",
+      "rehome_reason": "процессный инвариант интеграции в новый HEAD; проверяется merge-proof на сборке и приёмкой UR-G",
+      "rehome_class": "process_integration_invariant",
+      "rehome_authority": "arch_ur_a_dependency_2026_11_24"
     },
     {
       "source_id": "M-00506",
@@ -4971,7 +5028,7 @@
       "disposition": "required",
       "reason": "",
       "req_id": "UR-RES-01",
-      "slice": "UR-A",
+      "slice": "UR-G",
       "acceptance": "На фактической трассе direct и initiative видны одинаковые этапы L1 -> tools -> evidence -> L2 -> проверка -> речь -> отправка; различаются только исходные права говорить, форма доставки и recheck.",
       "live_required": false,
       "live_when": "preprod",
@@ -5016,7 +5073,7 @@
           "covers_row_acceptance": false
         }
       ],
-      "pending_reason": "UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G.",
+      "pending_reason": "Владелец после rehome — UR-G (epic_end_to_end_acceptance). UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G.",
       "partial": true,
       "partial_scope": "Планирующая стадия доказана (оба триггера через один _execute_turn, совпадают слот/схема/repair/capabilities); полная сопоставимая трасса L1→tools→evidence→L2→проверка→речь→отправка не доказана.",
       "ur_a_fix_scope": [
@@ -5049,7 +5106,11 @@
         "f4": "exact section [ГРАНИЦА ДОВЕРИЯ] после current/reply, protected in _cap_context; system prompt canonical, raw отсутствует; TurnRequest без prompt-полей; both direct и initiative",
         "rows_verified": false,
         "status": "fix implemented and independently reviewed; строки остаются PARTIAL"
-      }
+      },
+      "rehomed_from": "UR-A",
+      "rehome_reason": "полная трасса L1→tools→evidence→L2→проверка→речь→отправка — acceptance UR-G; строковый дедлок из-за UR-G.depends_on UR-C",
+      "rehome_class": "epic_end_to_end_acceptance",
+      "rehome_authority": "arch_ur_a_dependency_2026_11_24"
     },
     {
       "source_id": "L00030",
@@ -14774,6 +14835,8 @@
     "at": "2026-11-24",
     "slice": "UR-A",
     "status": "OPEN_DEPENDENCY",
+    "superseded_by": "ur_a_dependency_scope_2026_11_24",
+    "historical_snapshot": true,
     "required_by_UR_C": true,
     "total": 21,
     "VERIFIED": 15,
@@ -14839,10 +14902,19 @@
     "status": "PLANNED",
     "title": "release plan UR-C (no assembly)",
     "decision_ref": "plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md",
-    "decision_sha256": "7eaa74b92348684bfe13d1ddb814da1879d11ea4f7a7b774c3180dcecb8c3fe6",
+    "decision_sha256": "e3eaa0ef925e270ce26e6f9614411e39aeadd728c9ebd3a7a1e342fb67d0b844",
     "release_allowed_now": false,
+    "ur_a_dependency_resolved": true,
+    "ur_a_after": {
+      "total": 16,
+      "VERIFIED": 16,
+      "PENDING": 0
+    },
+    "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
+    "ur_01_7_review": "0de3036a3",
     "blocking": [
-      "UR-A dependency: 6 rows not VERIFIED"
+      "release assembly + candidate-bound rebind of 66 UR-C rows",
+      "deploy/postdeploy evidence"
     ],
     "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
     "base_version": "2.58.238",
@@ -14862,5 +14934,222 @@
     "new_gates": 0,
     "owner_qa": false,
     "gates_waived": 0
+  },
+  "ur_a_final_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-A",
+    "status": "CLOSED_ROWS",
+    "title": "UR-A final: UR-01.7 VERIFIED + rehome 5 umbrella/future rows",
+    "review": {
+      "commit": "0de3036a3",
+      "path": "plans/features/unified-reply/evidence/ur-a/review-ur-01.7-2026-11-24.md",
+      "sha256": "fbd48a412c1ee597fcc66cbe282b8c4bb09ea87565de21169b40db57f8ead903",
+      "verdict": "APPROVED",
+      "row": "UR-01.7",
+      "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2"
+    },
+    "architect": {
+      "commit": "d39a0ed1c",
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/arch-ur-a-dependency-2026-11-24.md",
+      "amendment": "ur_a_dependency_scope_2026_11_24"
+    },
+    "rows_verified": [
+      "UR-01.7"
+    ],
+    "rows_rehomed": {
+      "UR-RES-01": "UR-G",
+      "UR-30.1": "UR-G",
+      "UR-INTEG-MERGE": "UR-G",
+      "UR-02.7": "UR-D",
+      "UR-PKG-PARALLEL": "UR-D"
+    },
+    "counts": {
+      "total": 262,
+      "VERIFIED": 210,
+      "PENDING": 52,
+      "ur_a": {
+        "total": 16,
+        "VERIFIED": 16,
+        "PENDING": 0
+      },
+      "ur_d": {
+        "total": 21,
+        "VERIFIED": 18,
+        "PENDING": 3
+      },
+      "ur_g": {
+        "total": 50,
+        "VERIFIED": 33,
+        "PENDING": 17
+      }
+    },
+    "gates": {
+      "plan": 0,
+      "review": 66,
+      "deploy": 66,
+      "release": 66,
+      "dependency_errors": 0,
+      "forced": false
+    },
+    "release_plan": {
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md",
+      "sha256": "e3eaa0ef925e270ce26e6f9614411e39aeadd728c9ebd3a7a1e342fb67d0b844",
+      "release_allowed_now": false
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-a/binding-2026-11-24.md",
+      "sha256": "cf80f4326b727c416514678cd29b7b8d9f5b23d3839475f0e207cb7460c773a5"
+    }
+  },
+  "ur_a_dependency_scope_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-A dependency ownership",
+    "status": "APPLIED",
+    "authority": {
+      "commit": "d39a0ed1c",
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/arch-ur-a-dependency-2026-11-24.md"
+    },
+    "decision": "ARCHITECT_ADJUSTMENT_REQUIRED: 1 настоящая предпосылка (UR-01.7), 5 umbrella/future-строк ошибочно владелись UR-A",
+    "mechanism": "row_ownership_correction (поле slice) + узкий row-level verdict; граф/acceptance/гейт не менялись",
+    "before": {
+      "total": 262,
+      "VERIFIED": 209,
+      "PENDING": 53,
+      "ur_a": {
+        "total": 21,
+        "VERIFIED": 15,
+        "PENDING": 6
+      },
+      "ur_d": {
+        "total": 19,
+        "VERIFIED": 18,
+        "PENDING": 1
+      },
+      "ur_g": {
+        "total": 47,
+        "VERIFIED": 33,
+        "PENDING": 14
+      }
+    },
+    "after": {
+      "total": 262,
+      "VERIFIED": 210,
+      "PENDING": 52,
+      "ur_a": {
+        "total": 16,
+        "VERIFIED": 16,
+        "PENDING": 0
+      },
+      "ur_d": {
+        "total": 21,
+        "VERIFIED": 18,
+        "PENDING": 3
+      },
+      "ur_g": {
+        "total": 50,
+        "VERIFIED": 33,
+        "PENDING": 17
+      }
+    },
+    "rows_moved": [
+      {
+        "req_id": "UR-RES-01",
+        "from": "UR-A",
+        "to": "UR-G",
+        "class": "epic_end_to_end_acceptance",
+        "status_after": "PENDING"
+      },
+      {
+        "req_id": "UR-30.1",
+        "from": "UR-A",
+        "to": "UR-G",
+        "class": "epic_umbrella",
+        "status_after": "PENDING"
+      },
+      {
+        "req_id": "UR-INTEG-MERGE",
+        "from": "UR-A",
+        "to": "UR-G",
+        "class": "process_integration_invariant",
+        "status_after": "PENDING"
+      },
+      {
+        "req_id": "UR-02.7",
+        "from": "UR-A",
+        "to": "UR-D",
+        "class": "l2_contract",
+        "status_after": "PENDING"
+      },
+      {
+        "req_id": "UR-PKG-PARALLEL",
+        "from": "UR-A",
+        "to": "UR-D",
+        "class": "l2_single_copy_and_rollback",
+        "status_after": "PENDING"
+      }
+    ],
+    "rows_verified_now": [
+      "UR-01.7"
+    ],
+    "unchanged": [
+      "disposition",
+      "acceptance",
+      "live_required",
+      "live_when",
+      "verification_tier",
+      "status",
+      "source_line",
+      "source_text_sha256",
+      "slice-graph.depends_on"
+    ],
+    "graph_depends_on_changed": false,
+    "slice_acceptance_changed": false,
+    "row_acceptance_changed": false,
+    "rows_waived": 0,
+    "rows_removed_from_mandatory": 0,
+    "release_dependency_closed": true,
+    "gate_effect": "deploy/release UR-C: 72 (66 no-bound + 6 UR-A) -> 66 (0 dependency)"
+  },
+  "counts_2026_11_24_ur_a_final": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 210,
+    "PENDING": 52,
+    "changed_rows": {
+      "UR-01.7": "PENDING/PARTIAL -> VERIFIED (preprod)"
+    },
+    "rehomed_rows": {
+      "UR-RES-01": "UR-A -> UR-G (PENDING/PARTIAL)",
+      "UR-30.1": "UR-A -> UR-G (PENDING)",
+      "UR-INTEG-MERGE": "UR-A -> UR-G (PENDING)",
+      "UR-02.7": "UR-A -> UR-D (PENDING/PARTIAL)",
+      "UR-PKG-PARALLEL": "UR-A -> UR-D (PENDING)"
+    },
+    "ur_a": {
+      "total": 16,
+      "VERIFIED": 16,
+      "PENDING": 0
+    },
+    "ur_d": {
+      "total": 21,
+      "VERIFIED": 18,
+      "PENDING": 3
+    },
+    "ur_g": {
+      "total": 50,
+      "VERIFIED": 33,
+      "PENDING": 17
+    },
+    "why": "UR-01.7 narrow Review 0de3036a3; 5 строк перепривязаны Architect d39a0ed1c без изменения acceptance/live/tier/status. UR-C dependency 0."
+  },
+  "gates_2026_11_24_ur_a_final": {
+    "plan": "check --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66: 0 mandatory + 66 historical no-bound.",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66: 0 dependency (было 72 = 66 + 6 UR-A); остаются 66 historical no-bound.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=66; 0 dependency.",
+    "dependency_probe": "На candidate a2624fe4f: 0 'required dependency UR-A' errors; остаются candidate-bound привязки UR-C (assembly rebind).",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous": "deploy/release 72 -> 66; dependency 6 -> 0; plan 0 -> 0."
   }
 }

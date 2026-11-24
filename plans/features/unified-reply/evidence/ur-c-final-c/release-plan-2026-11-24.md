@@ -1,6 +1,6 @@
 # UR-C — release plan (PM, 2026-11-24)
 
-Роль: **PM**. Локальное время 2026-11-24 17:25 +12:00 (2026-11-24 05:25Z).
+Роль: **PM**. Локальное время 2026-11-24 17:55 +12:00 (2026-11-24 05:55Z).
 Режим: планирование; продукт/тесты/конфиг не менялись. Deploy/SSH/LLM/прод не вызывались.
 Это **не** assembly и не разрешение на выкат: версия/ветка/коммиты ниже — план.
 
@@ -8,12 +8,22 @@
 `ac8ceb703`), карта **262 = 209 V / 53 P**, UR-C **66 = 66 V / 0 P**, PARTIAL **0**;
 UR-A **15 V / 6 P**. Production **2.58.238 @ `b81ec52aa`**.
 
+**Update 2026-11-24 (после UR-A binding):** `UR-01.7` VERIFIED (`0de3036a3`), 5 UR-A-строк
+перепривязаны (`d39a0ed1c`, amendment `ur_a_dependency_scope_2026_11_24`): `UR-RES-01`,
+`UR-30.1`, `UR-INTEG-MERGE` → UR-G; `UR-02.7`, `UR-PKG-PARALLEL` → UR-D. UR-A **16/16**,
+карта **262 = 210 V / 52 P**. Dependency-блокер UR-C снят; release по-прежнему требует
+assembly/rebind/deploy. См. §9.
+
 ```json
 {
   "decision": "ur_c_release_plan",
   "recorded_at": "2026-11-24",
   "release_allowed_now": false,
-  "blocking": ["UR-A dependency: 6 rows not VERIFIED"],
+  "blocking": ["release assembly + candidate-bound rebind of 66 UR-C rows", "deploy/postdeploy evidence"],
+  "ur_a_dependency_resolved": true,
+  "ur_a_after": {"total": 16, "VERIFIED": 16, "PENDING": 0},
+  "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
+  "ur_01_7_review": "0de3036a3",
   "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
   "base_version": "2.58.238",
   "candidate_functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
@@ -90,11 +100,11 @@ python $G check --map $M --stage release --slice UR-C \
   --candidate $RC --deployed-commit $DEP --repo <release-root>
 ```
 
-Ожидание сейчас: plan `0`; review/deploy/release **красные** из-за UR-A dependency
-(6 строк) и исторической привязки 62 строк к старым кандидатам. Для release нужен
-rebind на actual SHA: только `reuse_on_metadata: true` с `contract_sha256` при доказанной
-metadata-only применимости; иначе точечное ре-ревью. Не ослаблять и не снимать mandatory
-UR-A-строки.
+Ожидание после UR-A binding: plan `0`; dependency-ошибок **0**; review/deploy/release
+остаются красными только на исторической привязке 62 строк к старым кандидатам
+(`no evidence bound to reviewed candidate`). Для release нужен rebind 66 UR-C строк на
+actual release SHA: только `reuse_on_metadata: true` с `contract_sha256` при доказанной
+metadata-only применимости; иначе точечное ре-ревью. Не ослаблять acceptance.
 
 ## 4. Mandatory evidence / checks
 
@@ -147,10 +157,50 @@ UR-A-строки.
 
 ## 8. Release next action
 
-1. **Сначала dependency**: закрыть/довести 6 UR-A строк (см. `ur_a_dependency_gap_2026_11_24`)
-   или получить явное owner/Architect решение по зависимости; delivery/future не применим —
-   все 6 preprod.
-2. Собрать release-ветку/бамп (DevOps/Builder), провести delta review.
-3. Rebind UR-C на actual release SHA (metadata-only только при применимости), прогнать
-   plan/review/deploy gate; выкатить exact SHA; снять postdeploy evidence; release gate.
-4. QRNG IBM/P5B — отдельно; owner QA не назначать.
+1. **Dependency закрыт**: UR-A **16/16**; `UR-01.7` VERIFIED (`0de3036a3`), 5 строк
+   перепривязаны (`d39a0ed1c`). UR-C не ждёт UR-D/E/G.
+2. Собрать release-ветку от `b81ec52aa`, свести `a2624fe4f`, бамп **2.58.239**;
+   провести delta review на фактическом SHA. Точные inputs — §9.
+3. Rebind 66 UR-C строк на actual release SHA (metadata-only только при применимости),
+   прогнать plan/review/deploy gate; выкатить exact SHA; снять postdeploy evidence;
+   release gate.
+4. Merge-proof для `UR-INTEG-MERGE` (теперь UR-G) — обязательный release-check на сборке;
+   PM может привязать строку досрочно этим артефактом, это не блокирует UR-C.
+5. QRNG IBM/P5B — отдельно; owner QA не назначать.
+
+## 9. Exact assembly inputs (post-rehome, без assembly)
+
+**База/кандидат:** `b81ec52aa` (2.58.238) → `a2624fe4f` (functional) / `9c6bfd0a4`
+(evidence). Release-ветка `release/unified-reply-ur-c-2.58.239` от `b81ec52aa`, затем
+`git merge --ff-only a2624fe4f` (или merge с сохранением истории); бамп и docs — отдельными
+коммитами.
+
+**Что обязано быть в release-ветке (ancestry уже в `a2624fe4f`):**
+
+| Компонент | Commit | Проверка |
+|---|---|---|
+| UR-A F3/F4 | `b9b9317c7` (+ `1e9168ea8`) | `git merge-base --is-ancestor`; тесты `test_ur_turn_engine.py` 19 |
+| UR-B tool evidence | `462cf1b22` (+ `33d6b0974`) | ancestry; UR-B regression |
+| UR-13/13.8 | `8919a7c2e`, merge `61d54788f` | ancestry; review `fe254f1d` |
+| UI-21 | `8cf500325` | ancestry; review `9076cf085` |
+| Cluster C | `a2624fe4f`, evidence `9c6bfd0a4` | review `b80d7d961` |
+| QRNG UI-06/07 | `b52c4cec9`, `8097c0b9e` | только web/tests/evidence; QRNG backend/IBM отсутствует |
+
+**Не должно быть в ветке:** QRNG backend/IBM/P5B, `requirements-map.json`/`progress_scope.json`/
+`workflow_state.md` из planning-линии, несвязанные master-docs коммиты, откаты чужих
+изменений.
+
+**Merge-proof (UR-G / `UR-INTEG-MERGE`, обязателен на сборке):**
+ancestry `b81ec52aa → RC`; `git diff --stat b81ec52aa..RC` — только UR + QRNG UI; отсутствие
+revert чужих изменений; byte-identity owner-файлов (`plans/current_task.md`, owner input
+snapshots); Reviewer подтверждает артефакт в delta review. Артефакт:
+`plans/features/unified-reply/evidence/ur-c-final-c/merge-proof-2.58.239.md` (создать на
+assembly, не сейчас).
+
+**Gate commands:** §3 (plan/review/deploy/release с actual RC/DEP). После rehome ожидается
+`0` dependency; до rebind — 62 historical no-bound.
+
+**Mandatory evidence на assembly:** delta review bump/pins/RC; merge-proof; 66 UR-C
+candidate-bound entries на RC; UR-A regression `test_ur_turn_engine.py`; QRNG UI node/pytest
+smoke; schema 48/DDL 0; deploy health/identity/backup; postdeploy reserve/repetition/reason;
+rollback runbook. Delivery не применим.

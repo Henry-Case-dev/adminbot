@@ -72,7 +72,7 @@
       "risk": "R3",
       "next_role": "Reviewer (принят: merge dc296207); живое подключение tools/контекста — за UR-B/UR-C",
       "why_one_slice": "Один связный результат: один вход и один L1 на два режима; разделение дало бы две копии permission/fallback-логики.",
-      "status_note": "Принят и влит: ur/a-turn-engine @4cc99286 -> merge dc296207 (tests/test_ur_turn_engine.py — 15 passed). Привязано 15/21 строк карты. services/turn_types.py — единственный новый файл контрактов (файла turn_request.py нет и не было). Открыто по смыслу вне среза: UR-RES-01 (весь контур L1→отправка), UR-02.7 (обязательность L2), UR-01.7 (недоверенность промпта), UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE (эпический/процессный объём); живой tool-этап по-прежнему _l1_tool_phase (UR-B), сборка контекста — UR-C."
+      "status_note": "UR-A закрыт по строкам: 16/16 VERIFIED после узкого row-level verdict UR-01.7 (`0de3036a3`, candidate `a2624fe4f`). Архитектурное решение `d39a0ed1c` (amendment `ur_a_dependency_scope_2026_11_24`) перепривязало 5 umbrella/future-строк: UR-RES-01, UR-30.1, UR-INTEG-MERGE → UR-G; UR-02.7, UR-PKG-PARALLEL → UR-D. Acceptance/live/tier/disposition не менялись; строки остаются PENDING и гейтят свои слайсы. История: ранее 15/21, открытые UR-RES-01/UR-02.7/UR-01.7/UR-30.1/UR-PKG-PARALLEL/UR-INTEG-MERGE; живой tool-этап — UR-B, сборка контекста — UR-C. Принят и влит: ur/a-turn-engine @4cc99286 -> merge dc296207."
     },
     {
       "id": "UR-B",
