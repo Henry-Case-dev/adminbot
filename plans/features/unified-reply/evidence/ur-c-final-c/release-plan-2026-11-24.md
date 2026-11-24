@@ -1,8 +1,8 @@
 # UR-C — release plan (PM, 2026-11-24)
 
-Роль: **PM**. Локальное время 2026-11-24 17:55 +12:00 (2026-11-24 05:55Z).
-Режим: планирование; продукт/тесты/конфиг не менялись. Deploy/SSH/LLM/прод не вызывались.
-Это **не** assembly и не разрешение на выкат: версия/ветка/коммиты ниже — план.
+Роль: **PM**. Локальное время 2026-11-24 18:35 +12:00 (2026-11-24 06:35Z).
+Режим: планирование/rebind; продукт/тесты/конфиг не менялись. Deploy/SSH/LLM/прод не вызывались.
+Assembly выполнен Builder, delta review APPROVED; **deploy ещё не выполнялся**.
 
 Вход: binding `ur_c_final_c_bind_2026_11_24` (`a2624fe4f`, review `b80d7d961`, UR-23.6
 `ac8ceb703`), карта **262 = 209 V / 53 P**, UR-C **66 = 66 V / 0 P**, PARTIAL **0**;
@@ -14,12 +14,18 @@ UR-A **15 V / 6 P**. Production **2.58.238 @ `b81ec52aa`**.
 карта **262 = 210 V / 52 P**. Dependency-блокер UR-C снят; release по-прежнему требует
 assembly/rebind/deploy. См. §9.
 
+**Update 2026-11-24 (RC rebind):** RC **`6123a1469`** (bump 2.58.239), evidence tip
+`8bccc274`; delta review `b8e510290` **APPROVED** (version-only 32 файла/35 пинов,
+merge-proof clean). 66 UR-C строк привязаны к actual RC; map `candidate_commit=6123a1469`.
+Гейты: `plan 0`, `review 0`, `deploy 0`; `release 1` — только `deployed_commit` (deploy
+не выполнялся). Deploy готов к predeploy approval на exact RC. См. §10.
+
 ```json
 {
   "decision": "ur_c_release_plan",
   "recorded_at": "2026-11-24",
   "release_allowed_now": false,
-  "blocking": ["release assembly + candidate-bound rebind of 66 UR-C rows", "deploy/postdeploy evidence"],
+  "blocking": ["deploy/postdeploy evidence (deploy не выполнялся)"],
   "ur_a_dependency_resolved": true,
   "ur_a_after": {"total": 16, "VERIFIED": 16, "PENDING": 0},
   "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
@@ -28,6 +34,17 @@ assembly/rebind/deploy. См. §9.
   "base_version": "2.58.238",
   "candidate_functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
   "candidate_evidence": "9c6bfd0a40949dd390be38175d341c704521111f",
+  "rc": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+  "rc_evidence_tip": "8bccc27414d95551d908fa423bcb5aca43b0cf04",
+  "delta_review": {
+    "commit": "b8e510290",
+    "path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+    "sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+    "verdict": "APPROVED"
+  },
+  "rebind_done": true,
+  "gates": {"plan": 0, "review_UR_C": 0, "deploy_UR_C": 0, "release_UR_C": 1,
+            "release_error": "map deployed_commit does not match actual deployment"},
   "proposed_version": "2.58.239",
   "release_branch": "release/unified-reply-ur-c-2.58.239",
   "ddl": 0,
@@ -36,6 +53,8 @@ assembly/rebind/deploy. См. §9.
   "qrng_ui_included": ["QAN-REC-UI-06", "QAN-REC-UI-07"],
   "qrng_ibm_p5b_included": false,
   "delivery_applicable": false,
+  "deploy_ready": true,
+  "deployed": false,
   "new_gates": 0,
   "owner_qa": false
 }
@@ -204,3 +223,30 @@ assembly, не сейчас).
 candidate-bound entries на RC; UR-A regression `test_ur_turn_engine.py`; QRNG UI node/pytest
 smoke; schema 48/DDL 0; deploy health/identity/backup; postdeploy reserve/repetition/reason;
 rollback runbook. Delivery не применим.
+
+
+## 10. RC rebind result (2026-11-24, no deploy)
+
+- **RC:** `6123a1469` (bump 2.58.239; base `b81ec52aa`; functional `a2624fe4f`);
+  evidence tip `8bccc274` (docs-only, RC ancestor).
+- **Delta review:** `b8e510290`, `release-2.58.239/delta-review-r1.md`, sha256
+  `22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce`, **APPROVED**;
+  version-only 32 files/35 pins, merge-proof clean, tests 856/4 base-identical.
+- **Merge-proof:** `ur-c-final-c/merge-proof-2.58.239.md` (branch `8bccc274`),
+  sha256 `1fa8eb827c6a3c8e2eba4702eae5f8dfed763221bb49f14084f31913f6e5b836`.
+- **Map:** `candidate_commit=6123a1469`; все 66 UR-C строк имеют candidate-bound review +
+  delta-applicability evidence; статусы/acceptance не менялись (210 V/52 P, UR-C 66/66).
+- **Gates:** `plan 0`; `review --slice UR-C --candidate 6123a1469` **0**;
+  `deploy` **0**; `release` **1** — `map deployed_commit does not match actual
+  deployment` (deploy не выполнялся). `gates_waived=0`.
+- **Deploy readiness:** engineering/deploy gates чистые; нужен predeploy approval и выкат
+  **exact RC `6123a1469`** (не evidence tip `8bccc274`), backup keep=2, health/identity/
+  version/NRestarts/effective flag postdeploy.
+- **Stale pending_reason:** в канонической master-карте у `UR-RES-03`/`UR-23.6` полей
+  `pending_reason` нет; REL239-NB-01 относится к старому release-tree snapshot
+  (`5d8c8598`), не к canonical map.
+- **QRNG:** UI-06 review `196447979`, UI-07 `3cd6270f3`; QRNG backend/IBM/P5B не входит,
+  QRNG release отдельный, не UR-C blocker.
+
+Дальше: Orchestrator — predeploy approval → deploy exact `6123a1469` → postdeploy evidence →
+release gate. Delivery не применим.

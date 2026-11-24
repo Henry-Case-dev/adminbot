@@ -2875,3 +2875,45 @@ UR-01.7 narrow Review `0de3036a3`, `review-ur-01.7-2026-11-24.md`, sha256
 
 Дальше: Orchestrator — release assembly (Builder/DevOps) от `b81ec52aa`, merge `a2624fe4f`,
 bump 2.58.239, merge-proof + delta review, rebind 66 UR-C, затем deploy/postdeploy.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: RC 2.58.239 rebind — review/deploy gates 0)
+
+Основание: `plans/features/unified-reply/evidence/release-2.58.239/rebind-2026-11-24.md`
+(sha256 `81d7b5686f9db67074c922cac7f58c6835b02b8b5af46b2636ff975aac41294e`);
+delta review `b8e510290`, `release-2.58.239/delta-review-r1.md`, sha256
+`22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce`, **APPROVED**.
+RC **`6123a1469`** (base `b81ec52aa`/2.58.238, functional `a2624fe4f`, evidence tip
+`8bccc274`, version 2.58.239). Merge-proof — `ur-c-final-c/merge-proof-2.58.239.md`
+(branch `8bccc274`, sha256 `1fa8eb82…`). Карта: `#release_rebind_2026_11_24`,
+`#gates_2026_11_24_release_rebind`; `candidate_commit=6123a1469`.
+
+- [Map / **rebind 66**] Все 66 UR-C строк получили candidate-bound evidence на actual RC:
+  фактический row/cluster review (cluster C `b80d7d961`, UI-21 `9076cf085`, cluster A
+  `98a9a8e8e`, UR-C-2b `9669c32f1`, UR-C-3 `17052073d`, UR-10 `b7f6b2149`, UR-11a
+  `4a13b39aa`, UR-11b `0f02d3a00`, UR-12 `3c2081f17`, UR-13 r5/r6, UR-23 r1/r2) +
+  `static` applicability от delta review. Статусы/acceptance/live/tier/disposition не
+  менялись.
+- [Counts / **unchanged**] unified-reply **262 = 210 V / 52 P**; UR-C **66/66**;
+  UR-A **16/16**. Partial 0.
+- [Gates / **clean**] `plan 0`; `review --slice UR-C --candidate 6123a1469` **0**;
+  `deploy --slice UR-C --candidate 6123a1469` **0**; `release` **1** —
+  `map deployed_commit does not match actual deployment` (deploy не выполнялся).
+  `gates_waived=0`. Deploy target — exact **`6123a1469`**, не evidence tip `8bccc274`.
+- [Delta review] `APPROVED`: version-only 32 files/35 pins; merge-proof clean (52 commits,
+  0 deletions); `git diff a2624fe4f..6123a1469 -- web/ services/` пуст; tests 856/4
+  base-identical; schema 48/DDL 0; QRNG backend/IBM/P5B отсутствует.
+- [Stale pending_reason] В canonical master-карте у `UR-RES-03`/`UR-23.6` полей
+  `pending_reason` нет; REL239-NB-01 относится к старому release-tree snapshot
+  (`5d8c8598`), не к canonical map.
+- [Release plan / **updated**] `ur-c-final-c/release-plan-2026-11-24.md` sha256
+  `4bb655dc13f0a9adc26e0a919abd43411e9f0fde2249f46fcdfc795073bbf80b`:
+  `REBIND_DONE_NO_DEPLOY`, `deploy_ready=true`, `deployed=false`; блокер — только
+  deploy/postdeploy evidence. Rollback — code-only `b81ec52aa`, env
+  `DIRECT_RESERVE_MODEL_AWARE_ENABLED=0`, DDL 0.
+- [Deploy next action] Orchestrator: predeploy approval → deploy exact `6123a1469`
+  (backup keep=2) → postdeploy health/identity/version/NRestarts/effective reserve +
+  diagnostics/UI smoke → release gate. Delivery не применим.
+- [QRNG / **separate**] UI-06 review `196447979`, UI-07 `3cd6270f3`; QRNG backend/IBM/P5B
+  не входит; QRNG release отдельный, не UR-C blocker.
+- [Boundaries] Docs/planning-only: продукт/тесты/конфиг/DDL не менялись; deploy/SSH/LLM
+  не вызывались; owner QA/новых гейтов/задач/очередей нет.

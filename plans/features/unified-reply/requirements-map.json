@@ -2,7 +2,7 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-05-unified-reply.md",
   "source_sha256": "68ef29be4ac838b80ade0507e76c94eb1ec8046fb9b3bca99d293aefc121f25a",
-  "candidate_commit": "edd7d47255c36ec5ce4504a086c5db87798518cf",
+  "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
   "deployed_commit": "edd7d47255c36ec5ce4504a086c5db87798518cf",
   "deployed_release": "2.58.189",
   "candidate_note": "ОБНОВЛЕНИЕ 2026-11-12 (выкладка 2.58.189 выполнена): выложенный кандидат — edd7d47255c36ec5ce4504a086c5db87798518cf (ветка release/2.58.189, дерево ba196a9b), прод 2.58.189, схема v47, Δ DDL = 0, откат c087253d (2.58.188). Релиз вывозит порт f328611f, а не ветку среза ur/f-inspector-step1: второй независимый ревьюер измерил расхождение ветки с портом в 121 файл при идентичных routes.py, turn_trace.py, index.html и JS-тесте (app.js отличается одним комментарием); edd7d472 = этот порт + два релизных коммита (пины версии и digest ROUTES_SHA256_F11), продуктовые файлы байт-в-байт. Два независимых живых ревью на d3e74eef — оба Approved; по ним UR-20.6 и UR-20.7 привязаны VERIFIED, родитель UR-20 закрыт по фактическим статусам девяти агрегируемых строк. Пост-деплойная проверка сделана на реальном ходе, записанном уже после выкладки (trace_id 71a18f9a940041a7af749a75936da6d1, чат -1004482340693): 200 и available=true, context.l1.slot = main из фактической записи хода, delivery.outcome = success, source.reply_to_ts присутствует; трасса прошлого релиза честно отдаёт null для новых полей — принятое поведение, а не дефект (notes[NOTE-2026-11-12-UR-F-OLD-TRACE-NULL]). Отданный /web/app.js побайтово равен протестированному блобу. Прежнее состояние записи (2026-11-11): ОБНОВЛЕНИЕ 2026-11-11 (привязка доработки шага 3): текущий проверенный кандидат — b457ad0e41d40a3d73f8ab2926bd0eba8dc83193 (ветка ur/f-inspector-step1, родитель 3713298cd2bd4ee4a8d41e546b7cb8fecece27f9, база dbf89a96), ревью Approved; по нему VERIFIED привязаны UR-20.4 (дата reply-parent), UR-20.5 (дата/диапазон конспекта), UR-20.8 (локальное время хода со смещением), а UR-20.6 остаётся PENDING ровно на поле слота L1 (`l1.slot`). Выкладки нет: прод — 2.58.185/186, доработка ждёт отдельного релиза (notes[NOTE-2026-11-11-UR-F-STEP3-GAPS-NOT-DEPLOYED]). Живой проход Browser Use по этому кандидату не завершён (notes[NOTE-2026-11-11-UR-F-STEP3-BU-LIMITATION]). Предыдущее состояние записи: candidate_commit — последний проверенный кандидат: срез UR-F, шаг 3 (UI инспектора хода), dbf89a96bf1979b515dc1294d20ce75125100f4f, ветка ur/f-inspector-step1, родитель d82705170367cef0f5e5c5e5d1412f03dce2d441, база 92070d0e, ревью Approved. Закрыты все три шага среза: шаг 1 (durable events, c9ef6e7281fe8cbdfdb4039af66f56fc6c4673da), шаг 2 (проекция API, d8270517) и шаг 3 (UI: подписи, карточки, сворачивание, mobile-first приёмка). Шаг 3 закрыт по UI, но срез НЕ выложен: ветка не влита, переноса на текущую прод-линию и деплоя не было (см. notes[NOTE-2026-11-11-UR-F-STEP3-NOT-RELEASED]); строки UR-20.4/20.5/20.6/20.8 остаются PENDING по недопоставленным частям, UR-20.7 — VERIFIED. Предыдущий кандидат поля — UR-SRC-DATE: 7cf8e1699d2a689c5a4249da9478ac4215e5701d (ветка fix/search-source-dates, родитель 82d21889, база 92070d0e), ревью Approved с DONE на уровне строки UR-SRC-DATE. deployed_commit — фактический выкат: 77a63bc523ce3e5f5537cf11e8d0a3a9737e01f7, ветка release/2.58.184 (релиз 2.58.184), собранный из 0fed584598cbf103017a401a117eee236e2be0e5 (2.58.183) переносом среза combined-diff'ом 92070d0e..7cf8e169 (продуктовый коммит 5e85f990). Это семантический перенос кандидата на релизную линию, а не равенство SHA: одиночный cherry-pick 7cf8e169 конфликтовал и терял импорт services.search_aggregator в direct_execution.py. Идентичность среза подтверждена побайтово по tests/test_search_source_dates.py (sha256 fa3e3cae…, как в кандидате); DDL нет (user_version=47 до и после); security-блобы (permissions.py, avatars.py, deps.py) и text_morphology.py/summary_memory.py/mca_retrieval_context.py не изменены относительно 0fed5845. КОНТРОЛЬНЫЙ ПРОХОД 2026-11-11: более глубокое ревью того же кандидата нашло в строках поиска/инструмента внутренние коды (execute_web_search, search_timeout, l1_silent, source_restored, form_guard_leak_blocked), сырую карту llm_calls и text_source — закрытие UR-20.7 ПЕРЕКРЫТО, строка снова PENDING (см. review_evidence[UR-F / шаг 3 — контрольный проход по расшифровке кодов]), исправление в работе; UR-20.4/20.5/20.8 остаются VERIFIED, UR-20.6 — PENDING по слоту L1.",
@@ -1072,6 +1072,33 @@
           "artifact_path": "tests/test_ur_c_3_real_fts.py",
           "artifact_sha256": "f5b0cfb988c9bb475b2c09db8a639e4269c83d63f1e50bd3a721cb53f1cd4651",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-3 r1 (17052073d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-3 r1 (17052073d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_3": {
@@ -1142,6 +1169,33 @@
           "artifact_path": "tests/test_ur_c_2_live_wiring.py",
           "artifact_sha256": "45b8f45740dd617c5df85ae58f302ee22a55e61a13cc87f78bbc4ffc2444d216",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_2": {
@@ -1201,6 +1255,33 @@
           "artifact_path": "tests/test_ur_c_final_a.py",
           "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: cluster A r1 (98a9a8e8e)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by cluster A r1 (98a9a8e8e) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "final_a": {
@@ -1282,6 +1363,33 @@
           "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
           "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-10 r1 (b7f6b2149)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-10 r1 (b7f6b2149) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_10": {
@@ -1366,6 +1474,33 @@
           "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
           "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-10 r1 (b7f6b2149)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-10 r1 (b7f6b2149) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_10": {
@@ -1435,6 +1570,33 @@
           "artifact_path": "services/direct_l1.py",
           "artifact_sha256": "45a321689350cf5929caac9b6bea14d18efa60e51c802d95f94d2b9b6eef403a",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_11a": {
@@ -1504,6 +1666,33 @@
           "artifact_path": "services/direct_context_composer.py",
           "artifact_sha256": "36e3d251fed222f17742aa51a0552d4244c90bf3bdc214828adf0cee3e2f8a48",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_11a": {
@@ -1609,6 +1798,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -1677,6 +1893,33 @@
           "artifact_path": "services/param_catalog.py",
           "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-12 r1 (3c2081f17)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-12 r1 (3c2081f17) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_12": {
@@ -1745,6 +1988,33 @@
           "artifact_path": "services/param_catalog.py",
           "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-12 r1 (3c2081f17)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-12 r1 (3c2081f17) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_12": {
@@ -1814,6 +2084,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -1882,6 +2179,33 @@
           "artifact_path": "services/param_catalog.py",
           "artifact_sha256": "2ff8c94c0395dafefd8b6b4b3d395b79c073855f35cf7555ed8e8c6a1869df9c",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-12 r1 (3c2081f17)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-12 r1 (3c2081f17) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_12": {
@@ -1942,6 +2266,33 @@
           "artifact_path": "tests/test_ur_13_memory_types_scale.py",
           "artifact_sha256": "ce97ab469070102395bf4dcea75d2d635d688869c8d3b072423ad33ed4b47692",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_13": {
@@ -2027,6 +2378,33 @@
           "artifact_path": "tests/test_ur_13_memory_types_scale.py",
           "artifact_sha256": "436c010493f8cea2920c3ef2684d244af8d301ef3515aad90e998133c8eaf836",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "fe254f1d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r6 (fe254f1d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r6 (fe254f1d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "artifact_sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
+          "review_commit": "fe254f1d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "final_b": {
@@ -2546,6 +2924,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2615,6 +3020,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2684,6 +3116,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2753,6 +3212,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2822,6 +3308,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2891,6 +3404,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -2960,6 +3500,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3029,6 +3596,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3098,6 +3692,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3220,6 +3841,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "768f6c639e0052d0e2c4ba9af379fb6453b04d17841660442062ad01e3f36f53",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: cluster C r1 (b80d7d961)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by cluster C r1 (b80d7d961) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3323,6 +3971,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3425,6 +4100,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3518,6 +4220,33 @@
           "artifact_path": "tests/js/unified_ui21_test.js",
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9076cf085",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: UI-21 r1 (9076cf085)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UI-21 r1 (9076cf085) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ui21/review-r1.md",
+          "artifact_sha256": "e18e3f8d6d6f474b05aca11b25cd4980a566be37175235b5abcd8ed285fafed5",
+          "review_commit": "9076cf085",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3638,6 +4367,33 @@
           "artifact_path": "tests/test_ur_21_18_reserve.py",
           "artifact_sha256": "c0c016afc6f0f08cab8e7e0caec186a3751112e727f3fd8cba220f3b08578aa5",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: cluster C r1 (b80d7d961)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by cluster C r1 (b80d7d961) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ui21": {
@@ -3934,6 +4690,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -3974,6 +4757,33 @@
           "artifact_path": "tests/test_ur_23_self_repeat.py",
           "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_23": {
@@ -5200,6 +6010,33 @@
           "artifact_path": "tests/test_ur_21_18_reserve.py",
           "artifact_sha256": "c0c016afc6f0f08cab8e7e0caec186a3751112e727f3fd8cba220f3b08578aa5",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: cluster C r1 (b80d7d961)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by cluster C r1 (b80d7d961) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "final_a": {
@@ -5259,6 +6096,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6062,6 +6926,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6086,6 +6977,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6110,6 +7028,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6134,6 +7079,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6193,6 +7165,33 @@
           "artifact_path": "tests/test_ur_c_3_live_proof.py",
           "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-3 r1 (17052073d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-3 r1 (17052073d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_3": {
@@ -6272,6 +7271,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "ada862b3464a503c5f24eb4dec7674628f0fa272e71a3b505c7051a9d816652f",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_2": {
@@ -6315,6 +7341,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "9669c32f1",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-2b r3 (9669c32f1)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-2b r3 (9669c32f1) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-2b/review-r3.md",
+          "artifact_sha256": "167e933fad90dd4ed677f571cfb91919fa7fd956b27d02afc2acfb6afa88bc8f",
+          "review_commit": "9669c32f1",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6378,6 +7431,33 @@
           "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
           "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-10 r1 (b7f6b2149)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-10 r1 (b7f6b2149) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_10": {
@@ -6423,6 +7503,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-10 r1 (b7f6b2149)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-10 r1 (b7f6b2149) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6486,6 +7593,33 @@
           "artifact_path": "tests/test_ur_10_no_pre_truncation.py",
           "artifact_sha256": "d6c569c1db8f3e473bec9901224d89983daecf2656b690f6a515a54fa090309b",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b7f6b2149",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-10 r1 (b7f6b2149)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-10 r1 (b7f6b2149) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-10/review-r1.md",
+          "artifact_sha256": "83ebbd68dd1d0cee397d10e5a4853277547959b8cc63ca48eb6290a475c857a7",
+          "review_commit": "b7f6b2149",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_10": {
@@ -6603,6 +7737,33 @@
           "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/arch-ur-11-2026-11-24.md",
           "artifact_sha256": "97d3f648065669408650752f28acf44ce53dbb70ed8428fe587029e72bb15e28",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "0f02d3a00",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11b r3 (0f02d3a00)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11b r3 (0f02d3a00) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "artifact_sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "review_commit": "0f02d3a00",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_11b": {
@@ -6647,6 +7808,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6671,6 +7859,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6719,6 +7934,33 @@
           "artifact_path": "services/direct_chat_service.py",
           "artifact_sha256": "b423bdd27d908e8914bf9a8e74d7286db3e224dcfd1118fdc6cd8190d56dea81",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "0f02d3a00",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11b r3 (0f02d3a00)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11b r3 (0f02d3a00) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11b/review-r3.md",
+          "artifact_sha256": "a471b14708060db167b4909228a90b72b075edccf7cc6e50dc2e92c0ac4a9517",
+          "review_commit": "0f02d3a00",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_11b": {
@@ -6763,6 +8005,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -6822,6 +8091,33 @@
           "artifact_path": "tests/test_ur_c_3_live_proof.py",
           "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-3 r1 (17052073d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-3 r1 (17052073d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_3": {
@@ -6891,6 +8187,33 @@
           "artifact_path": "services/param_catalog.py",
           "artifact_sha256": "915825441ca9c71655333545614963a036a937767fa44249f79be70fdb12d8b4",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "4a13b39aa",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-11a r2 (4a13b39aa)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-11a r2 (4a13b39aa) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-11a/review-r2.md",
+          "artifact_sha256": "bc97eca8c8ff27dc43945589a56ff9db41e7f4674d5632d450ff7930d481e67c",
+          "review_commit": "4a13b39aa",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_11a": {
@@ -6936,6 +8259,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "3c2081f17",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-12 r1 (3c2081f17)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-12 r1 (3c2081f17) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-12/review-r1.md",
+          "artifact_sha256": "9cf6056d1176bb881a0a785b8d06e134baaa7c9a78e1400b2ab1508b93e55a54",
+          "review_commit": "3c2081f17",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -7001,6 +8351,33 @@
           "artifact_path": "tests/test_ur_13_memory_types_scale.py",
           "artifact_sha256": "436c010493f8cea2920c3ef2684d244af8d301ef3515aad90e998133c8eaf836",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "fe254f1d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r6 (fe254f1d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r6 (fe254f1d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r6.md",
+          "artifact_sha256": "fe254f1dec6afef74557315713ec8f58519d443abbf5861500b0213e00d3c1aa",
+          "review_commit": "fe254f1d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "final_b": {
@@ -7043,6 +8420,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -7067,6 +8471,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -7116,6 +8547,33 @@
           "artifact_path": "services/claim_envelope.py",
           "artifact_sha256": "509462fe413a689084b9f25556cf883953995758cf1b43a71774cc89e9e7e6ad",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_13": {
@@ -7160,6 +8618,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -7208,6 +8693,33 @@
           "artifact_path": "services/mca_retrieval_context.py",
           "artifact_sha256": "d9aab6290dd56c3223d6d8be794985af98e41e8fdc819bb1f755eb57cbbc7119",
           "covers_row_acceptance": false
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-3 r1 (17052073d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-3 r1 (17052073d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_3": {
@@ -7253,6 +8765,33 @@
           "artifact_path": "tests/test_ur_context_selection.py",
           "artifact_sha256": "49c8c441ac8982a84bfb52cc550c68a9ac5259723cb352e378098253c94983f5",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ef6d8bbb8",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-13 r5 (ef6d8bbb8)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-13 r5 (ef6d8bbb8) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-13/review-r5.md",
+          "artifact_sha256": "f4f8d5d27acda2fb6ac387c775dd8fbabd46fac79808df435d9bcd9433d1d787",
+          "review_commit": "ef6d8bbb8",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8334,6 +9873,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8358,6 +9924,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8382,6 +9975,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8414,6 +10034,33 @@
           "artifact_path": "tests/test_summary_ledger_full_text.py",
           "artifact_sha256": "0807241095636e651738b15df95d520377bd75cea505679a23ec3a96ed2f3dee",
           "candidate_commit": "d4116ed7"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8438,6 +10085,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -8503,6 +10177,33 @@
           "artifact_path": "tests/test_ur_23_self_repeat.py",
           "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "ac8ceb703",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r2 (ac8ceb703)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r2 (ac8ceb703) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r2.md",
+          "artifact_sha256": "26d9b8cb320a909a7d23204b39513d0740c13ec74a5b7d2f0753c3e0c8ad5197",
+          "review_commit": "ac8ceb703",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_23": {
@@ -8565,6 +10266,33 @@
           "artifact_path": "tests/test_ur_bot_output_history.py",
           "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
           "candidate_commit": "9ac64a61"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "RC rebind: UR-23 r1 (b8d96eece)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-23 r1 (b8d96eece) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ]
     },
@@ -11066,6 +12794,33 @@
           "artifact_path": "tests/test_ur_c_final_a.py",
           "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "98a9a8e8e",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_WITH_PARTIAL_ROWS",
+          "ref": "RC rebind: cluster A r1 (98a9a8e8e)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by cluster A r1 (98a9a8e8e) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-a/review-r1.md",
+          "artifact_sha256": "a95735361e17951d06a61732c8f976e6fa1fd44a9ce9dd124a2682fe753f1948",
+          "review_commit": "98a9a8e8e",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "final_a": {
@@ -11143,6 +12898,33 @@
           "artifact_path": "tests/test_ur_c_3_live_proof.py",
           "artifact_sha256": "93e3570bc339dbcd1cafa11e8c538898675a8c0141a07e22016ee5e152efad2d",
           "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "produced_on": "17052073d",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "ref": "RC rebind: UR-C-3 r1 (17052073d)",
+          "observation": "RC rebind 6123a1469: row VERIFIED by UR-C-3 r1 (17052073d) on product tip; delta review b8e510290 confirms version-only delta (32 files/35 pins) and git diff a2624fe4f..6123a1469 -- web/ services/ empty, so the approval applies to RC. Cluster-level review retained; row acceptance not re-opened.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-3/review-r1.md",
+          "artifact_sha256": "8774d955d8143397c90cf04a453adf0cfb3b9fa84168080d7a853dff0e996dec",
+          "review_commit": "17052073d",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
+        },
+        {
+          "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+          "type": "static",
+          "ref": "release-2.58.239/delta-review-r1.md — RC applicability",
+          "observation": "Delta review APPROVED on RC: version-only 32 files/35 pins; merge-proof clean (52 commits, 0 deletions); git diff a2624fe4f..6123a1469 -- web/ services/ empty; tests 856/4 base-identical; schema 48/DDL 0. Historical row proof is applicable to the actual RC.",
+          "artifact_path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+          "artifact_sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+          "covers_row_acceptance": true,
+          "rebind": true,
+          "applies_to_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655"
         }
       ],
       "ur_c_3": {
@@ -14899,10 +16681,10 @@
   "ur_c_release_plan_2026_11_24": {
     "at": "2026-11-24",
     "slice": "UR-C",
-    "status": "PLANNED",
-    "title": "release plan UR-C (no assembly)",
+    "status": "REBIND_DONE_NO_DEPLOY",
+    "title": "release plan / assembly / RC rebind UR-C (no deploy)",
     "decision_ref": "plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md",
-    "decision_sha256": "e3eaa0ef925e270ce26e6f9614411e39aeadd728c9ebd3a7a1e342fb67d0b844",
+    "decision_sha256": "4bb655dc13f0a9adc26e0a919abd43411e9f0fde2249f46fcdfc795073bbf80b",
     "release_allowed_now": false,
     "ur_a_dependency_resolved": true,
     "ur_a_after": {
@@ -14913,9 +16695,26 @@
     "ur_a_scope_amendment": "ur_a_dependency_scope_2026_11_24",
     "ur_01_7_review": "0de3036a3",
     "blocking": [
-      "release assembly + candidate-bound rebind of 66 UR-C rows",
-      "deploy/postdeploy evidence"
+      "deploy/postdeploy evidence (deploy не выполнялся)"
     ],
+    "rc": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "rc_evidence_tip": "8bccc27414d95551d908fa423bcb5aca43b0cf04",
+    "delta_review": {
+      "commit": "b8e510290",
+      "path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+      "sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+      "verdict": "APPROVED"
+    },
+    "rebind_done": true,
+    "deployed": false,
+    "deploy_ready": true,
+    "gates": {
+      "plan": 0,
+      "review_UR_C": 0,
+      "deploy_UR_C": 0,
+      "release_UR_C": 1,
+      "release_error": "map deployed_commit does not match actual deployment"
+    },
     "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
     "base_version": "2.58.238",
     "candidate_functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
@@ -15151,5 +16950,74 @@
     "not_forced": true,
     "new_gates": 0,
     "delta_from_previous": "deploy/release 72 -> 66; dependency 6 -> 0; plan 0 -> 0."
+  },
+  "release_rebind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "status": "REBIND_DONE_NO_DEPLOY",
+    "title": "PM rebind 66 UR-C rows to actual RC 6123a1469",
+    "rc": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+    "candidate_evidence": "9c6bfd0a40949dd390be38175d341c704521111f",
+    "evidence_tip": "8bccc27414d95551d908fa423bcb5aca43b0cf04",
+    "version": "2.58.239",
+    "delta_review": {
+      "commit": "b8e510290",
+      "path": "plans/features/unified-reply/evidence/release-2.58.239/delta-review-r1.md",
+      "sha256": "22ba7b69ceb5a5cb8b6f22aeae0afdbf816f263993d7562911247b4accd9a9ce",
+      "verdict": "APPROVED"
+    },
+    "merge_proof": {
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/merge-proof-2.58.239.md",
+      "sha256": "1fa8eb827c6a3c8e2eba4702eae5f8dfed763221bb49f14084f31913f6e5b836",
+      "branch_commit": "8bccc274"
+    },
+    "map_candidate": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "rows_rebound": 66,
+    "evidence_model": "review (row/cluster, master) + static delta-review applicability (master); no status/acceptance change",
+    "counts": {
+      "total": 262,
+      "VERIFIED": 210,
+      "PENDING": 52,
+      "ur_c": {
+        "total": 66,
+        "VERIFIED": 66,
+        "PENDING": 0
+      },
+      "ur_a": {
+        "total": 16,
+        "VERIFIED": 16,
+        "PENDING": 0
+      }
+    },
+    "gates": {
+      "plan": 0,
+      "review_UR_C": 0,
+      "deploy_UR_C": 0,
+      "release_UR_C": 1,
+      "release_error": "map deployed_commit does not match actual deployment"
+    },
+    "deployed": false,
+    "deploy_ready": true,
+    "release_plan_sha256": "4bb655dc13f0a9adc26e0a919abd43411e9f0fde2249f46fcdfc795073bbf80b",
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/release-2.58.239/rebind-2026-11-24.md",
+      "sha256": "81d7b5686f9db67074c922cac7f58c6835b02b8b5af46b2636ff975aac41294e"
+    }
+  },
+  "gates_2026_11_24_release_rebind": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate 6123a1469… --repo . -> scoped=66 errors=0 (rc=0)",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate 6123a1469… --repo . -> scoped=66 errors=0 (rc=0)",
+    "release_UR_C": "check --stage release --slice UR-C --candidate 6123a1469… --deployed-commit 6123a1469… --repo . -> scoped=66 errors=1 (rc=1): map deployed_commit does not match actual deployment (no deploy yet)",
+    "not_forced": true,
+    "gates_waived": 0,
+    "counts": {
+      "total": 262,
+      "VERIFIED": 210,
+      "PENDING": 52,
+      "ur_c_verified": 66
+    }
   }
 }
