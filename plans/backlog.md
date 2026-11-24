@@ -2687,3 +2687,32 @@ PARTIAL **6** (`21.11`, `21.18`, `13`, `13.8`, `BAN-03`, `23.6`). Whole UR-C н�
 
 Дальше: финальный путь к релизу UR-C — отдельный артефакт `next-final-2026-11-24.md`
 (классификация partials и release preparation).
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: финальный путь UR-C — cluster A + решения B)
+
+Основание: `plans/features/unified-reply/evidence/ui21/next-final-2026-11-24.md`
+(sha256 `c49f8a977754d144928d6e47cf1d230bd95381c5bec052064a88bd76a280d75a`). Карта:
+`#ur_c_final_path_2026_11_24` (PLANNED). Счётчики **не менялись**: 262 = 201 V / 61 P;
+UR-C 66 = 58 V / 8 P.
+
+- [Cluster A / **bounded, no Architect**] `UR-09.9`, `UR-RES-03`, `UR-BAN-03`, `UR-21.11` —
+  proof блоков/единого allocator, caps+trace, provenance/relevance и аддитивное read-only
+  `reason_code` в context-diagnostics. Без DDL/UI/params/промптов/порогов; один writer в UR-линии
+  после сведения UI-21 (`8cf500325`).
+- [Cluster B / **material decisions**] `UR-21.18` (model-aware reserve vs сузить acceptance до UI),
+  `UR-23.6` (семантический слой vs finite n-грамм), `UR-13` (real PG vs SQLite+static PG-контракт),
+  `UR-13.8` (literal millions vs bounded/LIMIT инвариант). Это Architect/owner forks; PM acceptance
+  не подменяет.
+- [Release / **cannot start now**] 8 PENDING UR-C (preprod) + `required dependency UR-A` в
+  map-candidate `edd7d4725`; delivery/future evidence не применим (строки не postdeploy).
+  Гейты не ослабляются; `gates_waived: 0`.
+- [P5B / **separate track**] QRNG IBM-01..03 REVIEW; package/key/CRN/QPU — внешние; не блокирует
+  UR-C, но блокирует QRNG release (live-only VERIFIED).
+- [Future/backlog, не блокеры строк] `RFL-UI21-1..6`, `RFL-UI07-*`, `UR23-R1-NB-01..04`,
+  `UR13-R5-NB-01..04`, `UR12-R1-NB-01..03`, `UR11*`, `UR10-R1-NB-01..04`,
+  `URC2B-R2-NB-02/03`, `URC3-*`.
+- [Serialization] A — один writer UR; B — read-only Architect/owner lane, затем точечный Builder;
+  QRNG/UI — отдельный worktree. Новых задач/очередей/гейтов/owner QA нет.
+
+Дальше: Orchestrator — merge UI-21 в UR-линию → dispatch cluster A → решения B → release
+preparation. Release-гейт остаётся красным.

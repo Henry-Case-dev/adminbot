@@ -14151,5 +14151,39 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 22/44 -> 8/58.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_c_final_path_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "status": "PLANNED",
+    "title": "финальный путь к релизу UR-C: cluster A + решения B",
+    "decision_ref": "plans/features/unified-reply/evidence/ui21/next-final-2026-11-24.md",
+    "decision_sha256": "c49f8a977754d144928d6e47cf1d230bd95381c5bec052064a88bd76a280d75a",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 58,
+      "PENDING": 8,
+      "partial": 6
+    },
+    "cluster_A": [
+      "UR-09.9",
+      "UR-RES-03",
+      "UR-BAN-03",
+      "UR-21.11"
+    ],
+    "cluster_A_note": "proof + аддитивное read-only reason_code/trace; без DDL/UI/params; 4 строки",
+    "cluster_B_decisions": {
+      "UR-21.18": "model-aware reserve vs сузить acceptance до UI",
+      "UR-23.6": "семантический слой vs finite n-грамм",
+      "UR-13": "real PG probe vs SQLite+static PG-контракт",
+      "UR-13.8": "literal millions vs bounded/LIMIT инвариант"
+    },
+    "release_can_start_now": false,
+    "release_reason": "8 PENDING UR-C (preprod) + required dependency UR-A в map-candidate; delivery/future evidence не применим (строки не postdeploy); gates не ослабляются",
+    "p5b_note": "QRNG IBM-01..03 REVIEW; external package/key/CRN/QPU; отдельный трек, не UR-C blocker",
+    "serialization": "A — один writer в UR-линии после merge UI-21; B — Architect/owner decision lane; QRNG/UI — отдельный worktree",
+    "new_gates": 0,
+    "owner_qa": false,
+    "gates_waived": 0
   }
 }
