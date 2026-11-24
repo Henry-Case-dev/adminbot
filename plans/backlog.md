@@ -2621,3 +2621,38 @@ UR-C 66 = 44 V / 22 P.
 
 Дальше: Orchestrator ждёт UI-07 accept → dispatch UI-21 (один web writer) с visual gate;
 при задержке — UR-RES fallback.
+
+## Дополнения 2026-11-24 (QRNG UI-07: binding, 23 V / 0 P; P5B external)
+
+Основание: `plans/features/vmq-onto-01/evidence/qrng-p5-ui/binding-ui07-2026-11-24.md`
+(sha256 `30b5877a9d5d311ebf0946c53265c55503c1a7f0739c29e25e76d2a7e5255796`); ревью UI-07 —
+коммит `3cd6270f3`, `review-ui07-r1.md`, sha256
+`cd4c6513fbf832d69c908515610a4fd068c893e4e7c743a3e2a82dcabe4ae5eb`, **APPROVED**, Reviewer
+`ses_df5a3f54cffe2tgbzjBdYBmhPr`; кандидат `26aadf208` (product/test `8097c0b9e`, base
+`93a06c1f7`). Карта: `#binding_ui07_2026_11_24`, `#gates_2026_11_24_ui07`.
+
+Счётчики QRNG: **36 = 23 VERIFIED / 4 REVIEW / 9 READY_FOR_LIVE / 0 PENDING** (было 23/4/9/1).
+`QAN-REC-UI-07` → **VERIFIED**; UI-06 остаётся VERIFIED; IBM-01..03 REVIEW (live/postdeploy).
+Whole QRNG/P5 не закрыт.
+
+- [Row / **VERIFIED**] UI-07 — компактный адаптивный блок IBM/ANU/LfDR: state/reserve/quarantine/
+  last receipt/attributable last reason, IBM `adapter_not_implemented` без выдуманных значений,
+  секреты в закрытом блоке, 390/320 без overflow; Playwright+Browser Use 1440/1280/390/320,
+  pageerror/consoleErrors [].
+- [NB / **backlog**] `RFL-UI07-R1-01/02` (глобальная ANU-scoped строка, IBM adapter-as-switch),
+  `R1-03` (full history не требуется DTO), `R1-04/07` (LfDR in-memory/ANU wording), `R1-05`
+  (IBM P5B placeholder), `R1-06` (stale P4 harness); `RFL-UI07-1..4`.
+- [P5B / **external**] IBM VERIFIED только на deployed SHA + live: `qiskit-ibm-runtime==0.52.1`
+  (pin/lazy import/размер), key/CRN владельца через защищённые поля (внешний доступ, **не
+  product gate**), read-only account/instance/QPU check, 1-job hardware smoke, refill→pool→draw,
+  restart/no-resubmit, live overlap/rotation, fallback, `max_inflight=1`. Fake/simulation не
+  засчитывается.
+- [Gates / **red honestly**] plan `0`; review VMQ-Q0 `2` (UI-06/UI-07 no-bound — evidence
+  привязано к 93a06c1f7/26aadf208, map-candidate f68e7631d); review VMQ-Q0-IBM `3`
+  (postdeploy-only требует READY_FOR_LIVE); deploy `6`; release `15`. Не форсировалось.
+- [UI-21 / **separate writer**] Ветка `fix/ur-21-ui` (merge QRNG UI-07 + UR main `b054b8d35`) —
+  единственный UI-writer; UI-21/12.1/12.4 conditional plan (`#ui21_plan_2026_11_24`) теперь
+  разблокирован по web; запуск — Orchestrator.
+
+Дальше: Orchestrator — dispatch UI-21 (web) и P5B (install/read-only/hardware smoke после
+credentials). Whole QRNG/P5 не закрыт; новых гейтов/очередей/owner QA нет.

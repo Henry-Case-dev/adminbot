@@ -608,10 +608,10 @@
   "inventory_user_excluded": 5,
   "delta_required_rows": 36,
   "by_status": {
-   "VERIFIED": 22,
+   "VERIFIED": 23,
    "REVIEW": 4,
    "READY_FOR_LIVE": 9,
-   "PENDING": 1
+   "PENDING": 0
   },
   "by_priority": {
    "P0": 16,
@@ -642,7 +642,8 @@
    "QAN-REC-UI-03",
    "QAN-REC-UI-04",
    "QAN-REC-UI-05",
-   "QAN-REC-UI-06"
+   "QAN-REC-UI-06",
+   "QAN-REC-UI-07"
   ],
   "ready_for_live_rows": [
    "QAN-REC-ACT-01",
@@ -655,9 +656,7 @@
    "QAN-REC-SEC-01",
    "QAN-REC-UI-02"
   ],
-  "pending_rows": [
-   "QAN-REC-UI-07"
-  ],
+  "pending_rows": [],
   "history": [
    {
     "recorded_at": "2026-11-18",
@@ -698,6 +697,16 @@
      "PENDING": 1
     },
     "note": "P5A r8 APPROVED_FOR_LIVE_PREP: IBM-01..03 → REVIEW (live/postdeploy остаётся). UI-06 APPROVED → VERIFIED; UI-07 остаётся PENDING. Whole QRNG не закрыт."
+   },
+   {
+    "recorded_at": "2026-11-24 (UI-07 binding)",
+    "by_status": {
+     "VERIFIED": 23,
+     "REVIEW": 4,
+     "READY_FOR_LIVE": 9,
+     "PENDING": 0
+    },
+    "note": "UI-07 APPROVED → VERIFIED; UI-06 остаётся VERIFIED; IBM-01..03 REVIEW (live/postdeploy); PENDING 0. Whole QRNG/P5 не закрыт."
    }
   ],
   "review_rows": [
@@ -10037,7 +10046,7 @@
    "acceptance": "Блок источников остаётся компактным и адаптивным: для каждого из трёх провайдеров видны фактическое состояние подключения, остаток расходуемых значений, время/источник последнего успешного получения и последняя причина переключения (код + человеческая подпись); для IBM — состояние адаптера («не реализован», «не настроен», «доступен», «недоступен»). Детальные job-состояния IBM могут показываться в IBM-карточке (P5B), но не являются обязательством этого блока. Данные берутся из существующих `/api/status`/журналов и durable-записей; новых endpoint'ов, второго store и сетевых QRNG-запросов при открытии/раскрытии нет. Секреты, ключи, CRN, fingerprint'ы и подробная диагностика — только в сворачиваемом блоке, по умолчанию закрыты; в компактном виде нет токенов/ключей. На мобильном — одна колонка без горизонтальной прокрутки; существующие настройки, история и совместимость с текущими DTO сохраняются; при отсутствии данных честное «нет данных», без зелёного и выдуманных чисел.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-UI-06",
@@ -10052,7 +10061,40 @@
    "covers_existing_req_ids": [
     "QM-01"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_exact": "APPROVED",
+     "candidate_commit": "26aadf208efdd6b2ca91081903e87ff8f74c084f",
+     "ref": "review-ui07-r1.md — compact adaptive provider block",
+     "observation": "UI-07 VERIFIED-recommended: три строки IBM/ANU/LfDR, state/reserve/quarantine/last receipt/attributable last reason, IBM adapter_not_implemented, closed details, mobile 390/320 без overflow; UI-06 remains VERIFIED; whole QRNG/P5 не закрыт.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/review-ui07-r1.md",
+     "artifact_sha256": "cd4c6513fbf832d69c908515610a4fd068c893e4e7c743a3e2a82dcabe4ae5eb",
+     "review_commit": "3cd6270f3",
+     "reviewer_session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+     "covers_row_acceptance": true
+    },
+    {
+     "type": "e2e",
+     "candidate_commit": "26aadf208efdd6b2ca91081903e87ff8f74c084f",
+     "ref": "review-ui07-r1.md §4 — Playwright + Browser Use 1440/1280/390/320",
+     "observation": "3 rows, details closed, summary inputs 0, details network delta 0, no horizontal overflow, pageerror/consoleErrors []; degraded/unknown/missing states honest.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/review-ui07-r1.md",
+     "artifact_sha256": "cd4c6513fbf832d69c908515610a4fd068c893e4e7c743a3e2a82dcabe4ae5eb",
+     "covers_row_acceptance": true
+    },
+    {
+     "type": "test",
+     "candidate_commit": "26aadf208efdd6b2ca91081903e87ff8f74c084f",
+     "ref": "tests/js/qrng_ui07_provider_block_test.js — QRNG-UI07-OK + mutations",
+     "observation": "node QRNG-UI07-OK/UI06-OK/P4-UI-OK/MCA10A-RANDOM-OK; pytest 48 passed; base 93a06c1f7 fails randomProviderSummaries; mutations killed (ANU lastFallback, last_batch any provider, IBM reserve 0).",
+     "artifact_path": "tests/js/qrng_ui07_provider_block_test.js",
+     "artifact_sha256": "eb6be516f621833d2c63376cb48fd34cb1d8982a63f6f43bf484c953ecbc60ff",
+     "covers_row_acceptance": true
+    }
+   ],
    "status_note": "PENDING: компактный операторский блок — новое presentation-обязательство; источники данных (runtime summary/журналы) уже существуют, live-данные остаются в QAN-REC-UI-02/ACT-01. Новых endpoint'ов/store не требуется.",
    "amendment_2026_11_24": {
     "source_path": "plans/owner_inputs/2026-11-24-qrng-ibm-p5-ui-correction.md",
@@ -10067,7 +10109,8 @@
      "BL-QRNG-LFDR-CONNECT-BUTTON",
      "BL-QRNG-DUP-PREFIX"
     ]
-   }
+   },
+   "status_note_2026_11_24": "VERIFIED: UI-07 APPROVED (review-ui07-r1); whole QRNG/P5 не закрыт; IBM P5B live остаётся REVIEW/external (package/key/CRN/QPU)."
   }
  ],
  "candidate_product_commit": "52662927",
@@ -10884,6 +10927,63 @@
     "not_forced": true,
     "new_gates": 0,
     "why_red": "QRNG не закрыт: ни одна IBM-строка не VERIFIED; fake/simulation не засчитывается. Гейт отражает live-блокеры, а не дефект binding.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "binding_ui07_2026_11_24": {
+    "bound_at": "2026-11-24",
+    "author_role": "PM",
+    "candidate": "26aadf208efdd6b2ca91081903e87ff8f74c084f",
+    "product_test_commit": "8097c0b9e16a86a2b648aac6cd35431353183a09",
+    "base": "93a06c1f7",
+    "branch": "fix/qrng-ui06-2026-11-24",
+    "review": {
+      "commit": "3cd6270f3",
+      "path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/review-ui07-r1.md",
+      "sha256": "cd4c6513fbf832d69c908515610a4fd068c893e4e7c743a3e2a82dcabe4ae5eb",
+      "verdict": "APPROVED",
+      "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
+      "scope": "QAN-REC-UI-07 only; UI-06 unchanged; no whole QRNG/P5 close"
+    },
+    "rows": {
+      "QAN-REC-UI-07": "VERIFIED",
+      "QAN-REC-UI-06": "VERIFIED (unchanged)"
+    },
+    "nonblocking": [
+      "RFL-UI07-R1-01",
+      "RFL-UI07-R1-02",
+      "RFL-UI07-R1-03",
+      "RFL-UI07-R1-04",
+      "RFL-UI07-R1-05",
+      "RFL-UI07-R1-06",
+      "RFL-UI07-R1-07",
+      "RFL-UI07-1",
+      "RFL-UI07-2",
+      "RFL-UI07-3",
+      "RFL-UI07-4"
+    ],
+    "p5b_external": [
+      "install qiskit-ibm-runtime==0.52.1 (pin/lazy import/image size)",
+      "owner IBM key/CRN via protected fields (external, not product gate)",
+      "read-only account/instance/QPU check",
+      "bounded hardware smoke (1 job, quota); refill→pool→draw; restart/no-resubmit; live overlap/rotation; fallback; max_inflight=1"
+    ],
+    "not_verified": "Production/TMA /api/status, real device 320/390, IBM P5B adapter/check/job/usage. Whole QRNG/P5 не закрыт; IBM-01..03 остаются REVIEW.",
+    "gates": "см. gates_2026_11_24_ui07",
+    "artifact_sha256": "30b5877a9d5d311ebf0946c53265c55503c1a7f0739c29e25e76d2a7e5255796",
+    "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/binding-ui07-2026-11-24.md",
+    "ui21_note": "UI-21 branch fix/ur-21-ui (merge QRNG UI-07 + UR main b054b8d35); single UI writer."
+  },
+  "gates_2026_11_24_ui07": {
+    "recorded_at": "2026-11-24",
+    "map_candidate": "f68e7631d (2.58.217, deployed)",
+    "plan": "check --stage plan --candidate f68e7631d --repo . -> inventory=310 manual=36 scoped=0 errors=0 (rc=0)",
+    "review_VMQ-Q0": "scoped=30 errors=2: QAN-REC-UI-06 и QAN-REC-UI-07 'no evidence bound' (их evidence привязано к 93a06c1f7/26aadf208, а map-candidate — f68e7631d). PENDING больше нет; ожидаемое состояние до релиза, не дефект.",
+    "review_VMQ-Q0-IBM": "scoped=3 errors=3: 'postdeploy-only requirement must use READY_FOR_LIVE or VERIFIED'. IBM-01..03 REVIEW (engineering approved_for_live_prep), live не выполнен.",
+    "deploy_whole": "scoped=36 errors=6 (rc=1): те же live/postdeploy ограничения + зависимости; live нет.",
+    "release_whole": "scoped=36 errors=15 (rc=1): REVIEW не допускается на release; IBM-01..03 не VERIFIED; UI-06/UI-07 evidence привязано к своим кандидатам, а не к deployed f68e7631d.",
+    "not_forced": true,
+    "new_gates": 0,
+    "why_red": "Whole QRNG/P5 не закрыт: IBM-01..03 REVIEW до live; UI-строки привязаны к кандидатам, не к deployed SHA. Гейт отражает live/релизное состояние, не дефект binding.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }
