@@ -2953,3 +2953,41 @@ verdict **DEPLOY_OK**); release plan `ur-c-final-c/release-plan-2026-11-24.md`
 
 Дальше: release 2.58.239 закрыт; Orchestrator — post-closure queue validation и следующая
 dependency-ready задача. Пассивное natural-turn наблюдение не занимает execution slot.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: next slice UR-C-CLOCK mapping после 2.58.239)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-clock/next-2026-11-25.md`
+(sha256 `dc9f23163bef1a01189935f4b3080a6b2f084a723e094b773270d52d8fae66d0`).
+Карта: `#ur_c_clock_next_2026_11_25`. Production **2.58.239 @ 6123a1469**, release gate 0;
+unified-reply **262 = 210 V / 52 P**, UR-C 66/66, UR-A 16/16.
+
+- [Queue scan / **next ready**] Smart-execution: unique mandatory REVIEW **7**
+  (`SXR-L1-01/L4-01/L8-01` + 4 FC), PENDING 0; map rows duplicated by amendments.
+  Self-diag: 206 unique = **166 V / 40 READY_FOR_LIVE**, PENDING 0; VMQ — 36 PENDING, но
+  линия parked candidate-bound (Q0 `next_role=Builder+Architect`, IBM/provider external,
+  активного writer lane нет); mod-acl M5C write blocked, M6 gated; p0-history/llm-vision
+  WAITING_EXTERNAL; fc-trust/web-search awaiting dependency; PVR/behavior-gates
+  blocked_by unified-reply. Единственный dependency-complete ready срез —
+  **UR-C-CLOCK** (`depends_on UR-A/B/C`, все V).
+- [Slice state / **27 = 17 V / 10 P**] V: `UR-24.1-24.4`, `UR-25.1/25.2/25.3/25.5/25.6`,
+  `UR-26.1-26.5`, `UR-27`, `UR-27.1`, `UR-BAN-05` (24.2 закрыт UR-F). P: `UR-RES-08`,
+  `UR-17.5`, `UR-24`, `UR-25`, `UR-25.4`, `UR-26`, `UR-26.6`, `UR-26.7`, `UR-27.2`,
+  `UR-SCOPE-TIME-MANDATORY`. VERIFIED-строки не переоткрываются.
+- [Production fact] `6123a1469` уже содержит `services/chat_clock.py`, `<Chat_Time_Context>`
+  в Direct/Initiative/Factcheck/Summary, UI «Модули → Время» и
+  `tests/test_ur_c_clock.py` (28 tests). Остаток — residual, не базовый ChatClock.
+- [Remaining code/proof] `UR-25.4` relative-date resolver (`chat_clock.py`); `UR-26.6`
+  clock meta в `search_service.py`/`youtube_summarizer_service.py` (user-facing calls);
+  `UR-26.7` call-site matrix/финальный payload test (`llm_client`/`turn_trace`/
+  `agentic_events`); `UR-27.2` Summary UTC interval + local calendar day/hours
+  (`summary_generator`/`summary_memory`). Umbrella/process: `UR-24`, `UR-25`, `UR-26`,
+  `UR-RES-08`, `UR-SCOPE-TIME-MANDATORY`, `UR-17.5` — binding/proof после decision.
+- [Architect / **narrow required**] Не новый ChatClock, а scope/contract decisions:
+  UR-24/UR-F boundary; 26.6 user-facing vs technical call-sites; 25.4 resolver contract;
+  27.2 clock vs C-SCHED; 26.7 observability/write-scope; process row. Builder **не стартует**
+  до freeze; base `6123a1469`, один writer, DDL 0. Target: UR-C-CLOCK **27/27 V**,
+  global **220 V / 42 P**. Новых задач/очередей/гейтов/owner QA нет.
+
+Дальше: Orchestrator — dispatch narrow Architect decision по UR-C-CLOCK; после freeze —
+Builder на `6123a1469`; затем delta review/rebind/deploy. Пассивное natural-turn наблюдение
+2.58.239 не занимает execution slot.

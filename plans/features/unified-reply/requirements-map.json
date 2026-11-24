@@ -17121,5 +17121,106 @@
     "release_UR_C": "stage=release --slice UR-C --candidate 6123a1469 --deployed-commit 6123a1469 --repo . -> scoped=66 errors=0 (rc=0)",
     "not_forced": true,
     "gates_waived": 0
+  },
+  "ur_c_clock_next_2026_11_25": {
+    "at": "2026-11-24",
+    "slice": "UR-C-CLOCK",
+    "status": "MAPPED_AWAITING_ARCHITECT",
+    "title": "next actual ready slice after UR-C release 2.58.239",
+    "next_actual_ready": true,
+    "next_role": "Architect (narrow contract/scope) -> Builder",
+    "architect_required": true,
+    "builder_can_start_before_architect": false,
+    "base_for_builder": "6123a1469bbfe1019d0a1ecdb65c383988444655",
+    "dependencies_done": [
+      "UR-A",
+      "UR-B",
+      "UR-C"
+    ],
+    "dependencies_blocking": [],
+    "rows": {
+      "total": 27,
+      "VERIFIED": 17,
+      "PENDING": 10
+    },
+    "pending_rows": [
+      "UR-RES-08",
+      "UR-17.5",
+      "UR-24",
+      "UR-25",
+      "UR-25.4",
+      "UR-26",
+      "UR-26.6",
+      "UR-26.7",
+      "UR-27.2",
+      "UR-SCOPE-TIME-MANDATORY"
+    ],
+    "counts_after_close": {
+      "total": 262,
+      "VERIFIED": 220,
+      "PENDING": 42,
+      "ur_c": {
+        "total": 66,
+        "VERIFIED": 66,
+        "PENDING": 0
+      },
+      "ur_c_clock": {
+        "total": 27,
+        "VERIFIED": 27,
+        "PENDING": 0
+      }
+    },
+    "declared_write_scope": [
+      "services/chat_clock.py",
+      "services/canonical_context.py",
+      "services/chat_params.py",
+      "services/param_catalog.py",
+      "services/direct_chat_service.py",
+      "services/direct_l1.py",
+      "services/direct_execution.py",
+      "services/factcheck_service.py",
+      "services/temporal_factcheck.py",
+      "services/summary_generator.py",
+      "tests/test_ur_chat_clock.py",
+      "tests/test_ur_time_injection.py"
+    ],
+    "actual_residual_files": [
+      "services/chat_clock.py",
+      "services/search_service.py",
+      "services/youtube_summarizer_service.py",
+      "services/llm_client.py",
+      "services/turn_trace.py",
+      "services/agentic_events.py",
+      "services/summary_generator.py",
+      "services/summary_memory.py",
+      "tests/test_ur_c_clock.py",
+      "tests/test_ur26_init_fc_payloads.py"
+    ],
+    "production_fact": "6123a1469 already contains ChatClock/TimeSnapshot, <Chat_Time_Context> in Direct/Initiative/Factcheck/Summary, Modules->Time UI and tests/test_ur_c_clock.py (28 tests); 17 rows are not reopened.",
+    "architect_questions": [
+      "UR-24/UR-F boundary: all children V; UI already in production; bind parent by aggregation or transfer UI surface to UR-29/UR-F",
+      "UR-26.6 route classification: which llm.generate call-sites are user-facing (search_service, youtube_summarizer_service) and must carry the block",
+      "UR-25.4 relative-date resolver: ChatClock helper vs L1 prompt; today/yesterday/tomorrow/4am/last week; no fabricated now",
+      "UR-27.2 ownership: clock slice vs UR-C-SCHED; UTC interval + local calendar day/hours, DST/half-hour",
+      "UR-26.7 call-site matrix/final-payload tests and write-scope freeze/expansion",
+      "UR-SCOPE-TIME-MANDATORY: bind by decision, not Builder"
+    ],
+    "queue_verification": {
+      "smart-execution": "unique mandatory REVIEW = 7 (SXR-L1-01/L4-01/L8-01 + 4 FC); PENDING 0; map rows duplicated by amendments",
+      "smart-fc": "4 unique REVIEW, PENDING 0 (postdeploy only)",
+      "self-diag": "206 unique rows = 166 V / 40 READY_FOR_LIVE; PENDING 0",
+      "vmq": "16 V / 12 REVIEW / 6 RFL / 36 PENDING; parked candidate-bound, Q0 next_role Builder+Architect, provider/IBM external, active feature but no writer lane",
+      "mod-acl": "181 V / 31 R / 64 P / 12 RFL; M5C write test blocked, M6 gated",
+      "p0-history": "WAITING_EXTERNAL",
+      "fc-trust/web-search": "awaiting_dependency",
+      "pvr/behavior": "blocked_by unified-reply"
+    },
+    "new_tasks": 0,
+    "new_gates": 0,
+    "owner_qa": false,
+    "artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-c-clock/next-2026-11-25.md",
+      "sha256": "dc9f23163bef1a01189935f4b3080a6b2f084a723e094b773270d52d8fae66d0"
+    }
   }
 }
