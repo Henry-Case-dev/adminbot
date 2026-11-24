@@ -3088,7 +3088,7 @@
       "acceptance": "CHAT_LEVEL2_MAX_CHARS не делает независимый слепой срез широкого фона; видимая причина сокращения выводится в инспекторе.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
@@ -3151,11 +3151,32 @@
           "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью cluster C r1: plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "observation": "r1: web/app.js directDiagnosticsReasonLine reads directDiagnostics.reason_code; known -> label+code, unknown -> code, empty -> honest; index.html data-direct-reason in existing grid; visual gate 1440/1280/390/320 no overflow.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "reviewer_session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "type": "test",
+          "ref": "tests/js/unified_ui21_test.js — UNIFIED-UI21-OK",
+          "observation": "Known/unknown/empty reason, data-direct-reason, readonly reserve; node green; visual gate 1440/1280/390/320, pageerror/consoleErrors [].",
+          "artifact_path": "tests/js/unified_ui21_test.js",
+          "artifact_sha256": "768f6c639e0052d0e2c4ba9af379fb6453b04d17841660442062ad01e3f36f53",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Backend DTO закрыт: legacy context-diagnostics отдаёт additive reason_code. UI legacy-карточка по-прежнему читает только counts и показывает «не зафиксировано» (URCA-R1-03).",
-      "partial": true,
-      "partial_scope": "Current-turn reason (код+метка) есть; legacy UI-карточка не рендерит directDiagnostics.reason_code; нужен UI-binding/визуальная проверка (web/**) — cluster C.",
       "ui21": {
         "cluster": "UI-21",
         "plan": "ui21_plan_2026_11_24",
@@ -3191,7 +3212,25 @@
           "session": "ses_df459523dffeM70mPUg1Qox0to",
           "blocking": []
         }
-      }
+      },
+      "final_c": {
+        "cluster": "UR-C-final-C",
+        "base": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+        "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+        "evidence_head": "9c6bfd0a40949dd390be38175d341c704521111f",
+        "target": "VERIFIED (preprod)",
+        "current": "Legacy-карточка читает reason_code: известный код — подпись+код, неизвестный/пустой — честно; visual gate пройден.",
+        "rows_verified": true,
+        "review": {
+          "commit": "b80d7d961",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "verdict": "APPROVED",
+          "session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Preprod UI: legacy-карточка рендерит directDiagnostics.reason_code (known label+code, unknown code, empty honest); visual gate локальный 1440/1280/390/320, overflow 0. Production TMA/конфиг не проверялись."
     },
     {
       "source_id": "M-00302",
@@ -3493,7 +3532,7 @@
       "acceptance": "CHAT_BUDGET_RESERVE_RATIO заменён model-aware физическим резервом в едином capacity, а в технической диагностике показан фактический резерв.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "8cf500325d5349db72bfc3069d86b690b655a0bb",
@@ -3530,11 +3569,32 @@
           "artifact_sha256": "3a1321ab5194014f506c25393170f6ff3f54bebbbfd6e01ceaec91e0eb485d83",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью cluster C r1: plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "observation": "r1: reserve=max(1024,min(model_max,target+256)); target=longform_max_output_tokens; ratio only fallback; source/model_max/target in DTO/event; env rollback; Summary unchanged; falsification ratio 0.02/0.5/0.9 -> 4352.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "reviewer_session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "type": "test",
+          "ref": "tests/test_ur_21_18_reserve.py — 18 tests",
+          "observation": "capability reserve/source, ratio ignored, model cap, caller/switch/fallback, Summary 4000/6000, ceiling invariant, event/call-site, repetition read-only, param catalog legacy.",
+          "artifact_path": "tests/test_ur_21_18_reserve.py",
+          "artifact_sha256": "c0c016afc6f0f08cab8e7e0caec186a3751112e727f3fd8cba220f3b08578aa5",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "CHAT_BUDGET_RESERVE_RATIO остаётся editable/backend-active; model-aware physical replacement не доказан. RFL-UI21-1; literal backend contract — отдельно.",
-      "partial": true,
-      "partial_scope": "UI показывает фактический output reserve и ratio; backend replacement не выполнен и не заявлен.",
       "ui21": {
         "cluster": "UI-21",
         "plan": "ui21_plan_2026_11_24",
@@ -3553,7 +3613,25 @@
           "session": "ses_df5a3f54cffe2tgbzjBdYBmhPr",
           "blocking": []
         }
-      }
+      },
+      "final_c": {
+        "cluster": "UR-C-final-C",
+        "base": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+        "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+        "evidence_head": "9c6bfd0a40949dd390be38175d341c704521111f",
+        "target": "VERIFIED (preprod)",
+        "current": "Model-aware reserve для direct.primary/fallback; ratio — только fallback; source виден; factory ON, env rollback; Summary не затронут.",
+        "rows_verified": true,
+        "review": {
+          "commit": "b80d7d961",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "verdict": "APPROVED",
+          "session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Preprod: reserve=max(1024,min(model_max,target+256)) на direct.primary/fallback; ratio только fallback; source/model_max/target в DTO/событии/диагностике/инспекторе; factory defaults ON, env rollback. Реальный LLM/прод-значения не наблюдались; URC-C-R1-NB-01 (window < target+256) — backlog, контракт не менялся."
     },
     {
       "source_id": "M-00309",
@@ -5010,7 +5088,7 @@
       "acceptance": "На смысловом пути нет искусственных числовых потолков (800 символов вопроса, окно 12x200, max_tokens=700); API/Telegram/антицикл-лимиты при этом сохранены и видны в трассе.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "9312e7accfce3f517309ff52cf9ee5f390e1fdae",
@@ -5037,11 +5115,32 @@
           "artifact_sha256": "301675e54ff742dd2a064d44bd2a35f3749ac227c22eda63859b548deef3c7d2",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "produced_on": "b80d7d961",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью cluster C r1: plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "observation": "r1: read-only repetition_diagnostics returns only window/cap/ttl_seconds/ngram_n/source; field in both record_diagnostics and CONTEXT_CAPACITY whitelist; no endpoint/RBAC change; style_policy limits untouched; probe no text/hashes.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "artifact_sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "review_commit": "b80d7d961",
+          "reviewer_session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "type": "test",
+          "ref": "tests/test_ur_21_18_reserve.py — repetition tests",
+          "observation": "test_repetition_diagnostics_is_read_only_numbers, test_context_capacity_event_carries_repetition; 18 passed; repeat calls identical, no text/hashes.",
+          "artifact_path": "tests/test_ur_21_18_reserve.py",
+          "artifact_sha256": "c0c016afc6f0f08cab8e7e0caec186a3751112e727f3fd8cba220f3b08578aa5",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Смысловые caps сняты, физические пределы сохранены, Writer max виден в trace; anti-cycle cap/TTL не выводится в production trace/API, только repetition_view (URCA-R1-02).",
-      "partial": true,
-      "partial_scope": "Нет 800/12×200/max700; Telegram 4096 и Writer max в trace. Не закрыто literal «антицикл-лимиты видны в трассе»: нужен read-only trace/API field — cluster C.",
       "final_a": {
         "cluster": "UR-C-final-A",
         "base": "8cf500325d5349db72bfc3069d86b690b655a0bb",
@@ -5058,7 +5157,25 @@
           "session": "ses_df459523dffeM70mPUg1Qox0to",
           "blocking": []
         }
-      }
+      },
+      "final_c": {
+        "cluster": "UR-C-final-C",
+        "base": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+        "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+        "evidence_head": "9c6bfd0a40949dd390be38175d341c704521111f",
+        "target": "VERIFIED (preprod)",
+        "current": "Anti-cycle cap/TTL виден в существующей context-diagnostics и production-событии; лимиты/значения не менялись.",
+        "rows_verified": true,
+        "review": {
+          "commit": "b80d7d961",
+          "path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+          "sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+          "verdict": "APPROVED",
+          "session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Preprod: read-only repetition {window,cap,ttl_seconds,ngram_n,source} в существующем GET /api/direct/context-diagnostics и одном production-событии (whitelist, числа/энум); лимиты и throttle-контракт не менялись; HTTP/production не вызывались."
     },
     {
       "source_id": "L00032",
@@ -8275,7 +8392,7 @@
       "acceptance": "Самоповтор контролируется по смыслу и локальному контексту: повторный ответ допустим, зацикливание на старой шутке — нет; цитата своих слов допустима по прямой просьбе, директива подражания удалена.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "candidate_commit": "c5839366036523cdc5f85706559360924d539015",
@@ -8302,11 +8419,31 @@
           "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
           "covers_row_acceptance": false,
           "partial": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "produced_on": "ac8ceb703",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Узкое re-review r2 finite acceptance: plans/features/unified-reply/evidence/ur-23/review-r2.md",
+          "observation": "r2: finite acceptance met — generation-time own history + exact/n-грамм observation + deterministic local tail removal; post-hoc semantic paraphrase/reroll forbidden by later owner R-04/R-05; r1 PARTIAL superseded.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r2.md",
+          "artifact_sha256": "26d9b8cb320a909a7d23204b39513d0740c13ec74a5b7d2f0753c3e0c8ad5197",
+          "review_commit": "ac8ceb703",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+          "type": "test",
+          "ref": "tests/test_ur_23_self_repeat.py — 9 passed",
+          "observation": "Exact repeat delivered as written, old joke tail trimmed locally, requested quote preserved, no imitate anchors; no post-hoc reroll.",
+          "artifact_path": "tests/test_ur_23_self_repeat.py",
+          "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
+          "covers_row_acceptance": true
         }
       ],
-      "pending_reason": "Semantic paraphrase не доказан (Reviewer r1 4f709aab: evaluate_duplicate=False). Architect 710f8e223 предлагает finite n-грамм как интерпретацию, но это не Reviewer-вердикт; строка остаётся PARTIAL до узкого подтверждения Reviewer. Автоматически не повышается.",
-      "partial": true,
-      "partial_scope": "Exact/n-грамм/локальный контекст и снятие точного хвоста доказаны; semantic paraphrase не доказан. Finite n-грамм интерпретация требует узкого Reviewer-подтверждения (не Builder patch); до этого строка PARTIAL.",
       "ur_23": {
         "cluster": "UR-23",
         "plan": "81885b496",
@@ -8326,7 +8463,25 @@
           "blocking": []
         },
         "residual": "semantic paraphrase (UR23-R1-NB-01)"
-      }
+      },
+      "ur_23_r2": {
+        "cluster": "UR-23.6-final",
+        "candidate": "c5839366036523cdc5f85706559360924d539015",
+        "merged_ur_sha": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+        "review": {
+          "commit": "ac8ceb703",
+          "path": "plans/features/unified-reply/evidence/ur-23/review-r2.md",
+          "sha256": "26d9b8cb320a909a7d23204b39513d0740c13ec74a5b7d2f0753c3e0c8ad5197",
+          "verdict": "APPROVED"
+        },
+        "decision": "Finite acceptance: generation-time own history + exact/n-грамм observation + deterministic local tail removal; post-hoc semantic paraphrase/reroll forbidden by later owner R-04/R-05.",
+        "residual": [
+          "URC-B-23.6-NB-01 semantic paraphrase out of scope/backlog",
+          "UR23-R1-NB-02..04 test-strength notes"
+        ],
+        "rows_verified": true
+      },
+      "verified_scope": "Preprod finite acceptance: generation-time own history + exact/n-грамм + deterministic local tail removal; no post-hoc semantic rewrite (R-04/R-05). Product diff 0; live/prod не заявляются."
     },
     {
       "source_id": "L00336",
@@ -14504,6 +14659,206 @@
     "visual_gate": true,
     "ddl": false,
     "qrng": false,
+    "new_gates": 0,
+    "owner_qa": false,
+    "gates_waived": 0
+  },
+  "ur_c_final_c_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-C final C",
+    "title": "cluster C + UR-23.6: финальный binding UR-C",
+    "base": "61d54788fe546149cf78e96ee79cb8576ddefb97",
+    "candidate": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+    "evidence_head": "9c6bfd0a40949dd390be38175d341c704521111f",
+    "branch": "fix/ur-c-2-context-selection",
+    "review": {
+      "commit": "b80d7d961",
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/review-r1.md",
+      "sha256": "e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074",
+      "verdict": "APPROVED",
+      "session": "ses_df42b3ef2ffeG0GqfV02jWiyna",
+      "blocking": []
+    },
+    "ur_23_6": {
+      "commit": "ac8ceb703",
+      "path": "plans/features/unified-reply/evidence/ur-23/review-r2.md",
+      "sha256": "26d9b8cb320a909a7d23204b39513d0740c13ec74a5b7d2f0753c3e0c8ad5197",
+      "verdict": "APPROVED",
+      "decision": "finite acceptance: generation-time own history + exact/n-грамм + deterministic local tail removal; post-hoc semantic rewrite forbidden by R-04/R-05"
+    },
+    "rows_verified": [
+      "UR-21.18",
+      "UR-RES-03",
+      "UR-21.11",
+      "UR-23.6"
+    ],
+    "counts": {
+      "total": 262,
+      "VERIFIED": 209,
+      "PENDING": 53,
+      "ur_c_verified": 66,
+      "ur_c_pending": 0,
+      "ur_c_partial": 0
+    },
+    "gates": {
+      "plan": 0,
+      "review": 66,
+      "deploy": 72,
+      "release": 72,
+      "forced": false
+    },
+    "ur_a_dependency": {
+      "slice": "UR-A",
+      "required_by_graph": true,
+      "total": 21,
+      "VERIFIED": 15,
+      "PENDING": 6,
+      "pending_rows": [
+        "UR-RES-01",
+        "UR-01.7",
+        "UR-02.7",
+        "UR-30.1",
+        "UR-PKG-PARALLEL",
+        "UR-INTEG-MERGE"
+      ],
+      "delivery_applicable": false,
+      "reason": "все 6 PENDING — preprod (live_required=false); delivery/future evidence не применим; gate требует STATUS=VERIFIED с proof"
+    },
+    "whole_ur_c_rows": "CLOSED (66/66 VERIFIED)",
+    "release_gate": "RED: UR-A dependency (6 строк) + историческая привязка к map-candidate",
+    "delivery_applicable": false,
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-c-final-c/binding-2026-11-24.md",
+      "sha256": "5a6cd004f9944b0b6491ce401acbc68d4c48f20af8289f535e9565588b099bbf"
+    }
+  },
+  "counts_2026_11_24_ur_c_final_c": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 209,
+    "PENDING": 53,
+    "changed_rows": {
+      "UR-21.18": "PENDING/PARTIAL -> VERIFIED (preprod)",
+      "UR-RES-03": "PENDING/PARTIAL -> VERIFIED (preprod)",
+      "UR-21.11": "PENDING/PARTIAL -> VERIFIED (preprod UI)",
+      "UR-23.6": "PENDING/PARTIAL -> VERIFIED (preprod finite acceptance)"
+    },
+    "why": "Cluster C r1 APPROVED (21.18/RES-03/21.11); UR-23.6 narrow r2 APPROVED. UR-C срез закрыт по строкам 66/66, PARTIAL 0. Release-гейт остаётся красным из-за UR-A dependency.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 66,
+      "PENDING": 0,
+      "partial_rows": 0
+    },
+    "ur_a": {
+      "total": 21,
+      "VERIFIED": 15,
+      "PENDING": 6
+    },
+    "partial_rows": [],
+    "note": "PARTIAL — поле строки, не статус; в UR-C partial-строк больше нет."
+  },
+  "gates_2026_11_24_ur_c_final_c": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1): 0 mandatory + 66 historical no-bound. Все 66 строк VERIFIED; evidence привязано к фактическим кандидатам, а не к старому map-candidate.",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1): те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1): тот же состав.",
+    "candidate_probe": "Probe с candidate a2624fe4f (repo=master): review errors=62 (62 исторические строки no-bound; 4 новые привязаны); deploy дополнительно 6 UR-A. Полный rebind 62 строк — шаг release assembly (metadata-only reuse только при применимости), не этого binding.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "review 66 → 66 (состав 4 mandatory + 62 no-bound → 0 + 66); deploy/release 72 → 72; plan 0 → 0.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ur_a_dependency_gap_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-A",
+    "status": "OPEN_DEPENDENCY",
+    "required_by_UR_C": true,
+    "total": 21,
+    "VERIFIED": 15,
+    "PENDING": 6,
+    "partial": 3,
+    "rows": [
+      {
+        "req_id": "UR-RES-01",
+        "status": "PENDING",
+        "partial": true,
+        "blocker": "полная сопоставимая трасса L1→tools→evidence→L2→проверка→речь→отправка; планирующая стадия доказана",
+        "owner": "UR-D send + UR-G acceptance (F1)"
+      },
+      {
+        "req_id": "UR-01.7",
+        "status": "PENDING",
+        "partial": true,
+        "blocker": "F4 реализован и Reviewer-approved как инкремент (79bd2f0ef), но row-level вердикта нет; review явно rows_verified=false",
+        "owner": "узкий row-level Reviewer verdict; PM не повышает сам"
+      },
+      {
+        "req_id": "UR-02.7",
+        "status": "PENDING",
+        "partial": true,
+        "blocker": "literal 'L2 не обязателен для простой реплики/реакции' — F5",
+        "owner": "UR-D/contract"
+      },
+      {
+        "req_id": "UR-30.1",
+        "status": "PENDING",
+        "partial": false,
+        "blocker": "зонтик внедрения UR-23..29 в Context Builder/delivery path",
+        "owner": "UR-C/D/E"
+      },
+      {
+        "req_id": "UR-PKG-PARALLEL",
+        "status": "PENDING",
+        "partial": false,
+        "blocker": "вторая копия L2 и rollback-путь с документированным удалением",
+        "owner": "UR-D"
+      },
+      {
+        "req_id": "UR-INTEG-MERGE",
+        "status": "PENDING",
+        "partial": false,
+        "blocker": "процессное требование к merge в новый HEAD; artifact-bound proof отсутствует",
+        "owner": "UR-G acceptance"
+      }
+    ],
+    "delivery_applicable": false,
+    "reason": "все 6 PENDING имеют live_required=false (preprod); delivery/future evidence не применим",
+    "gate_effect": "6 ошибок 'required dependency UR-A is not evidenced VERIFIED' на deploy/release",
+    "existing_evidence": {
+      "ur_a_binding": "ur_a_residual_2026_11_23",
+      "f3f4_fix": "ur_a_f3f4_fix_2026_11_23 (b9b9317c7/1e9168ea8, review 79bd2f0ef)",
+      "review_r2": "21558e70f (APPROVED_FOR_FIX, URA-RV-01 resolved)"
+    },
+    "waived": false
+  },
+  "ur_c_release_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "status": "PLANNED",
+    "title": "release plan UR-C (no assembly)",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md",
+    "decision_sha256": "7eaa74b92348684bfe13d1ddb814da1879d11ea4f7a7b774c3180dcecb8c3fe6",
+    "release_allowed_now": false,
+    "blocking": [
+      "UR-A dependency: 6 rows not VERIFIED"
+    ],
+    "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+    "base_version": "2.58.238",
+    "candidate_functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+    "candidate_evidence": "9c6bfd0a40949dd390be38175d341c704521111f",
+    "proposed_version": "2.58.239",
+    "release_branch": "release/unified-reply-ur-c-2.58.239",
+    "ddl": 0,
+    "sqlite_schema": 48,
+    "pg_ddl": 0,
+    "qrng_ui_included": [
+      "QAN-REC-UI-06",
+      "QAN-REC-UI-07"
+    ],
+    "qrng_ibm_p5b_included": false,
+    "delivery_applicable": false,
     "new_gates": 0,
     "owner_qa": false,
     "gates_waived": 0

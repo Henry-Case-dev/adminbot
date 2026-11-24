@@ -2771,3 +2771,58 @@ Whole UR-C не закрыт.
 
 Дальше: Orchestrator — dispatch cluster C (один writer, base `61d54788f`), параллельно
 read-only Reviewer decision по `UR-23.6`; затем PM binding и release preparation.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: final cluster C binding, UR-C 66/66; release plan + UR-A gap)
+
+Основание: `plans/features/unified-reply/evidence/ur-c-final-c/binding-2026-11-24.md`
+(sha256 `5a6cd004f9944b0b6491ce401acbc68d4c48f20af8289f535e9565588b099bbf`);
+cluster C review — коммит `b80d7d961`, `ur-c-final-c/review-r1.md`, sha256
+`e6e2db829951e49d6a3a2516484f571473a948956135d3fd6203a15fa67e8074`, **APPROVED**,
+Reviewer `ses_df42b3ef2ffeG0GqfV02jWiyna`, кандидат `a2624fe4f` (base `61d54788f`,
+evidence `9c6bfd0a4`). UR-23.6 — узкий r2 `ac8ceb703`, `ur-23/review-r2.md`, sha256
+`26d9b8cb320a909a7d23204b39513d0740c13ec74a5b7d2f0753c3e0c8ad5197`, **APPROVED**.
+Карта: `#ur_c_final_c_bind_2026_11_24`, `#counts_2026_11_24_ur_c_final_c`,
+`#gates_2026_11_24_ur_c_final_c`, `#ur_a_dependency_gap_2026_11_24`,
+`#ur_c_release_plan_2026_11_24`.
+
+Счётчики: unified-reply **262 = 209 V / 53 P** (было 205/57); UR-C
+**66 = 66 V / 0 P**, PARTIAL **0**. UR-C закрыт по строкам; release-гейт красный
+из-за UR-A dependency.
+
+- [Rows / **VERIFIED** (4)] `UR-21.18` — model-aware reserve
+  `max(1024,min(model_max,target+256))`, ratio только fallback, source/model_max/target
+  в DTO/событии/инспекторе, env rollback; `UR-RES-03` — read-only `repetition`
+  (window/cap/ttl/ngram/source) в context-diagnostics и production-событии;
+  `UR-21.11` — legacy-карточка читает `reason_code`, unknown honest, visual gate;
+  `UR-23.6` — finite acceptance (generation-time own history + exact/n-грамм +
+  deterministic tail removal), r1 PARTIAL superseded Reviewer r2.
+- [Gates / **composition**] plan `0`; review `UR-C` **66** = **0 mandatory + 66
+  historical no-bound** (map-candidate `edd7d4725` старый; все строки VERIFIED);
+  deploy/release **72** = 66 no-bound + **6 `required dependency UR-A`**. Не форсировалось.
+  Probe actual `a2624fe4f`: review 62 no-bound (4 новые привязаны); полный rebind 62
+  исторических строк — шаг release assembly.
+- [UR-A dependency / **blocker, не waived**] UR-A **21 = 15 V / 6 P**:
+  `UR-RES-01`, `UR-01.7`, `UR-02.7` (PARTIAL) + `UR-30.1`, `UR-PKG-PARALLEL`,
+  `UR-INTEG-MERGE`. Блокеры: полная трасса→UR-D/UR-G; row-level verdict для F4
+  (`UR-01.7`; инкремент `79bd2f0ef` approved, но `rows_verified=false`); literal L2→
+  UR-D/contract; зонтик UR-C/D/E; вторая L2→UR-D; merge-proof→UR-G. Все 6 preprod
+  (`live_required=false`) → **delivery/future evidence не применим**. 15 VERIFIED и
+  F3/F4 fix не переоткрываются.
+- [Release plan] `plans/features/unified-reply/evidence/ur-c-final-c/release-plan-2026-11-24.md`
+  (sha256 `7eaa74b92348684bfe13d1ddb814da1879d11ea4f7a7b774c3180dcecb8c3fe6`):
+  base/rollback `b81ec52aa`/2.58.238, candidate `a2624fe4f`, proposed **2.58.239**,
+  branch `release/unified-reply-ur-c-2.58.239`, DDL 0 (SQLite 48/PG 0), version pins
+  + delta review, gate commands, deploy/health/identity/backup/rollback, postdeploy
+  reserve/repetition/reason UI, QRNG separation.
+- [QRNG / **separate**] Candidate includes only QRNG UI-06/07 (`b52c4cec9`, `8097c0b9e`,
+  web/tests/evidence), both **VERIFIED preprod** (`QAN-REC-UI-06/07`); QRNG backend/IBM
+  not included. QRNG map remains **23 V / 4 REVIEW / 9 READY_FOR_LIVE / 0 P**; IBM-01..03
+  REVIEW postdeploy; P5B package/key/CRN/QPU — external, **not a UR-C blocker**; QRNG
+  release separate, not DONE.
+- [Release next action] Сначала dependency: закрыть/довести 6 UR-A строк или явное
+  owner/Architect решение по зависимости; затем assembly/бамп, delta review, rebind на
+  actual SHA, plan/review/deploy, выкат exact SHA, postdeploy evidence, release gate.
+  Delivery не применим; новых гейтов/очередей/owner QA нет.
+
+Дальше: Orchestrator — dependency work по UR-A (не PM waiver), затем release assembly
+(DevOps/Builder) с delta review; QRNG IBM/P5B остаётся отдельным внешним треком.

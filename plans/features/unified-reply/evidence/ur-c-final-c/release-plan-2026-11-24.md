@@ -1,0 +1,156 @@
+# UR-C — release plan (PM, 2026-11-24)
+
+Роль: **PM**. Локальное время 2026-11-24 17:25 +12:00 (2026-11-24 05:25Z).
+Режим: планирование; продукт/тесты/конфиг не менялись. Deploy/SSH/LLM/прод не вызывались.
+Это **не** assembly и не разрешение на выкат: версия/ветка/коммиты ниже — план.
+
+Вход: binding `ur_c_final_c_bind_2026_11_24` (`a2624fe4f`, review `b80d7d961`, UR-23.6
+`ac8ceb703`), карта **262 = 209 V / 53 P**, UR-C **66 = 66 V / 0 P**, PARTIAL **0**;
+UR-A **15 V / 6 P**. Production **2.58.238 @ `b81ec52aa`**.
+
+```json
+{
+  "decision": "ur_c_release_plan",
+  "recorded_at": "2026-11-24",
+  "release_allowed_now": false,
+  "blocking": ["UR-A dependency: 6 rows not VERIFIED"],
+  "base": "b81ec52aa4834896c8e901269e69058612ae81bf",
+  "base_version": "2.58.238",
+  "candidate_functional": "a2624fe4f0dbd0fed8fafffd77593e7c671037a2",
+  "candidate_evidence": "9c6bfd0a40949dd390be38175d341c704521111f",
+  "proposed_version": "2.58.239",
+  "release_branch": "release/unified-reply-ur-c-2.58.239",
+  "ddl": 0,
+  "sqlite_schema": 48,
+  "pg_ddl": 0,
+  "qrng_ui_included": ["QAN-REC-UI-06", "QAN-REC-UI-07"],
+  "qrng_ibm_p5b_included": false,
+  "delivery_applicable": false,
+  "new_gates": 0,
+  "owner_qa": false
+}
+```
+
+## 1. Base / candidate / ancestry
+
+| Роль | SHA | Проверка |
+|---|---|---|
+| Production base / rollback | `b81ec52aa` (2.58.238) | deployed; previous `f40402660` (2.58.237) |
+| UR-A fix | `b9b9317c7` (+ evidence `1e9168ea8`) | предок `a2624fe4f`; review `79bd2f0ef` |
+| UR-B fix | `462cf1b22` (+ evidence `33d6b0974`) | предок `a2624fe4f` |
+| UR-13/13.8 | `8919a7c2e`; merge `61d54788f` | предок `a2624fe4f`; review `fe254f1d` |
+| UI-21 | `8cf500325` | предок `a2624fe4f`; review `9076cf085` |
+| Cluster C | `a2624fe4f`, evidence `9c6bfd0a4` | review `b80d7d961` APPROVED |
+| QRNG UI-06/07 | `b52c4cec9`, `8097c0b9e` | VERIFIED preprod (QRNG map); only web/tests/evidence |
+
+Обязательные проверки перед сборкой:
+
+```bash
+git merge-base --is-ancestor b81ec52aa a2624fe4f   # 0
+git merge-base --is-ancestor b9b9317c7 a2624fe4f   # 0
+git merge-base --is-ancestor 462cf1b22 a2624fe4f   # 0
+git merge-base --is-ancestor 8919a7c2e a2624fe4f   # 0
+git merge-base --is-ancestor 8cf500325 a2624fe4f   # 0
+git diff --stat b81ec52aa..a2624fe4f               # только UR + QRNG UI, без QRNG backend
+git rev-list --merges b81ec52aa..a2624fe4f         # merge-коммиты только UR-линии
+```
+
+Ветку `release/unified-reply-ur-c-2.58.239` резать от `b81ec52aa` и свести
+`a2624fe4f` (ff-only допустим, base — предок). Master-линия планирования не является
+release-линией: не вбирать её в кандидат целиком, переносить только явно необходимые
+docs/planning-коммиты (продуктовый diff кандидата — `b81ec52aa..a2624fe4f`).
+
+## 2. Version / content / bump (без assembly)
+
+- **Версия: 2.58.239**, content tip `a2624fe4f`, evidence `9c6bfd0a4`; bump — отдельный
+  коммит поверх release-ветки.
+- `APP_VERSION="2.58.239"` + комментарий: UNIFIED-REPLY UR-C — model-aware Direct reserve,
+  read-only repetition diagnostics, legacy reason card; UR-A/B/C integration; Prior 2.58.238.
+- Version-pin wave — тем же способом, что 2.58.238 (≈32 файла: Python/JS pins, param-registry
+  meta); **не** хардкодить версию в несвязанные тесты. `git grep 2.58.238` — только
+  historical evidence/previous-version ссылки.
+- DDL/схема: **0**; SQLite schema **48**, PostgreSQL DDL **0**. Новых таблиц/колонок нет.
+- QRNG backend/IBM в candidate отсутствует: diff содержит только `web/app.js`,
+  `web/index.html`, `tests/js/qrng_*` и evidence UI-06/07.
+- Manifest dry-run: `.deploy/release.json` production checkout не трогать; dry-run на
+  временном previous-manifest, удалить после; `dirty_tracked=false`.
+
+## 3. Gate commands (после сборки actual SHA)
+
+```bash
+G=C:/Users/main/.config/opencode/tools/requirements_gate.py
+M=plans/features/unified-reply/requirements-map.json
+RC=<release-candidate-sha>
+DEP=<actual-deployed-sha>
+
+python $G check --map $M --stage plan --repo <release-root>
+python $G check --map $M --stage review --slice UR-C --candidate $RC --repo <release-root>
+python $G check --map $M --stage deploy --slice UR-C --candidate $RC --repo <release-root>
+python $G check --map $M --stage release --slice UR-C \
+  --candidate $RC --deployed-commit $DEP --repo <release-root>
+```
+
+Ожидание сейчас: plan `0`; review/deploy/release **красные** из-за UR-A dependency
+(6 строк) и исторической привязки 62 строк к старым кандидатам. Для release нужен
+rebind на actual SHA: только `reuse_on_metadata: true` с `contract_sha256` при доказанной
+metadata-only применимости; иначе точечное ре-ревью. Не ослаблять и не снимать mandatory
+UR-A-строки.
+
+## 4. Mandatory evidence / checks
+
+1. Independent Reviewer delta review version bump/pins и release candidate (включая
+   применимость QA evidence к effective config).
+2. Cluster C evidence: `test_ur_21_18_reserve.py` **18**, node `UNIFIED-UI21-OK`,
+   регрессия review §2 (107/74/176/525/37; 2 pre-existing падения с base-identical
+   доказательством), `py_compile`/`diff --check` **0**.
+3. QRNG UI-06/07: node UI07/UI06/P4/round1037 OK, pytest 48 — независимо уже проверено;
+   в UR-C review не переоткрывать, но включить в release smoke.
+4. Schema/DB: SQLite 48, PG DDL 0; predeploy backup keep=2; `disk audit`/`cleanup --apply`
+   deploy-пул keep=2 после выката.
+5. Deploy: health 200 local+public, identity `verified_deployed`, version 2.58.239,
+   exact deployed SHA, NRestarts 0, один процесс.
+6. Rollback runbook и backup проверены до выката; секреты/тексты в evidence не писать.
+
+## 5. Postdeploy / live proof (не row-acceptance)
+
+- Один реальный Direct-ход (агентский, без owner QA): `AUTO_CONTEXT_BUDGET`/
+  `CONTEXT_CAPACITY` показывают `output_reserve_source` (`model_capability` при known
+  max-output, иначе честно `ratio_fallback`), `model_max_output_tokens`,
+  `reserve_target_tokens`; `/api/direct/context-diagnostics` отдаёт `repetition`
+  (window/cap/ttl/ngram/source) и `reason_code`.
+- UI: legacy-карточка «Причина сокращения» и inspector reserve source на production TMA
+  (агентский браузер); QRNG UI-06/07 smoke — блок источников и статусы.
+- Если LLM-ход недоступен (баланс/провайдер) — `not_observed` с причиной; строки
+  `live_required=false`, это не блокирует release, но и не заявляется VERIFIED-live.
+- Логи: без новых исключений; существующие semantic partial/counters не трактовать как
+  регрессию без сравнения с base.
+
+## 6. Rollback
+
+- Code-only: вернуть `b81ec52aa` (2.58.238), restart. DDL/миграций нет, данные не
+  откатываются.
+- Мягкий rollback reserve: `DIRECT_RESERVE_MODEL_AWARE_ENABLED=0` (env-only) —
+  byte-parity прежней ratio-формулы; значение/override `limits.chat_budget_reserve_ratio`
+  не сбрасывать.
+- SQLite: predeploy backup keep=2; PG DDL 0, PG backup не требуется.
+- QRNG UI-06/07 — только web; rollback вместе с кодом, настройки/ключи не удалять.
+
+## 7. QRNG separation
+
+- В candidate входят **только** QRNG UI-06/07 (web/tests/evidence), оба **VERIFIED
+  preprod** в QRNG-карте (`QAN-REC-UI-06`, `QAN-REC-UI-07`); backend/API/DB QRNG не менялись.
+- QRNG-карта остаётся **23 V / 4 REVIEW / 9 READY_FOR_LIVE / 0 P**: `QAN-REC-IBM-01..03`
+  REVIEW (`live_required=true`, postdeploy), 9 READY_FOR_LIVE postdeploy.
+- **IBM P5B / package/key/CRN/QPU — внешний трек; в UR-C release не входит и не блокирует
+  его.** QRNG release остаётся отдельным и не заявляется DONE.
+- Не смешивать QRNG IBM live-проверки с UR-C gate; не добавлять QRNG-строки в UR-C map.
+
+## 8. Release next action
+
+1. **Сначала dependency**: закрыть/довести 6 UR-A строк (см. `ur_a_dependency_gap_2026_11_24`)
+   или получить явное owner/Architect решение по зависимости; delivery/future не применим —
+   все 6 preprod.
+2. Собрать release-ветку/бамп (DevOps/Builder), провести delta review.
+3. Rebind UR-C на actual release SHA (metadata-only только при применимости), прогнать
+   plan/review/deploy gate; выкатить exact SHA; снять postdeploy evidence; release gate.
+4. QRNG IBM/P5B — отдельно; owner QA не назначать.
