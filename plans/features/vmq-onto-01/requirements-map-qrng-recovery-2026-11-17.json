@@ -10130,7 +10130,7 @@
    "acceptance": "На основном экране раздела «Случайность» остаются: выбор основного источника, переключатель автоматического резервирования, одна понятная редактируемая последовательность резервных источников, фактически используемый источник с причиной переключения, состояние подключения и доступный запас каждого провайдера, последнее успешное получение. Заводские значения показаны непосредственно как действующие значения элементов управления. С основного экрана убраны дублирующиеся карточки, подписи внутренних ключей, этапы P5B, adapter_not_implemented и прочая служебная терминология; одна конфигурация не представлена несколькими параллельными списками.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-UI-06"
@@ -10142,9 +10142,27 @@
     "QAN-REC-UI-04",
     "QAN-REC-UI-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "candidate_commit": "9c6d74023",
+     "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
+     "artifact_sha256": "",
+     "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "5621bda8d",
+     "deployed_commit": "5621bda8d",
+     "ref": "release-2.58.244/{delta-review-r1.md,deploy-2.58.244.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.244/deploy-2.58.244.md",
+     "artifact_sha256": "cc57f3d2466bdebd3dfbb92ee98d7f1f3f64bee28d34d9aa5502e649b688c96e",
+     "observation": "Deployed 2.58.244 with continuous reserve counters, new bundle markers and 401-only endpoints."
+    }
+   ],
    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
-   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "status_note": "2026-11-25: released in 2.58.244 (deployed 5621bda8d, identity verified_deployed, schema 48/DDL 0, NRestarts 0) after five review rounds (r5 APPROVED_FOR_RELEASE_PREPARATION). The Randomness main screen now has one primary selector, one auto-fallback toggle and one editable fallback sequence with Save/Cancel, a single 'in use' row with a human reason, a 3-provider state table and the last successful draw; keys, IBM key/CRN, diagnostics (saved/factory/effective/chain, raw codes, provenance) and extra parameters live in 4 closed collapsibles. Saved-vs-effective is compared through ONE canonical normalizer (primary filtered, duplicates/invalid ids dropped) so the badge 'сохранено, не применяется' and the saved warning appear only on a real mismatch; an absent saved order renders the factory wording and never claims a saved decision. Reserve/draw counters continuous after deploy (quantum 5425, PRNG 44, reserve 2076, PRNG not activated).",
    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
    "source_owner_input_line": 108,
@@ -10160,7 +10178,7 @@
    "acceptance": "Интерфейс различает наследование заводского порядка и намеренное отключение резервирования, и явное решение владельца не подменяется заводской цепочкой молча. Заводские настройки отображаются как действующие значения элементов управления, без сопоставления нескольких представлений одной конфигурации. Противоречия «проверено / не проверялось» и «действует / не проверено» на экране отсутствуют: разрешённый резервный источник, успешно проверенное подключение и фактически используемый источник показаны краткими различимыми состояниями, наличие ключа/CRN не выглядит как проверка.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-UI-08"
@@ -10170,9 +10188,27 @@
     "QAN-REC-UI-02",
     "QAN-REC-UI-06"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "candidate_commit": "9c6d74023",
+     "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
+     "artifact_sha256": "",
+     "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "5621bda8d",
+     "deployed_commit": "5621bda8d",
+     "ref": "release-2.58.244/{delta-review-r1.md,deploy-2.58.244.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.244/deploy-2.58.244.md",
+     "artifact_sha256": "cc57f3d2466bdebd3dfbb92ee98d7f1f3f64bee28d34d9aa5502e649b688c96e",
+     "observation": "Deployed 2.58.244 with continuous reserve counters, new bundle markers and 401-only endpoints."
+    }
+   ],
    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
-   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "status_note": "2026-11-25: released in 2.58.244 (deployed 5621bda8d, identity verified_deployed, schema 48/DDL 0, NRestarts 0) after five review rounds (r5 APPROVED_FOR_RELEASE_PREPARATION). The Randomness main screen now has one primary selector, one auto-fallback toggle and one editable fallback sequence with Save/Cancel, a single 'in use' row with a human reason, a 3-provider state table and the last successful draw; keys, IBM key/CRN, diagnostics (saved/factory/effective/chain, raw codes, provenance) and extra parameters live in 4 closed collapsibles. Saved-vs-effective is compared through ONE canonical normalizer (primary filtered, duplicates/invalid ids dropped) so the badge 'сохранено, не применяется' and the saved warning appear only on a real mismatch; an absent saved order renders the factory wording and never claims a saved decision. Reserve/draw counters continuous after deploy (quantum 5425, PRNG 44, reserve 2076, PRNG not activated).",
    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
    "source_owner_input_line": 117,
@@ -10188,7 +10224,7 @@
    "acceptance": "Ключи, расширенная диагностика, сырые reason codes, происхождение конфигурации и технические подробности находятся в компактных свёрнутых по умолчанию разделах; страница не раздувается новыми карточками и пояснениями, использует доступную ширину, сохраняет мобильную адаптивность и визуальный стиль админки. Приёмка включает оценку понятности: сценарий владельца (выбрать источник, изменить резерв, сохранить, увидеть фактический источник и причину) проходится без знания внутренних кодов; повторяющихся представлений одной конфигурации не больше одного; mobile 390/320 без горизонтальной прокрутки.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-UI-08"
@@ -10197,9 +10233,27 @@
    "covers_existing_req_ids": [
     "QAN-REC-UI-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "candidate_commit": "9c6d74023",
+     "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
+     "artifact_sha256": "",
+     "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
+    },
+    {
+     "type": "release",
+     "candidate_commit": "5621bda8d",
+     "deployed_commit": "5621bda8d",
+     "ref": "release-2.58.244/{delta-review-r1.md,deploy-2.58.244.md}",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.244/deploy-2.58.244.md",
+     "artifact_sha256": "cc57f3d2466bdebd3dfbb92ee98d7f1f3f64bee28d34d9aa5502e649b688c96e",
+     "observation": "Deployed 2.58.244 with continuous reserve counters, new bundle markers and 401-only endpoints."
+    }
+   ],
    "amendment_ref": "plans/features/embed-identity-compat/evidence/intake-2026-11-24.md",
-   "status_note": "Добавлено 2026-11-24 (owner §5) после выпуска UI-06/07 в 2.58.239: результат всё ещё читается как технический инспектор.",
+   "status_note": "2026-11-25: released in 2.58.244 (deployed 5621bda8d, identity verified_deployed, schema 48/DDL 0, NRestarts 0) after five review rounds (r5 APPROVED_FOR_RELEASE_PREPARATION). The Randomness main screen now has one primary selector, one auto-fallback toggle and one editable fallback sequence with Save/Cancel, a single 'in use' row with a human reason, a 3-provider state table and the last successful draw; keys, IBM key/CRN, diagnostics (saved/factory/effective/chain, raw codes, provenance) and extra parameters live in 4 closed collapsibles. Saved-vs-effective is compared through ONE canonical normalizer (primary filtered, duplicates/invalid ids dropped) so the badge 'сохранено, не применяется' and the saved warning appear only on a real mismatch; an absent saved order renders the factory wording and never claims a saved decision. Reserve/draw counters continuous after deploy (quantum 5425, PRNG 44, reserve 2076, PRNG not activated).",
    "source_owner_input": "plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md",
    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
    "source_owner_input_line": 129,
@@ -11163,5 +11217,19 @@
   "new_gates": 0,
   "human_gate": "none",
   "gates": "check --map plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json --stage plan --repo . -> inventory=310 manual=39 scoped=0 errors=0 (rc=0)"
+ },
+ "binding_2026_11_25_2_58_244": {
+  "release": "2.58.244",
+  "deployed_sha": "5621bda8d",
+  "previous": "10f7c0f5e",
+  "rows": [
+   "QAN-REC-UI-08",
+   "QAN-REC-UI-09",
+   "QAN-REC-UI-10"
+  ],
+  "review_sha256": "",
+  "delta_review_sha256": "cd1818cdaf076d92986665f6c11f84908f0f831bd17bfa8fa32368b16aaa5153",
+  "deploy_sha256": "cc57f3d2466bdebd3dfbb92ee98d7f1f3f64bee28d34d9aa5502e649b688c96e",
+  "note": "UI-08..10 closed on the deployed tree. Backlog from the review: absent chip wording when 'Действующий резерв: -', damaged saved order narrowing the chain with an absent primary (API 422, deferred honest), aggregate reserve counting providers outside the order (pre-existing)."
  }
 }
