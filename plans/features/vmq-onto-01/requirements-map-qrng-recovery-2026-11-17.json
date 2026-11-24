@@ -10148,7 +10148,7 @@
      "candidate_commit": "9c6d74023",
      "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
-     "artifact_sha256": "",
+     "artifact_sha256": "9bb0aaf527661b29a14f1d04f9838166e9fd3a5acc19a17864a937e4657126d2",
      "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
     },
     {
@@ -10194,7 +10194,7 @@
      "candidate_commit": "9c6d74023",
      "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
-     "artifact_sha256": "",
+     "artifact_sha256": "9bb0aaf527661b29a14f1d04f9838166e9fd3a5acc19a17864a937e4657126d2",
      "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
     },
     {
@@ -10239,7 +10239,7 @@
      "candidate_commit": "9c6d74023",
      "ref": "qrng-p5-ui/ui08-10-review-r1.md (r5 APPROVED_FOR_RELEASE_PREPARATION)",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-p5-ui/ui08-10-review-r1.md",
-     "artifact_sha256": "",
+     "artifact_sha256": "9bb0aaf527661b29a14f1d04f9838166e9fd3a5acc19a17864a937e4657126d2",
      "observation": "Structure/state audit, five rounds, both guard mutations killed, Playwright 144/144."
     },
     {
@@ -11227,7 +11227,7 @@
    "QAN-REC-UI-09",
    "QAN-REC-UI-10"
   ],
-  "review_sha256": "",
+  "review_sha256": "9bb0aaf527661b29a14f1d04f9838166e9fd3a5acc19a17864a937e4657126d2",
   "delta_review_sha256": "cd1818cdaf076d92986665f6c11f84908f0f831bd17bfa8fa32368b16aaa5153",
   "deploy_sha256": "cc57f3d2466bdebd3dfbb92ee98d7f1f3f64bee28d34d9aa5502e649b688c96e",
   "note": "UI-08..10 closed on the deployed tree. Backlog from the review: absent chip wording when 'Действующий резерв: -', damaged saved order narrowing the chain with an absent primary (API 422, deferred honest), aggregate reserve counting providers outside the order (pre-existing)."
