@@ -2462,3 +2462,41 @@ PARTIAL **1** (`UR-12.1`). Whole UR-C не закрыт.
 
 Дальше: **Orchestrator** — dispatch UR-13 в отдельном worktree (параллельно QRNG допустимо),
 один writer; UI-трек — после освобождения `web/app.js`.
+
+## Дополнения 2026-11-24 (QRNG: P5A r8 REVIEW + UI-06 VERIFIED; следующий UI-07/P5B)
+
+Основание: `plans/features/vmq-onto-01/evidence/qrng-p5-ui/binding-2026-11-24.md`
+(sha256 `a28fba42de07d9254e69148610ef5a7e3d0b075b56126b62dea7c469e11c9a07`);
+P5A r8 — `review-p5a-r8.md` (`92447d535`, sha256
+`cf0dbe2b7b45f6f4415ed2d391ea18e415bcfa4340bda610a1bf5cabdccde5fa`),
+**APPROVED_FOR_LIVE_PREP** (seam-only), candidate `d47714761`; UI-06 — `review-ui06-r1.md`
+(`196447979`, sha256 `8b29ca12ca2c031ed66d4456de452f84b9b5adc5363dcdc8867d83a1675640d3`),
+**APPROVED**, candidate `93a06c1f7`.
+
+Счётчики QRNG: **36 = 22 V / 4 REVIEW / 9 READY_FOR_LIVE / 1 PENDING** (было 21/1/9/5).
+`QAN-REC-UI-06` → **VERIFIED**; `QAN-REC-IBM-01/02/03` → **REVIEW** (не VERIFIED:
+live/postdeploy); `QAN-REC-UI-07` остаётся PENDING. Whole QRNG/P5 не закрыт.
+
+- [Rows / **REVIEW**] IBM-01/02/03 — P5A r8 seam-only: live lease/settlement, restart/recovery
+  по job ID, takeover/quarantine без второго paid job. VERIFIED только на deployed SHA +
+  live read-only check + bounded hardware smoke; fake/simulation не засчитывается.
+- [Rows / **VERIFIED**] UI-06 — selected/effective/saved/factory state, draft/Save/Cancel,
+  live []/null, invalid-primary; node QRNG-UI06-OK + pytest 48 + Playwright/BU 1440/1280/390/320,
+  pageerror=[]. UI-07 PENDING.
+- [Live blockers / **external**] `qiskit-ibm-runtime==0.52.1` (pin/lazy import/размер),
+  IBM key/CRN владельца через защищённые поля (внешний доступ, **не product gate**),
+  read-only account/instance/QPU check, 1-job hardware smoke, refill→pool→draw,
+  restart/no-resubmit, live overlap/rotation, fallback, `max_inflight=1`.
+- [Gates / **red honestly**] plan `0`; review VMQ-Q0 `2`; review VMQ-Q0-IBM `3`
+  (гейт для postdeploy-only требует READY_FOR_LIVE, а статус REVIEW — по решению dispatch/review);
+  deploy `6`; release `15`. Не форсировалось; whole QRNG не закрыт.
+- [Next / **UI-07**] `plans/features/vmq-onto-01/evidence/qrng-p5-ui/next-ui07-2026-11-24.md`
+  (sha256 `1510933e628cfdd8c2877a53f935b2fbb4d2c3a83457e1ac4fc7b7f5ea19bddd`): компактный блок
+  трёх провайдеров (состояние, остаток, last success, switch reason), свёрнутые секреты,
+  IBM P5 card; `web/app.js`/`index.html`/`tests/js`; обязательный Playwright+BU visual gate
+  1440/1280/390/320; backend/API/DB не менять. P5B — install/pin + read-only + live smoke.
+- [Serialization] web/app.js свободен после UI-06; UI-07 — один writer. UR-13 — отдельный
+  worktree (файлы не пересекаются). UR-21 ждёт web после UI-07. Planning — один writer.
+- [Backlog] `P5A-R8-N01`, `P5A-R7-N01`, `P5A-R4-N01`, `P5A-N01..N04`;
+  `RFL-UI06-R1-01..06` и `RFL-UI06-7..10` — backlog/UI-07. Новых гейтов/очередей нет;
+  owner QA не назначается.
