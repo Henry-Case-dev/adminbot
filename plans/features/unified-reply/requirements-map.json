@@ -13133,5 +13133,62 @@
     "new_gates": 0,
     "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 23/43 -> 22/44.",
     "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
+  },
+  "ui21_plan_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UI-21",
+    "status": "PLANNED_CONDITIONAL",
+    "title": "UI-21 settings/inspector semantics + UI-часть UR-12.1/12.4",
+    "decision_ref": "plans/features/unified-reply/evidence/ur-23/next-ui21-2026-11-24.md",
+    "decision_sha256": "1fbb2021deb6167ecf97aa7a54201d379826bfd15737238b69063bc14bc8000c",
+    "rows": [
+      "UR-21.02",
+      "UR-21.03",
+      "UR-21.04",
+      "UR-21.05",
+      "UR-21.06",
+      "UR-21.07",
+      "UR-21.08",
+      "UR-21.09",
+      "UR-21.10",
+      "UR-21.11",
+      "UR-21.12",
+      "UR-21.14",
+      "UR-21.16",
+      "UR-21.18",
+      "UR-12.1",
+      "UR-12.4"
+    ],
+    "condition": "APPROVED/accepted QRNG UI-07; web/app.js свободен",
+    "fallback_if_ui07_delayed": [
+      "UR-RES-03",
+      "UR-09.9"
+    ],
+    "files": [
+      "web/app.js",
+      "web/index.html",
+      "web/static/app.css",
+      "tests/js/*",
+      "tests/test_webapp_js_unit.py"
+    ],
+    "backend_contract_changes": 0,
+    "visual_gate": "Playwright + Browser Use 1440/1280/390/320; no overflow; pageerror=[]; accessibility/reduced-motion",
+    "dependencies": [
+      "UR-11a (effective_meta)",
+      "UR-12 (summary params)",
+      "UR-23.8 (ledger)",
+      "QRNG UI-06/UI-07 (web patterns)"
+    ],
+    "serialization": "один writer на web/**; старт после UI-07 accept; non-UI UR-RES/UR-13/23.6 follow-up могут идти параллельно в отдельных worktree",
+    "risks": [
+      "только effective_meta, без выдуманных статусов",
+      "скрытие fill ratio — обновлять ожидания без ослабления",
+      "visual gate обязателен",
+      "новый DTO — stop"
+    ],
+    "new_gates": 0,
+    "owner_qa": false,
+    "whole_ur_c": false
   }
 }

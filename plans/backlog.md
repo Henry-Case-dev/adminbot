@@ -2592,3 +2592,32 @@ PARTIAL **5** (`UR-12.1`, `UR-13`, `UR-13.8`, `UR-BAN-03`, `UR-23.6`). Whole UR-
 
 Дальше: Orchestrator — дождаться UI-07, затем dispatch UI-21 (один writer web); либо fallback
 UR-RES при задержке. Release-гейт красный: 22 PENDING + UR-A.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY: условный план UI-21 + UI-часть 12.1/12.4)
+
+Основание: `plans/features/unified-reply/evidence/ur-23/next-ui21-2026-11-24.md`
+(sha256 `1fbb2021deb6167ecf97aa7a54201d379826bfd15737238b69063bc14bc8000c`). Карта:
+`#ui21_plan_2026_11_24` (PLANNED_CONDITIONAL). Счётчики **не менялись**: 262 = 187 V / 75 P;
+UR-C 66 = 44 V / 22 P.
+
+- [Condition / **UI-07**] UI-21 (`UR-21.02–21.18`) + UI-часть `UR-12.1/12.4` стартует только
+  после APPROVED/accepted **QRNG UI-07**; сейчас review running, `web/app.js` занят. Один writer
+  на `web/**`; смешивать с QRNG нельзя.
+- [Scope / **web**] `web/app.js`, `web/index.html`, `web/static/app.css` (при необходимости),
+  `tests/js/*`, `tests/test_webapp_js_unit.py`. Backend/API/DB/params не меняются: только
+  существующие `effective_meta`/`/api/status`/inspector DTO. Новый DTO — stop.
+- [Groups] (A) settings semantics/labels/removals: limits/context/thread/hops, fill-ratio removal,
+  summary tail/min-raw/TTL, budget ratios/reserve; (B) inspector/status: used-vs-setting,
+  reduction reason, coverage/watermark; (C) mobile/history: компактность, без horizontal scroll.
+- [Visual gate] Playwright + Browser Use 1440/1280/390/320, `scrollWidth==viewport`,
+  `pageerror=[]`, accessibility/reduced-motion; без gate UI-21 не VERIFIED.
+- [Fallback / **non-UI**] Если UI-07 задерживается — dispatch `UR-RES-03` + `UR-09.9` (trace/render
+  proof: 800/12×200/max700 уже сняты UR-10, единый allocator — UR-11a). UI-21 не начинать.
+- [Blockers / RFL] Семантических блокеров нет: UR-11a/UR-12/UR-23 backend VERIFIED. RFL без
+  изменений: `UR23-R1-NB-01..04`, `UR13-R5-NB-01..04`, `UR12-R1-NB-01..03`, `UR11*`,
+  `UR10-R1-NB-01..04`, `URC2B-R2-NB-02/03`, `URC3-*`. Новых гейтов/очередей/owner QA нет.
+- [Target] После UI-21: +16 строк (21.02–21.18 + 12.1/12.4) при успешном ревью; whole UR-C
+  остаётся открытым до закрытия остальных (13/13.8/BAN-03, 23.6, RES/09.9).
+
+Дальше: Orchestrator ждёт UI-07 accept → dispatch UI-21 (один web writer) с visual gate;
+при задержке — UR-RES fallback.
