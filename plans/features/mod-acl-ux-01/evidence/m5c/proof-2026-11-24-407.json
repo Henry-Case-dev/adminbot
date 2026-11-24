@@ -4,7 +4,7 @@
   "count": 1,
   "counter_proof_of_attempt": {
    "candidate_rows": 1,
-   "conclusion": "with a single candidate and zero validated rows, the 3 resume_rejected increments in the last 24h prove the row was attempted (learning gate passed); lesson_rejections=3 and no_evidence=3 attribute all three to the no_evidence branch",
+   "conclusion": "with a single candidate and zero validated rows, the 3 resume_rejected increments in the last 24h prove the row was attempted and the learning gate passed; all 3 lesson_rejections carry reason no_evidence (3/3) and proposed=validated=28 shows the validate branch is active, so the rejection came from _validate_and_activate -> _note_rejection(no_evidence) (summary_memory.py:5043), not from a skipped gate",
    "validated_rows": 0,
    "window_24h_lesson_rejections": 3,
    "window_24h_no_evidence": 3,
