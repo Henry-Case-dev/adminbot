@@ -2888,9 +2888,53 @@
       "acceptance": "Приёмка UR-23: собственный ответ после истечения TTL извлекается из ledger; вчерашняя цитата верна по дате и адресату; Summary/Initiative не выпадают из истории; старый самообман не становится фактом; новых style-anchor циклов нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "candidate_commit": "c5839366036523cdc5f85706559360924d539015",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-23 r1 (APPROVED): plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "observation": "r1: реальный DatabaseService/mca_bot_outputs/thread_chain — TTL-ответ из ledger, дата/адресат «вчера», Summary/Initiative в истории, authority=SUPPORTING, style_anchors отсутствуют.",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": true
+        },
+        {
+          "candidate_commit": "c5839366036523cdc5f85706559360924d539015",
+          "type": "test",
+          "ref": "tests/test_ur_23_self_repeat.py — 9 tests",
+          "observation": "test_ttl_expired_answer_recovers_date_and_addressee (:217), test_summary_and_initiative_stay_in_own_history (:266), test_old_self_claim_stays_supporting_not_world_fact (:297), test_ledger_self_output_is_dialog_fact_not_style_anchor (:187); 9 passed.",
+          "artifact_path": "tests/test_ur_23_self_repeat.py",
+          "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
+          "covers_row_acceptance": true
+        }
+      ],
+      "ur_23": {
+        "cluster": "UR-23",
+        "plan": "81885b496",
+        "base": "1851389d565f024df5d37f4422722e46804b7854",
+        "candidate": "c5839366036523cdc5f85706559360924d539015",
+        "target": "VERIFIED (UR-23 scope)",
+        "current": "UR-23.8: umbrella-приёмка на реальном ledger/DB.",
+        "rows_verified": true,
+        "review_required": true,
+        "review": {
+          "commit": "b8d96eece",
+          "candidate": "c58393660",
+          "path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        }
+      },
+      "verified_scope": "Umbrella UR-23 на реальном SQLite/ledger: ответ после TTL извлекается из mca_bot_outputs (не кеш), дата/адресат «вчера» с reply_to_tg_id, Summary/Initiative (801/802) в истории, bot-statement authority=SUPPORTING (не мировой факт), style_anchors в selection/Direct нет. Основа 23.1-23.5/23.7/09.5 переиспользуется; live/прод не заявляется."
     },
     {
       "source_id": "M-00342",
@@ -7230,8 +7274,57 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "pending_reason": "ContextSelection ещё не подключён к живому ходу: build_context_selection вызывается только из тестов, direct_chat_service.py его не использует. Фактический payload L1/L2 и полнота send-paths ledger не доказаны"
+      "evidence": [
+        {
+          "candidate_commit": "c5839366036523cdc5f85706559360924d539015",
+          "produced_on": "b8d96eece",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED",
+          "ref": "Независимое ревью UR-23 r1 (APPROVED): plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "observation": "r1: exact/n-gram/local-context repeat, снятие старой шутки, цитата по просьбе и отсутствие imitate-директивы доказаны; semantic paraphrase НЕ ловится (evaluate_duplicate=False, локальный ремонт не снимает).",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "artifact_sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "review_commit": "b8d96eece",
+          "reviewer_session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "covers_row_acceptance": false,
+          "partial": true
+        },
+        {
+          "candidate_commit": "c5839366036523cdc5f85706559360924d539015",
+          "type": "test",
+          "ref": "tests/test_ur_23_self_repeat.py — 9 tests",
+          "observation": "test_repeat_on_new_turn_is_delivered_as_written (:98), test_old_joke_loop_is_trimmed_not_regenerated (:124), test_requested_quote_of_own_words_is_not_trimmed (:144), test_active_prompt_blocks_have_no_imitate_anchor (:159); 9 passed — exact/local, не semantic paraphrase.",
+          "artifact_path": "tests/test_ur_23_self_repeat.py",
+          "artifact_sha256": "aae1130e95df781b68eeb31a72df2becd416f9b8d1bbdf4d5703e935b24e41dd",
+          "covers_row_acceptance": false,
+          "partial": true
+        }
+      ],
+      "pending_reason": "Semantic paraphrase не доказан: evaluate_duplicate(paraphrase)=False, detect_repetition видит sticky n-грамм, но локальный ремонт оставляет paraphrase. Exact/n-gram/local-context, цитата и отсутствие imitate-директивы доказаны.",
+      "partial": true,
+      "partial_scope": "Доказаны: повтор на новом ходе допустим; exact-хвост старой шутки снимается; цитата по просьбе сохраняется; imitate-директивы/style_anchors нет. Не доказан смысловой повтор (paraphrase). UR23-R1-NB-01 — backlog/follow-up, не блокер.",
+      "ur_23": {
+        "cluster": "UR-23",
+        "plan": "81885b496",
+        "base": "1851389d565f024df5d37f4422722e46804b7854",
+        "candidate": "c5839366036523cdc5f85706559360924d539015",
+        "target": "VERIFIED (UR-23 scope)",
+        "current": "UR-23.6: exact/local-repeat доказан; semantic paraphrase — PARTIAL.",
+        "rows_verified": false,
+        "review_required": true,
+        "review": {
+          "commit": "b8d96eece",
+          "candidate": "c58393660",
+          "path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+          "sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+          "verdict": "APPROVED",
+          "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+          "blocking": []
+        },
+        "residual": "semantic paraphrase (UR23-R1-NB-01)"
+      }
     },
     {
       "source_id": "L00336",
@@ -12957,5 +13050,88 @@
     "new_gates": 0,
     "owner_qa": false,
     "whole_ur_c": false
+  },
+  "ur_23_bind_2026_11_24": {
+    "at": "2026-11-24",
+    "slice": "UR-C",
+    "cluster": "UR-23",
+    "title": "self-repeat/ledger — PM binding после ревью r1",
+    "plan": "81885b496",
+    "base": "1851389d565f024df5d37f4422722e46804b7854",
+    "candidate": "c5839366036523cdc5f85706559360924d539015",
+    "branch": "fix/ur-c-2-context-selection",
+    "product_diff": 0,
+    "review": {
+      "commit": "b8d96eece",
+      "path": "plans/features/unified-reply/evidence/ur-23/review-r1.md",
+      "sha256": "4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb",
+      "verdict": "APPROVED",
+      "session": "ses_df4f95546ffe9vRO1OxbRWm2Z1",
+      "blocking": [],
+      "nonblocking": [
+        "UR23-R1-NB-01",
+        "UR23-R1-NB-02",
+        "UR23-R1-NB-03",
+        "UR23-R1-NB-04"
+      ]
+    },
+    "builder_evidence": {
+      "path": "plans/features/unified-reply/evidence/ur-23/builder-2026-11-24.md",
+      "commit": "c58393660",
+      "sha256": "eac512e60d42c79a75cb7290b20fa3c370b359dd031f6d79425483ab2484dd2e"
+    },
+    "rows": {
+      "UR-23.8": "VERIFIED",
+      "UR-23.6": "PARTIAL (semantic paraphrase; exact/local proven)",
+      "UR-C": "NOT_CLOSED"
+    },
+    "rfl": {
+      "UR23-R1-NB-01": "BACKLOG — semantic paraphrase",
+      "UR23-R1-NB-02": "BACKLOG — quote test strength",
+      "UR23-R1-NB-03": "BACKLOG — self_referential constant",
+      "UR23-R1-NB-04": "BACKLOG — static anchor check strength"
+    },
+    "binding_artifact": {
+      "path": "plans/features/unified-reply/evidence/ur-23/binding-2026-11-24.md",
+      "sha256": "0291abc27420a724591405502a61c8a1b20c80809454b1a6c53726f91fef2dae"
+    },
+    "verified_added": 1,
+    "whole_ur_c": false
+  },
+  "counts_2026_11_24_ur_23": {
+    "recorded_at": "2026-11-24",
+    "total": 262,
+    "VERIFIED": 187,
+    "PENDING": 75,
+    "changed_rows": {
+      "UR-23.8": "PENDING -> VERIFIED",
+      "UR-23.6": "PENDING -> PARTIAL"
+    },
+    "why": "UR-23.8 umbrella VERIFIED на реальном ledger; UR-23.6 PARTIAL из-за semantic paraphrase (exact/local-context доказан). Whole UR-C не закрыт.",
+    "ur_c": {
+      "total": 66,
+      "VERIFIED": 44,
+      "PENDING": 22,
+      "partial_rows": 5
+    },
+    "partial_rows": [
+      "UR-12.1",
+      "UR-13",
+      "UR-13.8",
+      "UR-BAN-03",
+      "UR-23.6"
+    ],
+    "note": "PARTIAL — поле строки, не статус."
+  },
+  "gates_2026_11_24_ur_23": {
+    "plan": "check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+    "review_UR_C": "check --stage review --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=66 (rc=1). 66 = 22 'mandatory not [REVIEW,VERIFIED]' + 44 'no evidence bound to reviewed candidate' (было 23 + 43; UR-23.8 привязан к slice-кандидату c58393660).",
+    "deploy_UR_C": "check --stage deploy --slice UR-C --candidate edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Те же 66 + 6 'required dependency UR-A is not evidenced VERIFIED'.",
+    "release_UR_C": "check --stage release --slice UR-C --candidate edd7d4725… --deployed-commit edd7d4725… --repo . -> scoped=66 errors=72 (rc=1). Тот же состав; deployed==candidate==map matched.",
+    "candidate_checkout_probe": "Probe в worktree UR main (tip c58393660): review — 65 (22 mandatory + 43 no-bound; UR-23.8 ошибок не даёт; UR-23.6 mandatory). Не канонический гейт; candidate_commit не подгонялся.",
+    "not_forced": true,
+    "new_gates": 0,
+    "delta_from_previous_binding": "0 по total (66/72/72) и 0 по plan; состав review сместился 23/43 -> 22/44.",
+    "counting_note": "requirements_gate.py печатает не более 50 FAIL; точный total — в строке stage=... errors=N."
   }
 }

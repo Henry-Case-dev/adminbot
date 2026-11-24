@@ -2560,3 +2560,35 @@ PARTIAL **4** (`UR-12.1`, `UR-13`, `UR-13.8`, `UR-BAN-03`). Whole UR-C не за
   21 PENDING + dependency UR-A.
 
 Дальше: Builder UR-23 (один writer) → независимое ревью → PM binding; UI-21 — после UI-07.
+
+## Дополнения 2026-11-24 (UNIFIED-REPLY UR-23: binding, 23.8 VERIFIED, 23.6 PARTIAL)
+
+Основание: `plans/features/unified-reply/evidence/ur-23/binding-2026-11-24.md`
+(sha256 `0291abc27420a724591405502a61c8a1b20c80809454b1a6c53726f91fef2dae`); ревью r1 —
+коммит `b8d96eece`, `ur-23/review-r1.md`, sha256
+`4f709aab939273940044095d9d148278df395b17e498f513e41ebc0ddbc60edb`, вердикт **APPROVED**,
+`blocking=[]`, Reviewer `ses_df4f95546ffe9vRO1OxbRWm2Z1`; кандидат `c58393660`
+(base `1851389d5`), **product diff 0** (tests-only). Карта: `#ur_23_bind_2026_11_24`,
+`#counts_2026_11_24_ur_23`, `#gates_2026_11_24_ur_23`.
+
+Счётчики: unified-reply **262 = 187 V / 75 P** (было 186/76); UR-C **66 = 44 V / 22 P**,
+PARTIAL **5** (`UR-12.1`, `UR-13`, `UR-13.8`, `UR-BAN-03`, `UR-23.6`). Whole UR-C не закрыт.
+
+- [Rows / **VERIFIED**] `UR-23.8` — реальный ledger/DB: ответ после TTL из `mca_bot_outputs`,
+  дата/адресат «вчера», Summary/Initiative в истории, authority=SUPPORTING, без style_anchors;
+  основа 23.1-23.5/23.7/09.5 переиспользуется.
+- [Row / **PARTIAL** `UR-23.6`] exact/n-грамм/local-context, снятие старой шутки, цитата по
+  просьбе и отсутствие imitate-директивы доказаны; **semantic paraphrase не доказан**
+  (`evaluate_duplicate=False`, локальный ремонт не снимает) — `UR23-R1-NB-01` backlog.
+- [NB / **backlog**] `UR23-R1-NB-02` (quote test strength), `NB-03` (self_referential
+  константа), `NB-04` (static anchor check). Не блокеры.
+- [Gates / **unchanged total**] plan `0`; review/deploy/release `UR-C` на map-candidate
+  `edd7d4725` — **66/72/72**; состав review **23/43 → 22/44**. Probe в worktree UR main:
+  review 65 (23.8 ошибок не даёт). 6 `required dependency UR-A` остаются.
+- [Next / **UI-21 conditional**] UI-21 (14 строк) + UI-часть `12.1/12.4` — только после
+  APPROVED/accepted QRNG UI-07 (сейчас review running, `web/app.js` занят); план/условия —
+  отдельный артефакт `next-ui21-2026-11-24.md`. Fallback при задержке UI-07 — non-UI
+  `UR-RES-03`/`UR-09.9`.
+
+Дальше: Orchestrator — дождаться UI-07, затем dispatch UI-21 (один writer web); либо fallback
+UR-RES при задержке. Release-гейт красный: 22 PENDING + UR-A.
