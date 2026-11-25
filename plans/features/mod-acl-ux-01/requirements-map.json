@@ -12268,7 +12268,7 @@
    "acceptance": "HTTP API, фоновые задачи, tool calls и websocket/SSE используют ту же семантику прав, что frontend.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "candidate_commit": "721bab1000a36c55b59794c36b6aefa6322a367c",
@@ -12279,6 +12279,17 @@
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/acl-audit-2.58.180.md",
      "artifact_sha256": "bc15aaa0ad1e86af0e5204304c1e875c2e3a340b3f2690043d432351ce8ffb90",
      "produced_on": "721bab1000a36c55b59794c36b6aefa6322a367c"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "b070382b15844d3d5b2692a83a8cf078860a70f5",
+     "code_commit": "1704c2e62",
+     "base_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "pending",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/m1b-review-r1.md",
+     "artifact_sha256": "2d226501f77381215244b9b51c29d97f55182eb46c5137d11f4fe709ea006a0a",
+     "ref": "m1/m1b-review-r1.md#sha256=2d226501f77381215244b9b51c29d97f55182eb46c5137d11f4fe709ea006a0a",
+     "observation": "Independent review r1 APPROVED_FOR_RELEASE_PREPARATION: the bot-side predicate delegates to services/roles.is_effective_global_admin_role, web/api and services/roles are byte-identical to the base, both consumers (direct_chat_service.privilege, mca_style_scope._has_chat_admin_rights) are covered, RED 15/12 on the base, GREEN 40, regression 2304/13 with identical base failures, 4 mutations killed, and independent counterexamples (revoked wildcard, role_type global_admin with null permissions, legacy admin with role_type user, missing row, owner out of cache, broken cache, non-numeric id) all keep parity and fail closed. Deploy evidence required before VERIFIED."
     }
    ],
    "expected_evidence": [
