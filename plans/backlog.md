@@ -3035,3 +3035,14 @@ From `plans/features/unified-reply/evidence/ur-28-4-review-r2.md` (APPROVED_FOR_
 - `UR284-BL-1` - the "next scheduled run" label does not age on an open tab (no refresh/timer); acceptable until the module is reloaded.
 - `UR284-BL-2` - in a DM the pre-existing control "Формировать сводки в этом чате" remains, although periodic summaries never run in DMs; the honest DM copy now sits next to it.
 - `UR284-BL-3` - in the off state the badge still reads "Плановый запуск" (cosmetic; no date is shown).
+
+## Release 2.58.246 delta review - non-blocking findings (2026-11-25)
+
+From `plans/features/smart-execution-reliability-01/evidence/release-2.58.246/delta-review-r1.md` (sha256 `dae9eeb4…`). BACKLOG ONLY; the blocking item (stale `ROUTES_SHA256_F11`) was fixed by the re-pin `da4dde28a` at HEAD `78abc866c`.
+
+- `REL246-DR1-N1` - the E-LAG tests do not cover the legacy production payload shape directly (it was proven by an independent probe only); add one test when the scheduler area is touched next.
+- `REL246-DR1-N2` - the assembly evidence over-stated the version-pin result and did not disclose that neither the slice review nor the assembly ran the route-pin suite. **Process lesson:** any slice that changes `web/api/routes.py` must run the route-pin trio in its own review, otherwise the byte-freeze pin drifts silently.
+- `REL246-DR1-N3` - `test_mca23…::test_routes_pin_untouched` carries its own stale routes constant (`453e17f8…`), pre-existing on the base; not part of this release.
+- `REL246-DR1-N4` - the experience-review tick writes one INFO line per tick; if the cadence is ever tightened, consider log volume.
+
+Next real event: the next change in the experience scheduler or `web/api/routes.py`.
