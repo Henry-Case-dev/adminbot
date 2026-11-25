@@ -3067,3 +3067,9 @@ From `plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r1.md` (sha
 - `P0M-R1-N8` - the fact legs cannot be checked on the old local archive schema; remains a documented proof limitation.
 - `P0M-B1` - messages have no embeddings/index of their own, so originals stay lexical; a message-level index is a larger change outside this P0.
 - `P0M-B2` - a structural author/period field in L1 would make the memory leg self-sufficient; deliberately not added in this P0 (owner forbids a second classifier).
+
+## P0 lane C review - non-blocking finding (2026-11-25)
+
+From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 `c7f259b3…`). BACKLOG ONLY; lane C is approved.
+
+- `P0GM-R2-B1` - the added asserts `constant == factory_set_fingerprint()` duplicate the pre-existing guard lines in the same test functions, so they add no independent discriminating power; the evidence section slightly overstates their novelty. No assertion was weakened.
