@@ -6251,8 +6251,18 @@
    "acceptance": "Раздел «Ответы в чате» показывает действующий режим, реальный источник настройки и содержимое последнего собранного контекста; декоративных ползунков без эффекта нет.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "af8de2ac6e59f4c0b899c0c839f02258a9e02236",
+     "release": "2.58.249",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.249/deploy-2.58.249.md",
+     "artifact_sha256": "792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "ref": "release-2.58.249/deploy-2.58.249.md#sha256=792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "observation": "Deployed exact af8de2ac6 in 2.58.249 and verified: health 200 both (no-store), identity verified_deployed with previous b01138b55/2.58.248 confirmed from the host manifest, NRestarts 0, one process, schema v48 / DDL 0 (backup snapshot == post), Settings 477, catalog 659/121/23 with hidden 19; the two newly hidden keys are absent from /api/config (631) and params-meta (614), POST returns 422, and their persisted PG values (0.8 / 800) remain readable; prompt canon unchanged (10efa51a8dae, ce6931304b24, seal empty); embedding model 3072 untouched, 0 model_swap rows; served app.js equals disk and index carries 18 pins ?v=2.58.249 with 0 placeholders; the served panel code renders the chip from mode.status (modeItemStatus x4, speechModeStatus x2, no `available: !!` for search/memory/speech/initiative) and exposes a single IANA time input with 0 legacy offsets; journal 0 ERROR/CRITICAL/traceback and 0 secrets; backup 6.34 GB quick_check ok, keep=2, 51.03 GB free."
+    }
+   ]
   },
   {
    "source_id": "L00036",
@@ -9922,8 +9932,18 @@
    "acceptance": "Frontend не угадывает применимость параметра: источником правды является backend-контракт эффективного конфига, а не сохранённый KV.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "af8de2ac6e59f4c0b899c0c839f02258a9e02236",
+     "release": "2.58.249",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.249/deploy-2.58.249.md",
+     "artifact_sha256": "792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "ref": "release-2.58.249/deploy-2.58.249.md#sha256=792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "observation": "Deployed exact af8de2ac6 in 2.58.249 and verified: health 200 both (no-store), identity verified_deployed with previous b01138b55/2.58.248 confirmed from the host manifest, NRestarts 0, one process, schema v48 / DDL 0 (backup snapshot == post), Settings 477, catalog 659/121/23 with hidden 19; the two newly hidden keys are absent from /api/config (631) and params-meta (614), POST returns 422, and their persisted PG values (0.8 / 800) remain readable; prompt canon unchanged (10efa51a8dae, ce6931304b24, seal empty); embedding model 3072 untouched, 0 model_swap rows; served app.js equals disk and index carries 18 pins ?v=2.58.249 with 0 placeholders; the served panel code renders the chip from mode.status (modeItemStatus x4, speechModeStatus x2, no `available: !!` for search/memory/speech/initiative) and exposes a single IANA time input with 0 legacy offsets; journal 0 ERROR/CRITICAL/traceback and 0 secrets; backup 6.34 GB quick_check ok, keep=2, 51.03 GB free."
+    }
+   ]
   },
   {
    "source_id": "L00317",
@@ -9937,8 +9957,18 @@
    "acceptance": "Все поля группы «Ответы в чате» показывают реальную применимость; не читаемое рантаймом скрыто из пользовательского редактирования, no-op и legacy помечены.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "af8de2ac6e59f4c0b899c0c839f02258a9e02236",
+     "release": "2.58.249",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.249/deploy-2.58.249.md",
+     "artifact_sha256": "792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "ref": "release-2.58.249/deploy-2.58.249.md#sha256=792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "observation": "Deployed exact af8de2ac6 in 2.58.249 and verified: health 200 both (no-store), identity verified_deployed with previous b01138b55/2.58.248 confirmed from the host manifest, NRestarts 0, one process, schema v48 / DDL 0 (backup snapshot == post), Settings 477, catalog 659/121/23 with hidden 19; the two newly hidden keys are absent from /api/config (631) and params-meta (614), POST returns 422, and their persisted PG values (0.8 / 800) remain readable; prompt canon unchanged (10efa51a8dae, ce6931304b24, seal empty); embedding model 3072 untouched, 0 model_swap rows; served app.js equals disk and index carries 18 pins ?v=2.58.249 with 0 placeholders; the served panel code renders the chip from mode.status (modeItemStatus x4, speechModeStatus x2, no `available: !!` for search/memory/speech/initiative) and exposes a single IANA time input with 0 legacy offsets; journal 0 ERROR/CRITICAL/traceback and 0 secrets; backup 6.34 GB quick_check ok, keep=2, 51.03 GB free."
+    }
+   ]
   },
   {
    "source_id": "L00323",
@@ -11047,8 +11077,18 @@
    "acceptance": "В «Модули -> Время» для выбранного чата есть одно editable IANA-поле с поиском зон, локальными часами, offset/DST, статусом наследования и кнопками сохранения/возврата.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "af8de2ac6e59f4c0b899c0c839f02258a9e02236",
+     "release": "2.58.249",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.249/deploy-2.58.249.md",
+     "artifact_sha256": "792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "ref": "release-2.58.249/deploy-2.58.249.md#sha256=792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3",
+     "observation": "Deployed exact af8de2ac6 in 2.58.249 and verified: health 200 both (no-store), identity verified_deployed with previous b01138b55/2.58.248 confirmed from the host manifest, NRestarts 0, one process, schema v48 / DDL 0 (backup snapshot == post), Settings 477, catalog 659/121/23 with hidden 19; the two newly hidden keys are absent from /api/config (631) and params-meta (614), POST returns 422, and their persisted PG values (0.8 / 800) remain readable; prompt canon unchanged (10efa51a8dae, ce6931304b24, seal empty); embedding model 3072 untouched, 0 model_swap rows; served app.js equals disk and index carries 18 pins ?v=2.58.249 with 0 placeholders; the served panel code renders the chip from mode.status (modeItemStatus x4, speechModeStatus x2, no `available: !!` for search/memory/speech/initiative) and exposes a single IANA time input with 0 legacy offsets; journal 0 ERROR/CRITICAL/traceback and 0 secrets; backup 6.34 GB quick_check ok, keep=2, 51.03 GB free."
+    }
+   ]
   },
   {
    "source_id": "L00393",
