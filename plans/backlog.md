@@ -3073,3 +3073,10 @@ From `plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r1.md` (sha
 From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 `c7f259b3…`). BACKLOG ONLY; lane C is approved.
 
 - `P0GM-R2-B1` - the added asserts `constant == factory_set_fingerprint()` duplicate the pre-existing guard lines in the same test functions, so they add no independent discriminating power; the evidence section slightly overstates their novelty. No assertion was weakened.
+
+## UR-G/UR-B review r2 nits (2026-11-26)
+
+- URGB-R2-F2 (pre-existing, proven identical on 2837a719f and base f8de2ac6, also on Direct): 	urn_trace.close() computes _divergence() before setting delivered_digest, so stop paths report digest_match=false and unexplained_text_change even when the digests are equal. Not caused by the UR-G/UR-B candidate. BACKLOG_ONLY.
+- URGB-R2-N2: silent and recheck-demote paths record outcome=skipped while the delivery payload says silent; wording inconsistency only.
+- URGB-R2-N3: a partial send failing on the second chunk is not reflected in the delivery stage.
+- URGB-R2-N4: the UR-30.2 composite test makes no explicit assertions about chunk count or retry.
