@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T22:40:00+12:00",
+ "updated": "2026-11-25T22:50:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -2162,7 +2162,32 @@
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
    ],
-   "active_work": " | 2026-11-25 P0 lane C dispatched on fix/p0-goal-media from the deployed 78abc866c (ses_dee12bf8cffe6cVWYYpD4T8ZrA): preserve the final goal through L1/tool planning (rule 7 / response_act=research), and fix the media routing defect where a conversational reply to a video chose download_media and re-sent the original. Rows P0I-GOAL-01/02 and P0R-MEDIA-01/02. | 2026-11-25 P0 lane C built on fix/p0-goal-media from the deployed 78abc866c: candidate 542f54820, evidence 28ca7bc81; causes - chat_prompts.py:1087-1103 mapped any analysis of messages/history to response_act=research without separating the requested result from the material; L1Plan had no carrier for the final result (direct_l1.py:493-567, build_l2_plan_block 3125-3210); L1 saw only the capability name so direct_capabilities.py:37 + direct_execution.py:554-560 deterministically built download_media with empty args and re-sent the replied video (tool_schemas.py:323-330). Fix: optional allowlisted L1Plan.final_goal (<=200, empty -> byte-identical payload) + one Writer plan line carried through the tool phase, rule-7 split of final result vs material, bounded download_media description, canon step EVR6->P0GM (active ce6931304b24, prev 619290834387, factory 10efa51a8dae); new file 15 passed / base 9 failed+6 passed. Independent review r1 in flight ses_dedbfe383ffeBx3Cfxp65cllQH."
+   "active_work": " | 2026-11-25 P0 lane C dispatched on fix/p0-goal-media from the deployed 78abc866c (ses_dee12bf8cffe6cVWYYpD4T8ZrA): preserve the final goal through L1/tool planning (rule 7 / response_act=research), and fix the media routing defect where a conversational reply to a video chose download_media and re-sent the original. Rows P0I-GOAL-01/02 and P0R-MEDIA-01/02. | 2026-11-25 P0 lane C built on fix/p0-goal-media from the deployed 78abc866c: candidate 542f54820, evidence 28ca7bc81; causes - chat_prompts.py:1087-1103 mapped any analysis of messages/history to response_act=research without separating the requested result from the material; L1Plan had no carrier for the final result (direct_l1.py:493-567, build_l2_plan_block 3125-3210); L1 saw only the capability name so direct_capabilities.py:37 + direct_execution.py:554-560 deterministically built download_media with empty args and re-sent the replied video (tool_schemas.py:323-330). Fix: optional allowlisted L1Plan.final_goal (<=200, empty -> byte-identical payload) + one Writer plan line carried through the tool phase, rule-7 split of final result vs material, bounded download_media description, canon step EVR6->P0GM (active ce6931304b24, prev 619290834387, factory 10efa51a8dae); new file 15 passed / base 9 failed+6 passed. Independent review r1 in flight ses_dedbfe383ffeBx3Cfxp65cllQH. | 2026-11-25 lane C review r1 NEEDS_FIXES (artifact sha 0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f): rows P0I-GOAL-01/02 and P0R-MEDIA-01/02 PASS, canon ladder verified byte-exactly; single blocker P0GM-R1-F1 is a candidate regression - factory fingerprint pins not updated to 10efa51a8dae (2 tests fail on the candidate, pass on base). Narrow fix in flight ses_dee12bf8cffe6cVWYYpD4T8ZrA.",
+   "convergence": {
+    "reviews": [
+     {
+      "candidate": "542f548206be4f6d6594083e8564adaadeed9408",
+      "review_ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r1.md#sha256=0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f",
+      "reviewer_session": "ses_dedbfe383ffeBx3Cfxp65cllQH",
+      "contract_digest": null,
+      "verdict": "Needs Fixes",
+      "verdict_raw": "NEEDS_FIXES",
+      "scope": "P0 lane C goal preservation + media routing (base 78abc866c)",
+      "blocking_findings": [
+       {
+        "id": "P0GM-R1-F1",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "P0R-MEDIA-01",
+         "P0R-MEDIA-02"
+        ],
+        "evidence_ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r1.md#sha256=0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f#F1"
+       }
+      ],
+      "note": "All four rows PASS on the contract level; canon ladder PASS (prev 619290834387 = exact base bytes, active ce6931304b24, composition minimal and reversible byte-exactly, seal intact, 21 migrations / 16 reverts continuous, owner prompts untouched, the new canon reaches L1 byte-for-byte). Blocking F1 is a candidate regression, not a row failure: the factory-fingerprint pins in test_p0_prompts_core.py and test_expression_isolation_followup.py were not updated to the new 10efa51a8dae (base 13 passed -> candidate 2 failed/11 passed). Mutations 3/3 killed; Writer payload byte-identical for empty final_goal across 96 act x structure combinations. Narrow fix in flight."
+     }
+    ]
+   }
   },
   {
    "id": "mod-acl-ux-01",
@@ -4616,6 +4641,27 @@
        }
       ],
       "note": "F6 closed: the delivered-artifact branch now marks the turn answered via the existing `_mark_turn_text_replied` (one line), covering image/download_media/generate_image/edit_image, F6 still fires for genuinely unanswered turns. Delta 3 files +121/-14, no new flag/column/state; new file 15 passed, RED on `7b936d75c` only for the `?` variant; 764 passed / 2 pre-existing (proved identical on base); 2/2 mutations killed; independent probe with a real DatabaseService shows no durable follow-up on the new tip. P0I-FIN-01 PASS, other PASS rows unchanged."
+     },
+     {
+      "candidate": "542f548206be4f6d6594083e8564adaadeed9408",
+      "review_ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r1.md#sha256=0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f",
+      "reviewer_session": "ses_dedbfe383ffeBx3Cfxp65cllQH",
+      "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7",
+      "verdict": "Needs Fixes",
+      "verdict_raw": "NEEDS_FIXES",
+      "scope": "P0 lane C goal preservation + media routing (base 78abc866c)",
+      "blocking_findings": [
+       {
+        "id": "P0GM-R1-F1",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "P0I-GOAL-01",
+         "P0I-GOAL-02"
+        ],
+        "evidence_ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r1.md#sha256=0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f#F1"
+       }
+      ],
+      "note": "All four rows PASS on the contract level; canon ladder PASS (prev 619290834387 = exact base bytes, active ce6931304b24, composition minimal and reversible byte-exactly, seal intact, 21 migrations / 16 reverts continuous, owner prompts untouched, the new canon reaches L1 byte-for-byte). Blocking F1 is a candidate regression, not a row failure: the factory-fingerprint pins in test_p0_prompts_core.py and test_expression_isolation_followup.py were not updated to the new 10efa51a8dae (base 13 passed -> candidate 2 failed/11 passed). Mutations 3/3 killed; Writer payload byte-identical for empty final_goal across 96 act x structure combinations. Narrow fix in flight."
      }
     ]
    }
