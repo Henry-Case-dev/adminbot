@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T19:00:00+12:00",
+ "updated": "2026-11-25T19:15:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -9473,6 +9473,29 @@
    ],
    "cross_check_note": "§6 требует сверить пересечения. p0-embed-503-failover закрыт (2.58.230) и его контракт не отменяется этим входом; snapshot 2.58.225 — историческое evidence, не строка. mod-acl-ux-01 и unified-reply — только сверка, новых строк нет. Поэтому эти задачи в target_task_ids не входят: иначе coverage_refs не имел бы обязательных строк.",
    "coverage_note": "PM-разметка 2026-11-24: §1/§2 → embed-identity-compat (12 строк: SIMPLIFY 7, MODEL-SWAP 5; DEC-07 superseded, ACC-14/CANARY-02/IDENT-05/CANARY-09/CANARY-10/DEC-10 narrowed); §3 → vmq-onto-01 map (VMQ-ENV-01..03, слайс VMQ-MEM); §4 → существующие QAN-REC-IBM-01..03 (строки не добавлены, статусы REVIEW); §5 → QAN-REC-UI-08..10 (новый узкий corrective поверх VERIFIED UI-06/07). Задача embed-identity-compat исторически VERIFIED без queue_position: PM статус не меняет, Orchestrator переоткрывает её или принимает узкий corrective."
+  },
+  {
+   "id": "OI-2026-11-25-P0-INTENT-MEMORY-ANSWER",
+   "source_path": "plans/owner_inputs/2026-11-25-p0-intent-memory-answer-quality.md",
+   "source_sha256": "0d2b3516a5c3f8857e65d76bb7c3128346d294e1d22ade840c5765e5b1c20a94",
+   "kind": "correction",
+   "target_task_ids": [
+    "unified-reply",
+    "vmq-onto-01",
+    "smart-module-semantic-routing-p0",
+    "smart-execution-reliability-01",
+    "smart-corrective-01",
+    "asap-evol-anticliche-memory-admin-ux",
+    "behavior-gates-simplification-01",
+    "remove-legacy-rephrasing-01",
+    "evol-reply-context-integrity-01"
+   ],
+   "reconciled": true,
+   "note": "P0 corrective package (owner 2026-11-25): final goal of a user turn must survive L1 -> tool planning -> context -> Writer -> delivery; no hardcoded natural-language replies (structured partial / technical reports), Летописец direct publication only when its result IS the requested final product, memory relevance by author/period/roles rather than prefix-OR volume, plus a compact A/B/C/D retrieval replay. Work happens inside the existing epics: no new epics, no second L1/classifier/gate, no new memory store, no embedding model change, no mass rebuild, no new mandatory LLM calls, no forced rephrasing. Acceptance = observable user-visible behaviour, agents own the live checks.",
+   "recorded_in": "plans/workflow_state.md (P0 section)",
+   "origin": "owner chat 2026-11-25",
+   "received": "2026-11-25",
+   "coverage_note": "Mapped to the existing queue only: answer/finalization + Летописец delivery gates (unified-reply, smart-execution-reliability-01, smart-corrective-01, behavior-gates-simplification-01, remove-legacy-rephrasing-01), memory relevance/attribution/period (vmq-onto-01, asap-evol-anticliche-memory-admin-ux, evol-reply-context-integrity-01), tool routing for media (smart-module-semantic-routing-p0). No new task/queue was created."
   }
  ],
  "source_inventory": {
