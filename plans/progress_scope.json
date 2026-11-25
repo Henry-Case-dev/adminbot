@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T19:15:00+12:00",
+ "updated": "2026-11-25T19:40:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -9496,6 +9496,26 @@
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
    "coverage_note": "Mapped to the existing queue only: answer/finalization + Летописец delivery gates (unified-reply, smart-execution-reliability-01, smart-corrective-01, behavior-gates-simplification-01, remove-legacy-rephrasing-01), memory relevance/attribution/period (vmq-onto-01, asap-evol-anticliche-memory-admin-ux, evol-reply-context-integrity-01), tool routing for media (smart-module-semantic-routing-p0). No new task/queue was created. | 2026-11-25: PM delta in flight (rows into unified-reply / vmq-onto-01 / smart-execution-reliability-01 etc.); reconciled stays false until the rows exist."
+  },
+  {
+   "id": "OI-2026-11-25-P0-ACCEPTANCE-BOUNDS",
+   "source_path": "plans/owner_inputs/2026-11-25-p0-acceptance-boundaries-amendment.md",
+   "source_sha256": "02a8e2cefe75893f8b0ae83b2326dbfaa03e40ee98b6dedc0a96ad8f8fa3982c",
+   "kind": "amendment",
+   "target_task_ids": [
+    "unified-reply",
+    "vmq-onto-01",
+    "smart-module-semantic-routing-p0",
+    "smart-execution-reliability-01",
+    "smart-corrective-01"
+   ],
+   "reconciled": true,
+   "note": "Amends OI-2026-11-25-P0-INTENT-MEMORY-ANSWER acceptance: 'observable improvement' is a long-term product goal, not a closure criterion. P0 closes on engineering criteria only - established causes, fixes of the confirmed causes, targeted regression/end-to-end checks, review, release procedure and available post-release technical checks. Acceptance checks concrete contract breaches (goal substituted by intermediate research, wrong attribution, ignored period, irrelevant retrieval, unjustified tool calls, hardcoded replies, duplicate delivery). No new naturalness metrics, memory-quality ratings, benchmark sets, LLM-as-a-judge, long observations or mass replays; model non-determinism alone is not a regression; a Reviewer blocker must cite a concrete unmet requirement, proven defect or regression.",
+   "recorded_in": "plans/workflow_state.md (P0 section, acceptance boundaries)",
+   "origin": "owner chat 2026-11-25",
+   "received": "2026-11-25",
+   "amends": "OI-2026-11-25-P0-INTENT-MEMORY-ANSWER",
+   "coverage_note": "Boundary amendment only; no new rows required beyond the P0 mapping already in flight. Existing P0 rows keep observable, contract-level acceptance."
   }
  ],
  "source_inventory": {

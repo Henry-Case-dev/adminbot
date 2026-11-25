@@ -1193,3 +1193,12 @@ Non-blocking N01-N09: `DOSSIER_LIVE_FEED_ENABLED` UI death (backend flag intact)
 - Independent review will require cause-level evidence, at least the owner's behaviour scenarios at unit level, and an explicit statement of any remaining path that could still publish technical text.
 - Requirements accounting: the owner input is registered as PENDING until the PM delta adds traceable rows to the existing maps (unified-reply, vmq-onto-01, smart-execution-reliability-01). Project-wide requirement percentages are therefore temporarily unmeasured and are not claimed as current.
 
+### Acceptance boundaries (owner amendment 2026-11-25)
+
+- Amendment captured: `plans/owner_inputs/2026-11-25-p0-acceptance-boundaries-amendment.md` (sha256 `02a8e2ce…`), registered as `OI-2026-11-25-P0-ACCEPTANCE-BOUNDS`; it amends `OI-2026-11-25-P0-INTENT-MEMORY-ANSWER` and takes precedence over it for acceptance and completion.
+- "Observable improvement of intent understanding / memory / naturalness" is a **long-term product goal**, not a closure criterion. The P0 closes on engineering criteria only: causes established from code/traces/replays, fixes of those confirmed causes, the targeted regression and end-to-end checks from the prompt, the required review, and the standard release procedure plus the available post-release technical checks.
+- Acceptance checks concrete contract breaches only: final goal substituted by intermediate research, wrong message attribution, ignored period, irrelevant retrieval, unjustified tool calls, hardcoded replies published, duplicate delivery. Subjective wording quality, humour, depth or "general improvement" is never a blocker; model non-determinism between runs is not a regression.
+- Forbidden expansion: naturalness metrics, memory-quality ratings, benchmark sets, LLM-as-a-judge, extra evaluation stages, long observations, mass replays, extra improvement cycles. The A/B/C/D replay is a cause-localisation tool and stops once the cause is established.
+- Every Reviewer blocker must cite a concrete unmet requirement, a reproducible defect or a proven regression. After the engineering criteria are met, P0 closes through the normal workflow and the durable queue continues without waiting for owner confirmation or live observation.
+- Both running lanes (A: answer/finalization/lore, B: memory relevance) and the PM mapping lane were given this boundary in-flight; no work was restarted.
+
