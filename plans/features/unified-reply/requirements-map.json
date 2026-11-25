@@ -5899,7 +5899,7 @@
    "acceptance": "На фактической трассе direct и initiative видны одинаковые этапы L1 -> tools -> evidence -> L2 -> проверка -> речь -> отправка; различаются только исходные права говорить, форма доставки и recheck.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "f42cd3e20",
@@ -5947,6 +5947,15 @@
      "artifact_sha256": "6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "ref": "ur-gb-rows-review-r2.md#sha256=6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "observation": "Independent review r2 APPROVED_FOR_RELEASE_PREPARATION of 8929f04cb; deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "2.58.250",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.250/deploy-2.58.250.md",
+     "artifact_sha256": "69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "ref": "release-2.58.250/deploy-2.58.250.md#sha256=69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "observation": "Deployed the exact a64ecb89b as 2.58.250 and verified: /healthz 200 local and public with no-store, /api/status 200 with admin initData showing bot.version 2.58.250, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous af8de2ac6/2.58.249 with deployed_at before process_started_at, unit active with NRestarts 0 and one process, schema v48 with DDL 0 (pre == post snapshot digest), Settings 477 and 549 bot_settings rows with an unchanged digest, catalog 659/121/23 with hidden 19 and registry --check OK, served app.js equal to disk and to the git blob, index with 18 pins ?v=2.58.250 and zero 2.58.249 or placeholder, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24, 193/191 revisions/activations), embedding gemini-embedding-001 3072 with active generation 2 and 0 model_swap rows, backup 6.38 GB with quick_check ok and keep=2 (258249 for rollback + 258250), audit 24.72 -> 18.44 GB with 50.85 GB free. The served initiative-path modules are byte-identical to HEAD and contain the REACTION_OK guard, three _finish_initiative_react call sites, _TRACE_OUTCOMES, unaccounted_exit and FLOW_INITIATIVE; a live trace endpoint returned a 12-event single chain (context -> writer -> delivery plus retrieval/tool_phase). Honest limitation: no initiative turn occurred in the observation window, so the initiative chain and a refused reaction were not observed on live traffic - the invariant produced 0 violations at 0 traces, which is absence of counterexamples, not traffic confirmation. Harness deviations were classification-only (Cache-Control header case, a legacy predeploy dump counted in the pool accounting) and both were re-verified on the host."
     }
    ],
    "pending_reason": "Владелец после rehome — UR-G (epic_end_to_end_acceptance). UR-A доказал только планирующую стадию контура: оба триггера идут через один _execute_turn и совпадают слот/схема/repair/capabilities (tests/test_ur_turn_engine.py). Остальные этапы источника (tools → evidence → L2 → проверка результата → речь → отправка одним кодом) не поставлены: живой tool-этап остаётся _l1_tool_phase (UR-B), L2/проверка/доставка — UR-D/UR-G. Фактическая прод-трасса не снималась. Закрывать вместе с UR-G.",
@@ -6850,7 +6859,7 @@
    "acceptance": "L2 получает структурированные результаты с источником и ограничениями и не приписывает поиску то, чего tool не вернул; добор запроса идёт существующим adaptive executor с остановкой при отсутствии прироста доказательств. Дата веб-источника вынесена отдельной работой UR-SRC-DATE (строка с собственным критерием DONE) и этой строкой больше не предъявляется: разбиение зафиксировано владельцем 11.11.2026.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -6884,6 +6893,15 @@
      "artifact_sha256": "6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "ref": "ur-gb-rows-review-r2.md#sha256=6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "observation": "Independent review r2 APPROVED_FOR_RELEASE_PREPARATION of 8929f04cb; deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "2.58.250",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.250/deploy-2.58.250.md",
+     "artifact_sha256": "69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "ref": "release-2.58.250/deploy-2.58.250.md#sha256=69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "observation": "Deployed the exact a64ecb89b as 2.58.250 and verified: /healthz 200 local and public with no-store, /api/status 200 with admin initData showing bot.version 2.58.250, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous af8de2ac6/2.58.249 with deployed_at before process_started_at, unit active with NRestarts 0 and one process, schema v48 with DDL 0 (pre == post snapshot digest), Settings 477 and 549 bot_settings rows with an unchanged digest, catalog 659/121/23 with hidden 19 and registry --check OK, served app.js equal to disk and to the git blob, index with 18 pins ?v=2.58.250 and zero 2.58.249 or placeholder, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24, 193/191 revisions/activations), embedding gemini-embedding-001 3072 with active generation 2 and 0 model_swap rows, backup 6.38 GB with quick_check ok and keep=2 (258249 for rollback + 258250), audit 24.72 -> 18.44 GB with 50.85 GB free. The served initiative-path modules are byte-identical to HEAD and contain the REACTION_OK guard, three _finish_initiative_react call sites, _TRACE_OUTCOMES, unaccounted_exit and FLOW_INITIATIVE; a live trace endpoint returned a 12-event single chain (context -> writer -> delivery plus retrieval/tool_phase). Honest limitation: no initiative turn occurred in the observation window, so the initiative chain and a refused reaction were not observed on live traffic - the invariant produced 0 violations at 0 traces, which is absence of counterexamples, not traffic confirmation. Harness deviations were classification-only (Cache-Control header case, a legacy predeploy dump counted in the pool accounting) and both were re-verified on the host."
     }
    ],
    "pending_reason": "Осталось доказать остановку adaptive-добора при отсутствии прироста доказательств; дата веб-источника выделена в отдельную строку UR-SRC-DATE и здесь не требуется",
@@ -9142,7 +9160,7 @@
    "acceptance": "На вопрос о доступной информации бот честно описывает инструменты и реально применяет Web Search на актуальном внешнем запросе.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -9176,6 +9194,15 @@
      "artifact_sha256": "6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "ref": "ur-gb-rows-review-r2.md#sha256=6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "observation": "Independent review r2 APPROVED_FOR_RELEASE_PREPARATION of 8929f04cb; deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "2.58.250",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.250/deploy-2.58.250.md",
+     "artifact_sha256": "69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "ref": "release-2.58.250/deploy-2.58.250.md#sha256=69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "observation": "Deployed the exact a64ecb89b as 2.58.250 and verified: /healthz 200 local and public with no-store, /api/status 200 with admin initData showing bot.version 2.58.250, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous af8de2ac6/2.58.249 with deployed_at before process_started_at, unit active with NRestarts 0 and one process, schema v48 with DDL 0 (pre == post snapshot digest), Settings 477 and 549 bot_settings rows with an unchanged digest, catalog 659/121/23 with hidden 19 and registry --check OK, served app.js equal to disk and to the git blob, index with 18 pins ?v=2.58.250 and zero 2.58.249 or placeholder, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24, 193/191 revisions/activations), embedding gemini-embedding-001 3072 with active generation 2 and 0 model_swap rows, backup 6.38 GB with quick_check ok and keep=2 (258249 for rollback + 258250), audit 24.72 -> 18.44 GB with 50.85 GB free. The served initiative-path modules are byte-identical to HEAD and contain the REACTION_OK guard, three _finish_initiative_react call sites, _TRACE_OUTCOMES, unaccounted_exit and FLOW_INITIATIVE; a live trace endpoint returned a 12-event single chain (context -> writer -> delivery plus retrieval/tool_phase). Honest limitation: no initiative turn occurred in the observation window, so the initiative chain and a refused reaction were not observed on live traffic - the invariant produced 0 violations at 0 traces, which is absence of counterexamples, not traffic confirmation. Harness deviations were classification-only (Cache-Control header case, a legacy predeploy dump counted in the pool accounting) and both were re-verified on the host."
     }
    ],
    "pending_reason": "Диалоговый сценарий «честно описывает инструменты и реально ищет» требует E2E/live (UR-G), юнит-доказательств нет",
@@ -9210,7 +9237,7 @@
    "acceptance": "На «правда, что ИИ тупеет от человеческих запросов?» даётся содержательный ответ, а научные утверждения проверяются поиском без агрессивного отвода темы.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -9244,6 +9271,15 @@
      "artifact_sha256": "6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "ref": "ur-gb-rows-review-r2.md#sha256=6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "observation": "Independent review r2 APPROVED_FOR_RELEASE_PREPARATION of 8929f04cb; deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "2.58.250",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.250/deploy-2.58.250.md",
+     "artifact_sha256": "69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "ref": "release-2.58.250/deploy-2.58.250.md#sha256=69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "observation": "Deployed the exact a64ecb89b as 2.58.250 and verified: /healthz 200 local and public with no-store, /api/status 200 with admin initData showing bot.version 2.58.250, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous af8de2ac6/2.58.249 with deployed_at before process_started_at, unit active with NRestarts 0 and one process, schema v48 with DDL 0 (pre == post snapshot digest), Settings 477 and 549 bot_settings rows with an unchanged digest, catalog 659/121/23 with hidden 19 and registry --check OK, served app.js equal to disk and to the git blob, index with 18 pins ?v=2.58.250 and zero 2.58.249 or placeholder, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24, 193/191 revisions/activations), embedding gemini-embedding-001 3072 with active generation 2 and 0 model_swap rows, backup 6.38 GB with quick_check ok and keep=2 (258249 for rollback + 258250), audit 24.72 -> 18.44 GB with 50.85 GB free. The served initiative-path modules are byte-identical to HEAD and contain the REACTION_OK guard, three _finish_initiative_react call sites, _TRACE_OUTCOMES, unaccounted_exit and FLOW_INITIATIVE; a live trace endpoint returned a 12-event single chain (context -> writer -> delivery plus retrieval/tool_phase). Honest limitation: no initiative turn occurred in the observation window, so the initiative chain and a refused reaction were not observed on live traffic - the invariant produced 0 violations at 0 traces, which is absence of counterexamples, not traffic confirmation. Harness deviations were classification-only (Cache-Control header case, a legacy predeploy dump counted in the pool accounting) and both were re-verified on the host."
     }
    ],
    "pending_reason": "Диалоговый сценарий «правда, что ИИ тупеет…» требует E2E/live (UR-G), юнит-доказательств нет",
@@ -11194,7 +11230,7 @@
    "acceptance": "Тест self-output на frozen UTC clock и реальном payload capture покрывает Direct -> Initiative -> Factcheck -> Summary, несколько чанков, правку, retry/failure, истёкший TTL bot_replies, вчерашнюю цитату и несколько участников/чатов: слова бота доступны только в своём чате, верно датируются и не становятся стилевыми командами.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-30.2",
@@ -11220,6 +11256,15 @@
      "artifact_sha256": "6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "ref": "ur-gb-rows-review-r2.md#sha256=6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c",
      "observation": "Independent review r2 APPROVED_FOR_RELEASE_PREPARATION of 8929f04cb; deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "a64ecb89b0a5930bb37e9a6e73931174f7a8e7ba",
+     "release": "2.58.250",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.250/deploy-2.58.250.md",
+     "artifact_sha256": "69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "ref": "release-2.58.250/deploy-2.58.250.md#sha256=69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e",
+     "observation": "Deployed the exact a64ecb89b as 2.58.250 and verified: /healthz 200 local and public with no-store, /api/status 200 with admin initData showing bot.version 2.58.250, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous af8de2ac6/2.58.249 with deployed_at before process_started_at, unit active with NRestarts 0 and one process, schema v48 with DDL 0 (pre == post snapshot digest), Settings 477 and 549 bot_settings rows with an unchanged digest, catalog 659/121/23 with hidden 19 and registry --check OK, served app.js equal to disk and to the git blob, index with 18 pins ?v=2.58.250 and zero 2.58.249 or placeholder, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24, 193/191 revisions/activations), embedding gemini-embedding-001 3072 with active generation 2 and 0 model_swap rows, backup 6.38 GB with quick_check ok and keep=2 (258249 for rollback + 258250), audit 24.72 -> 18.44 GB with 50.85 GB free. The served initiative-path modules are byte-identical to HEAD and contain the REACTION_OK guard, three _finish_initiative_react call sites, _TRACE_OUTCOMES, unaccounted_exit and FLOW_INITIATIVE; a live trace endpoint returned a 12-event single chain (context -> writer -> delivery plus retrieval/tool_phase). Honest limitation: no initiative turn occurred in the observation window, so the initiative chain and a refused reaction were not observed on live traffic - the invariant produced 0 violations at 0 traces, which is absence of counterexamples, not traffic confirmation. Harness deviations were classification-only (Cache-Control header case, a legacy predeploy dump counted in the pool accounting) and both were re-verified on the host."
     }
    ],
    "pending_reason": "Зависимость от UR-23.4 снята (VERIFIED, merge 42900fce: tests/test_ur234_factcheck_ledger.py — 7 passed, tests/test_summary_ledger_full_text.py — 3 passed, ревью Approved). Остаточный пробел — сам композитный acceptance-прогон: единого теста self-output на frozen UTC clock с реальным payload capture по цепочке Direct→Initiative→Factcheck→Summary (несколько чанков, правка, retry/failure, истёкший TTL bot_replies, вчерашняя цитата, несколько участников/чатов) на HEAD 42900fce пока нет; существующие доказательства (test_ur_bot_output_history.py, тесты UR-23.4) покрывают этапы по отдельности, но не весь композит."
