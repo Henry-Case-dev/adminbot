@@ -42,8 +42,20 @@
    "acceptance": "Разговорная реплика в ответ на медиа не порождает инструментального вызова скачивания и повторной отправки исходного медиа: при отсутствии запроса на операцию с медиа ход завершается разговорным ответом, а фактические внешние действия ограничены тем, что действительно запрошено.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "c0dc8349e",
+     "bound_from_candidate": "c0dc8349e",
+     "ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md#sha256=c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
+     "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Сценарий A. Установить по трассе, почему выбран download_media, какой целью обосновывался вызов и почему исходное видео ушло повторно; прежние предположения о причине не считаются доказанными.",
    "related_existing_rows": [
     "SMR-INV-06",
@@ -63,8 +75,20 @@
    "acceptance": "Запрос на преобразование медиа выполняет именно запрошенную операцию, если возможность доступна; скачивание или повторная отправка оригинала не подменяют её, а при недоступности возможности ответ честно отражает фактическую ситуацию. Упоминание изображения или видео само по себе не является запросом на инструментальную операцию, и другой доступный инструмент не вызывается только ради успешного вызова.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "c0dc8349e",
+     "bound_from_candidate": "c0dc8349e",
+     "ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md#sha256=c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
+     "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Вторая половина сценария A: запрос преобразования, недоступная возможность, разговорная реплика — разные сценарии.",
    "related_existing_rows": [
     "SMR-INV-22",

@@ -52,8 +52,20 @@
    "acceptance": "На запрос «изучи старые поздравления автора и напиши новое» доставлен новый текст поздравления в заданной манере; исследовательский отчёт о поиске не подменяет конечный продукт, а извлечённый материал используется как вход. Конечная цель сохраняется на всём ходе L1 → планирование инструментов → контекст → Writer → доставка.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "c0dc8349e",
+     "bound_from_candidate": "c0dc8349e",
+     "ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md#sha256=c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
+     "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Ядро §2: цель хода не подменяется промежуточным этапом работы. Проверка — replay хода на актуальных данных и разбор доставленного payload; качество формулировки не оценивается.",
    "related_existing_rows": [
     "UR-01.3",
@@ -72,8 +84,20 @@
    "acceptance": "Когда пользователь явно просит и анализ материала, и новый текст, доставленный ответ содержит обе запрошенные составляющие; обратный перекос (анализ вытеснен новым текстом или наоборот) фиксируется как нарушение контракта.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "c0dc8349e",
+     "bound_from_candidate": "c0dc8349e",
+     "ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md#sha256=c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
+     "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
+     "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Явно запрещённый обратный гиперфикс §2. Проверка — тот же replay и наличие обеих составляющих в доставленном тексте."
   },
   {
@@ -88,8 +112,20 @@
    "acceptance": "Готовая история Летописца публикуется напрямую только когда именно она является запрошенным конечным продуктом; для творческого хода и при неопределённой интенции её результат идёт в контекст Writer и не заменяет ответ, а публикация обусловлена соответствием цели, а не успешным вызовом инструмента.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "6f8b2dfad",
+     "bound_from_candidate": "6f8b2dfad",
+     "ref": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md#sha256=3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
+     "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "observation": "Contract-level acceptance confirmed by independent review r2 on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Адресует конкретно названные условия lore_story_delivery_allowed/lore_story_override при creative и fail-open при неопределённой интенции. Проверка — трасса: какой путь доставки сработал и на каком основании.",
    "related_existing_rows": [
     "UR-13",
@@ -108,8 +144,20 @@
    "acceptance": "Ностальгия, воспоминания о локальных мемах, исторические рассказы и поиск старых событий продолжают работать; при этом ни один результат Летописца не проходит обязательное повторное перефразирование через Writer только ради перефразирования. Проверка — регрессионные прогоны этих сценариев и отсутствие нового обязательного генеративного этапа в трассе.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "6f8b2dfad",
+     "bound_from_candidate": "6f8b2dfad",
+     "ref": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md#sha256=3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
+     "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "observation": "Contract-level acceptance confirmed by independent review r2 on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Защита работоспособного Летописца плюс запрет добавлять генеративный этап «на всякий случай»."
   },
   {
@@ -124,8 +172,20 @@
    "acceptance": "Ни один путь публикации (обычный ход, инструментальный ход, частичный результат, ошибка, недоступность возможности) не формирует обращённый к пользователю текст из программного шаблона: конструкции вида «Исследование остановлено…», «Подтверждённые данные (результаты инструментов)», «Непроверено…», «Полные результаты сохранены в журнале» и их смысловые аналоги отсутствуют в доставленном payload. Внутренние структурированные данные, reason codes, статусы инструментов и журналы при этом сохраняются для диагностики.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "6f8b2dfad",
+     "bound_from_candidate": "6f8b2dfad",
+     "ref": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md#sha256=3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
+     "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "observation": "Contract-level acceptance confirmed by independent review r2 on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Устраняется сам механизм, а не формулировка: смена условий _structured_partial, перевод шаблона в другой модуль или набор шаблонов по категориям ошибок не закрывают строку."
   }
  ],

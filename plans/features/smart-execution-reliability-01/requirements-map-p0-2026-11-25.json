@@ -40,8 +40,20 @@
    "acceptance": "Повторная попытка финализации после уже совершённого внешнего действия не отправляет медиа, файл или результат инструмента повторно: на один логический ход приходится ровно одна доставка конечного артефакта, и это видно по трассе доставки.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "6f8b2dfad",
+     "bound_from_candidate": "6f8b2dfad",
+     "ref": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md#sha256=3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
+     "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
+     "observation": "Contract-level acceptance confirmed by independent review r2 on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy for VERIFIED."
+    }
+   ],
    "note": "Сценарии §5 «инструмент доставил результат», «повторная доставка». Перекликается с R-06.5/R-FAIL.7 карты remove-legacy-rephrasing, но проверяется в контуре Smart-исполнения.",
    "related_existing_rows": [
     "SXR-1-01",
