@@ -46,7 +46,7 @@
    "acceptance": "Количество совпадений (prefix-OR/FTS) не является критерием релевантности: в отбор и в Writer попадает материал, пригодный для конкретной задачи, а большой объём кандидатов без содержательно подходящих сообщений не выдаётся за успешный retrieval. Проверка — на реальном архиве: пригодность отобранного набора к задаче и явная фиксация того, что счётчик совпадений не влияет на решение об успехе.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -58,6 +58,15 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r3.md",
      "artifact_sha256": "af33081c1054dc18c3e2d6bc24b33ce216f315cc8790dc200ce92af4b0534e0b",
      "observation": "Contract-level acceptance confirmed by independent reviews r1-r3 on candidate 39ba8bd4a (base e3467ccb7): author/period/role-correct retrieval proven on the real archive (12/12 author originals replace foreign material at zero facts; 2 retrieve calls with the author axis), prefix-OR volume no longer decides relevance, thin results expand without random fill, service metadata separated. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Прямая клауза §3 про 9377/40475 совпадений. Формулировки «широкий prefix-OR допустим как способ получения кандидатов» сохраняется: запрещён только финальный критерий.",
@@ -78,7 +87,7 @@
    "acceptance": "Заданный период применяется к тому объекту, к которому относится ограничение: запрос собственных сообщений автора за прошедший год даёт сообщения этого автора в этом периоде, а не его упоминания за четыре года; при отсутствии заданного периода произвольный временной горизонт не вводится. Проверка — размеченный набор (автор, период) на реальных данных плюс контрольный запрос без периода.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -90,6 +99,15 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r3.md",
      "artifact_sha256": "af33081c1054dc18c3e2d6bc24b33ce216f315cc8790dc200ce92af4b0534e0b",
      "observation": "Contract-level acceptance confirmed by independent reviews r1-r3 on candidate 39ba8bd4a (base e3467ccb7): author/period/role-correct retrieval proven on the real archive (12/12 author originals replace foreign material at zero facts; 2 retrieve calls with the author axis), prefix-OR volume no longer decides relevance, thin results expand without random fill, service metadata separated. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Не смешивать с VMQ-MEM-TIME (year-bias при отсутствии года): здесь ограничение задано пользователем и должно удерживаться.",
@@ -110,7 +128,7 @@
    "acceptance": "Причина потери качества локализована сравнением A/B/C/D на сопоставимых условиях (те же данные и та же модель Writer): зафиксировано, на каком этапе теряется пригодный материал — интерпретация запроса, разрешение идентичности, получение кандидатов, фильтрация, ранжирование, упаковка контекста, промежуточная генерация или формирование итогового ответа. B и D остаются диагностическими прогонами и не превращаются в новый production-движок; эквивалентные A и C не дублируются, вместо этого разделяются результаты retrieval до фильтрации, упаковки и генерации.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -122,6 +140,15 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r3.md",
      "artifact_sha256": "af33081c1054dc18c3e2d6bc24b33ce216f315cc8790dc200ce92af4b0534e0b",
      "observation": "Contract-level acceptance confirmed by independent reviews r1-r3 on candidate 39ba8bd4a (base e3467ccb7): author/period/role-correct retrieval proven on the real archive (12/12 author originals replace foreign material at zero facts; 2 retrieve calls with the author axis), prefix-OR volume no longer decides relevance, thin results expand without random fill, service metadata separated. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Диагностическое доказательство причины, а не требование повторять сравнение. Границы: без нового хранилища, без смены gemini-embedding-001, без mass rebuild и без обязательного LLM-вызова на каждое обращение к памяти.",

@@ -42,7 +42,7 @@
    "acceptance": "Разговорная реплика в ответ на медиа не порождает инструментального вызова скачивания и повторной отправки исходного медиа: при отсутствии запроса на операцию с медиа ход завершается разговорным ответом, а фактические внешние действия ограничены тем, что действительно запрошено.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -54,6 +54,15 @@
      "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
      "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
      "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Сценарий A. Установить по трассе, почему выбран download_media, какой целью обосновывался вызов и почему исходное видео ушло повторно; прежние предположения о причине не считаются доказанными.",
@@ -75,7 +84,7 @@
    "acceptance": "Запрос на преобразование медиа выполняет именно запрошенную операцию, если возможность доступна; скачивание или повторная отправка оригинала не подменяют её, а при недоступности возможности ответ честно отражает фактическую ситуацию. Упоминание изображения или видео само по себе не является запросом на инструментальную операцию, и другой доступный инструмент не вызывается только ради успешного вызова.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -87,6 +96,15 @@
      "artifact_path": "plans/features/unified-reply/evidence/p0-goal-media-review-r2.md",
      "artifact_sha256": "c7f259b3271f6559f71e2191adf74bc7e23b455c1a13bd00d11015b6ce57b77c",
      "observation": "Contract-level acceptance confirmed by independent reviews r1+r2 on candidate c0dc8349e (base 78abc866c): the final goal survives the plan into the Writer and is not replaced by an intermediate research step; a conversational reply to media dispatches no tool while an explicit file request still downloads; an unavailable transform is answered honestly without substituting download/re-send; canon ladder verified byte-exactly. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Вторая половина сценария A: запрос преобразования, недоступная возможность, разговорная реплика — разные сценарии.",

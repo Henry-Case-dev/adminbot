@@ -40,7 +40,7 @@
    "acceptance": "Повторная попытка финализации после уже совершённого внешнего действия не отправляет медиа, файл или результат инструмента повторно: на один логический ход приходится ровно одна доставка конечного артефакта, и это видно по трассе доставки.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -52,6 +52,15 @@
      "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
      "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
      "observation": "Contract-level acceptance confirmed by independent review r2 on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy for VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Сценарии §5 «инструмент доставил результат», «повторная доставка». Перекликается с R-06.5/R-FAIL.7 карты remove-legacy-rephrasing, но проверяется в контуре Smart-исполнения.",
@@ -509,7 +518,7 @@
    "acceptance": "При пустом, некорректном или непригодном финальном ответе LLM используется существующий механизм recovery и доступные генеративные fallback-пути по актуальной конфигурации провайдеров; детерминированный текст его не подменяет, новые бесконечные повторы и отдельный recovery-оркестратор не появляются.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -521,6 +530,15 @@
      "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
      "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
      "observation": "Contract-level acceptance confirmed by an independent review on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy evidence to become VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Сценарий §5 «промежуточное действие инструмента + пустой финал». Проверяется на существующем recovery-механизме, без новых бюджетов."
@@ -552,7 +570,7 @@
    "acceptance": "Когда все предусмотренные генеративные пути действительно недоступны, фиксируется реальное аварийное состояние выполнения с сохранённой диагностикой: программный псевдоответ не публикуется, ход не выдаётся за успешно отвеченный, внешние действия не повторяются, ожидание не становится бесконечным.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -564,6 +582,15 @@
      "artifact_path": "plans/features/unified-reply/evidence/p0-answer-finalization-review-r2.md",
      "artifact_sha256": "3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d",
      "observation": "Contract-level acceptance confirmed by an independent review on candidate 6f8b2dfad (base e3467ccb7): no program-generated reply text is published (mechanism removed, diagnostics kept), model-driven partial answers with a working generative path, delivered-artifact turns recorded as answered without duplicate delivery, honest no-generative-path state, Летописец publishes only for story/historical_recall. Awaiting deploy evidence to become VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "f2cb38c8412506261504b4000f7a7a53be143851",
+     "release": "2.58.247",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.247/deploy-2.58.247.md",
+     "artifact_sha256": "dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "ref": "release-2.58.247/deploy-2.58.247.md#sha256=dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146",
+     "observation": "Deployed exact f2cb38c84 in 2.58.247 and verified: identity verified_deployed (deployed=checkout), health 200 both, NRestarts 0, schema v48 / DDL 0, 18 pins ?v=2.58.247, effective L1 canon = fac:ce6931304b24(l1-planner-final-goal) with seal_integrity empty, factory_set_fingerprint == FACTORY_SET_SHA256_12 == 10efa51a8dae and 0 integrity_reject; `structured_partial_from_result` absent from the served services/ (2 occurrences in 2.58.246); experience tick fires (status=due reason=active_queued, no duplicate); summary DM dm_no_periodic / group 25.11.2026 18:00 local; embedding model untouched, 0 model_swap generations; 0 secrets, backup 6.21 GB quick_check ok, keep=2, 51.8 GB free."
     }
    ],
    "note": "Аварийное состояние, а не новый штатный способ молчать. Проверяется отказом всех провайдеров в тесте/replay."
