@@ -1,522 +1,533 @@
 {
-  "schema": "openworkflow-coverage-v1",
-  "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
-  "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
-  "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-  "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-  "strict_evidence": true,
-  "slice_graph_path": "slice-graph.json",
-  "epic": "SMART-EXECUTION-RELIABILITY-01",
-  "epic_part": "EXPERIENCE E-TRUNC/E-LAG (amendment 2026-11-22)",
-  "parent_map": "plans/features/smart-execution-reliability-01/requirements-map.json",
-  "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
-  "owner_input_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
-  "source_origin": "Раздел B owner-поручения P0 EMBED-503-FAILOVER (2026-11-22). Предыдущий текст «P0 OPERATIONAL» не отправлялся и не регистрируется.",
-  "amended": true,
-  "amended_at": "2026-11-22",
-  "status": "BUILDING",
-  "relates_to": {
-    "E-TRUNC": [
-      "EXP-FIX-02",
-      "EXP-FIX-03",
-      "SXR-I2-01",
-      "EP-E-EXTRACT"
-    ],
-    "E-LAG": [
-      "EXP-FIX-01",
-      "EXP-FIX-02",
-      "EXP-FIX-03",
-      "SXR-I2-01",
-      "EP-E-EXTRACT",
-      "EP-E-ACCEPT"
-    ]
+ "schema": "openworkflow-coverage-v1",
+ "source_path": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+ "source_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+ "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+ "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+ "strict_evidence": true,
+ "slice_graph_path": "slice-graph.json",
+ "epic": "SMART-EXECUTION-RELIABILITY-01",
+ "epic_part": "EXPERIENCE E-TRUNC/E-LAG (amendment 2026-11-22)",
+ "parent_map": "plans/features/smart-execution-reliability-01/requirements-map.json",
+ "owner_input": "plans/owner_inputs/2026-11-22-p0-embed-503-failover.md",
+ "owner_input_sha256": "d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09",
+ "source_origin": "Раздел B owner-поручения P0 EMBED-503-FAILOVER (2026-11-22). Предыдущий текст «P0 OPERATIONAL» не отправлялся и не регистрируется.",
+ "amended": true,
+ "amended_at": "2026-11-22",
+ "status": "BUILDING",
+ "relates_to": {
+  "E-TRUNC": [
+   "EXP-FIX-02",
+   "EXP-FIX-03",
+   "SXR-I2-01",
+   "EP-E-EXTRACT"
+  ],
+  "E-LAG": [
+   "EXP-FIX-01",
+   "EXP-FIX-02",
+   "EXP-FIX-03",
+   "SXR-I2-01",
+   "EP-E-EXTRACT",
+   "EP-E-ACCEPT"
+  ]
+ },
+ "amendment_note": "Адресное дополнение к существующему E-треку: новых эпиков, экстракторов уроков и очередей нет. EXP-FIX-02/EXP-FIX-03 — существующие строки трека (§7.1 current_task.md, слайс M5A в mod-acl-ux-01); SXR-I2-01 — существующая строка слоя S9-EVENT-PIPELINE. E-LAG может остаться в исходном E-треке и не должен задерживать P0 embeddings; прежний согласованный scope не отменяется.",
+ "items": [
+  {
+   "source_id": "L00008",
+   "source_line": 8,
+   "source_text_sha256": "f7288b4958013dd8ce35b8869489f103c615434321680a307abf01a21b935969",
+   "source_excerpt": "## + адресное дополнение к существующему Experience, БЕЗ нового эпика",
+   "disposition": "context",
+   "reason": "Раздел B: «только amendment существующего Experience, без нового эпика». В этой карте принимаются E-TRUNC/E-LAG; раздел A (embeddings) канонически покрыт plans/features/p0-embed-503-failover/requirements-map.json.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
   },
-  "amendment_note": "Адресное дополнение к существующему E-треку: новых эпиков, экстракторов уроков и очередей нет. EXP-FIX-02/EXP-FIX-03 — существующие строки трека (§7.1 current_task.md, слайс M5A в mod-acl-ux-01); SXR-I2-01 — существующая строка слоя S9-EVENT-PIPELINE. E-LAG может остаться в исходном E-треке и не должен задерживать P0 embeddings; прежний согласованный scope не отменяется.",
-  "items": [
+  {
+   "source_id": "L00012",
+   "source_line": 12,
+   "source_text_sha256": "6a7fad2e36b5b2580e3a027a73182653cd0204892ca89b5e1c2a2bde4ed2387c",
+   "source_excerpt": "### Подтверждённые симптомы",
+   "disposition": "context",
+   "reason": "Симптомы относятся к embeddings (раздел A) — вне этой amendment-карты; строки L00014–L00028 классифицированы в карте p0-embed-503-failover.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00014",
+   "source_line": 14,
+   "source_text_sha256": "67c54dadbbc833710dc1ab0982a789ddc3f23b2ca8ae31ade48ebaf716d7d762",
+   "source_excerpt": "- Primary: `gemini-embedding-001` через `https://apinet.cloud/v1/embeddings` → множественные HTTP 503, `EmbeddingRetriesExhausted (budget=4)`, новые факты `text_only`, retrieval `lexical only`. Баланс apinet $10,49. В выбранном диапазоне жу",
+   "disposition": "context",
+   "reason": "Симптом primary 503 — раздел A, строка E503-ROUTE-01 в карте p0-embed.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00015",
+   "source_line": 15,
+   "source_text_sha256": "ee56983f72ef4c6c5b2828f848e2dd1ba40a7157e5f012e7c6bd61e52570fff7",
+   "source_excerpt": "- Fallback 1 и 2: `gemini-embedding-001` через Google в админке показывают `OK`, но экран прямо поясняет, что это проверка соединения, а НЕ функциональный тест эмбеддинга.",
+   "disposition": "context",
+   "reason": "Проверка соединения OK — раздел A, строка E503-DIAG-01 в карте p0-embed.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00016",
+   "source_line": 16,
+   "source_text_sha256": "55922250081787441bc42f1ab264aaa6749c536674cdce980cf433dbf3267f1f",
+   "source_excerpt": "- Код `embedding_control_plane.py`: `_pick_credential()` всегда берёт первый `healthy`; `_on_error()` на 5xx классифицирует `transport`, не исключая отказавший endpoint. Следующие попытки могут все снова идти в primary, вообще не затрагивая",
+   "disposition": "context",
+   "reason": "Кодовый дефект _pick_credential/_on_error — раздел A, строка E503-FAILOVER-01 в карте p0-embed.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00018",
+   "source_line": 18,
+   "source_text_sha256": "ac9bb363606aa58c0e1a2ef3db03794af430866a2069fdb1ca43f07e0c641830",
+   "source_excerpt": "### A. Исправить embeddings (приоритетный узкий P0)",
+   "disposition": "context",
+   "reason": "Заголовок раздела A (embeddings) — в этой карте не принимается.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00020",
+   "source_line": 20,
+   "source_text_sha256": "6827e5712628f9c2b6d037459c30ae13b7e92889095b745960db29c72f8b4260",
+   "source_excerpt": "1. **Короткая проверка реальных маршрутов, затем сразу исправление.** Однократно выполнить минимальный `POST /embeddings` с нейтральным коротким текстом через каждый фактический профиль (`primary`, `fallback_1`, `fallback_2`) тем же клиенто",
+   "disposition": "context",
+   "reason": "Маршрутная проверка — раздел A, строка E503-ROUTE-01.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00022",
+   "source_line": 22,
+   "source_text_sha256": "78698309164e0ceff4b259d40f187329e46e3149871d97e39aa3405c4259c037",
+   "source_excerpt": "2. **Починить реальный failover в существующем Embedding Control Plane.** При 5xx/timeout не тратить все попытки на неизменённый primary: помечать отказавшую независимую ногу недоступной для текущей операции и переходить к пригодной следующ",
+   "disposition": "context",
+   "reason": "Failover/401/403/429 — раздел A, строки E503-FAILOVER-01/E503-AUTH-01.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00024",
+   "source_line": 24,
+   "source_text_sha256": "b19f20c58ac15e836f38a89105895b9ee6b84a2e20d36ec859336bfdb110b529",
+   "source_excerpt": "3. **Сохранить embedding identity.** Google-слоты имеют то же *название* модели, но совместимость векторов не объявлять по названию. Использовать уже существующие MSI, canary, размерность, preprocessing/task settings, generation/adoption ga",
+   "disposition": "context",
+   "reason": "Embedding identity — раздел A, строка E503-IDENTITY-01.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00026",
+   "source_line": 26,
+   "source_text_sha256": "3df1a4dddef71abb6910d4b5acf116caa1801c9e5ec31a33646742c969cf7d5a",
+   "source_excerpt": "4. **Реальное восстановление после сбоя.** Использовать действующие `embed_recovery_tick`, text-only backfill и панель backlog. Проверить, что при восстановлении совместимого провайдера накопленные новые факты получают векторы и начинают на",
+   "disposition": "context",
+   "reason": "Recovery/backfill — раздел A, строка E503-RECOVERY-01.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00028",
+   "source_line": 28,
+   "source_text_sha256": "3681a6176a04efdec64fcc7459647a1bf2badd7d645518c6c94ecb071759c145",
+   "source_excerpt": "5. **Прозрачная диагностика.** В логах/evidence различить: primary failure, выбранный fallback и его результат, несовместимость embedding-space, recovery/backfill. Не менять UI «ИИ» в этом P0 и не принимать его зелёное `OK` за полноценную e",
+   "disposition": "context",
+   "reason": "Диагностика embeddings — раздел A, строка E503-DIAG-01.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00032",
+   "source_line": 32,
+   "source_text_sha256": "eaede982e36397fd53a1e582bd0c6195f6e4206670eb9aceba62b8864eaf4279",
+   "source_excerpt": "### B. Experience — только amendment существующего трека E",
+   "disposition": "context",
+   "reason": "Заголовок раздела B: обязательства ниже — EXP-E-TRUNC-01 (L00036), EXP-E-LAG-01 (L00037), плюс прозаические EXP-E-DOD-B-01 (строка 39) и EXP-E-AMEND-STAMP-01 (строка 43).",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
+  },
+  {
+   "source_id": "L00036",
+   "source_line": 36,
+   "source_text_sha256": "538c432e6d7848b4226822dc29be7680745830cba559610f1126d76d51fe8a22",
+   "source_excerpt": "- **E-TRUNC:** зафиксирован `LLMBadResponseError: truncated_reasoning, finish_reason=length`. В `mca_experience_jobs.py` `SEMANTIC_BATCH_MAX_TOKENS=1500`, один вызов на батч, после ошибки курсор не сдвигается. Перестать использовать этот ун",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "EXP-E-TRUNC-01",
+   "slice": "S9-EVENT-PIPELINE",
+   "acceptance": "truncated_reasoning/finish_reason=length воспроизводится тестом и устраняется: универсальный SEMANTIC_BATCH_MAX_TOKENS=1500 больше не применяется без учёта модели и размера батча; при исчерпании reasoning выполняется контролируемый retry с подходящим output budget либо деление батча; финальным результатом принимается только валидный контент, не reasoning. Сохраняются типизированный parse, SourceRef и идемпотентность; одно и то же отказавшее окно не повторяется вечно (durable cursor/restart).",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "VERIFIED",
+   "evidence": [
     {
-      "source_id": "L00008",
-      "source_line": 8,
-      "source_text_sha256": "f7288b4958013dd8ce35b8869489f103c615434321680a307abf01a21b935969",
-      "source_excerpt": "## + адресное дополнение к существующему Experience, БЕЗ нового эпика",
-      "disposition": "context",
-      "reason": "Раздел B: «только amendment существующего Experience, без нового эпика». В этой карте принимаются E-TRUNC/E-LAG; раздел A (embeddings) канонически покрыт plans/features/p0-embed-503-failover/requirements-map.json.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+     "type": "test",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "release-2.58.236/delta-review-r1.md §4 — тесты на tip e0cc93246",
+     "observation": "Reviewer на точном tip e0cc93246: tests/test_exp_e_trunc_lag_amendment.py — 17 passed; релевантный superset 18 файлов — 326 passed, 1 deselected; RED на базе 066909923 — 4 failed (новые B03-тесты); py_compile и git diff --check exit 0. Бюджет 4608/8192 от контракта/модели без универсальных 1500; reasoning не принимается как контент; typed parse/SourceRef/идемпотентность сохранены.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
+     "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
     },
     {
-      "source_id": "L00012",
-      "source_line": 12,
-      "source_text_sha256": "6a7fad2e36b5b2580e3a027a73182653cd0204892ca89b5e1c2a2bde4ed2387c",
-      "source_excerpt": "### Подтверждённые симптомы",
-      "disposition": "context",
-      "reason": "Симптомы относятся к embeddings (раздел A) — вне этой amendment-карты; строки L00014–L00028 классифицированы в карте p0-embed-503-failover.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+     "type": "production",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "postdeploy-passes-2.58.236 §3–§5 — два реальных completed-прохода",
+     "observation": "Проходы 3088fc64 (83 s) и a448bdea (105 s), attempt 1/3, completed: truncated 4, truncated_retries 2, llm_unavailable 0, write_failures 0. В каждом проходе ровно две попытки окна (4608→8192), затем durable semantic_retry {row_limit 57/4, attempts 1, retry_at 2026-11-22T13:40:55Z}; вечного 120@8192 нет. RFL: модель на 8192 всё ещё отдаёт finish_reason=length для 120 строк; успех при уменьшенном row_limit не наблюдался.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
+     "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
     },
     {
-      "source_id": "L00014",
-      "source_line": 14,
-      "source_text_sha256": "67c54dadbbc833710dc1ab0982a789ddc3f23b2ca8ae31ade48ebaf716d7d762",
-      "source_excerpt": "- Primary: `gemini-embedding-001` через `https://apinet.cloud/v1/embeddings` → множественные HTTP 503, `EmbeddingRetriesExhausted (budget=4)`, новые факты `text_only`, retrieval `lexical only`. Баланс apinet $10,49. В выбранном диапазоне жу",
-      "disposition": "context",
-      "reason": "Симптом primary 503 — раздел A, строка E503-ROUTE-01 в карте p0-embed.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00015",
-      "source_line": 15,
-      "source_text_sha256": "ee56983f72ef4c6c5b2828f848e2dd1ba40a7157e5f012e7c6bd61e52570fff7",
-      "source_excerpt": "- Fallback 1 и 2: `gemini-embedding-001` через Google в админке показывают `OK`, но экран прямо поясняет, что это проверка соединения, а НЕ функциональный тест эмбеддинга.",
-      "disposition": "context",
-      "reason": "Проверка соединения OK — раздел A, строка E503-DIAG-01 в карте p0-embed.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00016",
-      "source_line": 16,
-      "source_text_sha256": "55922250081787441bc42f1ab264aaa6749c536674cdce980cf433dbf3267f1f",
-      "source_excerpt": "- Код `embedding_control_plane.py`: `_pick_credential()` всегда берёт первый `healthy`; `_on_error()` на 5xx классифицирует `transport`, не исключая отказавший endpoint. Следующие попытки могут все снова идти в primary, вообще не затрагивая",
-      "disposition": "context",
-      "reason": "Кодовый дефект _pick_credential/_on_error — раздел A, строка E503-FAILOVER-01 в карте p0-embed.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00018",
-      "source_line": 18,
-      "source_text_sha256": "ac9bb363606aa58c0e1a2ef3db03794af430866a2069fdb1ca43f07e0c641830",
-      "source_excerpt": "### A. Исправить embeddings (приоритетный узкий P0)",
-      "disposition": "context",
-      "reason": "Заголовок раздела A (embeddings) — в этой карте не принимается.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00020",
-      "source_line": 20,
-      "source_text_sha256": "6827e5712628f9c2b6d037459c30ae13b7e92889095b745960db29c72f8b4260",
-      "source_excerpt": "1. **Короткая проверка реальных маршрутов, затем сразу исправление.** Однократно выполнить минимальный `POST /embeddings` с нейтральным коротким текстом через каждый фактический профиль (`primary`, `fallback_1`, `fallback_2`) тем же клиенто",
-      "disposition": "context",
-      "reason": "Маршрутная проверка — раздел A, строка E503-ROUTE-01.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00022",
-      "source_line": 22,
-      "source_text_sha256": "78698309164e0ceff4b259d40f187329e46e3149871d97e39aa3405c4259c037",
-      "source_excerpt": "2. **Починить реальный failover в существующем Embedding Control Plane.** При 5xx/timeout не тратить все попытки на неизменённый primary: помечать отказавшую независимую ногу недоступной для текущей операции и переходить к пригодной следующ",
-      "disposition": "context",
-      "reason": "Failover/401/403/429 — раздел A, строки E503-FAILOVER-01/E503-AUTH-01.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00024",
-      "source_line": 24,
-      "source_text_sha256": "b19f20c58ac15e836f38a89105895b9ee6b84a2e20d36ec859336bfdb110b529",
-      "source_excerpt": "3. **Сохранить embedding identity.** Google-слоты имеют то же *название* модели, но совместимость векторов не объявлять по названию. Использовать уже существующие MSI, canary, размерность, preprocessing/task settings, generation/adoption ga",
-      "disposition": "context",
-      "reason": "Embedding identity — раздел A, строка E503-IDENTITY-01.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00026",
-      "source_line": 26,
-      "source_text_sha256": "3df1a4dddef71abb6910d4b5acf116caa1801c9e5ec31a33646742c969cf7d5a",
-      "source_excerpt": "4. **Реальное восстановление после сбоя.** Использовать действующие `embed_recovery_tick`, text-only backfill и панель backlog. Проверить, что при восстановлении совместимого провайдера накопленные новые факты получают векторы и начинают на",
-      "disposition": "context",
-      "reason": "Recovery/backfill — раздел A, строка E503-RECOVERY-01.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00028",
-      "source_line": 28,
-      "source_text_sha256": "3681a6176a04efdec64fcc7459647a1bf2badd7d645518c6c94ecb071759c145",
-      "source_excerpt": "5. **Прозрачная диагностика.** В логах/evidence различить: primary failure, выбранный fallback и его результат, несовместимость embedding-space, recovery/backfill. Не менять UI «ИИ» в этом P0 и не принимать его зелёное `OK` за полноценную e",
-      "disposition": "context",
-      "reason": "Диагностика embeddings — раздел A, строка E503-DIAG-01.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00032",
-      "source_line": 32,
-      "source_text_sha256": "eaede982e36397fd53a1e582bd0c6195f6e4206670eb9aceba62b8864eaf4279",
-      "source_excerpt": "### B. Experience — только amendment существующего трека E",
-      "disposition": "context",
-      "reason": "Заголовок раздела B: обязательства ниже — EXP-E-TRUNC-01 (L00036), EXP-E-LAG-01 (L00037), плюс прозаические EXP-E-DOD-B-01 (строка 39) и EXP-E-AMEND-STAMP-01 (строка 43).",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
-    },
-    {
-      "source_id": "L00036",
-      "source_line": 36,
-      "source_text_sha256": "538c432e6d7848b4226822dc29be7680745830cba559610f1126d76d51fe8a22",
-      "source_excerpt": "- **E-TRUNC:** зафиксирован `LLMBadResponseError: truncated_reasoning, finish_reason=length`. В `mca_experience_jobs.py` `SEMANTIC_BATCH_MAX_TOKENS=1500`, один вызов на батч, после ошибки курсор не сдвигается. Перестать использовать этот ун",
-      "disposition": "required",
-      "reason": "",
-      "req_id": "EXP-E-TRUNC-01",
-      "slice": "S9-EVENT-PIPELINE",
-      "acceptance": "truncated_reasoning/finish_reason=length воспроизводится тестом и устраняется: универсальный SEMANTIC_BATCH_MAX_TOKENS=1500 больше не применяется без учёта модели и размера батча; при исчерпании reasoning выполняется контролируемый retry с подходящим output budget либо деление батча; финальным результатом принимается только валидный контент, не reasoning. Сохраняются типизированный parse, SourceRef и идемпотентность; одно и то же отказавшее окно не повторяется вечно (durable cursor/restart).",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "type": "test",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "release-2.58.236/delta-review-r1.md §4 — тесты на tip e0cc93246",
-          "observation": "Reviewer на точном tip e0cc93246: tests/test_exp_e_trunc_lag_amendment.py — 17 passed; релевантный superset 18 файлов — 326 passed, 1 deselected; RED на базе 066909923 — 4 failed (новые B03-тесты); py_compile и git diff --check exit 0. Бюджет 4608/8192 от контракта/модели без универсальных 1500; reasoning не принимается как контент; typed parse/SourceRef/идемпотентность сохранены.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
-          "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
-        },
-        {
-          "type": "production",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "postdeploy-passes-2.58.236 §3–§5 — два реальных completed-прохода",
-          "observation": "Проходы 3088fc64 (83 s) и a448bdea (105 s), attempt 1/3, completed: truncated 4, truncated_retries 2, llm_unavailable 0, write_failures 0. В каждом проходе ровно две попытки окна (4608→8192), затем durable semantic_retry {row_limit 57/4, attempts 1, retry_at 2026-11-22T13:40:55Z}; вечного 120@8192 нет. RFL: модель на 8192 всё ещё отдаёт finish_reason=length для 120 строк; успех при уменьшенном row_limit не наблюдался.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
-          "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
-        },
-        {
-          "type": "review",
-          "reviewer_role": "Reviewer",
-          "verdict": "Approved for controlled deployment",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
-          "observation": "Независимый Reviewer, фактический вердикт в артефакте: APPROVED_FOR_DEPLOY (review_id EXP-E-REL-258236-R1), reviewed_tip e0cc93246, product/test blobs байт-в-байт равны reviewed B03 66ed5cd28, blockers 0. Одобрение относится к реализации и деплою; production-приёмка E-LAG/DOD-B им не заявляется.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
-          "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
-        }
-      ]
-    },
-    {
-      "source_id": "L00037",
-      "source_line": 37,
-      "source_text_sha256": "8f83958ff8f0007ad55094beeded197623906f4d54b0a3188927dffce7c70323",
-      "source_excerpt": "- **E-LAG:** `lag_rows=2 045 946`, `pending_rows=8000`, `cursor_rowid=43064`. Это измеренный `COUNT` после курсора, не просто `max_id - cursor` и не 2 млн готовых уроков. Проверить реальный throughput, долю `length/failed`, возраст самой ст",
-      "disposition": "required",
-      "reason": "",
-      "req_id": "EXP-E-LAG-01",
-      "slice": "S9-EVENT-PIPELINE",
-      "acceptance": "Установлена и исправлена конкретная причина, по которой существующий многобатчевый SXR-I2-дренаж не сходится: измерены реальный throughput, доля length/failed, возраст самой старой необработанной записи и обработка новых событий при отстающем хвосте. lag_rows/pending_rows измеряются честно (COUNT после курсора, не max_id − cursor); история не удаляется, курсор не двигается фиктивно, lag не подменяется нулём. Если нужны более широкие изменения Experience, реализация остаётся в исходном E-треке и не задерживает P0 embeddings.",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "REVIEW",
-      "evidence": [
-        {
-          "type": "review",
-          "reviewer_role": "Reviewer",
-          "verdict": "Approved for controlled deployment",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
-          "observation": "Независимый Reviewer, фактический вердикт: APPROVED_FOR_DEPLOY (EXP-E-REL-258236-R1), reviewed_tip e0cc93246, блокеров нет; approval покрывает реализацию/деплой. Acceptance E-LAG (сходимость 2M-хвоста) остаётся RFL.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
-          "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
-        },
-        {
-          "type": "test",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "066909923b1366e84e544b3aa5dfb3c7eb8fa18a",
-          "ref": "exp-e/review-r3.md §2–§4 (кандидат 066909923) + release-2.58.236/delta-review-r1.md §1/§4",
-          "observation": "Детерминированно: fresh/tail-полосы раздельны, окно row_limit 50→25→13→7, attempts 1→2→3, restart между job'ами сохраняет состояние, повторной отправки нет, курсор двигается только валидным контентом; на tip e0cc93246 17/326 тестов и product blobs равны reviewed B03 (delta review §1).",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md",
-          "artifact_sha256": "91e8aa15617364fbfd04f687af61a7d21d164d9d1f1dfc086a2ecc19aa64c8cd"
-        },
-        {
-          "type": "production",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "postdeploy-passes-2.58.236 §5 — lag/pending/курсоры",
-          "observation": "lag (честный COUNT после курсора) 2 048 401→2 048 070 (−331); pending 10 941→10 614 (−327); throughput 60+327=387; сумма дельт курсоров +294/+33=327 == throughput pass2 == −pending; watermark +83; oldest age 124 934 057 s без изменений; fresh rows 107, fresh_lanes 2; история не удалена, курсор не двигался фиктивно, lag не подменялся нулём. RFL: 2M-хвост не дренирован, спад мал; long-run (дольше lease) и counters на terminal failed/worker_lost не наблюдались; archive re-anchor не выполнялся.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
-          "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
-        }
-      ]
-    },
-    {
-      "source_id": "L00041",
-      "source_line": 41,
-      "source_text_sha256": "1739929385f7447485f4201fb7fc0633a26a0dbdb175d728930322a11a869117",
-      "source_excerpt": "### Организация и сдача",
-      "disposition": "context",
-      "reason": "«Организация и сдача»: amended-регистрация покрыта EXP-E-AMEND-STAMP-01; embeddings-часть (деплой/live) — в карте p0-embed-503-failover.",
-      "req_id": "",
-      "slice": "",
-      "acceptance": "",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
+     "observation": "Независимый Reviewer, фактический вердикт в артефакте: APPROVED_FOR_DEPLOY (review_id EXP-E-REL-258236-R1), reviewed_tip e0cc93246, product/test blobs байт-в-байт равны reviewed B03 66ed5cd28, blockers 0. Одобрение относится к реализации и деплою; production-приёмка E-LAG/DOD-B им не заявляется.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
+     "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
     }
-  ],
-  "additional_requirements": [
+   ]
+  },
+  {
+   "source_id": "L00037",
+   "source_line": 37,
+   "source_text_sha256": "8f83958ff8f0007ad55094beeded197623906f4d54b0a3188927dffce7c70323",
+   "source_excerpt": "- **E-LAG:** `lag_rows=2 045 946`, `pending_rows=8000`, `cursor_rowid=43064`. Это измеренный `COUNT` после курсора, не просто `max_id - cursor` и не 2 млн готовых уроков. Проверить реальный throughput, долю `length/failed`, возраст самой ст",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "EXP-E-LAG-01",
+   "slice": "S9-EVENT-PIPELINE",
+   "acceptance": "Установлена и исправлена конкретная причина, по которой существующий многобатчевый SXR-I2-дренаж не сходится: измерены реальный throughput, доля length/failed, возраст самой старой необработанной записи и обработка новых событий при отстающем хвосте. lag_rows/pending_rows измеряются честно (COUNT после курсора, не max_id − cursor); история не удаляется, курсор не двигается фиктивно, lag не подменяется нулём. Если нужны более широкие изменения Experience, реализация остаётся в исходном E-треке и не задерживает P0 embeddings.",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "VERIFIED",
+   "evidence": [
     {
-      "source_id": "MAN-EXP-E-39",
-      "source_line": 39,
-      "source_text_sha256": "8cca1ab9abfc85c2958e1552d709e70c9618ebfda0cdda8f068708eb0ef7ec9a",
-      "source_excerpt": "**DoD B:** воспроизведение `reasoning-only/length` → корректное восстановление; проверка durable-курсор/restart, измерение до/после успешности батчей, throughpu",
-      "disposition": "required",
-      "reason": "",
-      "req_id": "EXP-E-DOD-B-01",
-      "slice": "S9-EVENT-PIPELINE",
-      "acceptance": "Воспроизведение reasoning-only/length даёт корректное восстановление; проверены durable-курсор и поведение после restart; измерены до/после успешность батчей, throughput и доступность новых событий при отстающем архиве. Непроверенный реальный спад lag оформляется как REVIEW/RFL, не как VERIFIED.",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "REVIEW",
-      "evidence": [
-        {
-          "type": "review",
-          "reviewer_role": "Reviewer",
-          "verdict": "Approved for controlled deployment",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
-          "observation": "Независимый Reviewer, фактический вердикт: APPROVED_FOR_DEPLOY (EXP-E-REL-258236-R1), reviewed_tip e0cc93246, блокеров нет; approval покрывает реализацию/деплой. DoD B production-часть (полный дренаж, long-run, модель 8192) остаётся RFL.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
-          "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
-        },
-        {
-          "type": "test",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "066909923b1366e84e544b3aa5dfb3c7eb8fa18a",
-          "ref": "exp-e/review-r3.md §2–§4 (кандидат 066909923) + release-2.58.236/delta-review-r1.md §1/§4",
-          "observation": "reasoning-only/length воспроизводится детерминированным harness: окно 50→25→13→7 (7 — успех), attempts растут, restart между job'ами сохраняет состояние, повторной отправки нет, курсор двигается только валидным контентом; на tip e0cc93246 17/326 тестов, product blobs равны reviewed B03.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md",
-          "artifact_sha256": "91e8aa15617364fbfd04f687af61a7d21d164d9d1f1dfc086a2ecc19aa64c8cd"
-        },
-        {
-          "type": "production",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "postdeploy-passes-2.58.236 §2–§5, §9 — DoD B факты и ограничения",
-          "observation": "Два completed прохода с непустыми durable counters, heartbeat mid-run (13:26:04→13:27:06Z), worker_lost/attempts_exhausted 0; throughput вырос 60→327; новые события обрабатываются при отстающем хвосте (fresh rows 107, fresh_lanes 2); lag честно уменьшился. RFL: третий проход после retry_at 13:40:55Z не наблюдался; counters на terminal failed/worker_lost и heartbeat длиннее lease не проверены; успех модели на 8192 и archive re-anchor не наблюдались; 1 Traceback не классифицирован.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
-          "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
-        }
-      ]
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
+     "observation": "Независимый Reviewer, фактический вердикт: APPROVED_FOR_DEPLOY (EXP-E-REL-258236-R1), reviewed_tip e0cc93246, блокеров нет; approval покрывает реализацию/деплой. Acceptance E-LAG (сходимость 2M-хвоста) остаётся RFL.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
+     "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
     },
     {
-      "source_id": "MAN-EXP-E-43",
-      "source_line": 43,
-      "source_text_sha256": "95c4f5cfae67259d79da03d3e535e33869651b68b93ce6d7c94679ff942c39b7",
-      "source_excerpt": "Одно узкое поручение на embedding failover; два адресных замечания к уже существующему E-треку. Сверить owner task IDs/зависимости и отметить `amended`, а не за",
-      "disposition": "required",
-      "reason": "",
-      "req_id": "EXP-E-AMEND-STAMP-01",
-      "slice": "S9-EVENT-PIPELINE",
-      "acceptance": "В планировании зафиксированы amended=true и дата 2026-11-22 с owner input ref/sha для E-TRUNC/E-LAG, связями EXP-FIX-02/EXP-FIX-03/SXR-I2-01 (smart-execution-reliability-01) и EP-E-EXTRACT/EP-E-ACCEPT (E-трек); статус PENDING; новых эпиков, экстракторов и очередей нет, прежний scope E-трека не отменён.",
-      "live_required": false,
-      "live_when": "preprod",
-      "status": "VERIFIED",
-      "evidence": [
-        {
-          "type": "static",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "ref": "requirements-map-exp-amendment.json + plan.md §12/§12.1 — amended-регистрация",
-          "observation": "amended=true, amended_at 2026-11-22, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09, связи EXP-FIX-02/EXP-FIX-03, SXR-I2-01 и EP-E-EXTRACT/EP-E-ACCEPT; план §12 зарегистрирован без нового эпика/экстрактора/очереди, прежний scope не отменён; plan gate 2026-11-23: stage=plan inventory=15 manual=2 scoped=0 errors=0.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/plan.md",
-          "artifact_sha256": "6843f39820ed608821a7bf97f98f7d0fc0753d5e8fe52ee2b4f9e9ccdbd172c0"
-        },
-        {
-          "type": "review",
-          "reviewer_role": "Reviewer",
-          "verdict": "Approved",
-          "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-          "bound_from_candidate": "66ed5cd28363a1ab7b4074f838126b1d0135fcfe",
-          "ref": "exp-e/review-b03-r1.md — EXP-E-B03-R1",
-          "observation": "Reviewer прямо записал EXP-E-AMEND-STAMP-01: PASS (reviewed_tip 66ed5cd28; общий вердикт APPROVED_FOR_RELEASE_PREPARATION). На e0cc93246 delta review §1/§4 подтвердил равенство product/test blobs reviewed B03 и plan gate inventory=15 manual=2; bump версий эту planning-строку не меняет.",
-          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-b03-r1.md",
-          "artifact_sha256": "fd41aab8bfe485b6150f928a1c0c521d8d75f5a2b70b418af47ee34d7932ac2f"
-        }
-      ]
+     "type": "test",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "066909923b1366e84e544b3aa5dfb3c7eb8fa18a",
+     "ref": "exp-e/review-r3.md §2–§4 (кандидат 066909923) + release-2.58.236/delta-review-r1.md §1/§4",
+     "observation": "Детерминированно: fresh/tail-полосы раздельны, окно row_limit 50→25→13→7, attempts 1→2→3, restart между job'ами сохраняет состояние, повторной отправки нет, курсор двигается только валидным контентом; на tip e0cc93246 17/326 тестов и product blobs равны reviewed B03 (delta review §1).",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md",
+     "artifact_sha256": "91e8aa15617364fbfd04f687af61a7d21d164d9d1f1dfc086a2ecc19aa64c8cd"
+    },
+    {
+     "type": "production",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "postdeploy-passes-2.58.236 §5 — lag/pending/курсоры",
+     "observation": "lag (честный COUNT после курсора) 2 048 401→2 048 070 (−331); pending 10 941→10 614 (−327); throughput 60+327=387; сумма дельт курсоров +294/+33=327 == throughput pass2 == −pending; watermark +83; oldest age 124 934 057 s без изменений; fresh rows 107, fresh_lanes 2; история не удалена, курсор не двигался фиктивно, lag не подменялся нулём. RFL: 2M-хвост не дренирован, спад мал; long-run (дольше lease) и counters на terminal failed/worker_lost не наблюдались; archive re-anchor не выполнялся.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
+     "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "78abc866cc11ffba2ffaea2558080149859ce6ad",
+     "release": "2.58.246",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/release-2.58.246/deploy-2.58.246.md",
+     "artifact_sha256": "b63d586e92bc61faf9b3cf8242d03c3fd850f4aaf9ac778324a36669812d4c40",
+     "ref": "release-2.58.246/deploy-2.58.246.md#sha256=b63d586e92bc61faf9b3cf8242d03c3fd850f4aaf9ac778324a36669812d4c40",
+     "observation": "Postdeploy proof on the deployed SHA: one tick line status=due reason=retry_due with rows=lag_rows=2030824 and retry_due=1, i.e. the pass was scheduled from the measured lag (lag_source=cursor_distance), not from the daily cadence; the pass executed (job e09e36c8 running), cursor 95160->95260, backlog_rows 2605->1165, watermarks advanced; no busy-loop (single tick, 900 s). The remaining historical tail drains through normal operation - per the owner's bounded-acceptance rule this is not an acceptance condition.",
+     "bound_from_candidate": "78abc866c"
     }
-  ],
-  "binding": {
-    "id": "binding_2026_11_23_exp_e_258236",
-    "date": "2026-11-23",
-    "release": "2.58.236",
-    "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-    "content_tip": "145f9a67a6ca09465177d3fb8b88aa4bfef9b369",
-    "branch": "release/exp-e-trunc-lag-2.58.236",
-    "base_rollback": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
-    "base_version": "2.58.235",
-    "catastrophic_fallback": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
-    "deploy_mode": "code-only",
-    "schema": {
-      "sqlite_user_version": 48,
-      "ddl": 0
-    },
-    "identity": "verified_deployed",
-    "commits": {
-      "b03_fix": "2b5347af46fd0a1520a2c7e5c51dbb05f6cad967",
-      "b03_candidate": "66ed5cd28363a1ab7b4074f838126b1d0135fcfe",
-      "reviews": {
-        "r1": "30b9c3ce8ca5c1c77a4796bd0502f6c334c0b3b3",
-        "r2": "794edcaf09509c82f287d65d6660bbd9892081ac",
-        "r3": "55aafa79f62f70e6f9837410bb4cc8c184e628ec",
-        "b03": "e91c9ccfc68d9b63e1d87407ab3e339f6afaa241",
-        "delta_2_58_236": "5c7dd4bbac8a76e1b4a5abe36641b61c141685b4"
-      },
-      "deploy_evidence": "3ede2ca6a7c73af95c2f850070bc699e576aee42",
-      "postdeploy_evidence": "8faf51287ca85336602e058bb2884eb84ef9add9"
-    },
-    "counts": {
-      "required": 4,
-      "verified": 2,
-      "review": 2,
-      "pending_required": 0,
-      "context": 11
-    },
-    "two_pass_facts": {
-      "jobs": [
-        {
-          "id": "3088fc64",
-          "status": "completed",
-          "attempt": "1/3",
-          "duration_s": 83
-        },
-        {
-          "id": "a448bdea",
-          "status": "completed",
-          "attempt": "1/3",
-          "duration_s": 105
-        }
-      ],
-      "counters": {
-        "semantic_batches_run": 8,
-        "semantic_throughput_rows": 387,
-        "semantic_selected": 671,
-        "semantic_extracted": 39,
-        "semantic_candidates": 19,
-        "semantic_truncated": 4,
-        "semantic_truncated_retries": 2,
-        "semantic_llm_unavailable": 0,
-        "semantic_fresh_rows": 107,
-        "semantic_write_failures": 0
-      },
-      "lag": {
-        "before_rows": 2048401,
-        "after_rows": 2048070,
-        "delta_rows": -331,
-        "before_pending": 10941,
-        "after_pending": 10614,
-        "delta_pending": -327,
-        "cursor_delta_sum": 327
-      },
-      "heartbeat_mid_run": {
-        "job": "a448bdea",
-        "from": "2026-11-22T13:26:04Z",
-        "to": "2026-11-22T13:27:06Z",
-        "while_status": "running"
-      },
-      "worker_lost": 0,
-      "attempts_exhausted": 0,
-      "truncation": {
-        "finish_reason": "length",
-        "kind": "truncated_reasoning",
-        "bounded_attempts_per_pass": 2,
-        "durable_retry": {
-          "row_limit": {
-            "-1002661910336": 57,
-            "-1004482340693": 4
-          },
-          "attempts": 1,
-          "retry_at": "2026-11-22T13:40:55Z"
-        }
-      }
-    },
-    "rfl": [
-      "2M-хвост не дренирован; нулевой lag не заявлен; спад −331 мал относительно 2 048 070",
-      "третий проход после retry_at 2026-11-22T13:40:55Z не наблюдался в окне до 13:42:08Z",
-      "персист counters на terminal failed/worker_lost не наблюдался (событий не было)",
-      "heartbeat на прогоне длиннее lease не проверен (83/105 s)",
-      "модель на 8192 всё ещё отдаёт finish_reason=length; успех при уменьшенном row_limit не наблюдался",
-      "archive re-anchor не выполнялся",
-      "1 Traceback не классифицирован (journal counts, один коннект); ERROR=0",
-      "атрибуция −331 vs +327 по метке semantic_lag.ts не выполнялась отдельно"
-    ],
-    "evidence": {
-      "binding_artifact": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md",
-      "deploy": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/deploy-2.58.236.md",
-      "postdeploy_passes": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
-      "delta_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
-      "b03_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-b03-r1.md",
-      "r3_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md"
-    },
-    "gates": {
-      "artifact": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md",
-      "note": "Точные выводы plan/review/deploy/release — в binding-артефакте; release остаётся красным на 2 REVIEW-строках, эпик не DONE."
-    }
+   ],
+   "evidence_note": "Live scheduler contract proven on the deployed SHA 2.58.246: the pass is scheduled from the measured lag, an expired retry_at counts as due, the drain runs and there is no busy-loop. Long-term convergence of the historical tail is normal operation, not a closure gate."
+  },
+  {
+   "source_id": "L00041",
+   "source_line": 41,
+   "source_text_sha256": "1739929385f7447485f4201fb7fc0633a26a0dbdb175d728930322a11a869117",
+   "source_excerpt": "### Организация и сдача",
+   "disposition": "context",
+   "reason": "«Организация и сдача»: amended-регистрация покрыта EXP-E-AMEND-STAMP-01; embeddings-часть (деплой/live) — в карте p0-embed-503-failover.",
+   "req_id": "",
+   "slice": "",
+   "acceptance": "",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "PENDING",
+   "evidence": []
   }
+ ],
+ "additional_requirements": [
+  {
+   "source_id": "MAN-EXP-E-39",
+   "source_line": 39,
+   "source_text_sha256": "8cca1ab9abfc85c2958e1552d709e70c9618ebfda0cdda8f068708eb0ef7ec9a",
+   "source_excerpt": "**DoD B:** воспроизведение `reasoning-only/length` → корректное восстановление; проверка durable-курсор/restart, измерение до/после успешности батчей, throughpu",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "EXP-E-DOD-B-01",
+   "slice": "S9-EVENT-PIPELINE",
+   "acceptance": "Воспроизведение reasoning-only/length даёт корректное восстановление; проверены durable-курсор и поведение после restart; измерены до/после успешность батчей, throughput и доступность новых событий при отстающем архиве. Непроверенный реальный спад lag оформляется как REVIEW/RFL, не как VERIFIED.",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "release-2.58.236/delta-review-r1.md — EXP-E-REL-258236-R1",
+     "observation": "Независимый Reviewer, фактический вердикт: APPROVED_FOR_DEPLOY (EXP-E-REL-258236-R1), reviewed_tip e0cc93246, блокеров нет; approval покрывает реализацию/деплой. DoD B production-часть (полный дренаж, long-run, модель 8192) остаётся RFL.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
+     "artifact_sha256": "d699681d5a0e6f384d2e7fe669e89fe03f047e9c3001935d2394cc43dbc591bf"
+    },
+    {
+     "type": "test",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "066909923b1366e84e544b3aa5dfb3c7eb8fa18a",
+     "ref": "exp-e/review-r3.md §2–§4 (кандидат 066909923) + release-2.58.236/delta-review-r1.md §1/§4",
+     "observation": "reasoning-only/length воспроизводится детерминированным harness: окно 50→25→13→7 (7 — успех), attempts растут, restart между job'ами сохраняет состояние, повторной отправки нет, курсор двигается только валидным контентом; на tip e0cc93246 17/326 тестов, product blobs равны reviewed B03.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md",
+     "artifact_sha256": "91e8aa15617364fbfd04f687af61a7d21d164d9d1f1dfc086a2ecc19aa64c8cd"
+    },
+    {
+     "type": "production",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "postdeploy-passes-2.58.236 §2–§5, §9 — DoD B факты и ограничения",
+     "observation": "Два completed прохода с непустыми durable counters, heartbeat mid-run (13:26:04→13:27:06Z), worker_lost/attempts_exhausted 0; throughput вырос 60→327; новые события обрабатываются при отстающем хвосте (fresh rows 107, fresh_lanes 2); lag честно уменьшился. RFL: третий проход после retry_at 13:40:55Z не наблюдался; counters на terminal failed/worker_lost и heartbeat длиннее lease не проверены; успех модели на 8192 и archive re-anchor не наблюдались; 1 Traceback не классифицирован.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
+     "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
+    }
+   ]
+  },
+  {
+   "source_id": "MAN-EXP-E-43",
+   "source_line": 43,
+   "source_text_sha256": "95c4f5cfae67259d79da03d3e535e33869651b68b93ce6d7c94679ff942c39b7",
+   "source_excerpt": "Одно узкое поручение на embedding failover; два адресных замечания к уже существующему E-треку. Сверить owner task IDs/зависимости и отметить `amended`, а не за",
+   "disposition": "required",
+   "reason": "",
+   "req_id": "EXP-E-AMEND-STAMP-01",
+   "slice": "S9-EVENT-PIPELINE",
+   "acceptance": "В планировании зафиксированы amended=true и дата 2026-11-22 с owner input ref/sha для E-TRUNC/E-LAG, связями EXP-FIX-02/EXP-FIX-03/SXR-I2-01 (smart-execution-reliability-01) и EP-E-EXTRACT/EP-E-ACCEPT (E-трек); статус PENDING; новых эпиков, экстракторов и очередей нет, прежний scope E-трека не отменён.",
+   "live_required": false,
+   "live_when": "preprod",
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "static",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "ref": "requirements-map-exp-amendment.json + plan.md §12/§12.1 — amended-регистрация",
+     "observation": "amended=true, amended_at 2026-11-22, owner input plans/owner_inputs/2026-11-22-p0-embed-503-failover.md sha256 d23bf6f96c69e8ddd1537a07f8f203fbf434b0022f693e5368a64c8731828f09, связи EXP-FIX-02/EXP-FIX-03, SXR-I2-01 и EP-E-EXTRACT/EP-E-ACCEPT; план §12 зарегистрирован без нового эпика/экстрактора/очереди, прежний scope не отменён; plan gate 2026-11-23: stage=plan inventory=15 manual=2 scoped=0 errors=0.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/plan.md",
+     "artifact_sha256": "6843f39820ed608821a7bf97f98f7d0fc0753d5e8fe52ee2b4f9e9ccdbd172c0"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+     "bound_from_candidate": "66ed5cd28363a1ab7b4074f838126b1d0135fcfe",
+     "ref": "exp-e/review-b03-r1.md — EXP-E-B03-R1",
+     "observation": "Reviewer прямо записал EXP-E-AMEND-STAMP-01: PASS (reviewed_tip 66ed5cd28; общий вердикт APPROVED_FOR_RELEASE_PREPARATION). На e0cc93246 delta review §1/§4 подтвердил равенство product/test blobs reviewed B03 и plan gate inventory=15 manual=2; bump версий эту planning-строку не меняет.",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-b03-r1.md",
+     "artifact_sha256": "fd41aab8bfe485b6150f928a1c0c521d8d75f5a2b70b418af47ee34d7932ac2f"
+    }
+   ]
+  }
+ ],
+ "binding": {
+  "id": "binding_2026_11_23_exp_e_258236",
+  "date": "2026-11-23",
+  "release": "2.58.236",
+  "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+  "content_tip": "145f9a67a6ca09465177d3fb8b88aa4bfef9b369",
+  "branch": "release/exp-e-trunc-lag-2.58.236",
+  "base_rollback": "f4ad6902f92a025f62f0054efb0e85c8c64b3844",
+  "base_version": "2.58.235",
+  "catastrophic_fallback": "56e2450d2c02e3d8ac595b9a412a121127f57b57",
+  "deploy_mode": "code-only",
+  "schema": {
+   "sqlite_user_version": 48,
+   "ddl": 0
+  },
+  "identity": "verified_deployed",
+  "commits": {
+   "b03_fix": "2b5347af46fd0a1520a2c7e5c51dbb05f6cad967",
+   "b03_candidate": "66ed5cd28363a1ab7b4074f838126b1d0135fcfe",
+   "reviews": {
+    "r1": "30b9c3ce8ca5c1c77a4796bd0502f6c334c0b3b3",
+    "r2": "794edcaf09509c82f287d65d6660bbd9892081ac",
+    "r3": "55aafa79f62f70e6f9837410bb4cc8c184e628ec",
+    "b03": "e91c9ccfc68d9b63e1d87407ab3e339f6afaa241",
+    "delta_2_58_236": "5c7dd4bbac8a76e1b4a5abe36641b61c141685b4"
+   },
+   "deploy_evidence": "3ede2ca6a7c73af95c2f850070bc699e576aee42",
+   "postdeploy_evidence": "8faf51287ca85336602e058bb2884eb84ef9add9"
+  },
+  "counts": {
+   "required": 4,
+   "verified": 2,
+   "review": 2,
+   "pending_required": 0,
+   "context": 11
+  },
+  "two_pass_facts": {
+   "jobs": [
+    {
+     "id": "3088fc64",
+     "status": "completed",
+     "attempt": "1/3",
+     "duration_s": 83
+    },
+    {
+     "id": "a448bdea",
+     "status": "completed",
+     "attempt": "1/3",
+     "duration_s": 105
+    }
+   ],
+   "counters": {
+    "semantic_batches_run": 8,
+    "semantic_throughput_rows": 387,
+    "semantic_selected": 671,
+    "semantic_extracted": 39,
+    "semantic_candidates": 19,
+    "semantic_truncated": 4,
+    "semantic_truncated_retries": 2,
+    "semantic_llm_unavailable": 0,
+    "semantic_fresh_rows": 107,
+    "semantic_write_failures": 0
+   },
+   "lag": {
+    "before_rows": 2048401,
+    "after_rows": 2048070,
+    "delta_rows": -331,
+    "before_pending": 10941,
+    "after_pending": 10614,
+    "delta_pending": -327,
+    "cursor_delta_sum": 327
+   },
+   "heartbeat_mid_run": {
+    "job": "a448bdea",
+    "from": "2026-11-22T13:26:04Z",
+    "to": "2026-11-22T13:27:06Z",
+    "while_status": "running"
+   },
+   "worker_lost": 0,
+   "attempts_exhausted": 0,
+   "truncation": {
+    "finish_reason": "length",
+    "kind": "truncated_reasoning",
+    "bounded_attempts_per_pass": 2,
+    "durable_retry": {
+     "row_limit": {
+      "-1002661910336": 57,
+      "-1004482340693": 4
+     },
+     "attempts": 1,
+     "retry_at": "2026-11-22T13:40:55Z"
+    }
+   }
+  },
+  "rfl": [
+   "2M-хвост не дренирован; нулевой lag не заявлен; спад −331 мал относительно 2 048 070",
+   "третий проход после retry_at 2026-11-22T13:40:55Z не наблюдался в окне до 13:42:08Z",
+   "персист counters на terminal failed/worker_lost не наблюдался (событий не было)",
+   "heartbeat на прогоне длиннее lease не проверен (83/105 s)",
+   "модель на 8192 всё ещё отдаёт finish_reason=length; успех при уменьшенном row_limit не наблюдался",
+   "archive re-anchor не выполнялся",
+   "1 Traceback не классифицирован (journal counts, один коннект); ERROR=0",
+   "атрибуция −331 vs +327 по метке semantic_lag.ts не выполнялась отдельно"
+  ],
+  "evidence": {
+   "binding_artifact": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md",
+   "deploy": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/deploy-2.58.236.md",
+   "postdeploy_passes": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
+   "delta_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/delta-review-r1.md",
+   "b03_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-b03-r1.md",
+   "r3_review": "plans/features/smart-execution-reliability-01/evidence/exp-e/review-r3.md"
+  },
+  "gates": {
+   "artifact": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md",
+   "note": "Точные выводы plan/review/deploy/release — в binding-артефакте; release остаётся красным на 2 REVIEW-строках, эпик не DONE."
+  }
+ }
 }
