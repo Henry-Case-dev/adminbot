@@ -1547,12 +1547,40 @@
    "acceptance": "Изменение только провайдера или ключа не показывает предупреждение о перестройке памяти и не создаёт поколение/rebuild; проверка раздела «Модели и подключения» на desktop и mobile, плюс отсутствие побочных записей поколений.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "21da28821",
+     "ref": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-r2.md",
+     "artifact_sha256": "bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "ref": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md",
+     "artifact_sha256": "688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "release": "2.58.245",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+     "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "ref": "release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "observation": "Deployed exact e3467ccb7 (manifest deployed_sha == checkout_sha, version_provenance runtime=manifest=2.58.245), health local+public 200, NRestarts 0, schema v48 / 129 tables / ddl_sha16 identical to the pre-deploy backup => DDL 0; embedding config byte-identical (gemini-embedding-001/3072/api.nano-gpt.com, PG digest unchanged), pending=null, 0 model_swap: generations, no rebuild started; six embedding-change routes mounted and 401 without auth; embed smoke 3072 dims in 1.12 s and KNN self-match rank 1 cosine 0.992408; version pins 18x ?v=2.58.245 with 0 stale; 0 ERROR/Traceback, 0 secret hits; backup predeploy-258245 6 139 715 584 B sha 284d07a9 quick_check ok, pool keep=2, 52.1 GB free."
+    }
+   ],
    "covers_existing_req_ids": [
     "ACC-11"
    ],
@@ -1565,7 +1593,8 @@
    "related_owner_input_lines": [
     38,
     39
-   ]
+   ],
+   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: live preview on a real admin session (provider-only edit produces no generation and no warning). Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
   },
   {
    "source_id": "MODEL-SWAP-02",
@@ -1579,12 +1608,40 @@
    "acceptance": "При выборе другой модели или параметров, меняющих векторное пространство, раздел «Модели и подключения» показывает явное предупреждение: какая модель использовалась раньше, какая выбрана теперь и почему необходима перестройка векторного индекса; до подтверждения rebuild не стартует.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "21da28821",
+     "ref": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-r2.md",
+     "artifact_sha256": "bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "ref": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md",
+     "artifact_sha256": "688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "release": "2.58.245",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+     "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "ref": "release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "observation": "Deployed exact e3467ccb7 (manifest deployed_sha == checkout_sha, version_provenance runtime=manifest=2.58.245), health local+public 200, NRestarts 0, schema v48 / 129 tables / ddl_sha16 identical to the pre-deploy backup => DDL 0; embedding config byte-identical (gemini-embedding-001/3072/api.nano-gpt.com, PG digest unchanged), pending=null, 0 model_swap: generations, no rebuild started; six embedding-change routes mounted and 401 without auth; embed smoke 3072 dims in 1.12 s and KNN self-match rank 1 cosine 0.992408; version pins 18x ?v=2.58.245 with 0 stale; 0 ERROR/Traceback, 0 secret hits; backup predeploy-258245 6 139 715 584 B sha 284d07a9 quick_check ok, pool keep=2, 52.1 GB free."
+    }
+   ],
    "covers_existing_req_ids": [
     "IDENT-07"
    ],
@@ -1596,7 +1653,8 @@
    "source_owner_input_excerpt": "- Показать понятное визуальное предупреждение непосредственно в разделе «Модели и подключения».",
    "related_owner_input_lines": [
     42
-   ]
+   ],
+   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: live preview with a real model change: warning names both models and the ACTUAL new dimension from the probe; config not persisted before confirm. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
   },
   {
    "source_id": "MODEL-SWAP-03",
@@ -1610,12 +1668,40 @@
    "acceptance": "После подтверждения запускается фоновая перестройка производных векторов: видны прогресс, число обработанных записей, ошибки и состояние; после рестарта работа продолжается с сохранённого места, отмена и сбой не разрушают текущее состояние; бот и память остаются доступны (наблюдаемый сценарий с рестартом).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "21da28821",
+     "ref": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-r2.md",
+     "artifact_sha256": "bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "ref": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md",
+     "artifact_sha256": "688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "release": "2.58.245",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+     "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "ref": "release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "observation": "Deployed exact e3467ccb7 (manifest deployed_sha == checkout_sha, version_provenance runtime=manifest=2.58.245), health local+public 200, NRestarts 0, schema v48 / 129 tables / ddl_sha16 identical to the pre-deploy backup => DDL 0; embedding config byte-identical (gemini-embedding-001/3072/api.nano-gpt.com, PG digest unchanged), pending=null, 0 model_swap: generations, no rebuild started; six embedding-change routes mounted and 401 without auth; embed smoke 3072 dims in 1.12 s and KNN self-match rank 1 cosine 0.992408; version pins 18x ?v=2.58.245 with 0 stale; 0 ERROR/Traceback, 0 secret hits; backup predeploy-258245 6 139 715 584 B sha 284d07a9 quick_check ok, pool keep=2, 52.1 GB free."
+    }
+   ],
    "covers_existing_req_ids": [
     "DEC-13",
     "DEC-15"
@@ -1631,7 +1717,8 @@
     45,
     46,
     47
-   ]
+   ],
+   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: first real model change: background rebuild, progress/cancel/resume, crash-recovery on the production index. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
   },
   {
    "source_id": "MODEL-SWAP-04",
@@ -1645,12 +1732,40 @@
    "acceptance": "Пока новый индекс строится, поиск продолжает использовать прежний векторный индекс через совместимую модель; при её недоступности остаются FTS, графовые связи, эпизоды, архив и оперативный контекст; перестройка не даёт пустых ответов памяти.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "21da28821",
+     "ref": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-r2.md",
+     "artifact_sha256": "bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "ref": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md",
+     "artifact_sha256": "688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "release": "2.58.245",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+     "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "ref": "release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "observation": "Deployed exact e3467ccb7 (manifest deployed_sha == checkout_sha, version_provenance runtime=manifest=2.58.245), health local+public 200, NRestarts 0, schema v48 / 129 tables / ddl_sha16 identical to the pre-deploy backup => DDL 0; embedding config byte-identical (gemini-embedding-001/3072/api.nano-gpt.com, PG digest unchanged), pending=null, 0 model_swap: generations, no rebuild started; six embedding-change routes mounted and 401 without auth; embed smoke 3072 dims in 1.12 s and KNN self-match rank 1 cosine 0.992408; version pins 18x ?v=2.58.245 with 0 stale; 0 ERROR/Traceback, 0 secret hits; backup predeploy-258245 6 139 715 584 B sha 284d07a9 quick_check ok, pool keep=2, 52.1 GB free."
+    }
+   ],
    "covers_existing_req_ids": [
     "DEC-10",
     "DEC-14"
@@ -1660,7 +1775,8 @@
    "source_owner_input_sha256": "6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d",
    "source_owner_input_line": 49,
    "source_owner_input_line_sha256": "ac10b1d80466ae58da2e6ea96b00faf1aa8aba10b283cc92947b7824654a230f",
-   "source_owner_input_excerpt": "Пока новый индекс строится, продолжать использовать прежний векторный индекс через совместимую модель, если она доступна. При её недоступности сохранять остальные механизмы памяти: FTS, графовые связи, эпизоды, архив, оп"
+   "source_owner_input_excerpt": "Пока новый индекс строится, продолжать использовать прежний векторный индекс через совместимую модель, если она доступна. При её недоступности сохранять остальные механизмы памяти: FTS, графовые связи, эпизоды, архив, оп",
+   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: during that real build: old index keeps serving, effective config unchanged, fallback channels unchanged. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
   },
   {
    "source_id": "MODEL-SWAP-05",
@@ -1674,12 +1790,40 @@
    "acceptance": "Несовместимые векторы не смешиваются в одном поисковом пространстве; переключение на новое поколение индекса выполняется только после подтверждённой готовности; переиспользуются существующие поколения, recovery и backfill; перестраиваются только производные векторные индексы, а исходная история, факты, эпизоды и уроки не меняются (счётчики неизменны).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "21da28821",
+     "ref": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-r2.md",
+     "artifact_sha256": "bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69"
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "ref": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md",
+     "artifact_sha256": "688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "release": "2.58.245",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+     "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "ref": "release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+     "observation": "Deployed exact e3467ccb7 (manifest deployed_sha == checkout_sha, version_provenance runtime=manifest=2.58.245), health local+public 200, NRestarts 0, schema v48 / 129 tables / ddl_sha16 identical to the pre-deploy backup => DDL 0; embedding config byte-identical (gemini-embedding-001/3072/api.nano-gpt.com, PG digest unchanged), pending=null, 0 model_swap: generations, no rebuild started; six embedding-change routes mounted and 401 without auth; embed smoke 3072 dims in 1.12 s and KNN self-match rank 1 cosine 0.992408; version pins 18x ?v=2.58.245 with 0 stale; 0 ERROR/Traceback, 0 secret hits; backup predeploy-258245 6 139 715 584 B sha 284d07a9 quick_check ok, pool keep=2, 52.1 GB free."
+    }
+   ],
    "covers_existing_req_ids": [
     "DEC-12",
     "DEC-13",
@@ -1693,7 +1837,8 @@
    "source_owner_input_excerpt": "Не смешивать несовместимые векторы в одном поисковом пространстве. Переключение на новое поколение индекса выполнять после подтверждения его готовности. Переиспользовать существующий механизм поколений, recovery и backfi",
    "related_owner_input_lines": [
     53
-   ]
+   ],
+   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: activation only after every target is ready; source-space guard on the real data; no source facts modified. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
   }
  ],
  "items": [
@@ -3252,5 +3397,30 @@
   "delta_review_sha256": "3d67ddd75d05f101ac8a2e2df097c391ef4f1ee7e39fc64c2e099a7512ca9d02",
   "deploy_sha256": "f25475531b4f58c34223b251b14d1c2a02346a47995ae75832c3d4a90546701e",
   "note": "SIMPL-01..07 closed on the deployed tree. The environment live gate was proven on 2.58.240 and re-proven on 2.58.241 for the candidate code itself. Remaining in this map: MODEL-SWAP-01..05 (future model-change UX) stay PENDING."
+ },
+ "binding_2026_11_25_2_58_245": {
+  "at": "2026-11-25",
+  "release": "2.58.245",
+  "deployed": "e3467ccb787709650af3f493a88861e60ac51684",
+  "base_rollback": "5621bda8d",
+  "rows": [
+   "MODEL-SWAP-01",
+   "MODEL-SWAP-02",
+   "MODEL-SWAP-03",
+   "MODEL-SWAP-04",
+   "MODEL-SWAP-05"
+  ],
+  "status": "MODEL-SWAP-01..05 PENDING -> READY_FOR_LIVE (review r2 PASS + delta review APPROVED_FOR_DEPLOY + deploy evidence)",
+  "review_r2": "evidence/model-swap/review-r2.md#sha256=bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69",
+  "delta_review": "evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+  "deploy": "evidence/release-2.58.245/deploy-2.58.245.md#sha256=8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced",
+  "future_proof": {
+   "MODEL-SWAP-01": "live preview on a real admin session (provider-only edit produces no generation and no warning)",
+   "MODEL-SWAP-02": "live preview with a real model change: warning names both models and the ACTUAL new dimension from the probe; config not persisted before confirm",
+   "MODEL-SWAP-03": "first real model change: background rebuild, progress/cancel/resume, crash-recovery on the production index",
+   "MODEL-SWAP-04": "during that real build: old index keeps serving, effective config unchanged, fallback channels unchanged",
+   "MODEL-SWAP-05": "activation only after every target is ready; source-space guard on the real data; no source facts modified"
+  },
+  "note": "Deployment did not change the embedding model and started no swap; the honest live proof for 03/04/05 requires a real model change performed by agents (not the owner). No VERIFIED claim was made."
  }
 }
