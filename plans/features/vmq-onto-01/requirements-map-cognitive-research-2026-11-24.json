@@ -15,7 +15,7 @@
    "source_id": "RSCH-01",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Сравнение охватывает Hindsight, EverMemOS, HeLa-Mem, A-MEM, Graphiti, RecMem и исследования эпизодической памяти 2025-26 (по каждому: что именно предлагает и чем отличается).",
    "verification_tier": "engineering",
@@ -27,6 +27,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -35,7 +46,7 @@
    "source_id": "RSCH-02",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Сравнение явно соотнесено с существующими механизмами проекта: EpisodeService, Memory Communities, GraphRAG, VMQ, SourceRef и единый retrieval.",
    "verification_tier": "engineering",
@@ -47,6 +58,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -55,7 +77,7 @@
    "source_id": "RSCH-03",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Перечислены только ПОДТВЕРЖДЁННЫЕ разрывы (с указанием, чем подтверждены); выдуманные/предположительные разрывы не выдаются за факт.",
    "verification_tier": "engineering",
@@ -67,6 +89,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -75,7 +108,7 @@
    "source_id": "RSCH-04",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Для каждого подтверждённого разрыва указаны минимальное улучшение, его стоимость и измеримая метрика.",
    "verification_tier": "engineering",
@@ -87,6 +120,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -95,7 +139,7 @@
    "source_id": "RSCH-05",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Опубликован короткий engineering doc по запланированному пути evidence/mem07/cognitive-memory-research.md.",
    "verification_tier": "engineering",
@@ -107,6 +151,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -115,7 +170,7 @@
    "source_id": "RSCH-06",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Ограничения соблюдены: не создано новое хранилище/поиск/эмбеддинги/LLM, apinet не перестроен, synthetic forgetting не введён.",
    "verification_tier": "engineering",
@@ -127,6 +182,17 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   },
@@ -135,7 +201,7 @@
    "source_id": "RSCH-07",
    "slice": "VMQ-RSR",
    "disposition": "required",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "priority": "P3",
    "acceptance": "Исследование неблокирующее: не блокирует TIME-03 и независимые задачи; новых эпиков/очередей/гейтов не создано.",
    "verification_tier": "engineering",
@@ -147,9 +213,37 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
      "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED",
+     "candidate_commit": "26b8880c",
+     "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
+     "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+     "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
+     "bound_from_candidate": "26b8880c"
     }
    ]
   }
  ],
- "additional_requirements": []
+ "additional_requirements": [],
+ "binding_2026_11_25_cognitive_review": {
+  "at": "2026-11-25",
+  "review": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
+  "artifact": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md#sha256=a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
+  "rows": "RSCH-01..07 REVIEW -> VERIFIED",
+  "blocking_findings": 0,
+  "nonblocking": [
+   "NB-1",
+   "NB-2",
+   "NB-3",
+   "NB-4",
+   "NB-5",
+   "NB-6",
+   "NB-7"
+  ],
+  "note": "Nonblocking research task; no new epic/gate; NB-1 errata is recorded in plans/backlog.md for a future slice."
+ }
 }

@@ -3013,3 +3013,17 @@ From `plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md` (independent r
 - Accepted RFL: `R01` exact id of the previous window's zero-proposed job (data were in the same pass; only the printout was truncated) and `R02` per-lesson refusal reason (derivable read-only via `_preference_evidence`/`learning_enabled_for_chat`, so the "SQL cannot show it" wording was wrong).
 - Backlog: `N01` 150+16 vs 164 and 294-233 vs 61 counters; `N02` 76 vs 72 parse and 4 555 vs 4 343 extracted (archive band explanation); `N03` 80/150 detail and 5 NULLs; `N04` 24h=3 jobs vs 57; `N05` §4 candidate framing.
 - M5C is not closed by this row: 408/451/454/S15-1-07/AC-17 stay REVIEW and MAC-M5-01 PENDING; M6 only after M5C closure.
+
+## Cognitive-memory research review - non-blocking findings (2026-11-25)
+
+From `plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md` (independent review of the artifact `.../mem07/cognitive-memory-research.md`, sha256 `a28e9821...`, verdict APPROVED, 7/7 rows). Everything below is BACKLOG ONLY; the research task is closed and nothing here blocks TIME-03 or the queue.
+
+- `RSCH-NB-1` (most useful): the document states that direct memory paths use no stored episodes at all. That is true for the audited snapshot `26b8880c`, but after RC7 (2.58.243/2.58.244) a story -> message-anchor bridge exists in the direct path (`_episode_candidates(top_k=16)` -> `story_message_anchors`, cap 8). The recommendation (MI-1) is unaffected, but its cost estimate is too high and a future slice must start from the bridge, not from "no episodes".
+- `RSCH-NB-2` - the channel enumeration omits `subject` and `recent` memory channels.
+- `RSCH-NB-3` - `weighted_modularity_local_moving` is an algorithm id, not a callable function name.
+- `RSCH-NB-4` - `graph_facts_vec` is a vec0 table with `EMBEDDING_DIM=3072`; apinet is only one provider, not the storage.
+- `RSCH-NB-5` - SourceRef / GraphRAG / VMQ are described by mechanism rather than by their canonical contract names.
+- `RSCH-NB-6` - the four Graphiti time semantics are not literally named in the v1 HTML source.
+- `RSCH-NB-7` - the CCN 2025 abstract could not be fetched from the environment (DNS), so that reference stays unverified; all other cited references were verified (arXiv/ACL/NeurIPS/PMLR).
+
+Next real event: a future cognitive-memory improvement slice (MI-1..MI-5 in the document) - none is admitted to the queue today.
