@@ -3055,3 +3055,15 @@ From `plans/features/unified-reply/evidence/p0-answer-finalization-review-r1.md`
 - `P0-AQ-R1-N2` - the legacy `clarification_question` path (L1 off / L2 refusal) still produces a fixed question; functional legacy behaviour, not part of this contract.
 - `P0-AQ-R1-N3` - top-level operational error notices (`CHAT_ERROR_PHRASES`, cooldown/lock, `DEFAULT_NO_KEY_REPLY`) remain pre-existing and were not converted; they do not substitute for a fulfilled request.
 - `P0-AQ-R1-N4` - the factcheck `_temporal_fallback_text` remains the closest residual to the no-hardcode rule inside a specialised evidence contract; revisit only if that contract changes.
+
+## P0 lane B review - non-blocking findings (2026-11-25)
+
+From `plans/features/vmq-onto-01/evidence/p0-memory-relevance-review-r1.md` (sha256 `06118384…`). BACKLOG ONLY; the two High blockers (`P0M-R1-F1`, `P0M-R1-F2`) are being fixed.
+
+- `P0M-R1-N2` - `subject_mismatch` diagnostics still fire when author != subject; diagnostic only, no behaviour change.
+- `P0M-R1-N3` - several new tests lack discriminating power for edge cases (documented in the artifact); strengthen only if that area is touched again.
+- `P0M-R1-N5` - a new `order="time"` for quantitative ranges has no test; add one when that path is next modified.
+- `P0M-R1-N6` - the replay proof runs without the Writer, so it localises retrieval causes only (honest limitation, not a defect).
+- `P0M-R1-N8` - the fact legs cannot be checked on the old local archive schema; remains a documented proof limitation.
+- `P0M-B1` - messages have no embeddings/index of their own, so originals stay lexical; a message-level index is a larger change outside this P0.
+- `P0M-B2` - a structural author/period field in L1 would make the memory leg self-sufficient; deliberately not added in this P0 (owner forbids a second classifier).
