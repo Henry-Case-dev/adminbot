@@ -3046,3 +3046,12 @@ From `plans/features/smart-execution-reliability-01/evidence/release-2.58.246/de
 - `REL246-DR1-N4` - the experience-review tick writes one INFO line per tick; if the cadence is ever tightened, consider log volume.
 
 Next real event: the next change in the experience scheduler or `web/api/routes.py`.
+
+## P0 lane A review - non-blocking findings (2026-11-25)
+
+From `plans/features/unified-reply/evidence/p0-answer-finalization-review-r1.md` (sha256 `4368773b…`). BACKLOG ONLY; the single blocker `P0-AQ-FIN-F6-DELIVERED-ARTIFACT` is being fixed.
+
+- `P0-AQ-R1-N1` - the source-scan test that asserts no hardcoded reply constructions covers only `tool_loop.py`; extend it to the other publication modules when that area is next touched.
+- `P0-AQ-R1-N2` - the legacy `clarification_question` path (L1 off / L2 refusal) still produces a fixed question; functional legacy behaviour, not part of this contract.
+- `P0-AQ-R1-N3` - top-level operational error notices (`CHAT_ERROR_PHRASES`, cooldown/lock, `DEFAULT_NO_KEY_REPLY`) remain pre-existing and were not converted; they do not substitute for a fulfilled request.
+- `P0-AQ-R1-N4` - the factcheck `_temporal_fallback_text` remains the closest residual to the no-hardcode rule inside a specialised evidence contract; revisit only if that contract changes.
