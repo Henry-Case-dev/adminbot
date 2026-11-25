@@ -1,0 +1,225 @@
+{
+ "A_catalog_default_unsaved": {
+  "synthetic_count": 157,
+  "values": {
+   "memory.random_enabled": true,
+   "memory.random_uses_conversation_variant": true,
+   "memory.random_uses_memory_recall": true,
+   "memory.random_uses_archive_sample": true,
+   "memory.random_uses_belief_review": true,
+   "memory.random_uses_association_pair": true,
+   "memory.random_uses_ui_visualization": true,
+   "flags.memory_communities_enabled": true,
+   "flags.memory_search_enabled": true
+  },
+  "in_PRODUCT_DEFAULTS": {
+   "memory.random_enabled": true,
+   "memory.random_uses_conversation_variant": "<absent>",
+   "memory.random_uses_memory_recall": "<absent>",
+   "memory.random_uses_archive_sample": "<absent>",
+   "memory.random_uses_belief_review": "<absent>",
+   "memory.random_uses_association_pair": "<absent>",
+   "memory.random_uses_ui_visualization": "<absent>",
+   "flags.memory_communities_enabled": "<absent>",
+   "flags.memory_search_enabled": true
+  },
+  "in__PG_ONLY_BOOL_DEFAULTS": {
+   "memory.random_enabled": true,
+   "memory.random_uses_conversation_variant": true,
+   "memory.random_uses_memory_recall": true,
+   "memory.random_uses_archive_sample": true,
+   "memory.random_uses_belief_review": true,
+   "memory.random_uses_association_pair": true,
+   "memory.random_uses_ui_visualization": true,
+   "flags.memory_communities_enabled": true,
+   "flags.memory_search_enabled": true
+  }
+ },
+ "A_saved_off_preserved": {
+  "key_resynthesized": false,
+  "effective_catalog_value": false
+ },
+ "B_emergency_block_axis": {
+  "B1_unsaved_chat_global_default_ON": {
+   "chat_state": "inherit",
+   "desired": true,
+   "source": "default",
+   "global_value": true,
+   "global_source": "default",
+   "emergency_block": false,
+   "effective_runtime": true,
+   "reason_code": null
+  },
+  "B2_global_ON_plus_emergency_block": {
+   "chat_state": "inherit",
+   "desired": true,
+   "source": "global",
+   "global_value": true,
+   "global_source": "global",
+   "emergency_block": true,
+   "effective_runtime": false,
+   "reason_code": "emergency_block"
+  },
+  "B3_saved_chat_OFF": {
+   "chat_state": "off",
+   "desired": false,
+   "source": "chat",
+   "global_value": true,
+   "global_source": "global",
+   "emergency_block": false,
+   "effective_runtime": false,
+   "reason_code": "capability_off"
+  },
+  "B4_saved_chat_OFF_plus_emergency_block": {
+   "chat_state": "off",
+   "desired": false,
+   "source": "chat",
+   "global_value": true,
+   "global_source": "global",
+   "emergency_block": true,
+   "effective_runtime": false,
+   "reason_code": "emergency_block"
+  }
+ },
+ "B_constants": {
+  "REASON_EMERGENCY_BLOCK": "emergency_block",
+  "REASON_CAPABILITY_OFF": "capability_off",
+  "SOURCE_DEFAULT": "default"
+ },
+ "C_new_chat_policy": {
+  "explicit_off_features": {
+   "permsoc": {
+    "chat_state": "off",
+    "desired": false,
+    "source": "chat",
+    "effective_runtime": false,
+    "reason_code": "capability_off"
+   },
+   "dream": {
+    "chat_state": "off",
+    "desired": false,
+    "source": "chat",
+    "effective_runtime": false,
+    "reason_code": "capability_off"
+   },
+   "nostalgia": {
+    "chat_state": "off",
+    "desired": false,
+    "source": "chat",
+    "effective_runtime": false,
+    "reason_code": "capability_off"
+   },
+   "lore_auto": {
+    "chat_state": "off",
+    "desired": false,
+    "source": "chat",
+    "effective_runtime": false,
+    "reason_code": "capability_off"
+   }
+  },
+  "non_consent_capability_unset": {
+   "chat_state": "inherit",
+   "desired": true,
+   "source": "default",
+   "effective_runtime": true,
+   "reason_code": null
+  }
+ },
+ "D_registry": {
+  "module_count": 22,
+  "visible_dto_count": 21,
+  "ids": [
+   "budgets",
+   "character",
+   "checkup",
+   "direct",
+   "embeddings",
+   "experience",
+   "factcheck",
+   "factcheck_temporal",
+   "images",
+   "initiative",
+   "media_download",
+   "nostalgia",
+   "random",
+   "search",
+   "sleep",
+   "stories",
+   "summary",
+   "time",
+   "transcribe",
+   "video_summary",
+   "vision",
+   "web"
+  ],
+  "per_chat_modules": [
+   "budgets",
+   "character",
+   "checkup",
+   "direct",
+   "experience",
+   "factcheck",
+   "images",
+   "initiative",
+   "media_download",
+   "nostalgia",
+   "random",
+   "search",
+   "sleep",
+   "stories",
+   "summary",
+   "time",
+   "transcribe",
+   "video_summary",
+   "vision",
+   "web"
+  ],
+  "master_param_not_in_param_catalog": [
+   "budgets",
+   "character",
+   "checkup",
+   "direct",
+   "experience",
+   "factcheck",
+   "factcheck_temporal",
+   "images",
+   "initiative",
+   "media_download",
+   "nostalgia",
+   "search",
+   "sleep",
+   "stories",
+   "summary",
+   "transcribe",
+   "video_summary",
+   "vision",
+   "web"
+  ],
+  "dto_has_permissions": true,
+  "dto_has_gate": true,
+  "dto_has_catalog_order": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "catalog_order_is_normative_sequence": true
+ }
+}

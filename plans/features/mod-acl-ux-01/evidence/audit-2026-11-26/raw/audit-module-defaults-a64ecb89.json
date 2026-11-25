@@ -1,0 +1,249 @@
+{
+ "PRODUCT_DEFAULTS": {
+  "flags.initiative_enabled": true,
+  "flags.stories_vitrina_enabled": true,
+  "flags.self_model_enabled": true,
+  "memory.experience_learning_enabled": true,
+  "memory.random_enabled": true,
+  "flags.factcheck_enabled": true,
+  "temporal.tool_enabled": true,
+  "flags.vision_enabled": false,
+  "memory.nostalgia_enabled": false,
+  "memory.dream_enabled": false,
+  "flags.summary_enabled": true,
+  "flags.direct_chat_botword_enabled": true,
+  "flags.search_enabled": true,
+  "flags.webpage_enabled": true,
+  "flags.enable_voice_transcription": true,
+  "flags.video_summary_enabled": true,
+  "flags.download_enabled": false,
+  "flags.image_generation_module_enabled": true,
+  "flags.checkup_enabled": true,
+  "flags.budgets_enabled": true,
+  "flags.memory_search_enabled": true
+ },
+ "modules": {
+  "budgets": {
+   "master_param": "flags.budgets_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "character": {
+   "master_param": "flags.self_model_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "checkup": {
+   "master_param": "flags.checkup_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "direct": {
+   "master_param": "flags.direct_chat_botword_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "embeddings": {
+   "master_param": "",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "experience": {
+   "master_param": "memory.experience_learning_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "factcheck": {
+   "master_param": "flags.factcheck_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "factcheck_temporal": {
+   "master_param": "temporal.tool_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "images": {
+   "master_param": "flags.image_generation_module_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "initiative": {
+   "master_param": "flags.initiative_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "media_download": {
+   "master_param": "flags.download_enabled",
+   "product_requested": false,
+   "env_enabled": true,
+   "effective_gate": [
+    false,
+    false,
+    "product_toggle"
+   ]
+  },
+  "nostalgia": {
+   "master_param": "memory.nostalgia_enabled",
+   "product_requested": false,
+   "env_enabled": true,
+   "effective_gate": [
+    false,
+    false,
+    "product_toggle"
+   ]
+  },
+  "random": {
+   "master_param": "memory.random_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "search": {
+   "master_param": "flags.search_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "sleep": {
+   "master_param": "memory.dream_enabled",
+   "product_requested": false,
+   "env_enabled": true,
+   "effective_gate": [
+    false,
+    false,
+    "product_toggle"
+   ]
+  },
+  "stories": {
+   "master_param": "flags.stories_vitrina_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "summary": {
+   "master_param": "flags.summary_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "time": {
+   "master_param": "",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "transcribe": {
+   "master_param": "flags.enable_voice_transcription",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "video_summary": {
+   "master_param": "flags.video_summary_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  },
+  "vision": {
+   "master_param": "flags.vision_enabled",
+   "product_requested": false,
+   "env_enabled": true,
+   "effective_gate": [
+    false,
+    false,
+    "product_toggle"
+   ]
+  },
+  "web": {
+   "master_param": "flags.webpage_enabled",
+   "product_requested": true,
+   "env_enabled": true,
+   "effective_gate": [
+    true,
+    true,
+    "both"
+   ]
+  }
+ },
+ "hot_keys_loaded": 0,
+ "all_requested_true": false
+}
