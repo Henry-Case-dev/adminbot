@@ -1264,7 +1264,8 @@
    "source_sha256": "11FD732FED30E5EA2B78B1951D2E8DF8B483FF55FEA92285F6DA57FCC7637CD0",
    "maps": [
     "plans/features/vmq-onto-01/requirements-map.json",
-    "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json"
+    "plans/features/vmq-onto-01/requirements-map-qrng-recovery-2026-11-17.json",
+    "plans/features/vmq-onto-01/requirements-map-p0-memory-2026-11-25.json"
    ],
    "coverage_complete": true,
    "source_note": "Owner epic VMQ-ONTO-01 (FINAL 1.0, 09.11.2026), current_task.md lines 8282-9482, 1201 lines + provider-management amendment. Reconciled into plans/features/vmq-onto-01/requirements-map.json: 70 required rows (69 manual + VMQ-A-01), 16 slices, slice-graph and plan.md; plan gate PASS (inventory=380 manual=69 scoped=0 errors=0). Mapping artifact plans/features/vmq-onto-01/audit-head.md. Queue position unchanged at the end area; VMQ-V deployed in 2.58.170 @ 42f068df and remains an evidence gap (V-01..V-04 REVIEW); IBM hardware verification is blocked_external. MEMORY-07 default-off/quality repair stays inside the MEMORY epic.",
@@ -2085,7 +2086,8 @@
    "maps": [
     "plans/features/smart-module-semantic-routing/requirements-map.json",
     "plans/features/smart-module-semantic-routing/requirements-map-nostalgia-correction.json",
-    "plans/features/smart-module-semantic-routing/requirements-map-qnd.json"
+    "plans/features/smart-module-semantic-routing/requirements-map-qnd.json",
+    "plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json"
    ],
    "coverage_complete": true,
    "source_note": "P0 corrective of the existing Smart Module, not a new epic. Incident A: the manga question ('японцы рисуют или форматом страниц') hit the image generator and reported a daily image quota; cause named by the owner at services/direct_capabilities.py `_DRAW_VERB_STRONG` containing the stem 'рису', classified as INTENT_CREATE_IMAGE, after which `_image_capability_gate()` can end the turn before L1. Incident B: 'бот, что происходит в чате' was answered by analysing a participant's video, then asking which of two videos was meant. Owner forbids adding any lexeme, regex or trigger for such phrases: the model (L1) must decide, using the existing history/memory/search tools. Architectural invariant: the current user message is the task; reply target, quote, forward, recent history, transcript and tool results are evidence, never a substitute task. Explicit commands must survive unchanged: фактчек, чекап, 'Бот, нарисуй ...' with the full user prompt, 'Бот, найди ...' with its argument; 'Нарисуй кота' without the bot prefix goes through L1. Remove the semantic authority of `_DRAW_VERB_STRONG`, `_DRAW_VERB_PREFIXED`, `_CREATE_VERB_GENERIC`, `_IMAGE_OBJECT` and related lexical gates (detect_action_intent, _image_capability_gate, _image_pre_gate_block, _l1_capability_consistency, IMAGE_KEYWORD_RE, legacy/fallback planning, generate_image execution) leaving only the explicit command fast-path. No new LLM classifier, no second summary pipeline, no new user settings. P1 is a bounded revision of the named spots (direct answers, nostalgia pre-gate, search/factcheck markers, vision intent patterns, experience lexical filters, style/self-model). Trace both P0s end to end; do not pass DONE on unit tests alone, and verify negative scenarios independently.",
@@ -3426,7 +3428,8 @@
    "source_path": "plans/owner_inputs/2026-11-05-unified-reply.md",
    "source_sha256": "68EF29BE4AC838B80ADE0507E76C94EB1EC8046FB9B3BCA99D293AEFC121F25A",
    "maps": [
-    "plans/features/unified-reply/requirements-map.json"
+    "plans/features/unified-reply/requirements-map.json",
+    "plans/features/unified-reply/requirements-map-p0-2026-11-25.json"
    ],
    "coverage_complete": true,
    "source_note": "Карта PM f21644b4: 261 обязательная строка (UR-01..UR-30 + подтребования, §11 чеклисты A-Д как UR-ACC-*, §12 запреты UR-BAN-*), 9 срезов UR-A..UR-G + подпакеты времени UR-C-CLOCK (UR-24..27) и UR-C-SCHED (UR-28), 3 live-строки (UR-ACC-E9/UR-30.7 postdeploy, UR-08.2 preprod). План-гейт 0 ошибок. ARCHITECT_REQUIRED до Builder на UR-A/C/C-CLOCK/C-SCHED/D/F (контракт 4359b966). Размещение: UR-B и контекстная часть UR-C стартуют сейчас параллельно CMV-D/E (свободные backend-файлы); UR-A — после освобождения direct_chat_service.py остатком RC v5; UR-F — только после мержа CMV-D+E (один писатель на web/app.js, web/index.html, web/static/app.css). Статус: UR-18 (метаданные генерации) принят и влит (3ad5036e); UR-B в работе.",
@@ -4992,7 +4995,8 @@
    "maps": [
     "plans/features/smart-execution-reliability-01/requirements-map.json",
     "plans/features/smart-execution-reliability-01/requirements-map-fc-amendment.json",
-    "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json"
+    "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
+    "plans/features/smart-execution-reliability-01/requirements-map-p0-2026-11-25.json"
    ],
    "amendment_factcheck": {
     "source": "plans/owner_inputs/2026-11-14-factcheck-request-integrity-v2-full.md",
@@ -5240,7 +5244,7 @@
       "review_ref": "plans/features/smart-execution-reliability-01/evidence/release-2.58.246/deploy-2.58.246.md#sha256=b63d586e92bc61faf9b3cf8242d03c3fd850f4aaf9ac778324a36669812d4c40",
       "reviewer_session": "ses_dee7f4bb9ffeBv7E8XBgAb57F0",
       "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee",
-      "verdict": "Deployed",
+      "verdict": "Approved",
       "verdict_raw": "DEPLOY_OK",
       "scope": "release 2.58.246 deploy (E-LAG scheduler fix + UR-28.4) after delta review r2 b2d39225afe7e0fc08c641bbd5d3fdd1bd9043e25357668d08d792d7338e23eb",
       "blocking_findings": [],
@@ -9501,12 +9505,104 @@
     "remove-legacy-rephrasing-01",
     "evol-reply-context-integrity-01"
    ],
-   "reconciled": false,
+   "reconciled": true,
    "note": "P0 corrective package (owner 2026-11-25): final goal of a user turn must survive L1 -> tool planning -> context -> Writer -> delivery; no hardcoded natural-language replies (structured partial / technical reports), Летописец direct publication only when its result IS the requested final product, memory relevance by author/period/roles rather than prefix-OR volume, plus a compact A/B/C/D retrieval replay. Work happens inside the existing epics: no new epics, no second L1/classifier/gate, no new memory store, no embedding model change, no mass rebuild, no new mandatory LLM calls, no forced rephrasing. Acceptance = observable user-visible behaviour, agents own the live checks.",
-   "recorded_in": "plans/workflow_state.md (P0 section)",
+   "recorded_in": "plans/features/unified-reply/evidence/p0-intent-memory-mapping-2026-11-25.md",
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
-   "coverage_note": "Mapped to the existing queue only: answer/finalization + Летописец delivery gates (unified-reply, smart-execution-reliability-01, smart-corrective-01, behavior-gates-simplification-01, remove-legacy-rephrasing-01), memory relevance/attribution/period (vmq-onto-01, asap-evol-anticliche-memory-admin-ux, evol-reply-context-integrity-01), tool routing for media (smart-module-semantic-routing-p0). No new task/queue was created. | 2026-11-25: PM delta in flight (rows into unified-reply / vmq-onto-01 / smart-execution-reliability-01 etc.); reconciled stays false until the rows exist."
+   "coverage_note": "Mapped to the existing queue only; no new task/queue/epic was created. PM delta 2026-11-25 (15 new PENDING rows, all observable contract checks, plan gate errors=0; separate amendment maps because the parent maps' authoritative source is their own owner snapshot): P0-INTENT 7 rows in plans/features/unified-reply/requirements-map-p0-2026-11-25.json (P0I-GOAL-01/02, P0I-LORE-01/02, P0I-HARD-01/02, P0I-FIN-01); P0-MEM 3 rows in plans/features/vmq-onto-01/requirements-map-p0-memory-2026-11-25.json (P0M-REL-01, P0M-TIME-01, P0M-DIAG-01); P0-EXEC 3 rows in plans/features/smart-execution-reliability-01/requirements-map-p0-2026-11-25.json (P0E-NODUP-01, P0E-RECOV-01, P0E-STATE-01); P0-ROUTE 2 rows in plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json (P0R-MEDIA-01/02). Ownership (vmq) attribution/roles/package and the 'manual package' contract are covered by existing asap-evol MEM-REL-*/MEM-COMPOSER-TYPED/MEM-NATURAL-NO-METATALK/MEM-IMPL-2 rows; honest partial completion by existing SC-CMP-PARTIAL/SC-BUD-PARTIAL; no hardcoded reply + no post-L2 rewrite by existing R-FAIL.6/R-06.5/R-DEF.BAN; conflicting instructions removed by existing BGS-04/BGS-02.4/BGS-04.7; author/addressee/mentioned roles by existing RC-CF-WHO/RC-SHARED-ROLES/RC-CLM-ATOMIC-ORIGIN. Rows were not duplicated into those maps. No new store, embedding-model change, mass rebuild, second L1/classifier/gate, LLM judge or mandatory extra LLM call is introduced; the A/B/C/D replay is diagnostic evidence for P0M-DIAG-01, not a separate acceptance programme.",
+   "reconciled_at": "2026-11-25",
+   "coverage_refs": [
+    {
+     "task_id": "unified-reply",
+     "map": "plans/features/unified-reply/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0I-GOAL-01",
+      "P0I-GOAL-02",
+      "P0I-LORE-01",
+      "P0I-LORE-02",
+      "P0I-HARD-01",
+      "P0I-HARD-02",
+      "P0I-FIN-01"
+     ]
+    },
+    {
+     "task_id": "vmq-onto-01",
+     "map": "plans/features/vmq-onto-01/requirements-map-p0-memory-2026-11-25.json",
+     "req_ids": [
+      "P0M-REL-01",
+      "P0M-TIME-01",
+      "P0M-DIAG-01"
+     ]
+    },
+    {
+     "task_id": "smart-execution-reliability-01",
+     "map": "plans/features/smart-execution-reliability-01/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0E-NODUP-01",
+      "P0E-RECOV-01",
+      "P0E-STATE-01"
+     ]
+    },
+    {
+     "task_id": "smart-module-semantic-routing-p0",
+     "map": "plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0R-MEDIA-01",
+      "P0R-MEDIA-02"
+     ]
+    },
+    {
+     "task_id": "smart-corrective-01",
+     "map": "plans/features/smart-corrective-01/requirements-map.json",
+     "req_ids": [
+      "SC-CMP-PARTIAL",
+      "SC-BUD-PARTIAL"
+     ]
+    },
+    {
+     "task_id": "asap-evol-anticliche-memory-admin-ux",
+     "map": "plans/features/asap-evol-anticliche-memory-admin-ux/requirements-map.json",
+     "req_ids": [
+      "MEM-REL-IDENTITY",
+      "MEM-REL-TIME",
+      "MEM-REL-ROLE",
+      "MEM-REL-SUBJECT",
+      "MEM-COMPOSER-TYPED",
+      "MEM-NATURAL-NO-METATALK",
+      "MEM-IMPL-2-GOAL-CONTRACT",
+      "MEM-ANTI-FIRST-N",
+      "MEM-NO-GLOBAL-CAPS"
+     ]
+    },
+    {
+     "task_id": "behavior-gates-simplification-01",
+     "map": "plans/features/behavior-gates-simplification/requirements-map.json",
+     "req_ids": [
+      "BGS-04",
+      "BGS-02.4",
+      "BGS-04.7"
+     ]
+    },
+    {
+     "task_id": "remove-legacy-rephrasing-01",
+     "map": "plans/features/remove-legacy-rephrasing/requirements-map.json",
+     "req_ids": [
+      "R-FAIL.6",
+      "R-06.5",
+      "R-DEF.BAN"
+     ]
+    },
+    {
+     "task_id": "evol-reply-context-integrity-01",
+     "map": "plans/features/evol-reply-context-integrity-01/requirements-map.json",
+     "req_ids": [
+      "RC-CF-WHO",
+      "RC-SHARED-ROLES",
+      "RC-CLM-ATOMIC-ORIGIN"
+     ]
+    }
+   ]
   },
   {
    "id": "OI-2026-11-25-P0-ACCEPTANCE-BOUNDS",
@@ -9522,11 +9618,60 @@
    ],
    "reconciled": true,
    "note": "Amends OI-2026-11-25-P0-INTENT-MEMORY-ANSWER acceptance: 'observable improvement' is a long-term product goal, not a closure criterion. P0 closes on engineering criteria only - established causes, fixes of the confirmed causes, targeted regression/end-to-end checks, review, release procedure and available post-release technical checks. Acceptance checks concrete contract breaches (goal substituted by intermediate research, wrong attribution, ignored period, irrelevant retrieval, unjustified tool calls, hardcoded replies, duplicate delivery). No new naturalness metrics, memory-quality ratings, benchmark sets, LLM-as-a-judge, long observations or mass replays; model non-determinism alone is not a regression; a Reviewer blocker must cite a concrete unmet requirement, proven defect or regression.",
-   "recorded_in": "plans/workflow_state.md (P0 section, acceptance boundaries)",
+   "recorded_in": "plans/features/unified-reply/evidence/p0-intent-memory-mapping-2026-11-25.md",
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
    "amends": "OI-2026-11-25-P0-INTENT-MEMORY-ANSWER",
-   "coverage_note": "Boundary amendment only; no new rows required beyond the P0 mapping already in flight. Existing P0 rows keep observable, contract-level acceptance."
+   "coverage_note": "Boundary amendment only; no new rows were required. It bounds the acceptance of the P0 rows referenced here (same 15 rows as OI-2026-11-25-P0-INTENT-MEMORY-ANSWER plus the two existing smart-corrective rows). Every referenced row states a concrete contract check, never a quality claim; live_required stays false because replay/unit evidence suffices. Long-term 'observable improvement' is explicitly not a closure criterion.",
+   "coverage_refs": [
+    {
+     "task_id": "unified-reply",
+     "map": "plans/features/unified-reply/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0I-GOAL-01",
+      "P0I-GOAL-02",
+      "P0I-LORE-01",
+      "P0I-LORE-02",
+      "P0I-HARD-01",
+      "P0I-HARD-02",
+      "P0I-FIN-01"
+     ]
+    },
+    {
+     "task_id": "vmq-onto-01",
+     "map": "plans/features/vmq-onto-01/requirements-map-p0-memory-2026-11-25.json",
+     "req_ids": [
+      "P0M-REL-01",
+      "P0M-TIME-01",
+      "P0M-DIAG-01"
+     ]
+    },
+    {
+     "task_id": "smart-execution-reliability-01",
+     "map": "plans/features/smart-execution-reliability-01/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0E-NODUP-01",
+      "P0E-RECOV-01",
+      "P0E-STATE-01"
+     ]
+    },
+    {
+     "task_id": "smart-module-semantic-routing-p0",
+     "map": "plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json",
+     "req_ids": [
+      "P0R-MEDIA-01",
+      "P0R-MEDIA-02"
+     ]
+    },
+    {
+     "task_id": "smart-corrective-01",
+     "map": "plans/features/smart-corrective-01/requirements-map.json",
+     "req_ids": [
+      "SC-CMP-PARTIAL",
+      "SC-BUD-PARTIAL"
+     ]
+    }
+   ]
   },
   {
    "id": "OI-2026-11-25-BOUNDED-ACCEPTANCE",
@@ -9544,7 +9689,7 @@
    ],
    "reconciled": true,
    "note": "Permanent project rule (owner 2026-11-25, appended to AGENTS.md as 'BOUNDED ACCEPTANCE AND LONG-TERM PRODUCT QUALITY'): engineering acceptance is finite and tied to the task's concrete requirements; subjective/long-horizon/LLM-non-deterministic characteristics are product directions, never automatic blockers; no invented metrics/benchmarks/LLM-judge/long observations/mass replays; a re-review needs a concrete unmet requirement, reproducible defect, contract violation, proven regression or substantial technical risk; close the task after engineering checks + review + release and continue the queue without waiting for the owner. Applies to existing queue items, including the current P0.",
-   "recorded_in": "AGENTS.md (BOUNDED ACCEPTANCE AND LONG-TERM PRODUCT QUALITY, 2026-11-25)",
+   "recorded_in": "AGENTS.md",
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
    "coverage_note": "Process rule only - no new requirement rows, task, epic, phase or gate. It changes how existing rows are interpreted and closed."
