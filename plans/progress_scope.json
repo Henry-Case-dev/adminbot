@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T23:35:00+12:00",
+ "updated": "2026-11-26T00:05:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -2002,6 +2002,39 @@
       "scope": "P0 lane B after the F3 corrective (base e3467ccb7)",
       "blocking_findings": [],
       "note": "F3 closed by the reviewer's own real-archive measurement: previous tip - pre-plan block 4476 chars unwrapped, rescope 0 retrieve calls, payload unchanged, 12/12 foreign lines, 0 author lines; candidate - block 4503 chars wrapped, rescope 2 retrieve calls with axes [] then (147734047,), period_fill=True, payload 1171 chars starting `<RAG_Memory>\\n<Memory_Originals>` with 12/12 data lines by the target author and 0 foreign lines. Facts payloads byte-identical (sha256 equal base<->tip and prev<->tip). New suite 4 passed / 25 total; RED on old code reproduced; mutations M1/M2 killed; double rescope stays one block; a recipient plan reads an empty author axis. No blockers; backlog only (stale docstring, insertion ordinal drift under pressure, one extra period read). O1 documented."
+     },
+     {
+      "candidate": "f2cb38c8412506261504b4000f7a7a53be143851",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453",
+      "reviewer_session": "ses_ded72d649ffeXEs20Opxb4uBKn",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "P0 corrective release 2.58.247 delta (lanes A+B+C, base 78abc866c)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R247-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N1"
+       },
+       {
+        "id": "R247-DR1-N2",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N2"
+       },
+       {
+        "id": "R247-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N3"
+       },
+       {
+        "id": "R247-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N4"
+       }
+      ],
+      "note": "14 commits / 0 merges, 80 files +4401/-759; 48 lane files: 43 byte-identical, 1 version-only, 2 exact clean three-way merges (direct_chat_service.py A+B, direct_l1.py C+A) with disjoint seams, 2 assembler test-expectation files; `structured_partial_from_result` absent from services/; single canon head ce6931304b24, factory 10efa51a8dae == FACTORY_SET_SHA256_12, seal_integrity empty, 21/21 ladder steps on live bytes; tests 96 files 2826 passed / 17 failed with the same 17 node IDs on the base (0 new); independent probes: delivered artifact + empty Writer -> no second text/follow-up (base fails), zero-facts author+period -> author originals inside <RAG_Memory>, conversational reply to video -> 0 dispatch while explicit file still downloads, final_goal adds the plan line and an empty goal keeps the L2 payload byte-identical.",
+      "contract_digest": "ac269e480fe6fffa5d28d049c0da9671d554fc961507d3668818670ba29ba56f"
      }
     ],
     "arbiter": {
@@ -2219,6 +2252,39 @@
        }
       ],
       "note": "All four rows PASS on the contract level; canon ladder PASS (prev 619290834387 = exact base bytes, active ce6931304b24, composition minimal and reversible byte-exactly, seal intact, 21 migrations / 16 reverts continuous, owner prompts untouched, the new canon reaches L1 byte-for-byte). Blocking F1 is a candidate regression, not a row failure: the factory-fingerprint pins in test_p0_prompts_core.py and test_expression_isolation_followup.py were not updated to the new 10efa51a8dae (base 13 passed -> candidate 2 failed/11 passed). Mutations 3/3 killed; Writer payload byte-identical for empty final_goal across 96 act x structure combinations. Narrow fix in flight."
+     },
+     {
+      "candidate": "f2cb38c8412506261504b4000f7a7a53be143851",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453",
+      "reviewer_session": "ses_ded72d649ffeXEs20Opxb4uBKn",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "P0 corrective release 2.58.247 delta (lanes A+B+C, base 78abc866c)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R247-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N1"
+       },
+       {
+        "id": "R247-DR1-N2",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N2"
+       },
+       {
+        "id": "R247-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N3"
+       },
+       {
+        "id": "R247-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N4"
+       }
+      ],
+      "note": "14 commits / 0 merges, 80 files +4401/-759; 48 lane files: 43 byte-identical, 1 version-only, 2 exact clean three-way merges (direct_chat_service.py A+B, direct_l1.py C+A) with disjoint seams, 2 assembler test-expectation files; `structured_partial_from_result` absent from services/; single canon head ce6931304b24, factory 10efa51a8dae == FACTORY_SET_SHA256_12, seal_integrity empty, 21/21 ladder steps on live bytes; tests 96 files 2826 passed / 17 failed with the same 17 node IDs on the base (0 new); independent probes: delivered artifact + empty Writer -> no second text/follow-up (base fails), zero-facts author+period -> author originals inside <RAG_Memory>, conversational reply to video -> 0 dispatch while explicit file still downloads, final_goal adds the plan line and an empty goal keeps the L2 payload byte-identical.",
+      "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c"
      }
     ],
     "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c",
@@ -4698,6 +4764,39 @@
        }
       ],
       "note": "All four rows PASS on the contract level; canon ladder PASS (prev 619290834387 = exact base bytes, active ce6931304b24, composition minimal and reversible byte-exactly, seal intact, 21 migrations / 16 reverts continuous, owner prompts untouched, the new canon reaches L1 byte-for-byte). Blocking F1 is a candidate regression, not a row failure: the factory-fingerprint pins in test_p0_prompts_core.py and test_expression_isolation_followup.py were not updated to the new 10efa51a8dae (base 13 passed -> candidate 2 failed/11 passed). Mutations 3/3 killed; Writer payload byte-identical for empty final_goal across 96 act x structure combinations. Narrow fix in flight."
+     },
+     {
+      "candidate": "f2cb38c8412506261504b4000f7a7a53be143851",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453",
+      "reviewer_session": "ses_ded72d649ffeXEs20Opxb4uBKn",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "P0 corrective release 2.58.247 delta (lanes A+B+C, base 78abc866c)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R247-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N1"
+       },
+       {
+        "id": "R247-DR1-N2",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N2"
+       },
+       {
+        "id": "R247-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N3"
+       },
+       {
+        "id": "R247-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N4"
+       }
+      ],
+      "note": "14 commits / 0 merges, 80 files +4401/-759; 48 lane files: 43 byte-identical, 1 version-only, 2 exact clean three-way merges (direct_chat_service.py A+B, direct_l1.py C+A) with disjoint seams, 2 assembler test-expectation files; `structured_partial_from_result` absent from services/; single canon head ce6931304b24, factory 10efa51a8dae == FACTORY_SET_SHA256_12, seal_integrity empty, 21/21 ladder steps on live bytes; tests 96 files 2826 passed / 17 failed with the same 17 node IDs on the base (0 new); independent probes: delivered artifact + empty Writer -> no second text/follow-up (base fails), zero-facts author+period -> author originals inside <RAG_Memory>, conversational reply to video -> 0 dispatch while explicit file still downloads, final_goal adds the plan line and an empty goal keeps the L2 payload byte-identical.",
+      "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7"
      }
     ]
    }
@@ -5403,6 +5502,39 @@
       "scope": "release 2.58.246 deploy (E-LAG scheduler fix + UR-28.4) after delta review r2 b2d39225afe7e0fc08c641bbd5d3fdd1bd9043e25357668d08d792d7338e23eb",
       "blocking_findings": [],
       "note": "Deployed exact 78abc866c: health 200 both, identity verified_deployed, NRestarts 0, schema v48/DDL 0, routes pin matches the file. Live tick proof: one line '[mca16] experience review tick | status=due | reason=retry_due | rows=2030824 lag_rows=2030824 ... retry_due=1' about 903 s after start (due from measured lag, not cadence); the pass ran, job e09e36c8 running, cursor 95160->95260, backlog_rows 2605->1165, no busy-loop (one tick, 900 s interval). Summary: DM next_run=null with enabled_source=dm_no_periodic, group -1002661910336 next run 2026-11-25T13:00Z / '25.11.2026 18:00' Asia/Yekaterinburg. Backup 6.14 GB quick_check ok, keep=2, 51.9 GB free, 0 secrets. Deviations: 2 ERROR + 1 traceback from anticliche_worker/initiative_observer, files not in the release diff (pre-existing external)."
+     },
+     {
+      "candidate": "f2cb38c8412506261504b4000f7a7a53be143851",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453",
+      "reviewer_session": "ses_ded72d649ffeXEs20Opxb4uBKn",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "P0 corrective release 2.58.247 delta (lanes A+B+C, base 78abc866c)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R247-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N1"
+       },
+       {
+        "id": "R247-DR1-N2",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N2"
+       },
+       {
+        "id": "R247-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N3"
+       },
+       {
+        "id": "R247-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.247/delta-review-r1.md#sha256=d768b5cab0afb8f4883ebd412c5bed0b4f26b833e510436cf7eafb6caa2de453#N4"
+       }
+      ],
+      "note": "14 commits / 0 merges, 80 files +4401/-759; 48 lane files: 43 byte-identical, 1 version-only, 2 exact clean three-way merges (direct_chat_service.py A+B, direct_l1.py C+A) with disjoint seams, 2 assembler test-expectation files; `structured_partial_from_result` absent from services/; single canon head ce6931304b24, factory 10efa51a8dae == FACTORY_SET_SHA256_12, seal_integrity empty, 21/21 ladder steps on live bytes; tests 96 files 2826 passed / 17 failed with the same 17 node IDs on the base (0 new); independent probes: delivered artifact + empty Writer -> no second text/follow-up (base fails), zero-facts author+period -> author originals inside <RAG_Memory>, conversational reply to video -> 0 dispatch while explicit file still downloads, final_goal adds the plan line and an empty goal keeps the L2 payload byte-identical.",
+      "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee"
      }
     ]
    }
