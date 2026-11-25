@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-26T01:05:00+12:00",
+ "updated": "2026-11-26T01:20:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -10023,6 +10023,23 @@
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
    "coverage_note": "Process rule only - no new requirement rows, task, epic, phase or gate. It changes how existing rows are interpreted and closed."
+  },
+  {
+   "id": "OI-2026-11-26-P0-DIRECT-TRIGGER-L1-MEDIA",
+   "source_path": "plans/owner_inputs/2026-11-26-p0-direct-trigger-l1-media.md",
+   "source_sha256": "528eac7f41c79373676df80f4b4dc32ddf7d4fb9d3ccf3debe9b2f731a2275b2",
+   "kind": "correction",
+   "target_task_ids": [
+    "unified-reply",
+    "smart-module-semantic-routing-p0",
+    "behavior-gates-simplification-01"
+   ],
+   "reconciled": false,
+   "note": "P0 addendum (owner 2026-11-26): the keyword command must fire only on the participant's OWN text - never on forwarded content, quoted fragments, advertising captions or third-party bot text; the keyword starts the conversational contour but does not force a text reply - L1 decides reply/silent/react, silent after a real address uses the existing 🗿 acknowledgement, no acknowledgement without a real address; remove every force-reply mechanism (force_reply_required, TRIGGER_FORCE_KEYWORD, FORCE_LINE, pre-set ACTION_REPLY, post-generation override) instead of adding exceptions; also establish why responses to audio used descriptions of unrelated neighbouring images and fix media/transcript/reply-target attribution. No new classifier, no new gate, no new media store, no blacklists, no frequency limits, no quality metrics.",
+   "recorded_in": "plans/workflow_state.md (P0 addendum section)",
+   "origin": "owner chat 2026-11-26",
+   "received": "2026-11-26",
+   "coverage_note": "Mapped to existing tasks only: unified-reply (direct contour, L1 autonomy, delivery/reply target), smart-module-semantic-routing-p0 (trigger origin, unwanted tool/answer behaviour), behavior-gates-simplification-01 (force-reply and demotion of silent/react). PM mapping delta follows; no new task/epic."
   }
  ],
  "source_inventory": {
