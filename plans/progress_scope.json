@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T22:50:00+12:00",
+ "updated": "2026-11-25T22:55:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -2169,7 +2169,7 @@
       "candidate": "542f548206be4f6d6594083e8564adaadeed9408",
       "review_ref": "plans/features/unified-reply/evidence/p0-goal-media-review-r1.md#sha256=0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f",
       "reviewer_session": "ses_dedbfe383ffeBx3Cfxp65cllQH",
-      "contract_digest": null,
+      "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c",
       "verdict": "Needs Fixes",
       "verdict_raw": "NEEDS_FIXES",
       "scope": "P0 lane C goal preservation + media routing (base 78abc866c)",
@@ -2186,7 +2186,9 @@
       ],
       "note": "All four rows PASS on the contract level; canon ladder PASS (prev 619290834387 = exact base bytes, active ce6931304b24, composition minimal and reversible byte-exactly, seal intact, 21 migrations / 16 reverts continuous, owner prompts untouched, the new canon reaches L1 byte-for-byte). Blocking F1 is a candidate regression, not a row failure: the factory-fingerprint pins in test_p0_prompts_core.py and test_expression_isolation_followup.py were not updated to the new 10efa51a8dae (base 13 passed -> candidate 2 failed/11 passed). Mutations 3/3 killed; Writer payload byte-identical for empty final_goal across 96 act x structure combinations. Narrow fix in flight."
      }
-    ]
+    ],
+    "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c",
+    "contract_ref": "P0 corrective routing slice: plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json sha256 4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c; owner input plans/owner_inputs/2026-11-25-p0-intent-memory-answer-quality.md sha256 0d2b3516a5c3f8857e65d76bb7c3128346d294e1d22ade840c5765e5b1c20a94; base 78abc866c"
    }
   },
   {
