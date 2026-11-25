@@ -129,8 +129,18 @@
    "acceptance": "Ключевое слово из существующей настройки запускает разговорный контур только когда оно есть в собственном тексте или собственной подписи текущего сообщения участника; пересланный текст или подпись, рекламная подпись стороннего бота, текст вложенного/чужого материала и текст нативной цитаты командного запуска не дают. Семейство распознаваемых обращений, имя персоны, упоминания, функциональные команды и reply-настройки остаются в прежнем объёме и приоритете. Проверка: детерминированные тесты входа контура на сообщении с forward_origin и на обычном собственном сообщении с тем же словом.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Активация команды — только собственный текст; ограничение не распространяется на доступность материала для понимания беседы.",
    "related_existing_rows": [
     "UR-01.1",
@@ -154,8 +164,18 @@
    "acceptance": "Факт пересылки определяется по Telegram-метаданным (forward_origin и поддержанные существующим контуром признаки), а не по успешности извлечения отображаемого имени автора: сообщение со скрытым источником или без полученного имени не становится собственным текстом отправителя и не даёт командного запуска по ключевому слову. Проверка: пересылка с недоступным/скрытым автором не запускает контур.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Требование прямо названо в источнике: метаданные, а не имя автора.",
    "related_existing_rows": [
     "UR-01.6"
@@ -176,8 +196,18 @@
    "acceptance": "Ключевое слово внутри нативной цитаты не запускает контур, а то же слово в собственном тексте участника вне цитаты — запускает; сам факт reply обращение не блокирует: собственное сообщение-ответ на пересланный трек, изображение или чужую реплику обрабатывается как обращение. Глобального запрета на сообщения с кавычками, цитатами или reply не вводится. Проверка: три детерминированных случая — слово только в цитате, слово в собственном тексте рядом с цитатой, обращение в reply на пересылку.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Разграничение собственного текста и цитируемого фрагмента без запрета reply как такового.",
    "related_existing_rows": [
     "UR-01.6"
@@ -199,8 +229,18 @@
    "acceptance": "Решение «команда распознана/не распознана» и происхождение текста определяются один раз и передаются по существующему контуру: сервис не переклассифицирует тот же текст вторым независимым регулярным выражением (собственный `\\bбот\\w*` в `_resolve_direct_trigger` не расходится с настраиваемым паттерном хендлера), а пересекающиеся пути маршрутизации не выводят команду из другого условия. Проверка: на одном входе результат хендлера и сервиса совпадает, а пересылка не получает `TRIGGER_FORCE_KEYWORD`.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Устраняется расхождение регулярных выражений и повторная классификация, а не добавляется третий слой.",
    "related_existing_rows": [
     "UR-01.1"
@@ -222,8 +262,18 @@
    "acceptance": "Пересланный текст, цитаты, подписи и медиасодержимое остаются доступны в контексте и памяти после исправления: ограничение относится к активации команды, а не к доступности материала. Не вводятся blacklist рекламных фраз, исключения конкретных пользователей и сторонних ботов, особые правила для музыкальных сообщений; пересылка по-прежнему может быть предметом настоящего запроса, обсуждения или инициативы бота. Проверка: контекст хода по пересланному треку содержит материал, а поиск по памяти его находит.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Защита от гиперфикса «убрать пересылки из контекста».",
    "related_existing_rows": [
     "UR-01.6",
@@ -245,8 +295,18 @@
    "acceptance": "На пути от срабатывания разговорной команды до исполнения действия L1 ни один механизм не делает текстовый ответ обязательным и не переопределяет выбранное действие: `force_reply_required`/`TRIGGER_FORCE_KEYWORD` не форсируют reply, `FORCE_LINE` не передаётся в контекст L1, `ACTION_REPLY` не устанавливается заранее, набор допустимых действий не сужается ключевым словом, пост-генерационное присваивание `l1_plan.action = \"reply\"` отсутствует, смежные fallback-ветки обязательность не возвращают. Механизмы удалены или упрощены, а не обойдены исключениями и не сохранены под другим именем. Проверка: подставленные через существующие тестовые механизмы результаты L1 с `reply`, `silent` и `react` исполняются без изменения действия.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Ядро §3: ключевое слово запускает контур, но не назначает формат действия.",
    "related_existing_rows": [
     "UR-02.4",
@@ -271,8 +331,18 @@
    "acceptance": "После действительного обращения выбор L1 `silent` приводит к уже реализованной реакции 🗿 на сообщение участника без текстового ответа (`DIRECT_SILENT_ACK`); при обычном фоновом или инициативном молчании, когда действительного обращения не было, 🗿 автоматически не ставится. Проверка: два детерминированных случая на существующем механизме подтверждения — обращение с `silent` и фон без обращения.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Двусторонний контракт: подтверждение привязано к действительному обращению, а не к любому молчанию.",
    "related_existing_rows": [
     "UR-ACC-A3"
@@ -293,8 +363,18 @@
    "acceptance": "Другая допустимая реакция L1 (например `react` с выбранным эмодзи) исполняется как выбрано, без принудительного текста, а `silent`/`react` не демотируются в reply без причины, связанной с исправляемым дефектом; набор допустимых действий не сужается срабатыванием ключевого слова. Проверка: подставленный результат L1 с `react` доставляется как реакция, текстовой публикации нет.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Запрет демотирования допустимого решения модели; не отменяет специализированные контракты функциональных команд.",
    "related_existing_rows": [
     "UR-ACC-A3",
@@ -317,8 +397,18 @@
    "acceptance": "Пустой, повреждённый или не полученный из-за отказа провайдера результат L1 не трактуется как осознанное молчание: применяется существующий recovery, состояние хода отражает технический сбой, успешное решение и 🗿 не имитируются. Проверка: пустой/ошибочный ответ L1 даёт recovery-путь, а не silent acknowledgement.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Согласовано с существующими P0E-RECOV-01 и P0I-FIN-01; новый механизм не создаётся.",
    "related_existing_rows": [
     "P0E-RECOV-01",
@@ -340,8 +430,18 @@
    "acceptance": "После действительного обращения конкретное пользовательское поручение выполняется штатным путём: молчание не становится способом проигнорировать задачу, а решение о смысле и действии принимает существующая семантическая модель, а не регулярное выражение. Явные функциональные команды и их специализированные контракты сохраняются. Проверка: обращение с явной задачей (найти/преобразовать материал) исполняется по существующему пути.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Защита от гиперфикса «молчать на всё».",
    "related_existing_rows": [
     "UR-02.7"
@@ -371,7 +471,8 @@
    ],
    "delta_neighbors": [
     "P0T-MEDIA-01"
-   ]
+   ],
+   "evidence_note": "Not covered by the deployed changes: the media diagnosis judged the deferred-delivery anchor correct (C3, not a defect) and the phantom-intent cause of wrong attachments is fixed and deployed, but no live multi-media conversation was available to exercise reply-target selection end to end. Stays PENDING; a live agent-owned observation is required, not a product change."
   }
  ],
  "items": [

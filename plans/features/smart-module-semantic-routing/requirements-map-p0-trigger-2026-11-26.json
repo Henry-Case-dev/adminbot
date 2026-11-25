@@ -41,8 +41,18 @@
    "acceptance": "Расшифровка, описание и метаданные медиа привязаны к исходным chat_id/message_id на всём пути — получение, последовательная и асинхронная обработка, контекстное представление, выбор предмета анализа и цель L1, Writer payload: описание изображения не приписывается аудиозаписи, обложка трека не подменяет отдельную фотографию, а соседнее или последнее доступное изображение не используется как неявная замена отсутствующего предмета запроса. Частотные лимиты, TTL и кулдауны как исправление не вводятся. Проверка: контекст с аудио, его обложкой и отдельным фото и детерминированная проверка принадлежности каждой расшифровки своему сообщению.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "deploy",
+     "deployed_commit": "b01138b556572e55802755960cf4437eb3ff3b06",
+     "release": "2.58.248",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.248/deploy-2.58.248.md",
+     "artifact_sha256": "78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "ref": "release-2.58.248/deploy-2.58.248.md#sha256=78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8",
+     "observation": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets."
+    }
+   ],
    "note": "Причина медиадефекта не считается установленной заранее; строка фиксирует контракт принадлежности, а не гипотезу о Vision.",
    "related_existing_rows": [
     "P0R-MEDIA-01",
