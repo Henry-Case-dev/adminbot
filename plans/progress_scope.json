@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-26T04:00:00+12:00",
+ "updated": "2026-11-26T04:15:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -2331,6 +2331,44 @@
       "scope": "P0 addendum media F1 (phantom intent for non-visual media), base trigger/force tip 4e5374536",
       "blocking_findings": [],
       "note": "Fix is exactly the predicate substitution in `_prepare_turn_media_evidence` (+10/-2) plus a test file and evidence; nothing else changed (text branch, window rendering, `_render_current_question`, `_resolve_earlier_image_markers`, markers, reply anchor, initiative untouched). `extract_image_assets` covers photo/image-document/sticker/animation/video preview and is empty for audio/voice/non-image documents, so no over- or under-tightening; the fix does not depend on the trigger/force lane (the same lines exist on the deployed base; provenance/force symbols unused). Candidate 12 passed; base 5 failed/7 passed; 9 adjacent files 412 passed on both sides; 3/3 mutations killed. Reviewer probes: 3 forwarded tracks + photo -> base 3 intents/2 deliveries, candidate 0/0; genuine request -> 1 intent/1 delivery; context keeps the track material identically to base. `P0T-MEDIA-01` remains PENDING until the joint F1+F2 evidence."
+     },
+     {
+      "candidate": "b01138b556572e55802755960cf4437eb3ff3b06",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e",
+      "reviewer_session": "ses_decadc194ffeznQhVPf68gyAJi",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "release 2.58.248 delta (four P0-addendum slices, base f2cb38c84)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R248-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N1"
+       },
+       {
+        "id": "R248-DR1-N2",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N2"
+       },
+       {
+        "id": "R248-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N3"
+       },
+       {
+        "id": "R248-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N4"
+       },
+       {
+        "id": "R248-DR1-N5",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N5"
+       }
+      ],
+      "note": "12 commits over the base, 0 merges, 10/10 cherry-picks with matching patch-ids; 35/35 slice files byte-identical to their tips; the shared `direct_chat_service.py` is a clean three-way merge whose sha256 equals HEAD and keeps both sides alive (`trigger_type` 67, `extract_image_assets` 3, `TRIGGER_FORCE_KEYWORD`/`FORCE_LINE` 0); bump 32 files/35 lines byte-reversible; tests 2922 passed / 13 failed with all 13 reproduced on the base; the two re-targeted test files verified as justified by the owner contract. Independent probes: forwarded track with an advertising caption -> no trigger and no phantom intent while the text stays in context; own 'бот…' -> keyword, silent L1 -> 🗿 without text; one photo + two intents -> one binding; blank embed input -> no provider call. No secrets, no DDL/migrations, no prompt change. Backlog: assembly miscounts commits/delta, one wording nit, UTF-16 evidence logs, the known mixed-batch empty element, a stale comment.",
+      "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c"
      }
     ],
     "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c",
@@ -4901,6 +4939,44 @@
       "scope": "P0 addendum lane 1 after the P0T-R1-F1 corrective (base f2cb38c84)",
       "blocking_findings": [],
       "note": "P0T-R1-F1 closed: the delta limits itself to the two consumer tests, the web dictionary and the evidence; no product logic. Consumer files 20 passed on the candidate vs 19 on the base (the earlier '40' was a different collection); new file 20 passed; the pre-existing failure in `test_direct_l1_corrective_r1` is identical on both sides. The replacement tests were judged discriminating: the keyword arms a Decision Task rather than forcing text, an injected REACT executes with zero sends, and an explicit request still gets a text reply. Two mutations killed (keyword -> pre_action ACTION_REPLY; keyword -> ACTION_SILENT), exact restore. Evidence corrected: `direct_force_reply_total` still increments only on the reply-to-bot branch with the per-chat autonomous flag off. Legacy `force_keyword` label in the dictionary is justified (historical traces, lookup-only). Backlog: evidence wording nit, a stale react test, a fixture name, and a pre-existing red visual harness (also red on the base)."
+     },
+     {
+      "candidate": "b01138b556572e55802755960cf4437eb3ff3b06",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e",
+      "reviewer_session": "ses_decadc194ffeznQhVPf68gyAJi",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "release 2.58.248 delta (four P0-addendum slices, base f2cb38c84)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R248-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N1"
+       },
+       {
+        "id": "R248-DR1-N2",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N2"
+       },
+       {
+        "id": "R248-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N3"
+       },
+       {
+        "id": "R248-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N4"
+       },
+       {
+        "id": "R248-DR1-N5",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N5"
+       }
+      ],
+      "note": "12 commits over the base, 0 merges, 10/10 cherry-picks with matching patch-ids; 35/35 slice files byte-identical to their tips; the shared `direct_chat_service.py` is a clean three-way merge whose sha256 equals HEAD and keeps both sides alive (`trigger_type` 67, `extract_image_assets` 3, `TRIGGER_FORCE_KEYWORD`/`FORCE_LINE` 0); bump 32 files/35 lines byte-reversible; tests 2922 passed / 13 failed with all 13 reproduced on the base; the two re-targeted test files verified as justified by the owner contract. Independent probes: forwarded track with an advertising caption -> no trigger and no phantom intent while the text stays in context; own 'бот…' -> keyword, silent L1 -> 🗿 without text; one photo + two intents -> one binding; blank embed input -> no provider call. No secrets, no DDL/migrations, no prompt change. Backlog: assembly miscounts commits/delta, one wording nit, UTF-16 evidence logs, the known mixed-batch empty element, a stale comment.",
+      "contract_digest": "90345363ec7de78f3eda14ae3588acec2a1da7ff889b6e16d9f4cb094a7285f7"
      }
     ]
    },
@@ -5690,6 +5766,44 @@
        }
       ],
       "note": "Cause and 'pre-existing' classification confirmed independently on f2cb38c84 (empty query -> _embed(['']) -> POST /embeddings -> 400 classified as transport -> 60 s park of all three legs). The fix is minimal and additive: blank input never reaches the provider, an empty query skips only the semantic leg with an honest reason, an empty fact stays text-only, blank backfill rows are skipped with the zip aligned; no new flags/DDL/model/retry/breaker. RED 6 failed/2 passed on base -> 8 passed; affected sets 749 passed / 1 pre-existing identical on base; 3/3 mutations killed. Backlog only: a mixed batch can still contain an empty element from memory_maintenance paths (reachability not proven), a fully empty batch could IndexError in that path, test-coverage debt, evidence line drift, and the real 400 is still transport-classified."
+     },
+     {
+      "candidate": "b01138b556572e55802755960cf4437eb3ff3b06",
+      "review_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e",
+      "reviewer_session": "ses_decadc194ffeznQhVPf68gyAJi",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "release 2.58.248 delta (four P0-addendum slices, base f2cb38c84)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "R248-DR1-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N1"
+       },
+       {
+        "id": "R248-DR1-N2",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N2"
+       },
+       {
+        "id": "R248-DR1-N3",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N3"
+       },
+       {
+        "id": "R248-DR1-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N4"
+       },
+       {
+        "id": "R248-DR1-N5",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/unified-reply/evidence/release-2.58.248/delta-review-r1.md#sha256=b8b3f2aa11984fb959e4c7482d06b0ea681ec5f67a589282de078fad85e7656e#N5"
+       }
+      ],
+      "note": "12 commits over the base, 0 merges, 10/10 cherry-picks with matching patch-ids; 35/35 slice files byte-identical to their tips; the shared `direct_chat_service.py` is a clean three-way merge whose sha256 equals HEAD and keeps both sides alive (`trigger_type` 67, `extract_image_assets` 3, `TRIGGER_FORCE_KEYWORD`/`FORCE_LINE` 0); bump 32 files/35 lines byte-reversible; tests 2922 passed / 13 failed with all 13 reproduced on the base; the two re-targeted test files verified as justified by the owner contract. Independent probes: forwarded track with an advertising caption -> no trigger and no phantom intent while the text stays in context; own 'бот…' -> keyword, silent L1 -> 🗿 without text; one photo + two intents -> one binding; blank embed input -> no provider call. No secrets, no DDL/migrations, no prompt change. Backlog: assembly miscounts commits/delta, one wording nit, UTF-16 evidence logs, the known mixed-batch empty element, a stale comment.",
+      "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee"
      }
     ]
    }
