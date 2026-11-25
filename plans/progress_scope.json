@@ -9490,12 +9490,12 @@
     "remove-legacy-rephrasing-01",
     "evol-reply-context-integrity-01"
    ],
-   "reconciled": true,
+   "reconciled": false,
    "note": "P0 corrective package (owner 2026-11-25): final goal of a user turn must survive L1 -> tool planning -> context -> Writer -> delivery; no hardcoded natural-language replies (structured partial / technical reports), Летописец direct publication only when its result IS the requested final product, memory relevance by author/period/roles rather than prefix-OR volume, plus a compact A/B/C/D retrieval replay. Work happens inside the existing epics: no new epics, no second L1/classifier/gate, no new memory store, no embedding model change, no mass rebuild, no new mandatory LLM calls, no forced rephrasing. Acceptance = observable user-visible behaviour, agents own the live checks.",
    "recorded_in": "plans/workflow_state.md (P0 section)",
    "origin": "owner chat 2026-11-25",
    "received": "2026-11-25",
-   "coverage_note": "Mapped to the existing queue only: answer/finalization + Летописец delivery gates (unified-reply, smart-execution-reliability-01, smart-corrective-01, behavior-gates-simplification-01, remove-legacy-rephrasing-01), memory relevance/attribution/period (vmq-onto-01, asap-evol-anticliche-memory-admin-ux, evol-reply-context-integrity-01), tool routing for media (smart-module-semantic-routing-p0). No new task/queue was created."
+   "coverage_note": "Mapped to the existing queue only: answer/finalization + Летописец delivery gates (unified-reply, smart-execution-reliability-01, smart-corrective-01, behavior-gates-simplification-01, remove-legacy-rephrasing-01), memory relevance/attribution/period (vmq-onto-01, asap-evol-anticliche-memory-admin-ux, evol-reply-context-integrity-01), tool routing for media (smart-module-semantic-routing-p0). No new task/queue was created. | 2026-11-25: PM delta in flight (rows into unified-reply / vmq-onto-01 / smart-execution-reliability-01 etc.); reconciled stays false until the rows exist."
   }
  ],
  "source_inventory": {
