@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-24",
+ "updated": "2026-11-25T16:45:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -499,7 +499,63 @@
    "position_status": "appended",
    "position_basis": "Owner corrective 2026-11-24 (OI-2026-11-24-EMBED-VMQ-IBM-QRNG-UX §1) declared embedding simplification the priority corrective because the compatibility machinery blocks memory work and VMQ acceptance. Queue position appended (47) to avoid renumbering; P0. Reopened from VERIFIED because the amendment added 12 required rows (SIMPL-01..07, MODEL-SWAP-01..05) that are PENDING.",
    "status_note": "2026-11-24: reopened by Orchestrator after the PM amendment (previous VERIFIED referred to the pre-amendment 43-row map). SIMPLIFY slice is being implemented now; MODEL-SWAP follows. No new epic/task/queue was created - this is the existing embedding-compatibility requirements map gaining amendment rows.",
-   "updated": "2026-11-24"
+   "updated": "2026-11-24",
+   "convergence": {
+    "contract_digest": "def5e5a20fa7396177e115e80d03be4b3f742541db57f31ac68606ff8c1c078f",
+    "contract_ref": "MODEL-SWAP slice: slice-graph.json sha256 def5e5a20fa7396177e115e80d03be4b3f742541db57f31ac68606ff8c1c078f; owner input plans/owner_inputs/2026-11-24-embedding-vmq-ibm-qrng-ux.md §2 sha256 6631186ccfbc3ba81c369f18bca6168a33ac20ad1e2f789cae3d34348ea8c73d; base 5621bda8d (2.58.244); review r1 artifact sha256 fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1",
+    "reviews": [
+     {
+      "candidate": "4aec98f136b0f0e11d3644c4d80e527dd4cf7adc",
+      "review_ref": "plans/features/embed-identity-compat/evidence/model-swap/review-r1.md#sha256=fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1",
+      "reviewer_session": "unknown (artifact preserved by Orchestrator; reviewer session id not recorded in the artifact)",
+      "contract_digest": "def5e5a20fa7396177e115e80d03be4b3f742541db57f31ac68606ff8c1c078f",
+      "verdict": "Needs Fixes",
+      "verdict_raw": "NEEDS_FIXES",
+      "scope": "MODEL-SWAP-01..05 candidate (base 5621bda8d)",
+      "blocking_findings": [
+       {
+        "id": "MS-R1-F1",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "MODEL-SWAP-01",
+         "MODEL-SWAP-03",
+         "MODEL-SWAP-05"
+        ],
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/model-swap/review-r1.md#sha256=fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1#MS-R1-F1"
+       },
+       {
+        "id": "MS-R1-F2",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "MODEL-SWAP-02",
+         "MODEL-SWAP-03"
+        ],
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/model-swap/review-r1.md#sha256=fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1#MS-R1-F2"
+       }
+      ],
+      "nonblocking_findings": [
+       {
+        "id": "MS-R1-F3",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "MODEL-SWAP-02"
+        ],
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/model-swap/review-r1.md#sha256=fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1#MS-R1-F3"
+       },
+       {
+        "id": "MS-R1-F4",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "MODEL-SWAP-03"
+        ],
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/model-swap/review-r1.md#sha256=fdc8f6eea7d40cfb0cdf7cdae4a45249bb777ebb292feb2b7c3dde369c25f8c1#MS-R1-F4"
+       }
+      ]
+     }
+    ],
+    "note": "2026-11-25 recovery: the Builder session died on the OpenCode usage limit right after committing the corrective evidence; the worktree was clean and the branch (feat/model-swap-2026-11-25, corrective 21da28821, evidence f2a4b6426) was preserved and pushed. Independent review r2 was dispatched on the corrective; no re-implementation was performed."
+   },
+   "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy."
   },
   {
    "id": "asap3-corrective",
