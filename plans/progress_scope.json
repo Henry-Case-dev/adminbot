@@ -2195,7 +2195,8 @@
     "plans/features/smart-module-semantic-routing/requirements-map.json",
     "plans/features/smart-module-semantic-routing/requirements-map-nostalgia-correction.json",
     "plans/features/smart-module-semantic-routing/requirements-map-qnd.json",
-    "plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json"
+    "plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json",
+    "plans/features/smart-module-semantic-routing/requirements-map-p0-trigger-2026-11-26.json"
    ],
    "coverage_complete": true,
    "source_note": "P0 corrective of the existing Smart Module, not a new epic. Incident A: the manga question ('японцы рисуют или форматом страниц') hit the image generator and reported a daily image quota; cause named by the owner at services/direct_capabilities.py `_DRAW_VERB_STRONG` containing the stem 'рису', classified as INTENT_CREATE_IMAGE, after which `_image_capability_gate()` can end the turn before L1. Incident B: 'бот, что происходит в чате' was answered by analysing a participant's video, then asking which of two videos was meant. Owner forbids adding any lexeme, regex or trigger for such phrases: the model (L1) must decide, using the existing history/memory/search tools. Architectural invariant: the current user message is the task; reply target, quote, forward, recent history, transcript and tool results are evidence, never a substitute task. Explicit commands must survive unchanged: фактчек, чекап, 'Бот, нарисуй ...' with the full user prompt, 'Бот, найди ...' with its argument; 'Нарисуй кота' without the bot prefix goes through L1. Remove the semantic authority of `_DRAW_VERB_STRONG`, `_DRAW_VERB_PREFIXED`, `_CREATE_VERB_GENERIC`, `_IMAGE_OBJECT` and related lexical gates (detect_action_intent, _image_capability_gate, _image_pre_gate_block, _l1_capability_consistency, IMAGE_KEYWORD_RE, legacy/fallback planning, generate_image execution) leaving only the explicit command fast-path. No new LLM classifier, no second summary pipeline, no new user settings. P1 is a bounded revision of the named spots (direct answers, nostalgia pre-gate, search/factcheck markers, vision intent patterns, experience lexical filters, style/self-model). Trace both P0s end to end; do not pass DONE on unit tests alone, and verify negative scenarios independently.",
@@ -3609,7 +3610,8 @@
    "source_sha256": "68EF29BE4AC838B80ADE0507E76C94EB1EC8046FB9B3BCA99D293AEFC121F25A",
    "maps": [
     "plans/features/unified-reply/requirements-map.json",
-    "plans/features/unified-reply/requirements-map-p0-2026-11-25.json"
+    "plans/features/unified-reply/requirements-map-p0-2026-11-25.json",
+    "plans/features/unified-reply/requirements-map-p0-trigger-2026-11-26.json"
    ],
    "coverage_complete": true,
    "source_note": "Карта PM f21644b4: 261 обязательная строка (UR-01..UR-30 + подтребования, §11 чеклисты A-Д как UR-ACC-*, §12 запреты UR-BAN-*), 9 срезов UR-A..UR-G + подпакеты времени UR-C-CLOCK (UR-24..27) и UR-C-SCHED (UR-28), 3 live-строки (UR-ACC-E9/UR-30.7 postdeploy, UR-08.2 preprod). План-гейт 0 ошибок. ARCHITECT_REQUIRED до Builder на UR-A/C/C-CLOCK/C-SCHED/D/F (контракт 4359b966). Размещение: UR-B и контекстная часть UR-C стартуют сейчас параллельно CMV-D/E (свободные backend-файлы); UR-A — после освобождения direct_chat_service.py остатком RC v5; UR-F — только после мержа CMV-D+E (один писатель на web/app.js, web/index.html, web/static/app.css). Статус: UR-18 (метаданные генерации) принят и влит (3ad5036e); UR-B в работе.",
@@ -10034,12 +10036,46 @@
     "smart-module-semantic-routing-p0",
     "behavior-gates-simplification-01"
    ],
-   "reconciled": false,
+   "reconciled": true,
    "note": "P0 addendum (owner 2026-11-26): the keyword command must fire only on the participant's OWN text - never on forwarded content, quoted fragments, advertising captions or third-party bot text; the keyword starts the conversational contour but does not force a text reply - L1 decides reply/silent/react, silent after a real address uses the existing 🗿 acknowledgement, no acknowledgement without a real address; remove every force-reply mechanism (force_reply_required, TRIGGER_FORCE_KEYWORD, FORCE_LINE, pre-set ACTION_REPLY, post-generation override) instead of adding exceptions; also establish why responses to audio used descriptions of unrelated neighbouring images and fix media/transcript/reply-target attribution. No new classifier, no new gate, no new media store, no blacklists, no frequency limits, no quality metrics.",
-   "recorded_in": "plans/workflow_state.md (P0 addendum section)",
+   "recorded_in": "plans/features/unified-reply/evidence/p0-trigger-media-mapping-2026-11-26.md",
    "origin": "owner chat 2026-11-26",
    "received": "2026-11-26",
-   "coverage_note": "Mapped to existing tasks only: unified-reply (direct contour, L1 autonomy, delivery/reply target), smart-module-semantic-routing-p0 (trigger origin, unwanted tool/answer behaviour), behavior-gates-simplification-01 (force-reply and demotion of silent/react). PM mapping delta follows; no new task/epic."
+   "coverage_note": "PM delta 2026-11-26: 12 new PENDING rows, all contract checks with evidence=[] (plan gate errors=0 for both maps). Separate compact amendment maps, because a map carries exactly one inventoried source_path while this addendum is its own owner snapshot - the same pattern as the 2026-11-25 P0 delta; the 2026-11-25 P0 maps and their rows are not reopened. Added: P0-TRIGGER 11 rows in plans/features/unified-reply/requirements-map-p0-trigger-2026-11-26.json (P0T-OWN-01 own-text trigger only, P0T-OWN-02 forward detected by metadata not by author name, P0T-QUOTE-01 quote vs reply, P0T-PROV-01 one provenance/command decision without a second regex, P0T-KEEP-01 forwarded material stays in context/memory, P0T-FORCE-01 no forced text reply anywhere on the command path, P0T-SILENT-01 🗿 only for silent after a real address, P0T-REACT-01 other permitted L1 action honored without demotion, P0T-RECOV-01 broken/empty L1 is recovery not silence, P0T-TASK-01 real user task still executes, P0T-REPLY-01 reply target follows the answer's meaning); P0-MEDIA-BIND 1 row in plans/features/smart-module-semantic-routing/requirements-map-p0-trigger-2026-11-26.json (P0T-MEDIA-01 transcript/description ownership bound to the originating message, no substitution by a neighbouring/last image). Reused without reopening: P0R-MEDIA-01/02 (unjustified media calls and substituted operation) and P0I-GOAL-01/02 (final goal survives media turns) for the media scenarios; P0E-RECOV-01 and P0I-FIN-01 for recovery and honest turn state; BGS-ANC-11 for 'no TTL/cooldown/frequency-limit fix, existing anti-flood stays'; UR-01.1/UR-01.6/UR-02.4/UR-02.7/UR-05.1/UR-06.5/UR-ACC-A3/UR-23.2 as the neighbouring direct/initiative delivery contract. Narrow supersession without status change: the 'mandatory reply on direct address' clause of UR-02.4 and the 'force/direct semantics' clause of UR-05.1 are replaced by P0T-FORCE-01. Force-reply removal and silent/react demotion were deliberately NOT duplicated into behavior-gates-simplification-01: the contract and the code live on the direct contour (P0T-FORCE-01/P0T-REACT-01); only the anti-cooldown clause is carried by the existing BGS-ANC-11. No new task, epic, second classifier/L1, behaviour gate, media store, blacklist, frequency limit or QA programme.",
+   "reconciled_at": "2026-11-26",
+   "coverage_refs": [
+    {
+     "task_id": "unified-reply",
+     "map": "plans/features/unified-reply/requirements-map-p0-trigger-2026-11-26.json",
+     "req_ids": [
+      "P0T-OWN-01",
+      "P0T-OWN-02",
+      "P0T-QUOTE-01",
+      "P0T-PROV-01",
+      "P0T-KEEP-01",
+      "P0T-FORCE-01",
+      "P0T-SILENT-01",
+      "P0T-REACT-01",
+      "P0T-RECOV-01",
+      "P0T-TASK-01",
+      "P0T-REPLY-01"
+     ]
+    },
+    {
+     "task_id": "smart-module-semantic-routing-p0",
+     "map": "plans/features/smart-module-semantic-routing/requirements-map-p0-trigger-2026-11-26.json",
+     "req_ids": [
+      "P0T-MEDIA-01"
+     ]
+    },
+    {
+     "task_id": "behavior-gates-simplification-01",
+     "map": "plans/features/behavior-gates-simplification/requirements-map.json",
+     "req_ids": [
+      "BGS-ANC-11"
+     ]
+    }
+   ]
   }
  ],
  "source_inventory": {
