@@ -10995,8 +10995,21 @@
    "acceptance": "Ручной /summary использует чатовую зону; UI отдельно показывает следующий запуск в локальном времени и не создаёт вторую настройку timezone для саммари.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "ref": "Ручной /summary в чатовой зоне; UI отдельно показывает следующий запуск в локальном времени, второй настройки пояса нет",
+     "observation": "candidate b423fbccf (additive summary_schedule in GET /api/config/time, UI header line) + B-1 corrective 70ea7d8e7 (DM: no next run, enabled_source=dm_no_periodic; group unchanged; enabled follows the per-chat resolver). Independent review r1 NEEDS_FIXES (B-1 DM phantom next run) and r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha256 8231d641d6d574afa8be45f9c0e857b91cee2d4d5ffc94c1c6c9a502da52527b). Tests 7 passed (per-chat) / 98 passed (focused set); B-1 RED reproduced on b423fbccf; 4/4 mutations killed; Playwright 1440x900 + 390x844 and Browser Use (DM/group/off/no-chat, chat switching); manual /summary chat-zone behaviour pinned by a new discriminating test; no new endpoint/table/flag/setting/second tz key.",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "candidate_commit": "70ea7d8e7",
+     "bound_from_candidate": "70ea7d8e7",
+     "ref_review": "plans/features/unified-reply/evidence/ur-28-4-review-r2.md#sha256=8231d641d6d574afa8be45f9c0e857b91cee2d4d5ffc94c1c6c9a502da52527b",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-28-4-review-r2.md",
+     "artifact_sha256": "8231d641d6d574afa8be45f9c0e857b91cee2d4d5ffc94c1c6c9a502da52527b"
+    }
+   ]
   },
   {
    "source_id": "L00383",
@@ -17490,5 +17503,22 @@
   "review_sha256": "b5f997a60ccd73c8f6f70f0230e4d01254deeb7e78694bc03996e6662834fa3f",
   "impl_sha256": "6354f1a0b3f2340ce85fcf65927554ecd661e7fb086e5663668f1ce08dfaf1a3",
   "note": "UR-C-CLOCK slice closed on the deployed tree. `clock_included=true` on a real user answer was not observed during the deploy window - the natural-turn observation stays parked as post-deploy evidence and is not a release gate."
+ },
+ "ur_28_4_bind_2026_11_25": {
+  "at": "2026-11-25",
+  "rows": "UR-28.4 PENDING -> VERIFIED; UR-C-SCHED 7/7",
+  "candidate": "70ea7d8e7",
+  "branch": "feat/ur-28-4-2026-11-25",
+  "base": "5621bda8d",
+  "reviews": [
+   "ur-28-4-review-r1.md (NEEDS_FIXES, B-1)",
+   "ur-28-4-review-r2.md (APPROVED_FOR_RELEASE_PREPARATION, sha256 8231d641d6d574afa8be45f9c0e857b91cee2d4d5ffc94c1c6c9a502da52527b)"
+  ],
+  "nonblocking": [
+   "BL-1 next-run label does not age on an open tab",
+   "BL-2 pre-existing DM toggle remains",
+   "BL-3 'Плановый запуск' badge shown in off state (cosmetic)"
+  ],
+  "note": "No deploy yet; the slice ships in the release train after 2.58.245."
  }
 }

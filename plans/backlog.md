@@ -3027,3 +3027,11 @@ From `plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md`
 - `RSCH-NB-7` - the CCN 2025 abstract could not be fetched from the environment (DNS), so that reference stays unverified; all other cited references were verified (arXiv/ACL/NeurIPS/PMLR).
 
 Next real event: a future cognitive-memory improvement slice (MI-1..MI-5 in the document) - none is admitted to the queue today.
+
+## UR-28.4 re-review backlog (2026-11-25)
+
+From `plans/features/unified-reply/evidence/ur-28-4-review-r2.md` (APPROVED_FOR_RELEASE_PREPARATION, sha256 `8231d641…`). BACKLOG ONLY, not release blockers; UR-C-SCHED is bound 7/7.
+
+- `UR284-BL-1` - the "next scheduled run" label does not age on an open tab (no refresh/timer); acceptable until the module is reloaded.
+- `UR284-BL-2` - in a DM the pre-existing control "Формировать сводки в этом чате" remains, although periodic summaries never run in DMs; the honest DM copy now sits next to it.
+- `UR284-BL-3` - in the off state the badge still reads "Плановый запуск" (cosmetic; no date is shown).
