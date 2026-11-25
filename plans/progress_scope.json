@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-25T17:58:00+12:00",
+ "updated": "2026-11-25T18:05:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -580,11 +580,54 @@
        }
       ],
       "note": "r1 blockers closed: MS-R1-F1 (canonical MSI guard, provider drift survives, real space change aborts, failed cancellable, resume only on matching MSI) and MS-R1-F2 (one real embeddings probe, explicit dimension with >0 validation, confirm blocked, 422 without a generation row); F3/F4 closed. Rows 01..05 PASS; 19/19 new tests, 268/268 focused, RED reproduced on 4aec98f13 (6 tests), 4/4 mutations killed, 8 independent probes, DDL 0, no new flags/stores, write scope clean. Future proof: the first real model change/rebuild (03/04/05) and preprod live for 01/02 are agent-owned postdeploy actions."
+     },
+     {
+      "candidate": "e3467ccb787709650af3f493a88861e60ac51684",
+      "review_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7",
+      "reviewer_session": "ses_deecc1995ffeAq5iH91ZBZsbyn",
+      "contract_digest": "def5e5a20fa7396177e115e80d03be4b3f742541db57f31ac68606ff8c1c078f",
+      "verdict": "Approved",
+      "verdict_raw": "APPROVED_FOR_DEPLOY",
+      "scope": "release 2.58.245 delta (MODEL-SWAP-01..05)",
+      "blocking_findings": [],
+      "nonblocking_findings": [
+       {
+        "id": "DELTA-N1",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N1"
+       },
+       {
+        "id": "DELTA-N2",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N2"
+       },
+       {
+        "id": "DELTA-N3",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N3"
+       },
+       {
+        "id": "DELTA-N4",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N4"
+       },
+       {
+        "id": "DELTA-N5",
+        "classification": "IN_SCOPE",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N5"
+       },
+       {
+        "id": "DELTA-N6",
+        "classification": "BACKLOG_ONLY",
+        "evidence_ref": "plans/features/embed-identity-compat/evidence/release-2.58.245/delta-review-r1.md#sha256=688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7#N6"
+       }
+      ],
+      "note": "Line 5621bda8d..e3467ccb7 = 8 commits / 0 merges; the 6 product blobs are byte-identical to the reviewed 21da28821; delta 40 files +2952/-75; bump 32 files/35 lines with 0 non-version differences and recomputed pins (stale 0); manifest dry-run on the exact tip; tests 19 + 268 + 855/5 pre-existing (reproduced on base) + 4 JS + 20 manifest; independent counterexample: non-admin 403, preview without dim has new_dims=null, start refuses with dimension_required and creates no generation, schema_version unchanged, all six routes mounted/401 without initData, no auto swap. Deploy authorized with the mandatory postdeploy gate; 03/04/05 remain delivered_awaiting_evidence."
      }
     ],
     "note": "2026-11-25 recovery: the Builder session died on the OpenCode usage limit right after committing the corrective evidence; the worktree was clean and the branch (feat/model-swap-2026-11-25, corrective 21da28821, evidence f2a4b6426) was preserved and pushed. Independent review r2 was dispatched on the corrective; no re-implementation was performed."
    },
-   "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy. | 2026-11-25 review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69, reviewer ses_def0673f6ffexiKu658xKuyWTR): MS-R1-F1/F2/F3/F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused, RED on 4aec98f13 (6), 4/4 mutations killed, DDL 0. Next: release assembly from the deployed 5621bda8d. | 2026-11-25 release 2.58.245 assembled on release/model-swap-2.58.245 from 5621bda8d: content f2a4b6426, bump 7aacf17b3, final HEAD e3467ccb7 (tree d4f345054), 8 commits (6 slice incl. docs 88193c7af + bump + evidence), delta 40 files +2952/-75, bump 32 files/35 lines version-only, manifest dry-run 2.58.245/previous 5621bda8d, rollback code-only 5621bda8d, DDL 0; tests 19 + 268 focused + pins with documented pre-existing failures; independent delta review in flight ses_deecc1995ffeAq5iH91ZBZsbyn. No deploy yet; no production model change was executed."
+   "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy. | 2026-11-25 review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69, reviewer ses_def0673f6ffexiKu658xKuyWTR): MS-R1-F1/F2/F3/F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused, RED on 4aec98f13 (6), 4/4 mutations killed, DDL 0. Next: release assembly from the deployed 5621bda8d. | 2026-11-25 release 2.58.245 assembled on release/model-swap-2.58.245 from 5621bda8d: content f2a4b6426, bump 7aacf17b3, final HEAD e3467ccb7 (tree d4f345054), 8 commits (6 slice incl. docs 88193c7af + bump + evidence), delta 40 files +2952/-75, bump 32 files/35 lines version-only, manifest dry-run 2.58.245/previous 5621bda8d, rollback code-only 5621bda8d, DDL 0; tests 19 + 268 focused + pins with documented pre-existing failures; independent delta review in flight ses_deecc1995ffeAq5iH91ZBZsbyn. No deploy yet; no production model change was executed. | 2026-11-25 delta review r1 APPROVED_FOR_DEPLOY (artifact sha 688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7) on exact e3467ccb7; DevOps deploy in flight ses_deeb83fb3ffe9MPlJaFXC793sX with the mandatory postdeploy gate (identity/health/version pins/schema/DDL/effective embedding config unchanged/no model_swap generation/embed+KNN smoke/6 routes 401-403/no secrets/disk keep=2/rollback 5621bda8d)."
   },
   {
    "id": "asap3-corrective",
