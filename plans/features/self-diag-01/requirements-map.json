@@ -6655,7 +6655,7 @@
    "acceptance": "Публичный пользователь не может получить действующий prompt readback ни прямым запросом, ни через tool result/cache/metadata, ни через prompt injection.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "plans/features/self-diag-01/reports/deploy-2.58.188.md#5",
@@ -6814,6 +6814,15 @@
      "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
      "candidate_deployed": true,
      "bound_from_candidate": "234776589c934024ed0e8dceba189fb9d70d3215"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+     "release": "2.58.253",
+     "artifact_path": "plans/features/self-diag-01/evidence/release-2.58.253/deploy-2.58.253.md",
+     "artifact_sha256": "4cb583420a7bc276824f7febdf94bc06a5465bb17638dbf8521a460f8e580d59",
+     "ref": "release-2.58.253/deploy-2.58.253.md#sha256=4cb583420a7bc276824f7febdf94bc06a5465bb17638dbf8521a460f8e580d59",
+     "observation": "Deployed 54546ab5b as 2.58.253 and verified on live data. Identity verified_deployed with deployed_sha == checkout == HEAD, dirty false, conflict [], provenance consistent and deployed_at before process start; health 200 local and public with no-store; unit active with NRestarts 0 and one process; OpenAPI 221/261 unchanged; 13/13 expected blobs equal; catalog CHECK OK 659/121/23 with Settings 477. The two fixed behaviours were observed on real roles: without X-Chat-Id a plain user and a moderator get no prompts.* keys and no prompt text (578 and 582 items), the admin keeps 27 prompt keys (631 items), a chat local_admin sees the value while a chat moderator is denied, and a user in a chat gets 403; self-diagnosis uptime is a non-null int within 0.2 s of /api/status with started_at equal to the microsecond. DDL 0 is proven against the pre-deploy database copy (48 / 130 tables / 195 indexes / 251 objects / 37 migrations identical), settings are unchanged (549 rows, 468 mapped, 0 rows updated in the window, max_updated_at before the deploy), prompt canon is unchanged (factory 10efa51a8dae, seal {}, 113 texts, block digest equal to 2.58.252, L1 21605 / ce6931304b24, 0 new revisions), embeddings are untouched (4 rows, 1 active graph_facts_vec 3072, 0 model_swap), the served app.js equals disk and 18 pins read 2.58.253, and 0 credential values appear in 28745 journal lines or in the bundle. The automatic verdict read DEPLOY_FAIL only because the pre-deploy snapshot helper ran without POSTGRES_DSN and cascaded into 9 false negatives; each was closed by direct proof above. A moderator does see character.core/character.expression/character.prompt_history/style.policy because the deployed default matrix grants moderator view on those categories (override_in_db false), so this is the resource decision, not a bypass."
     }
    ],
    "expected_evidence": [
@@ -26099,7 +26108,7 @@
    "acceptance": "Модуль «Обзор» показывает реальные status/probe источников, last observed, runtime type, PID, uptime, deployed_sha, log backend identity, GitHub code-check state, last successful analysis и summary недостающего evidence.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "binding-d6-d5e97727...md §1-§4 (39/932/661+1)",
@@ -26282,6 +26291,15 @@
      "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
      "candidate_deployed": true,
      "bound_from_candidate": "234776589c934024ed0e8dceba189fb9d70d3215"
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+     "release": "2.58.253",
+     "artifact_path": "plans/features/self-diag-01/evidence/release-2.58.253/deploy-2.58.253.md",
+     "artifact_sha256": "4cb583420a7bc276824f7febdf94bc06a5465bb17638dbf8521a460f8e580d59",
+     "ref": "release-2.58.253/deploy-2.58.253.md#sha256=4cb583420a7bc276824f7febdf94bc06a5465bb17638dbf8521a460f8e580d59",
+     "observation": "Deployed 54546ab5b as 2.58.253 and verified on live data. Identity verified_deployed with deployed_sha == checkout == HEAD, dirty false, conflict [], provenance consistent and deployed_at before process start; health 200 local and public with no-store; unit active with NRestarts 0 and one process; OpenAPI 221/261 unchanged; 13/13 expected blobs equal; catalog CHECK OK 659/121/23 with Settings 477. The two fixed behaviours were observed on real roles: without X-Chat-Id a plain user and a moderator get no prompts.* keys and no prompt text (578 and 582 items), the admin keeps 27 prompt keys (631 items), a chat local_admin sees the value while a chat moderator is denied, and a user in a chat gets 403; self-diagnosis uptime is a non-null int within 0.2 s of /api/status with started_at equal to the microsecond. DDL 0 is proven against the pre-deploy database copy (48 / 130 tables / 195 indexes / 251 objects / 37 migrations identical), settings are unchanged (549 rows, 468 mapped, 0 rows updated in the window, max_updated_at before the deploy), prompt canon is unchanged (factory 10efa51a8dae, seal {}, 113 texts, block digest equal to 2.58.252, L1 21605 / ce6931304b24, 0 new revisions), embeddings are untouched (4 rows, 1 active graph_facts_vec 3072, 0 model_swap), the served app.js equals disk and 18 pins read 2.58.253, and 0 credential values appear in 28745 journal lines or in the bundle. The automatic verdict read DEPLOY_FAIL only because the pre-deploy snapshot helper ran without POSTGRES_DSN and cascaded into 9 false negatives; each was closed by direct proof above. A moderator does see character.core/character.expression/character.prompt_history/style.policy because the deployed default matrix grants moderator view on those categories (override_in_db false), so this is the resource decision, not a bypass."
     }
    ],
    "expected_evidence": [
