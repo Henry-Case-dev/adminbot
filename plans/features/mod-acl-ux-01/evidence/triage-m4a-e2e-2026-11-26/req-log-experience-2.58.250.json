@@ -1,0 +1,1423 @@
+[
+ {
+  "t": 86949,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86949,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86950,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86950,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86951,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86951,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86951,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86961,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86961,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86968,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86969,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86969,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86974,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86974,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86974,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86975,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86975,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 86997,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 87032,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 87032,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 87033,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 87857,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87858,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87859,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87859,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87859,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87860,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87861,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87871,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87871,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87877,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87878,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87879,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87883,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87884,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87884,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87884,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87885,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87900,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87930,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87930,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 87932,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 89275,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89275,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89276,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89276,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89276,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89277,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89277,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89288,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89289,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89296,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89296,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89296,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89301,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89301,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89302,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89302,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89303,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89317,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89348,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89348,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 89348,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94504,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94504,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94505,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94505,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94506,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94506,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94506,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94521,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94522,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94531,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94532,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94532,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94536,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94536,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94536,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94537,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94537,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94552,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94585,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94586,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 94586,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95472,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95472,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95473,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95473,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95474,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95474,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95474,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95485,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95486,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95492,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95492,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95493,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95496,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95496,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95497,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95497,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95497,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95513,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95543,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95543,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 95544,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience"
+ },
+ {
+  "t": 96412,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96413,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96414,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96414,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96414,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96415,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96415,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96425,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96425,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96432,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96432,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96433,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96437,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96437,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96437,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96438,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96438,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96452,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96486,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96486,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 96487,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102931,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102932,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102932,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102933,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102933,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102933,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102934,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102943,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102944,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102952,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102952,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102953,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102957,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102957,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102958,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102958,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102958,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 102973,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103004,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103004,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103005,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103018,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/oversight/experience/funnel?days=7&chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103629,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/me",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103669,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103692,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567891",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103692,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103696,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103697,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567891/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 103754,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/audit?scope=chat&limit=1&chat_id=-1001234567891",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105077,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/me",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105110,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105148,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105148,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105152,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 105153,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 107025,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/oversight/experience/funnel?days=1&chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/factcheck/history"
+ },
+ {
+  "t": 107026,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognitive-map?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/factcheck/history"
+ },
+ {
+  "t": 107026,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/oversight/experience/funnel?days=7&chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/factcheck/history"
+ },
+ {
+  "t": 107929,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 107936,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 107937,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/episodes/feed?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 109056,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/me",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/factcheck/history"
+ },
+ {
+  "t": 114350,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/roles",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114351,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114351,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/experience/pipeline",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114351,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?limit=20",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114352,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/logs?level=ERROR%2BWARNING&limit=200",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114352,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognition/status",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114353,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/viz/activity?days=14",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114371,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/status/key-history",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114371,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/stats",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114378,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/turn-diagnostics?chat_id=-1001234567890&turn=1",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114379,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890&limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114379,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114383,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114384,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114384,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/chat_lore/admins?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114384,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/analytics/pipeline/runs/latest?include_prompt=true",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114385,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/timeline?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114400,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114433,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114433,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114433,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/stories?limit=20",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114445,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/oversight/experience/funnel?days=1&chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114445,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/cognitive-map?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 114447,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/oversight/experience/funnel?days=7&chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115359,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567891",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115360,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115364,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115364,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567891/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115404,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/embedding-change",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115404,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/direct/context-diagnostics?chat_id=-1001234567891",
+  "chat": "-1001234567891",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 115404,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/audit?scope=chat&limit=1&chat_id=-1001234567891",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 116678,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/memory/lessons?chat_id=-1001234567890",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 116678,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 116683,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/config/keys/status",
+  "chat": "-1001234567890",
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ },
+ {
+  "t": 116683,
+  "method": "GET",
+  "url": "http://127.0.0.1:8813/api/access/chats/-1001234567890/param_permissions",
+  "chat": null,
+  "page": "http://127.0.0.1:8813/web/index.html#/modules/experience/history"
+ }
+]

@@ -3080,3 +3080,10 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - URGB-R2-N2: silent and recheck-demote paths record outcome=skipped while the delivery payload says silent; wording inconsistency only.
 - URGB-R2-N3: a partial send failing on the second chunk is not reflected in the delivery stage.
 - URGB-R2-N4: the UR-30.2 composite test makes no explicit assertions about chunk count or retry.
+
+## M4A catalog e2e triage (2026-11-26) - stale tool expectations, not a regression
+
+- `MAC-AC-07` (evidence 2.58.214) still says Summary/Random render "exactly one row of chips"; since 2.58.244 `mod_random` deliberately returns no header chip rows. The acceptance text is not violated - the evidence sentence is out of date. Annotation only, row not downgraded.
+- `MAC-S5-TAB-06` (evidence 2.58.213) still says Experience History performs "one fetch"; since 2.58.228 the live feed issues three requests on entering the tab (a bootstrap request before the chat scope resolves, the same feed after the scope change, and the older loader). No idle growth, no poller. Annotation only.
+- `tools/ui_mod_acl_m4_catalog_e2e.py`: hardcoded `experience GET == 1` and `random chips == 1` expectations are stale; the tool also counts one failure twice (`check()` appends to both `failures` and `hfails`, then `main()` extends again). BACKLOG.
+- `web/app.js:25878` leaves a dead block after the early `return []` for `mod_random`; one wasted pre-scope feed request on entering `#/modules/experience`. BACKLOG.

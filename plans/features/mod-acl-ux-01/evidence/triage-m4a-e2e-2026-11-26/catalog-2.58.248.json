@@ -1,0 +1,54 @@
+{
+ "repo": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\mod-acl-ux-01-1e46be007668-2da4558c",
+ "registry_keys": 659,
+ "hidden_in_ui_categories": 17,
+ "hidden_keys": [
+  "flags.chat_mood_enabled",
+  "flags.chat_style_anchors_enabled",
+  "initiative.trigger_probability",
+  "keys.random_quantum_provider",
+  "limits.chat_budget_anchors_ratio",
+  "limits.chat_budget_response_ratio",
+  "limits.chat_lock_max_entries",
+  "limits.chat_style_anchor_max_chars",
+  "limits.chat_style_anchors_count",
+  "limits.chat_timezone",
+  "limits.factcheck_context_messages",
+  "limits.summary_timezone",
+  "prompts.direct_chat_synthesizer_system_prompt",
+  "prompts.summary_cover_style_id",
+  "reactions.chat_mood_negative_words",
+  "reactions.chat_mood_positive_words",
+  "reactions.goodmorning_tz"
+ ],
+ "ur21_keys": {
+  "limits.chat_context_fill_ratio": {
+   "internal_key": "CHAT_CONTEXT_FILL_RATIO",
+   "in_registry": true,
+   "hidden": false,
+   "in_config_items": true,
+   "in_params_meta": true,
+   "category": "limits",
+   "effective_meta": {
+    "status": "no_op",
+    "active_consumer": "",
+    "units": "доля",
+    "reason_inactive": "Не триггер конспекта: обновление решает watermark и вытеснение живого хвоста, а не fill ratio."
+   }
+  },
+  "limits.chat_current_question_max_chars": {
+   "internal_key": "CHAT_CURRENT_QUESTION_MAX_CHARS",
+   "in_registry": true,
+   "hidden": false,
+   "in_config_items": true,
+   "in_params_meta": true,
+   "category": "limits",
+   "effective_meta": {
+    "status": "no_op",
+    "active_consumer": "",
+    "units": "символов",
+    "reason_inactive": "Рантайм не читает: current идёт полным текстом через allocator (UR-11a)."
+   }
+  }
+ }
+}
