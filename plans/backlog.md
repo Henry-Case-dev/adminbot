@@ -3096,3 +3096,10 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 
 - `services/roles.py:265` re-expresses the "global admin" predicate inline instead of calling `is_effective_global_admin_role`. Equivalent today (legacy `admin` via `role_type_of`), but any future touch there must delegate to the canonical predicate rather than drift. BACKLOG.
 - The SELF-DIAG requirement map is still anchored to 2.58.199 (`d20a7f73`); its accepted evidence describes carriers that have since grown (source_reader +3068 lines, checkup_service +738, handlers/checkup +207, diagnostic_collector +136). Live acceptance must be taken on the deployed SHA. BACKLOG / planning hygiene.
+
+## SELF-DIAG postdeploy pass findings (2026-11-26)
+
+- `ast-audit.json` in the postdeploy pass records a hash and size for `source_reader.py` that match neither the committed nor the deployed bytes (`index.md` cites the correct one). The audit conclusions were re-verified on the true bytes and hold; the artifact's own hash record is wrong. Evidence bookkeeping, BACKLOG.
+- The negative API matrix has no explicit `cfg_user` case for the global `/api/config` path (the leak was proven from code plus a moderator response); add it when AC-11 is re-verified. BACKLOG.
+- `body_head` trimming hid the live values of the GRAL-04 flag; the pass cites the code default instead. BACKLOG.
+- Differential expectation wording for the "125 deselected" test count is imprecise. BACKLOG.
