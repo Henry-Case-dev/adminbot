@@ -18,7 +18,7 @@
     "deployed_branch": "release/2.58.199",
     "note": "Amendment runs after the SMART core stages (S1-S7); S0 re-confirms the baseline before any change."
   },
-  "status_note": "DEPLOYED 2.58.200 (0e4a144d, release/2.58.200; base/rollback d20a7f73 = 2.58.199, schema 47, no DDL). Row-level evidence перебинжено на deployed SHA (bound_from_candidate сохраняет исходный lane-кандидат; все они — git-предки 0e4a144d, см. evidence/postdeploy/binding/binding-0e4a144d.md). Все строки без live-требования = VERIFIED на deployed candidate; 8 live-postdeploy id остаются READY_FOR_LIVE с уже одобренным postrelease_wait — план: evidence/postdeploy/live-canary-plan.md. Release/delivery gate — шаг Orchestrator, не заявляется этой картой. 2026-11-23: S12-ACCEPT live wave на deployed 2.58.236 (e0cc93246) — 4 unique FC rows REVIEW/RFL (SFC-5-10, SFC-12-07, SFC-13-03, SFC-14-03); records 660 VERIFIED / 45 REVIEW / 0 READY_FOR_LIVE из 705 required; binding_2026_11_23_s12_258236.",
+  "status_note": "DEPLOYED 2.58.200 (0e4a144d, release/2.58.200; base/rollback d20a7f73 = 2.58.199, schema 47, no DDL). Row-level evidence перебинжено на deployed SHA (bound_from_candidate сохраняет исходный lane-кандидат; все они — git-предки 0e4a144d, см. evidence/postdeploy/binding/binding-0e4a144d.md). Все строки без live-требования = VERIFIED на deployed candidate; 8 live-postdeploy id остаются READY_FOR_LIVE с уже одобренным postrelease_wait — план: evidence/postdeploy/live-canary-plan.md. Release/delivery gate — шаг Orchestrator, не заявляется этой картой. 2026-11-23: S12-ACCEPT live wave на deployed 2.58.236 (e0cc93246) — 4 unique FC rows REVIEW/RFL (SFC-5-10, SFC-12-07, SFC-13-03, SFC-14-03); records 660 VERIFIED / 45 REVIEW / 0 READY_FOR_LIVE из 705 required; binding_2026_11_23_s12_258236. | 2026-11-27: волна S12 на 2.58.254 закрыта review r2 APPROVED_FOR_BINDING (sha256 763f3e88); строки SXR-L1-01, SXR-L4-01, SXR-L8-01 (здесь), SFC-12-07, SFC-13-03, SFC-14-03 (FC-карта) и EXP-E-DOD-B-01 (EXP-карта) привязаны VERIFIED; SFC-5-10 остаётся postdeploy-обязательством (READY_FOR_LIVE), потому что в production нет числового сохранённого лимита factcheck.",
   "additional_requirements": [
     {
       "source_id": "MAN-SFC-0-01-20",
@@ -6877,7 +6877,7 @@
       "acceptance": "Новые значения применяются на штатном пути без отдельного ручного включения; при effective budgets OFF даже сохранённый старый бюджет не продолжает enforcement (проверяемо на production effective-конфигурации).",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "type": "review",
@@ -6956,6 +6956,17 @@
           "observation": "Raw JSON 55 531 B: budget_scenarios observed/plumbing, req SFC-12-07/SFC-5-10; production_smoke skipped provider_budget_insufficient; provider calls 0/3.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "UNVERIFIABLE (honest park)",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — строка признана UNVERIFIABLE, а не verified по фикстуре",
+          "observation": "Review r2: acceptance этой строки прямо требует production effective-конфигурацию; в проде нет numeric saved limits.factcheck_* (все sources=default), создание требует settings write. Controlled-доказательство (OFF-резолвер null 6/6, ON-значения 120/600/24/64/100000/20/32, saved-not-enforced 10/10) сохранено в волне, но не выдаётся за production-наблюдение.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "extends": "SXR-A1-02",
@@ -6975,6 +6986,14 @@
         "rfl": [
           "production saved-budget-under-OFF путь не исполнялся"
         ]
+      },
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Приёмка строки требует production effective-конфигурации: при effective budgets OFF сохранённый числовой лимит factcheck не продолжает enforcement. В production нет ни одного числового сохранённого limits.factcheck_* (все sources=default, есть только flags.budgets_enabled=false), а создание такого лимита — запись настроек, которую evidence-волна не выполняла. Controlled-прогон через production resolver дал 10/10 no-cap, но production-состояние сохранённого лимита не наблюдалось.",
+        "trigger": "В production появляется реальный сохранённый числовой limits.factcheck_* (через UI/настройки чата) при effective budgets_enabled=false.",
+        "next_check": "Read-only: resolver возвращает сохранённое значение, но enforcement не применяется (нет cap), либо сохранённый лимит начинает действовать только при ON.",
+        "owner": "agents",
+        "contract_ref": "SFC-5-10: saved factcheck budget not enforced at effective OFF (production effective config)"
       }
     },
     {
@@ -6989,7 +7008,7 @@
       "acceptance": "Новые значения применяются на штатном пути без отдельного ручного включения; при effective budgets OFF даже сохранённый старый бюджет не продолжает enforcement (проверяемо на production effective-конфигурации).",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "READY_FOR_LIVE",
       "evidence": [
         {
           "type": "review",
@@ -7068,6 +7087,17 @@
           "observation": "Raw JSON 55 531 B: budget_scenarios observed/plumbing, req SFC-12-07/SFC-5-10; production_smoke skipped provider_budget_insufficient; provider calls 0/3.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "UNVERIFIABLE (honest park)",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — строка признана UNVERIFIABLE, а не verified по фикстуре",
+          "observation": "Review r2: acceptance этой строки прямо требует production effective-конфигурацию; в проде нет numeric saved limits.factcheck_* (все sources=default), создание требует settings write. Controlled-доказательство (OFF-резолвер null 6/6, ON-значения 120/600/24/64/100000/20/32, saved-not-enforced 10/10) сохранено в волне, но не выдаётся за production-наблюдение.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "extends": "SXR-A1-02",
@@ -7087,6 +7117,14 @@
         "rfl": [
           "production saved-budget-under-OFF путь не исполнялся"
         ]
+      },
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Приёмка строки требует production effective-конфигурации: при effective budgets OFF сохранённый числовой лимит factcheck не продолжает enforcement. В production нет ни одного числового сохранённого limits.factcheck_* (все sources=default, есть только flags.budgets_enabled=false), а создание такого лимита — запись настроек, которую evidence-волна не выполняла. Controlled-прогон через production resolver дал 10/10 no-cap, но production-состояние сохранённого лимита не наблюдалось.",
+        "trigger": "В production появляется реальный сохранённый числовой limits.factcheck_* (через UI/настройки чата) при effective budgets_enabled=false.",
+        "next_check": "Read-only: resolver возвращает сохранённое значение, но enforcement не применяется (нет cap), либо сохранённый лимит начинает действовать только при ON.",
+        "owner": "agents",
+        "contract_ref": "SFC-5-10: saved factcheck budget not enforced at effective OFF (production effective config)"
       }
     },
     {
@@ -16819,7 +16857,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -16907,6 +16945,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -16941,7 +16991,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17029,6 +17079,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17063,7 +17125,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17151,6 +17213,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17185,7 +17259,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17273,6 +17347,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17307,7 +17393,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17395,6 +17481,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17429,7 +17527,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17517,6 +17615,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17551,7 +17661,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17639,6 +17749,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17673,7 +17795,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17761,6 +17883,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17795,7 +17929,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17883,6 +18017,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -17917,7 +18063,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -18005,6 +18151,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -18039,7 +18197,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -18127,6 +18285,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -18161,7 +18331,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -18249,6 +18419,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -18283,7 +18465,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -18371,6 +18553,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -18405,7 +18599,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -18493,6 +18687,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -19841,7 +20047,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -19911,6 +20117,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14579",
@@ -19940,7 +20158,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20010,6 +20228,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14589",
@@ -20039,7 +20269,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20109,6 +20339,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14591",
@@ -20138,7 +20380,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20208,6 +20450,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14593",
@@ -20641,7 +20895,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20729,6 +20983,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -20763,7 +21029,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20851,6 +21117,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -20885,7 +21163,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -20973,6 +21251,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21007,7 +21297,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21095,6 +21385,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21129,7 +21431,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21217,6 +21519,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21251,7 +21565,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21339,6 +21653,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21373,7 +21699,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21461,6 +21787,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21495,7 +21833,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21583,6 +21921,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21617,7 +21967,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21705,6 +22055,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21739,7 +22101,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21827,6 +22189,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -21861,7 +22235,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -21949,6 +22323,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -36471,7 +36857,7 @@
       "acceptance": "Проверены новые заводские значения и их effective применение по сценариям A–J: простая проверка завершается быстро; сложная при OFF продолжает поиск за прежними пределами; при ON используются новые значения вместо скрытых старых caps; явно сохранённая настройка применяется по контракту; при effective OFF сохранённое ограничение не продолжает enforcement; evidence больше 8000 символов доступно аналитику; больше восьми существенных частей не теряются; выдача больше четырёх результатов не уничтожается; продолжение после порции реально доступно; реальное физическое ограничение модели или источника обрабатывается корректно; отсутствие старых ограничителей проверено на runtime-пути, а не расходованием максимального объёма ресурсов.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -36559,6 +36945,18 @@
           "observation": "Raw JSON: budget_scenarios observed/plumbing, 0 failed; production_smoke not_observed/unavailable (provider cap 3 < ~10).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc.json",
           "artifact_sha256": "9fe5701854d0ce4e65e5816488cf644a75064441b18d61e295265bc2997039d8"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "A: production smoke 37.864 c, 1 запрос, stop=sufficient_evidence, budget_seconds=null. B: реальные прогоны при OFF 37.864/36.303/38.274 c, 6/6 контролируемых запросов no_cap. C и F–J — controlled. D/E — явно названная controlled-фикстура (per-chat root: retrieval_seconds 300|10, max 45, refine 3, total_queries 100|4, search_text_chars 8000) через production resolver; прод-вариант сохранённых лимитов помечен not_observable_in_production. Acceptance строки — контракт явно сохранённой настройки, а не production saved state, поэтому controlled-доказательство достаточно.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -38819,7 +39217,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38889,6 +39287,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14581",
@@ -38918,7 +39328,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38988,6 +39398,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14582",
@@ -39017,7 +39439,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -39087,6 +39509,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14583",
@@ -39116,7 +39550,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -39186,6 +39620,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14584",
@@ -39215,7 +39661,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -39285,6 +39731,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14585",
@@ -39314,7 +39772,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -39384,6 +39842,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14586",
@@ -39413,7 +39883,7 @@
       "acceptance": "Существующие безопасные метрики позволяют различить успешное раннее завершение, достаточное evidence, реальное отсутствие прогресса, отказ провайдера, технический deadline, бюджетное ограничение при ON и ошибочный скрытый enforcement; все частичные результаты не маркируются технической аварией; deadline_exceeded не используется как универсальное объяснение; отдельный аналитический раздел не создаётся.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -39483,6 +39953,18 @@
           "observation": "metric_distinguishability: метрики различают sufficient_evidence/no_progress/providers_unavailable/technical_limit/budget_exhausted; unexplained_stop — маркер необъяснимой остановки; deadline_exceeded — универсальное основание; частичный результат не выдаётся за аварию. Production-метрики provider-failure/ON-budget/hidden-enforcement не наблюдались (RFL).",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
           "artifact_sha256": "2c0b6bbc8c04ed79abe8bc808d593b9006d19e1d986502f12d5fc3702095e1fc"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "7 различимых состояний controlled-прогоном, partial не помечается аварией. recheck-2026-11-27.md §3 даёт raw output: factcheck_lines=37, deadline_exceeded=2, budget_exhausted=0, provider_unavailable=28 (срез 23:38Z), дрейф окна 39/168 → 37/180 зафиксирован. Отказ провайдера именно в фактчек-прогоне не наблюдался (not_observed); провоцировать отказ запрещено.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "source_ref": "plans/current_task.md:14587",
@@ -40474,7 +40956,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -40562,6 +41044,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -40596,7 +41090,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -40684,6 +41178,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -40718,7 +41224,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -40806,6 +41312,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -40840,7 +41358,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -40928,6 +41446,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -40962,7 +41492,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41050,6 +41580,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [
@@ -41084,7 +41626,7 @@
       "acceptance": "Задача не считается завершённой из-за изменения констант, наличия user_hint в одном объекте, новых unit-тестов, другого промпта, большего числа запросов или более длинного ответа; обязателен сквозной результат, Reviewer проверяет исходный дефект, новые независимые формулировки, отсутствие деградации обычного фактчека и соблюдение инвариантов; бесконечные corrective-циклы по новым независимым улучшениям не запускаются; обязательные изменения объединены с родительским эпиком в согласованный релиз, выполнен доступный production smoke-check, естественные события чата для DONE не ожидаются, действия от имени владельца без разрешения не выполняются, отложенные owner_live_checks зарегистрированы отдельно и не удерживают завершённую разработку, непроведённые проверки не выдаются за проведённые, после обязательного scope дополнение закрывается в составе родительского эпика.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41172,6 +41714,18 @@
           "observation": "Raw JSON 38 296 B: production_smoke observed/production, req SFC-14-03, 0 failed assertions; provider calls 11, cap_reached=false, cap_denied=0; synthetic chat only, Telegram writes 0.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.json",
           "artifact_sha256": "fbb8cb52be67ceff3e04ac8d1608e9e057fc16ea91379969fbf1294c8034e04e"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Три production smoke на 2.58.254: baseline 1934 символа / 4 evidence rows, formulation_1 895/3, formulation_2 1190/3; все route=envelope_temporal и sufficient_evidence, run_row=true, degraded_vs_baseline=[], 0 новых записей истории, identity 4/4. 37 provider-вызовов; первая попытка честно упёрлась в согласованный кап 26 (formulation_1=provider_cap_reached) и сохранена, а не скрыта.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "legacy_refs": [

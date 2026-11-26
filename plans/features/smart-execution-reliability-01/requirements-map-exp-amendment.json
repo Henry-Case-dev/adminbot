@@ -343,7 +343,7 @@
    "acceptance": "Воспроизведение reasoning-only/length даёт корректное восстановление; проверены durable-курсор и поведение после restart; измерены до/после успешность батчей, throughput и доступность новых событий при отстающем архиве. Непроверенный реальный спад lag оформляется как REVIEW/RFL, не как VERIFIED.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -373,6 +373,18 @@
      "observation": "Два completed прохода с непустыми durable counters, heartbeat mid-run (13:26:04→13:27:06Z), worker_lost/attempts_exhausted 0; throughput вырос 60→327; новые события обрабатываются при отстающем хвосте (fresh rows 107, fresh_lanes 2); lag честно уменьшился. RFL: третий проход после retry_at 13:40:55Z не наблюдался; counters на terminal failed/worker_lost и heartbeat длиннее lease не проверены; успех модели на 8192 и archive re-anchor не наблюдались; 1 Traceback не классифицирован.",
      "artifact_path": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/postdeploy-passes-2.58.236.json",
      "artifact_sha256": "01143f59f59cc00a199ff6e4734e27e5138e103946003b4f5f2c764a9a7cf77b"
+    },
+    {
+     "type": "production",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_BINDING",
+     "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+     "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+     "bound_from_candidate": "2cf5159e",
+     "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+     "observation": "Production-измерение на 2.58.254: окно 3 суток, 60 job (59 completed / 1 interrupted / 0 failed), 271 batch, throughput 20264, fresh 2258, truncation 26 (18 recovered, 22 retries); 4 курсорные последовательности по 60 samples, 2 продвинулись монотонно. Рестарт 2.58.254 подтверждён before/after split 2026-11-26T21:21:28Z против ActiveEnterTimestamp/process start 21:21:31. 8 из 26 truncated остались без записанной причины — помечено unknown (честное ограничение).",
+     "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+     "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
     }
    ]
   },
@@ -529,5 +541,6 @@
    "artifact": "plans/features/smart-execution-reliability-01/evidence/exp-e/release-2.58.236/binding-2026-11-23.md",
    "note": "Точные выводы plan/review/deploy/release — в binding-артефакте; release остаётся красным на 2 REVIEW-строках, эпик не DONE."
   }
- }
+ },
+ "status_note": " | 2026-11-27: волна S12 на 2.58.254 закрыта review r2 APPROVED_FOR_BINDING (sha256 763f3e88); строки SXR-L1-01, SXR-L4-01, SXR-L8-01 (здесь), SFC-12-07, SFC-13-03, SFC-14-03 (FC-карта) и EXP-E-DOD-B-01 (EXP-карта) привязаны VERIFIED; SFC-5-10 остаётся postdeploy-обязательством (READY_FOR_LIVE), потому что в production нет числового сохранённого лимита factcheck."
 }

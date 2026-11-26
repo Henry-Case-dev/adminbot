@@ -14172,7 +14172,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -14260,6 +14260,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -14289,7 +14301,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -14377,6 +14389,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -14406,7 +14430,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -14494,6 +14518,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -14523,7 +14559,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -14611,6 +14647,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -14640,7 +14688,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -14728,6 +14776,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -15501,7 +15561,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -15580,6 +15640,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -15609,7 +15681,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -15688,6 +15760,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17133,7 +17217,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17212,6 +17296,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17241,7 +17337,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17320,6 +17416,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17349,7 +17457,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17428,6 +17536,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17457,7 +17577,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17536,6 +17656,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17565,7 +17697,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17644,6 +17776,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -17673,7 +17817,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -17752,6 +17896,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -36517,7 +36673,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -36605,6 +36761,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -36634,7 +36802,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -36722,6 +36890,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -36751,7 +36931,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -36839,6 +37019,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -36868,7 +37060,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -36956,6 +37148,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -36985,7 +37189,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -37073,6 +37277,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -37102,7 +37318,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -37190,6 +37406,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -37219,7 +37447,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -37307,6 +37535,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -37336,7 +37576,7 @@
       "acceptance": "На фактической effective конфигурации подтверждены master OFF, отсутствие скрытого enforcement из env, отсутствие лимита 4 раундов, обрезки до 2 вызовов, обрыва после 6 вызовов и скрытых секционных caps при сохранении статистики/usage; контрольный сценарий содержит >4 раундов, >6 вызовов и >2 корректных tool calls в одном раунде, а также проверку budgets ON и пользовательских override.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -37424,6 +37664,18 @@
           "observation": "Raw: checks=12, observed=7 (все production), not_observed=5, error=0, failed_assertions=4 (только k3 stale baseline); effective_config observed/production 0 failed; control_loop_off и caps_on_and_override — plumbing_pass=true, 0 failed, production-путь не наблюдался.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
           "artifact_sha256": "89c2db755fd2317b4274f4f054d97a4d23efb21753c50a5005718939493b95b2"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "На 2.58.254 реальный loop через production LLMClient с hot-config ключом (len 44, отличается от .env 51): rounds_used=5, total_calls=7, три вызова в одном раунде, 7 разных аргументов, metered 7/7, chain_denied=0, degraded=false, финальный текст 701 символ; effective-конфигурация budgets OFF, все caps 0. Сценарий budgets ON и пользовательский override — controlled, помечено. 5 provider-вызовов, 0 отказов. Review r2 APPROVED_FOR_BINDING.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38215,7 +38467,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38294,6 +38546,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38323,7 +38587,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38402,6 +38666,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38431,7 +38707,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38510,6 +38786,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38539,7 +38827,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38618,6 +38906,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38647,7 +38947,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38726,6 +39026,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38755,7 +39067,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38834,6 +39146,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -38863,7 +39187,7 @@
       "acceptance": "Реальный read-only запрос по собственному Adminbot подтверждает выбор локального источника, runtime/deploy identity, repo/commit/path, реально прочитанные строки, отсутствие лишнего обращения к GitHub и использование результата в ответе; локальный checkout, не совпадающий с deployed SHA, не выдан за работающий код.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -38942,6 +39266,18 @@
           "observation": "local_source_read на deployed 2.58.236: services/tool_loop.py строки 26-2769, 132 124 chars, source=local, verification=verified_running, commit == deployed e0cc93246, network_calls=0, manifest совпал; 12 assertions ok. Использование результата в ответе и mismatched-checkout не покрыты.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "Чтение deployed-кода без сети: 593 символа, network_calls=0, commit 10f389d74. Writer payload 746 символов с 6/6 полями и фрагментом <Tool_Evidence>; доставленный текст 839 символов содержит 5/6 идентификаторов, контроль без фрагмента — 106 символов и 0 идентификаторов. Чужой checkout (180a1cd4) даёт local_snapshot/local_unverified и is_runtime_root=false. 2 provider-вызова; первая слабая попытка (2/6) сохранена в артефакте.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41050,7 +41386,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41129,6 +41465,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41158,7 +41506,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41237,6 +41585,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41266,7 +41626,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41345,6 +41705,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41374,7 +41746,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41453,6 +41825,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41482,7 +41866,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41561,6 +41945,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -41590,7 +41986,7 @@
       "acceptance": "По каждому из I1-I6 предоставлены подтверждённая причина, затронутый участок, исправление либо связь с существующей задачей, проверка результата и сохранение инвариантов; для мемов проверена фактическая запись и восстановление spool, для fresh stream - курсор и реальная обработка, для lesson_rejected - прохождение допустимого и отклонение запрещённого, для reason codes - корректная классификация.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -41669,6 +42065,18 @@
           "observation": "l8_rollup на deployed 2.58.236: observed 3, not_observed 0, not_run 3 (I3/I5/I6 не запускались); related_checks: i1=observed, i2=observed, k3=not_observed, diag=not_observed; нового поведения нет. Свод не полный по построению.",
           "artifact_path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
           "artifact_sha256": "0e358b7d92627a3dfcae2a82e59a1b881c1c35626f652611504c4e701263da23"
+        },
+        {
+          "type": "production",
+          "reviewer_role": "Reviewer",
+          "verdict": "APPROVED_FOR_BINDING",
+          "candidate_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "produced_on": "10f389d74674edb7b743384e0a0695e825189f43",
+          "bound_from_candidate": "2cf5159e",
+          "ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10 — независимое ревью волны S12: APPROVED_FOR_BINDING, блокирующих находок нет; postdeploy-доказательства на deployed 10f389d74 = 2.58.254",
+          "observation": "I1 attempts.total=134672 (live-дрейф 134784 на 23:38Z отмечен); I2 cursor/backlog; I3 реальный итог 408 (не размер LIMIT-40 выборки), 0 в окне, 183 accepted, отказ по forbidden_effect; I4 0 по двум I4-событиям при 9 unmapped от других producer'ов (DREAM_DEEP_RUN 6, MEDIA_JOB_FAILED 3); I5 все 3 unresolved названы с cause из task_jobs (worker_lost, interrupted): qnd.event/inc_0bf85af4, vision.media/inc_c1633276, summary/inc_9b7b2d37; I6 KNN/frame и journal. l8_rollup (знает только i1/i2) объявлен obsolete-by-construction, авторитет — l8-per-item.md и l8_i3_i6.",
+          "artifact_path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md",
+          "artifact_sha256": "2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac"
         }
       ],
       "live_acceptance": {
@@ -44202,7 +44610,7 @@
     "identity": "verified_deployed",
     "note": "2.58.199 is the starting point only; S0 must re-confirm deployed SHA and effective configuration before any change."
   },
-  "status_note": "DEPLOYED 2.58.200 (0e4a144d, release/2.58.200; base/rollback d20a7f73 = 2.58.199, schema 47, no DDL). Row-level evidence каждой обязательной строки перебинжено на deployed SHA: у каждой записи, полученной на lane-кандидате, сохранён исходный кандидат в bound_from_candidate; все исходные кандидаты — git-предки 0e4a144d (проверено git merge-base --is-ancestor, evidence/postdeploy/binding/binding-0e4a144d.md). Reviewer-вердикты, ref/observation, artifact_path/sha и approved_postrelease_wait не изменялись. Все строки без live-требования = VERIFIED на deployed candidate; 24 уникальных live-postdeploy id (16 SMART здесь + 8 в FC-карте) остаются READY_FOR_LIVE с уже одобренным postrelease_wait и ждут реальных production-наблюдений — план: evidence/postdeploy/live-canary-plan.md. Baseline S0-строки дополнительно получили inspection-evidence из review-s0-d20a7f73.md (deploy stage требует implementation evidence для каждой обязательной строки). Release/delivery gate — шаг Orchestrator, не заявляется этой картой. 2026-11-23: S12-ACCEPT live acceptance wave на deployed 2.58.236 (e0cc93246, code-only descendant of 0e4a144d) — 4 unique rows VERIFIED (SXR-L2-01, SXR-L6-01, SXR-L7-01, SXR-A1-04), 3 REVIEW/RFL (SXR-L1-01, SXR-L4-01, SXR-L8-01); records 794 VERIFIED / 34 REVIEW / 0 READY_FOR_LIVE из 828 required; binding_2026_11_23_s12_258236.",
+  "status_note": "DEPLOYED 2.58.200 (0e4a144d, release/2.58.200; base/rollback d20a7f73 = 2.58.199, schema 47, no DDL). Row-level evidence каждой обязательной строки перебинжено на deployed SHA: у каждой записи, полученной на lane-кандидате, сохранён исходный кандидат в bound_from_candidate; все исходные кандидаты — git-предки 0e4a144d (проверено git merge-base --is-ancestor, evidence/postdeploy/binding/binding-0e4a144d.md). Reviewer-вердикты, ref/observation, artifact_path/sha и approved_postrelease_wait не изменялись. Все строки без live-требования = VERIFIED на deployed candidate; 24 уникальных live-postdeploy id (16 SMART здесь + 8 в FC-карте) остаются READY_FOR_LIVE с уже одобренным postrelease_wait и ждут реальных production-наблюдений — план: evidence/postdeploy/live-canary-plan.md. Baseline S0-строки дополнительно получили inspection-evidence из review-s0-d20a7f73.md (deploy stage требует implementation evidence для каждой обязательной строки). Release/delivery gate — шаг Orchestrator, не заявляется этой картой. 2026-11-23: S12-ACCEPT live acceptance wave на deployed 2.58.236 (e0cc93246, code-only descendant of 0e4a144d) — 4 unique rows VERIFIED (SXR-L2-01, SXR-L6-01, SXR-L7-01, SXR-A1-04), 3 REVIEW/RFL (SXR-L1-01, SXR-L4-01, SXR-L8-01); records 794 VERIFIED / 34 REVIEW / 0 READY_FOR_LIVE из 828 required; binding_2026_11_23_s12_258236. | 2026-11-27: волна S12 на 2.58.254 закрыта review r2 APPROVED_FOR_BINDING (sha256 763f3e88); строки SXR-L1-01, SXR-L4-01, SXR-L8-01 (здесь), SFC-12-07, SFC-13-03, SFC-14-03 (FC-карта) и EXP-E-DOD-B-01 (EXP-карта) привязаны VERIFIED; SFC-5-10 остаётся postdeploy-обязательством (READY_FOR_LIVE), потому что в production нет числового сохранённого лимита factcheck.",
   "slice_candidate_bindings": {
     "S3-EVIDENCE": {
       "slice": "S3-EVIDENCE",
@@ -45145,97 +45553,162 @@
     }
   ],
   "binding": {
-    "id": "binding_2026_11_23_s12_258236",
-    "date": "2026-11-23",
-    "wave": "wave-s12-2.58.236",
-    "release": "2.58.236",
-    "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
-    "deployed_at": "2026-11-22T12:40:48.924198Z",
-    "branch": "release/exp-e-trunc-lag-2.58.236",
+    "id": "binding_2026_11_27_s12_258254",
+    "date": "2026-11-27",
+    "wave": "wave-s12-2.58.254",
+    "release": "2.58.254",
+    "deployed_commit": "10f389d74674edb7b743384e0a0695e825189f43",
+    "branch": "release/mod-acl-egress-2.58.254",
     "code_candidate": "0e4a144db476a1535ae3a2b79a7cce30354ad866",
     "code_candidate_release": "2.58.200",
-    "ancestry": "git merge-base --is-ancestor 0e4a144d e0cc93246 -> true (2.58.236 code-only release contains the SMART/FC code candidate)",
-    "deploy_mode": "code-only",
+    "ancestry": "git merge-base --is-ancestor 0e4a144db476a1535ae3a2b79a7cce30354ad866 10f389d74674edb7b743384e0a0695e825189f43 -> true (2.58.254 contains the SMART/FC code candidate)",
     "schema": {
       "sqlite_user_version": 48,
-      "ddl": 0
+      "ddl_delta": 0
     },
     "identity": "verified_deployed",
-    "health": "200 ok/2.58.236",
-    "harness": {
-      "smart": {
-        "version": "1.4.0",
-        "sha256": "11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf",
-        "self_test": "failures=0 on e0cc93246",
-        "dry_run": "16 checks"
-      },
-      "fc": {
-        "version": "1.4.0",
-        "sha256": "afcd6ee00ffe332cf64503e7ec05e9845483f73e7745627fe910763a7776e3f1"
-      },
-      "negative_control": "master 2.58.111: L6 v6_meaningful_partial/v6_no_stub/v7_no_stub fail; self-test BLOCKED"
-    },
-    "evidence_commits": [
-      "8a1c7da78",
-      "261c50a1c",
-      "c03165921",
-      "bf4d32f84",
-      "efa0c6549"
-    ],
+    "health": "200 ok/2.58.254",
     "review": {
-      "path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/review-s12-r1.md",
-      "sha256": "2265924e9047c18eda5b7e74cc3b22244e78b5d68b0ae2be38ea678f1c2a3b67",
-      "review_id": "S12-ACCEPT-R1",
+      "path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md",
+      "sha256": "763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10",
+      "review_id": "S12-WAVE-258254-R2",
       "verdict": "APPROVED_FOR_BINDING",
-      "blockers": 0
+      "blockers": 0,
+      "previous": {
+        "path": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r1.md",
+        "sha256": "7f09cbbf2df9b0a5d5fa56fb9ed1010c2c9de6bec2e592d8f83352ef0e585ada",
+        "verdict": "NEEDS_FIXES",
+        "closed_by": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/consolidation.md"
+      }
     },
     "evidence": {
-      "binding_artifact": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md",
-      "run_meta_v1_3_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/run-meta.md",
-      "smart_v1_3_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
-      "smart_v1_3_0_raw": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
-      "rerun_v1_4_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/rerun-v1.4.0/summary.md",
-      "rerun_v1_4_0_raw": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/rerun-v1.4.0/smart.json",
-      "fc_canary": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
-      "fc_smoke": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.md",
-      "k3_forensic": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/forensic-k3.md",
-      "review": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/review-s12-r1.md"
+      "index": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/index.md (sha256 2cf5159ed3743deec6f19d6b21fc32e31cb30a57e9d78636875a2973c0c293ac)",
+      "consolidation": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/consolidation.md (sha256 23b8f31020be75c176d46152a957b260086136a6f679d30edd75dbbd85d5fdfc)",
+      "l8_per_item": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/l8-per-item.md (sha256 b99c46b87b702725530b570b7cf861b93ac79baf0e5e5791ba4a9e4f2757326d)",
+      "recheck": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/recheck-2026-11-27.md (sha256 45b39e89fe3bc492b1acd4dddf15260bd0fb7b84e7f2df1ea83755d3d0559b28)",
+      "provider_followup": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/provider-followup-2026-11-27.md (sha256 0ca09e27b634b1b35eeb42bd1da186a136ad5a387bdf83c31ade131fee99e7d7)",
+      "provider_triage": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/provider-triage-2026-11-27.md (sha256 c4b7922745f2aee0cc0a34d419574265ee2206807abdbde121811748754bff67)",
+      "journal_7d": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/journal-7d.md (sha256 ee8a643954cdc8756302a92aadc64237646a53db0ebbabdece79783d2708824e)",
+      "run_meta": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/run-meta.md (sha256 ac57a35c90574ceb29776dc80ad8bb8b22e7639e72abac859557f17171577869)"
     },
     "rows": {
       "verified": [
-        "SXR-L2-01",
-        "SXR-L6-01",
-        "SXR-L7-01",
-        "SXR-A1-04"
-      ],
-      "review_rfl": [
         "SXR-L1-01",
         "SXR-L4-01",
-        "SXR-L8-01"
+        "SXR-L8-01",
+        "EXP-E-DOD-B-01",
+        "SFC-12-07",
+        "SFC-13-03",
+        "SFC-14-03"
+      ],
+      "ready_for_live": [
+        "SFC-5-10"
       ]
     },
-    "counts": {
-      "required_unique": 99,
-      "verified_unique": 96,
-      "review_unique": 3,
-      "ready_for_live_unique": 0,
-      "required_records": 828,
-      "verified_records": 794,
-      "review_records": 34,
-      "ready_for_live_records": 0
-    },
-    "k3_forensic": {
-      "stale_baseline": "2.58.200",
-      "real_override_edit": "2026-11-14T06:11:54Z prompts.checkup_system_prompt (owner admin), before deploy",
-      "auto_lore_touch": "chat_profiles updated_at == last_auto_at 2026-11-22T13:14:05.288616Z, chat_params content unchanged",
-      "product_change": false,
-      "deploy_link": false,
-      "harness_label_inconsistency": "S12-R1-N01 (chat-f42f8a1b vs chat-bb8fd239); DB truth chat-bb8fd239; evidence-side only"
-    },
-    "gates": {
-      "artifact": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md",
-      "note": "Точные выводы plan/review/deploy/release — в binding-артефакте; release остаётся красным на REVIEW-строках, эпик не DONE."
-    },
-    "gate_model_note": "Map-level candidate/deployed остаются 0e4a144d (2.58.200, релиз, внёсший SMART/FC код). Live wave наблюдался на code-only descendant 2.58.236 (e0cc93246); row evidence несёт deployed_commit=e0cc93246 и reviewed_release_commit, как принято в этом проекте для последующих релизов. Release-гейт требует candidate==deployed и не выражает descendant observation release — это ограничение модели гейта, записанное явно, без force."
-  }
+    "non_blocking_notes": [
+      "SFC-5-10: production has no numeric saved limits.factcheck_* (all sources=default); the saved-budget-not-enforced transition is not observable without a settings write.",
+      "EXP-E-DOD-B-01: 8 of 26 truncated rows have no recorded recovery cause (unknown).",
+      "SFC-13-03: a provider failure inside a factcheck run was not observed and was not provoked.",
+      "SFC-12-07 D/E production variant is not_observable_in_production; the row is satisfied by the named controlled fixture plus real A/B runs.",
+      "Provider calls reproducible from artifacts: 70 (5+2+26+37); the follow-up reported 71, delta 1 is unknown because the first L1 artifact was not kept and no row depends on it.",
+      "l8_rollup in the JSON still lists I3/I5/I6 as not_run; index/l8-per-item declare it obsolete-by-construction, authoritative source is the per-item block."
+    ],
+    "gate_model_note": "Binding after independent review r2 of the consolidated wave evidence on deployed 10f389d74. No product change in this wave: evidence-only."
+  },
+  "binding_history": [
+    {
+      "id": "binding_2026_11_23_s12_258236",
+      "date": "2026-11-23",
+      "wave": "wave-s12-2.58.236",
+      "release": "2.58.236",
+      "deployed_commit": "e0cc932469e92fb0c79aa3ef4f7045e85257e695",
+      "deployed_at": "2026-11-22T12:40:48.924198Z",
+      "branch": "release/exp-e-trunc-lag-2.58.236",
+      "code_candidate": "0e4a144db476a1535ae3a2b79a7cce30354ad866",
+      "code_candidate_release": "2.58.200",
+      "ancestry": "git merge-base --is-ancestor 0e4a144d e0cc93246 -> true (2.58.236 code-only release contains the SMART/FC code candidate)",
+      "deploy_mode": "code-only",
+      "schema": {
+        "sqlite_user_version": 48,
+        "ddl": 0
+      },
+      "identity": "verified_deployed",
+      "health": "200 ok/2.58.236",
+      "harness": {
+        "smart": {
+          "version": "1.4.0",
+          "sha256": "11c8a5dbdb7c5acef7060a0bbe0d3dc62cf334dc6b154917581023be1d6f77bf",
+          "self_test": "failures=0 on e0cc93246",
+          "dry_run": "16 checks"
+        },
+        "fc": {
+          "version": "1.4.0",
+          "sha256": "afcd6ee00ffe332cf64503e7ec05e9845483f73e7745627fe910763a7776e3f1"
+        },
+        "negative_control": "master 2.58.111: L6 v6_meaningful_partial/v6_no_stub/v7_no_stub fail; self-test BLOCKED"
+      },
+      "evidence_commits": [
+        "8a1c7da78",
+        "261c50a1c",
+        "c03165921",
+        "bf4d32f84",
+        "efa0c6549"
+      ],
+      "review": {
+        "path": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/review-s12-r1.md",
+        "sha256": "2265924e9047c18eda5b7e74cc3b22244e78b5d68b0ae2be38ea678f1c2a3b67",
+        "review_id": "S12-ACCEPT-R1",
+        "verdict": "APPROVED_FOR_BINDING",
+        "blockers": 0
+      },
+      "evidence": {
+        "binding_artifact": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md",
+        "run_meta_v1_3_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/run-meta.md",
+        "smart_v1_3_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart-summary.md",
+        "smart_v1_3_0_raw": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/smart.json",
+        "rerun_v1_4_0": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/rerun-v1.4.0/summary.md",
+        "rerun_v1_4_0_raw": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/rerun-v1.4.0/smart.json",
+        "fc_canary": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-summary.md",
+        "fc_smoke": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/fc-smoke.md",
+        "k3_forensic": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/forensic-k3.md",
+        "review": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/review-s12-r1.md"
+      },
+      "rows": {
+        "verified": [
+          "SXR-L2-01",
+          "SXR-L6-01",
+          "SXR-L7-01",
+          "SXR-A1-04"
+        ],
+        "review_rfl": [
+          "SXR-L1-01",
+          "SXR-L4-01",
+          "SXR-L8-01"
+        ]
+      },
+      "counts": {
+        "required_unique": 99,
+        "verified_unique": 96,
+        "review_unique": 3,
+        "ready_for_live_unique": 0,
+        "required_records": 828,
+        "verified_records": 794,
+        "review_records": 34,
+        "ready_for_live_records": 0
+      },
+      "k3_forensic": {
+        "stale_baseline": "2.58.200",
+        "real_override_edit": "2026-11-14T06:11:54Z prompts.checkup_system_prompt (owner admin), before deploy",
+        "auto_lore_touch": "chat_profiles updated_at == last_auto_at 2026-11-22T13:14:05.288616Z, chat_params content unchanged",
+        "product_change": false,
+        "deploy_link": false,
+        "harness_label_inconsistency": "S12-R1-N01 (chat-f42f8a1b vs chat-bb8fd239); DB truth chat-bb8fd239; evidence-side only"
+      },
+      "gates": {
+        "artifact": "plans/features/smart-execution-reliability-01/evidence/postdeploy/live/wave-s12-2.58.236/binding-2026-11-23.md",
+        "note": "Точные выводы plan/review/deploy/release — в binding-артефакте; release остаётся красным на REVIEW-строках, эпик не DONE."
+      },
+      "gate_model_note": "Map-level candidate/deployed остаются 0e4a144d (2.58.200, релиз, внёсший SMART/FC код). Live wave наблюдался на code-only descendant 2.58.236 (e0cc93246); row evidence несёт deployed_commit=e0cc93246 и reviewed_release_commit, как принято в этом проекте для последующих релизов. Release-гейт требует candidate==deployed и не выражает descendant observation release — это ограничение модели гейта, записанное явно, без force."
+    }
+  ]
 }
