@@ -3103,3 +3103,9 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - The negative API matrix has no explicit `cfg_user` case for the global `/api/config` path (the leak was proven from code plus a moderator response); add it when AC-11 is re-verified. BACKLOG.
 - `body_head` trimming hid the live values of the GRAL-04 flag; the pass cites the code default instead. BACKLOG.
 - Differential expectation wording for the "125 deselected" test count is imprecise. BACKLOG.
+
+## AC-11 fix review findings (2026-11-26)
+
+- `GET /api/config/overrides-map` returns a per-chat prompt override on a chat grant without checking `perm_overrides` (pre-existing D07 surface, chat scope, not AC-11; confirmed by reading the code, the runtime condition is not reproducible in the fake store). BACKLOG.
+- `speech._resource_allowed` docstring still claims "parity with GET /api/config", which is no longer accurate after the global config branch was gated. BACKLOG.
+- The builder's environment reported 17 failures in `test_deploy_identity_d4c` that the reviewer could not reproduce (22 passed on candidate, base and a clean archive) - environment-only, not a product failure. BACKLOG/observation.
