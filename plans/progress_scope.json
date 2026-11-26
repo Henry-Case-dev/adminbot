@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-26T21:40:00+12:00",
+ "updated": "2026-11-26T21:55:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -33,7 +33,8 @@
     "ready_for_live": 1,
     "pending": 0,
     "note": "22 обязательные строки (VT-A 6 / VT-B 4 / VT-ACC 9 / VT-LIVE 3) привязаны к кандидату 6a3e7ba2f: 19 REVIEW, 3 READY_FOR_LIVE с approved postrelease wait (deploy 2.58.216 + replay трёх сохранённых объектов + живой входящий voice/video_note), 0 VERIFIED, деплой не выполнен. Гейты: plan 0, review по слайсам 0, deploy 0; evidence/gates-2026-11-18.txt. Non-blocking F1-F5 — BACKLOG_ONLY в карте."
-   }
+   },
+   "title": "Восстановление расшифровки голосовых и видеосообщений"
   },
   {
    "id": "llm-vision-scheduler-p0",
@@ -89,7 +90,8 @@
     ],
     "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
    },
-   "acceptance_state": "Bound on 2.58.227 @ c8cf54c1a: 32 VERIFIED / 33 READY_FOR_LIVE / 0 REVIEW / 2 PENDING of 67 mandatory rows (L1 30/20/0/2, VIS 2/7/0/0, SCH 0/6/0/0). 16 rows moved REVIEW->VERIFIED by the candidate-bound addendum (review-addendum-2026-11-21.md sha 42a3edd3, master 2909028cb; PM binding 70f4f9842); L1-01 moved to RFL/postdeploy because the real L1 call is blocked by external LLM HTTP 402. Remaining: live provider/file/event rows (agent-owned wait), EXEC-09 workspace cleanup, OUT-05 aggregate. Gates: plan 0; review/deploy/release L1 22, VIS 7, SCH 6 (RFL/PENDING only, no approval/implementation errors on VERIFIED rows)."
+   "acceptance_state": "Bound on 2.58.227 @ c8cf54c1a: 32 VERIFIED / 33 READY_FOR_LIVE / 0 REVIEW / 2 PENDING of 67 mandatory rows (L1 30/20/0/2, VIS 2/7/0/0, SCH 0/6/0/0). 16 rows moved REVIEW->VERIFIED by the candidate-bound addendum (review-addendum-2026-11-21.md sha 42a3edd3, master 2909028cb; PM binding 70f4f9842); L1-01 moved to RFL/postdeploy because the real L1 call is blocked by external LLM HTTP 402. Remaining: live provider/file/event rows (agent-owned wait), EXEC-09 workspace cleanup, OUT-05 aggregate. Gates: plan 0; review/deploy/release L1 22, VIS 7, SCH 6 (RFL/PENDING only, no approval/implementation errors on VERIFIED rows).",
+   "title": "Зрение и планировщик: наследование выбранной модели и корректное переключение"
   },
   {
    "id": "soul-1",
@@ -134,7 +136,8 @@
      "to": 11,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Базовая личность SOUL-1 и уточнения релиза"
   },
   {
    "id": "smart-corrective-01",
@@ -205,7 +208,8 @@
     "pending": 22,
     "slices": 14,
     "note": "2026-11-15: deployed c97c06e4/2.58.203. 362/384 required rows VERIFIED on the exact deployed candidate; 22 AC live observations remain READY_FOR_LIVE with approved nonblocking postrelease waits (real checkup/source-research scenarios, real Telegram checkup in the saved-edition chat, real batch/incident events). Delivery gate PASS=engineering_delivery, acceptance PENDING_FUTURE_EVIDENCE. No engineering blockers."
-   }
+   },
+   "title": "Корректировка работы умного модуля"
   },
   {
    "id": "asap8-v6.3",
@@ -249,7 +253,8 @@
      "to": 12,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "ASAP 8: живые исправления, сводка и полноэкранный режим"
   },
   {
    "id": "cfg-01-07",
@@ -310,7 +315,8 @@
      "to": 37,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Доработка ностальгии после запуска"
   },
   {
    "id": "p0-vision-universal",
@@ -375,7 +381,8 @@
      "to": 13,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Управляемость выражений: мат, инициатива и диагностика"
   },
   {
    "id": "samples-ux",
@@ -434,7 +441,8 @@
      "to": 32,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Речевая архитектура ASAP"
   },
   {
    "id": "asap2-direct-chat",
@@ -478,7 +486,8 @@
      "to": 33,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Прямой чат: уточнения и цепочки"
   },
   {
    "id": "embed-identity-compat",
@@ -627,7 +636,8 @@
     ],
     "note": "2026-11-25 recovery: the Builder session died on the OpenCode usage limit right after committing the corrective evidence; the worktree was clean and the branch (feat/model-swap-2026-11-25, corrective 21da28821, evidence f2a4b6426) was preserved and pushed. Independent review r2 was dispatched on the corrective; no re-implementation was performed."
    },
-   "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy. | 2026-11-25 review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69, reviewer ses_def0673f6ffexiKu658xKuyWTR): MS-R1-F1/F2/F3/F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused, RED on 4aec98f13 (6), 4/4 mutations killed, DDL 0. Next: release assembly from the deployed 5621bda8d. | 2026-11-25 release 2.58.245 assembled on release/model-swap-2.58.245 from 5621bda8d: content f2a4b6426, bump 7aacf17b3, final HEAD e3467ccb7 (tree d4f345054), 8 commits (6 slice incl. docs 88193c7af + bump + evidence), delta 40 files +2952/-75, bump 32 files/35 lines version-only, manifest dry-run 2.58.245/previous 5621bda8d, rollback code-only 5621bda8d, DDL 0; tests 19 + 268 focused + pins with documented pre-existing failures; independent delta review in flight ses_deecc1995ffeAq5iH91ZBZsbyn. No deploy yet; no production model change was executed. | 2026-11-25 delta review r1 APPROVED_FOR_DEPLOY (artifact sha 688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7) on exact e3467ccb7; DevOps deploy in flight ses_deeb83fb3ffe9MPlJaFXC793sX with the mandatory postdeploy gate (identity/health/version pins/schema/DDL/effective embedding config unchanged/no model_swap generation/embed+KNN smoke/6 routes 401-403/no secrets/disk keep=2/rollback 5621bda8d). | 2026-11-25 2.58.245 DEPLOYED exact e3467ccb7 (deploy evidence sha 8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced): health 200, identity verified_deployed (deployed=checkout=e3467ccb7), NRestarts 0, schema v48/DDL 0 (ddl_sha16 identical), embedding config unchanged/pending=null/0 model_swap generations, 6 routes mounted 401, embed 3072 dims 1.12 s + KNN rank1 cosine 0.9924, pins 18x ?v=2.58.245, 0 errors/secrets, backup 6.14 GB quick_check ok, keep=2, 52.1 GB free. MODEL-SWAP-01..05 -> READY_FOR_LIVE (code PASS + deploy); the real model change stays an agent-owned live proof - no VERIFIED claim."
+   "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy. | 2026-11-25 review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69, reviewer ses_def0673f6ffexiKu658xKuyWTR): MS-R1-F1/F2/F3/F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused, RED on 4aec98f13 (6), 4/4 mutations killed, DDL 0. Next: release assembly from the deployed 5621bda8d. | 2026-11-25 release 2.58.245 assembled on release/model-swap-2.58.245 from 5621bda8d: content f2a4b6426, bump 7aacf17b3, final HEAD e3467ccb7 (tree d4f345054), 8 commits (6 slice incl. docs 88193c7af + bump + evidence), delta 40 files +2952/-75, bump 32 files/35 lines version-only, manifest dry-run 2.58.245/previous 5621bda8d, rollback code-only 5621bda8d, DDL 0; tests 19 + 268 focused + pins with documented pre-existing failures; independent delta review in flight ses_deecc1995ffeAq5iH91ZBZsbyn. No deploy yet; no production model change was executed. | 2026-11-25 delta review r1 APPROVED_FOR_DEPLOY (artifact sha 688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7) on exact e3467ccb7; DevOps deploy in flight ses_deeb83fb3ffe9MPlJaFXC793sX with the mandatory postdeploy gate (identity/health/version pins/schema/DDL/effective embedding config unchanged/no model_swap generation/embed+KNN smoke/6 routes 401-403/no secrets/disk keep=2/rollback 5621bda8d). | 2026-11-25 2.58.245 DEPLOYED exact e3467ccb7 (deploy evidence sha 8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced): health 200, identity verified_deployed (deployed=checkout=e3467ccb7), NRestarts 0, schema v48/DDL 0 (ddl_sha16 identical), embedding config unchanged/pending=null/0 model_swap generations, 6 routes mounted 401, embed 3072 dims 1.12 s + KNN rank1 cosine 0.9924, pins 18x ?v=2.58.245, 0 errors/secrets, backup 6.14 GB quick_check ok, keep=2, 52.1 GB free. MODEL-SWAP-01..05 -> READY_FOR_LIVE (code PASS + deploy); the real model change stays an agent-owned live proof - no VERIFIED claim.",
+   "title": "Совместимость моделей и провайдеров эмбеддингов"
   },
   {
    "id": "asap3-corrective",
@@ -671,7 +681,8 @@
      "to": 34,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Корректировка стиля, лимитов и памяти"
   },
   {
    "id": "p0-factcheck-speech",
@@ -716,7 +727,8 @@
      "to": 35,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Фактчек и речь: проверка по существу"
   },
   {
    "id": "pemsoc-one-reaction",
@@ -772,7 +784,8 @@
      "to": 36,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Фактчек изображений, альбомов и пересланных сообщений"
   },
   {
    "id": "p0-delta-analysis",
@@ -890,7 +903,8 @@
      "to": 14,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Переработка ностальгии: архив, эпизоды и критерии интересности"
   },
   {
    "id": "p0-factcheck-post-release",
@@ -918,7 +932,8 @@
      "to": 38,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Доработка фактчека после релиза"
   },
   {
    "id": "p0-admin-cache-toggle-save",
@@ -1019,7 +1034,8 @@
      "to": 16,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Сначала релиз на старый сервер, затем перенос на новый"
   },
   {
    "id": "evol",
@@ -1071,7 +1087,8 @@
      "to": 20,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Эпик эволюции системы"
   },
   {
    "id": "epic-memory-cognitive-02",
@@ -1122,7 +1139,8 @@
      "to": 21,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Память и когнитивные функции: полный эпик"
   },
   {
    "id": "menu-01",
@@ -1167,7 +1185,8 @@
      "to": 31,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Меню и прямые ссылки"
   },
   {
    "id": "evol-reply-context-integrity-01",
@@ -1204,7 +1223,8 @@
      "to": 40,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Сохранение контекста ответа и фактчека"
   },
   {
    "id": "factcheck-clean-publication",
@@ -1255,7 +1275,8 @@
      "to": 23,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Чистая смысловая публикация фактчека"
   },
   {
    "id": "vmq-onto-01",
@@ -2064,7 +2085,8 @@
      "decision_commit": "44579f5d3",
      "decision": "Root cause: missing single idempotent IBM-row settlement; bounded action: one _settle_ibm_row, unknown!=absent, exactly-once deposit by job ID, fencing_token in all writes, config_fp checkpoint, rotation guard; exit T1-T5 on committed candidate; seam-only re-review; no sixth patch if new branch."
     }
-   }
+   },
+   "title": "Онтология памяти и управление провайдерами"
   },
   {
    "id": "self-diag-01",
@@ -2184,7 +2206,8 @@
     "blocks_epic_done": true,
     "epic_done_blockers": "40 RFL postdeploy future evidence, incl. SD1-COR-AC-A and SD1-COR-LIVE-TELEGRAM; DONE not claimed"
    },
-   "continues_in": "smart-execution-reliability-01#stage-H"
+   "continues_in": "smart-execution-reliability-01#stage-H",
+   "title": "Самодиагностика системы и матрица доступов"
   },
   {
    "id": "smart-module-semantic-routing-p0",
@@ -2384,7 +2407,8 @@
     ],
     "contract_digest": "4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c",
     "contract_ref": "P0 corrective routing slice: plans/features/smart-module-semantic-routing/requirements-map-p0-2026-11-25.json sha256 4b3a3576757740598d6d97a74b63eeb4b0cb598e4c8626d1571f714202be8c7c; owner input plans/owner_inputs/2026-11-25-p0-intent-memory-answer-quality.md sha256 0d2b3516a5c3f8857e65d76bb7c3128346d294e1d22ade840c5765e5b1c20a94; base 78abc866c"
-   }
+   },
+   "title": "Семантическая маршрутизация умного модуля"
   },
   {
    "id": "mod-acl-ux-01",
@@ -3510,7 +3534,8 @@
     ]
    },
    "acceptance_state": "Epic 181 VERIFIED / 31 REVIEW / 12 READY_FOR_LIVE / 64 PENDING of 288; M5A 23 V/0 R/1 P; M5B MAC-EXP-08 REVIEW/RFL; M5C 15 V/6 REVIEW/0 P (write-dependent RFL 407/408/451/454/S15-1-07/AC-17); MAC-M5-01 PENDING; M6 gated; 2.58.238 live; no whole-epic DONE.",
-   "release_state": "Production 2.58.234 @ 56e2450d2 (M4C C3, content 3b18ca1dd, rollback f232a3a3/2.58.233; DDL-compatible rollback be23f5ef for access rows>0); PG DDL 1 CHECK applied, SQLite 48, identity verified, health 200, single process, PG+SQLite backups."
+   "release_state": "Production 2.58.234 @ 56e2450d2 (M4C C3, content 3b18ca1dd, rollback f232a3a3/2.58.233; DDL-compatible rollback be23f5ef for access rows>0); PG DDL 1 CHECK applied, SQLite 48, identity verified, health 200, single process, PG+SQLite backups.",
+   "title": "Доступы к модулям: понятный интерфейс и права"
   },
   {
    "id": "EPIC-ADMINBOT-CORRECTIVE-YM-NOST-20261108",
@@ -3616,7 +3641,8 @@
      "to": 24,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Корректировка админ-бота: ностальгия и управление"
   },
   {
    "id": "asap-fc-voice-01",
@@ -3658,7 +3684,8 @@
      "to": 25,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Голос фактчека и адаптивная подача"
   },
   {
    "id": "asap-evol-anticliche-memory-admin-ux",
@@ -3700,7 +3727,8 @@
      "to": 26,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Антиклише, смысловая память и мобильная админка"
   },
   {
    "id": "epic-experience-learning-performance-help",
@@ -3764,7 +3792,8 @@
      ],
      "status": "PENDING"
     }
-   ]
+   ],
+   "title": "Опыт, обучение, производительность и помощь"
   },
   {
    "id": "p0-meme-image-only",
@@ -3874,7 +3903,8 @@
      "to": 39,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Срочное исправление публикации мемов и страницы инициативы"
   },
   {
    "id": "epic-cm-visual-01",
@@ -3916,7 +3946,8 @@
      "to": 28,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Визуализация когнитивной карты"
   },
   {
    "id": "epic-prompt-versioning-ux-01",
@@ -5484,7 +5515,8 @@
      }
     ]
    },
-   "tags": []
+   "tags": [],
+   "title": "Единый ответ: маршруты, время и расписание"
   },
   {
    "id": "pvr-fc-corrective-01",
@@ -5566,7 +5598,8 @@
      "to": 29,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Доброе утро: квантовый выбор медиа и подписей"
   },
   {
    "id": "behavior-gates-simplification-01",
@@ -5662,7 +5695,8 @@
      "to": 30,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
-   ]
+   ],
+   "title": "Удаление старой перефразировки"
   },
   {
    "id": "reply-context-integrity-rci",
@@ -6321,7 +6355,8 @@
       "note": "Deployed exact b01138b55 in 2.58.248 and verified: health 200 both, identity verified_deployed, NRestarts 0, one process, schema v48 / 37 migrations / DDL 0 (pre=backup=post), Settings 477 (no new flags), prompt canon unchanged (factory 10efa51a8dae, fac:ce6931304b24(l1-planner-final-goal), seal empty, source=default); served code contains own_message_text/command_prefix/trigger_type plumbing, extract_image_assets in _prepare_turn_media_evidence, 0 TRIGGER_FORCE_KEYWORD, no FORCE_LINE, empty_input guard; served app.js equals disk with 18 pins 2.58.248; embedding model 3072 untouched, 0 model_swap rows, no rebuild; 601 s bounded observation: 0 embeddings 400, 0 cooldown_s=60, 0 CRITICAL (2 known anticliche ERROR lines, 1 initiative_observer WARNING); backup 6.28 GB quick_check ok, keep=2, 51.06 GB free, 0 secrets. Deviations: the recon probe used a bare system python (baseline taken at the start of the main run on the unchanged 2.58.247); a PowerShell CRLF issue broke the local polling loop after the transient unit started (no restart, one backup, one manifest); 6 single SSH logins, no retries or bans; the ddl digest differs numerically from 2.58.247 with the same 325 objects, DDL 0 proven by pre/backup/post equality and the diff. No rollback needed."
      }
     ]
-   }
+   },
+   "title": "Надёжность умного исполнения: бюджеты, инструменты и доказательства"
   },
   {
    "id": "vmq-memory-cognitive-research-01",
