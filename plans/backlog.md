@@ -3136,3 +3136,9 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 
 - Deploy harness: a merged-JSON fact file was written into the directory the harness deletes, which forced a full read-only repeat and 9 SSH sessions in total. Against the project fail2ban rule the budget is one recon plus one main run; the extra sessions were read-only and successful, but the harness must write facts outside its own cleanup path. BACKLOG.
 - Pre-existing, unchanged by the release: a 5-character registered value from `_SECRETS` occurring inside a chat id is masked by `log_ring`'s existing rule. Not a regression, no action needed unless it starts hitting real ids.
+
+## S12 wave review findings (2026-11-27)
+
+- `SFC-13-03` evidence cites `provider_unavailable=28` and `budget_exhausted=0` which are absent from its own `journal-7d.md`; the counts must be confirmed or removed. BACKLOG until reconciled.
+- `SXR-L8-01` evidence has an internal rollup contradiction and a 134668 vs 134672 count difference for I1; the I4 wording "zero unmapped in window" must be scoped to the two I4 events because 9 unmapped came from other producers.
+- Production holds no real saved numeric `limits.factcheck_*` overrides (all `sources=default`), so any check that depends on "a saved budget exists but is not enforced" cannot be observed in production without writing settings. This is a structural limitation of evidence-only verification for SFC-5-10 and SFC-12-07, to be recorded honestly rather than simulated.
