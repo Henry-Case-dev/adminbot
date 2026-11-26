@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-27T04:20:00+12:00",
+ "updated": "2026-11-27T04:25:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -2214,7 +2214,7 @@
       "candidate": "b5bb71c7a6e89bbf13de88b6f013725dcf633563",
       "review_ref": "plans/features/self-diag-01/evidence/postdeploy-2-2026-11-26/review-r1.md#sha256=07e01c38583c51d6209a86c67fe769ec0b0b183ea410d4babd4af8335fcc7213",
       "reviewer_session": "ses_de8af89c7ffeISeStvmQpAAOms",
-      "contract_digest": null,
+      "contract_digest": "0c84fcd173cf655fbcb49badef4e74aebacb594ce63fe0b007acd18092f5edf5",
       "verdict": "Approved",
       "verdict_raw": "APPROVED_FOR_BINDING",
       "scope": "SELF-DIAG postdeploy evidence pass on 2.58.252",
@@ -2242,7 +2242,7 @@
       "candidate": "8816dc1d11abe8dcd1971be9b65ff838b7acb10c",
       "review_ref": "plans/features/self-diag-01/evidence/ac11-uptime/review-r1.md#sha256=c191e120ca32fe544326aedcb271d632d9723ddc5c888b9ce03a2a43eefbc95c",
       "reviewer_session": "ses_dea861824ffeu1NBvspR5ZtCb4",
-      "contract_digest": null,
+      "contract_digest": "0c84fcd173cf655fbcb49badef4e74aebacb594ce63fe0b007acd18092f5edf5",
       "verdict": "Approved",
       "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
       "scope": "AC-11 global /api/config prompt disclosure and D6-12 self-diagnosis uptime (base 2.58.252)",
@@ -2266,7 +2266,7 @@
       "code_candidate": "10da98a31",
       "review_ref": "plans/features/self-diag-01/evidence/release-2.58.253/delta-review-r1.md#sha256=8976b738db32a4e752901d598c9ee5e771e1e6532b304d1337d1dcafe9e56b61",
       "reviewer_session": "ses_dea861824ffeu1NBvspR5ZtCb4",
-      "contract_digest": null,
+      "contract_digest": "0c84fcd173cf655fbcb49badef4e74aebacb594ce63fe0b007acd18092f5edf5",
       "verdict": "Approved",
       "verdict_raw": "APPROVED_FOR_DEPLOY",
       "scope": "release 2.58.253 delta (AC-11 + D6-12 fix, base b5bb71c7a)",
@@ -2289,7 +2289,7 @@
       "candidate": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
       "review_ref": "plans/features/self-diag-01/evidence/release-2.58.253/deploy-2.58.253.md#sha256=4cb583420a7bc276824f7febdf94bc06a5465bb17638dbf8521a460f8e580d59",
       "reviewer_session": "ses_de6d829d8ffeioXCo8y96OHRL9",
-      "contract_digest": null,
+      "contract_digest": "0c84fcd173cf655fbcb49badef4e74aebacb594ce63fe0b007acd18092f5edf5",
       "verdict": "Approved",
       "verdict_raw": "DEPLOYED_AND_VERIFIED",
       "scope": "release 2.58.253 deploy (AC-11 + D6-12)",
