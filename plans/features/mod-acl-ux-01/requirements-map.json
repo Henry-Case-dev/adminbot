@@ -12166,7 +12166,7 @@
    "acceptance": "401, 403, 404 и 503 различаются в backend и UI и не сводятся к одному тосту «Нет доступа».",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "evidence": [
     {
      "candidate_commit": "721bab1000a36c55b59794c36b6aefa6322a367c",
@@ -12177,6 +12177,16 @@
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/acl-audit-2.58.180.md",
      "artifact_sha256": "bc15aaa0ad1e86af0e5204304c1e875c2e3a340b3f2690043d432351ce8ffb90",
      "produced_on": "721bab1000a36c55b59794c36b6aefa6322a367c"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a6e55ce706f4ba038a96643a3d548219ac8b9bce",
+     "base_commit": "ffdc6eadf38b479509b68ba653b6b0b50200774b",
+     "release": "pending",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/m1c-review-r1.md",
+     "artifact_sha256": "034ac7fe44bfbb2e9c3534275eecf6118c3db8737c9d011c35858dd801b630d0",
+     "ref": "m1/m1c-review-r1.md#sha256=034ac7fe44bfbb2e9c3534275eecf6118c3db8737c9d011c35858dd801b630d0",
+     "observation": "UI states proven on the served bytes at 1440 and 390 with base RED exactly where claimed (unit 4/15, browser 11/14 failing on the base, 14/14 on the candidate) and a real sensitivity control; the row is live_required, so a preprod screen with a real client remains and the row is READY_FOR_LIVE rather than VERIFIED."
     }
    ],
    "expected_evidence": [
@@ -17788,7 +17798,7 @@
    "acceptance": "Секреты не попадают в network responses, HTML и логи; промпты видны строго по resource ACL, включая контекст группового чата.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "candidate_commit": "721bab1000a36c55b59794c36b6aefa6322a367c",
@@ -17799,6 +17809,17 @@
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/acl-audit-2.58.180.md",
      "artifact_sha256": "bc15aaa0ad1e86af0e5204304c1e875c2e3a340b3f2690043d432351ce8ffb90",
      "produced_on": "721bab1000a36c55b59794c36b6aefa6322a367c"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "681bf976d36997360cb2a1450a4e294984293a1b",
+     "code_commit": "aa80d9654",
+     "base_commit": "ffdc6eadf38b479509b68ba653b6b0b50200774b",
+     "release": "pending",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m1/m1c-review-r6.md",
+     "artifact_sha256": "a074ab48f977cea66e6974f744c34242b51805486cd62d174422ebafed2d9fef",
+     "ref": "m1/m1c-review-r6.md#sha256=a074ab48f977cea66e6974f744c34242b51805486cd62d174422ebafed2d9fef",
+     "observation": "Independent review r1..r6 APPROVED_FOR_RELEASE_PREPARATION: prompt text is now decided inside the text owners through a TextScope guard (guard_view/guard_edit/guard_manifest) with PromptTextDenied mapped to one 403, so the six behaviours that leaked in r3 plus the inspector correlation path, the snapshot and the ring all deny for a restricted chat role while a global admin still sees the text; the fallback can no longer swallow a denial; the behavioural invariant exercises 262 routes with a marker planted in every guarded key and no body contains it, with a default-matrix run proving it is not vacuous; the cache inventory was independently reproduced as complete. Deploy evidence required before VERIFIED."
     }
    ],
    "expected_evidence": [
