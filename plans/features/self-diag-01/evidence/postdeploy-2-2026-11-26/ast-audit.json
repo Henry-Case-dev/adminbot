@@ -1,0 +1,89 @@
+{
+ "captured_utc": "2026-11-26T09:32:38Z",
+ "deployed_sha": "b5bb71c7a6e89bbf13de88b6f013725dcf633563",
+ "runtime_probes_sha256": "a3607816c94f4715c5541165694ee4bd07069afb61520fdc2d71232f8a9683f5",
+ "denied_argument_keys": [
+  "api_key",
+  "chat_id",
+  "cmd",
+  "command",
+  "dsn",
+  "env",
+  "file",
+  "filename",
+  "host",
+  "path",
+  "port",
+  "query_sql",
+  "root",
+  "shell",
+  "sql",
+  "telegram_id",
+  "token",
+  "unit",
+  "unit_override",
+  "url",
+  "user_id"
+ ],
+ "denied_is_frozenset_literal": true,
+ "denied_covers_required": [],
+ "denied_extra": [],
+ "modules": [
+  {
+   "path": "services/source_reader.py",
+   "sha256": "d0b7d14e4f882a71eb6577b87972fb8a421cc9cb7fcdac11ea3d39319acacec7",
+   "bytes": 272481,
+   "forbidden_imports": [],
+   "shell_calls": []
+  },
+  {
+   "path": "services/diagnostic_collector.py",
+   "sha256": "39b21f36be92a734b77c7dfd66b9c88b823b0a32ae7bea23e8b5cc2483bcb9aa",
+   "bytes": 47067,
+   "forbidden_imports": [],
+   "shell_calls": []
+  },
+  {
+   "path": "services/evidence_bundle.py",
+   "sha256": "bfb889a945c13b3cee7ee88b4a3c4524d66aee9e24959d591b5010652a49bc58",
+   "bytes": 33860,
+   "forbidden_imports": [],
+   "shell_calls": []
+  },
+  {
+   "path": "services/runtime_probes.py",
+   "sha256": "a3607816c94f4715c5541165694ee4bd07069afb61520fdc2d71232f8a9683f5",
+   "bytes": 112938,
+   "forbidden_imports": [],
+   "shell_calls": []
+  },
+  {
+   "path": "handlers/checkup.py",
+   "sha256": "a17c1d111c2e745cb722375270ee9a7c7c63038d968993eb5850ccb7eebdd1f2",
+   "bytes": 42068,
+   "forbidden_imports": [],
+   "shell_calls": []
+  }
+ ],
+ "inventory": {
+  "DiagnosticCollector class defs": "1",
+  "collect_for_checkup call sites": "4",
+  "second agent/orchestrator (agent class defs)": "1",
+  "telemetry stores (new gauges table)": "0",
+  "intent phrase dictionaries": "0",
+  "shell=True occurrences in self-diag carriers": "0",
+  "sqlite3 in-memory stores in self-diag carriers": "0",
+  "tool router instances": "0"
+ },
+ "inventory_run2": {
+  "diagnostic_collector_defs": "services/diagnostic_collector.py:134:class DiagnosticCollector:",
+  "collect_for_checkup_sites": "services/diagnostic_collector.py:770:    async def collect_for_checkup(self, *, logs_text: str,\nservices/tool_router.py:6603:                _, facts_text = await collector.collect_for_checkup(\nhandlers/checkup.py:10:`inspect_runtime`/`get_bot_health` (`collect_for_checkup` → те же probes,\nhandlers/checkup.py:212:        bundle, facts_text = await collector.collect_for_checkup(",
+  "tool_router_mentions": "services/tool_router.py:2210:class ToolRouter:\nservices/tool_router.py:2373:            # не отдаём (никогда не бросаем — контракт ToolRouter).\nservices/tool_router.py:4681:        return ToolRouter._memory_lookup_serialize(payload)\nservices/tool_router.py:6410:        валидацию схемы probe. Никогда не бросает (контракт ToolRouter).\nservices/tool_schemas.py:1236:    (`ToolRouter._read_source_code`, defence in depth). Наличие схемы\nservices/direct_chat_service.py:9957:        (ToolRouter._history_read_page), страницами целых сообщений от края\nservices/diagnostic_policy.py:163:        # `ToolRouter.dispatch`; отдельных ACL нет.\nservices/summary_memory.py:4354:        (ToolRouter ловит → fail-open текст). Bugfix 04.09.2026 (Часть 2,\nservices/factcheck_service.py:2730:        # T-1907: DI ToolRouter (None → прежнее поведение без тулов).\nhandlers/prompt_readback.py:135:    \"\"\"(cache, pg) существующего слоя прав — как в `ToolRouter`.\"\"\"\nhandlers/prompt_readback.py:177:    Вызывается существующим `ToolRouter.dispatch` после регистрации (D6).\nhandlers/checkup.py:69:_tool_router = None                               # ToolRouter (DI, SELF-DIAG §3)\nhandlers/checkup.py:105:    `DiagnosticCollector` (тот же экземпляр, что у ToolRouter); None →\nhandlers/checkup.py:124:    \"\"\"DI существующего ToolRouter для исследовательского цикла чекапа.\nhandlers/checkup.py:128:    Вызывается из bot.py ПОСЛЕ сборки ToolRouter (порядок setup чекапа не\nhandlers/checkup.py:333:    идёт через `ToolRouter._diagnostic_output`: без него аналитика не может\nhandlers/checkup.py:686:            # СУЩЕСТВУЮЩЕМ ToolRouter; модель решает, читать ли код/runtime.",
+  "agent_class_matches": "services/direct_execution.py:232:class OrchestratorBudget:",
+  "checkup_uses_shared_collector": "68:_diagnostics = None                               # DiagnosticCollector (DI)\n109:    global _service, _fetcher, _cooldown, _diagnostics\n112:    _diagnostics = diagnostics\n117:def reset_checkup_diagnostics_for_tests() -> None:\n119:    global _diagnostics\n120:    _diagnostics = None\n157:def _diagnostics_collector():\n164:    global _diagnostics\n165:    if _diagnostics is False:\n167:    if _diagnostics is not None:\n168:        return _diagnostics\n174:    _diagnostics = collector\n209:        collector = _diagnostics_collector()\n242:        for capability in (\"source_code\", \"deep_diagnostics\"):",
+  "source_reader_subprocess": "26:  subprocess`` (тест-инвариант), код только декодируется и режется по строкам;",
+  "source_reader_write_calls": "",
+  "journal_tail": "Nov 26 09:38:43 vps159032-gqg python[437495]: 2026-11-26 09:38:43,460 - web.request_status - INFO - [api-status] method=GET path=/api/prompts/{prompt_key}/versions status=403 user=350803143 reason=-\nNov 26 09:38:43 vps159032-gqg python[437495]: 2026-11-26 09:38:43,461 - web.api.deps - INFO - [tma-auth] src=header user=350803143 role=user perm=none valid=True age=0.5s init_data_len=214\nNov 26 09:38:43 vps159032-gqg python[437495]: 2026-11-26 09:38:43,462 - web.request_status - INFO - [api-status] method=GET path=/api/prompts/{prompt_key}/versions status=403 user=350803143 reason=-",
+  "journal_lines_since_restart": "3438"
+ }
+}

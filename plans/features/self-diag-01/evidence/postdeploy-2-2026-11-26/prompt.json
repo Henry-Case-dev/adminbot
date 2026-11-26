@@ -1,0 +1,38 @@
+{
+ "captured_utc": "2026-11-26T09:38:40Z",
+ "factory_sha256_deployed_code": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052",
+ "factory_chars": 3462,
+ "factory_set_fingerprint": "10efa51a8dae",
+ "api_baseline": "{\"block_id\":\"checkup.base.system\",\"pg_key\":\"prompts.checkup_system_prompt\",\"scope\":\"global\",\"chat_id\":null,\"source\":\"factory\",\"baseline\":null,\"cleared_at\":null,\"cleared_by\":\"\",\"known\":true,\"journal_available\":true,\"factory_revision\":\"fac:3140bb364044(checkup-p0-24-10-mixed-state)\",\"sealed_revision\":\"fac:93c42f967ef8\",\"pg_managed\":true,\"capabilities\":{\"can_assign_baseline\":true,\"can_clear_baseline\":false,\"can_restore_baseline\":false,\"can_restore_factory\":true},\"prompt_key\":\"prompts.checkup_system_prompt\"}",
+ "revisions_total_for_key": 4,
+ "revisions_newest_created_at": "2026-11-17T10:20:58.239941+00:00",
+ "revisions_created_after_deploy": [],
+ "active_revision": {
+  "revision_id": "rev:5430d85134ed",
+  "origin": "manual",
+  "sha256_12": "258b12daf94a",
+  "chars": 4596,
+  "created_at": "2026-11-17 10:20:58.239941+00:00",
+  "source": "manual",
+  "factory_revision_applied": "fac:93c42f967ef8"
+ },
+ "effective_global": {
+  "present": true,
+  "chars": 4596,
+  "sha256": "258b12daf94a01b8bfffde432749d90a8cda8d399ff741c2ce4513fb455899be",
+  "equals_factory": false,
+  "source": "global"
+ },
+ "effective_chat": {
+  "present": true,
+  "chars": 12469,
+  "sha256": "31d1750654615bf4e69e861ae66f393b31546b34982c7d5613052b67133b3701",
+  "equals_factory": false,
+  "source": "chat"
+ },
+ "carriers_unchanged_vs_2_58_251": {
+  "services/checkup_prompts.py": "baf9f0828 (identical blob at ffdc6eadf and b5bb71c7a)",
+  "services/prompt_readback.py": "e19ac860 (M1-C 2-line change vs 964fdf9a in 2.58.251; deployed state)"
+ },
+ "note": "effective prompt text is NOT stored here; only hashes/lengths"
+}

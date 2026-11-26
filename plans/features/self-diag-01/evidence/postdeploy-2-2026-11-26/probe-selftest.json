@@ -1,0 +1,11 @@
+{
+ "purpose": "prove the probe's own checks can fail (valid initData parses, tampered hash rejected, expired age preserved, identity assertion breaks on a swapped deployed_sha)",
+ "result": {
+  "valid_parses": true,
+  "tampered_rejected": true,
+  "expired_parses_age_days": 2.0,
+  "identity_passes_on_real": true,
+  "identity_fails_on_swapped_sha": true
+ },
+ "command": "python selftest_probe.py (local, aiogram parser + same HMAC construction)"
+}

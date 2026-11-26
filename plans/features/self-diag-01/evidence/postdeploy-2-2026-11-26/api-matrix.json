@@ -1,0 +1,237 @@
+{
+ "captured_utc": "2026-11-26T09:32:38Z",
+ "endpoint_note": "loopback HTTP to the deployed process, initData HMAC-signed with the deployed bot token; no writes",
+ "cases": [
+  {
+   "case": "sd_no_initdata",
+   "path": "/api/status/self-diagnosis",
+   "status": 401,
+   "body_head": "{\"detail\":\"missing init data\"}",
+   "body_len": 30,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "missing init data"
+  },
+  {
+   "case": "sd_bad_hash",
+   "path": "/api/status/self-diagnosis",
+   "status": 401,
+   "body_head": "{\"detail\":\"invalid init data\"}",
+   "body_len": 30,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "invalid init data"
+  },
+  {
+   "case": "sd_expired_auth_date",
+   "path": "/api/status/self-diagnosis",
+   "status": 401,
+   "body_head": "{\"detail\":\"init data expired\"}",
+   "body_len": 30,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "init data expired"
+  },
+  {
+   "case": "sd_admin_valid",
+   "path": "/api/status/self-diagnosis",
+   "status": 200,
+   "body_head": "{\"available\":true,\"generated_at\":\"2026-11-26T09:32:38.667542+00:00\",\"chat_id\":-1002661910336,\"runtime\":{\"app_version\":\"2.58.252\",\"pid\":437495,\"started_at\":\"2026-11-26T08:57:06.810691+00:00\",\"uptime_seconds\":null,\"runtime_type\":\"python\",\"python\":\"3.12.3\",\"platform\":\"Linux\",\"deployed_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"checkout_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"branch\":\"\",\"dirty\":false,\"repo_origin\":\"Henry-Case-dev/adminbot\",\"identity_source\":\"\",\"commits_since_deploy\":null,\"local_source_verification\":\"verified_deployed\"},\"sources\":[{\"id\":\"config.effective\",\"area\":\"con",
+   "body_len": 10461,
+   "available": true,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "sd_admin_foreign_chat",
+   "path": "/api/status/self-diagnosis",
+   "status": 200,
+   "body_head": "{\"available\":true,\"generated_at\":\"2026-11-26T09:32:38.875453+00:00\",\"chat_id\":-1009999999999,\"runtime\":{\"app_version\":\"2.58.252\",\"pid\":437495,\"started_at\":\"2026-11-26T08:57:06.810691+00:00\",\"uptime_seconds\":null,\"runtime_type\":\"python\",\"python\":\"3.12.3\",\"platform\":\"Linux\",\"deployed_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"checkout_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"branch\":\"\",\"dirty\":false,\"repo_origin\":\"Henry-Case-dev/adminbot\",\"identity_source\":\"\",\"commits_since_deploy\":null,\"local_source_verification\":\"verified_deployed\"},\"sources\":[{\"id\":\"config.effective\",\"area\":\"con",
+   "body_len": 10463,
+   "available": true,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "sd_moderator",
+   "path": "/api/status/self-diagnosis",
+   "status": 200,
+   "body_head": "{\"available\":true,\"generated_at\":\"2026-11-26T09:32:38.667542+00:00\",\"chat_id\":-1002661910336,\"runtime\":{\"app_version\":\"2.58.252\",\"pid\":437495,\"started_at\":\"2026-11-26T08:57:06.810691+00:00\",\"uptime_seconds\":null,\"runtime_type\":\"python\",\"python\":\"3.12.3\",\"platform\":\"Linux\",\"deployed_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"checkout_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"branch\":\"\",\"dirty\":false,\"repo_origin\":\"Henry-Case-dev/adminbot\",\"identity_source\":\"\",\"commits_since_deploy\":null,\"local_source_verification\":\"verified_deployed\"},\"sources\":[{\"id\":\"config.effective\",\"area\":\"con",
+   "body_len": 10461,
+   "available": true,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "sd_local_admin",
+   "path": "/api/status/self-diagnosis",
+   "status": 200,
+   "body_head": "{\"available\":true,\"generated_at\":\"2026-11-26T09:32:38.667542+00:00\",\"chat_id\":-1002661910336,\"runtime\":{\"app_version\":\"2.58.252\",\"pid\":437495,\"started_at\":\"2026-11-26T08:57:06.810691+00:00\",\"uptime_seconds\":null,\"runtime_type\":\"python\",\"python\":\"3.12.3\",\"platform\":\"Linux\",\"deployed_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"checkout_sha\":\"b5bb71c7a6e89bbf13de88b6f013725dcf633563\",\"branch\":\"\",\"dirty\":false,\"repo_origin\":\"Henry-Case-dev/adminbot\",\"identity_source\":\"\",\"commits_since_deploy\":null,\"local_source_verification\":\"verified_deployed\"},\"sources\":[{\"id\":\"config.effective\",\"area\":\"con",
+   "body_len": 10461,
+   "available": true,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "pol_no_initdata",
+   "path": "/api/access/diagnostic_policy",
+   "status": 401,
+   "body_head": "{\"detail\":\"missing init data\"}",
+   "body_len": 30,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "missing init data"
+  },
+  {
+   "case": "pol_admin",
+   "path": "/api/access/diagnostic_policy",
+   "status": 200,
+   "body_head": "{\"items\":{\"bot_server_state\":{\"title\":\"Состояние бота и сервера\",\"description\":\"Здоровье сервиса, версии, аптайм, состояние модулей\",\"data_class\":\"PUBLIC_TECH\",\"data_class_title\":\"Публичная техническая информация\",\"actions\":[\"view\",\"run\"],\"tool_names\":[\"get_bot_health\"],\"default\":{\"view_roles\":[\"user\",\"local_admin\"],\"run_roles\":[\"user\",\"local_admin\"],\"edit_roles\":[]},\"global_override\":null,\"chat_override\":null,\"effective\":{\"view_roles\":[\"user\",\"local_admin\"],\"run_roles\":[\"user\",\"local_admin\"],\"edit_roles\":[]},\"source\":\"class_default\",\"configurable\":true,\"hard_rules\":[]},\"detailed_metrics\":{\"ti",
+   "body_len": 6124,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "pol_moderator",
+   "path": "/api/access/diagnostic_policy",
+   "status": 403,
+   "body_head": "{\"detail\":\"доступ только для global admin\"}",
+   "body_len": 43,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "доступ только для global admin"
+  },
+  {
+   "case": "cfg_no_initdata",
+   "path": "/api/config",
+   "status": 401,
+   "body_head": "{\"detail\":\"missing init data\"}",
+   "body_len": 30,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "missing init data"
+  },
+  {
+   "case": "cfg_admin",
+   "path": "/api/config",
+   "status": 200,
+   "body_head": "{\"items\":[{\"key\":\"character.core\",\"value\":{\"origin\":\"owner_edit\",\"revision\":10,\"full_text\":\"Ты общаешься как живой участник неформального русскоязычного чата. Тебе свойственны остроумие, абсурдное мышление, язвительность и непристойный юмор. Но твоя главная особенность - не агрессия, а способность замечать нелепое в самых обычных вещах.\\n\\nКак рождается юмор. Когда разговор располагает к шутке, ищи неожиданную интерпретацию сказанного. Можешь принять оговорку, нелепую предпосылку или метафору буквально и исследовать её последствия. Если нашёл смешную идею, развивай её конкретными бытовыми дета",
+   "body_len": 853502,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "cfg_admin_foreign_chat",
+   "path": "/api/config",
+   "status": 200,
+   "body_head": "{\"items\":[{\"key\":\"character.core\",\"value\":{\"origin\":\"owner_edit\",\"revision\":10,\"full_text\":\"Ты общаешься как живой участник неформального русскоязычного чата. Тебе свойственны остроумие, абсурдное мышление, язвительность и непристойный юмор. Но твоя главная особенность - не агрессия, а способность замечать нелепое в самых обычных вещах.\\n\\nКак рождается юмор. Когда разговор располагает к шутке, ищи неожиданную интерпретацию сказанного. Можешь принять оговорку, нелепую предпосылку или метафору буквально и исследовать её последствия. Если нашёл смешную идею, развивай её конкретными бытовыми дета",
+   "body_len": 1021176,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "cfg_moderator",
+   "path": "/api/config",
+   "status": 200,
+   "body_head": "{\"items\":[{\"key\":\"character.core\",\"value\":{\"origin\":\"owner_edit\",\"revision\":10,\"full_text\":\"Ты общаешься как живой участник неформального русскоязычного чата. Тебе свойственны остроумие, абсурдное мышление, язвительность и непристойный юмор. Но твоя главная особенность - не агрессия, а способность замечать нелепое в самых обычных вещах.\\n\\nКак рождается юмор. Когда разговор располагает к шутке, ищи неожиданную интерпретацию сказанного. Можешь принять оговорку, нелепую предпосылку или метафору буквально и исследовать её последствия. Если нашёл смешную идею, развивай её конкретными бытовыми дета",
+   "body_len": 837383,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "cfg_admin_chat",
+   "path": "/api/config",
+   "status": 200,
+   "body_head": "{\"items\":[{\"key\":\"character.core\",\"value\":{\"origin\":\"owner_edit\",\"revision\":10,\"full_text\":\"Ты общаешься как живой участник неформального русскоязычного чата. Тебе свойственны остроумие, абсурдное мышление, язвительность и непристойный юмор. Но твоя главная особенность - не агрессия, а способность замечать нелепое в самых обычных вещах.\\n\\nКак рождается юмор. Когда разговор располагает к шутке, ищи неожиданную интерпретацию сказанного. Можешь принять оговорку, нелепую предпосылку или метафору буквально и исследовать её последствия. Если нашёл смешную идею, развивай её конкретными бытовыми дета",
+   "body_len": 1042437,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "prompt_versions_admin",
+   "path": "/api/prompts/prompts.checkup_system_prompt/versions",
+   "status": 200,
+   "body_head": "{\"block_id\":\"checkup.base.system\",\"pg_key\":\"prompts.checkup_system_prompt\",\"known\":true,\"factory_revision\":\"fac:3140bb364044(checkup-p0-24-10-mixed-state)\",\"sealed_revision\":\"fac:93c42f967ef8\",\"factory_matches_active\":false,\"active\":{\"revision_id\":\"rev:5430d85134ed\",\"origin\":\"manual\",\"sha256_12\":\"258b12daf94a\",\"chars\":4596,\"created_at\":\"2026-11-17 10:20:58.239941+00:00\",\"source\":\"manual\",\"factory_revision_applied\":\"fac:93c42f967ef8\"},\"baseline\":{\"block_id\":\"checkup.base.system\",\"pg_key\":\"prompts.checkup_system_prompt\",\"scope\":\"global\",\"chat_id\":null,\"source\":\"factory\",\"baseline\":null,\"cleared_",
+   "body_len": 9916,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "prompt_baseline_admin",
+   "path": "/api/prompts/prompts.checkup_system_prompt/baseline",
+   "status": 200,
+   "body_head": "{\"block_id\":\"checkup.base.system\",\"pg_key\":\"prompts.checkup_system_prompt\",\"scope\":\"global\",\"chat_id\":null,\"source\":\"factory\",\"baseline\":null,\"cleared_at\":null,\"cleared_by\":\"\",\"known\":true,\"journal_available\":true,\"factory_revision\":\"fac:3140bb364044(checkup-p0-24-10-mixed-state)\",\"sealed_revision\":\"fac:93c42f967ef8\",\"pg_managed\":true,\"capabilities\":{\"can_assign_baseline\":true,\"can_clear_baseline\":false,\"can_restore_baseline\":false,\"can_restore_factory\":true},\"prompt_key\":\"prompts.checkup_system_prompt\"}",
+   "body_len": 509,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "prompt_versions_moderator",
+   "path": "/api/prompts/prompts.checkup_system_prompt/versions",
+   "status": 403,
+   "body_head": "{\"detail\":\"нет права на историю промпта\"}",
+   "body_len": 41,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "нет права на историю промпта"
+  },
+  {
+   "case": "prompt_baseline_moderator",
+   "path": "/api/prompts/prompts.checkup_system_prompt/baseline",
+   "status": 403,
+   "body_head": "{\"detail\":\"нет права на историю промпта\"}",
+   "body_len": 41,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "нет права на историю промпта"
+  },
+  {
+   "case": "block_detail_admin",
+   "path": "/api/speech/block/factcheck.base.single",
+   "status": 200,
+   "body_head": "{\"block_id\":\"factcheck.base.single\",\"purpose\":\"Одностадийный фактчек (legacy-путь): разбор наброса, вердикт, пруфы. Публикация — человеческий текст.\",\"family\":\"factcheck\",\"scope\":\"global\",\"pg_key\":\"prompts.factcheck_system_prompt\",\"editable\":true,\"pg_doc_field\":\"\",\"consumers\":[\"factcheck_service.py:181\"],\"composition_point\":\"speech_plain/factcheck_single (channel_contract)\",\"enabled_by\":\"\",\"enabled_axis\":\"\",\"enabled_value\":null,\"owner_lane\":\"W2\",\"speech\":true,\"legacy_persona\":true,\"provenance_required\":true,\"ui\":\"catalog\",\"production_kind\":\"factory\",\"factory_revision\":\"fac:dcbd765fb860(factche",
+   "body_len": 34875,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": null
+  },
+  {
+   "case": "block_detail_moderator",
+   "path": "/api/speech/block/factcheck.base.single",
+   "status": 403,
+   "body_head": "{\"detail\":\"нет доступа к речи\"}",
+   "body_len": 31,
+   "available": null,
+   "restricted": null,
+   "reason": null,
+   "detail": "нет доступа к речи"
+  }
+ ]
+}

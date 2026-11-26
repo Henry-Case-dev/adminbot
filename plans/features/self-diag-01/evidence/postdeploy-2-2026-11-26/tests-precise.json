@@ -1,0 +1,27 @@
+{
+ "suite_seven_files": {
+  "files": [
+   "tests/test_diagnostic_policy.py",
+   "tests/test_prompt_readback.py",
+   "tests/test_checkup_contract.py",
+   "tests/test_self_diag_golden.py",
+   "tests/test_webapp_access_matrix_read.py",
+   "tests/test_deploy_identity.py",
+   "tests/test_checkup_handlers.py"
+  ],
+  "result": "305 passed, 1 warning (Starlette/httpx deprecation)",
+  "command": "python -m pytest <7 files> -q (cwd = exact git archive of b5bb71c7a)"
+ },
+ "named_rows": {
+  "selected": "16 passed, 125 deselected",
+  "includes": [
+   "test_dangerous_arguments_never_reach_a_probe[bad0..bad9] (10)",
+   "test_unknown_and_mistyped_arguments_rejected",
+   "test_tool_result_never_leaks_secret",
+   "test_every_credential_source_value_is_redacted",
+   "test_incomplete_secret_sources_block_raw_tool_result_and_final",
+   "test_checkup_report_redacts_secrets",
+   "test_secret_value_class_never_allowed"
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+SELF-DIAG-01 postdeploy-2 — identity (production, READ-ONLY)
+captured_utc: 2026-11-26T09:32:38Z
+
+.deploy/release.json.deployed_sha : b5bb71c7a6e89bbf13de88b6f013725dcf633563
+.deploy/release.json.version      : 2.58.252
+.deploy/release.json.previous_sha : ffdc6eadf38b479509b68ba653b6b0b50200774b
+.deploy/release.json.previous_ver : 2.58.251
+.deploy/release.json.deployed_at  : 2026-11-26T08:56:57.258795Z
+.deploy/release.json.dirty_tracked: False
+.deploy/release.json sha256       : da762f2b1b92c6bd4bc797b22217992ee8809159ffff737e81485d2f1b25c0e8
+checkout git HEAD                 : b5bb71c7a6e89bbf13de88b6f013725dcf633563
+checkout HEAD tree                : 5d6fc9634c13646f34924a213ebe0a07cf4f19d9
+checkout tracked dirty            : ""   (git status --porcelain -uno)
+manifest_equals_head              : True
+/healthz (loopback 127.0.0.1)     : {"status":"ok","version":"2.58.252"}
+/healthz (public HTTPS)           : {"status":"ok","version":"2.58.252"}
+service                           : ActiveState=active SubState=running NRestarts=0 ExecMainStatus=0 MainPID=437495
+bot processes                     : 1 (/var/www/admin_bot/venv/bin/python bot.py, user adminbot, ppid 1)
+free disk                         : 50 223 394 816 B of 105 557 643 264 B (49.9 % used)
+
+Carrier bytes, deployed disk vs exact `git archive b5bb71c7a`:
+  matched 21 / 21, mismatches 0
+
+  services/runtime_probes.py                  112938 B  sha256 a3607816c94f4715c5541165694ee4bd07069afb61520fdc2d71232f8a9683f5  MATCH
+  services/source_reader.py                   277866 B  sha256 84359cc3659c0a9684d274bad2fc7324ef7338e83d6df6dd147973dcb7cbf35b  MATCH
+  services/checkup_service.py                  53335 B  sha256 f075061aebaa1e4f3cdc6d63fe76d7db0d83fea4fac30bf0d9e5d35de88a7466  MATCH
+  handlers/checkup.py                          42068 B  sha256 a17c1d111c2e745cb722375270ee9a7c7c63038d968993eb5850ccb7eebdd1f2  MATCH
+  services/diagnostic_collector.py             47067 B  sha256 39b21f36be92a734b77c7dfd66b9c88b823b0a32ae7bea23e8b5cc2483bcb9aa  MATCH
+  services/evidence_bundle.py                  33860 B  sha256 bfb889a945c13b3cee7ee88b4a3c4524d66aee9e24959d591b5010652a49bc58  MATCH
+  services/output_projection.py                30734 B  sha256 40d1cb833faa46ef926aa56535cb9053e7aafc815e5d2a8628544acb8b5a4e1e  MATCH
+  services/diagnostic_policy.py                53110 B  sha256 9ced7fd17af17c786aebd2df674ae2044c0b8feabf9e25eb46ad4f6605db0e78  MATCH
+  services/prompt_readback.py                  33865 B  sha256 61937379328b7d4b9ce1d530c9b3ddac6292fd68f7a20f9438028409e7d9f35d  MATCH
+  handlers/prompt_readback.py                  11390 B  sha256 8e3cfc6c5b560d71b28da8bfb52209e16f385ccf7ca81ba80099625a7d87f056  MATCH
+  services/deploy_identity.py                  68254 B  sha256 a00132c2e1cf2eaad972fec2fe401e931742ff17b278566fcfc0a730903990dc  MATCH
+  services/prompt_text.py                       9517 B  sha256 550f3e77630a67dc197eb4041cef6e1bb0d0cc2f222b11782b87c7a7ca12b1be  MATCH
+  services/checkup_prompts.py                  36911 B  sha256 536e71b310e0c2fb2b8ce608a60829be2b3bec4530809a9f16103cd356ddce4a  MATCH
+  web/api/routes.py                           401160 B  sha256 606899ac097d3a882b13693860dbe1dad7ad09816dcdd31630eaa88b16700663  MATCH
+  web/api/deps.py                              14364 B  sha256 685d84dd844bbf52a774c7dcd8b2283a737421c1403bb875c83fa2af071802e8  MATCH
+  web/app.js                                 2717581 B  sha256 2ee040c49751f06159c73775c5467398e566b45c9aea4a83ff44f5f31ac460f6  MATCH
+  web/index.html                             1535068 B  sha256 97e3734ecac9eab8073104ff588f6d5a4e53782964a5f3357821446e47d1b0a8  MATCH
+  config/settings.py                          361038 B  sha256 3a588f93bafc620a75fae6a41ea11ae6f58eb6ceaac248cb53688b8e3a691ad9  MATCH
+  services/access.py                           35418 B  sha256 6b9427e98c652e722d9aa15e60f407cd873e4841b4de55b7299a9ea8b88d5dbb  MATCH
+  services/roles.py                            16632 B  sha256 0ee8476093b235e809fe480fe8d7cf080d831042981bdd3f5307388e700a572f  MATCH
+  services/mca_events.py                       73830 B  sha256 8a6f67b6523292d4a93dcf895c12a8d5d07f0801255a2396afdf7198e066361f  MATCH
