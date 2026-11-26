@@ -60,11 +60,13 @@ codes, второй L8-свод или квоту инструкций.
 
 ## Ограничения
 
-1. Генеративные под-проверки не выполнялись: провайдер отдаёт 401
-   (см. `provider-probe.md`), журнал 7d — 402/insufficient_balance.
+1. ~~Генеративные под-проверки не выполнялись: провайдер отдаёт 401~~ —
+   **исправлено follow-up'ом**: 401 был артефактом probe-окружения; четыре
+   под-проверки выполнены (см. §«Provider follow-up» ниже и
+   `provider-followup-2026-11-27.md`).
 2. `harness_identity.tracked=null`: harness исполнялся из `/tmp`, вне Git;
    привязка — по sha256 + `repo.head`.
-3. FC-прогон C — `evidence_class=plumbing` по дизайну harness'а (контролируемый
+3. FC-прогон B — `evidence_class=plumbing` по дизайну harness'а (контролируемый
    вход), при этом effective-состояние читалось из реального PG.
 4. `finalize_mode` и «недобор своего чата» — наблюдения, не вердикты по
    строкам L6/I2 других эпиков.
@@ -88,3 +90,15 @@ codes, второй L8-свод или квоту инструкций.
 - **Запись данных:** LLM-синки usage/analytics отключены (`_provider_client`),
   `chat_id=None`; FC — temp SQLite + PG read-only (`config_persisted=false`,
   `in_memory_overrides_restored=true`). В production-БД записи не было.
+
+## Консолидация после review r1 (2026-11-27)
+
+- **SSH:** 2 сеанса, только `SELECT`/`journalctl` (23:38:12Z и 23:39:02Z),
+  `BatchMode`, `ConnectTimeout=15`, без записи и без provider-вызовов.
+- **Зачем:** подтвердить/пересчитать числа, на которые указало ревью
+  (`S12W-R1-F03/F07`), и назвать unresolved инциденты (F02).
+- **Артефакт:** `recheck-2026-11-27.md` (команда + сырой вывод).
+- **Состояние прода:** HEAD `10f389d74`, 2.58.254, `NRestarts=0`.
+- **Что не менялось:** `review-r1.md`, `provider-followup-2026-11-27.md`,
+  `provider-triage-2026-11-27.md`, JSON follow-up'а, продуктовый код,
+  настройки, карты.

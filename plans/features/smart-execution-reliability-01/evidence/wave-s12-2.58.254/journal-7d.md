@@ -87,3 +87,21 @@ SETTINGS_JSON {"dsn_present": true, "bot_settings_rows": 549,
   (391) и `detector_scan` (425) последние — 2026-11-14T05:06Z; в окне
   после 2026-11-20 их **0**. Остаточные 9 строк в окне — другие producer'ы
   (`MEDIA_JOB_FAILED`, `DREAM_DEEP_RUN`), см. `index.md` §4.
+
+## 6. Актуальный срез (после review r1)
+
+Числа §1–§5 сняты в 22:41–22:48Z и являются **историческими**. После r1
+выполнен повторный read-only срез 23:38:12Z; его команда и сырой вывод —
+`recheck-2026-11-27.md`. Именно оттуда берутся числа `index.md` для
+`SFC-13-03`:
+
+```
+factcheck_lines=37 deadline_exceeded=2 budget_exhausted=0 provider_unavailable=28
+llm401=0 llm402=229 llm400=11 insufficient_balance=115 invalid_key=0
+truncated_reasoning=180 reasoning_only=0 knn_partial=1
+```
+
+Там же — полный список трёх unresolved инцидентов с причинами и точный
+разрез unmapped по окну артефакта (0 по двум событиям I4, 9 у других
+producer'ов). 7-дневное окно «плывёт»: сравнивать срезы между собой можно
+только с их датами.

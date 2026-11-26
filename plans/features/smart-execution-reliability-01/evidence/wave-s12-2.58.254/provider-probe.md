@@ -1,5 +1,14 @@
 # Provider probe и состояние провайдера на 2.58.254
 
+> **Статус (2026-11-27): исторический артефакт, вывод НЕ является состоянием
+> прода.** `401 invalid_api_key` получен потому, что probe-процесс не поднимал
+> `ConfigCache`, и клиент взял ключ из `.env` (51 символ) вместо
+> `bot_settings.keys.llm_api_key` (44 символа). Разбор —
+> `provider-triage-2026-11-27.md`; исправленные прогоны с hot-config-ключом
+> вернули HTTP 200 (`provider-followup-2026-11-27.md`). Ниже — исходная запись
+> probe без изменений.
+
+
 - **Роль:** DevOps, read-only/one bounded call. Секретов в артефакте нет.
 - **Когда:** 2026-11-26T22:10:25Z (один вызов, в том же сеансе, что recon).
 - **Как:** `cd /var/www/admin_bot && venv/bin/python` — production `services.llm_client.LLMClient`,
