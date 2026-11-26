@@ -3121,3 +3121,8 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - `agentic_events` has no mask of its own: an identifier-like secret placed in `reason` reaches the in-memory store that Inspector/API read, although console and journald are filtered by `SecretMaskFilter`. All 62 current callers pass codes/enums only, so it is latent. BACKLOG.
 - `handlers/meme_command.py` (static phrases) and `handlers/prompt_readback.py` (prompt text under RBAC/audit) are absent from the send registry/allowlist; only the first makes the coverage test fail. No settings/env secrets flow there. BACKLOG.
 - `log_ring.sanitize` knows literal catalogue values from settings/env plus the DSN password; a DB-stored secret or an arbitrary non-pattern token is not caught. Same class as the log channel. BACKLOG / honest limit.
+
+## MAC-S4-172 review r2 findings (2026-11-26)
+
+- The send guard is a regex heuristic: `functools.partial(bot.send_message, ...)`, `getattr(bot, "send_message")`, a saved method reference or `_tg_send.<helper>.send_message` are not flagged. Natural regressions (direct call, `self.`, alias, helper) are caught; an AST-based scan is the recommended follow-up. BACKLOG.
+- The README claim "zero bare primitives" is pinned only for the `_SEND_RE` set; `send_photo`/`send_document` were verified by a one-off scan rather than by the guard. BACKLOG.
