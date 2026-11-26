@@ -3131,3 +3131,8 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 
 - Trailing whitespace in `test-output/*.txt` evidence files: `git diff --check` is clean for code but not for the evidence tree. BACKLOG (and to be stripped in this release's evidence).
 - A second `persona_short_reply` consumer in `factcheck_orchestrator` delivers through `send_chunked_reply` and `mca_vision` resumes through the registered handler - both verified inside the chokepoint, recorded so a future reviewer does not have to rediscover it.
+
+## 2.58.254 deploy notes (2026-11-26)
+
+- Deploy harness: a merged-JSON fact file was written into the directory the harness deletes, which forced a full read-only repeat and 9 SSH sessions in total. Against the project fail2ban rule the budget is one recon plus one main run; the extra sessions were read-only and successful, but the harness must write facts outside its own cleanup path. BACKLOG.
+- Pre-existing, unchanged by the release: a 5-character registered value from `_SECRETS` occurring inside a chat id is masked by `log_ring`'s existing rule. Not a regression, no action needed unless it starts hitting real ids.
