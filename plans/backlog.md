@@ -3109,3 +3109,7 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - `GET /api/config/overrides-map` returns a per-chat prompt override on a chat grant without checking `perm_overrides` (pre-existing D07 surface, chat scope, not AC-11; confirmed by reading the code, the runtime condition is not reproducible in the fake store). BACKLOG.
 - `speech._resource_allowed` docstring still claims "parity with GET /api/config", which is no longer accurate after the global config branch was gated. BACKLOG.
 - The builder's environment reported 17 failures in `test_deploy_identity_d4c` that the reviewer could not reproduce (22 passed on candidate, base and a clean archive) - environment-only, not a product failure. BACKLOG/observation.
+
+## Frozen routes pin friction (2026-11-26)
+
+- Every release that touches `web/api/routes.py` now needs a manual `ROUTES_SHA256_F11` re-pin, and a second stale copy of the pin lives in `tests/test_mca23_planned_vs_actual.py`. Two consecutive releases (2.58.252 and 2.58.253) spent a separate reviewed commit on this. BACKLOG: replace the whole-file hash with a semantic invariant (route set and OpenAPI surface unchanged, no new secret-bearing endpoint) so ordinary reviewed edits stop forcing a re-pin, and make `test_mca23` import the canonical constant instead of duplicating it.
