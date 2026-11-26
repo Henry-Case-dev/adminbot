@@ -3115,3 +3115,9 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 ## Frozen routes pin friction (2026-11-26)
 
 - Every release that touches `web/api/routes.py` now needs a manual `ROUTES_SHA256_F11` re-pin, and a second stale copy of the pin lives in `tests/test_mca23_planned_vs_actual.py`. Two consecutive releases (2.58.252 and 2.58.253) spent a separate reviewed commit on this. BACKLOG: replace the whole-file hash with a semantic invariant (route set and OpenAPI surface unchanged, no new secret-bearing endpoint) so ordinary reviewed edits stop forcing a re-pin, and make `test_mca23` import the canonical constant instead of duplicating it.
+
+## MAC-S4-172 egress review findings (2026-11-26)
+
+- `agentic_events` has no mask of its own: an identifier-like secret placed in `reason` reaches the in-memory store that Inspector/API read, although console and journald are filtered by `SecretMaskFilter`. All 62 current callers pass codes/enums only, so it is latent. BACKLOG.
+- `handlers/meme_command.py` (static phrases) and `handlers/prompt_readback.py` (prompt text under RBAC/audit) are absent from the send registry/allowlist; only the first makes the coverage test fail. No settings/env secrets flow there. BACKLOG.
+- `log_ring.sanitize` knows literal catalogue values from settings/env plus the DSN password; a DB-stored secret or an arbitrary non-pattern token is not caught. Same class as the log channel. BACKLOG / honest limit.
