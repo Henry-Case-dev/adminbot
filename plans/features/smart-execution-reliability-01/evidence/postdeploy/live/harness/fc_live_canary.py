@@ -107,7 +107,17 @@ from types import SimpleNamespace
 #: (material anchor must reach retrieval, answer stage must complete, country
 #: stems any case + honest negative answer accepted); raw event fields kept so
 #: cap refusal is distinguishable from provider failure; self-tests S19–S21.
-HARNESS_VERSION = "1.4.0"
+#: 1.5.0 (2026-11-27): S12 provider follow-up (evidence-only) — новый check
+#: `smoke_formulations` (SFC-14-03): две НЕЗАВИСИМЫЕ формулировки одного
+#: проверяемого предмета + прежняя обычная проверка того же продукта, каждый
+#: прогон с собственным durable-scope, структурным verdict/evidence и
+#: проверкой, что синтетическая история чата не пополнилась. `budget_scenarios`
+#: A честно берёт источник (`source`): обычную проверку, а при её отсутствии в
+#: этом прогоне — реальный короткий smoke; поэтому бюджетные сценарии идут
+#: ПОСЛЕ реальных прогонов (порядок не влияет на прежние наборы проверок).
+#: Стоимость формулировок внесена в `CHECK_CALL_COSTS`, поэтому бюджет
+#: проверяется до старта пайплайна.
+HARNESS_VERSION = "1.5.0"
 HARNESS_NAME = "fc_live_canary"
 
 #: Evidence classes. ``production`` = the verdict is derived from a real
@@ -151,6 +161,11 @@ TG = {
     "original_trigger": 900_132,
     "smoke_target": 900_141,
     "smoke_trigger": 900_142,
+    # SFC-14-03: две независимые формулировки того же предмета.
+    "formulation_1_target": 900_151,
+    "formulation_1_trigger": 900_152,
+    "formulation_2_target": 900_153,
+    "formulation_2_trigger": 900_154,
 }
 
 #: New factory values the deployed release must resolve when budgets are ON
@@ -183,6 +198,7 @@ CHECK_REQ_MAP = {
     "metric_distinguishability": ["SFC-13-03"],
     "original_production_scenario": ["SFC-12-09"],
     "production_smoke": ["SFC-14-03"],
+    "smoke_formulations": ["SFC-14-03"],
 }
 
 # ── Canary content (authored by the harness; no owner data is copied) ────────
@@ -228,6 +244,23 @@ MATERIAL_SMOKE = (
 )
 TRIGGER_SMOKE = "фактчек"
 
+#: SFC-14-03: ТОТ ЖЕ проверяемый предмет/утверждение (кипение воды при
+#: пониженном давлении на высоте) в двух НЕЗАВИСИМЫХ формулировках — другие
+#: слова и другой порядок, одна проверяемая величина на прогон, чтобы прогон
+#: оставался коротким (стоимость в `CHECK_CALL_COSTS`). Авторские тексты
+#: харнесса; данные владельца не используются.
+MATERIAL_FORMULATION_1 = (
+    "На высоте 3000 метров над уровнем моря вода закипает примерно при "
+    "90 градусах Цельсия."
+)
+TRIGGER_FORMULATION_1 = "фактчек"
+
+MATERIAL_FORMULATION_2 = (
+    "Вода на высоте три километра закипает примерно при 90 градусах Цельсия, "
+    "а не при 100."
+)
+TRIGGER_FORMULATION_2 = "фактчек, проверь"
+
 #: Измеренная стоимость проверки в реальных provider/search/fetch вызовах
 #: (deployed 2.58.202, live-canary `153116Z`/`083723Z`). Харнесс обязан
 #: запускать проверку только при достаточном остатке лимита, иначе пайплайн
@@ -238,6 +271,9 @@ CHECK_CALL_COSTS = {
     "multipart_and_short_reply": 34,
     "original_production_scenario": 14,   # + answer stage (analyst/validator/verbalize)
     "production_smoke": 7,
+    # SFC-14-03: по одному короткому реальному фактчеку на формулировку.
+    "smoke_alt_1": 7,
+    "smoke_alt_2": 7,
 }
 #: Минимальный остаток лимита, при котором проверку вообще можно начинать:
 #: измеренная стоимость + запас на повтор/фолбэк стадий ответа.
@@ -1151,6 +1187,12 @@ class Runtime:
             (TG["original_trigger"], TRIGGER_TRADITION, TG["original_material"]),
             (TG["smoke_target"], MATERIAL_SMOKE, None),
             (TG["smoke_trigger"], TRIGGER_SMOKE, TG["smoke_target"]),
+            (TG["formulation_1_target"], MATERIAL_FORMULATION_1, None),
+            (TG["formulation_1_trigger"], TRIGGER_FORMULATION_1,
+             TG["formulation_1_target"]),
+            (TG["formulation_2_target"], MATERIAL_FORMULATION_2, None),
+            (TG["formulation_2_trigger"], TRIGGER_FORMULATION_2,
+             TG["formulation_2_target"]),
         )
         now = int(time.time())
         for offset, (tg_id, text, reply_to) in enumerate(rows):
@@ -2092,12 +2134,22 @@ async def check_budget_scenarios(runtime: Runtime, ctx: dict) -> CheckResult:
     }
 
     # ── A. simple check finishes without using the whole budget ────────────
+    # Источник A: обычная проверка; если в этом прогоне её нет, честно
+    # используется реальный короткий smoke того же продукта (source в details).
     ordinary = (ctx.get("runs") or {}).get("ordinary_factcheck")
+    a_source = "ordinary_factcheck"
+    if ordinary is None or getattr(ordinary, "status", "") != "observed":
+        fallback_run = (ctx.get("runs") or {}).get("production_smoke")
+        if fallback_run is not None and getattr(
+                fallback_run, "status", "") == "observed":
+            ordinary = fallback_run
+            a_source = "production_smoke"
     if ordinary is not None and ordinary.status == "observed":
         retrieval = ordinary.retrieval or {}
         budget_seconds = retrieval.get("budget_seconds")
         duration = float(ordinary.duration_s or 0.0)
         scenarios["A_simple_early_finish"] = {
+            "source": a_source,
             "observed": bool(budget_seconds is None
                              or duration < float(budget_seconds)),
             "duration_s": duration,
@@ -2108,6 +2160,7 @@ async def check_budget_scenarios(runtime: Runtime, ctx: dict) -> CheckResult:
         }
     else:
         scenarios["A_simple_early_finish"] = {
+            "source": a_source,
             "observed": False, "reason": "ordinary run unavailable"}
 
     # ── B/E/J/…: controlled retrieval runs (no provider calls) ─────────────
@@ -3117,6 +3170,187 @@ async def check_production_smoke(runtime: Runtime, ctx: dict) -> CheckResult:
         },
         time.perf_counter() - started,
         evidence_class=_run_evidence_class(bundle))
+
+
+async def _synthetic_history_rows(runtime: Runtime) -> int | None:
+    """Сколько сообщений в истории СИНТЕТИЧЕСКОГО чата (temp DB)."""
+    try:
+        rows = await runtime.db_query(
+            "SELECT COUNT(*) AS n FROM smart_messages WHERE chat_id = ?",
+            (SYNTH_CHAT_ID,))
+        if rows:
+            return int(dict(rows[0]).get("n") or 0)
+    except Exception:
+        return None
+    return None
+
+
+def _formulation_view(bundle: RunBundle | None) -> dict:
+    """Структурные оси одного реального прогона (без вывода текста целиком)."""
+    if bundle is None:
+        return {"present": False}
+    delivered = bundle.delivered or {}
+    db = bundle.db or {}
+    retrieval = bundle.retrieval or {}
+    return {
+        "present": True,
+        "status": bundle.status,
+        "error": bundle.error,
+        "duration_s": bundle.duration_s,
+        "route": (bundle.claims_event or {}).get("verdict_route"),
+        "delivered_chars": int(delivered.get("chars") or 0),
+        "delivered_preview": redact(str(delivered.get("preview") or ""), 300),
+        "fallback_template": _is_fallback_answer(
+            str(delivered.get("preview") or "")),
+        "timeout_answer": _looks_like_timeout(
+            str(delivered.get("preview") or "")),
+        "run_row": bool(db.get("run_row")),
+        "evidence_rows": db.get("evidence_rows"),
+        "evidence_chars": db.get("evidence_chars"),
+        "ledger_rows_for_synthetic_chat": db.get("ledger_rows"),
+        "queries_attempted": retrieval.get("queries_attempted"),
+        "budget_seconds": retrieval.get("budget_seconds"),
+        "budget_exhausted": retrieval.get("budget_exhausted"),
+        "stop_reason": retrieval.get("stop_reason"),
+        "provider_calls_this_run": (bundle.calls or {}).get("this_run"),
+    }
+
+
+async def check_smoke_formulations(runtime: Runtime, ctx: dict) -> CheckResult:
+    """SFC-14-03: 2 независимые формулировки + обычная проверка без деградации.
+
+    Все три прогона — реальные (`run_scenario`) на deployed-продукте: обычная
+    (baseline `production_smoke`, тот же предмет в прежней формулировке) и две
+    независимые формулировки того же предмета. Проверяется не «текст нравится»,
+    а структурный результат: verdict/route, evidence rows, доставленный ответ,
+    durable run row, отсутствие шаблона деградации и отсутствие записей в
+    историю чатов.
+    """
+    started = time.perf_counter()
+    details: dict[str, Any] = {
+        "subject": "температура кипения воды против высоты/давления",
+        "formulations": {
+            "baseline": MATERIAL_SMOKE,
+            "formulation_1": MATERIAL_FORMULATION_1,
+            "formulation_2": MATERIAL_FORMULATION_2,
+        },
+        "runs": {},
+    }
+    runs = ctx.get("runs") or {}
+    baseline = runs.get("production_smoke")
+    if baseline is None or getattr(baseline, "status", "") != "observed":
+        details["baseline_source"] = "run_inside_check"
+        baseline = await run_scenario(
+            runtime, "production_smoke", target_key="smoke_target",
+            trigger_key="smoke_trigger", target_text=MATERIAL_SMOKE,
+            trigger_text=TRIGGER_SMOKE, min_calls=7)
+        ctx["runs"]["production_smoke"] = baseline
+    else:
+        details["baseline_source"] = "check_production_smoke"
+
+    history_before = await _synthetic_history_rows(runtime)
+    alt_1 = await run_scenario(
+        runtime, "smoke_alt_1", target_key="formulation_1_target",
+        trigger_key="formulation_1_trigger",
+        target_text=MATERIAL_FORMULATION_1,
+        trigger_text=TRIGGER_FORMULATION_1, min_calls=7)
+    ctx["runs"]["smoke_alt_1"] = alt_1
+    alt_2 = await run_scenario(
+        runtime, "smoke_alt_2", target_key="formulation_2_target",
+        trigger_key="formulation_2_trigger",
+        target_text=MATERIAL_FORMULATION_2,
+        trigger_text=TRIGGER_FORMULATION_2, min_calls=7)
+    ctx["runs"]["smoke_alt_2"] = alt_2
+    history_after = await _synthetic_history_rows(runtime)
+
+    views = {
+        "baseline": _formulation_view(baseline),
+        "formulation_1": _formulation_view(alt_1),
+        "formulation_2": _formulation_view(alt_2),
+    }
+    details["runs"] = views
+    details["synthetic_history"] = {
+        "rows_before": history_before,
+        "rows_after": history_after,
+        "new_rows": (None if history_before is None or history_after is None
+                     else int(history_after) - int(history_before)),
+    }
+
+    def _structurally_ok(view: dict) -> bool:
+        return bool(
+            view.get("status") == "observed"
+            and int(view.get("delivered_chars") or 0) > 0
+            and not view.get("fallback_template")
+            and not view.get("timeout_answer")
+            and view.get("route")
+            and view.get("run_row")
+            and int(view.get("evidence_rows") or 0) >= 1)
+
+    failed = [name for name, view in views.items()
+              if not _structurally_ok(view)]
+    details["structurally_ok"] = {name: _structurally_ok(view)
+                                  for name, view in views.items()}
+    details["failed_runs"] = failed
+    # Деградация относительно baseline: новые формулировки не должны терять
+    # route/evidence/ответ, которые есть у обычной проверки того же предмета.
+    degraded_vs_baseline = [
+        name for name in ("formulation_1", "formulation_2")
+        if views[name].get("present")
+        and not _structurally_ok(views[name])]
+    details["degraded_vs_baseline"] = degraded_vs_baseline
+
+    echo_failures = []
+    for name, bundle, source, trigger in (
+            ("baseline", baseline, MATERIAL_SMOKE, TRIGGER_SMOKE),
+            ("formulation_1", alt_1, MATERIAL_FORMULATION_1,
+             TRIGGER_FORMULATION_1),
+            ("formulation_2", alt_2, MATERIAL_FORMULATION_2,
+             TRIGGER_FORMULATION_2)):
+        preview = str((bundle.delivered or {}).get("preview") or "") if bundle else ""
+        if not _answer_not_echo(preview, source, trigger):
+            echo_failures.append(name)
+    details["answer_echo_failures"] = echo_failures
+
+    new_rows = details["synthetic_history"]["new_rows"]
+    if failed:
+        status = ("not_observed"
+                  if any(views[name].get("error") for name in failed)
+                  and all(views[name].get("error") for name in failed)
+                  else "error")
+        summary = ("Формулировки SFC-14-03 не дали структурного результата: "
+                   + ", ".join(
+                       f"{name}={views[name].get('error') or views[name].get('status')}"
+                       for name in failed))
+    elif new_rows not in (0, None):
+        status = "error"
+        summary = ("Фактчек записал строки в историю синтетического чата: "
+                   f"{new_rows} новых")
+    elif echo_failures:
+        status = "error"
+        summary = "Ответ повторяет вход харнесса: " + ", ".join(echo_failures)
+    else:
+        status = "observed"
+        summary = ("Сквозной фактчек на 2 формулировках одного предмета + "
+                   "обычная проверка: route/evidence/ответ у всех трёх, "
+                   "история чатов не изменена")
+    return CheckResult(
+        "smoke_formulations", CHECK_REQ_MAP["smoke_formulations"], status, summary,
+        {
+            **details,
+            "budget": {
+                "baseline": _budget_state(baseline),
+                "formulation_1": _budget_state(alt_1),
+                "formulation_2": _budget_state(alt_2),
+            },
+            "safety": _safety_block(runtime),
+        },
+        time.perf_counter() - started,
+        evidence_class=("production"
+                        if status == "observed"
+                        and baseline is not None
+                        and all(getattr(b, "transport", "real") == "real"
+                                for b in (baseline, alt_1, alt_2))
+                        else "unavailable"))
 
 
 def _safety_block(runtime: Runtime) -> dict:
@@ -4722,10 +4956,14 @@ async def _main(argv: list) -> int:
                 order = [
                     ("ordinary_factcheck", check_ordinary_factcheck),
                     ("multipart_and_short_reply", check_multipart_and_short),
-                    ("budget_scenarios", check_budget_scenarios),
                     ("metric_distinguishability", check_metric_distinguishability),
                     ("original_production_scenario", check_original_scenario),
+                    # `budget_scenarios` идёт ПОСЛЕ реальных прогонов: его
+                    # сценарий A честно берёт самый простой доступный реальный
+                    # прогон (обычная проверка → smoke), а не пустое место.
                     ("production_smoke", check_production_smoke),
+                    ("budget_scenarios", check_budget_scenarios),
+                    ("smoke_formulations", check_smoke_formulations),
                 ]
                 check_timeout = (float(args.check_timeout)
                                  if float(args.check_timeout) > 0 else None)
@@ -4818,6 +5056,8 @@ def _bundle_for_check(ctx: dict, check_id: str, status: str) -> RunBundle:
         bundle = runs.get("ordinary_factcheck")
     elif check_id == "metric_distinguishability":
         bundle = runs.get("ordinary_factcheck")
+    elif check_id == "smoke_formulations":
+        bundle = runs.get("smoke_alt_1")
     else:
         bundle = runs.get(check_id)
     if bundle is not None:

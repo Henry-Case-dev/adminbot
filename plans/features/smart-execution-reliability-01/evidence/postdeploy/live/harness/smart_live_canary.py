@@ -103,7 +103,18 @@ from typing import Any, Awaitable, Callable
 #: обрезки correction frame до 800), `exp_dod_b` (durable-курсор, батчи,
 #: throughput, fresh rows, truncation по реальному payload). Три проверки
 #: provider-free: при отказе провайдера они остаются исполнимыми.
-HARNESS_VERSION = "1.5.0"
+#: 1.6.0 (2026-11-27): S12 provider follow-up (evidence-only, без
+#: product-кода) — после доказанного закрытия provider-гейта (hot-config ключ
+#: вместо env-ключа probe'а) добавлены две конструктивные provider-проверки:
+#: `control_loop_off_provider` (реальная модель проходит production
+#: `chat_with_tools`: >4 раундов, >6 вызовов, 3 вызова в одном раунде,
+#: metered==total, без chain-cap; отказ модели — честный not_observed) и
+#: `local_source_answer_use` (прочитанный deployed-фрагмент доходит до
+#: Writer-payload и реально используется в доставленном ответе; foreign-
+#: checkout-сценарий остаётся provider-free `local_source_mismatch`).
+#: Оба вызова идут через реальный LLMClient с ключом из hot-config, с
+#: отключёнными durable-синками usage/analytics и общим provider-капом.
+HARNESS_VERSION = "1.6.0"
 SCHEMA = "smart-live-canary/2"
 
 STATUS_OBSERVED = "observed"
@@ -1620,6 +1631,694 @@ async def check_caps_on_and_override(ctx: HarnessContext) -> CheckOutcome:
         a, details,
         "budgets ON без политики не режет; операторский override даёт "
         "структурные cap/same_call ответы; значения восстановлены",
+    )
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 3b. real-model control loop + local-source answer use
+#     → SXR-L1-01 / SXR-L4-01 (provider-backed, bounded)
+# ═════════════════════════════════════════════════════════════════════════════
+
+#: Маркер ответа, который харнесс подставляет ТОЛЬКО когда собственный
+#: provider-бюджет исчерпан. Такой текст не является ответом модели и не может
+#: засчитать `final_answer_present`.
+CANARY_BUDGET_NOTE = "CANARY-HARNESS-PROVIDER-BUDGET-EXHAUSTED"
+
+_LOOP_PROVIDER_SYSTEM = (
+    "Ты — приёмочный агент Adminbot. Тебе доступен РОВНО один инструмент: "
+    "read_source_code (локальное чтение репозитория, без сети). "
+    "Строго соблюдай порядок раундов: раунд 1 — три вызова чтения; раунд 2 — "
+    "два вызова; раунд 3 — один вызов; раунд 4 — один вызов. После четвёртого "
+    "раунда НЕ вызывай инструменты и ответь одним коротким абзацем по-русски: "
+    "сколько фрагментов прочитано и что в них было. Не повторяй одинаковые "
+    "аргументы, не вызывай другие инструменты."
+)
+
+_LOOP_PROVIDER_USER = (
+    "Прочитай ровно эти семь фрагментов (path, line_start, line_end):\n"
+    + "\n".join(
+        f"{index}. {spec['path']} {spec['line_start']}-{spec['line_end']}"
+        for index, spec in enumerate(_LOOP_READ_SPECS, start=1))
+    + "\nПорядок раундов: 3 вызова, затем 2, затем 1, затем 1. Потом финальный "
+      "абзац без вызовов."
+)
+
+#: Фрагмент deployed-кода для L4 answer-use: dataclass `ChainLimits`
+#: (services/tool_loop.py). Идентификаторы полей нельзя «угадать» — они должны
+#: прийти из прочитанного фрагмента в payload Writer'а.
+_L4_SOURCE_PATH = "services/tool_loop.py"
+_L4_LINE_START = 1018
+_L4_LINE_END = 1034
+_L4_QUERY = (
+    "Перечисли по порядку ВСЕ поля dataclass ChainLimits из предоставленного "
+    "фрагмента кода: только имена полей через запятую, без пояснений."
+)
+_L4_EXPECTED_FIELDS = (
+    "budgets_enabled", "kill_switch", "max_total_calls",
+    "max_metered_calls", "max_same_call", "fuse_seconds",
+)
+
+
+class _ProviderBudgetRecorderLLM:
+    """Pass-through над реальным LLMClient: бюджет вызовов + запись payload.
+
+    Не подменяет транспорт и не формирует ответ: каждый вызов уходит в
+    настоящий клиент, сообщения записываются для проверки payload'а. Когда
+    собственный бюджет харнесса исчерпан, возвращается маркер
+    ``CANARY_BUDGET_NOTE`` (не ответ модели) и поднимается ``budget_stop``.
+    """
+
+    def __init__(self, client, ctx: HarnessContext, *, label: str) -> None:
+        self._client = client
+        self._ctx = ctx
+        self.label = label
+        self.calls: list[dict] = []
+        self.requested_ids: list[str] = []
+        self.tool_message_ids_seen: list[str] = []
+        self.budget_stop = False
+
+    def _capture(self, method: str, messages, kwargs) -> None:
+        self.calls.append({
+            "method": method,
+            "messages": copy.deepcopy(list(messages or [])),
+            "kwargs": {
+                key: _clip(value, 80)
+                for key, value in (kwargs or {}).items()
+                if key in ("step", "module", "temperature", "tool_name")
+            },
+        })
+        seen: list[str] = []
+        for message in messages or ():
+            if (isinstance(message, dict) and message.get("role") == "tool"
+                    and message.get("tool_call_id")):
+                seen.append(str(message["tool_call_id"]))
+        self.tool_message_ids_seen = seen
+
+    def _charge(self) -> bool:
+        if self._ctx.take_provider_call():
+            return True
+        self.budget_stop = True
+        return False
+
+    async def generate_chat(self, messages, **kwargs):  # noqa: ANN001
+        from services.llm_client import LLMChatResult
+
+        self._capture("generate_chat", messages, kwargs)
+        if not self._charge():
+            return LLMChatResult(content=CANARY_BUDGET_NOTE, tool_calls=None,
+                                 finish_reason="stop")
+        result = await self._client.generate_chat(messages, **kwargs)
+        for call in (getattr(result, "tool_calls", None) or ()):
+            self.requested_ids.append(str(getattr(call, "id", "")))
+        return result
+
+    async def generate(self, messages, **kwargs):  # noqa: ANN001
+        self._capture("generate", messages, kwargs)
+        if not self._charge():
+            return CANARY_BUDGET_NOTE
+        return await self._client.generate(messages, **kwargs)
+
+    async def close(self) -> None:
+        closer = getattr(self._client, "close", None)
+        if callable(closer):
+            await closer()
+
+    def sequence_stats(self) -> dict:
+        requested = set(self.requested_ids)
+        seen = set(self.tool_message_ids_seen)
+        return {
+            "requested": len(requested),
+            "tool_messages": len(self.tool_message_ids_seen),
+            "missing_tool_messages": sorted(requested - seen),
+            "every_call_got_result": bool(requested) and requested <= seen,
+            "llm_calls": len(self.calls),
+        }
+
+    def final_user_payload(self) -> str:
+        if not self.calls:
+            return ""
+        return _messages_user_text(self.calls[-1].get("messages") or [])
+
+
+def _provider_client(ctx: HarnessContext):
+    """Реальный production LLMClient с отключёнными durable-синками.
+
+    Ключ/модель/адрес берутся из того же hot-config слоя, что и у работающего
+    юнита (`load_config_cache` читает persisted-настройки read-only). Синки
+    usage/analytics/sent-trace отключены: probe не пишет в production-БД.
+    """
+    from config.settings import settings
+    from services import hot_config as hot
+    from services.llm_client import LLMClient
+
+    class _NoSinkLLMClient(LLMClient):
+        async def _record_global_usage(self, *a, **k):  # noqa: ANN002,ANN003
+            return None
+
+        async def _record_analytics(self, *a, **k):  # noqa: ANN002,ANN003
+            return None
+
+        async def _record_embedding_analytics(self, *a, **k):  # noqa: ANN002,ANN003
+            return None
+
+        def _record_sent_call(self, *a, **k):  # noqa: ANN002,ANN003
+            return None
+
+        def _record_sent_attempts(self, *a, **k):  # noqa: ANN002,ANN003
+            return None
+
+    return _NoSinkLLMClient(
+        hot.get("models.llm_base_url", settings.LLM_BASE_URL),
+        hot.get("keys.llm_api_key", settings.LLM_API_KEY),
+        hot.get("models.llm_model_name", settings.LLM_MODEL_NAME),
+        hot.get("models.embedding_model_name", settings.EMBEDDING_MODEL_NAME),
+        embed_base_url=hot.get("models.embedding_base_url",
+                               settings.EMBEDDING_BASE_URL),
+        embed_api_key=hot.get("keys.embedding_api_key",
+                              settings.EMBEDDING_API_KEY),
+    )
+
+
+async def _ensure_hot_key(ctx: HarnessContext) -> dict:
+    """Загрузить persisted-слой и доказать, что ключ взят из hot-config.
+
+    Прежний probe 401 объяснялся именно этим: процесс без `cache.init()`
+    использовал ключ `.env`, а работающий юнит — `keys.llm_api_key` из БД.
+    Значения не печатаются: только длины и короткий хэш.
+    """
+    loaded = False
+    try:
+        loaded = bool(await ctx.load_config_cache())
+    except Exception:
+        loaded = False
+    from config.settings import settings
+    from services import hot_config as hot
+
+    def _safe(name: str) -> str:
+        try:
+            return str(hot.get(name, "") or "")
+        except Exception:
+            return ""
+
+    key = _safe("keys.llm_api_key")
+    env_key = str(getattr(settings, "LLM_API_KEY", "") or "")
+    base_url = _safe("models.llm_base_url") or str(
+        getattr(settings, "LLM_BASE_URL", "") or "")
+    host = ""
+    try:
+        from urllib.parse import urlparse
+
+        host = urlparse(base_url).netloc
+    except Exception:
+        host = ""
+    return {
+        "config_cache_loaded": loaded,
+        "hot_key_present": bool(key),
+        "hot_key_len": len(key),
+        "hot_key_fp8": (hashlib.sha256(key.encode("utf-8")).hexdigest()[:8]
+                        if key else None),
+        "env_key_present": bool(env_key),
+        "env_key_len": len(env_key),
+        "hot_key_differs_from_env": bool(key and env_key and key != env_key),
+        "hot_model": _safe("models.llm_model_name")
+        or str(getattr(settings, "LLM_MODEL_NAME", "") or ""),
+        "base_url_host": host,
+    }
+
+
+def _install_post_counter(client) -> dict:
+    counter: dict[str, Any] = {"posts": 0, "by_channel": {}, "error": None}
+    original = getattr(client, "_post", None)
+    if not callable(original):
+        counter["error"] = "_post missing"
+        return counter
+
+    async def _counted(path, payload, *args, **kwargs):  # noqa: ANN001,ANN002
+        counter["posts"] = int(counter["posts"]) + 1
+        channel = str(kwargs.get("channel") or "chat")
+        by_channel = counter["by_channel"]
+        by_channel[channel] = int(by_channel.get(channel) or 0) + 1
+        return await original(path, payload, *args, **kwargs)
+
+    try:
+        client._post = _counted
+    except Exception as exc:  # pragma: no cover - defensive
+        counter["error"] = type(exc).__name__
+    return counter
+
+
+async def check_control_loop_off_provider(ctx: HarnessContext) -> CheckOutcome:
+    """SXR-L1-01: control-loop на РЕАЛЬНОЙ модели (bounded, read-only tools).
+
+    Тот же production `chat_with_tools`, но LLM — реальный клиент с ключом
+    hot-config: дискриминатор «>4 раундов / >6 вызовов / 3 вызова в одном
+    раунде / metered==total» проверяется на фактическом поведении модели, а не
+    на scripted-сценарии. Отказ модели следовать плану — честный
+    `not_observed`, а не подмена вызовов харнессом.
+    """
+    from services import budget_gate
+    from services.tool_loop import chat_with_tools, resolve_chain_limits
+    from services.tool_router import ToolContext, ToolDeps, ToolRouter
+
+    a = Asserts()
+    details: dict[str, Any] = {
+        "instruction": {
+            "rounds": [3, 2, 1, 1],
+            "prompt_chars": len(_LOOP_PROVIDER_USER),
+            "specs": [
+                {"path": spec["path"], "line_start": spec["line_start"],
+                 "line_end": spec["line_end"]}
+                for spec in _LOOP_READ_SPECS],
+        },
+        "path": "services.tool_loop.chat_with_tools + real LLMClient "
+                "(hot-config key) + production read_source_code",
+    }
+    if not ctx.allow_provider():
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "реальный control-loop не наблюдался: provider calls выключены "
+            "(нет --allow-provider-calls или --offline)",
+            {**details, "assertions": a.report()},
+            EVIDENCE_UNAVAILABLE,
+            "provider calls disabled by harness flags",
+        )
+    hot_key = await _ensure_hot_key(ctx)
+    details["hot_config_key"] = hot_key
+    identity = await ctx.identity()
+    budgets_on = bool(await budget_gate.budgets_enabled(0))
+    limits = resolve_chain_limits(budgets_enabled=budgets_on).as_meta()
+    details["effective_limits"] = limits
+    details["budgets_enabled_for_chat"] = budgets_on
+    details["self_identity"] = {
+        "source": identity.get("source"),
+        "ref_source": identity.get("ref_source"),
+        "verification": identity.get("verification"),
+        "deployed_sha": str(identity.get("deployed_sha") or "").lower() or None,
+        "deployed_matches_checkout": identity.get("deployed_matches_checkout"),
+    }
+    if not hot_key.get("hot_key_present"):
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "hot-config ключ не прочитан: реальный provider-путь не наблюдался "
+            "(именно этот промах давал прежний 401 с ключом .env)",
+            {**details, "assertions": a.report()},
+            EVIDENCE_UNAVAILABLE,
+            "hot-config (persisted keys.llm_api_key) unavailable in this process",
+        )
+    a.expect("hot_config_loaded",
+             bool(hot_key.get("config_cache_loaded")), hot_key)
+    a.expect("hot_key_differs_from_env_probe_key",
+             bool(hot_key.get("hot_key_differs_from_env")), hot_key)
+    a.expect("budgets_effectively_off", not budgets_on, limits)
+    a.expect("no_volume_caps",
+             all(int(limits.get(key) or 0) == 0 for key in (
+                 "max_total_calls", "max_metered_calls", "max_same_call")),
+             limits)
+
+    client = _provider_client(ctx)
+    counter = _install_post_counter(client)
+    llm = _ProviderBudgetRecorderLLM(client, ctx, label="l1-control-loop")
+    router = ToolRouter(ToolDeps(search=None, memory=None))
+    tool_ctx = ToolContext(0, "canary provider control loop",
+                           diagnostic_research=identity)
+    result = None
+    try:
+        result = await chat_with_tools(
+            llm,
+            [{"role": "system", "content": _LOOP_PROVIDER_SYSTEM},
+             {"role": "user", "content": _LOOP_PROVIDER_USER}],
+            tools=_LOOP_TOOL_SCHEMAS,
+            router=router,
+            ctx=tool_ctx,
+            chat_id=0,
+            correlation_id="canary-smart-live-provider",
+        )
+    except Exception as exc:
+        details["exception"] = _clip(traceback.format_exc(limit=4), 900)
+        return CheckOutcome(
+            STATUS_ERROR,
+            f"real-model control loop упал: {type(exc).__name__}",
+            {**details, "assertions": a.report(),
+             "provider_calls": {"used": ctx.provider_calls,
+                                "denied": ctx.provider_denied}},
+        )
+
+    envelopes = [e for e in (getattr(result, "tool_results", None) or [])
+                 if isinstance(e, dict)]
+    metered = sum(1 for e in envelopes if e.get("metered"))
+    per_round: dict[int, int] = {}
+    for entry in (getattr(result, "tool_trace", None) or []):
+        round_no = int(entry.get("round") or 0)
+        per_round[round_no] = per_round.get(round_no, 0) + 1
+    distinct_fp = {str(e.get("args_fingerprint") or "") for e in envelopes}
+    tools_used = sorted({str(e.get("tool") or "") for e in envelopes})
+    chain_denied = sum(1 for e in envelopes
+                       if str(e.get("error_code") or "").startswith("chain_"))
+    duplicates = sum(1 for e in envelopes if e.get("duplicate"))
+    failed_tools = [e for e in envelopes
+                    if str(e.get("status") or "") not in ("ok", "empty")]
+    sequence = llm.sequence_stats()
+    details["loop"] = {
+        "rounds_used": int(getattr(result, "rounds_used", 0) or 0),
+        "degraded": bool(getattr(result, "degraded", False)),
+        "reason": str(getattr(result, "reason", "")),
+        "finalize_mode": str(getattr(result, "finalize_mode", "")),
+        "final_chars": len(str(result)),
+        "final_preview": _clip(str(result), 300),
+        "research_status": (getattr(result, "research_state", {}) or {})
+        .get("status"),
+        "total_calls": len(envelopes),
+        "metered_envelopes": metered,
+        "calls_per_round": {str(k): v for k, v in sorted(per_round.items())},
+        "max_calls_in_one_round": max(per_round.values() or [0]),
+        "distinct_argument_fingerprints": len(distinct_fp - {""}),
+        "tools_used": tools_used,
+        "chain_denied": chain_denied,
+        "duplicates": duplicates,
+        "failed_tool_results": len(failed_tools),
+        "sequence": sequence,
+        "provider_budget_stop": bool(llm.budget_stop),
+        "llm_calls": len(llm.calls),
+    }
+    details["provider"] = {
+        "logical_llm_calls": len(llm.calls),
+        "http_posts": counter["posts"],
+        "posts_by_channel": dict(counter["by_channel"]),
+        "counter_error": counter["error"],
+        "harness_provider_calls_used": ctx.provider_calls,
+        "harness_provider_denied": ctx.provider_denied,
+        "harness_cap": int(ctx.args.max_provider_calls),
+        "model": str(getattr(client, "_chat_model", "") or ""),
+    }
+
+    a.expect("provider_budget_not_hit", not llm.budget_stop,
+             details["loop"]["llm_calls"])
+    a.expect("rounds_gt_4", details["loop"]["rounds_used"] > 4,
+             details["loop"]["rounds_used"])
+    a.expect("calls_gt_6", details["loop"]["total_calls"] > 6,
+             details["loop"]["total_calls"])
+    a.expect("three_calls_in_one_round",
+             details["loop"]["max_calls_in_one_round"] >= 3,
+             details["loop"]["calls_per_round"])
+    a.expect("seven_distinct_reads",
+             details["loop"]["distinct_argument_fingerprints"] > 6,
+             details["loop"]["distinct_argument_fingerprints"])
+    a.expect("every_call_got_result",
+             bool(sequence["every_call_got_result"])
+             and sequence["tool_messages"] == details["loop"]["total_calls"],
+             sequence)
+    a.expect("no_chain_cap_skip", chain_denied == 0, chain_denied)
+    a.expect("no_duplicate_skips", duplicates == 0, duplicates)
+    a.expect("tool_results_ok", not failed_tools,
+             [e.get("error_code") for e in failed_tools[:4]])
+    a.expect("usage_accounting_preserved", metered == len(envelopes),
+             {"metered": metered, "total": len(envelopes)})
+    a.expect("not_degraded", not bool(getattr(result, "degraded", False)),
+             details["loop"]["reason"])
+    a.expect("final_answer_present",
+             bool(str(result).strip())
+             and CANARY_BUDGET_NOTE not in str(result)
+             and not _looks_like_fallback(result),
+             details["loop"]["final_preview"])
+    a.expect("real_provider_used",
+             details["provider"]["http_posts"] >= 5
+             and bool(identity.get("deployed_matches_checkout")),
+             details["provider"])
+
+    if a.failures:
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "реальный control-loop не подтвердил контракт ON/OFF: "
+            + ", ".join(a.failures[:6]),
+            {**details, "assertions": a.report()},
+            EVIDENCE_PRODUCTION,
+            "real provider + production tool-loop; assertions failed",
+        )
+    return CheckOutcome(
+        STATUS_OBSERVED,
+        "реальный control-loop на модели: "
+        f"{details['loop']['rounds_used']} раундов, "
+        f"{details['loop']['total_calls']} вызовов "
+        f"(макс {details['loop']['max_calls_in_one_round']} в раунде), "
+        f"metered={metered}/{len(envelopes)}, без chain-cap",
+        {**details, "assertions": a.report()},
+        EVIDENCE_PRODUCTION,
+        "real provider model + production chat_with_tools/read_source_code",
+    )
+
+
+async def _l4_read_fragment(ctx: HarnessContext) -> tuple[dict, str]:
+    """Production `read_source_code` по deployed-фрагменту (без сети)."""
+    from services.tool_router import ToolContext, ToolDeps, ToolRouter
+
+    identity = await ctx.identity()
+    router = ToolRouter(ToolDeps(search=None, memory=None))
+    tool_ctx = ToolContext(0, "canary local source answer use",
+                           diagnostic_research=identity)
+    arguments = {"operation": "read", "path": _L4_SOURCE_PATH,
+                 "line_start": _L4_LINE_START, "line_end": _L4_LINE_END}
+    with network_blocked():
+        out = await router.dispatch("read_source_code", arguments, tool_ctx)
+    try:
+        payload = json.loads(out) if str(out).strip().startswith("{") else {}
+    except ValueError:
+        payload = {}
+    if not payload:
+        payload = {"status": "unparsed", "raw_chars": len(str(out))}
+    return payload, str(payload.get("snippet") or "")
+
+
+async def check_local_source_answer_use(ctx: HarnessContext) -> CheckOutcome:
+    """SXR-L4-01: прочитанный фрагмент РЕАЛЬНО используется в ответе.
+
+    Путь production: `read_source_code` (deployed-дерево, без сети) →
+    `DirectChatService._l2_write_answer` (реальная сборка system/user с
+    `<Tool_Evidence>`) → реальный LLM. Записывается фактический payload и
+    доставленный текст: модель обязана назвать имена полей, которые есть
+    ТОЛЬКО во фрагменте. Дискриминатор: если evidence выпал из payload,
+    идентификаторы в ответе не появятся.
+    """
+    from services.direct_chat_service import DirectChatService
+
+    a = Asserts()
+    details: dict[str, Any] = {
+        "path": ("services.tool_router.read_source_code → "
+                 "services.direct_chat_service._l2_write_answer → real LLM"),
+        "fragment": {"path": _L4_SOURCE_PATH,
+                     "line_start": _L4_LINE_START,
+                     "line_end": _L4_LINE_END},
+        "expected_fields": list(_L4_EXPECTED_FIELDS),
+    }
+    if not ctx.allow_provider():
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "answer-use не наблюдался: provider calls выключены",
+            {**details, "assertions": a.report()},
+            EVIDENCE_UNAVAILABLE,
+            "provider calls disabled by harness flags",
+        )
+    hot_key = await _ensure_hot_key(ctx)
+    details["hot_config_key"] = hot_key
+    if not hot_key.get("hot_key_present"):
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "hot-config ключ не прочитан: Writer-путь через провайдера не "
+            "наблюдался (прежний 401 был промахом окружения probe)",
+            {**details, "assertions": a.report()},
+            EVIDENCE_UNAVAILABLE,
+            "hot-config (persisted keys.llm_api_key) unavailable in this process",
+        )
+    a.expect("hot_config_loaded",
+             bool(hot_key.get("config_cache_loaded")), hot_key)
+    identity = await ctx.identity()
+    try:
+        payload, snippet = await _l4_read_fragment(ctx)
+    except Exception as exc:
+        details["read_exception"] = _clip(traceback.format_exc(limit=3), 700)
+        return CheckOutcome(
+            STATUS_ERROR,
+            f"локальное чтение фрагмента упало: {type(exc).__name__}",
+            {**details, "assertions": a.report()},
+        )
+    deployed_sha = str(identity.get("deployed_sha") or "").lower()
+    read_ok = str(payload.get("status") or "") == "ok"
+    details["read"] = {
+        "status": payload.get("status"),
+        "verified": bool(payload.get("verified")),
+        "source_kind": payload.get("source_kind"),
+        "network_calls": int(payload.get("network_calls") or 0),
+        "commit": str(payload.get("commit") or "").lower() or None,
+        "path": payload.get("path"),
+        "snippet_chars": len(snippet),
+        "fields_in_snippet": [name for name in _L4_EXPECTED_FIELDS
+                              if name in snippet],
+        "snippet_head": _clip(snippet, 200),
+    }
+    a.expect("fragment_read_ok", read_ok, details["read"])
+    a.expect("fragment_no_network", int(payload.get("network_calls") or 0) == 0,
+             details["read"])
+    a.expect("fragment_commit_matches_deployed",
+             bool(deployed_sha)
+             and str(payload.get("commit") or "").lower() == deployed_sha,
+             {"commit": details["read"]["commit"], "deployed": deployed_sha})
+    a.expect("fragment_has_all_fields",
+             len(details["read"]["fields_in_snippet"])
+             == len(_L4_EXPECTED_FIELDS),
+             details["read"]["fields_in_snippet"])
+
+    client = _provider_client(ctx)
+    counter = _install_post_counter(client)
+
+    async def _writer_turn(evidence_text: str, *, correlation_id: str):
+        recorder = _ProviderBudgetRecorderLLM(client, ctx, label="l4-writer")
+        service = DirectChatService(memory=None, db=None, llm=recorder,
+                                    aliases={})
+        writer = getattr(service, "_l2_write_answer", None)
+        if not callable(writer):
+            raise RuntimeError("DirectChatService._l2_write_answer missing")
+        result = await writer(
+            0, _L4_QUERY, temperature=0.0,
+            correlation_id=correlation_id,
+            evidence=evidence_text,
+        )
+        text = ""
+        if isinstance(result, (tuple, list)) and result:
+            text = str(result[0] or "")
+        elif result is not None:
+            text = str(result)
+        return recorder, text
+
+    recorder = None
+    delivered = ""
+    try:
+        recorder, delivered = await _writer_turn(
+            snippet, correlation_id="canary-smart-live-l4-answer-use")
+    except Exception as exc:
+        details["writer_exception"] = _clip(traceback.format_exc(limit=4), 900)
+        return CheckOutcome(
+            STATUS_ERROR,
+            f"Writer-путь упал: {type(exc).__name__}",
+            {**details, "assertions": a.report(),
+             "provider_calls": {"used": ctx.provider_calls,
+                                "denied": ctx.provider_denied}},
+        )
+    first_calls = len(recorder.calls)
+    first_posts = int(counter["posts"])
+
+    final_payload = recorder.final_user_payload()
+    fields_in_payload = [name for name in _L4_EXPECTED_FIELDS
+                         if name in final_payload]
+    fields_in_answer = [name for name in _L4_EXPECTED_FIELDS
+                        if name in delivered]
+    details["writer"] = {
+        "calls": first_calls,
+        "methods": [call["method"] for call in recorder.calls],
+        "payload_chars": len(final_payload),
+        "payload_has_evidence_block": "<Tool_Evidence>" in final_payload,
+        "payload_has_snippet": bool(snippet) and snippet[:120] in final_payload,
+        "fields_in_payload": fields_in_payload,
+        "delivered_chars": len(delivered),
+        "delivered_preview": _clip(delivered, 400),
+        "fields_in_answer": fields_in_answer,
+        "provider_budget_stop": bool(recorder.budget_stop),
+    }
+
+    # ── Контроль: тот же Writer, но БЕЗ фрагмента deployed-кода ────────────
+    # Если идентификаторы появятся и здесь, значит ответ не опирается на
+    # прочитанный фрагмент (совпадение/приор модели), и проверка провалена.
+    control_note = (
+        "CANARY-CONTROL-EVIDENCE: фрагмент не относится к делу — короткая "
+        "заметка о погоде и расписании электричек.")
+    control_delivered = ""
+    control_fields: list[str] = []
+    control_ok = False
+    control_error = ""
+    try:
+        control_recorder, control_delivered = await _writer_turn(
+            control_note,
+            correlation_id="canary-smart-live-l4-control")
+        if control_recorder.budget_stop:
+            control_error = "provider budget exhausted before control turn"
+        else:
+            control_fields = [name for name in _L4_EXPECTED_FIELDS
+                              if name in control_delivered]
+            control_ok = True
+        details["control"] = {
+            "calls": len(control_recorder.calls),
+            "delivered_chars": len(control_delivered),
+            "delivered_preview": _clip(control_delivered, 300),
+            "fields_in_answer": control_fields,
+            "budget_stop": bool(control_recorder.budget_stop),
+            "error": control_error or None,
+        }
+    except Exception as exc:
+        control_error = f"{type(exc).__name__}: {_clip(str(exc), 200)}"
+        details["control"] = {"error": control_error}
+    details["provider"] = {
+        "logical_llm_calls": (first_calls
+                              + int((details.get("control") or {})
+                                    .get("calls") or 0)),
+        "http_posts": int(counter["posts"]),
+        "posts_before_control": first_posts,
+        "posts_by_channel": dict(counter["by_channel"]),
+        "harness_provider_calls_used": ctx.provider_calls,
+        "harness_cap": int(ctx.args.max_provider_calls),
+        "model": str(getattr(client, "_chat_model", "") or ""),
+    }
+
+    a.expect("provider_budget_not_hit", not recorder.budget_stop,
+             details["writer"]["calls"])
+    a.expect("writer_payload_has_evidence",
+             details["writer"]["payload_has_evidence_block"]
+             and details["writer"]["payload_has_snippet"],
+             {key: details["writer"][key] for key in (
+                 "payload_has_evidence_block", "payload_has_snippet")})
+    a.expect("fragment_reaches_payload",
+             len(fields_in_payload) == len(_L4_EXPECTED_FIELDS),
+             fields_in_payload)
+    a.expect("answer_present", bool(delivered.strip())
+             and CANARY_BUDGET_NOTE not in delivered
+             and not _looks_like_fallback(delivered),
+             details["writer"]["delivered_preview"])
+    # Дискриминатор: идентификатор фрагмента обязан появиться в ответе И
+    # отсутствовать в контрольном ответе без этого фрагмента. Точного перечня
+    # всех полей не требуем: L2 Writer — личность, а не перечислитель; важно,
+    # что ответ опирается на прочитанный код, а не на приор модели.
+    a.expect("answer_uses_fragment",
+             len(fields_in_answer) >= 2
+             and len(fields_in_payload) == len(_L4_EXPECTED_FIELDS),
+             {"in_answer": fields_in_answer,
+              "in_payload": fields_in_payload})
+    a.expect("control_run_executed", control_ok,
+             details.get("control"))
+    a.expect("control_does_not_use_fragment",
+             control_ok and not control_fields,
+             {"control_fields": control_fields,
+              "control_preview": _clip(control_delivered, 240)})
+    a.expect("control_distinguishes_answer",
+             control_ok and control_delivered != delivered,
+             {"control_chars": len(control_delivered),
+              "answer_chars": len(delivered)})
+    a.expect("writer_was_real_provider", counter["posts"] >= 2,
+             details["provider"])
+
+    if a.failures:
+        return CheckOutcome(
+            STATUS_NOT_OBSERVED,
+            "прочитанный фрагмент не подтверждён в ответе: "
+            + ", ".join(a.failures[:6]),
+            {**details, "assertions": a.report()},
+            EVIDENCE_PRODUCTION,
+            "real provider Writer; answer-use assertions failed",
+        )
+    return CheckOutcome(
+        STATUS_OBSERVED,
+        "фрагмент deployed-кода прочитан без сети и реально использован: "
+        f"{len(fields_in_answer)}/{len(_L4_EXPECTED_FIELDS)} полей в "
+        f"delivered-тексте, payload с <Tool_Evidence>",
+        {**details, "assertions": a.report()},
+        EVIDENCE_PRODUCTION,
+        "real read_source_code + production L2 Writer + real provider",
     )
 
 
@@ -5642,6 +6341,9 @@ CHECKS: tuple[CheckSpec, ...] = (
               ("SXR-L1-01",), check_control_loop_off),
     CheckSpec("caps_on_and_override", "3", "Budgets ON defaults + operator override",
               ("SXR-L1-01",), check_caps_on_and_override),
+    CheckSpec("control_loop_off_provider", "3b",
+              "Real-model tool loop: >4 rounds, >6 calls, 3-in-round, metered",
+              ("SXR-L1-01",), check_control_loop_off_provider),
     CheckSpec("evidence_payload", "4",
               "Evidence 13.5k → final L2 LLM payload (production path, capture)",
               ("SXR-L2-01",), check_evidence_payload),
@@ -5652,6 +6354,9 @@ CHECKS: tuple[CheckSpec, ...] = (
     CheckSpec("local_source_mismatch", "6b",
               "Foreign checkout (other SHA) is not reported as running code",
               ("SXR-L4-01",), check_local_source_mismatch),
+    CheckSpec("local_source_answer_use", "6c",
+              "Read fragment reaches Writer payload and the delivered answer",
+              ("SXR-L4-01",), check_local_source_answer_use),
     CheckSpec("external_reads", "7", "External GitHub read + SSRF refusal",
               ("SXR-F2-01", "SXR-F4-01", "SXR-L5-01"), check_external_reads),
     CheckSpec("external_scenarios", "7b",

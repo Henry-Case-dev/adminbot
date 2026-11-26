@@ -486,6 +486,47 @@ watchdog не понадобился. Сетевой guard проверен от
 фактический хэш запуска всегда указан в `candidate_binding.harness_sha256`
 отчёта (для этой версии файла значения должны совпадать).
 
+## 8.1 Версия 1.5.0 — provider follow-up (2026-11-27, evidence-only)
+
+`HARNESS_VERSION=1.5.0`, sha256
+`bc35bbb548fc3303046ce23fc43f38f792e2d8515f54ec1fc8d4b812153960e4`.
+
+- **Новый check `smoke_formulations`** (`SFC-14-03`): два реальных прогона
+  `run_factcheck` на **одном проверяемом предмете** в двух независимых
+  формулировках плюс обычная проверка (`production_smoke`) того же продукта.
+  У каждой формулировки свой диапазон `tg_message_id` (900_151…900_154), свой
+  durable-scope и структурные ассерты: `verdict_route`, `evidence_rows>=1`,
+  непустой доставленный ответ без шаблона деградации/таймаута, durable run row,
+  ответ не повторяет вход, и `smart_messages` синтетического чата не пополнился
+  (`synthetic_history.new_rows=0`). Деградация относительно baseline
+  перечисляется в `degraded_vs_baseline`.
+- **`budget_scenarios` A получил источник** (`details.scenarios.
+  A_simple_early_finish.source`): если `ordinary_factcheck` в наборе нет,
+  честно используется реальный короткий `production_smoke`. Поэтому
+  `budget_scenarios` выполняется **после** реальных прогонов (порядок не влияет
+  на прежние наборы проверок).
+- **Стоимость формулировок** внесена в `CHECK_CALL_COSTS`
+  (`smoke_alt_1`/`smoke_alt_2` = 7), поэтому прогон не начинается при
+  недостатке остатка капа; исчерпание капа по-прежнему
+  `provider_cap_reached` (граница измерения, не вердикт продукта).
+
+Запуск волны 2026-11-27 (deployed-дерево):
+
+```bash
+cd /var/www/admin_bot
+venv/bin/python /tmp/fc_live_canary.py --repo-root /var/www/admin_bot \
+  --allow-provider-calls --max-provider-calls 40 --check-timeout 900 \
+  --checks production_smoke,budget_scenarios,smoke_formulations \
+  --json-out /tmp/fc.json
+```
+
+Факт: 37 вызовов из 40, три прогона `observed`, `synthetic_history.new_rows=0`.
+Осторожно с капом: две формулировки по 2–3 claim'а (первая редакция) упираются
+в 26 вызовов — для коротких прогонов формулировка должна содержать одну
+проверяемую величину.
+
+---
+
 Локально `identity_code` = `unknown`/`path_denied` — это артефакт git-worktree
 (`.git` — файл вне корня); на production-чекауте `deploy_identity` читает
 манифест и даёт `deployed_sha`. Git-фолбэк (`git rev-parse`) страхует оба

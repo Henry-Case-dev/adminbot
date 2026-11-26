@@ -1,0 +1,255 @@
+{
+  "schema": "smart-live-canary/2",
+  "harness_version": "1.6.0",
+  "harness": "smart_live_canary",
+  "harness_sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+  "harness_identity": {
+    "path": "/tmp/s12b_smart.py",
+    "sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+    "git_repo": null,
+    "git_relative": null,
+    "git_head": null,
+    "tracked": null,
+    "blob_matches_head": null,
+    "dirty_vs_head": null,
+    "note": "harness file is outside a Git repository"
+  },
+  "started_at": "2026-11-26T23:14:53+00:00",
+  "finished_at": "2026-11-26T23:15:33+00:00",
+  "host": {
+    "platform": "Linux-6.8.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "pid": 721629,
+    "euid": 0
+  },
+  "repo": {
+    "root": "<repo>",
+    "head": "10f389d74674edb7b743384e0a0695e825189f43",
+    "branch": "HEAD",
+    "origin": "https://github.com/Henry-Case-dev/adminbot",
+    "app_version": "2.58.254",
+    "manifest_present": true,
+    "manifest": {
+      "schema": 1,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "version": "2.58.254",
+      "deployed_at": "2026-11-26T21:21:16.553385Z",
+      "effect": "deploy",
+      "previous_sha": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+      "release_branch": null,
+      "dirty_tracked": false
+    },
+    "harness_sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+    "clean_tracked": true,
+    "dirty_tracked": false
+  },
+  "flags": {
+    "allow_provider_calls": true,
+    "max_provider_calls": 4,
+    "offline": false,
+    "checkup_unit": "admin_bot",
+    "checks": [
+      "local_source_answer_use"
+    ]
+  },
+  "provider_calls": {
+    "used": 2,
+    "denied": 0
+  },
+  "summary": {
+    "checks": 1,
+    "observed": 1,
+    "production_observed": 1,
+    "not_observed": 0,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 0,
+      "production": 1,
+      "unavailable": 0
+    },
+    "failed_assertions": 0
+  },
+  "checks": [
+    {
+      "id": "local_source_answer_use",
+      "title": "Read fragment reaches Writer payload and the delivered answer",
+      "req_ids": [
+        "SXR-L4-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read_source_code + production L2 Writer + real provider",
+      "production_observed": true,
+      "summary": "фрагмент deployed-кода прочитан без сети и реально использован: 5/6 полей в delivered-тексте, payload с <Tool_Evidence>",
+      "details": {
+        "path": "services.tool_router.read_source_code → services.direct_chat_service._l2_write_answer → real LLM",
+        "fragment": {
+          "path": "services/tool_loop.py",
+          "line_start": 1018,
+          "line_end": 1034
+        },
+        "expected_fields": [
+          "budgets_enabled",
+          "kill_switch",
+          "max_total_calls",
+          "max_metered_calls",
+          "max_same_call",
+          "fuse_seconds"
+        ],
+        "hot_config_key": {
+          "config_cache_loaded": true,
+          "hot_key_present": true,
+          "hot_key_len": 44,
+          "hot_key_fp8": "f1a3725f",
+          "env_key_present": true,
+          "env_key_len": 51,
+          "hot_key_differs_from_env": true,
+          "hot_model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "base_url_host": "nano-gpt.com"
+        },
+        "read": {
+          "status": "ok",
+          "verified": true,
+          "source_kind": "file",
+          "network_calls": 0,
+          "commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "path": "services/tool_loop.py",
+          "snippet_chars": 593,
+          "fields_in_snippet": [
+            "budgets_enabled",
+            "kill_switch",
+            "max_total_calls",
+            "max_metered_calls",
+            "max_same_call",
+            "fuse_seconds"
+          ],
+          "snippet_head": "@dataclass(frozen=True) class ChainLimits: \"\"\"Эффективная политика исполнения цепочки (одна точка для всех путей). ``budgets_enabled`` — master `flags.budgets_enabled` (effective, chat→ gl…[clipped]"
+        },
+        "writer": {
+          "calls": 1,
+          "methods": [
+            "generate"
+          ],
+          "payload_chars": 746,
+          "payload_has_evidence_block": true,
+          "payload_has_snippet": true,
+          "fields_in_payload": [
+            "budgets_enabled",
+            "kill_switch",
+            "max_total_calls",
+            "max_metered_calls",
+            "max_same_call",
+            "fuse_seconds"
+          ],
+          "delivered_chars": 839,
+          "delivered_preview": "kill_switch, у которого True означает \"лимиты работают\" - это по-своему прекрасно. Предохранитель, подписанный \"выключен\", пока он включён Дальше ещё лучше: оба мастера по умолчанию True, а все потолки по нулям. Политика исполнения грозно включена и ровно ничего не ограничивает. max_total_calls 0, max_metered_calls 0, max_same_call 0 - отличная защита от зацикливания, сработает ровно н…[clipped]",
+          "fields_in_answer": [
+            "kill_switch",
+            "max_total_calls",
+            "max_metered_calls",
+            "max_same_call",
+            "fuse_seconds"
+          ],
+          "provider_budget_stop": false
+        },
+        "control": {
+          "calls": 1,
+          "delivered_chars": 106,
+          "delivered_preview": "Тут кроме заметки про погоду и расписание электричек ни хера нет - ни вопроса, ни темы. Скидывай, что надо",
+          "fields_in_answer": [],
+          "budget_stop": false,
+          "error": null
+        },
+        "provider": {
+          "logical_llm_calls": 2,
+          "http_posts": 2,
+          "posts_before_control": 1,
+          "posts_by_channel": {
+            "chat": "chat-d4735e3a"
+          },
+          "harness_provider_calls_used": 2,
+          "harness_cap": 4,
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking"
+        },
+        "assertions": [
+          {
+            "name": "hot_config_loaded",
+            "ok": true,
+            "detail": "{'config_cache_loaded': True, 'hot_key_present': True, 'hot_key_len': 44, 'hot_key_fp8': 'f1a3725f', 'env_key_present': True, 'env_key_len': 51, 'hot_key_differs_from_env': True, 'hot_model': 'deepseek/deepseek-v4.1-flash-1017-uncensored:thinking', 'base_url_host': 'nano-gpt.com'}"
+          },
+          {
+            "name": "fragment_read_ok",
+            "ok": true,
+            "detail": "{'status': 'ok', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'snippet_chars': 593, 'fields_in_snippet': ['budgets_enabled', 'kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds'], 'snippet_head': '@dataclass(frozen=True) class ChainLimits: \"\"\"Эффектив…[clipped]"
+          },
+          {
+            "name": "fragment_no_network",
+            "ok": true,
+            "detail": "{'status': 'ok', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'snippet_chars': 593, 'fields_in_snippet': ['budgets_enabled', 'kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds'], 'snippet_head': '@dataclass(frozen=True) class ChainLimits: \"\"\"Эффектив…[clipped]"
+          },
+          {
+            "name": "fragment_commit_matches_deployed",
+            "ok": true,
+            "detail": "{'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'deployed': '10f389d74674edb7b743384e0a0695e825189f43'}"
+          },
+          {
+            "name": "fragment_has_all_fields",
+            "ok": true,
+            "detail": "['budgets_enabled', 'kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds']"
+          },
+          {
+            "name": "provider_budget_not_hit",
+            "ok": true,
+            "detail": "1"
+          },
+          {
+            "name": "writer_payload_has_evidence",
+            "ok": true,
+            "detail": "{'payload_has_evidence_block': True, 'payload_has_snippet': True}"
+          },
+          {
+            "name": "fragment_reaches_payload",
+            "ok": true,
+            "detail": "['budgets_enabled', 'kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds']"
+          },
+          {
+            "name": "answer_present",
+            "ok": true,
+            "detail": "kill_switch, у которого True означает \"лимиты работают\" - это по-своему прекрасно. Предохранитель, подписанный \"выключен\", пока он включён Дальше ещё лучше: оба мастера по умолчанию True, а все потолки по нулям. Политика исполнения грозно включена и ровно ничего не ограничивает. max_total_calls 0, max_metered_calls 0, max_same_call 0 - отличная защита от зацикливания, сработает ровно н…[clipped]"
+          },
+          {
+            "name": "answer_uses_fragment",
+            "ok": true,
+            "detail": "{'in_answer': ['kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds'], 'in_payload': ['budgets_enabled', 'kill_switch', 'max_total_calls', 'max_metered_calls', 'max_same_call', 'fuse_seconds']}"
+          },
+          {
+            "name": "control_run_executed",
+            "ok": true,
+            "detail": "{'calls': 1, 'delivered_chars': 106, 'delivered_preview': 'Тут кроме заметки про погоду и расписание электричек ни хера нет - ни вопроса, ни темы. Скидывай, что надо', 'fields_in_answer': [], 'budget_stop': False, 'error': None}"
+          },
+          {
+            "name": "control_does_not_use_fragment",
+            "ok": true,
+            "detail": "{'control_fields': [], 'control_preview': 'Тут кроме заметки про погоду и расписание электричек ни хера нет - ни вопроса, ни темы. Скидывай, что надо'}"
+          },
+          {
+            "name": "control_distinguishes_answer",
+            "ok": true,
+            "detail": "{'control_chars': 106, 'answer_chars': 839}"
+          },
+          {
+            "name": "writer_was_real_provider",
+            "ok": true,
+            "detail": "{'logical_llm_calls': 2, 'http_posts': 2, 'posts_before_control': 1, 'posts_by_channel': {'chat': 2}, 'harness_provider_calls_used': 2, 'harness_cap': 4, 'model': 'deepseek/deepseek-v4.1-flash-1017-uncensored:thinking'}"
+          }
+        ]
+      },
+      "duration_s": 40.581
+    }
+  ],
+  "notes": [
+    "canary не отправляет Telegram-сообщений и не пишет конфигурацию",
+    "production code paths emit in-memory telemetry only; durable mca_events/execution-graph writes are not flushed by this process",
+    "observed != VERIFIED: acceptability решается requirement map после независимой проверки Reviewer"
+  ]
+}

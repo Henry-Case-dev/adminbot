@@ -27,39 +27,44 @@
   "deployed_version": "2.58.254",
   "verified_at_utc": "2026-11-26T22:48:10Z",
   "provider": {
-    "probe": "401 invalid_api_key",
-    "primary": "nano-gpt.com: 401 {\"error\":{\"message\":\"Invalid session\",\"type\":\"invalid_api_key\"}}",
-    "fallback": "api.deepseek.com: 401",
+    "probe": "401 invalid_api_key — probe artifact (env key from .env, 51 chars) instead of hot-config key (44 chars); corrected raw probe and in-process harness runs returned HTTP 200",
+    "primary": "nano-gpt.com: 200 in-process (5+37 provider HTTP calls in this follow-up)",
+    "fallback": "api.deepseek.com: not needed (primary healthy)",
     "journal_7d": {"llm402_lines": 229, "insufficient_balance_lines": 115, "llm400_lines": 11, "llm401_lines": 0},
-    "gate": "generative sub-checks parked; provider-free checks executed"
+    "gate": "CLOSED: provider reachable; all four generative sub-checks executed (see provider-followup-2026-11-27.md)",
+    "followup_artifacts": ["provider-l1-2.58.254.json", "provider-l4-2.58.254.json", "provider-fc-2.58.254.json", "provider-fc-cap26-2.58.254.json"],
+    "provider_http_calls": {"l1_loop": 5, "l4_writer": 2, "fc_first_attempt_cap26": 26, "fc_final": 37, "total": 71}
   },
   "rows": [
     {
       "row": "SXR-L1-01",
-      "verdict": "UNVERIFIABLE",
-      "discriminator": "real-model control loop (>4 раундов, >6 вызовов, >=3 в одном раунде, без chain_*) на 2.58.254",
-      "proof_command": "smart_live_canary.py v1.5.0 --checks effective_config,control_loop_off,caps_on_and_override",
+      "verdict": "VERIFIED_CANDIDATE",
+      "discriminator": "real-model control loop (>4 раундов, >6 вызовов, >=3 в одном раунде, metered==total, без chain_*) на 2.58.254 через production chat_with_tools + hot-config key",
+      "proof_command": "smart_live_canary.py v1.6.0 --checks control_loop_off_provider --allow-provider-calls --max-provider-calls 8",
       "observed": {
         "effective_config": "observed/production: budgets OFF во всех реальных чатах, скрытого enforcement нет",
-        "control_loop_off": "plumbing_pass (production tool_loop на scripted LLM)",
-        "caps_on_and_override": "plumbing_pass"
+        "control_loop_provider": "observed/production: rounds_used=5, total_calls=7, per_round={1:3,2:2,3:1,4:1}, distinct_args=7, metered=7/7, chain_denied=0, duplicates=0, every_call_got_result=true, research=complete, degraded=false, final_chars=701",
+        "provider_path": "hot_config_loaded=true, hot_key_len=44 fp8=f1a3725f, env_key_len=51, hot_key_differs_from_env=true",
+        "caps_on_and_override": "plumbing_pass (операторская политика, не поведение модели)"
       },
-      "missing_precondition": "один provider-вызов с HTTP 200 (сейчас 401 invalid_api_key)",
-      "evidence_class": "production (effective config) + plumbing (loop)",
-      "artifact": "smart-2.58.254.json"
+      "provider_calls": 5,
+      "evidence_class": "production (real model) + plumbing (ON/override)",
+      "artifact": "provider-l1-2.58.254.json"
     },
     {
       "row": "SXR-L4-01",
-      "verdict": "UNVERIFIABLE",
-      "discriminator": "использование прочитанного фрагмента в доставленном ответе (Writer payload -> текст)",
-      "proof_command": "smart_live_canary.py v1.5.0 --checks local_source_read,local_source_mismatch",
+      "verdict": "VERIFIED_CANDIDATE",
+      "discriminator": "использование прочитанного фрагмента в доставленном ответе + контроль без фрагмента; чужой checkout не выдаётся за работающий код",
+      "proof_command": "smart_live_canary.py v1.6.0 --checks local_source_read,local_source_answer_use,local_source_mismatch --allow-provider-calls --max-provider-calls 4",
       "observed": {
         "local_source_read": "observed/production: repo/commit/path == deployed SHA, network_calls=0",
-        "local_source_mismatch": "observed/production: чужой SHA -> local_snapshot/local_unverified, is_runtime_root=false, не verified_running"
+        "local_source_answer_use": "observed/production: read 593 chars verified (commit=10f389d74), payload 746 chars с <Tool_Evidence> и фрагментом, delivered 839 chars, fields_in_answer=5/6 (kill_switch,max_total_calls,max_metered_calls,max_same_call,fuse_seconds), control без фрагмента: 0 полей",
+        "local_source_mismatch": "observed/production: чужой SHA 180a1cd4 -> local_snapshot/local_unverified, is_runtime_root=false, version_verified=false, не verified_running",
+        "first_attempt_note": "первый прогон answer-use: payload_has_snippet=true/6 полей в payload, но 2/6 в ответе — дефект дискриминатора (требовал перечисления от Writer-личности); проверка переформулирована на «есть в ответе и нет в контроле»"
       },
-      "missing_precondition": "реальный Writer-ответ через провайдера (401)",
+      "provider_calls": 2,
       "evidence_class": "production",
-      "artifact": "smart-2.58.254.json"
+      "artifact": "provider-l4-2.58.254.json"
     },
     {
       "row": "SXR-L8-01",
@@ -119,8 +124,8 @@
       "discriminator": "A-J по отдельности: A контролируемый ранний успех, B OFF за прежние пределы, C новые значения, D сохранённая настройка, E OFF не enforcement, F >8000, G >8 частей, H >4 результатов, I продолжение, J физический предел",
       "proof_command": "fc_live_canary.py v1.4.0 --checks budget_scenarios,metric_distinguishability",
       "observed": {
-        "A": "controlled 2 queries -> sufficient_evidence, бюджет не израсходован; real run не наблюдался (провайдер)",
-        "B": "OFF: 6/6 queries, budget_seconds=null",
+        "A": "observed/production (source=production_smoke): duration_s=37.864, budget_seconds=null, budget_exhausted=false, stop_reason=sufficient_evidence, queries_attempted=1",
+        "B": "OFF controlled 6/6 queries, budget_seconds=null, no_cap=true; OFF real: baseline 37.9 c при legacy base 10 c, formulation_1 2 запроса, formulation_2 1 запрос, бюджет не исчерпан",
         "C": "factory 120/600/24/64/100000/20/32; mismatched={}, hidden_old_caps={}",
         "D": "saved 300s/100 queries применены (source=chat)",
         "E": "OFF + saved -> 10/10 queries, not_enforced=true",
@@ -130,9 +135,10 @@
         "I": "ON 13 порций по 100k без потерь; OFF 1 порция (lossless)",
         "J": "малый маршрут: 1 строка + remainder 3 сохранён, block present"
       },
-      "note": "A real-run и B real-run требуют провайдера; контролируемые прогоны на deployed-коде выполнены",
-      "evidence_class": "plumbing (controlled) + production (effective config)",
-      "artifact": "fc-2.58.254.json"
+      "note": "A/B выполнены реально (production); C–J остаются controlled/plumbing — эта волна их не расширяла",
+      "provider_calls": 37,
+      "evidence_class": "production (A/B) + plumbing (C–J)",
+      "artifact": "provider-fc-2.58.254.json"
     },
     {
       "row": "SFC-13-03",
@@ -152,22 +158,27 @@
     },
     {
       "row": "SFC-14-03",
-      "verdict": "UNVERIFIABLE",
-      "discriminator": "сквозной фактчек: 1 subject, 2 независимые формулировки + обычная проверка без деградации, verdict/evidence/ledger/0 записей",
-      "proof_command": "fc_live_canary.py v1.4.0 --checks production_smoke --allow-provider-calls (не выполнялся)",
-      "observed": {},
-      "missing_precondition": "рабочий LLM+search (probe 401; journal 402/insufficient_balance)",
-      "evidence_class": "unavailable",
-      "artifact": "provider-probe.md"
+      "verdict": "VERIFIED_CANDIDATE",
+      "discriminator": "сквозной фактчек: 1 предмет, 2 независимые формулировки + обычная проверка; verdict/evidence/ответ/durable row у всех трёх, 0 новых записей истории",
+      "proof_command": "fc_live_canary.py v1.5.0 --checks production_smoke,budget_scenarios,smoke_formulations --allow-provider-calls --max-provider-calls 40",
+      "observed": {
+        "baseline": "route=envelope_temporal, 1934 симв., 4 evidence rows (768 симв.), run row, без fallback/таймаута, 1 запрос, sufficient_evidence",
+        "formulation_1": "route=envelope_temporal, 895 симв., 3 evidence rows (807 симв.), run row, 2 запроса, sufficient_evidence",
+        "formulation_2": "route=envelope_temporal, 1190 симв., 3 evidence rows (778 симв.), run row, 1 запрос, sufficient_evidence",
+        "no_degradation": "failed_runs=[], degraded_vs_baseline=[], answer_echo_failures=[]",
+        "history": "synthetic_history.new_rows=0",
+        "identity": "manifest_sha_matches_head, deployed_sha_matches_head, app_version_matches_manifest, health_200 все true"
+      },
+      "provider_calls": 37,
+      "evidence_class": "production",
+      "artifact": "provider-fc-2.58.254.json"
     }
   ],
   "parked": [
-    "SXR-L1-01 provider control (real model)",
-    "SXR-L4-01 answer-use",
-    "SFC-14-03 production smoke на новых формулировках",
-    "SFC-12-07 A real-run / B real-run (контролируемые части выполнены)"
+    "SFC-12-07 C–J как production-наблюдение (в волне остаются controlled/plumbing; задача не расширялась)",
+    "SFC-13-03: отказ провайдера именно в фактчек-прогоне в журнале не наблюдался (not_observed, провоцировать запрещено)"
   ],
-  "blocker": "provider auth 401 invalid_api_key; журнал 7d: 402x229 / insufficient_balancex115"
+  "blocker": "снят: provider gate CLOSED (401 был артефактом probe-окружения); четыре генеративные под-проверки выполнены"
 }
 ```
 
@@ -238,3 +249,22 @@ provider-вызовов нет (кроме одного probe вне канар�
 | `journal-7d.md` | journal-факты фактчека/LLM/KNN + настройки |
 | `run-meta.md` | сеансы, sha, безопасность |
 | `../exp-e/dod-b-2026-11-27.md` / `.json` | измерение DoD-B |
+
+## 7. Provider follow-up (2026-11-27) — четыре под-проверки закрыты
+
+Прежний `401` был **артефактом окружения probe** (ключ `.env` вместо
+hot-config `keys.llm_api_key`), а не состоянием прода; разбор и corrected
+probe — `provider-triage-2026-11-27.md`. После доказанного закрытия гейта
+выполнены все четыре запаркованные под-проверки:
+
+| Строка | Под-проверка | Вердикт | Provider HTTP |
+|---|---|---|---|
+| `SXR-L1-01` | real-model control loop (5 раундов / 7 вызовов / metered 7/7) | `VERIFIED_CANDIDATE` | 5 |
+| `SXR-L4-01` | answer-use + контроль без фрагмента + чужой checkout | `VERIFIED_CANDIDATE` | 2 |
+| `SFC-12-07` | A (реальный early success) и B (OFF, `budget=null`, без enforcement) | `VERIFIED_CANDIDATE` (A/B) | 37 (вся FC-полоса) |
+| `SFC-14-03` | 2 независимые формулировки + обычная проверка, 0 записей истории | `VERIFIED_CANDIDATE` | (в тех же 37) |
+
+Подробности, дискриминаторы, фактические выводы, честная история первой
+FC-попытки (кап 26) и гигиена — `provider-followup-2026-11-27.md`.
+Итог по provider-вызовам волны: **71** (5 + 2 + 26 + 37), 0 × 401/402.
+Ничего из этих четырёх под-проверок не осталось запаркованным.

@@ -1,0 +1,301 @@
+{
+  "schema": "smart-live-canary/2",
+  "harness_version": "1.6.0",
+  "harness": "smart_live_canary",
+  "harness_sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+  "harness_identity": {
+    "path": "/tmp/s12b_smart.py",
+    "sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+    "git_repo": null,
+    "git_relative": null,
+    "git_head": null,
+    "tracked": null,
+    "blob_matches_head": null,
+    "dirty_vs_head": null,
+    "note": "harness file is outside a Git repository"
+  },
+  "started_at": "2026-11-26T23:29:05+00:00",
+  "finished_at": "2026-11-26T23:29:24+00:00",
+  "host": {
+    "platform": "Linux-6.8.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "pid": 725927,
+    "euid": 0
+  },
+  "repo": {
+    "root": "<repo>",
+    "head": "10f389d74674edb7b743384e0a0695e825189f43",
+    "branch": "HEAD",
+    "origin": "https://github.com/Henry-Case-dev/adminbot",
+    "app_version": "2.58.254",
+    "manifest_present": true,
+    "manifest": {
+      "schema": 1,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "version": "2.58.254",
+      "deployed_at": "2026-11-26T21:21:16.553385Z",
+      "effect": "deploy",
+      "previous_sha": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+      "release_branch": null,
+      "dirty_tracked": false
+    },
+    "harness_sha256": "b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e",
+    "clean_tracked": true,
+    "dirty_tracked": false
+  },
+  "flags": {
+    "allow_provider_calls": true,
+    "max_provider_calls": 8,
+    "offline": false,
+    "checkup_unit": "admin_bot",
+    "checks": [
+      "control_loop_off_provider"
+    ]
+  },
+  "provider_calls": {
+    "used": 5,
+    "denied": 0
+  },
+  "summary": {
+    "checks": 1,
+    "observed": 1,
+    "production_observed": 1,
+    "not_observed": 0,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 0,
+      "production": 1,
+      "unavailable": 0
+    },
+    "failed_assertions": 0
+  },
+  "checks": [
+    {
+      "id": "control_loop_off_provider",
+      "title": "Real-model tool loop: >4 rounds, >6 calls, 3-in-round, metered",
+      "req_ids": [
+        "SXR-L1-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real provider model + production chat_with_tools/read_source_code",
+      "production_observed": true,
+      "summary": "реальный control-loop на модели: 5 раундов, 7 вызовов (макс 3 в раунде), metered=7/7, без chain-cap",
+      "details": {
+        "instruction": {
+          "rounds": [
+            3,
+            2,
+            1,
+            1
+          ],
+          "prompt_chars": 359,
+          "specs": [
+            {
+              "path": "config/settings.py",
+              "line_start": 1,
+              "line_end": 14
+            },
+            {
+              "path": "config/settings.py",
+              "line_start": 15,
+              "line_end": 28
+            },
+            {
+              "path": "config/settings.py",
+              "line_start": 29,
+              "line_end": 42
+            },
+            {
+              "path": "services/tool_loop.py",
+              "line_start": 1,
+              "line_end": 14
+            },
+            {
+              "path": "services/tool_loop.py",
+              "line_start": 15,
+              "line_end": 28
+            },
+            {
+              "path": "services/tool_loop.py",
+              "line_start": 29,
+              "line_end": 42
+            },
+            {
+              "path": "services/tool_loop.py",
+              "line_start": 43,
+              "line_end": 56
+            }
+          ]
+        },
+        "path": "services.tool_loop.chat_with_tools + real LLMClient (hot-config key) + production read_source_code",
+        "hot_config_key": {
+          "config_cache_loaded": true,
+          "hot_key_present": true,
+          "hot_key_len": 44,
+          "hot_key_fp8": "f1a3725f",
+          "env_key_present": true,
+          "env_key_len": 51,
+          "hot_key_differs_from_env": true,
+          "hot_model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "base_url_host": "nano-gpt.com"
+        },
+        "effective_limits": {
+          "budgets_enabled": false,
+          "limits_enforced": false,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "budgets_enabled_for_chat": false,
+        "self_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "deployed_matches_checkout": true
+        },
+        "loop": {
+          "rounds_used": 5,
+          "degraded": false,
+          "reason": "ok",
+          "finalize_mode": "",
+          "final_chars": 701,
+          "final_preview": "Прочитано ровно семь запрошенных фрагментов (плюс один необязательный followup-фрагмент handlers/info.py 1-185, пришедший в третьем ответе). В config/settings.py (L1-42) — импорты, пропуск load_dotenv при ADMINBOT_SKIP_DOTENV=1 и хелперы чтения env-переменных (_env_int, _env_float, _env_…[clipped]",
+          "research_status": "complete",
+          "total_calls": 7,
+          "metered_envelopes": 7,
+          "calls_per_round": {
+            "1": 3,
+            "2": 2,
+            "3": 1,
+            "4": 1
+          },
+          "max_calls_in_one_round": 3,
+          "distinct_argument_fingerprints": 7,
+          "tools_used": [
+            "read_source_code"
+          ],
+          "chain_denied": 0,
+          "duplicates": 0,
+          "failed_tool_results": 0,
+          "sequence": {
+            "requested": 7,
+            "tool_messages": 7,
+            "missing_tool_messages": [],
+            "every_call_got_result": true,
+            "llm_calls": 5
+          },
+          "provider_budget_stop": false,
+          "llm_calls": 5
+        },
+        "provider": {
+          "logical_llm_calls": 5,
+          "http_posts": 5,
+          "posts_by_channel": {
+            "chat": "chat-ef2d127d"
+          },
+          "counter_error": null,
+          "harness_provider_calls_used": 5,
+          "harness_provider_denied": 0,
+          "harness_cap": 8,
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking"
+        },
+        "assertions": [
+          {
+            "name": "hot_config_loaded",
+            "ok": true,
+            "detail": "{'config_cache_loaded': True, 'hot_key_present': True, 'hot_key_len': 44, 'hot_key_fp8': 'f1a3725f', 'env_key_present': True, 'env_key_len': 51, 'hot_key_differs_from_env': True, 'hot_model': 'deepseek/deepseek-v4.1-flash-1017-uncensored:thinking', 'base_url_host': 'nano-gpt.com'}"
+          },
+          {
+            "name": "hot_key_differs_from_env_probe_key",
+            "ok": true,
+            "detail": "{'config_cache_loaded': True, 'hot_key_present': True, 'hot_key_len': 44, 'hot_key_fp8': 'f1a3725f', 'env_key_present': True, 'env_key_len': 51, 'hot_key_differs_from_env': True, 'hot_model': 'deepseek/deepseek-v4.1-flash-1017-uncensored:thinking', 'base_url_host': 'nano-gpt.com'}"
+          },
+          {
+            "name": "budgets_effectively_off",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "no_volume_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "provider_budget_not_hit",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "rounds_gt_4",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "calls_gt_6",
+            "ok": true,
+            "detail": "7"
+          },
+          {
+            "name": "three_calls_in_one_round",
+            "ok": true,
+            "detail": "{'1': 3, '2': 2, '3': 1, '4': 1}"
+          },
+          {
+            "name": "seven_distinct_reads",
+            "ok": true,
+            "detail": "7"
+          },
+          {
+            "name": "every_call_got_result",
+            "ok": true,
+            "detail": "{'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'llm_calls': 5}"
+          },
+          {
+            "name": "no_chain_cap_skip",
+            "ok": true,
+            "detail": "0"
+          },
+          {
+            "name": "no_duplicate_skips",
+            "ok": true,
+            "detail": "0"
+          },
+          {
+            "name": "tool_results_ok",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "usage_accounting_preserved",
+            "ok": true,
+            "detail": "{'metered': 7, 'total': 7}"
+          },
+          {
+            "name": "not_degraded",
+            "ok": true,
+            "detail": "ok"
+          },
+          {
+            "name": "final_answer_present",
+            "ok": true,
+            "detail": "Прочитано ровно семь запрошенных фрагментов (плюс один необязательный followup-фрагмент handlers/info.py 1-185, пришедший в третьем ответе). В config/settings.py (L1-42) — импорты, пропуск load_dotenv при ADMINBOT_SKIP_DOTENV=1 и хелперы чтения env-переменных (_env_int, _env_float, _env_…[clipped]"
+          },
+          {
+            "name": "real_provider_used",
+            "ok": true,
+            "detail": "{'logical_llm_calls': 5, 'http_posts': 5, 'posts_by_channel': {'chat': 5}, 'counter_error': None, 'harness_provider_calls_used': 5, 'harness_provider_denied': 0, 'harness_cap': 8, 'model': 'deepseek/deepseek-v4.1-flash-1017-uncensored:thinking'}"
+          }
+        ]
+      },
+      "duration_s": 18.901
+    }
+  ],
+  "notes": [
+    "canary не отправляет Telegram-сообщений и не пишет конфигурацию",
+    "production code paths emit in-memory telemetry only; durable mca_events/execution-graph writes are not flushed by this process",
+    "observed != VERIFIED: acceptability решается requirement map после независимой проверки Reviewer"
+  ]
+}

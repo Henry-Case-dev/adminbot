@@ -1,0 +1,1803 @@
+{
+  "schema": "fc-live-canary/v1",
+  "harness": "fc_live_canary",
+  "harness_version": "1.5.0",
+  "harness_sha256": "2ebf20a5981b4b70775a3d45135dabf8a3f17202c99cabc6df23a1be7e49652e",
+  "expected_harness_sha256": null,
+  "harness_sha256_preflight": {
+    "requested": false,
+    "ok": true,
+    "expected": null,
+    "actual": "2ebf20a5981b4b70775a3d45135dabf8a3f17202c99cabc6df23a1be7e49652e",
+    "reason": ""
+  },
+  "started_at": "2026-11-26T23:17:17.688794+00:00",
+  "repo_root": "/var/www/admin_bot",
+  "allow_provider_calls": true,
+  "offline": false,
+  "max_provider_calls": 26,
+  "python": "3.12.3",
+  "checks": [
+    {
+      "id": "production_smoke",
+      "req_ids": [
+        "SFC-14-03"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "production_evidence": true,
+      "summary": "Production smoke: identity/health сходятся, короткий фактчек дошёл до ответа.",
+      "details": {
+        "identity": {
+          "repo_root": "/var/www/admin_bot",
+          "git_head": "10f389d74674edb7b743384e0a0695e825189f43",
+          "git_head_source": "deploy_identity",
+          "branch": null,
+          "dirty": false,
+          "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "manifest": {
+            "path": ".deploy/release.json",
+            "present": true,
+            "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+            "version": "2.58.254",
+            "deployed_at": "2026-11-26T21:21:16.553385Z",
+            "effect": "deploy"
+          },
+          "app_version_runtime": "2.58.254",
+          "identity_code": "local_unverified",
+          "identity_reason": "no_process_start",
+          "version_provenance": {
+            "runtime": "2.58.254",
+            "manifest": "2.58.254",
+            "consistent": true
+          },
+          "upstream_head": {
+            "sha": null,
+            "ref": null,
+            "observed_at": null,
+            "reason": "no_remote_ref"
+          },
+          "service_started_at": "Thu 2026-11-26 21:21:28 UTC",
+          "process_started_source": "systemctl ActiveEnterTimestamp",
+          "sources": [
+            "release_manifest",
+            "git_head",
+            "git_cli",
+            "runtime_app_version"
+          ],
+          "conflict": []
+        },
+        "health": {
+          "url": "http://127.0.0.1:8000/healthz",
+          "http": 200,
+          "version": "2.58.254",
+          "status": "ok",
+          "body": null,
+          "duration_ms": 12,
+          "ok": true
+        },
+        "identity_assertions": {
+          "git_head_present": true,
+          "manifest_present": true,
+          "manifest_sha_matches_head": true,
+          "deployed_sha_matches_head": true,
+          "app_version_matches_manifest": true,
+          "health_200": true,
+          "health_version_matches": true,
+          "v2_pipeline_state_known": true,
+          "v2_pipeline_effective": true
+        },
+        "run_assertions": {
+          "answer_delivered": true,
+          "route_recorded": true,
+          "not_timeout_answer": true
+        },
+        "run": {
+          "name": "production_smoke",
+          "status": "observed",
+          "error": null,
+          "duration_s": 155.082,
+          "outcome": "verdict",
+          "correlation_id": "12a3b3ede0e145a89bb431a5cd73314b",
+          "subject": {
+            "version": "cs1",
+            "origin": "material",
+            "resolved_by": "material",
+            "note": "",
+            "fingerprint": "5ebe1ba488d4c694cb6fb30ebd4ff0ff173f5efba129fe46d8b231a73e4e97c6",
+            "material_tg_message_id": 900141,
+            "request_tg_message_id": 900142,
+            "has_request": false,
+            "has_material_part": true,
+            "has_request_part": false,
+            "has_form_request": false,
+            "has_text": true,
+            "text_chars": 121,
+            "material_chars": 121,
+            "text_overlaps_material": 1.0,
+            "text_is_material": true,
+            "text_preview": "На уровне моря вода закипает при температуре около 100 градусов Цельсия, а с ростом высоты температура кипения снижается.",
+            "material_part_chars": 121,
+            "material_part_is_full_material": true,
+            "request_part_chars": 0
+          },
+          "publication": {
+            "target_source": "stored_reply",
+            "augmented": false,
+            "reply_to_tg_id": false,
+            "claim_anchor_author": true,
+            "text_chars": 121,
+            "media_dependency": "none",
+            "has_image": false,
+            "image_count": 0
+          },
+          "plan": {
+            "queries": 2,
+            "needs_web": true,
+            "claims": 1,
+            "intents": [
+              "entity_check",
+              "numeric_verification"
+            ],
+            "query_previews": [
+              "Цельсия уровне моря вода закипает температуре около 100 градусов",
+              "уровне моря вода закипает температуре около 100 градусов 100 градусов"
+            ],
+            "query_texts": [
+              "Цельсия уровне моря вода закипает температуре около 100 градусов",
+              "уровне моря вода закипает температуре около 100 градусов 100 градусов"
+            ],
+            "subject_origin": "material",
+            "subject_fingerprint": true,
+            "claim_anchors": 1
+          },
+          "retrieval": {
+            "total_claims": 1,
+            "claims_searched": 1,
+            "claims_with_direct_evidence": 1,
+            "claims_partial": 0,
+            "claims_unchecked_due_to_deadline": 0,
+            "claims_unchecked_due_to_budget": 0,
+            "off_topic_sources_dropped": 3,
+            "stale_sources_dropped": 0,
+            "refine_calls": 0,
+            "queries_attempted": 1,
+            "queries_used": 1,
+            "budget_exhausted": false,
+            "stop_reason": "sufficient_evidence",
+            "budgets_enabled": false,
+            "budget_source": "global",
+            "planner_version": "fp4",
+            "candidates": 17,
+            "opened": 0,
+            "claim_units": 1,
+            "refs": 4,
+            "evidence_chars": 768,
+            "provider_failures": 0,
+            "empty_results": 0,
+            "irrelevant_results": 0,
+            "fetch_errors": 2,
+            "fetch_skipped_deadline": 0,
+            "fetch_skipped_budget": 0,
+            "budget_seconds": null,
+            "search_text_chars": 5683,
+            "search_text_portions": 1,
+            "search_text_truncated": false,
+            "attempted_queries": [
+              "цельсия уровне моря вода закипает температуре около 100 градусов"
+            ],
+            "per_claim": [
+              {
+                "claim_id": "c1",
+                "queries": 1,
+                "candidates": 17,
+                "opened": 0,
+                "search_status": "searched",
+                "outcome": "confirmed",
+                "budget_exhausted": false,
+                "citation_ids": 4
+              }
+            ]
+          },
+          "envelope": {
+            "claim_chars": 121,
+            "material_chars": 121,
+            "request_chars": 0,
+            "subject_origin": "material",
+            "requested_mode": "contextual",
+            "date_source": "unknown",
+            "target_tg_present": true,
+            "factual_verdict": "supported",
+            "temporal_status": "current",
+            "reason_code": "",
+            "parts": 1,
+            "uncertainty_keys": [
+              "basis",
+              "dates_unresolved",
+              "summary"
+            ],
+            "has_ambiguity_note": false,
+            "inference_gap": true,
+            "counterpoint": true,
+            "evidence_rows_delivered": 4,
+            "evidence_delivered_chars": 768,
+            "fallback_used": false,
+            "verdict_text_chars": 1179,
+            "stage_trace": [
+              {
+                "stage": "target_resolve",
+                "outcome": "success"
+              },
+              {
+                "stage": "origin_date_resolve",
+                "outcome": "success",
+                "reason": "temporal_date_unknown"
+              },
+              {
+                "stage": "claim_decompose",
+                "outcome": "success"
+              },
+              {
+                "stage": "temporal_search",
+                "outcome": "success",
+                "reason": "unified_retrieval"
+              },
+              {
+                "stage": "evidence_validate",
+                "outcome": "success"
+              },
+              {
+                "stage": "verdict",
+                "outcome": "success"
+              },
+              {
+                "stage": "verdict",
+                "outcome": "validated"
+              },
+              {
+                "stage": "verbalize",
+                "outcome": "success"
+              }
+            ]
+          },
+          "diagnostics": {
+            "source_query_count": 1,
+            "provider_attempts": 1,
+            "provider_failures": 0,
+            "documents_retrieved": 17,
+            "queries_with_results": 1,
+            "extract_attempts": 2,
+            "extract_successes": 0,
+            "extract_failures": 2,
+            "empty_results": 0,
+            "irrelevant_results": 0,
+            "off_topic_sources_dropped": 3,
+            "relevant_evidence_count": 4,
+            "citable_evidence_count": 4,
+            "budget_exhausted": false,
+            "fetch_skipped_deadline": 0,
+            "stop_reason": "sufficient_evidence",
+            "fetch_skipped_budget": 0,
+            "retrieval_class": "ok",
+            "technical_reason": "",
+            "attempted_queries": [
+              "цельсия уровне моря вода закипает температуре около 100 градусов"
+            ],
+            "evidence_delivery": {
+              "total_rows": 4,
+              "delivered_rows": 4,
+              "total_chars": 768,
+              "delivered_chars": 768,
+              "budget_chars": 800000,
+              "limited": false,
+              "degraded_capacity": false,
+              "truncated": 0,
+              "remainder": 0,
+              "route": {
+                "channel": "primary",
+                "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+                "window_tokens": 1000000,
+                "window_source": "unknown_fallback",
+                "evidence_budget_chars": 800000,
+                "output_reserve_tokens": 100000
+              }
+            }
+          },
+          "claims_event": {
+            "total_claims": 1,
+            "claims_searched": 1,
+            "claims_with_direct_evidence": 1,
+            "claims_partial": 0,
+            "claims_unchecked_due_to_deadline": 0,
+            "claims_unchecked_due_to_budget": 0,
+            "refine_calls": 0,
+            "stop_reason": "sufficient_evidence",
+            "budgets_enabled": false,
+            "budget_source": "global",
+            "verdict_route": "envelope_temporal"
+          },
+          "delivered": {
+            "chunks": 1,
+            "chars": 1721,
+            "preview": "<b>Подтверждается</b> Тезис верный, только с одной подменой, из-за которой его приятно разобрать. Числа честные: на уровне моря, при нормальном давлении около 101,3 кПа, вода действительно закипает около 100 °C, а с набором высоты атмосферное давление падает и точка насыщения ползёт вниз. Обе части сходятся с данными, оговорка около корректна, потому что погодное давление само гуляет в пределах десятых долей градуса и двигает температуру кипения туда-сюда. Тут спорить не о чем. А вот дальше автор тихо назначил виноватой высоту. Высота - это не причина, это адрес. Кипение определяется давлением, а высота просто коррелирует с ним как ярлык на местности. Достаточно сунуть кастрюлю в скороварку - и на той же высоте, где вода еле тёплая, она закипит при температуре выше ста, потому что клапан держит давление. В самолёте на десяти километрах за бортом минус пятьдесят, а в салоне чайник шпарит …",
+            "reply_targets": [
+              900141
+            ]
+          },
+          "db": {
+            "run_row": true,
+            "evidence_rows": 4,
+            "ledger_rows": 1,
+            "ledger_gate": true,
+            "scope": {
+              "trigger_tg_message_id": 900142,
+              "target_tg_message_id": 900141
+            },
+            "runs_for_scope": 1,
+            "scope_unique": true,
+            "run_id": "tfr-be30c16747234fe2",
+            "factual_verdict": "supported",
+            "temporal_status": "current",
+            "reason": null,
+            "claim_chars": 121,
+            "evidence_chars": 768
+          },
+          "calls": {
+            "allowed": true,
+            "max_calls": 26,
+            "remaining": 13,
+            "llm_calls": 3,
+            "search_calls": 2,
+            "page_fetch_calls": 8,
+            "total": 13,
+            "cap_hit": 0,
+            "cap_kinds": [],
+            "cap_reached_this_run": false,
+            "cap_denied_calls_this_run": 0,
+            "cap_kinds_this_run": [],
+            "this_run": {
+              "llm": 3,
+              "search": 2,
+              "fetch": 8
+            }
+          },
+          "events": [
+            {
+              "event_name": "factcheck_target",
+              "outcome": "success",
+              "level": "INFO",
+              "normalized": {
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_claim_anchors",
+              "outcome": "success",
+              "level": "INFO",
+              "normalized": {
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_run",
+              "outcome": "success",
+              "level": "INFO",
+              "normalized": {
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": "temporal_date_unknown",
+                "stage": "origin_date_resolve"
+              },
+              "normalized": {
+                "reason_code": "temporal_date_unknown",
+                "stage": "origin_date_resolve",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": null,
+                "stage": "claim_decompose"
+              },
+              "normalized": {
+                "stage": "claim_decompose",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": "unified_retrieval",
+                "stage": "temporal_search"
+              },
+              "normalized": {
+                "reason_code": "unified_retrieval",
+                "stage": "temporal_search",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": null,
+                "stage": "evidence_validate"
+              },
+              "normalized": {
+                "stage": "evidence_validate",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "temporal_verdict",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "stage": "temporal_verdict"
+              },
+              "normalized": {
+                "stage": "temporal_verdict",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "temporal_validator",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "stage": "temporal_validator"
+              },
+              "normalized": {
+                "stage": "temporal_validator",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": null,
+                "stage": "claim_coverage"
+              },
+              "normalized": {
+                "stage": "claim_coverage",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_temporal",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "reason_code": null,
+                "stage": "verdict"
+              },
+              "normalized": {
+                "stage": "verdict",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "temporal_verbalize",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "stage": "temporal_verbalize"
+              },
+              "normalized": {
+                "stage": "temporal_verbalize",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_diagnostics",
+              "outcome": "success",
+              "level": "INFO",
+              "normalized": {
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "bot_output_recorded",
+              "outcome": "success",
+              "level": "",
+              "fields": {
+                "reason_code": "bot_output_recorded"
+              },
+              "normalized": {
+                "reason_code": "bot_output_recorded",
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_claims",
+              "outcome": "success",
+              "level": "INFO",
+              "normalized": {
+                "outcome": "success"
+              }
+            },
+            {
+              "event_name": "factcheck_admission",
+              "outcome": "success",
+              "level": "INFO",
+              "fields": {
+                "stage": "v2:envelope_temporal"
+              },
+              "normalized": {
+                "stage": "v2:envelope_temporal",
+                "outcome": "success"
+              }
+            }
+          ],
+          "admission": {},
+          "transport": "real",
+          "cap_reached": false,
+          "cap_denied_calls": 0,
+          "cap_kinds": [],
+          "budget_blocked": false
+        },
+        "provider_cap_reached": false,
+        "provider_budget_insufficient": false,
+        "cap": null,
+        "call_costs": {
+          "ordinary_factcheck": 17,
+          "multipart_and_short_reply": 34,
+          "original_production_scenario": 14,
+          "production_smoke": 7,
+          "smoke_alt_1": 7,
+          "smoke_alt_2": 7
+        },
+        "min_calls_required": 10,
+        "safety": {
+          "telegram_bot_class": "StubBot",
+          "telegram_bot_is_stub": true,
+          "real_telegram_bot_constructed": false,
+          "outbound_calls_recorded": 1,
+          "outbound_delivered_to_telegram": 0,
+          "synthetic_chat_id": "SYNTH_CHAT",
+          "real_chat_history_written": false,
+          "production_pg": {
+            "opened": true,
+            "mode": "services.pg_db.PgDatabase pool; transaction(readonly=True); SELECT only",
+            "reason": null,
+            "global_count": 549,
+            "chat_count": 3
+          },
+          "config_persisted": false,
+          "in_memory_overrides_restored": false,
+          "shim_events": {
+            "hot_enter": 2,
+            "hot_exit": 1,
+            "chat_enter": 2,
+            "chat_exit": 1
+          },
+          "provider_calls_allowed": true,
+          "provider_calls_total": 13,
+          "provider_call_cap": 26
+        },
+        "effective": {
+          "pipeline_v2_enabled": true,
+          "pipeline_v2": {
+            "known": true,
+            "enabled": true,
+            "reason": "",
+            "source": "hot PG flags.factcheck_pipeline_v2 → env FACTCHECK_PIPELINE_V2_ENABLED → factory"
+          },
+          "temporal_enabled": true,
+          "budgets": {
+            "budgets_state": {
+              "budgets_enabled": false,
+              "source": "global",
+              "stale": false,
+              "known": true
+            },
+            "limits": {
+              "budgets_enabled": false,
+              "budget_source": "global",
+              "budget_known": true,
+              "base_seconds": null,
+              "max_seconds": null,
+              "refine_calls": null,
+              "total_queries": null,
+              "search_text_chars": null,
+              "page_size": 20,
+              "claim_portion": 32,
+              "primary_fetches": null,
+              "excerpt_chars": null,
+              "sources": {
+                "flags.budgets_enabled": "global",
+                "limits.factcheck_claim_portion": "default",
+                "limits.factcheck_excerpt_chars": "default",
+                "limits.factcheck_max_queries_total": "default",
+                "limits.factcheck_page_size": "default",
+                "limits.factcheck_primary_fetches": "default",
+                "limits.factcheck_refine_calls": "default",
+                "limits.factcheck_retrieval_seconds": "default",
+                "limits.factcheck_retrieval_seconds_max": "default",
+                "limits.factcheck_search_text_chars": "default"
+              }
+            }
+          }
+        }
+      },
+      "duration_s": 155.085
+    },
+    {
+      "id": "budget_scenarios",
+      "req_ids": [
+        "SFC-12-07",
+        "SFC-5-10"
+      ],
+      "status": "observed",
+      "evidence_class": "plumbing",
+      "production_evidence": false,
+      "summary": "Сценарии A–J: OFF не ограничивает, ON даёт новые заводские значения, сохранённые настройки уважаются, скрытых старых cap нет, части/результаты/выдача не теряются.",
+      "details": {
+        "scenarios": {
+          "effective_production": {
+            "synthetic_chat": {
+              "budgets_state": {
+                "budgets_enabled": false,
+                "source": "global",
+                "stale": false,
+                "known": true
+              },
+              "limits": {
+                "budgets_enabled": false,
+                "budget_source": "global",
+                "budget_known": true,
+                "base_seconds": null,
+                "max_seconds": null,
+                "refine_calls": null,
+                "total_queries": null,
+                "search_text_chars": null,
+                "page_size": 20,
+                "claim_portion": 32,
+                "primary_fetches": null,
+                "excerpt_chars": null,
+                "sources": {
+                  "flags.budgets_enabled": "global",
+                  "limits.factcheck_claim_portion": "default",
+                  "limits.factcheck_excerpt_chars": "default",
+                  "limits.factcheck_max_queries_total": "default",
+                  "limits.factcheck_page_size": "default",
+                  "limits.factcheck_primary_fetches": "default",
+                  "limits.factcheck_refine_calls": "default",
+                  "limits.factcheck_retrieval_seconds": "default",
+                  "limits.factcheck_retrieval_seconds_max": "default",
+                  "limits.factcheck_search_text_chars": "default"
+                }
+              }
+            },
+            "real_chats": [
+              {
+                "chat": "chat-1",
+                "budgets_state": {
+                  "budgets_enabled": false,
+                  "source": "chat",
+                  "stale": false,
+                  "known": true
+                },
+                "factcheck_limits": {
+                  "budgets_enabled": false,
+                  "budget_source": "chat",
+                  "budget_known": true,
+                  "base_seconds": null,
+                  "max_seconds": null,
+                  "refine_calls": null,
+                  "total_queries": null,
+                  "search_text_chars": null,
+                  "page_size": 20,
+                  "claim_portion": 32,
+                  "primary_fetches": null,
+                  "excerpt_chars": null,
+                  "sources": {
+                    "flags.budgets_enabled": "chat",
+                    "limits.factcheck_claim_portion": "default",
+                    "limits.factcheck_excerpt_chars": "default",
+                    "limits.factcheck_max_queries_total": "default",
+                    "limits.factcheck_page_size": "default",
+                    "limits.factcheck_primary_fetches": "default",
+                    "limits.factcheck_refine_calls": "default",
+                    "limits.factcheck_retrieval_seconds": "default",
+                    "limits.factcheck_retrieval_seconds_max": "default",
+                    "limits.factcheck_search_text_chars": "default"
+                  }
+                }
+              },
+              {
+                "chat": "chat-2",
+                "budgets_state": {
+                  "budgets_enabled": false,
+                  "source": "chat",
+                  "stale": false,
+                  "known": true
+                },
+                "factcheck_limits": {
+                  "budgets_enabled": false,
+                  "budget_source": "chat",
+                  "budget_known": true,
+                  "base_seconds": null,
+                  "max_seconds": null,
+                  "refine_calls": null,
+                  "total_queries": null,
+                  "search_text_chars": null,
+                  "page_size": 20,
+                  "claim_portion": 32,
+                  "primary_fetches": null,
+                  "excerpt_chars": null,
+                  "sources": {
+                    "flags.budgets_enabled": "chat",
+                    "limits.factcheck_claim_portion": "default",
+                    "limits.factcheck_excerpt_chars": "default",
+                    "limits.factcheck_max_queries_total": "default",
+                    "limits.factcheck_page_size": "default",
+                    "limits.factcheck_primary_fetches": "default",
+                    "limits.factcheck_refine_calls": "default",
+                    "limits.factcheck_retrieval_seconds": "default",
+                    "limits.factcheck_retrieval_seconds_max": "default",
+                    "limits.factcheck_search_text_chars": "default"
+                  }
+                }
+              },
+              {
+                "chat": "chat-3",
+                "budgets_state": {
+                  "budgets_enabled": false,
+                  "source": "global",
+                  "stale": false,
+                  "known": true
+                },
+                "factcheck_limits": {
+                  "budgets_enabled": false,
+                  "budget_source": "global",
+                  "budget_known": true,
+                  "base_seconds": null,
+                  "max_seconds": null,
+                  "refine_calls": null,
+                  "total_queries": null,
+                  "search_text_chars": null,
+                  "page_size": 20,
+                  "claim_portion": 32,
+                  "primary_fetches": null,
+                  "excerpt_chars": null,
+                  "sources": {
+                    "flags.budgets_enabled": "global",
+                    "limits.factcheck_claim_portion": "default",
+                    "limits.factcheck_excerpt_chars": "default",
+                    "limits.factcheck_max_queries_total": "default",
+                    "limits.factcheck_page_size": "default",
+                    "limits.factcheck_primary_fetches": "default",
+                    "limits.factcheck_refine_calls": "default",
+                    "limits.factcheck_retrieval_seconds": "default",
+                    "limits.factcheck_retrieval_seconds_max": "default",
+                    "limits.factcheck_search_text_chars": "default"
+                  }
+                }
+              }
+            ],
+            "global": {
+              "budgets_enabled": false,
+              "source": "global",
+              "stale": false,
+              "known": true
+            }
+          },
+          "A_simple_early_finish": {
+            "source": "production_smoke",
+            "observed": true,
+            "duration_s": 155.082,
+            "budget_seconds": null,
+            "stop_reason": "sufficient_evidence",
+            "budget_exhausted": false,
+            "queries_attempted": 1
+          },
+          "B_off_limits": {
+            "production_effective": {
+              "budgets_enabled": false,
+              "budget_source": "global",
+              "budget_known": true,
+              "base_seconds": null,
+              "max_seconds": null,
+              "refine_calls": null,
+              "total_queries": null,
+              "search_text_chars": null,
+              "page_size": 20,
+              "claim_portion": 32,
+              "primary_fetches": null,
+              "excerpt_chars": null,
+              "sources": {
+                "flags.budgets_enabled": "global",
+                "limits.factcheck_claim_portion": "default",
+                "limits.factcheck_excerpt_chars": "default",
+                "limits.factcheck_max_queries_total": "default",
+                "limits.factcheck_page_size": "default",
+                "limits.factcheck_primary_fetches": "default",
+                "limits.factcheck_refine_calls": "default",
+                "limits.factcheck_retrieval_seconds": "default",
+                "limits.factcheck_retrieval_seconds_max": "default",
+                "limits.factcheck_search_text_chars": "default"
+              }
+            },
+            "production_off_applicable": true,
+            "off_contract": {
+              "budgets_enabled": false,
+              "budget_source": "canary_off",
+              "budget_known": true,
+              "base_seconds": null,
+              "max_seconds": null,
+              "refine_calls": null,
+              "total_queries": null,
+              "search_text_chars": null,
+              "page_size": 20,
+              "claim_portion": 32,
+              "primary_fetches": null,
+              "excerpt_chars": null,
+              "sources": {
+                "flags.budgets_enabled": "canary_off",
+                "limits.factcheck_claim_portion": "default",
+                "limits.factcheck_excerpt_chars": "default",
+                "limits.factcheck_max_queries_total": "default",
+                "limits.factcheck_page_size": "default",
+                "limits.factcheck_primary_fetches": "default",
+                "limits.factcheck_refine_calls": "default",
+                "limits.factcheck_retrieval_seconds": "default",
+                "limits.factcheck_retrieval_seconds_max": "default",
+                "limits.factcheck_search_text_chars": "default"
+              }
+            },
+            "budgets_enabled": false,
+            "deadline_none": true,
+            "caps_none": true,
+            "budget_for_claims": null
+          },
+          "B_off_runs_past_old_limits": {
+            "queries_planned": 6,
+            "queries_attempted": 6,
+            "budget_seconds": null,
+            "stop_reason": "sufficient_evidence",
+            "no_cap": true
+          },
+          "C_on_new_factory_values": {
+            "resolved": {
+              "budgets_enabled": true,
+              "budget_source": "default",
+              "budget_known": true,
+              "base_seconds": 120.0,
+              "max_seconds": 600.0,
+              "refine_calls": 24,
+              "total_queries": 64,
+              "search_text_chars": 100000,
+              "page_size": 20,
+              "claim_portion": 32,
+              "primary_fetches": 2,
+              "excerpt_chars": 600,
+              "sources": {
+                "flags.budgets_enabled": "default",
+                "limits.factcheck_claim_portion": "default",
+                "limits.factcheck_excerpt_chars": "default",
+                "limits.factcheck_max_queries_total": "default",
+                "limits.factcheck_page_size": "default",
+                "limits.factcheck_primary_fetches": "default",
+                "limits.factcheck_refine_calls": "default",
+                "limits.factcheck_retrieval_seconds": "default",
+                "limits.factcheck_retrieval_seconds_max": "default",
+                "limits.factcheck_search_text_chars": "default"
+              }
+            },
+            "matches_new_factory": true,
+            "mismatched": {},
+            "hidden_old_caps": {},
+            "on_budget_seconds_claims3": 240.0,
+            "on_override_meta": {
+              "budgets_enabled": true,
+              "budget_source": "canary_on",
+              "budget_known": true,
+              "base_seconds": 120.0,
+              "max_seconds": 600.0,
+              "refine_calls": 24,
+              "total_queries": 64,
+              "search_text_chars": 100000,
+              "page_size": 20,
+              "claim_portion": 32,
+              "primary_fetches": 2,
+              "excerpt_chars": 600,
+              "sources": {
+                "flags.budgets_enabled": "canary_on",
+                "limits.factcheck_claim_portion": "default",
+                "limits.factcheck_excerpt_chars": "default",
+                "limits.factcheck_max_queries_total": "default",
+                "limits.factcheck_page_size": "default",
+                "limits.factcheck_primary_fetches": "default",
+                "limits.factcheck_refine_calls": "default",
+                "limits.factcheck_retrieval_seconds": "default",
+                "limits.factcheck_retrieval_seconds_max": "default",
+                "limits.factcheck_search_text_chars": "default"
+              }
+            }
+          },
+          "D_saved_setting_honoured": {
+            "state": {
+              "budgets_enabled": true,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "base_seconds": 300.0,
+            "total_queries": 100,
+            "source": "chat",
+            "limit_sources": {
+              "flags.budgets_enabled": "chat",
+              "limits.factcheck_claim_portion": "default",
+              "limits.factcheck_excerpt_chars": "default",
+              "limits.factcheck_max_queries_total": "chat",
+              "limits.factcheck_page_size": "default",
+              "limits.factcheck_primary_fetches": "default",
+              "limits.factcheck_refine_calls": "default",
+              "limits.factcheck_retrieval_seconds": "chat",
+              "limits.factcheck_retrieval_seconds_max": "default",
+              "limits.factcheck_search_text_chars": "default"
+            },
+            "honoured": true,
+            "real_saved_overrides": [
+              {
+                "chat": "chat-1",
+                "saved_keys": {
+                  "flags.budgets_enabled": "chat"
+                },
+                "applied_values": {
+                  "flags.budgets_enabled": false
+                },
+                "budgets_enabled": false
+              },
+              {
+                "chat": "chat-2",
+                "saved_keys": {
+                  "flags.budgets_enabled": "chat"
+                },
+                "applied_values": {
+                  "flags.budgets_enabled": false
+                },
+                "budgets_enabled": false
+              }
+            ]
+          },
+          "E_off_saved_limit_not_enforced": {
+            "state": {
+              "budgets_enabled": false,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "base_seconds": null,
+            "total_queries": null,
+            "search_text_chars": null,
+            "queries_planned": 10,
+            "queries_attempted": 10,
+            "budget_exhausted": false,
+            "not_enforced": true
+          },
+          "F_evidence_over_8000": {
+            "synthetic_total_chars": 16000,
+            "synthetic_delivered_chars": 16000,
+            "synthetic_rows": 4,
+            "no_8000_cap": true,
+            "real_route_evidence_budget_chars": 800000,
+            "real_run_delivered_chars": 768
+          },
+          "G_more_than_8_parts": {
+            "sentences": 16,
+            "parts": 16,
+            "portion_size": 32,
+            "text_preserved": true,
+            "no_8_silent_cap": true
+          },
+          "H_more_than_4_results": {
+            "page_size_default": 20,
+            "candidates_default": 10,
+            "refs_default": 10,
+            "candidates_with_explicit_4": 4,
+            "refs_with_explicit_4": 4,
+            "not_truncated_to_4": true,
+            "explicit_page_size_honoured": true,
+            "default_page_size_is_20": true
+          },
+          "I_continuation_available": {
+            "portions_model": {
+              "portions": 3,
+              "portion_chars": 100000,
+              "lossless": true,
+              "first_portion_chars": 100000
+            },
+            "on_total_chars": 1260148,
+            "on_portions": 13,
+            "on_lossless": true,
+            "on_truncated_flag": true,
+            "on_truncated_matches_portions": true,
+            "off_portions": 1,
+            "off_total_chars": 1260148,
+            "off_lossless": true,
+            "budget_off_single_portion": true
+          },
+          "J_physical_limit": {
+            "real_route": {
+              "channel": "primary",
+              "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+              "window_tokens": 1000000,
+              "window_source": "unknown_fallback",
+              "evidence_budget_chars": 800000,
+              "output_reserve_tokens": 100000
+            },
+            "model_capacity_source": "unknown_fallback",
+            "small_route_delivered_rows": 1,
+            "small_route_truncated": [
+              "ev-1"
+            ],
+            "small_route_remainder": 3,
+            "remainder_preserved": true,
+            "block_present": true,
+            "total_recomputed": 4
+          }
+        },
+        "assertions": {
+          "B_off_no_deadline": true,
+          "B_off_runs_full_plan": true,
+          "C_new_factory_values": true,
+          "C_no_hidden_old_caps": true,
+          "D_saved_setting": true,
+          "E_off_not_enforced": true,
+          "F_evidence_gt_8000": true,
+          "G_parts_gt_8": true,
+          "H_results_gt_4": true,
+          "I_continuation": true,
+          "J_physical_limit": true
+        },
+        "evidence_classes": {
+          "assertions": "plumbing",
+          "note": "B–J используют контролируемые двойники транспорта; production-наблюдения — effective_production (PG read-only) и значения из ordinary_factcheck, они не подменяются двойниками.",
+          "effective_production": "production (read-only PG snapshot)",
+          "ordinary_run_values": "production when ordinary_factcheck observed"
+        },
+        "A_note": "A требует реального прогона; наблюдается в ordinary_factcheck (см. scenarios.A_*)"
+      },
+      "duration_s": 0.033
+    },
+    {
+      "id": "smoke_formulations",
+      "req_ids": [
+        "SFC-14-03"
+      ],
+      "status": "not_observed",
+      "evidence_class": "unavailable",
+      "production_evidence": false,
+      "summary": "Формулировки SFC-14-03 не дали структурного результата: formulation_1=provider_cap_reached (harness measurement budget exhausted: cap=26, total=26, denied_charges=13, kinds=fetch,fetch,fetch,llm,llm,llm; the pipeline could not reach the answer stage — this is NOT a product verdict), formulation_2=provider_budget_insufficient (needs ~7 calls, 0 left of cap 26; the check is skipped instead of being truncated mid-pipeline)",
+      "details": {
+        "subject": "температура кипения воды против высоты/давления",
+        "formulations": {
+          "baseline": "На уровне моря вода закипает при температуре около 100 градусов Цельсия, а с ростом высоты температура кипения снижается.",
+          "formulation_1": "На уровне моря вода закипает примерно при 100 градусах Цельсия. При подъёме на каждые 300 метров температура кипения падает примерно на 1 градус, поэтому на высоте 3000 метров вода закипает около 90 градусов.",
+          "formulation_2": "В горах вода закипает при более низкой температуре, чем на уровне моря, потому что атмосферное давление с высотой уменьшается. На вершине Эвереста вода закипает примерно при 70 градусах Цельсия."
+        },
+        "runs": {
+          "baseline": {
+            "present": true,
+            "status": "observed",
+            "error": null,
+            "duration_s": 155.082,
+            "route": "envelope_temporal",
+            "delivered_chars": 1721,
+            "delivered_preview": "<b>Подтверждается</b> Тезис верный, только с одной подменой, из-за которой его приятно разобрать. Числа честные: на уровне моря, при нормальном давлении около 101,3 кПа, вода действительно закипает около 100 °C, а с набором высоты атмосферное давление падает и точка насыщения ползёт вниз. Обе части …",
+            "fallback_template": false,
+            "timeout_answer": false,
+            "run_row": true,
+            "evidence_rows": 4,
+            "evidence_chars": 768,
+            "ledger_rows_for_synthetic_chat": 1,
+            "queries_attempted": 1,
+            "budget_seconds": null,
+            "budget_exhausted": false,
+            "stop_reason": "sufficient_evidence",
+            "provider_calls_this_run": {
+              "llm": 3,
+              "search": 2,
+              "fetch": 8
+            }
+          },
+          "formulation_1": {
+            "present": true,
+            "status": "not_observed",
+            "error": "provider_cap_reached (harness measurement budget exhausted: cap=26, total=26, denied_charges=13, kinds=fetch,fetch,fetch,llm,llm,llm; the pipeline could not reach the answer stage — this is NOT a product verdict)",
+            "duration_s": 11.211,
+            "route": "envelope_temporal",
+            "delivered_chars": 1580,
+            "delivered_preview": "<b>Недостаточно данных для проверки</b> Недостаточно данных для полной проверки утверждения. Источники: 1. <a href=\"https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%BF%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%B0_%D0%BA%D0%B8%D0%BF%D0%B5%D0%BD%D0%B8%D1%8F\">ru.wikipedia.org</a> — энциклопедия 2. <a h…",
+            "fallback_template": true,
+            "timeout_answer": false,
+            "run_row": true,
+            "evidence_rows": 12,
+            "evidence_chars": 3991,
+            "ledger_rows_for_synthetic_chat": 2,
+            "queries_attempted": 3,
+            "budget_seconds": null,
+            "budget_exhausted": false,
+            "stop_reason": "sufficient_evidence",
+            "provider_calls_this_run": {
+              "llm": 0,
+              "search": 6,
+              "fetch": 7
+            }
+          },
+          "formulation_2": {
+            "present": true,
+            "status": "not_observed",
+            "error": "provider_budget_insufficient (needs ~7 calls, 0 left of cap 26; the check is skipped instead of being truncated mid-pipeline)",
+            "duration_s": 0.0,
+            "route": null,
+            "delivered_chars": 0,
+            "delivered_preview": "",
+            "fallback_template": false,
+            "timeout_answer": false,
+            "run_row": false,
+            "evidence_rows": null,
+            "evidence_chars": null,
+            "ledger_rows_for_synthetic_chat": null,
+            "queries_attempted": null,
+            "budget_seconds": null,
+            "budget_exhausted": null,
+            "stop_reason": null,
+            "provider_calls_this_run": null
+          }
+        },
+        "baseline_source": "check_production_smoke",
+        "synthetic_history": {
+          "rows_before": 15,
+          "rows_after": 15,
+          "new_rows": 0
+        },
+        "structurally_ok": {
+          "baseline": true,
+          "formulation_1": false,
+          "formulation_2": false
+        },
+        "failed_runs": [
+          "formulation_1",
+          "formulation_2"
+        ],
+        "degraded_vs_baseline": [
+          "formulation_1",
+          "formulation_2"
+        ],
+        "answer_echo_failures": [
+          "formulation_2"
+        ],
+        "budget": {
+          "baseline": {
+            "provider_cap_reached": false,
+            "provider_budget_insufficient": false,
+            "cap": null,
+            "call_costs": {
+              "ordinary_factcheck": 17,
+              "multipart_and_short_reply": 34,
+              "original_production_scenario": 14,
+              "production_smoke": 7,
+              "smoke_alt_1": 7,
+              "smoke_alt_2": 7
+            },
+            "min_calls_required": 10
+          },
+          "formulation_1": {
+            "provider_cap_reached": true,
+            "provider_budget_insufficient": false,
+            "cap": {
+              "denied_calls": 13,
+              "kinds": [
+                "fetch",
+                "fetch",
+                "fetch",
+                "fetch",
+                "fetch",
+                "llm",
+                "llm",
+                "llm"
+              ],
+              "max_calls": 26,
+              "total": 26,
+              "this_run": {
+                "llm": 0,
+                "search": 6,
+                "fetch": 7
+              }
+            },
+            "call_costs": {
+              "ordinary_factcheck": 17,
+              "multipart_and_short_reply": 34,
+              "original_production_scenario": 14,
+              "production_smoke": 7,
+              "smoke_alt_1": 7,
+              "smoke_alt_2": 7
+            },
+            "min_calls_required": 10
+          },
+          "formulation_2": {
+            "provider_cap_reached": false,
+            "provider_budget_insufficient": true,
+            "cap": null,
+            "call_costs": {
+              "ordinary_factcheck": 17,
+              "multipart_and_short_reply": 34,
+              "original_production_scenario": 14,
+              "production_smoke": 7,
+              "smoke_alt_1": 7,
+              "smoke_alt_2": 7
+            },
+            "min_calls_required": 10
+          }
+        },
+        "safety": {
+          "telegram_bot_class": "StubBot",
+          "telegram_bot_is_stub": true,
+          "real_telegram_bot_constructed": false,
+          "outbound_calls_recorded": 2,
+          "outbound_delivered_to_telegram": 0,
+          "synthetic_chat_id": "SYNTH_CHAT",
+          "real_chat_history_written": false,
+          "production_pg": {
+            "opened": true,
+            "mode": "services.pg_db.PgDatabase pool; transaction(readonly=True); SELECT only",
+            "reason": null,
+            "global_count": 549,
+            "chat_count": 3
+          },
+          "config_persisted": false,
+          "in_memory_overrides_restored": false,
+          "shim_events": {
+            "hot_enter": 6,
+            "hot_exit": 5,
+            "chat_enter": 6,
+            "chat_exit": 5
+          },
+          "provider_calls_allowed": true,
+          "provider_calls_total": 26,
+          "provider_call_cap": 26
+        }
+      },
+      "duration_s": 11.212
+    }
+  ],
+  "observability": [
+    {
+      "run": "production_smoke",
+      "check_id": "production_smoke",
+      "status": "observed",
+      "evidence_class": "production",
+      "transport": "real",
+      "request_correlation_id": "12a3b3ede0e145a89bb431a5cd73314b",
+      "route": "envelope_temporal",
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "app_version": "2.58.254",
+      "effective_budget_state": false,
+      "effective_budget_source": "global",
+      "effective_limit_sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "default",
+        "limits.factcheck_excerpt_chars": "default",
+        "limits.factcheck_max_queries_total": "default",
+        "limits.factcheck_page_size": "default",
+        "limits.factcheck_primary_fetches": "default",
+        "limits.factcheck_refine_calls": "default",
+        "limits.factcheck_retrieval_seconds": "default",
+        "limits.factcheck_retrieval_seconds_max": "default",
+        "limits.factcheck_search_text_chars": "default"
+      },
+      "queries_executed": 1,
+      "candidates": 17,
+      "opened_sources": 0,
+      "claim_units": 1,
+      "evidence_chars": 768,
+      "evidence_delivered_rows": 4,
+      "evidence_delivered_chars": 768,
+      "effective_model_capacity": {
+        "primary": {
+          "channel": "primary",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "window_tokens": 1000000,
+          "window_source": "unknown_fallback",
+          "evidence_budget_chars": 800000,
+          "output_reserve_tokens": 100000
+        },
+        "fallback": {
+          "channel": "fallback",
+          "model": "deepseek-flash",
+          "window_tokens": 131072,
+          "window_source": "model_map",
+          "evidence_budget_chars": 104857,
+          "output_reserve_tokens": 13107
+        }
+      },
+      "retrieval_stop_reason": "sufficient_evidence",
+      "part_coverage": 1,
+      "final_result": {
+        "factual_verdict": "supported",
+        "temporal_status": "current",
+        "reason_code": "",
+        "delivered_chars": 1721,
+        "delivered_preview": "<b>Подтверждается</b> Тезис верный, только с одной подменой, из-за которой его приятно разобрать. Числа честные: на уровне моря, при нормальном давлении около 101,3 кПа, вода действительно закипает около 100 °C, а с набором высоты атмосферное давление падает и точка насыщения ползёт вниз. Обе части сходятся с данными, оговорка около корректна, потому что погодное давление само гуляет в пределах десятых долей градуса и двигает температуру кипения туда-сюда. Тут спорить не о чем. А вот дальше автор тихо назначил виноватой высоту. Высота - это не причина, это адрес. Кипение определяется давлением, а высота просто коррелирует с ним как ярлык на местности. Достаточно сунуть кастрюлю в скороварку - и на той же высоте, где вода еле тёплая, она закипит при температуре выше ста, потому что клапан держит давление. В самолёте на десяти километрах за бортом минус пятьдесят, а в салоне чайник шпарит …"
+      }
+    },
+    {
+      "run": "budget_scenarios",
+      "check_id": "budget_scenarios",
+      "status": "observed",
+      "evidence_class": "plumbing",
+      "transport": "real",
+      "request_correlation_id": null,
+      "route": null,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "app_version": "2.58.254",
+      "effective_budget_state": false,
+      "effective_budget_source": "global",
+      "effective_limit_sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "default",
+        "limits.factcheck_excerpt_chars": "default",
+        "limits.factcheck_max_queries_total": "default",
+        "limits.factcheck_page_size": "default",
+        "limits.factcheck_primary_fetches": "default",
+        "limits.factcheck_refine_calls": "default",
+        "limits.factcheck_retrieval_seconds": "default",
+        "limits.factcheck_retrieval_seconds_max": "default",
+        "limits.factcheck_search_text_chars": "default"
+      },
+      "queries_executed": null,
+      "candidates": null,
+      "opened_sources": null,
+      "claim_units": null,
+      "evidence_chars": null,
+      "evidence_delivered_rows": null,
+      "evidence_delivered_chars": null,
+      "effective_model_capacity": {
+        "primary": {
+          "channel": "primary",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "window_tokens": 1000000,
+          "window_source": "unknown_fallback",
+          "evidence_budget_chars": 800000,
+          "output_reserve_tokens": 100000
+        },
+        "fallback": {
+          "channel": "fallback",
+          "model": "deepseek-flash",
+          "window_tokens": 131072,
+          "window_source": "model_map",
+          "evidence_budget_chars": 104857,
+          "output_reserve_tokens": 13107
+        }
+      },
+      "retrieval_stop_reason": null,
+      "part_coverage": null,
+      "final_result": {
+        "factual_verdict": null,
+        "temporal_status": null,
+        "reason_code": null,
+        "delivered_chars": null,
+        "delivered_preview": null
+      }
+    },
+    {
+      "run": "smoke_alt_1",
+      "check_id": "smoke_formulations",
+      "status": "not_observed",
+      "evidence_class": "unavailable",
+      "transport": "real",
+      "request_correlation_id": "edba210f36e7470ebcd95d20f9854010",
+      "route": "envelope_temporal",
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "app_version": "2.58.254",
+      "effective_budget_state": false,
+      "effective_budget_source": "global",
+      "effective_limit_sources": {
+        "flags.budgets_enabled": "global",
+        "limits.factcheck_claim_portion": "default",
+        "limits.factcheck_excerpt_chars": "default",
+        "limits.factcheck_max_queries_total": "default",
+        "limits.factcheck_page_size": "default",
+        "limits.factcheck_primary_fetches": "default",
+        "limits.factcheck_refine_calls": "default",
+        "limits.factcheck_retrieval_seconds": "default",
+        "limits.factcheck_retrieval_seconds_max": "default",
+        "limits.factcheck_search_text_chars": "default"
+      },
+      "queries_executed": 3,
+      "candidates": 33,
+      "opened_sources": 0,
+      "claim_units": 2,
+      "evidence_chars": 3991,
+      "evidence_delivered_rows": 12,
+      "evidence_delivered_chars": 3991,
+      "effective_model_capacity": {
+        "primary": {
+          "channel": "primary",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "window_tokens": 1000000,
+          "window_source": "unknown_fallback",
+          "evidence_budget_chars": 800000,
+          "output_reserve_tokens": 100000
+        },
+        "fallback": {
+          "channel": "fallback",
+          "model": "deepseek-flash",
+          "window_tokens": 131072,
+          "window_source": "model_map",
+          "evidence_budget_chars": 104857,
+          "output_reserve_tokens": 13107
+        }
+      },
+      "retrieval_stop_reason": "sufficient_evidence",
+      "part_coverage": 2,
+      "final_result": {
+        "factual_verdict": "insufficient_evidence",
+        "temporal_status": "unknown",
+        "reason_code": "temporal_fallback_mode",
+        "delivered_chars": 1580,
+        "delivered_preview": "<b>Недостаточно данных для проверки</b> Недостаточно данных для полной проверки утверждения. Источники: 1. <a href=\"https://ru.wikipedia.org/wiki/%D0%A2%D0%B5%D0%BC%D0%BF%D0%B5%D1%80%D0%B0%D1%82%D1%83%D1%80%D0%B0_%D0%BA%D0%B8%D0%BF%D0%B5%D0%BD%D0%B8%D1%8F\">ru.wikipedia.org</a> — энциклопедия 2. <a href=\"https://focus.ua/technologies/594888-na-evereste-ne-svarit-prilichnoy-chashki-kofe-pri-kakoy-samoy-nizkoy-temperature-zakipit-voda-na-zemle\">focus.ua</a> — пересказ 3. <a href=\"https://www.youtube.com/watch?v=Xcs3IexmJzk\">youtube.com</a> — пересказ 4. <a href=\"https://malcovsky.su/2019/11/15/kak-razlichit-stadii-kipeniya-vody\">malcovsky.su</a> — пересказ 5. <a href=\"https://meddiagnos.ru/tablitsa-temperatury-kipeniya-vody-pri-raznom-davlenii\">meddiagnos.ru</a> — пересказ 6. <a href=\"https://megatechnika.com/zavisimost-temperatury-kipeniya-vody-ot-davleniya\">megatechnika.com</a> — пересказ…"
+      }
+    }
+  ],
+  "limitations": [
+    "Harness drives run_factcheck directly (the BinaryHandler seam is not exercised); the deployed v2 code path is identical.",
+    "ToolRouter/tool-loop is not wired (envelope branch does not use it); lore/metric tools are not exercised.",
+    "Media/Vision branches are out of scope for these rows.",
+    "Synthetic chat lives in a temp SQLite DB; production PG is read read-only for effective-state only.",
+    "Real provider answers vary between runs; evidence counts are observed, not fixed.",
+    "Checks with evidence_class=plumbing use scripted transport doubles; they are never production evidence on their own."
+  ],
+  "identity": {
+    "repo_root": "/var/www/admin_bot",
+    "git_head": "10f389d74674edb7b743384e0a0695e825189f43",
+    "git_head_source": "deploy_identity",
+    "branch": null,
+    "dirty": false,
+    "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+    "manifest": {
+      "path": ".deploy/release.json",
+      "present": true,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "version": "2.58.254",
+      "deployed_at": "2026-11-26T21:21:16.553385Z",
+      "effect": "deploy"
+    },
+    "app_version_runtime": "2.58.254",
+    "identity_code": "local_unverified",
+    "identity_reason": "no_process_start",
+    "version_provenance": {
+      "runtime": "2.58.254",
+      "manifest": "2.58.254",
+      "consistent": true
+    },
+    "upstream_head": {
+      "sha": null,
+      "ref": null,
+      "observed_at": null,
+      "reason": "no_remote_ref"
+    },
+    "service_started_at": "Thu 2026-11-26 21:21:28 UTC",
+    "process_started_source": "systemctl ActiveEnterTimestamp",
+    "sources": [
+      "release_manifest",
+      "git_head",
+      "git_cli",
+      "runtime_app_version"
+    ],
+    "conflict": []
+  },
+  "health": {
+    "url": "http://127.0.0.1:8000/healthz",
+    "http": 200,
+    "version": "2.58.254",
+    "status": "ok",
+    "body": null,
+    "duration_ms": 12,
+    "ok": true
+  },
+  "candidate_binding": {
+    "harness_path": "/tmp/s12b_fc.py",
+    "harness_name": "fc_live_canary",
+    "harness_version": "1.5.0",
+    "harness_sha256": "2ebf20a5981b4b70775a3d45135dabf8a3f17202c99cabc6df23a1be7e49652e",
+    "harness_sha256_source": "sha256 of this file's bytes",
+    "repo_root": "/var/www/admin_bot",
+    "app_version_runtime": "2.58.254",
+    "git_head": "10f389d74674edb7b743384e0a0695e825189f43",
+    "git_head_source": "deploy_identity",
+    "branch": null,
+    "dirty": false,
+    "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+    "identity_code": "local_unverified",
+    "release_manifest": {
+      "path": ".deploy/release.json",
+      "present": true,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "version": "2.58.254",
+      "deployed_at": "2026-11-26T21:21:16.553385Z"
+    },
+    "binding_status": "verified",
+    "binding_reasons": [],
+    "binding_rule": "attach this JSON next to the harness file; the harness_sha256 identifies the exact committed harness bytes and git_head/deployed_sha identify the release checkout the run observed"
+  },
+  "effective": {
+    "synthetic_chat": {
+      "budgets_state": {
+        "budgets_enabled": false,
+        "source": "global",
+        "stale": false,
+        "known": true
+      },
+      "limits": {
+        "budgets_enabled": false,
+        "budget_source": "global",
+        "budget_known": true,
+        "base_seconds": null,
+        "max_seconds": null,
+        "refine_calls": null,
+        "total_queries": null,
+        "search_text_chars": null,
+        "page_size": 20,
+        "claim_portion": 32,
+        "primary_fetches": null,
+        "excerpt_chars": null,
+        "sources": {
+          "flags.budgets_enabled": "global",
+          "limits.factcheck_claim_portion": "default",
+          "limits.factcheck_excerpt_chars": "default",
+          "limits.factcheck_max_queries_total": "default",
+          "limits.factcheck_page_size": "default",
+          "limits.factcheck_primary_fetches": "default",
+          "limits.factcheck_refine_calls": "default",
+          "limits.factcheck_retrieval_seconds": "default",
+          "limits.factcheck_retrieval_seconds_max": "default",
+          "limits.factcheck_search_text_chars": "default"
+        }
+      }
+    },
+    "real_chats": [
+      {
+        "chat": "chat-1",
+        "budgets_state": {
+          "budgets_enabled": false,
+          "source": "chat",
+          "stale": false,
+          "known": true
+        },
+        "factcheck_limits": {
+          "budgets_enabled": false,
+          "budget_source": "chat",
+          "budget_known": true,
+          "base_seconds": null,
+          "max_seconds": null,
+          "refine_calls": null,
+          "total_queries": null,
+          "search_text_chars": null,
+          "page_size": 20,
+          "claim_portion": 32,
+          "primary_fetches": null,
+          "excerpt_chars": null,
+          "sources": {
+            "flags.budgets_enabled": "chat",
+            "limits.factcheck_claim_portion": "default",
+            "limits.factcheck_excerpt_chars": "default",
+            "limits.factcheck_max_queries_total": "default",
+            "limits.factcheck_page_size": "default",
+            "limits.factcheck_primary_fetches": "default",
+            "limits.factcheck_refine_calls": "default",
+            "limits.factcheck_retrieval_seconds": "default",
+            "limits.factcheck_retrieval_seconds_max": "default",
+            "limits.factcheck_search_text_chars": "default"
+          }
+        }
+      },
+      {
+        "chat": "chat-2",
+        "budgets_state": {
+          "budgets_enabled": false,
+          "source": "chat",
+          "stale": false,
+          "known": true
+        },
+        "factcheck_limits": {
+          "budgets_enabled": false,
+          "budget_source": "chat",
+          "budget_known": true,
+          "base_seconds": null,
+          "max_seconds": null,
+          "refine_calls": null,
+          "total_queries": null,
+          "search_text_chars": null,
+          "page_size": 20,
+          "claim_portion": 32,
+          "primary_fetches": null,
+          "excerpt_chars": null,
+          "sources": {
+            "flags.budgets_enabled": "chat",
+            "limits.factcheck_claim_portion": "default",
+            "limits.factcheck_excerpt_chars": "default",
+            "limits.factcheck_max_queries_total": "default",
+            "limits.factcheck_page_size": "default",
+            "limits.factcheck_primary_fetches": "default",
+            "limits.factcheck_refine_calls": "default",
+            "limits.factcheck_retrieval_seconds": "default",
+            "limits.factcheck_retrieval_seconds_max": "default",
+            "limits.factcheck_search_text_chars": "default"
+          }
+        }
+      },
+      {
+        "chat": "chat-3",
+        "budgets_state": {
+          "budgets_enabled": false,
+          "source": "global",
+          "stale": false,
+          "known": true
+        },
+        "factcheck_limits": {
+          "budgets_enabled": false,
+          "budget_source": "global",
+          "budget_known": true,
+          "base_seconds": null,
+          "max_seconds": null,
+          "refine_calls": null,
+          "total_queries": null,
+          "search_text_chars": null,
+          "page_size": 20,
+          "claim_portion": 32,
+          "primary_fetches": null,
+          "excerpt_chars": null,
+          "sources": {
+            "flags.budgets_enabled": "global",
+            "limits.factcheck_claim_portion": "default",
+            "limits.factcheck_excerpt_chars": "default",
+            "limits.factcheck_max_queries_total": "default",
+            "limits.factcheck_page_size": "default",
+            "limits.factcheck_primary_fetches": "default",
+            "limits.factcheck_refine_calls": "default",
+            "limits.factcheck_retrieval_seconds": "default",
+            "limits.factcheck_retrieval_seconds_max": "default",
+            "limits.factcheck_search_text_chars": "default"
+          }
+        }
+      }
+    ],
+    "global": {
+      "budgets_enabled": false,
+      "source": "global",
+      "stale": false,
+      "known": true
+    },
+    "pipeline_v2_enabled": true,
+    "pipeline_v2": {
+      "known": true,
+      "enabled": true,
+      "reason": "",
+      "source": "hot PG flags.factcheck_pipeline_v2 → env FACTCHECK_PIPELINE_V2_ENABLED → factory"
+    },
+    "temporal_factcheck_enabled": true,
+    "pg": {
+      "available": true,
+      "global_count": 549,
+      "chat_count": 3,
+      "reason": null,
+      "read_mode": "services.pg_db.PgDatabase pool; transaction(readonly=True); SELECT only"
+    },
+    "model_capacity": {
+      "primary": {
+        "channel": "primary",
+        "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+        "window_tokens": 1000000,
+        "window_source": "unknown_fallback",
+        "evidence_budget_chars": 800000,
+        "output_reserve_tokens": 100000
+      },
+      "fallback": {
+        "channel": "fallback",
+        "model": "deepseek-flash",
+        "window_tokens": 131072,
+        "window_source": "model_map",
+        "evidence_budget_chars": 104857,
+        "output_reserve_tokens": 13107
+      }
+    }
+  },
+  "finished_at": "2026-11-26T23:20:06.201884+00:00",
+  "duration_s": 166.535,
+  "call_budget": {
+    "allowed": true,
+    "max_calls": 26,
+    "remaining": 0,
+    "llm_calls": 3,
+    "search_calls": 8,
+    "page_fetch_calls": 15,
+    "total": 26,
+    "cap_hit": 13,
+    "cap_kinds": [
+      "fetch",
+      "fetch",
+      "fetch",
+      "fetch",
+      "fetch",
+      "llm",
+      "llm",
+      "llm"
+    ],
+    "cap_reached_this_run": false,
+    "cap_denied_calls_this_run": 0,
+    "cap_kinds_this_run": []
+  },
+  "check_call_costs": {
+    "ordinary_factcheck": 17,
+    "multipart_and_short_reply": 34,
+    "original_production_scenario": 14,
+    "production_smoke": 7,
+    "smoke_alt_1": 7,
+    "smoke_alt_2": 7
+  },
+  "check_call_margin": 3,
+  "min_calls_per_check": {
+    "ordinary_factcheck": 20,
+    "multipart_and_short_reply": 37,
+    "original_production_scenario": 17,
+    "production_smoke": 10,
+    "smoke_alt_1": 10,
+    "smoke_alt_2": 10
+  },
+  "safety": {
+    "telegram_bot_class": "StubBot",
+    "telegram_bot_is_stub": true,
+    "real_telegram_bot_constructed": false,
+    "outbound_calls_recorded": 2,
+    "outbound_delivered_to_telegram": 0,
+    "synthetic_chat_id": "SYNTH_CHAT",
+    "real_chat_history_written": false,
+    "production_pg": {
+      "opened": true,
+      "mode": "services.pg_db.PgDatabase pool; transaction(readonly=True); SELECT only",
+      "reason": null,
+      "global_count": 549,
+      "chat_count": 3
+    },
+    "config_persisted": false,
+    "in_memory_overrides_restored": true,
+    "shim_events": {
+      "hot_enter": 6,
+      "hot_exit": 6,
+      "chat_enter": 6,
+      "chat_exit": 6
+    },
+    "provider_calls_allowed": true,
+    "provider_calls_total": 26,
+    "provider_call_cap": 26
+  },
+  "summary": {
+    "observed": 2,
+    "not_observed": 1,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 1,
+      "production": 1,
+      "unavailable": 1
+    },
+    "production_observed": 1
+  }
+}

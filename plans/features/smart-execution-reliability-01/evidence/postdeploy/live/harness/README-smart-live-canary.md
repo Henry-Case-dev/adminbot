@@ -417,3 +417,45 @@ legacy-константа остаётся только маркером ста�
 `observed/production` на синтетической SQLite; поведенческие вызовы
 (`_validation_failures`, `_staged_knn_scope`, `_render_correction_frame`,
 `resolve_local_source`) воспроизведены отдельным in-process probe.
+
+## 1.6.0 — provider follow-up (2026-11-27, evidence-only)
+
+Гейт провайдера закрыт (прежний 401 был промахом окружения probe: ключ `.env`
+вместо hot-config). Добавлены две **provider-backed** проверки; обе требуют
+`--allow-provider-calls` и общего `--max-provider-calls`, иначе честный
+`not_observed`.
+
+- `control_loop_off_provider` (`SXR-L1-01`, группа 3b): production
+  `tool_loop.chat_with_tools` + **реальная модель** + production
+  `read_source_code`. Задача модели — 7 разных чтений по схеме 3/2/1/1.
+  Ассерты: `rounds_used>4`, вызовов `>6`, `>=3` в одном раунде, 7 разных
+  аргументов, каждый `tool_call_id` получил `role:"tool"`, `metered==total`,
+  нет `chain_*`, `not degraded`, финальный текст не заглушка.
+- `local_source_answer_use` (`SXR-L4-01`, группа 6c): production
+  `read_source_code` по deployed-фрагменту (`ChainLimits`) →
+  `DirectChatService._l2_write_answer` → реальный LLM. Ассерты: фрагмент в
+  Writer-payload (`<Tool_Evidence>`), идентификаторы фрагмента в доставленном
+  тексте и **их отсутствие** в контрольном прогоне с посторонним evidence.
+
+Обе проверки берут ключ/модель/адрес из hot-config (`_ensure_hot_key`:
+`ConfigCache._load_all` → `hot_config`), а не из `.env`; при недоступном
+hot-config ключе проверка падает в `not_observed`, а не воспроизводит прежний
+401. Durable-синки usage/analytics/sent-trace отключены подклассом
+(`_provider_client`), `chat_id=None`; в артефакт попадают только длины/хэши
+ключа. При исчерпании капа возвращается маркер
+`CANARY-HARNESS-PROVIDER-BUDGET-EXHAUSTED` (не ответ модели) и ассерт
+`provider_budget_not_hit` проваливается.
+
+Порядок запуска на 2.58.254 (deployed-дерево, один сеанс):
+
+```bash
+cd /var/www/admin_bot
+venv/bin/python /tmp/smart_live_canary.py --repo-path /var/www/admin_bot \
+  --allow-provider-calls --max-provider-calls 8 --check-timeout 400 \
+  --checks control_loop_off_provider,local_source_answer_use,local_source_mismatch \
+  --json-out /tmp/smart.json
+```
+
+Ожидаемо: 5 раундов / 7 вызовов / `metered 7/7`; Writer — 2 HTTP (ответ +
+контроль). Результат волны 2026-11-27:
+`plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/provider-followup-2026-11-27.md`.

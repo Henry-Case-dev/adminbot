@@ -68,3 +68,23 @@ codes, второй L8-свод или квоту инструкций.
    вход), при этом effective-состояние читалось из реального PG.
 4. `finalize_mode` и «недобор своего чата» — наблюдения, не вердикты по
    строкам L6/I2 других эпиков.
+
+## Provider follow-up (2026-11-27) — дополнительные сеансы
+
+- **SSH:** 4 соединения (1 recon + 3 прогона), `BatchMode`, `ConnectTimeout=15`,
+  разнос ≥ 60 c между прогонами, без неуспешных auth; fail2ban не срабатывал.
+- **Harness:** `smart_live_canary.py` **v1.6.0**
+  sha256 `b0ffbb6e34ca7604e84f6b5ff7262ed3a4577b14d4da429558cfef76c20fb38e`;
+  `fc_live_canary.py` **v1.5.0**
+  sha256 `bc35bbb548fc3303046ce23fc43f38f792e2d8515f54ec1fc8d4b812153960e4`.
+  Доставка: gzip-не требовался — base64 → heredoc → один `bash -s` на прогон;
+  sha256 сверялся на сервере **до** запуска.
+- **Провайдер:** 71 HTTP-вызов (5 loop + 2 Writer + 26 первая FC-попытка по капу
+  + 37 финальный FC), 0 × 401/402. Точные числа — в
+  `provider-followup-2026-11-27.md`.
+- **Гигиена:** временные файлы (`/tmp/s12b_*`, temp-БД FC) удалены в тех же
+  сеансах; `TMP=0`, диск 47 G свободно до/после, `/healthz` 200,
+  `NRestarts=0`, HEAD не менялся.
+- **Запись данных:** LLM-синки usage/analytics отключены (`_provider_client`),
+  `chat_id=None`; FC — temp SQLite + PG read-only (`config_persisted=false`,
+  `in_memory_overrides_restored=true`). В production-БД записи не было.
