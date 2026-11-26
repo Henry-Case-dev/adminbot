@@ -17798,7 +17798,7 @@
    "acceptance": "Секреты не попадают в network responses, HTML и логи; промпты видны строго по resource ACL, включая контекст группового чата.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "721bab1000a36c55b59794c36b6aefa6322a367c",
@@ -17820,6 +17820,15 @@
      "artifact_sha256": "a074ab48f977cea66e6974f744c34242b51805486cd62d174422ebafed2d9fef",
      "ref": "m1/m1c-review-r6.md#sha256=a074ab48f977cea66e6974f744c34242b51805486cd62d174422ebafed2d9fef",
      "observation": "Independent review r1..r6 APPROVED_FOR_RELEASE_PREPARATION: prompt text is now decided inside the text owners through a TextScope guard (guard_view/guard_edit/guard_manifest) with PromptTextDenied mapped to one 403, so the six behaviours that leaked in r3 plus the inspector correlation path, the snapshot and the ring all deny for a restricted chat role while a global admin still sees the text; the fallback can no longer swallow a denial; the behavioural invariant exercises 262 routes with a marker planted in every guarded key and no body contains it, with a default-matrix run proving it is not vacuous; the cache inventory was independently reproduced as complete. Deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "b5bb71c7a6e89bbf13de88b6f013725dcf633563",
+     "release": "2.58.252",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.252/deploy-2.58.252.md",
+     "artifact_sha256": "672a5e0ffb194d6c6b4c0bc09434c16b193c469b9d2b6e2e49b01717964b2465",
+     "ref": "release-2.58.252/deploy-2.58.252.md#sha256=672a5e0ffb194d6c6b4c0bc09434c16b193c469b9d2b6e2e49b01717964b2465",
+     "observation": "Deployed the exact b5bb71c7a as 2.58.252 and verified: /healthz 200 local and public with no-store showing 2.58.252, /api/health 200, /api/status 200 polling, identity verified_deployed with deployed_sha == checkout == HEAD and conflict [], manifest previous ffdc6eadf/2.58.251 with deployed_at before process start, unit active with NRestarts 0 and one process, schema v48 with DDL 0 and 0 migrations. All 13 reviewed modules matched their expected blobs on the host (0 mismatches), app.js served equals disk, index carries 18 pins ?v=2.58.252, OpenAPI stayed at 221 paths / 261 operations, catalog 659/121/23 with registry CHECK OK and Settings 477 with an unchanged settings digest (0 rows updated in the window), prompt canon unchanged (fingerprint 10efa51a8dae, seal {}, 113 block digests equal, L1 ce6931304b24), embedding 3072 with 0 model_swap, backup 6.49 GB quick_check ok with the deploy pool reduced to 2 and 50.24 GB free. Restricted-chat probe OBSERVED on real data: a moderator without the prompt grant gets blocks 85 with the subject hidden (29 hidden), block detail 403 naming the key, versions/baseline/diff/source 403, reset/rollback/try/meme POST 403, inspector correlation and snapshot 403, and /api/config 200 without the key, while an admin and a local_admin with a real chat grant still get 200; without initData it is 401. The core/style/expression documents return 200 for the moderator because the deployed default matrix for those categories includes moderator - so the stricter 'documents 403' expectation does not apply to the production default matrix; a 403 for those was proven by SIMULATION with an explicit override on the deployed code and real data (no writes). `_inspector_exact(allow_text=False)` was invoked directly on deployed code and returns text_restricted=global_admin_only_no_key_provenance with empty system/message text while keeping chars and checksum. Journal after restart: 0 traceback, 0 HTTP 500, 0 degraded scope, 0 database-locked, one expected INFO 'prompt text denied' from the probe, and no PromptTextDenied surfacing as 500; two later ERRORs are the pre-existing anticliche_worker source-unavailable class. No secrets in the journal or bundle (the two env matches are a URL and a directory path)."
     }
    ],
    "expected_evidence": [
