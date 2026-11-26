@@ -3126,3 +3126,8 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 
 - The send guard is a regex heuristic: `functools.partial(bot.send_message, ...)`, `getattr(bot, "send_message")`, a saved method reference or `_tg_send.<helper>.send_message` are not flagged. Natural regressions (direct call, `self.`, alias, helper) are caught; an AST-based scan is the recommended follow-up. BACKLOG.
 - The README claim "zero bare primitives" is pinned only for the `_SEND_RE` set; `send_photo`/`send_document` were verified by a one-off scan rather than by the guard. BACKLOG.
+
+## 2.58.254 delta review findings (2026-11-26)
+
+- Trailing whitespace in `test-output/*.txt` evidence files: `git diff --check` is clean for code but not for the evidence tree. BACKLOG (and to be stripped in this release's evidence).
+- A second `persona_short_reply` consumer in `factcheck_orchestrator` delivers through `send_chunked_reply` and `mca_vision` resumes through the registered handler - both verified inside the chokepoint, recorded so a future reviewer does not have to rediscover it.
