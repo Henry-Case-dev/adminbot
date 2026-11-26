@@ -3091,3 +3091,8 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 ## Deploy harness false negatives (2026-11-26, recurring)
 
 - The automatic deploy verdict produced `DEPLOY_FAIL` for the second release in a row while every failing item was a harness classification issue, not a product failure (2.58.250: header case and a legacy predeploy dump in the pool count; 2.58.251: pgrep template, sha256 through a PowerShell text pipe, numstat filename, `l1_match` shape, a PG query against a SQLite-only table, git-sha read from app.js text, cleanup regex). In 2.58.251 this also cost the pre/post settings digest, which had to be replaced by the weaker "zero rows updated in the window" proof. BACKLOG: fix the harness checks so a release is not reported as failed on cosmetics, and keep a machine-readable pre/post settings digest.
+
+## SELF-DIAG pre-read nits (2026-11-26)
+
+- `services/roles.py:265` re-expresses the "global admin" predicate inline instead of calling `is_effective_global_admin_role`. Equivalent today (legacy `admin` via `role_type_of`), but any future touch there must delegate to the canonical predicate rather than drift. BACKLOG.
+- The SELF-DIAG requirement map is still anchored to 2.58.199 (`d20a7f73`); its accepted evidence describes carriers that have since grown (source_reader +3068 lines, checkup_service +738, handlers/checkup +207, diagnostic_collector +136). Live acceptance must be taken on the deployed SHA. BACKLOG / planning hygiene.
