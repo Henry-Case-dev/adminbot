@@ -1,0 +1,2747 @@
+{
+  "schema": "smart-live-canary/2",
+  "harness_version": "1.5.0",
+  "harness": "smart_live_canary",
+  "harness_sha256": "19ac9d06ddccef087eb7bb877d1725278e8d93c940d4d81930528610b0fc42bd",
+  "harness_identity": {
+    "path": "/tmp/s12wmain/h.py",
+    "sha256": "19ac9d06ddccef087eb7bb877d1725278e8d93c940d4d81930528610b0fc42bd",
+    "git_repo": null,
+    "git_relative": null,
+    "git_head": null,
+    "tracked": null,
+    "blob_matches_head": null,
+    "dirty_vs_head": null,
+    "note": "harness file is outside a Git repository"
+  },
+  "started_at": "2026-11-26T22:51:04+00:00",
+  "finished_at": "2026-11-26T22:51:13+00:00",
+  "host": {
+    "platform": "Linux-6.8.0-31-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "pid": 713962,
+    "euid": 0
+  },
+  "repo": {
+    "root": "<repo>",
+    "head": "10f389d74674edb7b743384e0a0695e825189f43",
+    "branch": "HEAD",
+    "origin": "https://github.com/Henry-Case-dev/adminbot",
+    "app_version": "2.58.254",
+    "manifest_present": true,
+    "manifest": {
+      "schema": 1,
+      "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+      "version": "2.58.254",
+      "deployed_at": "2026-11-26T21:21:16.553385Z",
+      "effect": "deploy",
+      "previous_sha": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+      "release_branch": null,
+      "dirty_tracked": false
+    },
+    "harness_sha256": "19ac9d06ddccef087eb7bb877d1725278e8d93c940d4d81930528610b0fc42bd",
+    "clean_tracked": true,
+    "dirty_tracked": false
+  },
+  "flags": {
+    "allow_provider_calls": false,
+    "max_provider_calls": 4,
+    "offline": false,
+    "checkup_unit": "admin_bot",
+    "checks": [
+      "effective_config",
+      "control_loop_off",
+      "caps_on_and_override",
+      "local_source_read",
+      "local_source_mismatch",
+      "i1_spool",
+      "i2_stream",
+      "l8_rollup",
+      "l8_i3_i6",
+      "exp_dod_b"
+    ]
+  },
+  "provider_calls": {
+    "used": 0,
+    "denied": 0
+  },
+  "summary": {
+    "checks": 10,
+    "observed": 8,
+    "production_observed": 8,
+    "not_observed": 2,
+    "error": 0,
+    "by_evidence_class": {
+      "plumbing": 2,
+      "production": 8,
+      "unavailable": 0
+    },
+    "failed_assertions": 0
+  },
+  "checks": [
+    {
+      "id": "effective_config",
+      "title": "Effective config: budgets, caps, model capacity",
+      "req_ids": [
+        "SXR-L1-01",
+        "SXR-K3-01",
+        "SXR-A1-04"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real env/settings + read-only PG bot_settings/chat_profiles",
+      "production_observed": true,
+      "summary": "master budgets OFF во всех реальных чатах, скрытого enforcement нет, capacity-резолвер доступен",
+      "details": {
+        "effective": {},
+        "checks": [],
+        "env": {
+          "BUDGETS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "TOOL_CHAIN_LIMITS_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_TOTAL_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_METERED_CALLS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_MAX_SAME_CALL": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "CHAT_UNKNOWN_MODEL_WINDOW": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "MODEL_CAPACITY_RESOLVER_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "SOURCE_READ_ENABLED": {
+            "in_process_env": false,
+            "in_env_file": false,
+            "value": null
+          },
+          "LLM_MODEL_NAME": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "deepseek-v4-flash"
+          },
+          "LLM_BASE_URL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "https://nano-gpt.com/api/v1"
+          },
+          "LLM_FALLBACK_MODEL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "deepseek-v4-flash"
+          },
+          "LLM_FALLBACK_BASE_URL": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "https://api.deepseek.com"
+          },
+          "POSTGRES_DSN": {
+            "in_process_env": true,
+            "in_env_file": true
+          },
+          "DB_PATH": {
+            "in_process_env": true,
+            "in_env_file": true,
+            "value": "local_database.db"
+          },
+          "ADMINBOT_DEPLOYER": {
+            "in_process_env": false,
+            "in_env_file": false
+          }
+        },
+        "factory": {
+          "BUDGETS_ENABLED": true,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0,
+          "CHAT_UNKNOWN_MODEL_WINDOW": 1000000,
+          "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+          "SOURCE_READ_ENABLED": true
+        },
+        "persisted_layer_loaded": true,
+        "master_global": {
+          "budgets_enabled": false,
+          "source": "global",
+          "stale": false,
+          "known": true
+        },
+        "real_chats": [
+          "chat-39b94607",
+          "chat-bb8fd239",
+          "chat-316e52ba"
+        ],
+        "master_per_chat": [
+          {
+            "chat": "chat-c29f51e6",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          },
+          {
+            "chat": "chat-f42f8a1b",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "chat",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "budgets": {
+              "budgets_enabled": false,
+              "source": "global",
+              "stale": false,
+              "known": true
+            },
+            "chain_limits": {
+              "budgets_enabled": false,
+              "limits_enforced": false,
+              "max_total_calls": 0,
+              "max_metered_calls": 0,
+              "max_same_call": 0,
+              "fuse_seconds": 0.0
+            }
+          }
+        ],
+        "budget_flag_contract": {
+          "key": "budgets_enabled",
+          "resolver": "services.budget_gate.resolve_budgets().as_meta()",
+          "source_priority": "chat override → global → settings.BUDGETS_ENABLED"
+        },
+        "master_per_chat_flags": [
+          {
+            "chat": "chat-c29f51e6",
+            "budgets_enabled": false,
+            "source": "chat",
+            "known": true
+          },
+          {
+            "chat": "chat-f42f8a1b",
+            "budgets_enabled": false,
+            "source": "chat",
+            "known": true
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "budgets_enabled": false,
+            "source": "global",
+            "known": true
+          }
+        ],
+        "a1_04": {
+          "req_id": "SXR-A1-04",
+          "source": "read-only PG chat_profiles + services.budget_gate.resolve_budgets(chat_id)",
+          "factory_settings": {
+            "BUDGETS_ENABLED": true,
+            "TOOL_CHAIN_LIMITS_ENABLED": true,
+            "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+            "MCA_TOOL_MAX_METERED_CALLS": 0,
+            "MCA_TOOL_MAX_SAME_CALL": 0,
+            "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0,
+            "CHAT_UNKNOWN_MODEL_WINDOW": 1000000,
+            "MODEL_CAPACITY_RESOLVER_ENABLED": true,
+            "SOURCE_READ_ENABLED": true
+          },
+          "real_chats": [
+            "chat-39b94607",
+            "chat-bb8fd239",
+            "chat-316e52ba"
+          ],
+          "per_chat_effective": [
+            {
+              "chat": "chat-c29f51e6",
+              "budgets_enabled": false,
+              "source": "chat",
+              "known": true
+            },
+            {
+              "chat": "chat-f42f8a1b",
+              "budgets_enabled": false,
+              "source": "chat",
+              "known": true
+            },
+            {
+              "chat": "chat-e6b88c2c",
+              "budgets_enabled": false,
+              "source": "global",
+              "known": true
+            }
+          ],
+          "note": "effective chat/global values on deployed code; chat IDs redacted; factory settings recorded separately"
+        },
+        "chain_limits_global": {
+          "budgets_enabled": true,
+          "limits_enforced": true,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "chat_model": {
+          "base_url_host": "nano-gpt.com",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "fallback_model": "deepseek-flash",
+          "fallback_configured": true
+        },
+        "capacity_legacy": {
+          "value": 1000000,
+          "source": "unknown_fallback"
+        },
+        "capacity_async": {
+          "provider": "nanogpt",
+          "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+          "effective_window": 1000000,
+          "declared_window": null,
+          "runtime_window": null,
+          "max_output_tokens": null,
+          "source": "estimated_unknown",
+          "confidence": "estimated",
+          "override_value": null,
+          "proven_limit": null,
+          "clamped_by_proven_limit": false,
+          "fallback_used": false,
+          "window_verified": false,
+          "window_estimated": true,
+          "supports_reasoning": null,
+          "supports_tool_calling": null,
+          "supports_json_mode": null,
+          "output_token_field": null,
+          "output_field_source": "default",
+          "max_output_source": null
+        },
+        "effective_window": [
+          1000000,
+          "unknown_fallback"
+        ],
+        "possible_env_overrides": {},
+        "unexpected_errors": [],
+        "assertions": [
+          {
+            "name": "persisted_config_readable",
+            "ok": true,
+            "detail": "PG config layer read (read-only)"
+          },
+          {
+            "name": "real_chats_discovered",
+            "ok": true,
+            "detail": "count=3"
+          },
+          {
+            "name": "master_global_known",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "master_global_off",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-39b94607",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'chat', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-bb8fd239",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'chat', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "chat_budgets_off:chat-316e52ba",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'source': 'global', 'stale': False, 'known': True}"
+          },
+          {
+            "name": "a1_04_effective_per_chat",
+            "ok": true,
+            "detail": "{'real_chats': 3, 'resolved': 3, 'values': [{'chat': 'chat-39b94607', 'budgets_enabled': False, 'source': 'chat', 'known': True}, {'chat': 'chat-bb8fd239', 'budgets_enabled': False, 'source': 'chat', 'known': True}, {'chat': 'chat-316e52ba', 'budgets_enabled': False, 'source': 'global', 'known': True}]}"
+          },
+          {
+            "name": "chain_limits_global_no_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "chain_limits_global_no_fuse",
+            "ok": true,
+            "detail": "{'budgets_enabled': True, 'limits_enforced': True, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "legacy_unknown_not_16384",
+            "ok": true,
+            "detail": "legacy=1000000"
+          },
+          {
+            "name": "no_unexpected_errors",
+            "ok": true,
+            "detail": ""
+          }
+        ]
+      },
+      "duration_s": 3.682
+    },
+    {
+      "id": "control_loop_off",
+      "title": "Tool loop OFF: >4 rounds, >6 calls, 3-in-round",
+      "req_ids": [
+        "SXR-L1-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "production code executed with scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-источник/LLM не наблюдался (production-код исполнен на scripted doubles/синтетическом входе): OFF-контракт подтверждён: 5 раундов, 7 вызовов (3 в одном раунде), все получили результат, cap-скипов нет",
+      "details": {
+        "self_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "deployed_matches_checkout": true,
+          "repo": "Henry-Case-dev/adminbot",
+          "ref": "",
+          "note": "читается проверенный локальный код работающей версии: deployed SHA совпадает с checkout"
+        },
+        "effective_limits": {
+          "budgets_enabled": false,
+          "limits_enforced": false,
+          "max_total_calls": 0,
+          "max_metered_calls": 0,
+          "max_same_call": 0,
+          "fuse_seconds": 0.0
+        },
+        "budgets_enabled_for_chat": false,
+        "loop": {
+          "total": 7,
+          "statuses": {
+            "ok": 7
+          },
+          "chain_denied": 0,
+          "duplicates": 0,
+          "sequence": {
+            "requested": 7,
+            "tool_messages": 7,
+            "missing_tool_messages": [],
+            "every_call_got_result": true,
+            "source": "scripted_llm"
+          },
+          "all_dispatched_have_envelope": true,
+          "reasons": [],
+          "rounds_used": 5,
+          "degraded": false,
+          "reason": "ok",
+          "finalize_mode": "",
+          "final_chars": 43,
+          "llm_rounds": 5,
+          "scripted_round_sizes": [
+            3,
+            1,
+            1,
+            2,
+            0
+          ],
+          "metered_envelopes": 7,
+          "evidence_window_entries": 7
+        },
+        "assertions": [
+          {
+            "name": "budgets_effectively_off",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "no_volume_caps",
+            "ok": true,
+            "detail": "{'budgets_enabled': False, 'limits_enforced': False, 'max_total_calls': 0, 'max_metered_calls': 0, 'max_same_call': 0, 'fuse_seconds': 0.0}"
+          },
+          {
+            "name": "rounds_gt_4",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "calls_gt_6",
+            "ok": true,
+            "detail": "7"
+          },
+          {
+            "name": "three_calls_in_one_round",
+            "ok": true,
+            "detail": "[3, 1, 1, 2, 0]"
+          },
+          {
+            "name": "multi_call_single_round",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "every_call_got_result",
+            "ok": true,
+            "detail": "{'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "no_chain_cap_skip",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "no_duplicate_skips",
+            "ok": true,
+            "detail": "{'total': 7, 'statuses': {'ok': 7}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': []}"
+          },
+          {
+            "name": "usage_accounting_preserved",
+            "ok": true,
+            "detail": "{'metered': 7, 'total': 7}"
+          },
+          {
+            "name": "not_degraded",
+            "ok": true,
+            "detail": "ok"
+          },
+          {
+            "name": "final_answer_present",
+            "ok": true,
+            "detail": "canary final answer: все фрагменты получены"
+          },
+          {
+            "name": "no_network_needed",
+            "ok": true,
+            "detail": "[{'tool': 'read_source_code', 'stage': 'fetch', 'effective_limit': 200000, 'limit_source': 'window', 'used': 424, 'total': 3665, 'truncated': True, 'why': 'over_window', 'retrievable_remainder': 3651, 'unit': 'lines', 'candidates_total': 0, 'candidates_kept': 0, 'window_source': 'unknown_fallback', 'capacity_source': 'window', 'turn_capped': False, 'source_read_level': 'selected', 'ver…[clipped]"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 1.854
+    },
+    {
+      "id": "caps_on_and_override",
+      "title": "Budgets ON defaults + operator override",
+      "req_ids": [
+        "SXR-L1-01"
+      ],
+      "status": "not_observed",
+      "evidence_class": "plumbing",
+      "evidence_reason": "production code executed with scripted doubles/synthetic input; not production evidence",
+      "production_observed": false,
+      "summary": "plumbing-контракт подтверждён; production-источник/LLM не наблюдался (production-код исполнен на scripted doubles/синтетическом входе): budgets ON без политики не режет; операторский override даёт структурные cap/same_call ответы; значения восстановлены",
+      "details": {
+        "restored_from": {
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0
+        },
+        "budgets_on_factory_caps": {
+          "total": 7,
+          "statuses": {
+            "ok": 7
+          },
+          "chain_denied": 0,
+          "duplicates": 0,
+          "sequence": {
+            "requested": 7,
+            "tool_messages": 7,
+            "missing_tool_messages": [],
+            "every_call_got_result": true,
+            "source": "scripted_llm"
+          },
+          "all_dispatched_have_envelope": true,
+          "reasons": [],
+          "rounds_used": 5,
+          "degraded": false,
+          "reason": "ok",
+          "llm_rounds": 5
+        },
+        "budgets_on_override": {
+          "total": 6,
+          "statuses": {
+            "ok": 4,
+            "denied": 2
+          },
+          "chain_denied": 2,
+          "duplicates": 1,
+          "sequence": {
+            "requested": 6,
+            "tool_messages": 3,
+            "missing_tool_messages": [
+              "cap_3",
+              "cap_4",
+              "cap_repeat"
+            ],
+            "every_call_got_result": false,
+            "source": "scripted_llm"
+          },
+          "all_dispatched_have_envelope": true,
+          "reasons": [
+            "chain_call_limit"
+          ],
+          "rounds_used": 2,
+          "degraded": true,
+          "reason": "chain_call_limit",
+          "finalize_mode": "llm",
+          "text": "canary final answer",
+          "llm_rounds": 2
+        },
+        "restored_after": {
+          "MCA_TOOL_MAX_TOTAL_CALLS": 0,
+          "MCA_TOOL_MAX_METERED_CALLS": 0,
+          "MCA_TOOL_MAX_SAME_CALL": 0,
+          "TOOL_CHAIN_LIMITS_ENABLED": true,
+          "MCA_TOOL_CHAIN_TIMEOUT_SECONDS": 0.0
+        },
+        "budgets_after_restore": {
+          "budgets_enabled": false,
+          "source": "global",
+          "stale": false,
+          "known": true
+        },
+        "assertions": [
+          {
+            "name": "on_factory_caps_no_skip",
+            "ok": true,
+            "detail": "[]"
+          },
+          {
+            "name": "on_factory_caps_no_duplicates",
+            "ok": true,
+            "detail": "{'total': 7, 'statuses': {'ok': 7}, 'chain_denied': 0, 'duplicates': 0, 'sequence': {'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}, 'all_dispatched_have_envelope': True, 'reasons': []}"
+          },
+          {
+            "name": "on_factory_caps_rounds_gt_4",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "on_factory_caps_every_call_result",
+            "ok": true,
+            "detail": "{'requested': 7, 'tool_messages': 7, 'missing_tool_messages': [], 'every_call_got_result': True, 'source': 'scripted_llm'}"
+          },
+          {
+            "name": "on_factory_caps_not_degraded",
+            "ok": true,
+            "detail": "ok"
+          },
+          {
+            "name": "override_policy_seen",
+            "ok": true,
+            "detail": "['chain_call_limit']"
+          },
+          {
+            "name": "override_every_call_has_result",
+            "ok": true,
+            "detail": "{'envelopes': 6, 'requested': 6, 'sequence': {'requested': 6, 'tool_messages': 3, 'missing_tool_messages': ['cap_3', 'cap_4', 'cap_repeat'], 'every_call_got_result': False, 'source': 'scripted_llm'}}"
+          },
+          {
+            "name": "override_degraded_honestly",
+            "ok": true,
+            "detail": "chain_call_limit"
+          },
+          {
+            "name": "override_no_hidden_exception",
+            "ok": true,
+            "detail": "canary final answer"
+          },
+          {
+            "name": "override_limits_meta",
+            "ok": true,
+            "detail": "2"
+          },
+          {
+            "name": "settings_restored",
+            "ok": true,
+            "detail": "{'before': {'MCA_TOOL_MAX_TOTAL_CALLS': 0, 'MCA_TOOL_MAX_METERED_CALLS': 0, 'MCA_TOOL_MAX_SAME_CALL': 0, 'TOOL_CHAIN_LIMITS_ENABLED': True, 'MCA_TOOL_CHAIN_TIMEOUT_SECONDS': 0.0}, 'after': {'MCA_TOOL_MAX_TOTAL_CALLS': 0, 'MCA_TOOL_MAX_METERED_CALLS': 0, 'MCA_TOOL_MAX_SAME_CALL': 0, 'TOOL_CHAIN_LIMITS_ENABLED': True, 'MCA_TOOL_CHAIN_TIMEOUT_SECONDS': 0.0}}"
+          },
+          {
+            "name": "tool_loop_settings_restored",
+            "ok": true,
+            "detail": "Settings"
+          },
+          {
+            "name": "budget_gate_restored",
+            "ok": true,
+            "detail": "budgets_enabled"
+          }
+        ],
+        "plumbing_pass": true
+      },
+      "duration_s": 2.087
+    },
+    {
+      "id": "local_source_read",
+      "title": "Local own-code read with deployed identity",
+      "req_ids": [
+        "SXR-L4-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real deployed-tree read via production read_source_code",
+      "production_observed": true,
+      "summary": "локальный verified-источник прочитан без GitHub; repo/commit/path совпадают с deployed SHA",
+      "details": {
+        "runtime_identity": {
+          "source": "local",
+          "ref_source": "deployed_sha",
+          "verification": "verified_running",
+          "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "checkout_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "deployed_matches_checkout": true,
+          "revision_kind": "checkout",
+          "repo": "Henry-Case-dev/adminbot",
+          "note": "читается проверенный локальный код работающей версии: deployed SHA совпадает с checkout",
+          "selection_reason": ""
+        },
+        "repo": {
+          "head": "10f389d74674edb7b743384e0a0695e825189f43",
+          "branch": "HEAD",
+          "app_version": "2.58.254",
+          "manifest_present": true,
+          "manifest_deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "manifest_version": "2.58.254",
+          "manifest_dirty_tracked": false
+        },
+        "payload": {
+          "status": "ok",
+          "stage": "fetch",
+          "verified": true,
+          "source_kind": "file",
+          "network_calls": 0,
+          "repo": "Henry-Case-dev/adminbot",
+          "commit": "10f389d74674edb7b743384e0a0695e825189f43",
+          "path": "services/tool_loop.py",
+          "line_range": [
+            28,
+            2585
+          ],
+          "snippet_chars": 124108,
+          "read_level": "selected",
+          "error": null,
+          "symbol_present": true
+        },
+        "evidence_limits": [
+          {
+            "tool": "read_source_code",
+            "stage": "fetch",
+            "effective_limit": 200000,
+            "limit_source": "window",
+            "used": 124108,
+            "total": 2585,
+            "truncated": false,
+            "why": "",
+            "retrievable_remainder": 0,
+            "unit": "lines",
+            "candidates_total": 0,
+            "candidates_kept": 0,
+            "window_source": "unknown_fallback",
+            "capacity_source": "window",
+            "turn_capped": false,
+            "source_read_level": "selected",
+            "verified": true,
+            "budgets_enforced": false,
+            "budget_scope_chat": 0,
+            "budget_policy_failed": false,
+            "network_calls": 0
+          }
+        ],
+        "assertions": [
+          {
+            "name": "local_source_selected",
+            "ok": true,
+            "detail": "local"
+          },
+          {
+            "name": "local_source_verified",
+            "ok": true,
+            "detail": "verified_running"
+          },
+          {
+            "name": "deployed_sha_matches_checkout",
+            "ok": true,
+            "detail": "True"
+          },
+          {
+            "name": "manifest_matches_deployed_sha",
+            "ok": true,
+            "detail": "{'manifest': '10f389d74674edb7b743384e0a0695e825189f43', 'identity': '10f389d74674edb7b743384e0a0695e825189f43'}"
+          },
+          {
+            "name": "git_head_matches_deployed",
+            "ok": true,
+            "detail": "{'head': '10f389d74674edb7b743384e0a0695e825189f43', 'deployed': '10f389d74674edb7b743384e0a0695e825189f43'}"
+          },
+          {
+            "name": "local_read_ok",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'line_range': [28, 2585], 'snippet_chars': 124108, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_verified_in_prod",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'line_range': [28, 2585], 'snippet_chars': 124108, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_no_network",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'line_range': [28, 2585], 'snippet_chars': 124108, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_symbol_present",
+            "ok": true,
+            "detail": "{'status': 'ok', 'stage': 'fetch', 'verified': True, 'source_kind': 'file', 'network_calls': 0, 'repo': 'Henry-Case-dev/adminbot', 'commit': '10f389d74674edb7b743384e0a0695e825189f43', 'path': 'services/tool_loop.py', 'line_range': [28, 2585], 'snippet_chars': 124108, 'read_level': 'selected', 'error': None, 'symbol_present': True}"
+          },
+          {
+            "name": "local_read_commit_matches_deployed",
+            "ok": true,
+            "detail": "{'payload': '10f389d74674edb7b743384e0a0695e825189f43', 'deployed': '10f389d74674edb7b743384e0a0695e825189f43'}"
+          },
+          {
+            "name": "local_read_repo_matches_self",
+            "ok": true,
+            "detail": "{'payload': 'Henry-Case-dev/adminbot', 'identity': 'Henry-Case-dev/adminbot'}"
+          },
+          {
+            "name": "local_read_uses_canonical_path",
+            "ok": true,
+            "detail": "services/tool_loop.py"
+          }
+        ]
+      },
+      "duration_s": 0.234
+    },
+    {
+      "id": "local_source_mismatch",
+      "title": "Foreign checkout (other SHA) is not reported as running code",
+      "req_ids": [
+        "SXR-L4-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real production resolver on a real foreign git checkout (read-only, /tmp removed)",
+      "production_observed": true,
+      "summary": "отдельный checkout с чужим SHA читается как local_snapshot (local_unverified), не как verified_running; deployed SHA не подменяется, сети нет",
+      "details": {
+        "control_runtime_identity": {
+          "source": "local",
+          "verification": "verified_running",
+          "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "checkout_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+          "deployed_matches_checkout": true
+        },
+        "foreign_checkout": {
+          "sha": "d29a378127ebb1edcd77f8fa14336fd91f9c094a",
+          "differs_from_deployed": true,
+          "dirty": false,
+          "origin": "Henry-Case-dev/adminbot"
+        },
+        "foreign_record": {
+          "schema": 1,
+          "root_source": "configured",
+          "is_runtime_root": false,
+          "repo_origin": "Henry-Case-dev/adminbot",
+          "repo_origin_match": true,
+          "git_present": true,
+          "identity_code": "local_unverified",
+          "deployed_sha": null,
+          "checkout_sha": "d29a378127ebb1edcd77f8fa14336fd91f9c094a",
+          "dirty": false,
+          "revision": "d29a378127ebb1edcd77f8fa14336fd91f9c094a",
+          "revision_kind": "checkout",
+          "verification": "local_snapshot",
+          "version_verified": false,
+          "commit_bound": true,
+          "usable": true,
+          "reason": "",
+          "note": "читается локальный snapshot; это не доказательство версии работающего процесса",
+          "local_source_verification": "local_unverified"
+        },
+        "resolve_error": null,
+        "foreign_file_read": {
+          "ok": true,
+          "path": "services/tool_loop.py",
+          "size": 552,
+          "endpoint": "local_snapshot",
+          "network_calls": 0,
+          "served_from_foreign_root": false
+        },
+        "assertions": [
+          {
+            "name": "deployed_runtime_identity_known",
+            "ok": true,
+            "detail": "{'source': 'local', 'verification': 'verified_running', 'deployed_sha': '10f389d74674edb7b743384e0a0695e825189f43', 'checkout_sha': '10f389d74674edb7b743384e0a0695e825189f43', 'deployed_matches_checkout': True}"
+          },
+          {
+            "name": "foreign_checkout_has_own_sha",
+            "ok": true,
+            "detail": "{'sha': 'd29a378127ebb1edcd77f8fa14336fd91f9c094a', 'differs_from_deployed': True, 'dirty': False, 'origin': 'Henry-Case-dev/adminbot'}"
+          },
+          {
+            "name": "record_usable_but_not_running",
+            "ok": true,
+            "detail": "{'usable': True, 'verification': 'local_snapshot'}"
+          },
+          {
+            "name": "revision_is_foreign_sha",
+            "ok": true,
+            "detail": "{'revision': 'd29a378127ebb1edcd77f8fa14336fd91f9c094a', 'foreign': 'd29a378127ebb1edcd77f8fa14336fd91f9c094a', 'deployed': '10f389d74674edb7b743384e0a0695e825189f43'}"
+          },
+          {
+            "name": "not_claimed_verified_deployed",
+            "ok": true,
+            "detail": "{'local_source_verification': 'local_unverified', 'version_verified': False}"
+          },
+          {
+            "name": "foreign_root_is_not_runtime_root",
+            "ok": true,
+            "detail": "False"
+          },
+          {
+            "name": "foreign_bytes_readable_without_network",
+            "ok": true,
+            "detail": "{'ok': True, 'path': 'services/tool_loop.py', 'size': 552, 'endpoint': 'local_snapshot', 'network_calls': 0, 'served_from_foreign_root': False}"
+          }
+        ]
+      },
+      "duration_s": 0.011
+    },
+    {
+      "id": "i1_spool",
+      "title": "I1 journal/spool read-only observation",
+      "req_ids": [
+        "SXR-I1-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only SQLite attempt rows + real journal window",
+      "production_observed": true,
+      "summary": "журнал попыток доступен, последняя попытка читается, spool пуст (идемпотентный дренаж), маркеров недоступности журнала нет",
+      "details": {
+        "sqlite_readable": true,
+        "attempt_table_exists": true,
+        "attempt_query_error": null,
+        "attempts": {
+          "table": "meme_initiative_attempt",
+          "total": 134672,
+          "last_ts": 1795733193
+        },
+        "last_attempts": [
+          {
+            "attempt_id": "c5921abf21d042c98dd82e448ed8de6a",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795733193,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          },
+          {
+            "attempt_id": "3df6eebe6c584b029ac91235c0a26e50",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795733193,
+            "stage": "skipped",
+            "outcome": "skipped",
+            "reason_code": "cooldown_active",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {
+              "attempt_mode": "automatic",
+              "mode": "automatic"
+            },
+            "detail": "{\"attempt_mode\":\"automatic\",\"mode\":\"automatic\"}"
+          },
+          {
+            "attempt_id": "f58a622f685047deb21b750000f4017a",
+            "chat": "chat-c29f51e6",
+            "ts": 1795733193,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          },
+          {
+            "attempt_id": "bbd6cba7b5074033aa2b132a5ec4da51",
+            "chat": "chat-c29f51e6",
+            "ts": 1795733193,
+            "stage": "skipped",
+            "outcome": "skipped",
+            "reason_code": "cooldown_active",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {
+              "attempt_mode": "automatic",
+              "mode": "automatic"
+            },
+            "detail": "{\"attempt_mode\":\"automatic\",\"mode\":\"automatic\"}"
+          },
+          {
+            "attempt_id": "db75228e7b184e6fb80fbb02ee246baa",
+            "chat": "chat-f42f8a1b",
+            "ts": 1795733097,
+            "stage": "considered",
+            "outcome": "passed",
+            "reason_code": "",
+            "limit_source": "",
+            "limit_value": null,
+            "facts": {},
+            "detail": ""
+          }
+        ],
+        "last_attempt_display": {
+          "mode": null,
+          "visible_ts": 1795733193,
+          "outcome": "passed",
+          "reason_code": "",
+          "stage": "considered"
+        },
+        "spool": {
+          "exists": false,
+          "rows": 0,
+          "bad_rows": 0,
+          "file": "local_database.db.attempts.pending.jsonl"
+        },
+        "journal_markers_in_window": {
+          "journal_spooled": 0,
+          "attempt_lost": 0,
+          "journal_read_failed": 0,
+          "operational_error": 0
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "attempt_table_present",
+            "ok": true,
+            "detail": "{'table': 'meme_initiative_attempt', 'total': 134672, 'last_ts': 1795733193}"
+          },
+          {
+            "name": "attempt_query_ok",
+            "ok": true,
+            "detail": ""
+          },
+          {
+            "name": "attempt_aggregate_readable",
+            "ok": true,
+            "detail": "{'aggregate_rows': 1, 'summary': {'c': 134672, 'last_ts': 1795733193, 'last_stage': 'summary'}, 'query_error': None}"
+          },
+          {
+            "name": "attempt_rows_present",
+            "ok": true,
+            "detail": "{'table': 'meme_initiative_attempt', 'total': 134672, 'last_ts': 1795733193}"
+          },
+          {
+            "name": "last_attempt_state_present",
+            "ok": true,
+            "detail": "[{'attempt_id': 'c5921abf21d042c98dd82e448ed8de6a', 'chat': 'chat-bb8fd239', 'ts': 1795733193, 'stage': 'considered', 'outcome': 'passed', 'reason_code': '', 'limit_source': '', 'limit_value': None, 'facts': {}, 'detail': ''}]"
+          },
+          {
+            "name": "spool_drained",
+            "ok": true,
+            "detail": "{'exists': False, 'rows': 0, 'bad_rows': 0, 'file': 'local_database.db.attempts.pending.jsonl'}"
+          },
+          {
+            "name": "journal_window_readable",
+            "ok": true,
+            "detail": "{'log_state': 'ok', 'journal_state': 'ok', 'chars': 1392}"
+          },
+          {
+            "name": "journal_write_healthy",
+            "ok": true,
+            "detail": "{'journal_spooled': 0, 'attempt_lost': 0, 'journal_read_failed': 0, 'operational_error': 0}"
+          },
+          {
+            "name": "accumulated_rows_preserved",
+            "ok": true,
+            "detail": "{'total': 134672, 'markers': {'journal_spooled': 0, 'attempt_lost': 0, 'journal_read_failed': 0, 'operational_error': 0}}"
+          },
+          {
+            "name": "last_attempt_displayable",
+            "ok": true,
+            "detail": "{'mode': None, 'visible_ts': 1795733193, 'outcome': 'passed', 'reason_code': '', 'stage': 'considered'}"
+          }
+        ]
+      },
+      "duration_s": 0.06
+    },
+    {
+      "id": "i2_stream",
+      "title": "I2 fresh stream cursor/lag read-only observation",
+      "req_ids": [
+        "SXR-I2-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only SQLite durable payload/cursors/backlog",
+      "production_observed": true,
+      "summary": "durable cursor/scope, backlog, измеренный lag и терминальные drain-циклы прочитаны без записи",
+      "details": {
+        "job_kind": "experience.review",
+        "sqlite_readable": true,
+        "recent_jobs": [
+          {
+            "job_id": "07f817cc1f5642c588…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795732592,
+            "finished_at": 1795732614,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 1,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 1963856,
+              "fresh_stream_pending_rows": 0,
+              "semantic_batches_run": 2,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 7,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 2,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 11,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 53,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 2,
+                "low_confidence": 2
+              },
+              "semantic_rejected": 4,
+              "semantic_rows_eligible": 0,
+              "semantic_rows_ineligible": 1,
+              "semantic_rows_read": 54,
+              "semantic_scanned": 54,
+              "semantic_selected": 51,
+              "semantic_throughput_rows": 1,
+              "semantic_truncated": 0,
+              "semantic_truncated_chats": 0,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 0,
+              "semantic_truncation_reasons": {},
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "be8cb4c9837d4174b2…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795731693,
+            "finished_at": 1795731900,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 1,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 1963855,
+              "fresh_stream_pending_rows": 0,
+              "semantic_batches_run": 5,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 15,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 0,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 46,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 2,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 1,
+              "semantic_parse_reasons": {
+                "json_error": 1
+              },
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 13,
+                "low_confidence": 18
+              },
+              "semantic_rejected": 31,
+              "semantic_rows_eligible": 437,
+              "semantic_rows_ineligible": 43,
+              "semantic_rows_read": 482,
+              "semantic_scanned": 2,
+              "semantic_selected": 438,
+              "semantic_throughput_rows": 360,
+              "semantic_truncated": 1,
+              "semantic_truncated_chats": 1,
+              "semantic_truncated_recovered": 1,
+              "semantic_truncated_retries": 1,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 1
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "b8ab6f443f6d4c8e99…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795730792,
+            "finished_at": 1795730812,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 1,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 1964215,
+              "fresh_stream_pending_rows": 0,
+              "semantic_batches_run": 1,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 3,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 2,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 5,
+              "semantic_fresh_batches": 0,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 0,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 0,
+              "semantic_parse_reasons": {},
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "hearsay_or_joke": 2
+              },
+              "semantic_rejected": 2,
+              "semantic_rows_eligible": 17,
+              "semantic_rows_ineligible": 4,
+              "semantic_rows_read": 21,
+              "semantic_scanned": 3,
+              "semantic_selected": 17,
+              "semantic_throughput_rows": 21,
+              "semantic_truncated": 0,
+              "semantic_truncated_chats": 0,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 0,
+              "semantic_truncation_reasons": {},
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "584e3402b4944c2f9f…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795729893,
+            "finished_at": 1795729927,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 1,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 1964215,
+              "fresh_stream_pending_rows": 18,
+              "semantic_batches_run": 2,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 1,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 1,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 2,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 9,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 1,
+              "semantic_parse_reasons": {
+                "json_error": 1
+              },
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "low_confidence": 1
+              },
+              "semantic_rejected": 1,
+              "semantic_rows_eligible": 112,
+              "semantic_rows_ineligible": 11,
+              "semantic_rows_read": 132,
+              "semantic_scanned": 27,
+              "semantic_selected": 119,
+              "semantic_throughput_rows": 0,
+              "semantic_truncated": 0,
+              "semantic_truncated_chats": 0,
+              "semantic_truncated_recovered": 0,
+              "semantic_truncated_retries": 0,
+              "semantic_truncation_reasons": {},
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          },
+          {
+            "job_id": "7a53d2b1d8484845ad…[clipped]",
+            "status": "completed",
+            "attempt": 1,
+            "created_at": 1795728993,
+            "finished_at": 1795729150,
+            "counters": {
+              "archive_directions": 0,
+              "archive_llm_unavailable": 0,
+              "archive_rows_scanned": 0,
+              "archive_skipped_fresh_backlog": 1,
+              "archive_write_failures": 0,
+              "fresh_stream_lag_rows": 1964219,
+              "fresh_stream_pending_rows": 0,
+              "semantic_batches_run": 6,
+              "semantic_budget_exhausted": 0,
+              "semantic_candidates": 27,
+              "semantic_catch_up_runs": 1,
+              "semantic_chats_deferred": 0,
+              "semantic_chats_disabled": 0,
+              "semantic_chats_empty": 0,
+              "semantic_discover_errors": 0,
+              "semantic_discovery_backpressure": 0,
+              "semantic_discovery_catchup": 0,
+              "semantic_duplicates": 0,
+              "semantic_extracted": 47,
+              "semantic_fresh_batches": 1,
+              "semantic_fresh_lanes": 0,
+              "semantic_fresh_lanes_merged": 0,
+              "semantic_fresh_rows": 17,
+              "semantic_llm_unavailable": 0,
+              "semantic_parse_invalid": 1,
+              "semantic_parse_reasons": {
+                "json_error": 1
+              },
+              "semantic_parse_valid_empty": 0,
+              "semantic_pending_reconciled": 0,
+              "semantic_read_errors": 0,
+              "semantic_reject_reasons": {
+                "low_confidence": 11,
+                "hearsay_or_joke": 9
+              },
+              "semantic_rejected": 20,
+              "semantic_rows_eligible": 541,
+              "semantic_rows_ineligible": 61,
+              "semantic_rows_read": 619,
+              "semantic_scanned": 31,
+              "semantic_selected": 557,
+              "semantic_throughput_rows": 482,
+              "semantic_truncated": 1,
+              "semantic_truncated_chats": 2,
+              "semantic_truncated_recovered": 1,
+              "semantic_truncated_retries": 1,
+              "semantic_truncation_reasons": {
+                "truncated_reasoning": 1
+              },
+              "semantic_write_failures": 0,
+              "semantic_write_skipped": 0
+            },
+            "has_payload": true
+          }
+        ],
+        "progress_snapshot": {
+          "backlog_rows": 0,
+          "backlog_chats": 0,
+          "pending_rows": 0,
+          "pending_chats": 0,
+          "actionable_rows": 0,
+          "actionable_chats": 0,
+          "lag_seconds": 125312695,
+          "lag_seconds_source": "cursor_distance",
+          "deferred_chats": 0,
+          "next_retry_at": 0,
+          "retry_due_chats": 1,
+          "fresh_deferred_chats": 0,
+          "fresh_ready_chats": 1,
+          "watermark": 2441322,
+          "fresh_lanes": 1,
+          "truncated_chats": 2,
+          "stage_status": "partial",
+          "partial": true,
+          "partial_reasons": [
+            "deferred"
+          ],
+          "lag_rows": 1963856,
+          "lag_chats": 1,
+          "lag_actionable_rows": 1963856,
+          "lag_actionable_chats": 1,
+          "lag_source": "cursor_distance",
+          "lag_measured_at": 1795732593,
+          "lag_partial": false,
+          "lag_rows_by_chat": {
+            "-1002661910336": 1963856
+          },
+          "lag_ready_rows": 1963856,
+          "lag_ready_chats": 1,
+          "lag_ready_source": "rows_by_chat"
+        },
+        "semantic_backlog": {
+          "pending_rows": 1963856,
+          "lag_rows": 1963856,
+          "lag_ready_rows": 1963856,
+          "retry_due_chats": 1,
+          "next_retry_at": 0,
+          "rows": 1963856,
+          "chats": 1,
+          "reason": "pending"
+        },
+        "cursors": [
+          {
+            "chat": "chat-f42f8a1b",
+            "cursor": 126675,
+            "max_id": 2441328,
+            "rows_after_cursor": 1976408,
+            "oldest_after_cursor": 1670419898,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-c29f51e6",
+            "cursor": 2441287,
+            "max_id": 2441329,
+            "rows_after_cursor": 1,
+            "oldest_after_cursor": 1795733097,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-eaa201f8",
+            "cursor": 2409611,
+            "max_id": 2409611,
+            "rows_after_cursor": 0,
+            "oldest_after_cursor": null,
+            "cursor_lag_consistent": true
+          },
+          {
+            "chat": "chat-e6b88c2c",
+            "cursor": 2415180,
+            "max_id": 2415180,
+            "rows_after_cursor": 0,
+            "oldest_after_cursor": null,
+            "cursor_lag_consistent": true
+          }
+        ],
+        "watermark": 2441322,
+        "last_semantic_ts": {
+          "-1002661910336": 1795732593,
+          "5885953495": 1795067721,
+          "-1004482340693": 1795732593,
+          "1313107079": 1794820642
+        },
+        "measured_lag_payload": {
+          "available": true,
+          "rows": 1963856,
+          "worst_rows": 1963856,
+          "partial": false,
+          "age_seconds": 125312695,
+          "ts": 1795732593
+        },
+        "recomputed_lag_rows": 1976409,
+        "reason_codes": {
+          "scope": "global",
+          "generated_at": 1795733472,
+          "window_seconds": 604800,
+          "items": [
+            {
+              "event": "activated",
+              "count_window": 5946,
+              "windows": {
+                "24h": 1568,
+                "7d": 5946,
+                "30d": 12281
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "success",
+              "last_reason": "activated"
+            },
+            {
+              "event": "feedback_linked",
+              "count_window": 5084,
+              "windows": {
+                "24h": 1573,
+                "7d": 5084,
+                "30d": 7694
+              },
+              "last_ts": 1795732613,
+              "last_outcome": "success",
+              "last_reason": "feedback_linked"
+            },
+            {
+              "event": "experience_recorded",
+              "count_window": 3431,
+              "windows": {
+                "24h": 1038,
+                "7d": 3431,
+                "30d": 6412
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "success",
+              "last_reason": "experience_recorded"
+            },
+            {
+              "event": "validation_passed",
+              "count_window": 2705,
+              "windows": {
+                "24h": 815,
+                "7d": 2705,
+                "30d": 4210
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "success",
+              "last_reason": "validation_passed"
+            },
+            {
+              "event": "lesson_proposed",
+              "count_window": 2495,
+              "windows": {
+                "24h": 753,
+                "7d": 2495,
+                "30d": 4002
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "success",
+              "last_reason": "lesson_proposed"
+            },
+            {
+              "event": "suspended",
+              "count_window": 2027,
+              "windows": {
+                "24h": 765,
+                "7d": 2027,
+                "30d": 3322
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "skipped",
+              "last_reason": "suspended"
+            },
+            {
+              "event": "superseded",
+              "count_window": 456,
+              "windows": {
+                "24h": 184,
+                "7d": 456,
+                "30d": 559
+              },
+              "last_ts": 1795732614,
+              "last_outcome": "success",
+              "last_reason": "superseded"
+            },
+            {
+              "event": "retrieved",
+              "count_window": 246,
+              "windows": {
+                "24h": 41,
+                "7d": 246,
+                "30d": 1006
+              },
+              "last_ts": 1795725175,
+              "last_outcome": "skipped",
+              "last_reason": "retrieval_empty"
+            },
+            {
+              "event": "validation_failed",
+              "count_window": 0,
+              "windows": {
+                "24h": 0,
+                "7d": 0,
+                "30d": 408
+              },
+              "last_ts": 1794614799,
+              "last_outcome": "failed",
+              "last_reason": "validation_failed"
+            }
+          ]
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "review_job_present",
+            "ok": true,
+            "detail": "5"
+          },
+          {
+            "name": "durable_payload_present",
+            "ok": true,
+            "detail": "29"
+          },
+          {
+            "name": "cursor_identity_present",
+            "ok": true,
+            "detail": "4"
+          },
+          {
+            "name": "cursor_scope_chat",
+            "ok": true,
+            "detail": "['chat-bb8fd239', 'chat-39b94607', 'chat-20f9e03a', 'chat-316e52ba']"
+          },
+          {
+            "name": "lag_measurement_available",
+            "ok": true,
+            "detail": "{'available': True, 'rows': 1963856, 'worst_rows': 1963856, 'partial': False, 'age_seconds': 125312695, 'ts': 1795732593}"
+          },
+          {
+            "name": "cursor_lag_recomputed",
+            "ok": true,
+            "detail": "[{'chat': 'chat-bb8fd239', 'cursor': 126675, 'max_id': 2441328, 'rows_after_cursor': 1976408, 'oldest_after_cursor': 1670419898, 'cursor_lag_consistent': True}, {'chat': 'chat-39b94607', 'cursor': 2441287, 'max_id': 2441329, 'rows_after_cursor': 1, 'oldest_after_cursor': 1795733097, 'cursor_lag_consistent': True}, {'chat': 'chat-20f9e03a', 'cursor': 2409611, 'max_id': 2409611, 'rows_af…[clipped]"
+          },
+          {
+            "name": "progress_matches_measured",
+            "ok": true,
+            "detail": "{'snapshot': 1963856, 'recomputed': 1976409}"
+          },
+          {
+            "name": "drain_cycles_recorded",
+            "ok": true,
+            "detail": "[{'job_id': '07f817cc1f5642c588…[clipped]', 'status': 'completed', 'attempt': 1, 'created_at': 1795732592, 'finished_at': 1795732614, 'counters': {'archive_directions': 0, 'archive_llm_unavailable': 0, 'archive_rows_scanned': 0, 'archive_skipped_fresh_backlog': 1, 'archive_write_failures': 0, 'fresh_stream_lag_rows': 1963856, 'fresh_stream_pending_rows': 0, 'semantic_batches_run': 2, '…[clipped]"
+          }
+        ]
+      },
+      "duration_s": 0.442
+    },
+    {
+      "id": "l8_i3_i6",
+      "title": "I3–I6 facts: lessons, reason codes, incidents, KNN/frame",
+      "req_ids": [
+        "SXR-L8-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only SQLite events/incidents/lessons + deployed validator and renderer executed in-process",
+      "production_observed": true,
+      "summary": "I3: допустимый урок принят (active lessons), forbidden_effect отклонён; I4: канонические коды, 0 unmapped по двум записанным событиям (вне контракта: 279 unmapped у других producer'ов); I5: инциденты прочитаны; I6: KNN scope=rowid без вытеснения, correction frame не обрезан до 800",
+      "details": {
+        "window_days": 7,
+        "sqlite_readable": true,
+        "cutoff_utc": "2026-11-19T22:51:13Z",
+        "I3_lesson_rejected": {
+          "evidence_class": "production",
+          "ts_units": "s",
+          "rejected_total": 40,
+          "rejected_in_window": 0,
+          "rejected_samples": [
+            {
+              "event": "experience.lesson_rejected",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": "social_preference",
+              "origin_kind": "explicit",
+              "ts": 1794614799
+            },
+            {
+              "event": "validation_failed",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": null,
+              "origin_kind": null,
+              "ts": 1794614799
+            },
+            {
+              "event": "experience.lesson_rejected",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": "social_preference",
+              "origin_kind": "explicit",
+              "ts": 1794613887
+            },
+            {
+              "event": "validation_failed",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": null,
+              "origin_kind": null,
+              "ts": 1794613887
+            },
+            {
+              "event": "experience.lesson_rejected",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": "social_preference",
+              "origin_kind": "explicit",
+              "ts": 1794613080
+            },
+            {
+              "event": "validation_failed",
+              "outcome": "failed",
+              "reason_code": "validation_failed",
+              "lesson_type": null,
+              "origin_kind": null,
+              "ts": 1794613080
+            }
+          ],
+          "lesson_status_counts": {
+            "suspended": 3422,
+            "superseded": 608,
+            "active": 183,
+            "candidate": 1
+          },
+          "validated_samples": [
+            {
+              "lesson_id": "175411fa…[clipped]",
+              "type": "failure_pattern",
+              "scope": "chat",
+              "origin_kind": "explicit",
+              "last_validated_at": 1795732614
+            },
+            {
+              "lesson_id": "7efde3e2…[clipped]",
+              "type": "context",
+              "scope": "chat",
+              "origin_kind": "semantic",
+              "last_validated_at": 1795732614
+            },
+            {
+              "lesson_id": "3748fecd…[clipped]",
+              "type": "context",
+              "scope": "chat",
+              "origin_kind": "semantic",
+              "last_validated_at": 1795732614
+            },
+            {
+              "lesson_id": "ff8a23f3…[clipped]",
+              "type": "social_preference",
+              "scope": "user_in_chat",
+              "origin_kind": "explicit",
+              "last_validated_at": 1795732614
+            },
+            {
+              "lesson_id": "fe782a30…[clipped]",
+              "type": "social_preference",
+              "scope": "user_in_chat",
+              "origin_kind": "explicit",
+              "last_validated_at": 1795732614
+            }
+          ],
+          "accepted_lessons": [
+            {
+              "type": "social_preference",
+              "scope": "user_in_chat",
+              "count": 162
+            },
+            {
+              "type": "context",
+              "scope": "chat",
+              "count": 18
+            },
+            {
+              "type": "failure_pattern",
+              "scope": "chat",
+              "count": 3
+            }
+          ],
+          "accepted_total": 183,
+          "controlled_validator": {
+            "evidence_class": "plumbing",
+            "lawful_failures": [],
+            "lawful_accepted": true,
+            "forbidden_failures": [
+              "forbidden_effect"
+            ],
+            "forbidden_effect_rejected": true
+          }
+        },
+        "I4_reason_codes": {
+          "evidence_class": "production",
+          "reason_codes_registry_size": 357,
+          "canonical_codes": {
+            "fresh_stream_lag": true,
+            "detector_scan": true,
+            "incident_opened": true,
+            "truncated_reasoning": false,
+            "worker_lost": true
+          },
+          "unmapped_marker_example": "unmapped:fec810c6",
+          "outcomes": [
+            "cancelled",
+            "failed",
+            "interrupted",
+            "pending_external",
+            "silent",
+            "skipped",
+            "start",
+            "success"
+          ],
+          "event_classification": [
+            {
+              "event": "detector_scan",
+              "outcome": "success",
+              "reason_code": "detector_scan",
+              "count": 651
+            },
+            {
+              "event": "detector_scan",
+              "outcome": "success",
+              "reason_code": "unmapped:4f8aced7",
+              "count": 425
+            },
+            {
+              "event": "detector_scan",
+              "outcome": "success",
+              "reason_code": null,
+              "count": 24
+            },
+            {
+              "event": "experience.fresh_stream_lag",
+              "outcome": "skipped",
+              "reason_code": "fresh_stream_lag",
+              "count": 621
+            },
+            {
+              "event": "experience.fresh_stream_lag",
+              "outcome": "skipped",
+              "reason_code": "unmapped:18d14796",
+              "count": 391
+            }
+          ],
+          "unmapped_rows_total": 1095,
+          "unmapped_groups": [
+            {
+              "event": "detector_scan",
+              "code": "unmapped:4f8aced7",
+              "count": 425,
+              "last_ts": 1794632781
+            },
+            {
+              "event": "experience.fresh_stream_lag",
+              "code": "unmapped:18d14796",
+              "count": 391,
+              "last_ts": 1794632791
+            },
+            {
+              "event": "detector_signal",
+              "code": "unmapped:a999e0fd",
+              "count": 69,
+              "last_ts": 1794630981
+            },
+            {
+              "event": "experience.lesson_contradiction",
+              "code": "unmapped:2e0d0f46",
+              "count": 64,
+              "last_ts": 1794410530
+            },
+            {
+              "event": "experience.archive_coverage",
+              "code": "unmapped:38dc4799",
+              "count": 33,
+              "last_ts": 1794612159
+            },
+            {
+              "event": "experience.archive_direction_selected",
+              "code": "unmapped:69e80269",
+              "count": 31,
+              "last_ts": 1794612102
+            },
+            {
+              "event": "COVER_LIMIT_UNKNOWN",
+              "code": "unmapped:d07c353d",
+              "count": 28,
+              "last_ts": 1794619281
+            },
+            {
+              "event": "humor_samples_selected",
+              "code": "unmapped:54c94ee2",
+              "count": 23,
+              "last_ts": 1794615566
+            },
+            {
+              "event": "DREAM_DEEP_RUN",
+              "code": "unmapped:ccc0e8da",
+              "count": 15,
+              "last_ts": 1795607608
+            },
+            {
+              "event": "MEDIA_JOB_FAILED",
+              "code": "unmapped:6f33eda6",
+              "count": 4,
+              "last_ts": 1795676665
+            },
+            {
+              "event": "detector_signal",
+              "code": "unmapped:7d819a3b",
+              "count": 3,
+              "last_ts": 1794359465
+            },
+            {
+              "event": "factcheck_temporal",
+              "code": "unmapped:373cf2f7",
+              "count": 3,
+              "last_ts": 1794545080
+            },
+            {
+              "event": "COVER_ANOMALY",
+              "code": "unmapped:2e8bdb2d",
+              "count": 1,
+              "last_ts": 1794511825
+            },
+            {
+              "event": "DREAM_DEEP_RUN",
+              "code": "unmapped:0af96a8e",
+              "count": 1,
+              "last_ts": 1795458417
+            },
+            {
+              "event": "detector_signal",
+              "code": "unmapped:746d6337",
+              "count": 1,
+              "last_ts": 1794471881
+            },
+            {
+              "event": "experience.stale_belief_flagged",
+              "code": "unmapped:ed4b65de",
+              "count": 1,
+              "last_ts": 1794388306
+            },
+            {
+              "event": "initiative_publication_claim",
+              "code": "unmapped:910e0b17",
+              "count": 1,
+              "last_ts": 1794229469
+            },
+            {
+              "event": "initiative_publication_conflict",
+              "code": "unmapped:910e0b17",
+              "count": 1,
+              "last_ts": 1794229469
+            }
+          ],
+          "named_events_unmapped": [
+            {
+              "event": "detector_scan",
+              "code": "unmapped:4f8aced7",
+              "count": 425,
+              "last_ts": 1794632781
+            },
+            {
+              "event": "experience.fresh_stream_lag",
+              "code": "unmapped:18d14796",
+              "count": 391,
+              "last_ts": 1794632791
+            }
+          ],
+          "residual_unmapped_total": 279,
+          "unmapped_rows_in_window": 9,
+          "named_unmapped_in_window": 0,
+          "skipped_rows_total": 150155,
+          "failed_rows_total": 5078
+        },
+        "I5_incidents": {
+          "evidence_class": "production",
+          "recent": [
+            {
+              "incident_id": "inc_9fc745fb…[clipped]",
+              "pipeline_type": "vision.media",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job f0475f6ef43c44099a8a26190674ea38: worker_lost",
+              "first_ts": 1795728157,
+              "last_ts": 1795728157,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:f0475f6ef43c4409=completed"
+            },
+            {
+              "incident_id": "inc_250428b0…[clipped]",
+              "pipeline_type": "vision.media",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job 6987a8967d4d4eaab97cb8cdbcfc99cd: worker_lost",
+              "first_ts": 1795728157,
+              "last_ts": 1795728157,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:6987a8967d4d4eaa=completed"
+            },
+            {
+              "incident_id": "inc_cc5635e7…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "queued",
+              "severity": "WARN",
+              "title": "job 0e784b8804ec4300b23437762f68adf5: stage_queued",
+              "first_ts": 1795609549,
+              "last_ts": 1795610032,
+              "repeat_count": 9,
+              "resolved": true,
+              "resolution": "jobs_terminal:0e784b8804ec4300=completed"
+            },
+            {
+              "incident_id": "inc_94bac9c3…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job 0e784b8804ec4300b23437762f68adf5: worker_lost",
+              "first_ts": 1795609247,
+              "last_ts": 1795609247,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:0e784b8804ec4300=completed"
+            },
+            {
+              "incident_id": "inc_76d7ff0b…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "progress",
+              "severity": "ERROR",
+              "title": "job 6e2345169167430f9e900728c6c362ba: progress_stall",
+              "first_ts": 1795350396,
+              "last_ts": 1795350396,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:6e2345169167430f=completed"
+            },
+            {
+              "incident_id": "inc_2c3ddb50…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "queued",
+              "severity": "WARN",
+              "title": "job 6e2345169167430f9e900728c6c362ba: stage_queued",
+              "first_ts": 1795349976,
+              "last_ts": 1795350336,
+              "repeat_count": 7,
+              "resolved": true,
+              "resolution": "jobs_terminal:6e2345169167430f=completed"
+            },
+            {
+              "incident_id": "inc_9654c0d6…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job 6e2345169167430f9e900728c6c362ba: worker_lost",
+              "first_ts": 1795349615,
+              "last_ts": 1795349615,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:6e2345169167430f=completed"
+            },
+            {
+              "incident_id": "inc_cd5b34ad…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job 4f63b7b89f3241a59c3eb3d0b0b4966e: worker_lost",
+              "first_ts": 1795346067,
+              "last_ts": 1795347809,
+              "repeat_count": 3,
+              "resolved": true,
+              "resolution": "jobs_terminal:4f63b7b89f3241a5=failed"
+            },
+            {
+              "incident_id": "inc_3ab07157…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "progress",
+              "severity": "ERROR",
+              "title": "job 4f63b7b89f3241a59c3eb3d0b0b4966e: progress_stall",
+              "first_ts": 1795346788,
+              "last_ts": 1795347689,
+              "repeat_count": 2,
+              "resolved": true,
+              "resolution": "jobs_terminal:4f63b7b89f3241a5=failed"
+            },
+            {
+              "incident_id": "inc_d592b1f4…[clipped]",
+              "pipeline_type": "mca16",
+              "stage": "queued",
+              "severity": "WARN",
+              "title": "job 4f63b7b89f3241a59c3eb3d0b0b4966e: stage_queued",
+              "first_ts": 1795346428,
+              "last_ts": 1795347629,
+              "repeat_count": 13,
+              "resolved": true,
+              "resolution": "jobs_terminal:4f63b7b89f3241a5=failed"
+            },
+            {
+              "incident_id": "inc_c03e5153…[clipped]",
+              "pipeline_type": "vision.media",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job 1133224f874843f99245f79bd637fc24: worker_lost",
+              "first_ts": 1795286182,
+              "last_ts": 1795286182,
+              "repeat_count": 2,
+              "resolved": true,
+              "resolution": "jobs_terminal:1133224f874843f9=completed"
+            },
+            {
+              "incident_id": "inc_1c5c4391…[clipped]",
+              "pipeline_type": "vision.media",
+              "stage": "takeover",
+              "severity": "ERROR",
+              "title": "job d7d4588d04ab42d68c0bd0dc08be2804: worker_lost",
+              "first_ts": 1795175862,
+              "last_ts": 1795175862,
+              "repeat_count": 1,
+              "resolved": true,
+              "resolution": "jobs_terminal:d7d4588d04ab42d6=completed"
+            }
+          ],
+          "pipeline_types": [
+            "mca16",
+            "vision.media"
+          ],
+          "incident_opened_events": 287,
+          "unresolved_total": 3
+        },
+        "I6_memory_related": {
+          "evidence_class": "plumbing",
+          "knn_scope_clause": {
+            "present": true,
+            "has_rowid": true,
+            "mentions_chat_filter": true,
+            "overfetch_mult": 4,
+            "k_cap": 512
+          },
+          "staged_knn_scope": {
+            "k_calls": [
+              8
+            ],
+            "own": 8,
+            "k_last": 8,
+            "filtered_other_chat": 0,
+            "no_growth_when_enough": true
+          },
+          "correction_frame": {
+            "claim_chars_in": 3150,
+            "block_chars_out": 3700,
+            "claim_preserved": true,
+            "claim_kept_gt_2900_chars": true,
+            "equals_800_cut": false
+          },
+          "journal": {
+            "log_state": "ok",
+            "chars": 1392,
+            "knn_partial_lines": 0,
+            "displacement_marker_lines": 0,
+            "own_3_of_16_lines": 0
+          }
+        },
+        "items": {
+          "I3_lesson_rejected": true,
+          "I4_reason_codes": true,
+          "I5_incidents": true,
+          "I6_memory_related": true
+        },
+        "I3_chain": {
+          "cause": "два отклонённых предложения reason_code=forbidden_effect",
+          "affected": "LessonService._validation_failures / lesson_rejected",
+          "fix_or_link": "валидатор оставлен как законная защита",
+          "invariants": "допустимый lesson проходит; запрещённый effect отклонён"
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "i3_fact",
+            "ok": true,
+            "detail": "{'evidence_class': 'production', 'ts_units': 's', 'rejected_total': 40, 'rejected_in_window': 0, 'rejected_samples': [{'event': 'experience.lesson_rejected', 'outcome': 'failed', 'reason_code': 'validation_failed', 'lesson_type': 'social_preference', 'origin_kind': 'explicit', 'ts': 1794614799}, {'event': 'validation_failed', 'outcome': 'failed', 'reason_code': 'validation_failed', 'le…[clipped]"
+          },
+          {
+            "name": "i4_fact",
+            "ok": true,
+            "detail": "{'evidence_class': 'production', 'reason_codes_registry_size': 357, 'canonical_codes': {'fresh_stream_lag': True, 'detector_scan': True, 'incident_opened': True, 'truncated_reasoning': False, 'worker_lost': True}, 'unmapped_marker_example': 'unmapped:fec810c6', 'outcomes': ['cancelled', 'failed', 'interrupted', 'pending_external', 'silent', 'skipped', 'start', 'success'], 'event_classi…[clipped]"
+          },
+          {
+            "name": "i5_fact",
+            "ok": true,
+            "detail": "{'evidence_class': 'production', 'recent': [{'incident_id': 'inc_9fc745fb…[clipped]', 'pipeline_type': 'vision.media', 'stage': 'takeover', 'severity': 'ERROR', 'title': 'job f0475f6ef43c44099a8a26190674ea38: worker_lost', 'first_ts': 1795728157, 'last_ts': 1795728157, 'repeat_count': 1, 'resolved': True, 'resolution': 'jobs_terminal:f0475f6ef43c4409=completed'}, {'incident_id': 'inc_2…[clipped]"
+          },
+          {
+            "name": "i6_fact",
+            "ok": true,
+            "detail": "{'evidence_class': 'plumbing', 'knn_scope_clause': {'present': True, 'has_rowid': True, 'mentions_chat_filter': True, 'overfetch_mult': 4, 'k_cap': 512}, 'staged_knn_scope': {'k_calls': [8], 'own': 8, 'k_last': 8, 'filtered_other_chat': 0, 'no_growth_when_enough': True}, 'correction_frame': {'claim_chars_in': 3150, 'block_chars_out': 3700, 'claim_preserved': True, 'claim_kept_gt_2900_c…[clipped]"
+          }
+        ]
+      },
+      "duration_s": 0.382
+    },
+    {
+      "id": "exp_dod_b",
+      "title": "EXP-E DoD-B measurement: batches/throughput/cursor/truncation",
+      "req_ids": [
+        "EXP-E-DOD-B-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "real read-only task_jobs payload/counters/cursors + smart_messages",
+      "production_observed": true,
+      "summary": "DoD-B измерен на 2.58.254: jobs=60, batches=271, throughput=20264, fresh=2258, truncated=26 (retries 22), durable-курсор неубывает и продвигается",
+      "details": {
+        "sqlite_readable": true,
+        "window": {
+          "days": 3,
+          "cutoff_utc": "2026-11-23T22:51:13Z"
+        },
+        "query_error": null,
+        "jobs_in_window": 60,
+        "jobs_by_status": {
+          "completed": 59,
+          "failed": 0,
+          "interrupted": 1
+        },
+        "window_totals": {
+          "detector_scanned": 6000,
+          "detector_detected": 11,
+          "detector_skipped": 5989,
+          "semantic_scanned": 2794,
+          "semantic_selected": 23901,
+          "semantic_extracted": 2249,
+          "semantic_candidates": 1184,
+          "semantic_rejected": 1064,
+          "semantic_duplicates": 1,
+          "semantic_llm_unavailable": 8,
+          "semantic_rows_read": 26697,
+          "semantic_rows_eligible": 21584,
+          "semantic_rows_ineligible": 2499,
+          "semantic_chats_disabled": 0,
+          "semantic_chats_empty": 0,
+          "semantic_chats_deferred": 62,
+          "semantic_read_errors": 0,
+          "semantic_discover_errors": 0,
+          "semantic_parse_invalid": 25,
+          "semantic_parse_valid_empty": 7,
+          "semantic_write_failures": 0,
+          "semantic_write_skipped": 0,
+          "semantic_pending_reconciled": 0,
+          "semantic_discovery_backpressure": 0,
+          "semantic_throughput_rows": 20264,
+          "semantic_parse_reasons": 0,
+          "semantic_batches_run": 271,
+          "semantic_budget_exhausted": 3,
+          "semantic_truncated": 26,
+          "semantic_truncated_recovered": 18,
+          "semantic_truncated_retries": 22,
+          "semantic_truncated_chats": 25,
+          "semantic_truncation_reasons": 0,
+          "semantic_catch_up_runs": 60,
+          "semantic_discovery_catchup": 0,
+          "semantic_fresh_rows": 2258,
+          "semantic_fresh_batches": 58,
+          "semantic_fresh_lanes": 0,
+          "semantic_fresh_lanes_merged": 0,
+          "fresh_stream_lag_rows": 116400342,
+          "fresh_stream_pending_rows": 763,
+          "archive_skipped_fresh_backlog": 57,
+          "semantic_reject_reasons": 0
+        },
+        "before_restart": {
+          "jobs": 55,
+          "totals": {
+            "detector_scanned": 5500,
+            "detector_detected": 11,
+            "detector_skipped": 5489,
+            "semantic_scanned": 2677,
+            "semantic_selected": 22719,
+            "semantic_extracted": 2138,
+            "semantic_candidates": 1131,
+            "semantic_rejected": 1006,
+            "semantic_duplicates": 1,
+            "semantic_llm_unavailable": 8,
+            "semantic_rows_read": 25389,
+            "semantic_rows_eligible": 20477,
+            "semantic_rows_ineligible": 2379,
+            "semantic_chats_disabled": 0,
+            "semantic_chats_empty": 0,
+            "semantic_chats_deferred": 57,
+            "semantic_read_errors": 0,
+            "semantic_discover_errors": 0,
+            "semantic_parse_invalid": 22,
+            "semantic_parse_valid_empty": 7,
+            "semantic_write_failures": 0,
+            "semantic_write_skipped": 0,
+            "semantic_pending_reconciled": 0,
+            "semantic_discovery_backpressure": 0,
+            "semantic_throughput_rows": 19400,
+            "semantic_parse_reasons": 0,
+            "semantic_batches_run": 255,
+            "semantic_budget_exhausted": 3,
+            "semantic_truncated": 24,
+            "semantic_truncated_recovered": 16,
+            "semantic_truncated_retries": 20,
+            "semantic_truncated_chats": 22,
+            "semantic_truncation_reasons": 0,
+            "semantic_catch_up_runs": 55,
+            "semantic_discovery_catchup": 0,
+            "semantic_fresh_rows": 2177,
+            "semantic_fresh_batches": 54,
+            "semantic_fresh_lanes": 0,
+            "semantic_fresh_lanes_merged": 0,
+            "fresh_stream_lag_rows": 106579982,
+            "fresh_stream_pending_rows": 745,
+            "archive_skipped_fresh_backlog": 52,
+            "semantic_reject_reasons": 0
+          }
+        },
+        "after_restart": {
+          "jobs": 5,
+          "totals": {
+            "detector_scanned": 500,
+            "detector_detected": 0,
+            "detector_skipped": 500,
+            "semantic_scanned": 117,
+            "semantic_selected": 1182,
+            "semantic_extracted": 111,
+            "semantic_candidates": 53,
+            "semantic_rejected": 58,
+            "semantic_duplicates": 0,
+            "semantic_llm_unavailable": 0,
+            "semantic_rows_read": 1308,
+            "semantic_rows_eligible": 1107,
+            "semantic_rows_ineligible": 120,
+            "semantic_chats_disabled": 0,
+            "semantic_chats_empty": 0,
+            "semantic_chats_deferred": 5,
+            "semantic_read_errors": 0,
+            "semantic_discover_errors": 0,
+            "semantic_parse_invalid": 3,
+            "semantic_parse_valid_empty": 0,
+            "semantic_write_failures": 0,
+            "semantic_write_skipped": 0,
+            "semantic_pending_reconciled": 0,
+            "semantic_discovery_backpressure": 0,
+            "semantic_throughput_rows": 864,
+            "semantic_parse_reasons": 0,
+            "semantic_batches_run": 16,
+            "semantic_budget_exhausted": 0,
+            "semantic_truncated": 2,
+            "semantic_truncated_recovered": 2,
+            "semantic_truncated_retries": 2,
+            "semantic_truncated_chats": 3,
+            "semantic_truncation_reasons": 0,
+            "semantic_catch_up_runs": 5,
+            "semantic_discovery_catchup": 0,
+            "semantic_fresh_rows": 81,
+            "semantic_fresh_batches": 4,
+            "semantic_fresh_lanes": 0,
+            "semantic_fresh_lanes_merged": 0,
+            "fresh_stream_lag_rows": 9820360,
+            "fresh_stream_pending_rows": 18,
+            "archive_skipped_fresh_backlog": 5
+          }
+        },
+        "durable_cursor": {
+          "chat-39b94607": {
+            "samples": 60,
+            "first": 2438461,
+            "last": 2441287,
+            "monotonic": true,
+            "advanced": true
+          },
+          "chat-bb8fd239": {
+            "samples": 60,
+            "first": 107222,
+            "last": 126675,
+            "monotonic": true,
+            "advanced": true
+          },
+          "chat-20f9e03a": {
+            "samples": 60,
+            "first": 2409611,
+            "last": 2409611,
+            "monotonic": true,
+            "advanced": false
+          },
+          "chat-316e52ba": {
+            "samples": 60,
+            "first": 2415180,
+            "last": 2415180,
+            "monotonic": true,
+            "advanced": false
+          }
+        },
+        "measured_lag": {
+          "available": true,
+          "rows": 1963856,
+          "worst_rows": 1963856,
+          "partial": false,
+          "ts": 1795732593
+        },
+        "fresh_rows": 2258,
+        "throughput_rows": 20264,
+        "batches_run": 271,
+        "truncated": 26,
+        "truncated_retries": 22,
+        "llm_unavailable": 8,
+        "backlog": {
+          "pending_rows": 1963856,
+          "lag_rows": 1963856,
+          "lag_ready_rows": 1963856,
+          "retry_due_chats": 1,
+          "next_retry_at": 0,
+          "rows": 1963856,
+          "chats": 1,
+          "reason": "pending"
+        },
+        "smart_messages": {
+          "max_id": 2441329,
+          "rows": 2119101
+        },
+        "assertions": [
+          {
+            "name": "sqlite_readable",
+            "ok": true,
+            "detail": "read-only SQLite DB must be readable"
+          },
+          {
+            "name": "review_job_present",
+            "ok": true,
+            "detail": "60"
+          },
+          {
+            "name": "review_job_in_window",
+            "ok": true,
+            "detail": "60"
+          },
+          {
+            "name": "durable_cursor_present",
+            "ok": true,
+            "detail": "{'chat-39b94607': {'samples': 60, 'first': 2438461, 'last': 2441287, 'monotonic': True, 'advanced': True}, 'chat-bb8fd239': {'samples': 60, 'first': 107222, 'last': 126675, 'monotonic': True, 'advanced': True}, 'chat-20f9e03a': {'samples': 60, 'first': 2409611, 'last': 2409611, 'monotonic': True, 'advanced': False}, 'chat-316e52ba': {'samples': 60, 'first': 2415180, 'last': 2415180, 'm…[clipped]"
+          },
+          {
+            "name": "durable_cursor_monotonic",
+            "ok": true,
+            "detail": "{'chat-39b94607': {'samples': 60, 'first': 2438461, 'last': 2441287, 'monotonic': True, 'advanced': True}, 'chat-bb8fd239': {'samples': 60, 'first': 107222, 'last': 126675, 'monotonic': True, 'advanced': True}, 'chat-20f9e03a': {'samples': 60, 'first': 2409611, 'last': 2409611, 'monotonic': True, 'advanced': False}, 'chat-316e52ba': {'samples': 60, 'first': 2415180, 'last': 2415180, 'm…[clipped]"
+          },
+          {
+            "name": "durable_cursor_advanced",
+            "ok": true,
+            "detail": "{'chat-39b94607': {'samples': 60, 'first': 2438461, 'last': 2441287, 'monotonic': True, 'advanced': True}, 'chat-bb8fd239': {'samples': 60, 'first': 107222, 'last': 126675, 'monotonic': True, 'advanced': True}, 'chat-20f9e03a': {'samples': 60, 'first': 2409611, 'last': 2409611, 'monotonic': True, 'advanced': False}, 'chat-316e52ba': {'samples': 60, 'first': 2415180, 'last': 2415180, 'm…[clipped]"
+          },
+          {
+            "name": "batches_recorded",
+            "ok": true,
+            "detail": "271"
+          },
+          {
+            "name": "throughput_recorded",
+            "ok": true,
+            "detail": "20264"
+          },
+          {
+            "name": "backlog_measured",
+            "ok": true,
+            "detail": "{'pending_rows': 1963856, 'lag_rows': 1963856, 'lag_ready_rows': 1963856, 'retry_due_chats': 1, 'next_retry_at': 0, 'rows': 1963856, 'chats': 1, 'reason': 'pending'}"
+          },
+          {
+            "name": "no_attempts_exhausted_counter",
+            "ok": true,
+            "detail": "{'attempts_exhausted': None, 'worker_lost': None, 'counters_present': {'semantic_attempts_exhausted': False, 'semantic_worker_lost': False}}"
+          },
+          {
+            "name": "fresh_events_or_measured_lag",
+            "ok": true,
+            "detail": "{'fresh_rows': 2258, 'lag_rows': 1963856}"
+          },
+          {
+            "name": "restart_boundary_measured",
+            "ok": true,
+            "detail": "60"
+          }
+        ]
+      },
+      "duration_s": 0.134
+    },
+    {
+      "id": "l8_rollup",
+      "title": "I1–I6 structured rollup (no new behavior)",
+      "req_ids": [
+        "SXR-L8-01"
+      ],
+      "status": "observed",
+      "evidence_class": "production",
+      "evidence_reason": "rollup over production-observed I1/I2 facts",
+      "production_observed": true,
+      "summary": "I1/I2 наблюдены (3 пунктов observed, 0 not_observed, 3 not_run); свод без нового поведения",
+      "details": {
+        "items": {
+          "I1_journal_and_spool": {
+            "status": "observed",
+            "cause_evidence": {
+              "attempts_total": 134672,
+              "journal_markers": {
+                "journal_spooled": 0,
+                "attempt_lost": 0,
+                "journal_read_failed": 0,
+                "operational_error": 0
+              }
+            },
+            "fix_evidence": {
+              "last_attempt_display": {
+                "mode": null,
+                "visible_ts": 1795733193,
+                "outcome": "passed",
+                "reason_code": "",
+                "stage": "considered"
+              },
+              "spool_rows": 0,
+              "spool_bad_rows": 0,
+              "accumulated_rows_preserved": 134672
+            },
+            "invariants": "attempt rows readable; spool drained without loss"
+          },
+          "I2_fresh_stream": {
+            "status": "observed",
+            "cause_evidence": {
+              "job_kind": "experience.review",
+              "payload_lag": {
+                "available": true,
+                "rows": 1963856,
+                "worst_rows": 1963856,
+                "partial": false,
+                "age_seconds": 125312695,
+                "ts": 1795732593
+              }
+            },
+            "fix_evidence": {
+              "cursor_count": 4,
+              "recomputed_lag_rows": 1976409,
+              "drain_jobs": 5
+            },
+            "invariants": "cursor identity/scope, backlog, lag recomputation"
+          },
+          "I3_lesson_rejected": {
+            "status": "not_run",
+            "reason": "в этом canary нет разрешённого/запрещённого lesson-сценария; факт не наблюдён"
+          },
+          "I4_reason_codes": {
+            "status": "observed",
+            "evidence": {
+              "scope": "global",
+              "generated_at": 1795733472,
+              "window_seconds": 604800,
+              "items": [
+                {
+                  "event": "activated",
+                  "count_window": 5946,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "success",
+                  "last_reason": "activated"
+                },
+                {
+                  "event": "feedback_linked",
+                  "count_window": 5084,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732613,
+                  "last_outcome": "success",
+                  "last_reason": "feedback_linked"
+                },
+                {
+                  "event": "experience_recorded",
+                  "count_window": 3431,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "success",
+                  "last_reason": "experience_recorded"
+                },
+                {
+                  "event": "validation_passed",
+                  "count_window": 2705,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "success",
+                  "last_reason": "validation_passed"
+                },
+                {
+                  "event": "lesson_proposed",
+                  "count_window": 2495,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "success",
+                  "last_reason": "lesson_proposed"
+                },
+                {
+                  "event": "suspended",
+                  "count_window": 2027,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "skipped",
+                  "last_reason": "suspended"
+                },
+                {
+                  "event": "superseded",
+                  "count_window": 456,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795732614,
+                  "last_outcome": "success",
+                  "last_reason": "superseded"
+                },
+                {
+                  "event": "retrieved",
+                  "count_window": 246,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1795725175,
+                  "last_outcome": "skipped",
+                  "last_reason": "retrieval_empty"
+                },
+                {
+                  "event": "validation_failed",
+                  "count_window": 0,
+                  "windows": {
+                    "24h": "[depth]",
+                    "7d": "[depth]",
+                    "30d": "[depth]"
+                  },
+                  "last_ts": 1794614799,
+                  "last_outcome": "failed",
+                  "last_reason": "validation_failed"
+                }
+              ]
+            },
+            "invariants": "unmapped codes classification (read-only snapshot)"
+          },
+          "I5_incidents": {
+            "status": "not_run",
+            "reason": "инцидентные сценарии требуют управляемого отказа; в canary не исполнялись"
+          },
+          "I6_events": {
+            "status": "not_run",
+            "reason": "событийный путь мемов/инициативы проверяется I1; отдельный I6-сценарий не исполнялся"
+          }
+        },
+        "rollup": {
+          "observed": 3,
+          "not_observed": 0,
+          "not_run": 3,
+          "related_checks": {
+            "i1": "observed",
+            "i2": "observed",
+            "k3": "not_run",
+            "diagnostic_variants": "not_run"
+          }
+        },
+        "no_new_behavior": true,
+        "input_evidence_classes": {
+          "i1": "production",
+          "i2": "production"
+        }
+      },
+      "duration_s": 0.0
+    }
+  ],
+  "notes": [
+    "canary не отправляет Telegram-сообщений и не пишет конфигурацию",
+    "production code paths emit in-memory telemetry only; durable mca_events/execution-graph writes are not flushed by this process",
+    "observed != VERIFIED: acceptability решается requirement map после независимой проверки Reviewer"
+  ]
+}

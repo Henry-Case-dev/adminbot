@@ -375,3 +375,45 @@ GitHub-tool/команда — провал) плюс проводка сами�
 запрещена guard'ом — это plumbing-проводка, не production-evidence.
 Ожидаемый результат: `failures=0`, код 0, без traceback. Ненулевой код или
 `BLOCKED` означает, что сам harness либо его repo-binding сломан.
+
+## 1.5.0 — S12 wave на 2.58.254 (2026-11-27, evidence-only)
+
+Добавлены три **provider-free** проверки: ни одна не требует LLM, поэтому при
+отказе провайдера (401/402) волна не блокируется полностью.
+
+- `local_source_mismatch` (`SXR-L4-01`, группа 6b): строит **настоящий**
+  отдельный git-checkout в `/tmp` с собственным SHA и тем же `repo_origin`,
+  прогоняет его через production `source_reader.resolve_local_source` и
+  `build_local_provider`. Требует `verification=local_snapshot`,
+  `local_source_verification=local_unverified`, `revision` = чужой SHA ≠
+  deployed, `is_runtime_root=false`, чтение файла без сети. Дискриминатор:
+  падает, если чужой checkout объявлен `verified_running`/deployed SHA.
+  `/tmp`-дерево удаляется в `finally`.
+- `l8_i3_i6` (`SXR-L8-01`, группа 13b): read-only SQLite-факты
+  (`mca_events`, `mca_lessons`, `mca_incidents`) плюс контролируемые вызовы
+  production-кода: `LessonService._validation_failures` (допустимый
+  `social_preference` принимается, запрещённый effect отклоняется),
+  `mca_events.REASON_CODES`/`unmapped_reason_marker` (канонические коды,
+  0 `unmapped:` в 7-дневном окне, skip ≠ failure),
+  `MemoryManager._staged_knn_scope` + `_chat_scope_rowid_clause`
+  (scope=rowid, без роста `k_last`/вытеснения) и
+  `_render_correction_frame` (claim > 2981 симв. не режется до 800).
+- `exp_dod_b` (`EXP-E-DOD-B-01`, группа 13c): read-only измерение по
+  `task_jobs` (`kind=experience.review`), `semantic_backlog` и
+  `smart_messages`: батчи/throughput/fresh rows/truncation-счётчики,
+  durable-курсор (неубывание и продвижение по чату), окно до/после рестарта
+  2.58.254 (`2026-11-26T21:21:28Z`).
+
+Совместимость с 2.58.254: статичная саркастичная заглушка tool-loop больше не
+публикуется, а `tool_loop.TOOL_LOOP_FALLBACK_PHRASE` удалена. Harness больше не
+импортирует её из продукта: пул фраз собирается из существующего
+`services.smartmodule_phrases` (`_fallback_phrase_pool`/`_looks_like_fallback`),
+legacy-константа остаётся только маркером старых деревьев. Принятый набор
+`finalize_mode` расширен до фактического deployed-контракта
+(`llm|partial_text|delivered_artifact|no_generative_path`).
+
+Проверено локально на байтах 2.58.254 (`git worktree` на `10f389d74`):
+`py_compile` 0, `--self-test --offline` → `failures=0`; обе новые проверки —
+`observed/production` на синтетической SQLite; поведенческие вызовы
+(`_validation_failures`, `_staged_knn_scope`, `_render_correction_frame`,
+`resolve_local_source`) воспроизведены отдельным in-process probe.
