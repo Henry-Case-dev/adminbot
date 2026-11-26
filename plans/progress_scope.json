@@ -6653,7 +6653,7 @@
       "review_ref": "plans/features/smart-execution-reliability-01/evidence/wave-s12-2.58.254/review-r2.md#sha256=763f3e8812e7f0d91b65e5ce0e64876dc83153f066f3e0b5b8fd4b5d4d23de10",
       "reviewer_session": "ses_dea861824ffeu1NBvspR5ZtCb4",
       "contract_digest": "97735754210ea46bccdd32d9dc1ece88216352da1512347e0248e9d6a2d3ebee",
-      "verdict": "Approved for binding",
+      "verdict": "Approved",
       "verdict_raw": "APPROVED_FOR_BINDING",
       "scope": "S12 postdeploy evidence wave on 2.58.254 (re-review after r1 NEEDS_FIXES)",
       "blocking_findings": []
