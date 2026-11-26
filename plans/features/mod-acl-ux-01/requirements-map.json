@@ -12268,7 +12268,7 @@
    "acceptance": "HTTP API, фоновые задачи, tool calls и websocket/SSE используют ту же семантику прав, что frontend.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "721bab1000a36c55b59794c36b6aefa6322a367c",
@@ -12290,6 +12290,15 @@
      "artifact_sha256": "2d226501f77381215244b9b51c29d97f55182eb46c5137d11f4fe709ea006a0a",
      "ref": "m1/m1b-review-r1.md#sha256=2d226501f77381215244b9b51c29d97f55182eb46c5137d11f4fe709ea006a0a",
      "observation": "Independent review r1 APPROVED_FOR_RELEASE_PREPARATION: the bot-side predicate delegates to services/roles.is_effective_global_admin_role, web/api and services/roles are byte-identical to the base, both consumers (direct_chat_service.privilege, mca_style_scope._has_chat_admin_rights) are covered, RED 15/12 on the base, GREEN 40, regression 2304/13 with identical base failures, 4 mutations killed, and independent counterexamples (revoked wildcard, role_type global_admin with null permissions, legacy admin with role_type user, missing row, owner out of cache, broken cache, non-numeric id) all keep parity and fail closed. Deploy evidence required before VERIFIED."
+    },
+    {
+     "type": "deploy",
+     "deployed_commit": "ffdc6eadf38b479509b68ba653b6b0b50200774b",
+     "release": "2.58.251",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/release-2.58.251/deploy-2.58.251.md",
+     "artifact_sha256": "2d737a794f49b8bc174b6a0619493e452c86b686f889f3c976b4d079402ecc55",
+     "ref": "release-2.58.251/deploy-2.58.251.md#sha256=2d737a794f49b8bc174b6a0619493e452c86b686f889f3c976b4d079402ecc55",
+     "observation": "Deployed the exact ffdc6eadf as 2.58.251 and verified: /healthz 200 local and public with no-store showing 2.58.251, /api/status 200 with admin initData, identity verified_deployed with deployed_sha == checkout == HEAD, manifest previous a64ecb89b/2.58.250 and deployed_at before process_started_at, unit active with NRestarts 0 and a single process, schema v48 with DDL 0 (pre == post digest) and 0 migrations. Served services/chat_access.py equals the candidate blob (e435fd82) and contains both is_global_admin and is_effective_global_admin_role; web/api/deps.py (509b387d), services/roles.py (05072893) and routes.py (91b97211) are identical to the base; OpenAPI stayed at 221 paths / 261 operations with nothing added or removed. Predicate smoke on real data: the owner is is_global_admin=true / privilege admin in the bot and user_is_global_admin=true / has_access access in the admin UI (parity 5/5, zero divergences, zero cases where the bot grants more), moderators are non-admin on both sides, a negative control resolves to user, and with no cache the bot fails closed while is_admin keeps the pre-existing R6 owner fallback. Honestly: no production identity has a role name other than admin with role_type global_admin or wildcard, and no fictional identity was created - the live smoke proves parity and no regression, while the fixed branch is proven by canon identity plus the 20/20 reviewer probe. Catalog 659/121/23 with registry CHECK OK, Settings 477, bot_settings 549 rows with zero rows updated in the deploy window and unchanged digests, prompt canon unchanged (10efa51a8dae, seal {}, L1 ce6931304b24), embedding gemini-embedding-001 3072 with 0 model_swap rows, 0 traceback and 0 ERROR with one known-benign WARNING class, 0 secret occurrences from 14 env keys in journal and served bundle, app.js equal to disk and blob with 18 pins 2.58.251, backup 6.39 GB quick_check ok with deploy pool reduced to 2, 50.45 GB free. Harness deviations were classification-only (seven checks: pgrep template, sha256 through a PowerShell text pipe, numstat filename, l1_match shape, a PG query against a SQLite-only table, git-sha from app.js text, cleanup regex) - all seven re-verified on the host with no product failure."
     }
    ],
    "expected_evidence": [
