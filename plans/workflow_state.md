@@ -1340,4 +1340,5 @@ Procedural note: PM overwrote the untracked scratch file tmp_rows.txt in the rep
 ## Product base fact 2026-11-28
 
 - The planning `master` product files are OLDER than production: factcheck planner blob `96a6aebed5` (master) vs `3099bd9c30` (prod c0db22aa9), orchestrator `f4525d6ec8` vs `d1a4567f02`. All product work must branch from the deployed release (`release/2.58.262` tip `c0db22aa9`), never from `master`, until master is reconciled. The FC-TRUST S3 builder was redirected accordingly.
+- Retained with proof (2026-11-28 09:45): worktree .../fct-s3-retrieval-63d10e95545d-f0d6b650 (825 MB, branch eat/fct-s3-retrieval, tip d12263f35) holds the reviewed S3 lineage already shipped in 2.58.259 (planner blob 3099bd9c equals production). Clean tree; unit-close keeps it because of ignored .pytest_cache/ and local_database.db. Orchestrator: confirm that DB is a test copy with no unique data before releasing the worktree; branch ref preserved in any case. Next event: the next release handoff.
 
