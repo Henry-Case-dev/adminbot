@@ -235,7 +235,7 @@ def build_prod_character_block(persona_path: str, chat_id: int,
     return block, info
 
 
-
+def hits(text: str, patterns) -> list:
     low = str(text or "").lower()
     return sorted({p for p in patterns if p in low})
 
