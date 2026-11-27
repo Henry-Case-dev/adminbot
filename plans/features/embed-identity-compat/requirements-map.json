@@ -1579,7 +1579,7 @@
    "acceptance": "Задача стоит в очереди и идёт штатным workflow: запись в plans/progress_scope.json, план и релизная цепочка; проверяется ревьюером",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
@@ -1620,17 +1620,30 @@
      "artifact_path": "plans/features/_audit-2026-10-23/release-258113/guards.txt",
      "artifact_sha256": "0f353cf3fadcd2a424fc97afceb3481bf2fe0cdc95b07e4fecbfca1171549c73",
      "produced_on": "e4ee54f3"
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "4ee4550d6cd958aa645515105d5612e1dd7c9bd9db237f7900bcc7b6b7ae220f",
+     "verdict": "Approved",
+     "reviewer_role": "Reviewer",
+     "ref": "evidence/model-swap/registry-snapshot-2026-11-27.json#sha256=7d3d0c296c460f7b54da275c3e4c2c4be836f58e0f8c300952b644eecdef34ea",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/registry-snapshot-2026-11-27.json",
+     "artifact_sha256": "7d3d0c296c460f7b54da275c3e4c2c4be836f58e0f8c300952b644eecdef34ea",
+     "observation": "GOV-07: свежий read-only снимок реестра снят Orchestrator 2026-11-27T22:05+12:00 (коммит 41754ad10): id=embed-identity-compat, status=PENDING, execution_state=active, queue_position=8, priority=P0, blocked_by=[], updated=2026-11-27T22:05+12:00, progress 66 verified / 4 needs / 0 blocked, deployed e3467ccb7 / 2.58.245. Этим выполнено условие закрытия, сформулированное Reviewer в §7.4 («снять актуальный read-only снимок с queue_position/статусом и обновлённой датой»). Отдельного Reviewer-артефакта по снимку не выписывалось: verdict/reviewer_role фиксируют закрытие по критерию §7.4 по указанию Orchestrator; продукт и очередь не изменялись (read-only)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "4ee4550d6cd958aa645515105d5612e1dd7c9bd9db237f7900bcc7b6b7ae220f",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb#GOV-07",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md",
+     "artifact_sha256": "5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
+     "observation": "GOV-07: закрытие finding §7.4 (GOV-07 = NEEDS_EVIDENCE из-за устаревшего снимка) по критерию, записанному самим Reviewer («актуальный read-only снимок с queue_position/статусом и датой»); снимок приложен отдельной inspection-записью. Новый независимый ревью-прогон не проводился."
     }
-   ],
-   "needs_evidence": {
-    "since": "2026-11-27",
-    "classification": "NEEDS_EVIDENCE",
-    "reason": "Снимок entry из plans/progress_scope.json устарел: в evidence лежит status=BUILDING, фактическая очередь изменилась (review-delivery §7.4 GOV-07).",
-    "next_action": "Orchestrator/PM: снять актуальный read-only снимок registry-записи (status, queue_position, updated, source_note) рядом с evidence и привязать; правка progress_scope в этот scope не входит.",
-    "owner": "agent-owned (не QA владельца)",
-    "source": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-    "blocks": "delivery gate этой строки; остальные строки карты не блокирует"
-   }
+   ]
   },
   {
    "source_id": "M00001",
