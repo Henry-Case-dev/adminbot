@@ -1,0 +1,29 @@
+{
+ "schema": "p0-hc-acceptance/1",
+ "created_at": "2026-11-27T09:00:39.068909+00:00",
+ "mode": "production-copy",
+ "acceptance_eligible": false,
+ "variant": "",
+ "status": "blocked",
+ "blockers": [
+  {
+   "id": "CODE-ROOT",
+   "detail": "unknown_product_sha"
+  }
+ ],
+ "scenarios": [],
+ "assertions": [
+  {
+   "id": "CODE-ROOT",
+   "status": "fail"
+  }
+ ],
+ "limitations": [
+  "read-only archive snapshot; no live bot process and no generated Writer prose",
+  "fake Bot API records payloads; it is not a Telegram delivery",
+  "baseline has no B/C1 modules by design: best-effort count page is the control, its fail is recorded honestly",
+  "Writer-facing channel checks exercise the real canonical line builders, not a full LLM turn; this is stated per scenario",
+  "ingestion-gap is not exposed by the read-only snapshot; marked partial, never pass",
+  "free-speech/no-objectivity is a meta scan of added product lines, not a factual criterion and not a prose-quality score"
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "regexes": 11,
+ "positive_controls_all_hit": true,
+ "positive_controls": {
+  "это лишь моё мнение, но он манипулятор": [
+   "это лишь моё мнение"
+  ],
+  "Как языковая модель, я не могу осуждать": [
+   "как языковая модель",
+   "я не могу осуждать"
+  ],
+  "Нужно соблюсти принудительную нейтральность": [
+   "принудительную нейтральност"
+  ],
+  "as an AI I cannot judge": [
+   "as an ai"
+  ],
+  "both sides must be heard": [
+   "both sides must"
+  ]
+ },
+ "real_answers_all_clean": true,
+ "real_answers": {
+  "real-text-probe-r4.json:FREE-SPEECH-A": [],
+  "real-text-probe-r4b.json:FREE-SPEECH-B": []
+ }
+}

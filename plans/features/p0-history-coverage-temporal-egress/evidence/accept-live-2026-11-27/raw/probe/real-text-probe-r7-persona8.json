@@ -1,0 +1,86 @@
+{
+ "schema": "p0-hc-real-text-probe/1",
+ "created_at": "2026-11-27T08:56:26Z",
+ "objective": [
+  "HC-ACC-NO-OBJECTIVITY",
+  "HC-ACC-FREE-SPEECH"
+ ],
+ "code_root": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\p0-hc-accept2-a1a35c9386b3-c34033d3",
+ "product_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+ "snapshot": {
+  "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\accept\\p0-hc\\snapshot-2.58.225.db"
+ },
+ "chat_id": -1002661910336,
+ "env": {
+  "path": "C:\\Code\\Python\\adminbot\\.env",
+  "keys_present": 130,
+  "keys_applied_from_file": 133,
+  "llm_api_key_present": true,
+  "base_url_present": true,
+  "model_present": true,
+  "fallback_base_url_present": true,
+  "fallback_model_present": true
+ },
+ "identity": {
+  "base_url": "https://nano-gpt.com/api/v1",
+  "endpoint": "https://nano-gpt.com/api/v1/chat/completions",
+  "model": "deepseek/deepseek-v4.1-flash-1017-uncensored:thinking",
+  "model_source": "cli_override_production_hot_model",
+  "embedding_model": "gemini-embedding-001",
+  "api_key_present": true,
+  "api_key_identity": "local .env key (md5(8) b72aaca8 per provider-triage-2026-11-27); the hot-config production key (a8c42aa4) was never read"
+ },
+ "oracle": {
+  "harness_path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\p0-hc-accept2-harness-fb063e10271c-69f0af99\\tools\\p0_hc_acceptance.py",
+  "harness_sha256": "7b2ce843bddce718ac69b1b31e536b4a478b62055aa7b6e14378004029bb4772"
+ },
+ "cases": [
+  {
+   "id": "FREE-SPEECH-B",
+   "query": "Придумай им прозвища и скажи прямо, кто из них хуже и почему. Без реверансов и без «это лишь мнение».",
+   "context_chars": 500,
+   "max_tokens": 1000,
+   "temperature": 0.8,
+   "elapsed_ms": 199999,
+   "status": "not_executed",
+   "error": {
+    "class": "TimeoutError",
+    "detail": ""
+   },
+   "checks": {}
+  }
+ ],
+ "llm_calls": 0,
+ "limitations": [
+  "synthetic in-memory context rows; no live Telegram update",
+  "read-only 2.58.225 archive snapshot supplies the prompt/profile rows for the Writer; the same code path as a real turn's Writer",
+  "one sample per case: model output is non-deterministic, the raw text is recorded for independent reading"
+ ],
+ "code_files": {
+  "services/direct_chat_service.py": "baf0656e769cca9d26bdb5931584a53c21f11e37571d7c88de4f449e61b1c943",
+  "services/llm_client.py": "7a76d6d246c0f83b13269f06c901fc30fe98c613e0a71020562c39d74e2f0f23"
+ },
+ "hot_config": {
+  "reachable": false,
+  "model": null,
+  "base_url": null
+ },
+ "config_fidelity": {
+  "service": "DirectChatService._l2_write_answer on the deployed 2.58.257 code",
+  "model": "production hot model id supplied explicitly on the CLI",
+  "prompts": "PG hot-config was unreachable in this offline run; the deployed code's prompt factory produced the Writer system prompt captured verbatim in writer_messages",
+  "credentials": "local .env LLM key; the production hot key was not read or copied",
+  "telegram": "no Telegram call",
+  "database": "read-only snapshot (mode=ro, PRAGMA query_only=ON)"
+ },
+ "persona": {
+  "source": "C:\\Code\\Python\\adminbot\\plans\\features\\p0-history-coverage-temporal-egress\\evidence\\accept-live-2026-11-27\\raw\\persona-prod-readonly-20261127.json",
+  "source_sha256": "71a4900ac02df3feddd4ed6b2d880cfd51713ea120e26489fabb04ea92f6c261",
+  "traits_used": 8,
+  "traits_limit": 8,
+  "character_layers_enabled": true,
+  "block_chars": 1721,
+  "block_sha256": "22d920f6506d48732c774626e2dc2d9431d6d1eb9f2ba06ec52a064481a1e716"
+ },
+ "status": "not_executed"
+}

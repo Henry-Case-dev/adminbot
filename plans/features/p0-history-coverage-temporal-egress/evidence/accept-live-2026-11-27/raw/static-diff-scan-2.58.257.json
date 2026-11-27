@@ -1,0 +1,8 @@
+{
+ "baseline_sha": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
+ "code_root_head": "9516c912554bb1062f62a63b6689f418c1cb5425",
+ "added_lines_scanned": 19563,
+ "banned_line_hits": [],
+ "banned_regex_count": 11,
+ "status": "pass"
+}
