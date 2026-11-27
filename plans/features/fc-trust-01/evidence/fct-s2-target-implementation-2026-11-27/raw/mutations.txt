@@ -1,0 +1,33 @@
+== RED at base c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c ==
+failed=17 | 17 failed, 10 passed in 4.07s
+  tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment
+  tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate
+  tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked
+  tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy
+  tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name
+  tests/test_fc_trust_target.py::TestIdentity::test_hidden_forward_identity_is_honest_unknown
+  tests/test_fc_trust_target.py::TestIdentity::test_forward_uid_comes_from_origin_not_display
+  tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_text]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_caption]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[forward_caption]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[link]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[transcript]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[album]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[related_reply]
+  tests/test_fc_trust_target.py::TestSingleIngress::test_exactly_one_target_trace_per_ingress[legacy]
+  tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states
+M1 identity from display name instead of user_id -> KILLED | failed=['tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name']
+M2 album resolved only from the first-element caption buffer -> KILLED | failed=['tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment', 'tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked']
+M2b reply to album element 1 while caption sits on element 3 -> KILLED | failed=['tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked']
+M3 hint text used as the thesis (no antecedent resolution) -> KILLED | failed=['tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy']
+M4 segment dedup removed -> KILLED | failed=['tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment']
+M5 distinct theses merged into one segment -> KILLED | failed=['tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate']
+M6 vision_failed suppresses the text claim -> KILLED | failed=['tests/test_fc_trust_target.py::TestAlbumCarrier::test_forward_caption_checked_when_vision_fails']
+M7 pending media treated as no thesis -> KILLED | failed=['tests/test_fc_trust_target.py::TestPendingMedia::test_pending_media_without_text_defers']
+M8 target chosen by tg proximity/topic only (structural link dropped) -> KILLED | failed=['tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy']
+M9 chat context text passed as the claim -> KILLED | failed=['tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy']
+M10 v2 re-resolves the target on its own (temporal differs) -> KILLED | failed=['tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states']
+M11 supersede/cancel of a deferred intent removed -> KILLED | failed=['tests/test_fc_trust_target.py::TestSingleIngress::test_fresh_request_cancels_deferred_intent_once']
+M12 forward author taken from the display string -> KILLED | failed=['tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name']
+M13 new trigger regex / required word in ingress -> KILLED | failed=['tests/test_fc_trust_target.py::TestIngressUnchanged::test_no_new_trigger_regex_in_ingress']

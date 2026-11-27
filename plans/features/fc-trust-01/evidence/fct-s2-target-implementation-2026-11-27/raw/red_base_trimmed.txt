@@ -1,0 +1,19 @@
+﻿FFF...F..FFFFFFFFFFF..F...F                                              [100%]
+FAILED tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment
+FAILED tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate
+FAILED tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked
+FAILED tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy
+FAILED tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name
+FAILED tests/test_fc_trust_target.py::TestIdentity::test_hidden_forward_identity_is_honest_unknown
+FAILED tests/test_fc_trust_target.py::TestIdentity::test_forward_uid_comes_from_origin_not_display
+FAILED tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_text]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_caption]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[forward_caption]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[link]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[transcript]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[album]
+FAILED tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[related_reply]
+FAILED tests/test_fc_trust_target.py::TestSingleIngress::test_exactly_one_target_trace_per_ingress[legacy]
+FAILED tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states
+17 failed, 10 passed in 4.07s

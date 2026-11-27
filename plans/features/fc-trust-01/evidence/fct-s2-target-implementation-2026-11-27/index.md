@@ -267,9 +267,9 @@ C:\Code\Python\adminbot\.venv\Scripts\python.exe -m pytest tests\test_fc_trust_t
 # (все tests/*factcheck*.py) + test_fc_trust_target.py + test_rc_target_media_evidence.py + test_cfg07_guard_tail.py + test_round1025_f8_registry.py
 
 # RED на базе и мутации
-C:\Code\Python\adminbot\.venv\Scripts\python.exe .fct_evidence\mutate.py
+C:\Code\Python\adminbot\.venv\Scripts\python.exe raw\mutate.py
 # узкая проверка scope для services/factcheck_service.py
-C:\Code\Python\adminbot\.venv\Scripts\python.exe .fct_evidence\scope_check.py
+C:\Code\Python\adminbot\.venv\Scripts\python.exe raw\scope_check.py
 ```
 
 ## 8. Машиночитаемый блок
@@ -355,6 +355,6 @@ C:\Code\Python\adminbot\.venv\Scripts\python.exe .fct_evidence\scope_check.py
     "implementation: descriptions stay material when all OCR blocks collapse",
     "implementation: claim_anchor_author left as requester_name (out of S2 rows)"
   ],
-  "evidence_scratch": ".fct_evidence/{baseline.txt,red_base.txt,mutations.json,mutations.txt,final.txt,scope_check.py,mutate.py} (worktree-local, uncommitted)"
+  "evidence_scratch": "raw/ in this directory: baseline.txt (adjacent set at base, 343 passed), final.txt (778 passed run), red_base_trimmed.txt (base RED, 17 failed / 10 passed), mutations.json + mutations.txt (14/14 killed), scope_check.py + mutate.py (reproducible harnesses)"
 }
 ```

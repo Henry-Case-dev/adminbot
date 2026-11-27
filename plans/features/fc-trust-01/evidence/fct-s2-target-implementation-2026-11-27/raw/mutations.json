@@ -1,0 +1,183 @@
+{
+  "base_red": {
+    "returncode": 1,
+    "failed_node_ids": [
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment",
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate",
+      "tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked",
+      "tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy",
+      "tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name",
+      "tests/test_fc_trust_target.py::TestIdentity::test_hidden_forward_identity_is_honest_unknown",
+      "tests/test_fc_trust_target.py::TestIdentity::test_forward_uid_comes_from_origin_not_display",
+      "tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_text]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_caption]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[forward_caption]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[link]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[transcript]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[album]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[related_reply]",
+      "tests/test_fc_trust_target.py::TestSingleIngress::test_exactly_one_target_trace_per_ingress[legacy]",
+      "tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states"
+    ],
+    "summary": "17 failed, 10 passed in 4.07s",
+    "failed_count": 17
+  },
+  "mutations": [
+    {
+      "id": "M1",
+      "row": "FCT-106",
+      "what": "identity from display name instead of user_id",
+      "file": "services/factcheck_service.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M2",
+      "row": "FCT-104/FCT-701",
+      "what": "album resolved only from the first-element caption buffer",
+      "file": "services/factcheck_service.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment",
+        "tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M2b",
+      "row": "FCT-022",
+      "what": "reply to album element 1 while caption sits on element 3",
+      "file": "services/factcheck_service.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M3",
+      "row": "FCT-103",
+      "what": "hint text used as the thesis (no antecedent resolution)",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M4",
+      "row": "FCT-701",
+      "what": "segment dedup removed",
+      "file": "services/factcheck_service.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M5",
+      "row": "FCT-701",
+      "what": "distinct theses merged into one segment",
+      "file": "services/factcheck_service.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M6",
+      "row": "FCT-104",
+      "what": "vision_failed suppresses the text claim",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestAlbumCarrier::test_forward_caption_checked_when_vision_fails"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M7",
+      "row": "FCT-105",
+      "what": "pending media treated as no thesis",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestPendingMedia::test_pending_media_without_text_defers"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M8",
+      "row": "FCT-103",
+      "what": "target chosen by tg proximity/topic only (structural link dropped)",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M9",
+      "row": "FCT-106",
+      "what": "chat context text passed as the claim",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M10",
+      "row": "FCT-022/101/103/701",
+      "what": "v2 re-resolves the target on its own (temporal differs)",
+      "file": "services/factcheck_orchestrator.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M11",
+      "row": "FCT-105",
+      "what": "supersede/cancel of a deferred intent removed",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestSingleIngress::test_fresh_request_cancels_deferred_intent_once"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M12",
+      "row": "FCT-101/FCT-106",
+      "what": "forward author taken from the display string",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M13",
+      "row": "FCT-102",
+      "what": "new trigger regex / required word in ingress",
+      "file": "handlers/factcheck.py",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestIngressUnchanged::test_no_new_trigger_regex_in_ingress"
+      ],
+      "returncode": 1
+    }
+  ]
+}
