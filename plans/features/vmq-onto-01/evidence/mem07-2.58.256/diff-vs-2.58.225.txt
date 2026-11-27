@@ -1,0 +1,169 @@
+VMQ-MEM-07: side-by-side, same 8 scenarios / same archive / frozen clock
+OLD = 2.58.225 @ 1b7d43333, measured 2026-11-22T16:29:20Z (reviewer-independent-comparison.json)
+NEW = 2.58.256 @ c974d3b81, measured 2026-11-27T06:06:25.567050+00:00 with time.time() frozen at 1795364960
+markers: '  ' = identical, '->' = changed
+
+== A1_auto ==
+     rows                   old=12 new=12
+     delivered_years        old={'2026': 12} new={'2026': 12}
+     coverage_ratio         old=0.2 new=0.2
+     relevance              old=0.8333333333333334 new=0.8333333333333334
+     strict_relevance       old=0.08333333333333333 new=0.08333333333333333
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=0 new=0
+     appended_rows          old=0 new=0
+     base_years             old={'2026': 12} new={'2026': 12}
+     period_years           old={} new={}
+     appended_years         old={} new={}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+
+== A1_historical ==
+     rows                   old=12 new=12
+  -> delivered_years        old={'2024': 1, '2026': 11} new={'2026': 12}
+  -> coverage_ratio         old=0.4 new=0.2
+     relevance              old=0.9166666666666666 new=0.9166666666666666
+  -> strict_relevance       old=0.08333333333333333 new=0.25
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=16 new=16
+  -> appended_rows          old=1 new=2
+     base_years             old={'2026': 12} new={'2026': 12}
+     period_years           old={'2024': 1, '2025': 1, '2026': 14} new={'2024': 1, '2025': 1, '2026': 14}
+  -> appended_years         old={'2024': 1} new={'2026': 2}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+   * period_fill    old={"vector_leg": "compat_not_proven", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 7, "fts_words_kept": 6, "fts_words_dropped": 1, "knn_ms": null, "fts_ms": 3.408, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "ve
+                    new={"vector_leg": "embed_unavailable", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 7, "fts_words_kept": 6, "fts_words_dropped": 1, "knn_ms": 0.011, "fts_ms": 3.318, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "v
+   * selection      old={"rows": 16, "kept": 1, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 15, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 3, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+                    new={"rows": 16, "kept": 4, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 12, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 2, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+
+== A1P_auto ==
+     rows                   old=12 new=12
+     delivered_years        old={'2026': 12} new={'2026': 12}
+     coverage_ratio         old=0.2 new=0.2
+     relevance              old=0.4166666666666667 new=0.4166666666666667
+     strict_relevance       old=0.25 new=0.25
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=0 new=0
+     appended_rows          old=0 new=0
+     base_years             old={'2026': 12} new={'2026': 12}
+     period_years           old={} new={}
+     appended_years         old={} new={}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+
+== A1P_historical ==
+     rows                   old=12 new=12
+  -> delivered_years        old={'2025': 1, '2026': 11} new={'2026': 12}
+  -> coverage_ratio         old=0.4 new=0.2
+     relevance              old=0.5 new=0.5
+  -> strict_relevance       old=0.3333333333333333 new=0.4166666666666667
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=16 new=16
+  -> appended_rows          old=1 new=2
+     base_years             old={'2026': 12} new={'2026': 12}
+  -> period_years           old={'2024': 2, '2025': 3, '2026': 11} new={'2024': 1, '2025': 2, '2026': 13}
+  -> appended_years         old={'2025': 1} new={'2026': 2}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+   * period_fill    old={"vector_leg": "compat_not_proven", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 9, "fts_words_kept": 5, "fts_words_dropped": 4, "knn_ms": null, "fts_ms": 3.975, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "ve
+                    new={"vector_leg": "embed_unavailable", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 9, "fts_words_kept": 5, "fts_words_dropped": 4, "knn_ms": 0.008, "fts_ms": 3.171, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "v
+   * selection      old={"rows": 16, "kept": 4, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 12, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 0, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+                    new={"rows": 16, "kept": 5, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 11, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 0, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+
+== B_retell ==
+     rows                   old=12 new=12
+     delivered_years        old={'2024': 2, '2026': 10} new={'2024': 2, '2026': 10}
+     coverage_ratio         old=0.4 new=0.4
+     relevance              old=0.16666666666666666 new=0.16666666666666666
+     strict_relevance       old=None new=None
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=16 new=16
+     appended_rows          old=2 new=2
+     base_years             old={'2026': 12} new={'2026': 12}
+  -> period_years           old={'2022': 1, '2023': 1, '2024': 2, '2026': 12} new={'2023': 1, '2024': 3, '2025': 1, '2026': 11}
+     appended_years         old={'2024': 2} new={'2024': 2}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+   * period_fill    old={"vector_leg": "compat_not_proven", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 6, "fts_words_kept": 5, "fts_words_dropped": 1, "knn_ms": null, "fts_ms": 3.458, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "ve
+                    new={"vector_leg": "embed_unavailable", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 6, "fts_words_kept": 5, "fts_words_dropped": 1, "knn_ms": 0.006, "fts_ms": 3.47, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "ve
+   * selection      old={"rows": 16, "kept": 3, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 13, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 1, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+                    new={"rows": 16, "kept": 3, "kept_in_target": 0, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 13, "dropped_pool_cap": 0, "dropped_status": 0, "dropped_budget": 0, "pool_status": {"confirmed": 16, "archived": 0, "other": 0}, "pool_expired": 3, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stric
+
+== C_person ==
+     rows                   old=12 new=12
+     delivered_years        old={'2026': 12} new={'2026': 12}
+     coverage_ratio         old=0.2 new=0.2
+     relevance              old=0.4166666666666667 new=0.4166666666666667
+     strict_relevance       old=None new=None
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=0 new=0
+     appended_rows          old=0 new=0
+     base_years             old={'2026': 12} new={'2026': 12}
+     period_years           old={} new={}
+     appended_years         old={} new={}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+
+== D_conflict_2025 ==
+     rows                   old=12 new=12
+     delivered_years        old={'2025': 2, '2026': 10} new={'2025': 2, '2026': 10}
+     coverage_ratio         old=1.0 new=1.0
+     relevance              old=0.25 new=0.25
+     strict_relevance       old=None new=None
+     chronological_accuracy old=0.16666666666666666 new=0.16666666666666666
+     target_message_hit     old=False new=False
+     base_rows              old=12 new=12
+  -> period_rows            old=20 new=12
+     appended_rows          old=2 new=2
+     base_years             old={'2025': 2, '2026': 10} new={'2025': 2, '2026': 10}
+  -> period_years           old={'2025': 20} new={'2025': 12}
+     appended_years         old={'2025': 2} new={'2025': 2}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+   * period_fill    old={"vector_leg": "compat_not_proven", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 20}, "fts_words_total": 10, "fts_words_kept": 6, "fts_words_dropped": 4, "knn_ms": null, "fts_ms": 3.228, "period_intent": {"kind": "explicit_year", "years": [2025], "source": "query_year"}, "rows_in_target": 50, "dropped_out_of_target_year": 78, "dropped_unknown_year": 0, "vector_unavailable"
+                    new={"vector_leg": "embed_unavailable", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 12}, "fts_words_total": 10, "fts_words_kept": 4, "fts_words_dropped": 6, "knn_ms": 0.005, "fts_ms": 2.261, "period_intent": {"kind": "explicit_year", "years": [2025], "source": "query_year"}, "rows_in_target": 92, "dropped_out_of_target_year": 36, "dropped_unknown_year": 0, "vector_unavailable
+   * selection      old={"rows": 20, "kept": 8, "kept_in_target": 8, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 0, "dropped_pool_cap": 12, "dropped_status": 0, "dropped_budget": 12, "pool_status": {"confirmed": 20, "archived": 0, "other": 0}, "pool_expired": 0, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_stri
+                    new={"rows": 12, "kept": 8, "kept_in_target": 8, "kept_vector": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "dropped_subject": 0, "dropped_pool_cap": 4, "dropped_status": 0, "dropped_budget": 4, "pool_status": {"confirmed": 12, "archived": 0, "other": 0}, "pool_expired": 0, "age_policy": "not_applied", "soft_fallback": 0, "historical_quota": 0, "multi_year_quota": 0, "lexical_strict
+
+== E_diana_years ==
+     rows                   old=12 new=12
+     delivered_years        old={'2026': 12} new={'2026': 12}
+     coverage_ratio         old=0.2 new=0.2
+     relevance              old=0.5 new=0.5
+     strict_relevance       old=0.08333333333333333 new=0.08333333333333333
+     chronological_accuracy old=None new=None
+     target_message_hit     old=None new=None
+     base_rows              old=12 new=12
+     period_rows            old=16 new=16
+     appended_rows          old=1 new=1
+     base_years             old={'2026': 12} new={'2026': 12}
+     period_years           old={'2023': 1, '2025': 3, '2026': 12} new={'2023': 1, '2025': 3, '2026': 12}
+     appended_years         old={'2026': 1} new={'2026': 1}
+     base_channels          old=['vector'] new=['vector']
+     base_status            old=ok new=ok
+   * period_fill    old={"vector_leg": "compat_not_proven", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 8, "fts_words_kept": 5, "fts_words_dropped": 3, "knn_ms": null, "fts_ms": 4.211, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "ve
+                    new={"vector_leg": "embed_unavailable", "vector_rows": 0, "vector_pool_miss": 0, "subject_proxy": {"lexical": 16}, "fts_words_total": 8, "fts_words_kept": 5, "fts_words_dropped": 3, "knn_ms": 0.008, "fts_ms": 3.408, "period_intent": {"kind": "historical", "years": [], "source": "memory_scope"}, "rows_in_target": 0, "dropped_out_of_target_year": 0, "dropped_unknown_year": 0, "vector_unavailable": 1, "v
+
+== B episode channel ==
+ old {"status": "ok", "channels": ["episode"], "candidates": 8, "episode_ids": ["d42b64c49aad427e9e03084cf5b060a3", "ebb161446fac4f69aed31251417ca913", "499f511832af4be6ba6ce058e48d2811", "13", "12", "486a1acc5e3541e29284894701b13904", "d939a8df714e4d71a5d5a41de9684886", "11"], "lore_hits": ["11", "12", "13"], "lore_total": 14, "lore_coverage": 0.21428571428571427}
+ new {"status": "ok", "channels": ["episode"], "candidates": 10, "episode_ids": ["d42b64c49aad427e9e03084cf5b060a3", "ebb161446fac4f69aed31251417ca913", "8", "7", "499f511832af4be6ba6ce058e48d2811", "13", "12", "486a1acc5e3541e29284894701b13904", "d939a8df714e4d71a5d5a41de9684886", "11"], "lore_hits": ["11", "12", "13", "7", "8"], "lore_total": 14, "lore_coverage": 0.35714285714285715}
+== C persona card ==
+ old {"facts": 5, "links": 0, "fact_years": {}, "relations": [], "unsupported_relations": 0, "error": null}
+ new {"facts": 5, "links": 0, "fact_years": {}, "relations": [], "unsupported_relations": 0, "error": null}
+== vector_leg ==
+ old {"memory_manager_initialized": false, "vec_available": false, "vec_off_reason": null, "period_vector_leg": "compat_not_proven", "period_vector_unavailable_reason": "compat_not_proven", "knn_ms": null, "knn_ms_reason": "vector_leg_unavailable", "note": "MemoryManager vector channel invoked; KNN/embedding unavailable -> production code's internal FTS fallback; retrieve().period_fill records vector_leg=compat_not_proven."}
+ new {"memory_manager_initialized": false, "vec_available": false, "vec_off_reason": null, "period_vector_leg": "embed_unavailable", "period_vector_unavailable_reason": "embed_unavailable", "knn_ms": 0.011, "knn_ms_reason": null, "note": "MemoryManager vector channel invoked; KNN/embedding unavailable -> production code's internal FTS fallback; retrieve().period_fill records vector_leg=compat_not_proven."}
+== lexical sensitivity (only differing scenarios) ==
