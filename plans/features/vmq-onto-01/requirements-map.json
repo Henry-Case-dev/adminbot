@@ -4893,7 +4893,10 @@
     {
      "ref": "plans/features/vmq-onto-01/evidence/vmq-mem/owned-run-2026-11-28/review.md",
      "type": "review",
-     "observation": "Reviewer-owned run on deployed c0db22aa9 (2.58.262): five-class comparison reproduced independently on schema v49 snapshot; vector leg executed (49 embed, 29 KNN, vector_rows 22-31); 10/11 scenarios matched the Builder run by ids and order, the only difference is the D1 corrective in 2.58.262 (C-historical coverage 0.20 -> 0.40, old row returned); fabrications measured on 100 delivered edges across 5 real user subjects - 0 invented, 0 mismatch, 0 lost; governing criterion \"ordinary question no worse than creative\" holds. sha256 3b49dc00f50b418ade6a077c4b9138452297697c296d7ea2ad147638a7fe4e31"
+     "observation": "Reviewer-owned run on deployed c0db22aa9 (2.58.262): five-class comparison reproduced independently on schema v49 snapshot; vector leg executed (49 embed, 29 KNN, vector_rows 22-31); 10/11 scenarios matched the Builder run by ids and order, the only difference is the D1 corrective in 2.58.262 (C-historical coverage 0.20 -> 0.40, old row returned); fabrications measured on 100 delivered edges across 5 real user subjects - 0 invented, 0 mismatch, 0 lost; governing criterion \"ordinary question no worse than creative\" holds. sha256 3b49dc00f50b418ade6a077c4b9138452297697c296d7ea2ad147638a7fe4e31",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/owned-run-2026-11-28/review.md",
+     "artifact_sha256": "3b49dc00f50b418ade6a077c4b9138452297697c296d7ea2ad147638a7fe4e31"
     }
    ],
    "status_reason_2026_11_23": "PENDING → REVIEW по независимому измерению Reviewer (2b43bb9fb): сравнение выполнено, но строка не VERIFIED — vector leg не измерен, L1 memory_scope/response_act недоступны, Writer/Telegram не наблюдались, MEM-01..04 на деградированном пути NOT_ACHIEVED. Независимый approval (Approved) отсутствует: вердикт Reviewer — REVIEW.",
@@ -6764,7 +6767,7 @@
    "stage_design_sha256": "b971e6c4a79b65f2425d552b9b48283350f75f3f97abf60868dbf65d4f902fb1",
    "acceptance": "На каждом реальном прямом ходе исторического маршрута периодный добор выполняет ровно ОДНУ периодную ногу с векторным каналом (k=32), и событие хода несёт честные period_kept и subject_proxy (для векторной строки — ближайший сосед в окне, не оракул предмета), а также period_vector_leg и vector_pool_miss; operative-проход остаётся байт-идентичным, векторной ноги в нём нет. Старая строка считается доставленной только при попадании в финальный блок в пределах k=32 или при честно записанном vector_pool_miss — подстановка «нашлось» без трассы отклоняется. Строка отклоняется, если векторная нога активна при state != compatible либо если k поднят выше 32.",
    "live_required": true,
-   "live_when": "preprod",
+   "live_when": "postdeploy",
    "status": "READY_FOR_LIVE",
    "deployment_state": "implemented_and_deployed",
    "acceptance_state": "UNVERIFIED",
