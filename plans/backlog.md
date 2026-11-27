@@ -3198,3 +3198,13 @@ Non-blocking, recorded after the independent NEXT-03 confirmation:
 - Observation for the map: even with a working vector leg, the 32-neighbour set for "Diana" is 30/32 from 2026, so class E is not fixed by the
   vector leg alone.
 
+## QRNG RFL pass observations (2026-11-27)
+
+- **Saved `random.fallback_order=[]` keeps ANU (1053) and LfDR (1023) out of the order**, so since 2026-11-24T19:59:29Z every draw has been the local
+  PRNG while 2076 quantum values were available (last quantum draw 19:23:52Z). This matches the 2.58.244+ contract ("empty = no reserve", owner §5)
+  and 2.58.243 ignored `[]`. Do not silently rewrite the setting; if the empty order was not intentional it must be restored through the UI by the
+  owner, and that write is outside an evidence pass.
+- The reason text for "key not configured" does not name the provider, so it reads as if it were about ANU. Small UX/logging clarity item.
+- The host carries four service copies of the database (~26 GB) that this read-only pass did not audit; the deploy retention covers only the deploy
+  pool. Reconcile with `disk audit`/`disk cleanup` at the next deploy, not by hand.
+

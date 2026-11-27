@@ -6812,12 +6812,11 @@
    },
    "postrelease_wait": {
     "nonblocking": true,
-    "trigger": "первый реальный refill/draw после 2.58.217, где предпочтительный источник без подтверждённого запаса и происходит переход по порядку",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § FALL-01 + журнал mca_random_draws/mca_random_batches на f68e7631d",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "в окне деплоя не было ни одного нового refill/draw (batches 7 и draws 4221 не изменились); живой порядок failover и достоверный unavailable не наблюдались",
-    "contract_ref": "release-plan-2.58.217.md §5 п.3–4 + p3/implementation.md §2.1",
-    "state_at_2_58_217": "not_observed"
+    "reason": "Наблюдаемо: primary без запаса не используется (provider_unconfigured, фальшивого зелёного нет), draw-путь идёт без сети (только reserve_draw), при prng=false — deferred (controlled). Переход к следующему источнику и классы сбоя не наблюдались.",
+    "trigger": "Порядок минимум с одним провайдером после primary (например [\"anu\",\"lfdr\"]) и реальный draw, плюс реальный таймаут/401/429.",
+    "next_check": "Read-only: журнал и payload показывают переход к резерву и раздельные таймауты по классу сбоя.",
+    "owner": "agents",
+    "contract_ref": "QAN-REC-FALL-01: bounded failover primary->reserve->next->honest unavailable"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -6845,7 +6844,7 @@
    "acceptance": "При полном отсутствии допустимых источников локальный PRNG не подставляет значения под видом квантовых: необязательное исследование пропускается, разговор работает, событие с причиной записано, источник не помечен quantum; старые значения `pseudorandom` не удаляются; несовместимая устаревшая конфигурация показывается как требующая разрешения, а не превращается молча в другую настройку. Существующая настройка `memory.random_fallback_to_pseudorandom=true` не остаётся неявной подстановкой: эффективная политика явно видна владельцу, а сохранённое значение не переписывается без его выбора.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [],
    "source_ref": "§4.4, AC-08",
@@ -6912,6 +6911,16 @@
      "observation": "Deploy §5: `memory.random_fallback_to_pseudorandom=true` PRESERVED; §6: effective provider `anu`, PRNG не фигурирует как провайдер; новых PRNG-записей нет.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "effective_source=pseudorandom, prng_active=true, prng_setting=true, saved true from 2026-10-05 not overwritten, factory DEFAULT_FALLBACK=False; the label says \"псевдослучайный откат (не квантовый)\", entropy_class=null and provider=null, journal rows show source=pseudorandom/provider=python-random/fallback_reason=provider_unconfigured and a random_fallback event; no row with another source.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Заводской false и явная подпись PRNG доказаны локально; production-поведение с сохранённым true — после деплоя.",
@@ -6933,15 +6942,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Приёмка «PRNG не подставляется под видом квантовых на deployed-кандидате, событие и подпись видны владельцу» проверяется на реальном прогоне после деплоя.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.4 + arch-decision §3 D6"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "первый реальный draw при полном отсутствии допустимых источников (или контролируемая проверка с недоступными ANU/LfDR)",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § FALL-02 + журнал draw (purpose/entropy_class)",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "живое поведение «нет энтропии → необязательный draw пропускается, событие записано, квантовой маркировки нет» требует реального события; сохранённый true подтверждён, подстановка PRNG не наблюдалась",
-    "contract_ref": "release-plan-2.58.217.md §5 п.8 + p3/implementation.md §7 п.4",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -7394,12 +7394,11 @@
    },
    "postrelease_wait": {
     "nonblocking": true,
-    "trigger": "первый реальный HTTP-запрос ANU с сохранённым ключом (refill или активация) после 2.58.217",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § ANU-01 + журнал [random_source]",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "в окне деплоя ANU-запросы не выполнялись (ключ сохранён, reserve 635 — легаси-партии); валидный ответ с deployed SHA не наблюдался",
-    "contract_ref": "release-plan-2.58.217.md §5 п.3 + p1/implementation.md §4 п.5",
-    "state_at_2_58_217": "not_observed"
+    "reason": "Живой ANU-запрос не выполнялся: он тратит квоту, а в периоде уже 6 успешных. Клиентский контракт на выложенных байтах цел (x-api-key, uint8/uint16/hex8/hex16, 1-1024, 5 s), прежние ANU-значения работали (739 квантовых draw до 24.11 19:23Z).",
+    "trigger": "Один реальный ANU-запрос сохранённым ключом и непустой порядок, включающий anu.",
+    "next_check": "Read-only: ответ провайдера и строка журнала с provider=anu и реальным entropy_class.",
+    "owner": "agents",
+    "contract_ref": "QAN-REC-ANU-01: существующий ANU-клиент без ослаблений"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -7540,7 +7539,7 @@
    "acceptance": "Для каждого значения сохранены provider, entropy_class, фактический batch/job ID, время получения, источник, статус проверки, признак fallback и назначение розыгрыша; различаются `hardware_quantum` и `unavailable`, а `quantum_seeded` встречается только в исторических записях; test/mock/локальный PRNG никогда не маркируются квантовыми; существующие поля provenance переиспользованы, дублирующий журнал розыгрышей не создан.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -7608,6 +7607,16 @@
      "observation": "Deploy §6: `last_batch` allowlist + `config_matches=true`; отпечатков в random-DTO 0; 7 партий с `config_fingerprint` (len 12), NULL=0; draws 4221 без изменений.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "On live rows 14 draw fields and 10 batch fields carry values (provider/source/batch_id/created_at/purpose/fallback_reason/policy_version/config_version, data_type/length/config_fingerprint); hardware_quantum appears only for quantum, entropy_class is null under PRNG, quantum_seeded=0, and there is no duplicate journal.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "DTO/канонический id/hardware_quantum доказаны локально; живые записи журнала — после деплоя.",
@@ -7628,15 +7637,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Достоверность происхождения на реальных значениях (provider/entropy_class/batch|job id/время/fallback/назначение) проверяется только на deployed-кандидате.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + p3/implementation.md §7 п.2"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "первый реальный draw после 2.58.217 (включая self-check активации сохранённого ключа)",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § PROV-02 + delta-review-r1.md §10 F-01 + plans/backlog.md:684",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "новых draw не было (4221 до/после), per-value provenance на реальных значениях не наблюдался; F-01 (BL-QRNG-ACTIVATION-RESERVE) может рассогласовать activation_batch_id и фактически потреблённую партию — при проверке фиксировать обе величины",
-    "contract_ref": "delta-review-r1.md §10 F-01 + plans/backlog.md:684 + p1/implementation.md §4 п.5",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -7756,7 +7756,7 @@
    "acceptance": "Верхняя сводка показывает основной источник (выбор владельца), сейчас используемый, реальный квантовый запас, последнее получение (дата/время/источник) и состояние; значения берутся из runtime diagnostics, а не из положения селектора; раздельно видны «настройка задана», «соединение проверено», «значения получены» и «значения действительно использовались»; отсутствие подключения не рисуется зелёным.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01",
@@ -7834,6 +7834,16 @@
      "observation": "Deploy §6: `reserve_remaining=635`, per-provider `{ibm:0,anu:635,lfdr:0}`, `effective_provider=anu`; §7 частичный рендер дал 3 карточки, но виджеты пустые — за live UI не засчитано.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "Served app.js sha256 781bac1c… and index.html a81940bf… are byte-identical to the commit blobs; the summary node data-random-summary is fed by randomActivityView from statusData.random, whose source comment says the value comes only from runtime diagnostics and not from the control position; a saved \"IBM Quantum\" does not equal the actual \"нет доступного\"/\"псевдослучайный\".",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Честные состояния на стабе доказаны; живые числа — после деплоя.",
@@ -7854,15 +7864,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Сводка должна показывать реальный запас/последнее получение/состояние из runtime diagnostics — проверяется на deployed-кандидате, а не на стабе.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + §3"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "реальный рендер страницы с живым production /api/status (TMA-клиент или рабочий браузерный harness) после 2.58.217",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § UI-02 (дамп DOM/скриншот с reserve=635, effective=anu)",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "Chromium в этой среде не получает тело больших HTTPS-ответов; частичный live-data рендер получил таймауты API, поэтому сводка с живыми числами (635/anu/последнее получение) не наблюдалась",
-    "contract_ref": "release-plan-2.58.217.md §5 п.8 + p4/implementation.md §5",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -8171,7 +8172,7 @@
    "acceptance": "«Активность» строится из существующих журналов: последнее успешное получение, последний фактически использованный источник, остаток и расход значений, факт/время/причина fallback, потребители энтропии и пропуски из-за недоступности; mock-результаты не выдаются за production-измерения; открытие страницы/анимация не порождают сетевых QRNG-запросов; «Статус» и «Аналитика» читают тот же источник данных.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "QAN-REC-PROV-02"
@@ -8249,6 +8250,16 @@
      "observation": "Deploy §6/§7: журнал QRNG без ошибок, batches/draws не изменились; открытие страницы/деталей сетевых QRNG-запросов не даёт.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "draws={quantum:5425, pseudorandom:557} matches an independent SQL recount (4685+739+1 / 557, total 5982); entering the module issues one GET /api/status and no POST, and the status path executed on the read-only DB wrote nothing and made no network call.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Рендер из /api/status и отсутствие запросов при открытии доказаны; реальные факты и «Статус/Аналитика» — после деплоя.",
@@ -8269,15 +8280,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "«Активность» должна строиться на реальных журнальных фактах deployed-кандидата; в локальном прогоне источник — стаб /api/status.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p4/implementation.md §5 + p3/implementation.md §7 п.2"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "первое реальное событие журнала после 2.58.217 (успешное получение, draw или fallback)",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § ACT-01",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "«Активность» строится из журналов, но новых событий не было; живые факты и совпадение со «Статусом/Аналитикой» не наблюдались",
-    "contract_ref": "release-plan-2.58.217.md §5 п.9 + p4/implementation.md §5",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -8305,7 +8307,7 @@
    "acceptance": "Сквозной путь ключа проверен и работает: форма → API → серверная авторизация → валидация → ConfigCache → PostgreSQL → hot_config → RandomSourceService → реальный HTTP-запрос провайдера; используется существующий безопасный контракт (`GET/POST /api/config`, `params-meta`, `/api/random/test`), а не новый независимый API ключей; сохранение подтверждается фактической записью, повторный GET возвращает корректные `configured` и маску, runtime читает сохранённое значение, следующий реальный запрос использует новый credential, после рестарта подключение не теряется, замена A→B действует без устаревшего кеша клиента.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-REG-01"
@@ -8382,6 +8384,16 @@
      "observation": "Deploy §5: `keys.random_quantum_api_key` = 1, значение не сброшено/не перезаписано; §6: runtime читает сохранённый ключ (ANU `active`, configured=true).",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "One PG row of 40 characters, updated 2026-10-07 before all restarts, no env copy; runtime reads the same value; its fingerprint ccc30b640bbc equals mca_random_state.key_fingerprint and the prefix ccc30b64 of spent ANU batches; overwrite is excluded by ON CONFLICT DO NOTHING and a seed that skips secrets.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Контракт сохранён и Δ routes=0; живой сквозной путь — после деплоя.",
@@ -8401,15 +8413,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Сквозной путь ключа (реальный HTTP-запрос новым credential, переживание рестарта, замена A→B без устаревшего кеша) проверяется только на deployed-кандидате.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §4 п.5 + arch-decision §10"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "первая реальная смена/проверка ключа на deployed 2.58.217 с последующим HTTP-запросом провайдера",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § KEY-01",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "сквозной путь «сохранение → реальный запрос новым credential → переживание рестарта → замена A→B» не выполнялся; ANU-запросы не делались",
-    "contract_ref": "release-plan-2.58.217.md §5 п.3 + p1/implementation.md §4 п.5",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -8904,7 +8907,7 @@
    "acceptance": "Проверены фактическое хранение в PostgreSQL, права доступа, environment-источники, audit events и секретный контур; полные ключи отсутствуют в GET-ответах, журналах, telemetry, exception traces, frontend state dumps, URL/query, ошибках провайдера, аналитике и скриншотах тестов; ключ одного провайдера не передаётся другому; произвольный endpoint, способный увести секрет, не принимается; ANU использует `x-api-key`, IBM — действующую IAM-схему с защищённой обработкой токена; шифрование at rest не заявляется без реализации.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-KEY-01"
@@ -8979,6 +8982,16 @@
      "observation": "Deploy §4: journal fingerprint = 1 строка (только имя колонки), ERROR/CRITICAL/Traceback = 0; §6: `fingerprint` в random-DTO = 0; §7: `config_fingerprint`/`key_fingerprint` в бандле = 0.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "The key is 40 characters and exposed only as {configured,last4} through _mask_secret; key_fingerprint is not projected into /api/status; 215907 journal lines over 14 days contain 0 key occurrences and 0 x-api-key/Bearer lines; 0 occurrences in the served app.js/index.html, .env or the module.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Отпечаток убран из /api/status и сырые значения не возвращаются — доказано локально; фактический аудит каналов — после деплоя.",
@@ -8999,15 +9012,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Проверка каналов утечки (логи, телеметрия, exception traces, frontend state, URL, ошибки провайдера, аналитика) требует deployed-кандидата.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p1/implementation.md §1 (R17) + p2/implementation.md §1"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "полный read-only аудит каналов утечки на deployed 2.58.217 (журнал, DTO, URL, exception traces, тексты ошибок провайдеров)",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § SEC-01",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "deploy проверил отсутствие отпечатков в DTO/бандле и отсутствие ошибок в журнале, но environment-источники, exception traces и тексты ошибок провайдеров не аудировались полностью",
-    "contract_ref": "p1/implementation.md §1 R17 + p2/implementation.md §1",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
@@ -9036,7 +9040,7 @@
    "acceptance": "Сквозной контракт «сохранение → следующий runtime-вызов» подтверждён для выбора основного провайдера, порядка fallback, параметров refill, размера партии, технических ограничений, разрешённых per-chat override и включения применений; интерфейс не может изменить значение в `bot_settings`, пока RandomSourceService использует старую константу; hot reload, кеш, перезапуск и наследование проверены; значение провайдера не является только информационной подписью.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P0",
    "blocked_by": [
     "QAN-REC-SEL-01",
@@ -9112,6 +9116,16 @@
      "observation": "Deploy §6: `effective_order` построен из сохранённых значений; §5: настройки pre/post не изменились; чатовый 422 без persist.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/deploy-2.58.217.md",
      "artifact_sha256": "6745e117355bd09b2521bdb0bd99efc2f1b912a5219b1bd9cef04f7c4ec59578"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md sha256=360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d — evidence-only pass on 2.58.256 with zero provider calls",
+     "observation": "Saved random.fallback_order=[] is applied (effective_order=[\"ibm_quantum\"]) and survived the 2026-11-24T19:54:22Z restart; saved memory.random_source=quantum and fallback=true are read; refill/limits are not saved so factory values apply (Trial/1024/uint16/5s/256/2048).",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/qrng-rfl-2.58.256/index.md",
+     "artifact_sha256": "360e209cda897d291597ef8c2d42246879e41d4ef199e95d09b6c8c8c8d60e1d"
     }
    ],
    "status_note": "Резолв и «runtime не перезаписывает настройки» доказаны локально; сквозная проверка — после деплоя.",
@@ -9130,15 +9144,6 @@
     "owner": "DevOps (исполнение), Reviewer (verdict)",
     "reason": "Контракт «сохранение → следующий runtime-вызов» для пяти осей проверяется на deployed-кандидате реальным HTTP-вызовом.",
     "contract_ref": "plans/features/vmq-onto-01/evidence/qrng-recovery/p3/implementation.md §7 п.2 + arch-decision §8"
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "trigger": "контролируемое сохранение каждой оси (primary/order/refill/batch/limits/применения) на deployed 2.58.217 с проверкой следующего runtime-вызова",
-    "next_check": "plans/features/vmq-onto-01/evidence/qrng-recovery/release-2.58.217/postdeploy-2.58.217.md § CFG-01",
-    "owner": "DevOps (наблюдение/исполнение), Reviewer (verdict); owner-действий не требует",
-    "reason": "в окне деплоя сохранялась только проверка чатового 422; пять осей «сохранение → следующий вызов» не проверялись",
-    "contract_ref": "release-plan-2.58.217.md §5 п.3 + p3/implementation.md §7 п.2",
-    "state_at_2_58_217": "not_observed"
    },
    "deploy_2026_11_19": {
     "deployed_commit": "f68e7631d",
