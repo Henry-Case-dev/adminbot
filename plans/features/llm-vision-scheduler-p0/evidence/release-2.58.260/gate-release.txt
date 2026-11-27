@@ -1,0 +1,152 @@
+# Release 2.58.260 — requirements_gate.py check --stage release (фактический вывод)
+
+- Дата прогона: 2026-11-28; cwd = канонический planning root `C:\Code\Python\adminbot` (master).
+- Candidate = deployed = `7b68bd25d6f35df23695090c9a049c1173210987`; `strict_evidence: true` включён в обеих картах (без `--strict-evidence`).
+- Вывод ниже — дословный stdout/stderr обеих команд; статусы и карты под gate не подгонялись.
+
+
+## `plans/features/mod-acl-ux-01/requirements-map.json`
+
+```
+$ python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --stage release --candidate 7b68bd25d6f35df23695090c9a049c1173210987 --deployed-commit 7b68bd25d6f35df23695090c9a049c1173210987 --repo .
+# rc=1
+FAIL: MAC-S0-01: no evidence bound to reviewed candidate
+FAIL: MAC-S0-02: no evidence bound to reviewed candidate
+FAIL: MAC-S0-03: no evidence bound to reviewed candidate
+FAIL: MAC-S0-04: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: MAC-S0-05: no evidence bound to reviewed candidate
+FAIL: MAC-S0-06: no evidence bound to reviewed candidate
+FAIL: MAC-S0-07: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: MAC-S0-08: no evidence bound to reviewed candidate
+FAIL: MAC-S0-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S0-10: no evidence bound to reviewed candidate
+FAIL: MAC-S0-11: no evidence bound to reviewed candidate
+FAIL: MAC-S0-12: no evidence bound to reviewed candidate
+FAIL: MAC-S2-48: no evidence bound to reviewed candidate
+FAIL: MAC-S2-49: no evidence bound to reviewed candidate
+FAIL: MAC-S2-50: no evidence bound to reviewed candidate
+FAIL: MAC-S2-81: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S2-82: no evidence bound to reviewed candidate
+FAIL: MAC-S2-83: no evidence bound to reviewed candidate
+FAIL: MAC-S2-84: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: MAC-S2-85: no evidence bound to reviewed candidate
+FAIL: MAC-S2-89: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: MAC-S2-90: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S2-91: no evidence bound to reviewed candidate
+FAIL: MAC-S2-92: no evidence bound to reviewed candidate
+FAIL: MAC-S2-102: no evidence bound to reviewed candidate
+FAIL: MAC-S2-103: no evidence bound to reviewed candidate
+FAIL: MAC-S2-104: no evidence bound to reviewed candidate
+FAIL: MAC-S2-105: no evidence bound to reviewed candidate
+FAIL: MAC-S2-106: no evidence bound to reviewed candidate
+FAIL: MAC-S2-107: no evidence bound to reviewed candidate
+FAIL: MAC-S2-108: no evidence bound to reviewed candidate
+FAIL: MAC-S2-109: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S2-113: no evidence bound to reviewed candidate
+FAIL: MAC-S2-114: no evidence bound to reviewed candidate
+FAIL: MAC-S2-115: no evidence bound to reviewed candidate
+FAIL: MAC-S2-116: no evidence bound to reviewed candidate
+FAIL: MAC-S4-157: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S4-158: no evidence bound to reviewed candidate
+FAIL: MAC-S4-159: no evidence bound to reviewed candidate
+FAIL: MAC-S4-160: no evidence bound to reviewed candidate
+FAIL: MAC-S4-161: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S4-169: no evidence bound to reviewed candidate
+FAIL: MAC-S4-170: no evidence bound to reviewed candidate
+FAIL: MAC-S4-171: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: MAC-S4-172: no evidence bound to reviewed candidate
+FAIL: MAC-S4-173: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: MAC-S4-174: no evidence bound to reviewed candidate
+FAIL: MAC-S4-175: no evidence bound to reviewed candidate
+FAIL: MAC-S4-176: no evidence bound to reviewed candidate
+FAIL: MAC-S5-196: no evidence bound to reviewed candidate
+... and 237 more
+stage=release inventory=279 manual=102 scoped=288 errors=287
+```
+
+## `plans/features/llm-vision-scheduler-p0/requirements-map.json`
+
+```
+$ python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage release --candidate 7b68bd25d6f35df23695090c9a049c1173210987 --deployed-commit 7b68bd25d6f35df23695090c9a049c1173210987 --repo .
+# rc=1
+FAIL: LVS-L1-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-05: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-12: no evidence bound to reviewed candidate
+FAIL: LVS-L1-13: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-14: no evidence bound to reviewed candidate
+FAIL: LVS-L1-15: no evidence bound to reviewed candidate
+FAIL: LVS-L1-16: no evidence bound to reviewed candidate
+FAIL: LVS-L1-17: no evidence bound to reviewed candidate
+FAIL: LVS-L1-19: no evidence bound to reviewed candidate
+FAIL: LVS-L1-20: no evidence bound to reviewed candidate
+FAIL: LVS-L1-23: no evidence bound to reviewed candidate
+FAIL: LVS-L1-24: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-26: no evidence bound to reviewed candidate
+FAIL: LVS-L1-27: no evidence bound to reviewed candidate
+FAIL: LVS-L1-28: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-29: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-31: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-32: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-33: no evidence bound to reviewed candidate
+FAIL: LVS-L1-34: no evidence bound to reviewed candidate
+FAIL: LVS-L1-35: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-36: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-37: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-01: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-03: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-EXEC-05: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-06: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-07: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-08: no evidence bound to reviewed candidate
+FAIL: LVS-EXEC-09: no evidence bound to reviewed candidate
+FAIL: LVS-OUT-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-OUT-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-OUT-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-OUT-04: no evidence bound to reviewed candidate
+FAIL: LVS-BASE-01: no evidence bound to reviewed candidate
+FAIL: LVS-BASE-02: no evidence bound to reviewed candidate
+FAIL: LVS-L1-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-06: no evidence bound to reviewed candidate
+FAIL: LVS-L1-07: no evidence bound to reviewed candidate
+FAIL: LVS-L1-08: no evidence bound to reviewed candidate
+FAIL: LVS-L1-09: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: LVS-L1-10: no evidence bound to reviewed candidate
+FAIL: LVS-L1-11: no evidence bound to reviewed candidate
+FAIL: LVS-L1-18: no evidence bound to reviewed candidate
+FAIL: LVS-L1-21: no evidence bound to reviewed candidate
+FAIL: LVS-L1-22: no evidence bound to reviewed candidate
+... and 17 more
+stage=release inventory=55 manual=29 scoped=67 errors=67
+```
+
+## Сводка (арифметика по строкам FAIL выше, не переписывание вывода)
+
+| Карта | Итог gate | Ошибок | `no evidence bound to reviewed candidate` | `mandatory not ['VERIFIED']` | `invalid postrelease_wait` | Проблемы artifact/commit |
+|---|---|---|---|---|---|---|
+| `mod-acl-ux-01` | `stage=release inventory=279 manual=102 scoped=288 errors=287` | 287 | 185 | 102 | 0 | 0 |
+| `llm-vision-scheduler-p0` | `stage=release inventory=55 manual=29 scoped=67 errors=67` | 67 | 33 | 34 | 0 | 0 |
+
+Что это значит фактически:
+
+- Gate остаётся **красным** на обоих картах, потому что `--stage release` требует `VERIFIED` по **всем** required-строкам
+  на одном exact SHA (`deployed_commit == candidate`), а полная карта так не закрыта ни на одном релизе.
+- `no evidence bound to reviewed candidate` (185 / 33) — это строки, доказанные на **более ранних** выложенных SHA
+  (mod-acl: 2.58.175…2.58.239; lvs: 2.58.215/2.58.227). Их доказательства сохранены и не перепривязываются к 7b68bd25,
+  как и требует правило «не переписывать историческое доказательство».
+- `mandatory not ['VERIFIED']` (102 / 34) — реальные PENDING/REVIEW/READY_FOR_LIVE строки: незакрытые M6-приёмки,
+  владельческие вопросы, live-ноги, ожидающие реального события.
+- `invalid postrelease_wait`: **0**. Дефект, известный по прежним прогонам S2-строк, на текущем файле не воспроизвёлся;
+  ничего не «чинилось».
+- Проблем artifact (`evidence artifact missing/outside repo`, `artifact SHA-256 differs`) и Git-объектов — **0**:
+  все доказательства, привязанные к 7b68bd25, существуют и совпадают по sha256.
+
+Строки, привязанные этим учётом (см. карты): `MAC-S17-728` проходит release-проверку полностью (VERIFIED + review +
+production evidence); `MAC-S10-18`, `MAC-S9-BL-03`, `MAC-S9-BL-04`, `MAC-S9-BL-09`, `MAC-S9-BL-11`, `MAC-AC-11`
+(binding/approval/implementation — PASS) упираются **только** в правило «на release допустим лишь VERIFIED»:
+их live-часть на выложенной сборке не наблюдалась, поэтому статус REVIEW, а не VERIFIED.
+`LVS-SCH-02` (watchdog review + delta review + postdeploy — PASS) упирается в то же правило: статус READY_FOR_LIVE,
+потому что реального продового зависания сторож ещё не поймал.

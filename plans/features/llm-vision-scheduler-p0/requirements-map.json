@@ -2,8 +2,8 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md",
   "source_sha256": "51d321c03b7345b74fce96d3524bac583fb38f1d44f32df16931898251b8e0f2",
-  "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
-  "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+  "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+  "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "llm-vision-scheduler-p0",
@@ -5969,7 +5969,7 @@
       "live_required": true,
       "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
-      "current_state": "Recon measures a 5.05 s summary block and heartbeat gaps of exactly 120 s (09:22:54, 09:44:54); 88 rows instead of 90 in 08:30-10:00. No standalone event-loop lag metric was found; the audit requires a measured lag, not inference from WARN time.",
+      "current_state": "До 2.58.260 отдельной метрики event-loop lag не было: recon 2.58.214/2.58.257 давал только разрывы heartbeat 120 s и блок summary 5.05 s, выведенный из WARN/строк. С 2.58.260 @ 7b68bd25 развёрнут bounded loop-lag watchdog (tick 1 s, порог 5 s, антифлуд 60 s, заводские значения из env): журнал содержит `[loop_lag] watchdog started`, за 11 минут наблюдения — 0 срабатываний, файловых артефактов нет. Реального продового зависания в этом окне не было, поэтому «измеренный lag за достаточное окно + главные вклады» не доказаны.",
       "reuses": [
         "services/uptime_heartbeat.py",
         "services/mca_vision.py"
@@ -6018,6 +6018,55 @@
           "artifact_sha256": "89713e805893ee117441efaa1403b4ddd3a9f1d61a7e52865bf71218015877d1",
           "candidate_commit": "642fa3cd",
           "observation": "Scheduler batches: 12 focused, 298 targeted, M6/M7 мутации убиты; probe внутри tests-2.58.215.json."
+        },
+        {
+          "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "produced_on": "2026-11-28",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+          "verdict_scope": "кандидат сторожа 79f251587 (evidence 24e10ec55); не вся строка SCH-02",
+          "reviewed_candidate": "79f251587874d3f9a98cc6e9ad59921a8c73279b",
+          "byte_identity": "assembly.md §2: services/loop_lag_watchdog.py, bot.py, tests/test_loop_lag_watchdog.py — блобы равны reviewed-кандидату в выложенном 7b68bd25",
+          "ref": "F-STALL-01 review r1 §3–§7/§9",
+          "observation": "Независимо проверено: кадр блокирующего Python-кода снимается потоком во время блокировки (свой CPU-прогон, кадр за 1.5 s до разблокировки), порог/антифлуд/env-матрица соответствуют, одна структурированная запись, RAM-снимок без роста, fail-open. Ограничение честно: C-код, удерживающий GIL, во время блокировки не сэмплируется; реальный прод-лаг не воспроизводился.",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/loop-lag-watchdog-2026-11-28/review-r1.md",
+          "artifact_sha256": "a5c172e5b4a1da98e163d41d303a872fd946b8010767d40e4d69e3a4e260f00d"
+        },
+        {
+          "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "produced_on": "2026-11-28",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "verdict_source": "APPROVED_FOR_DEPLOY",
+          "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; F-STALL-01 байт-идентичен 79f25158",
+          "ref": "Delta review 2.58.260 r1 §1 (байтовая идентичность) и §8 (независимый counterexample сторожа)",
+          "observation": "Свой counterexample ревьюера: env-матрица (0→off, мусор/nan/inf→5.0), start_from_env при LOOP_LAG_WARN_S=0 → None без новых потоков, start() вне loop → False; реальная блокировка loop 1.0 s при пороге 0.25 → ровно одна WARNING event=loop_lag с кадром блокирующего кода; антифлуд 46 подавлений; после stop() потока нет. Ограничение F3: старт >5 s даст одну startup-WARNING — ожидаемо, не регресс.",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+          "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+        },
+        {
+          "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+          "produced_on": "2026-11-28",
+          "type": "production",
+          "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+          "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+          "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+        },
+        {
+          "candidate_commit": "9516c912554bb1062f62a63b6689f418c1cb5425",
+          "produced_on": "2026-11-27",
+          "type": "inspection",
+          "ref": "F-STALL-01 stall-2026-11-27 §1–§5 (диагностика инцидента и план)",
+          "observation": "Инцидент 951 s: loop стоял, 0 логов внутри окна; исключены OOM/swap, I/O, journald rate-limit, aiosqlite-блокировка (max_loop_gap 0.047 s), LLM-ожидания; класс — синхронная Python CPU-работа в loop. Точный кадр не доказан, поэтому следующим шагом был именно bounded watchdog (§5.1), а не смена лимитов/выключение функций.",
+          "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/stall-2026-11-27/index.md",
+          "artifact_sha256": "753167552a7e4185166ba2a231be316fa1874a36d5ffde1fd3d067a20f7e916f"
         }
       ],
       "postrelease_wait": {
@@ -6042,7 +6091,8 @@
         "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
         "reason": "Acceptance — измеренный event-loop lag с методом, интервалами и окном, а не вывод из времени WARN. Отдельной метрики lag нет, измерения на развёрнутой линии после 2.58.227 не выполнялись.",
         "approved": false
-      }
+      },
+      "status_note": "Инструмент измерения доставлен и работает (0 срабатываний за 11 мин), но acceptance требует измеренного lag за достаточное окно и определения главных вкладов; реального продового зависания сторож ещё не поймал, точный кадр не доказан — READY_FOR_LIVE, не VERIFIED."
     },
     {
       "source_id": "MAN-SCH-03",
@@ -6483,7 +6533,7 @@
     }
   ],
   "content_commit": "ef204bb8369f4e1d85db8670fb1ce8407a0dfc31",
-  "deployed_version": "2.58.227",
+  "deployed_version": "2.58.260",
   "history": [
     {
       "at": "2026-11-18T16:40:00+12:00",
@@ -6539,6 +6589,20 @@
         "PENDING": 1
       },
       "note": "22 APPROVED-строки получили candidate-bound review+inspection записи; 13 NEEDS_EVIDENCE оставлены без одобрения с точной причиной; LVS-OUT-05 остаётся PENDING. Все postrelease_wait переведены на фактическую линию 2.58.257 (было 2.58.227): trigger/reason/next_check, смысл сохранён."
+    },
+    {
+      "at": "2026-11-28T00:00:00+12:00",
+      "event": "PM binding to deployed 2.58.260 (F-STALL-01 loop-lag watchdog)",
+      "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+      "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+      "deployed_version": "2.58.260",
+      "release_version": "2.58.260",
+      "status_counts": {
+        "READY_FOR_LIVE": 33,
+        "VERIFIED": 33,
+        "PENDING": 1
+      },
+      "note": "Map moved from the 2.58.227 candidate c8cf54c1a to the deployed 2.58.260 7b68bd25: этот релиз содержит lvs-срез F-STALL-01 (bounded loop-lag watchdog). Прежние VERIFIED-строки сохраняют собственные candidate_commit и не перепривязываются (product range c8cf54c1a..7b68bd25 не docs-only). Единственная строка с новым доказательством — LVS-SCH-02; статус не повышен."
     }
   ],
   "binding_2026_11_18": {
@@ -6745,8 +6809,8 @@
       "source_tree": "release/p0-2.58.215"
     }
   },
-  "release_version": "2.58.227",
-  "release_branch": "release/lvs-l1-discovery-2.58.227",
+  "release_version": "2.58.260",
+  "release_branch": "release/2.58.260",
   "binding_2026_11_21": {
     "pm_lane": "llm-vision binding (ses_e02b0baecffeq2ylwyq1vIPLvn parent lane)",
     "date": "2026-11-21",
@@ -7053,5 +7117,78 @@
     "sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
     "map_candidate_version": "2.58.227",
     "note": "Реальная линия на 2026-11-27 — 2.58.257 @ 9516c9125 (кандидат c8cf54c1a — её предок). Кандидат карты и deployed_commit оставлены c8cf54c1a: карта принимает ревью/доказательства на этом SHA, а живые ноги строк READY_FOR_LIVE относятся к текущей линии и ждут candidate-bound/next-release доказательства."
+  },
+  "binding_2026_11_28_release_2_58_260": {
+    "date": "2026-11-28",
+    "scope": "llm-vision-scheduler-p0: привязка выложенного 2.58.260 к lvs-срезу F-STALL-01 (наблюдаемость задержек event loop); учёт доставки, не новая разработка",
+    "release": "2.58.260",
+    "deployed": "7b68bd25d6f35df23695090c9a049c1173210987",
+    "deployed_version": "2.58.260",
+    "release_branch": "release/2.58.260",
+    "product_tip": "e967d1d0831c2a72af001d1a43a95a46d7ea9c36",
+    "previous": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814 / 2.58.259",
+    "assembly": {
+      "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/assembly.md",
+      "sha256": "3302a1adeb641f4134e2f104a218848892e2eee7dba4f8f855432164959afcc3"
+    },
+    "delta_review": {
+      "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+      "sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6",
+      "verdict": "APPROVED_FOR_DEPLOY"
+    },
+    "slice_review": {
+      "path": "plans/features/llm-vision-scheduler-p0/evidence/loop-lag-watchdog-2026-11-28/review-r1.md",
+      "sha256": "a5c172e5b4a1da98e163d41d303a872fd946b8010767d40e4d69e3a4e260f00d",
+      "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "reviewed_candidate": "79f251587874d3f9a98cc6e9ad59921a8c73279b"
+    },
+    "deploy_evidence": {
+      "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+      "sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    },
+    "product_bytes": "reviewed F-STALL-01 bytes == deployed tip: services/loop_lag_watchdog.py 7a4a53f77d, bot.py e8f1d13efa, tests/test_loop_lag_watchdog.py 29b801219f; DDL 0",
+    "rows_bound": [
+      "LVS-SCH-02 (READY_FOR_LIVE → READY_FOR_LIVE с обновлённым current_state и привязанным evidence)"
+    ],
+    "not_closed": "LVS-SCH-01/03/04/05, LVS-OUT-03 требуют реальных job/slot-фактов, исправления причины по классу и управляемого misfire/recovery — сторож сам их не закрывает. LVS-EXEC-01 («новая observability не создана») проверен на 2.58.227; в 2.58.260 появился новый диагностический модуль services/loop_lag_watchdog.py — нужно решение Orchestrator/Reviewer, является ли это нарушением строки или допустимым bounded-дополнением (модуль не создаёт флагов/таблиц/очередей, использует stdlib faulthandler+logging и был предписан планом stall §5.1). Статус строки не менялся.",
+    "recorded_by": "PM binding (учёт релиза; progress_scope.json и workflow_state.md не менялись)",
+    "candidate_semantics": "candidate_commit/deployed_commit карты = SHA выложенного релиза, на котором привязаны новые доказательства. Это НЕ означает ревью всей карты на этом SHA: строки, доказанные ранее, сохраняют собственные candidate_commit и в release-gate на 7b68bd25 законно дают «no evidence bound to reviewed candidate»."
+  },
+  "counts_2026_11_28_2_58_260": {
+    "recorded_at": "2026-11-28",
+    "total": 67,
+    "before": {
+      "READY_FOR_LIVE": 33,
+      "VERIFIED": 33,
+      "PENDING": 1
+    },
+    "after": {
+      "READY_FOR_LIVE": 33,
+      "VERIFIED": 33,
+      "PENDING": 1
+    },
+    "changed_rows": {
+      "LVS-SCH-02": "READY_FOR_LIVE (без изменения статуса; current_state обновлён, evidence привязано к 7b68bd25)"
+    },
+    "why": "F-STALL-01 закрывает разрыв «метрики lag нет» и подтверждает отсутствие новых ошибок после деплоя, но не даёт измеренного lag за достаточное окно и не ловит реальное зависание — строка остаётся READY_FOR_LIVE."
+  },
+  "gate_status": {
+    "release_2_58_260_gates_2026_11_28": {
+      "date": "2026-11-28",
+      "stage": "release (full map, без --slice)",
+      "command": "requirements_gate.py check --map plans/features/llm-vision-scheduler-p0/requirements-map.json --stage release --candidate 7b68bd25d6f35df23695090c9a049c1173210987 --deployed-commit 7b68bd25d6f35df23695090c9a049c1173210987 --repo .",
+      "rc": 1,
+      "summary": "stage=release inventory=55 manual=29 scoped=67 errors=67",
+      "errors_by_kind": {
+        "no evidence bound to reviewed candidate": 33,
+        "mandatory not [VERIFIED] (READY_FOR_LIVE)": 34,
+        "invalid postrelease_wait": 0,
+        "artifact missing / sha mismatch": 0
+      },
+      "status_only_blockers": [
+        "LVS-SCH-02"
+      ],
+      "note": "Красный результат ожидаем: release-стадия требует VERIFIED по всей карте на одном exact SHA. 33 VERIFIED-строки доказаны на c8cf54c1a и не перепривязываются; 33 READY_FOR_LIVE ждут живого события; LVS-SCH-02 получает candidate-bound evidence (watchdog review + delta review + postdeploy), но остаётся READY_FOR_LIVE, потому что реального продового зависания сторож ещё не поймал. Дословный вывод — plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/gate-release.txt."
+    }
   }
 }

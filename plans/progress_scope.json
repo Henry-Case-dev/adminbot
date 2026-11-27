@@ -96,7 +96,9 @@
     "review": 28,
     "ready_for_live": 28,
     "pending": 11,
-    "note": "Bound to 2.58.215 candidate 642fa3cd (content 2b00ad03); 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING (3 code gaps L1-07/08/10, 2 live model-switch rows, 6 close-out). Postdeploy 2.58.216: L1 real call PASS; Vision 7/9 ready (2 terminal invalid_file_id, 4 deadline re-armed); scheduler Q2 gaps historical only, dups=0, Q3=0, misfire WARN=0. VERIFIED 0."
+    "note": "Bound to 2.58.215 candidate 642fa3cd (content 2b00ad03); 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING (3 code gaps L1-07/08/10, 2 live model-switch rows, 6 close-out). Postdeploy 2.58.216: L1 real call PASS; Vision 7/9 ready (2 terminal invalid_file_id, 4 deadline re-armed); scheduler Q2 gaps historical only, dups=0, Q3=0, misfire WARN=0. VERIFIED 0.",
+    "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+    "deployed_version": "2.58.260"
    },
    "convergence": {
     "contract_ref": "plans/features/llm-vision-scheduler-p0/requirements-map.json#sha256=f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c",
@@ -2793,14 +2795,19 @@
     "ready_for_live": 7,
     "pending": 168,
     "candidate_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
-    "deployed_commit": "26b8880c64283457434fdbec58f65e0dd3eafd25",
-    "deployed_version": "2.58.222",
+    "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+    "deployed_version": "2.58.260",
     "m4a": {
      "verified": 24,
      "review": 6,
      "ready_for_live": 2,
      "pending": 3
-    }
+    },
+    "verified_rows": 186,
+    "review_rows": 36,
+    "pending_rows": 53,
+    "ready_for_live_rows": 13,
+    "total_rows": 288
    },
    "queue_history": [
     {

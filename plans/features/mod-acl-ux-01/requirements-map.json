@@ -4,11 +4,11 @@
  "created": "2026-11-09",
  "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
  "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
- "candidate_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
- "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
- "deployed_version": "2.58.238",
- "release_version": "2.58.238",
- "deployed_branch": "release/mod-acl-m5a3-m5b-2.58.238",
+ "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+ "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+ "deployed_version": "2.58.260",
+ "release_version": "2.58.260",
+ "deployed_branch": "release/2.58.260",
  "candidate_binding_2026_11_16": {
   "at": "2026-11-16T16:42:00+12:00",
   "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -143,8 +143,14 @@
   {
    "value": "b81ec52aa4834896c8e901269e69058612ae81bf",
    "version": "2.58.238",
-   "until": "current",
+   "until": "2026-11-28",
    "why_replaced": "current: 2.58.238 @ b81ec52aa выкачен (release/mod-acl-m5a3-m5b-2.58.238, content f5567fccd, bump 7a36f4fc8, база/откат f40402660/2.58.237, code-only, SQLite 48/DDL 0). Delta re-review 3ab200d1c APPROVED_FOR_DEPLOY на exact b81ec52aa (identity blocker M5A-DR-238-01 CLOSED); product/test-байты равны row-level кандидатам 19a4fabbc (M5A) и 697a28f9e (M5B). Release tip e64e837f0 (docs-only) не выкачен."
+  },
+  {
+   "value": "7b68bd25d6f35df23695090c9a049c1173210987",
+   "version": "2.58.260",
+   "until": "current",
+   "why_replaced": "current: 2.58.260 @ 7b68bd25 выкачен и identity-verified (HEAD==deployed, app.js байт-в-байт, unit active/NRestarts 0); релиз содержит MOD-ACL corrective r3/r4 (карточка 132–164, 44 px, D1/D2/D4/D5, F1). Строки, доказанные на прежних SHA, сохраняют собственные candidate_commit и не перепривязываются."
   }
  ],
  "deployed_commit_history": [
@@ -248,8 +254,14 @@
   {
    "value": "b81ec52aa4834896c8e901269e69058612ae81bf",
    "version": "2.58.238",
-   "until": "current",
+   "until": "2026-11-28",
    "why_replaced": "current: 2.58.238 @ b81ec52aa выкачен (release/mod-acl-m5a3-m5b-2.58.238, content f5567fccd, bump 7a36f4fc8, база/откат f40402660/2.58.237, code-only, SQLite 48/DDL 0). Delta re-review 3ab200d1c APPROVED_FOR_DEPLOY на exact b81ec52aa (identity blocker M5A-DR-238-01 CLOSED); product/test-байты равны row-level кандидатам 19a4fabbc (M5A) и 697a28f9e (M5B). Release tip e64e837f0 (docs-only) не выкачен."
+  },
+  {
+   "value": "7b68bd25d6f35df23695090c9a049c1173210987",
+   "version": "2.58.260",
+   "until": "current",
+   "why_replaced": "current: 2.58.260 @ 7b68bd25 (previous 1defb4e05/2.58.259, product tip e967d1d08, DDL 0, откат code-only). Postdeploy evidence: lvs release-2.58.260/postdeploy-2.58.260.md."
   }
  ],
  "candidate_binding_2026_11_17": {
@@ -775,7 +787,32 @@
    "why_red": "Гейт не форсировался и не может быть зелёным: B1+B2 — 4 из 6 источников истории, поэтому TAB-01/06, EMPTY-01 и AC-07 остаются PENDING до B3 (summary.window, random.uses); прочие W2b-строки требуют собственного deployed-evidence; W2c/W3/S2-90/M4-01 вне релиза; VERIFIED-строки прежних выкатов не перепривязываются «на веру»."
   },
   "state_2026_11_17": "После выката 2.58.209: M2.1 (5 строк) переведена в READY_FOR_LIVE с postrelease_wait; 9 M2 VERIFIED-строк получили candidate-bound evidence 37f6c76f. Числа в release_gate_reasons/must_not_be_read_as выше — историческое состояние 2026-11-16 до этой привязки, не текущее.",
-  "m21_2_58_209_review_gate_2026_11_17": "check --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0. check --stage review --slice M2.1 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=5 errors=5: FAIL у MAC-S10-01, MAC-AC-04, MAC-S15-12, MAC-S2-TT-5, MAC-S2-SHARED-01 — 'missing candidate-bound independent Reviewer approval'. Причина ровно одна: delta review Approved не записывал approved_postrelease_wait, поэтому отсрочка live-пар не одобрена; candidate-bound evidence и strict artifact_sha256 проходят, ошибок 'no evidence bound' и 'live requirement lacks evidence' нет. check --stage review --slice M2 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=49 errors=40: 23 'no evidence bound to reviewed candidate' (исторические M2-строки, чьи доказательства остаются на dd52cbf9/34213999 и не перепривязывались без собственного доказательства на 37f6c76f) + 17 'mandatory not [REVIEW, VERIFIED] (got PENDING)' (существующие PENDING, не повышались). Все 9 перепривязанных M2-строк проходят."
+  "m21_2_58_209_review_gate_2026_11_17": "check --stage plan --repo . -> stage=plan inventory=279 manual=102 scoped=0 errors=0. check --stage review --slice M2.1 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=5 errors=5: FAIL у MAC-S10-01, MAC-AC-04, MAC-S15-12, MAC-S2-TT-5, MAC-S2-SHARED-01 — 'missing candidate-bound independent Reviewer approval'. Причина ровно одна: delta review Approved не записывал approved_postrelease_wait, поэтому отсрочка live-пар не одобрена; candidate-bound evidence и strict artifact_sha256 проходят, ошибок 'no evidence bound' и 'live requirement lacks evidence' нет. check --stage review --slice M2 --candidate 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --deployed-commit 37f6c76f7820bce1574e5e9d1cb2d83aa663614c --repo . -> stage=review inventory=279 manual=102 scoped=49 errors=40: 23 'no evidence bound to reviewed candidate' (исторические M2-строки, чьи доказательства остаются на dd52cbf9/34213999 и не перепривязывались без собственного доказательства на 37f6c76f) + 17 'mandatory not [REVIEW, VERIFIED] (got PENDING)' (существующие PENDING, не повышались). Все 9 перепривязанных M2-строк проходят.",
+  "release_2_58_260_gates_2026_11_28": {
+   "date": "2026-11-28",
+   "stage": "release (full map, без --slice)",
+   "command": "requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --stage release --candidate 7b68bd25d6f35df23695090c9a049c1173210987 --deployed-commit 7b68bd25d6f35df23695090c9a049c1173210987 --repo .",
+   "rc": 1,
+   "summary": "stage=release inventory=279 manual=102 scoped=288 errors=287",
+   "errors_by_kind": {
+    "no evidence bound to reviewed candidate": 185,
+    "mandatory not [VERIFIED] (PENDING/REVIEW/READY_FOR_LIVE)": 102,
+    "invalid postrelease_wait": 0,
+    "artifact missing / sha mismatch": 0
+   },
+   "passing_rows": [
+    "MAC-S17-728 (VERIFIED, review+production evidence bound to 7b68bd25)"
+   ],
+   "status_only_blockers": [
+    "MAC-S10-18",
+    "MAC-S9-BL-03",
+    "MAC-S9-BL-04",
+    "MAC-S9-BL-09",
+    "MAC-S9-BL-11",
+    "MAC-AC-11"
+   ],
+   "note": "Красный результат ожидаем и не является регрессией: release-стадия требует VERIFIED по ВСЕЙ карте на одном exact SHA, а 185 строк доказаны на более ранних кандидатах и не перепривязываются. 6 только что привязанных строк проходят binding/approval/implementation и упираются только в правило «только VERIFIED» (их live-часть на выложенной сборке не наблюдалась). Полный дословный вывод — plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/gate-release.txt."
+  }
  },
  "counts_2026_11_17": {
   "recorded_at": "2026-11-17",
@@ -17053,15 +17090,51 @@
    "acceptance": "Приёмка блокируется при повторе описания на каталоге, заголовке и обзоре.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "inspection",
+     "ref": "corrective r1 §Row-level (D1/D5/D6) и §Findings",
+     "observation": "D1 correct: оба блока `data-workspace-phrase` удалены, описание остаётся только в карточке каталога; web/index.html с 13fc717c7 не менялся, r2–r4 D1 не переоткрывали.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r1.md",
+     "artifact_sha256": "88ccdc60a026392fa566b01c25c94f73a0abed7e79d8554f1baf6a7a875fc13f"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s9-bl-03.md",
      "description": "наблюдаемый артефакт проверки MAC-S9-BL-03"
     }
-   ]
+   ],
+   "status_note": "D1 снят и доставлен в 2.58.260 (web/index.html без `data-workspace-phrase`); live-наблюдение на выложенной сборке не выполнялось — REVIEW."
   },
   {
    "source_id": "L00549",
@@ -17075,15 +17148,51 @@
    "acceptance": "Приёмка блокируется при описании «языком робота» или с ложными обещаниями.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "inspection",
+     "ref": "corrective r1 §Row-level (D1/D5/D6) и §Findings",
+     "observation": "D5 materially correct: чипы осей рендерятся самодостаточными формулировками copy-inventory, при observed=null состояние модуля не утверждает про «работу»; r2 менял только F1-счётчик и F2-геометрию.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r1.md",
+     "artifact_sha256": "88ccdc60a026392fa566b01c25c94f73a0abed7e79d8554f1baf6a7a875fc13f"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s9-bl-04.md",
      "description": "наблюдаемый артефакт проверки MAC-S9-BL-04"
     }
-   ]
+   ],
+   "status_note": "D5 снят и доставлен в 2.58.260 (самодостаточные чипы, «Включено · измерение не подтверждено»); live-наблюдение на выложенной сборке не выполнялось — REVIEW."
   },
   {
    "source_id": "L00550",
@@ -17185,15 +17294,55 @@
    "acceptance": "Приёмка блокируется, если пустой граф или KPI выглядит как успешная работа.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "корректив MOD-ACL r4 (d51b1afc): только блокер r3; F1/F2 не переоткрывались; строка проверена в §7",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+     "artifact_sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+     "ref": "corrective r4 §2/§4/§7 (row-level леджер)",
+     "observation": "MAC-S9-BL-09 без изменений, fixed (F1 не переоткрывался); регрессии от r3 нет, e2e scope-тест 3 passed."
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s9-bl-09.md",
      "description": "наблюдаемый артефакт проверки MAC-S9-BL-09"
     }
-   ]
+   ],
+   "status_note": "D2/F1 снят и доставлен в 2.58.260 (счётчик назван «записей в журнале», ложное «активен уроков: 100 / implemented» невозможно); live-наблюдение на выложенной сборке не выполнялось — REVIEW."
   },
   {
    "source_id": "L00555",
@@ -17229,15 +17378,55 @@
    "acceptance": "Приёмка блокируется, если мобильная версия режет ключевые controls или перекрывает клавиатуру.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "корректив MOD-ACL r4 (d51b1afc): только блокер r3; F1/F2 не переоткрывались; строка проверена в §7",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+     "artifact_sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+     "ref": "corrective r4 §2/§4/§7 (row-level леджер)",
+     "observation": "Реальные 44 px; elementFromPoint ±20/±14/0 от центра → та же кнопка; тап по подписи и строке состояния — 0 POST, положительный контроль (пилюля) — 1 POST; «Открыть» не перехвачена; scrollWidth == innerWidth на 390/320."
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s9-bl-11.md",
      "description": "наблюдаемый артефакт проверки MAC-S9-BL-11"
     }
-   ]
+   ],
+   "status_note": "Реальная тач-цель 44 px доставлена в 2.58.260 (r4/F2); мобильный keyboard overlay на реальном устройстве недоступен — REVIEW, не VERIFIED."
   },
   {
    "source_id": "L00560",
@@ -18088,15 +18277,74 @@
    "acceptance": "Мобильное переключение, клавиатура, роль без прав, disabled по провайдеру, длинное имя чата, масштаб 125–200% и reduced motion проверены.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "корректив MOD-ACL r4 (d51b1afc): только блокер r3; F1/F2 не переоткрывались; строка проверена в §7",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+     "artifact_sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+     "ref": "corrective r4 §2/§4/§7 (row-level леджер)",
+     "observation": "Карточка 132–164 bindable на 390/320/1440 и coarse 768/1024 при 44-px контроле; высоты 161.69/162.06, переполнения нет, hit-area и отсутствие ложных записей подтверждены."
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "inspection",
+     "ref": "corrective r1 §Row-level (D1/D5/D6) и §Findings",
+     "observation": "D4 correct: `@media (prefers-reduced-motion: reduce) { .spinner { animation: none } }`; D3 — эффективная тач-цель ≥44 px доказана elementFromPoint, инвариант закреплён тестом.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r1.md",
+     "artifact_sha256": "88ccdc60a026392fa566b01c25c94f73a0abed7e79d8554f1baf6a7a875fc13f"
+    },
+    {
+     "candidate_commit": "9516c912554bb1062f62a63b6689f418c1cb5425",
+     "produced_on": "2026-11-27",
+     "type": "ui",
+     "ref": "Приёмка M5C+M6 на 2.58.257, строка MAC-S10-18",
+     "observation": "Базовая линия строки на 2.58.257: клавиатура PASS, zoom 125/150/200 % PASS (0 ошибок, 21 карточка), мобильное переключение FAIL (22 px), reduced motion FAIL (spinner spin 0.8s), роль без прав — каталог недоступен без объяснения, disabled по провайдеру недостижим, длинного имени чата в проде нет.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/acceptance-2026-11-27/index.md",
+     "artifact_sha256": "3b82723366da4413e4a203c16d78e76429ad627671762ea2ec33b0bcdd417e94"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s10-18.md",
      "description": "наблюдаемый артефакт проверки MAC-S10-18"
     }
-   ]
+   ],
+   "status_note": "Доставлено в 2.58.260: тач-цель 44 px (r4 — 390/320/1440 и coarse 768/1024, карточка 161.7 в контракте 132–164, ±20 px → та же кнопка) и reduced motion (D4: `.spinner { animation: none }`, blob app.css 50ef54f3f4 в выложенном дереве). Приёмка 2.58.257 уже дала PASS по клавиатуре и zoom 125/150/200 %. Не проверено и не выдаётся за pass: «роль без прав» (каталог уходит на #/ без объяснения — не исправлялось), disabled по провайдеру недостижим (нет такого модуля), длинного имени чата в проде нет, реальный mobile keyboard overlay недоступен. Поэтому REVIEW, не VERIFIED."
   },
   {
    "source_id": "L00588",
@@ -18762,15 +19010,55 @@
    "acceptance": "Нет dummy controls/KPI, ложных healthy-состояний, endpoint-заглушек, двойных ACL, второй настройки и второго каталога.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "корректив MOD-ACL r4 (d51b1afc): только блокер r3; F1/F2 не переоткрывались; строка проверена в §7",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+     "artifact_sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+     "ref": "corrective r4 §2/§4/§7 (row-level леджер)",
+     "observation": "MAC-AC-11 без изменений, fixed (KPI журнала): ложного «активен уроков: 100» больше нет, полный итог журнала проверен e2e scope-тестом (544/4899, чужой total не показывается)."
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "ui",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-ac-11.md",
      "description": "наблюдаемый артефакт проверки MAC-AC-11"
     }
-   ]
+   ],
+   "status_note": "Ложный KPI журнала снят и доставлен в 2.58.260 (D2); повторный визуальный проход по выложенной сборке не выполнялся — REVIEW."
   },
   {
    "source_id": "L00626",
@@ -21123,15 +21411,65 @@
    "acceptance": "Эпик не закрывается, если переключатель не меняет исполнение, global admin получает ложный 403, backlog теряет сообщения, ленты или показатели выдуманы либо native question не предъявлен.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "корректив MOD-ACL r4 (d51b1afc): только блокер r3; F1/F2 не переоткрывались; строка проверена в §7",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+     "artifact_sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+     "ref": "corrective r4 §2/§4/§7 (row-level леджер)",
+     "observation": "MAC-S17-728 закрывается только после деплоя (runtime-привязка); до деплоя не закрывалась."
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "inspection",
+     "ref": "corrective r1 §Row-level (D1/D5/D6) и §Findings",
+     "observation": "D6 CONFIRMED NO DEFECT on the deployed line: learning_state→resolve_param_capability даёт GLOBAL OFF+CHAT ON = effective true; review_enabled зависит только от env K1/K3; m5b_shared_review + asap8_f5_module_truth = 30 passed. Ссылки :563/:600 — master-дерево, не выложенная линия.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r1.md",
+     "artifact_sha256": "88ccdc60a026392fa566b01c25c94f73a0abed7e79d8554f1baf6a7a875fc13f"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_DEPLOY",
+     "verdict_scope": "delta review 1defb4e05..e967d1d08 на exact deployed SHA; финальный VERIFIED объявлен только после фактического деплоя",
+     "ref": "Delta review 2.58.260 r1 §1 (reviewed-байты) и §6/§8 (независимые прогоны и counterexample)",
+     "observation": "Независимое дельта-ревью подтвердило: MOD-ACL corrective 9 файлов байт-идентичны reviewed-кандидату d51b1afc в выложенном tip, F-STALL-01 (3 файла) байт-идентичен 79f25158, bump только версионный, DDL 0. Этим ревью закрыт последний блокер (карточка 132–164 при 44-px контроле).",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+     "artifact_sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6"
+    },
+    {
+     "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
+     "produced_on": "2026-11-28",
+     "type": "production",
+     "ref": "Postdeploy evidence 2.58.260 (read-only, после деплоя)",
+     "observation": "deployed_sha 7b68bd25 == git HEAD на сервере, dirty_tracked=false; APP_VERSION 2.58.260 совпал из трёх источников (settings, /healthz, HTTP body); sha256(web/app.js)=8d741a40… побайтово равен отданному по HTTPS; unit admin_bot active/running, NRestarts=0; в окне 15:22:46–15:33:56 UTC только 2 предсуществующих ERROR (anticliche fetch), записей mod_acl и новых ERROR нет; DDL 0, откат code-only; 44 G свободно.",
+     "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+     "artifact_sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "test",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m6/mac-s17-728.md",
      "description": "наблюдаемый артефакт проверки MAC-S17-728"
     }
-   ]
+   ],
+   "status_note": "Условия строки выполнены на выложенном 7b68bd25: r4 прямо записал «закрывается только после деплоя» — деплой есть; переключатель меняет исполнение (D6: на выложенной линии единый резолвер learning_state→resolve_param_capability, `services/mca_experience_jobs.py` не менялся 9516c9125..7b68bd25, 30 passed); ложного 403 у global admin нет (приёмка 2.58.257); KPI/состояния не выдуманы (D2/D5 исправлены и доставлены); native question предъявлен (MAC-S17-729). Живое переключение GLOBAL OFF+CHAT ON не выполнялось (нужна запись настроек) — закрыто по коду/тестам/дизайн-контракту, как принято в r1. Эпик в целом НЕ закрыт: остальные строки M6 открыты. «Backlog не теряет сообщения» подтверждено наблюдёнными данными 2.58.257 (курсоры/watermark монотонны, semantic_write_failures=0, рестарт-непрерывность), а не воспроизведением потери: сценарий отказа записи в проде не возникал и искусственно не создавался."
   },
   {
    "source_id": "L00729",
@@ -24262,5 +24600,79 @@
    "MAC-M5-01"
   ],
   "note": "M5C closure still requires 408/451/454/S15-1-07/AC-17 REVIEW rows and MAC-M5-01; M6 stays gated."
+ },
+ "binding_2026_11_28_release_2_58_260": {
+  "date": "2026-11-28",
+  "scope": "MOD-ACL-UX-01: привязка выложенного релиза 2.58.260 (MOD-ACL corrective r3/r4) к строкам M6 — учёт доставки, не новая разработка",
+  "release": "2.58.260",
+  "deployed": "7b68bd25d6f35df23695090c9a049c1173210987",
+  "deployed_version": "2.58.260",
+  "release_branch": "release/2.58.260",
+  "product_tip": "e967d1d0831c2a72af001d1a43a95a46d7ea9c36",
+  "previous": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814 / 2.58.259",
+  "assembly": {
+   "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/assembly.md",
+   "sha256": "3302a1adeb641f4134e2f104a218848892e2eee7dba4f8f855432164959afcc3"
+  },
+  "delta_review": {
+   "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/review-r1/review-r1.md",
+   "sha256": "ff5e5210546fddee40e1bcdefb975c9f743cbb37050f3b730bac0f01dc6af4c6",
+   "verdict": "APPROVED_FOR_DEPLOY"
+  },
+  "module_review": {
+   "path": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r4/review-r4.md",
+   "sha256": "5663d2edbaf3962dda550206140605a5c57b5ee2cbd8f96712a857294972a4d5",
+   "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+   "reviewed_candidate": "d51b1afc588a389bfb0812c5fe745cb0339a1957"
+  },
+  "deploy_evidence": {
+   "path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/postdeploy-2.58.260.md",
+   "sha256": "2c151f33f571e7992d1e359dc777ebe78798c12e8c68cf3ca75e74f696081aac"
+  },
+  "product_bytes": "reviewed MOD-ACL bytes == deployed tip: web/app.js 27c8b172ab, web/static/app.css 50ef54f3f4, web/index.html 6e3afd9220; DDL 0",
+  "changed_rows": {
+   "MAC-S17-728": "PENDING→VERIFIED",
+   "MAC-S10-18": "PENDING→REVIEW",
+   "MAC-S9-BL-03": "PENDING→REVIEW",
+   "MAC-S9-BL-04": "PENDING→REVIEW",
+   "MAC-S9-BL-09": "PENDING→REVIEW",
+   "MAC-S9-BL-11": "PENDING→REVIEW",
+   "MAC-AC-11": "PENDING→REVIEW"
+  },
+  "status_counts": {
+   "VERIFIED": 186,
+   "REVIEW": 36,
+   "PENDING": 53,
+   "READY_FOR_LIVE": 13
+  },
+  "not_closed": "Эпик не DONE: остальные строки M6 (MAC-AC-10, MAC-S17-726/727/730, MAC-S9-BL-01/02/05/06/07/08) и прочие PENDING-строки не покрыты этим релизом; MAC-S7-454 остаётся REVIEW (live-пара требует записи настроек).",
+  "recorded_by": "PM binding (учёт релиза; progress_scope.json и workflow_state.md не менялись)",
+  "candidate_semantics": "candidate_commit/deployed_commit карты = SHA выложенного релиза, на котором привязаны новые доказательства. Это НЕ означает ревью всей карты на этом SHA: строки, доказанные ранее, сохраняют собственные candidate_commit и в release-gate на 7b68bd25 законно дают «no evidence bound to reviewed candidate»."
+ },
+ "counts_2026_11_28_2_58_260": {
+  "recorded_at": "2026-11-28",
+  "total": 288,
+  "before": {
+   "VERIFIED": 185,
+   "REVIEW": 30,
+   "PENDING": 60,
+   "READY_FOR_LIVE": 13
+  },
+  "after": {
+   "VERIFIED": 186,
+   "REVIEW": 36,
+   "PENDING": 53,
+   "READY_FOR_LIVE": 13
+  },
+  "changed_rows": {
+   "MAC-S17-728": "PENDING→VERIFIED",
+   "MAC-S10-18": "PENDING→REVIEW",
+   "MAC-S9-BL-03": "PENDING→REVIEW",
+   "MAC-S9-BL-04": "PENDING→REVIEW",
+   "MAC-S9-BL-09": "PENDING→REVIEW",
+   "MAC-S9-BL-11": "PENDING→REVIEW",
+   "MAC-AC-11": "PENDING→REVIEW"
+  },
+  "why": "Выложенный 2.58.260 содержит MOD-ACL corrective (D1/D2/D4/D5, F1, карточка 132–164 при 44 px). VERIFIED только там, где независимое одобрение (r4/delta review) и доставка совпали и acceptance не требует недостижимого живого наблюдения; строки с live-частью, не наблюдавшейся на выложенной сборке, оставлены REVIEW."
  }
 }
