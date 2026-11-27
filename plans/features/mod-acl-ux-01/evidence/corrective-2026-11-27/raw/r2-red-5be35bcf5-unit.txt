@@ -1,0 +1,16 @@
+﻿node : MOD-ACL-UX-01 CORRECTIVE unit FAILED: 8 / 53
+строка:1 знак:252
++ ... ct -Last 1; node tests\js\mod_acl_ux_m5c_corrective_test.js 2>&1 | Ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (MOD-ACL-UX-01 C... FAILED: 8 / 53:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  FAIL: F1: чужой (глобальный) снимок не даёт total для чата | got=4899 want=null
+  FAIL: F1: при неизвестном scope total не показывается (только страница) | got="на странице: 3 · всего в журнале: 4899
+" want="на странице: 3"
+  FAIL: F1: после переключения чата чужой total не показывается | got=544 want=null
+  FAIL: F1: есть метод сброса снимка pipeline
+  FAIL: F1: после сброса total неизвестен | got=544 want=null
+  FAIL: F1: снимок без scope-метки не выдаётся за журнал чата | got=544 want=null
+  FAIL: D3/F2: кнопка tri-state реально ≥44 px
+  FAIL: D3/F2: hit-area не расширяется псевдоэлементом поверх текста

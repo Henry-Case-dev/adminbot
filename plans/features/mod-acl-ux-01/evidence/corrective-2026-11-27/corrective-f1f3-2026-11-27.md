@@ -1,5 +1,7 @@
 # MOD-ACL-UX-01 — корректив по ревью F1–F3 (2026-11-27)
 
+> **Актуальность:** разделы F1 (total) и F2 (hit-area) исправлены в r2 — см. `corrective-r2-2026-11-27.md` (кандидат `9c327dab2`).
+
 - **Ветка:** `fix/mod-acl-corrective-2.58.258` (та же), родитель — `13fc717c7`, база — выложенный `9516c9125` (2.58.257).
 - **Кандидат:** `5be35bcf5453fb21e6de86a63ae34f111fe7156e` (`origin` = тот же SHA, push без force).
 - **Scope:** `web/app.js`, `web/static/app.css`, `tests/js/mod_acl_ux_m5c_corrective_test.js`, `tests/js/mod_acl_ux_m4a_w2b_history_test.js`, новый `tests/test_mod_acl_ux_m5c_corrective_e2e.py`. D1/D4/D5 и D6 не трогались; карты/progress не менялись; деплоя не было; прод — только read-only GET.
