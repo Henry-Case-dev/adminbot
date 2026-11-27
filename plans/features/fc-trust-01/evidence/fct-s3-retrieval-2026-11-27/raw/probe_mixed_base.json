@@ -1,0 +1,38 @@
+{
+ "empty_then_429": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "attempts": 2
+ },
+ "429_then_empty": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "attempts": 2
+ },
+ "provider_error_then_empty": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "attempts": 2
+ },
+ "empty_then_timeout": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "attempts": 2
+ }
+}

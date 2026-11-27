@@ -1,0 +1,38 @@
+{
+ "empty_then_429": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "attempts": 2
+ },
+ "429_then_empty": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "attempts": 2
+ },
+ "provider_error_then_empty": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "attempts": 2
+ },
+ "empty_then_timeout": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "provider_failed",
+  "stop": "no_progress",
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "attempts": 2
+ }
+}

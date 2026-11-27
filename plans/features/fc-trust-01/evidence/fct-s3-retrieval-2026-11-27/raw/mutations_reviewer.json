@@ -1,0 +1,98 @@
+[
+ {
+  "mutation": "M-S3-01 require_anchor=False",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 3.98s"
+  ]
+ },
+ {
+  "mutation": "M-S3-02 hard low-overlap discard",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.06s"
+  ]
+ },
+ {
+  "mutation": "M-S3-03 rejected candidate back into model text",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 3.99s"
+  ]
+ },
+ {
+  "mutation": "M-S3-04 provider date lost",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 3.82s"
+  ]
+ },
+ {
+  "mutation": "M-S3-05 invented date when unknown",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 3.97s"
+  ]
+ },
+ {
+  "mutation": "M-S3-06 rate_limit collapsed into provider_error",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.18s"
+  ]
+ },
+ {
+  "mutation": "M-S3-08 capped claim reported as no sources",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.16s"
+  ]
+ },
+ {
+  "mutation": "M-S3-12 identical query repeated",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.14s"
+  ]
+ },
+ {
+  "mutation": "M-S3-13 stop_reason dropped from summary",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.28s"
+  ]
+ },
+ {
+  "mutation": "M-S3-16 claim outcome from run-level limit",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.04s"
+  ]
+ },
+ {
+  "mutation": "M-S3-09 first paragraph instead of claim passage",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.05s"
+  ]
+ },
+ {
+  "mutation": "M-S3-14 200 chars with anchor cut",
+  "status": "KILLED",
+  "returncode": 1,
+  "tail": [
+   "1 failed in 4.05s"
+  ]
+ }
+]

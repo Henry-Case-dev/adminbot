@@ -1,0 +1,182 @@
+[
+ {
+  "case": [
+   "claim: S&P 500 index fell 2.1% on October 30",
+   "S&P 500 falls 2.1% on October 30"
+  ],
+  "role": "supports",
+  "score": 9,
+  "word_hits": 5,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: S&P 500 index fell 2.1% on October 30",
+   "markets rallied on strong earnings"
+  ],
+  "role": "irrelevant",
+  "score": 1,
+  "word_hits": 1,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": false,
+  "strength": ""
+ },
+ {
+  "case": [
+   "claim: gold price rose to 4200 dollars",
+   "gold price rose to 4200 dollars per ounce"
+  ],
+  "role": "supports",
+  "score": 6,
+  "word_hits": 5,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: gold price rose to 4200 dollars",
+   "gold price rose to 4200 euros per ounce"
+  ],
+  "role": "supports",
+  "score": 5,
+  "word_hits": 4,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: inflation accelerated because of fuel",
+   "inflation accelerated because fuel prices jumped"
+  ],
+  "role": "supports",
+  "score": 4,
+  "word_hits": 4,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: inflation accelerated because of fuel",
+   "inflation accelerated"
+  ],
+  "role": "supports",
+  "score": 2,
+  "word_hits": 2,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: ministry approved the budget",
+   "the ministry approved the budget for next year"
+  ],
+  "role": "supports",
+  "score": 4,
+  "word_hits": 4,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: 120 mm of rain fell in one day",
+   "120 mm of rain fell in one day in the region"
+  ],
+  "role": "supports",
+  "score": 8,
+  "word_hits": 7,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: rain fell in the region",
+   "120 mm of rain fell"
+  ],
+  "role": "supports",
+  "score": 2,
+  "word_hits": 2,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: totally different topic about cooking",
+   "recipe for borscht with beetroot"
+  ],
+  "role": "irrelevant",
+  "score": 0,
+  "word_hits": 0,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": false,
+  "strength": ""
+ },
+ {
+  "case": [
+   "claim: Apple shares dropped 5%",
+   "Apple shares dropped 5% after the report"
+  ],
+  "role": "supports",
+  "score": 4,
+  "word_hits": 3,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ },
+ {
+  "case": [
+   "claim: Apple shares dropped 5%",
+   "Microsoft shares dropped 5% after the report"
+  ],
+  "role": "supports",
+  "score": 3,
+  "word_hits": 2,
+  "number_hits": 0,
+  "entity_hit": false,
+  "opposite": false,
+  "mismatch": false,
+  "displayable": true,
+  "strength": "direct"
+ }
+]

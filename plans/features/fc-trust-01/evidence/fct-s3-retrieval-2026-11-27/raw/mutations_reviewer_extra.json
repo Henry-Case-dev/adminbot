@@ -1,0 +1,16 @@
+[
+ {
+  "mutation": "M-S3-10 gov domain forced to original",
+  "status": "KILLED",
+  "tail": [
+   "1 failed in 4.12s"
+  ]
+ },
+ {
+  "mutation": "M-S3-07 global deadline reported as no sources",
+  "status": "KILLED",
+  "tail": [
+   "1 failed in 4.24s"
+  ]
+ }
+]

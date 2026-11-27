@@ -1,0 +1,259 @@
+{
+ "A_dates": {
+  "no_date": [
+   {
+    "pub": null,
+    "src": "",
+    "status": "unknown",
+    "support": "Title. text without date",
+    "block": "Title\ntext without date\nhttps://e/1"
+   }
+  ],
+  "bad_value": [
+   {
+    "pub": null,
+    "src": "",
+    "status": "unknown",
+    "support": "Title. text",
+    "block": "Title\ntext\nhttps://e/2"
+   }
+  ],
+  "rfc2822": [
+   {
+    "pub": 1741651200,
+    "src": "provider",
+    "status": "known",
+    "support": "Title. text",
+    "block": "Title\ntext\nдата публикации: 2025-03-11\nhttps://e/3"
+   }
+  ],
+  "year_in_title": [
+   {
+    "pub": null,
+    "src": "",
+    "status": "unknown",
+    "support": "Report for 2019. text",
+    "block": "Report for 2019\ntext\nhttps://e/4"
+   }
+  ],
+  "tz_shift": [
+   {
+    "pub": 1561852800,
+    "src": "provider",
+    "status": "known",
+    "support": "Title. text",
+    "block": "Title\ntext\nдата публикации: 2019-06-30\nhttps://e/5"
+   }
+  ],
+  "date_first": [
+   {
+    "pub": 1741651200,
+    "src": "provider",
+    "status": "known",
+    "support": "Title. text",
+    "block": "Title\ntext\nдата публикации: 2025-03-11\nhttps://e/6"
+   }
+  ]
+ },
+ "A2_stale": {
+  "stale": {
+   "dropped": 2,
+   "refs": 0,
+   "evidence": 0,
+   "text_has_old": false
+  },
+  "fresh": {
+   "dropped": 0,
+   "refs": 1,
+   "role": [
+    "supports"
+   ],
+   "pub": [
+    1793404800
+   ],
+   "pub_src": [
+    "provider"
+   ],
+   "date_status": [
+    "known"
+   ]
+  }
+ },
+ "B_projection": {
+  "header_prefix": true,
+  "off_url_in_text": false,
+  "good_url_in_text": true,
+  "no_url_snippet_in_text": false,
+  "refs": [
+   "https://m.example/1"
+  ],
+  "citation_ids": [
+   "ev-1"
+  ],
+  "evidence_urls": [
+   "https://m.example/1"
+  ],
+  "off_topic_dropped": 1,
+  "summary": {
+   "total_claims": 1,
+   "claims_searched": 1,
+   "claims_with_direct_evidence": 1,
+   "claims_partial": 0,
+   "claims_unchecked_due_to_deadline": 0,
+   "claims_unchecked_due_to_budget": 0,
+   "off_topic_sources_dropped": 1,
+   "stale_sources_dropped": 0,
+   "refine_calls": 0,
+   "queries_attempted": 1,
+   "queries_used": 1,
+   "budget_exhausted": false,
+   "stop_reason": "sufficient_evidence",
+   "budgets_enabled": false,
+   "budget_source": "chat",
+   "planner_version": "fp4",
+   "provider_timeouts": 0,
+   "rate_limits": 0,
+   "cancelled": false,
+   "source_unreadable": 0,
+   "source_extract_failed": 0,
+   "query_log_count": 1
+  }
+ },
+ "C_codes": {
+  "429": {
+   "detail": "no_relevant_sources",
+   "search_status": "provider_failed",
+   "reason": "insufficient_evidence",
+   "outcome": "insufficient_evidence",
+   "stop": "no_progress",
+   "rate_limits": 1,
+   "gap": "подходящих источников именно по этому пункту не нашлось",
+   "summary_rate_limits": 1
+  },
+  "timeout": {
+   "detail": "no_relevant_sources",
+   "stop": "no_progress",
+   "reason": "insufficient_evidence",
+   "gap": "подходящих источников именно по этому пункту не нашлось"
+  },
+  "empty": {
+   "detail": "no_relevant_sources",
+   "stop": "no_progress",
+   "reason": "insufficient_evidence",
+   "gap": "подходящих источников именно по этому пункту не нашлось"
+  },
+  "provider_error": {
+   "detail": "no_relevant_sources",
+   "stop": "no_progress",
+   "reason": "insufficient_evidence"
+  },
+  "limit_1of2": [
+   {
+    "cid": "c1",
+    "detail": "no_relevant_sources",
+    "attempts": 1,
+    "outcome": "insufficient_evidence",
+    "budget": false,
+    "gap": "подходящих источников именно по этому пункту не нашлось"
+   },
+   {
+    "cid": "c2",
+    "detail": "resource_limit",
+    "attempts": 0,
+    "outcome": "not_checked_technical",
+    "budget": true,
+    "gap": "исчерпан лимит поиска/источников — пункт не проверен полностью"
+   }
+  ],
+  "claim_without_plan_query": [
+   {
+    "cid": "c1",
+    "detail": "verified",
+    "attempts": 1,
+    "outcome": "confirmed",
+    "search_status": "searched",
+    "gap": ""
+   },
+   {
+    "cid": "c2",
+    "detail": "search_not_started",
+    "attempts": 0,
+    "outcome": "insufficient_evidence",
+    "search_status": "not_attempted",
+    "gap": "пункт не проверялся"
+   }
+  ],
+  "claim_without_plan_query_stop": "paths_exhausted",
+  "plan_without_queries": {
+   "claims": 0,
+   "stop": "not_started"
+  },
+  "429_with_refine": {
+   "detail": "no_relevant_sources",
+   "stop": "no_progress",
+   "attempts": 2
+  }
+ },
+ "E_query": {
+  "long_len": 305,
+  "keeps_tail": true,
+  "mid_word_cut": false,
+  "max_chars": 320,
+  "single_giant_token": {
+   "len": 320,
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "short": "alpha 2026"
+ },
+ "G_basis_empty_displayable": [],
+ "H_evidence_purity": {
+  "evidence": [
+   [
+    "https://m.example/1",
+    "supports",
+    [
+     "entity:S&P",
+     "number:2.1+percent"
+    ]
+   ]
+  ],
+  "displayable": [
+   "https://m.example/1"
+  ],
+  "map_refs": [
+   "https://m.example/1"
+  ],
+  "citation_ids": [
+   "ev-1"
+  ],
+  "gold_in_text": false
+ },
+ "I_material_role": {
+  "gov_attrib": [
+   "attributed_reprint",
+   "attribution_marker"
+  ],
+  "gov_summary": [
+   "summary",
+   "summary_marker"
+  ],
+  "gov_plain": [
+   "original",
+   "host:primary"
+  ],
+  "secondary_plain": [
+   "unknown",
+   "host:secondary"
+  ],
+  "research_plain": [
+   "original",
+   "host:research"
+  ]
+ },
+ "J_source_kind": {
+  "https://minfin.gov.ru/n/1": "primary",
+  "https://www.cdc.gov/x": "primary",
+  "https://news.example/1": "secondary",
+  "https://pubmed.ncbi.nlm.nih.gov/1": "research"
+ }
+}

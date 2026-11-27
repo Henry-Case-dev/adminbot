@@ -1,0 +1,800 @@
+FFFFF.FF.FFFFFFFFFFFFFFFF.FFFFFFFFFF...FFFF..                            [100%]
+================================== FAILURES ===================================
+__________ test_word_overlap_only_is_not_support_with_anchor_profile __________
+
+    def test_word_overlap_only_is_not_support_with_anchor_profile():
+        claim = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
+                      units=())
+        doc = ("Мировые рынки обвалились, инвесторы уходили из риска "
+               "и продавали акции")
+        legacy = sa.claim_relevance(doc, claim_text=claim.vocabulary())
+>       profiled = sa.claim_relevance(doc, claim_text=claim.vocabulary(),
+                                      require_anchor=True)
+E       TypeError: claim_relevance() got an unexpected keyword argument 'require_anchor'
+
+tests\test_fc_trust_retrieval.py:129: TypeError
+____________________ test_timeframe_anchor_allows_support _____________________
+
+    def test_timeframe_anchor_allows_support():
+        claim = _unit(CLAIM_GENERIC, metrics=(), entities=(),
+                      timeframe="30 октября 2026", units=())
+        doc = "Мировые рынки обвалились 30 октября 2026 года, инвесторы уходили"
+>       rel = sa.claim_relevance(doc, claim_text=claim.vocabulary(),
+                                 timeframe=claim.timeframe, require_anchor=True)
+E       TypeError: claim_relevance() got an unexpected keyword argument 'timeframe'
+
+tests\test_fc_trust_retrieval.py:144: TypeError
+____________________ test_ticker_abbreviation_is_an_anchor ____________________
+
+    def test_ticker_abbreviation_is_an_anchor():
+>       assert "S&P" in fsp._entities("Индекс S&P 500 упал на 2,1%")
+E       AssertionError: assert 'S&P' in []
+E        +  where [] = <function _entities at 0x0000022E1D41F560>('Индекс S&P 500 упал на 2,1%')
+E        +    where <function _entities at 0x0000022E1D41F560> = fsp._entities
+
+tests\test_fc_trust_retrieval.py:151: AssertionError
+___________ test_word_overlap_only_pack_is_not_evidence_end_to_end ____________
+
+    @pytest.mark.asyncio
+    async def test_word_overlap_only_pack_is_not_evidence_end_to_end():
+        """Planner обязан использовать evidence-профиль (require_anchor=True)."""
+        unit = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
+                     units=())
+        doc = ("Мировые рынки обвалились, инвесторы уходили из риска\n"
+               "https://news.example/1")
+        outcome = await fsp.run_retrieval(
+            _plan(unit), aggregator=Routed(default=doc), limits=_off_limits())
+>       assert outcome.evidence_map is None
+E       AssertionError: assert EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support='Мировые рынки обвалились, инв...ы уходили из риска', source_kind='secondary', published_at=None, claims=('c1',), event_at=None),), allowlist=('ev-1',)) is None
+E        +  where EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support='Мировые рынки обвалились, инв...ы уходили из риска', source_kind='secondary', published_at=None, claims=('c1',), event_at=None),), allowlist=('ev-1',)) = RetrievalOutcome(evidence_map=EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support=...лились, инвесторы уходили из риска\nhttps://news.example/1',), search_text_total_chars=75, search_text_truncated=False).evidence_map
+
+tests\test_fc_trust_retrieval.py:170: AssertionError
+____________ test_low_overlap_pack_returns_instead_of_hard_failure ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022E1FE75D00>
+
+    @pytest.mark.asyncio
+    async def test_low_overlap_pack_returns_instead_of_hard_failure(monkeypatch):
+        agg = sa.SearchAggregator(tavily_api_key="t", exa_api_key="e")
+        calls: list[str] = []
+    
+        async def weak(query, timeout_budget=None):
+            calls.append("weak")
+            return "Борщ рецепт свёкла капуста\nhttps://t.example/1"
+    
+        async def down(query, timeout_budget=None):
+            calls.append("down")
+            raise RuntimeError("exa 503")
+    
+        async def ddg(query, timeout_budget=None):
+            calls.append("ddg")
+            raise ValueError("ddg: empty results")
+    
+        monkeypatch.setattr(agg, "_search_tavily", weak)
+        monkeypatch.setattr(agg, "_search_exa", down)
+        monkeypatch.setattr(agg, "_search_ddg", ddg)
+        trace: dict = {}
+>       out = await agg.search_relevant(
+            "всплеск хобл вейперы", 4000,
+            relevance_terms=sa.content_terms("всплеск хобл вейперы"), trace=trace)
+
+tests\test_fc_trust_retrieval.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+services\search_aggregator.py:852: in search_relevant
+    return await self.search(query, max_symbols,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <services.search_aggregator.SearchAggregator object at 0x0000022E1FE75400>
+query = 'всплеск хобл вейперы', max_symbols = 4000
+relevance_terms = ['всплеск', 'хобл', 'вейперы'], timeout_budget = None
+trace = {'provider': '', 'reason': 'provider_error', 'latency_ms': 0.0, 'levels': ['irrelevant_results', 'provider_error', 'empty_results']}
+
+    async def search(self, query: str, max_symbols: int | None = None,
+                     relevance_terms: list[str] | None = None,
+                     timeout_budget: float | None = None,
+                     trace: dict | None = None) -> str:
+        """Каскад: Tavily → Exa → DDG. Возвращает агрегированный текст ЦЕЛИКОМ
+        (без собственной символьной обрезки). Raises
+        AllSearchEnginesFailedException.
+    
+        ``max_symbols`` — исторический параметр совместимости вызовов: раньше
+        он жёстко резал ``text[:max_symbols]`` и терял хвост выдачи/URL. Теперь
+        объём определяется фактическим ответом провайдера, а упаковка в окно
+        модели — забота потребителя (``tool_router``: индекс кандидатов,
+        сжатие сниппетов, ``retrievable_remainder``).
+    
+        ``relevance_terms`` (FC-EVIDQ, §3.4): опциональные термины запроса —
+        непустая, но содержательно нерелевантная выдача уровня (overlap-
+        эвристика без ранжировщика) не останавливает каскад, поиск
+        продолжается следующими провайдерами. None → прежнее поведение.
+    
+        ``timeout_budget`` (P0-FACTCHECK §3.3): остаток общего бюджета
+        запроса в секундах — per-engine таймауты урезаются до остатка,
+        чтобы один медленный провайдер не съедал бюджет следующих запросов.
+        None → прежние таймауты.
+    
+        ``trace`` (ASAP-FC-EVIDENCE-STYLE-02 §6): необязательный словарь для
+        телеметрии хода — заполняется фактическим ``provider``/``latency_ms``/
+        ``reason``/``levels``. None → прежнее поведение байт-в-байт."""
+        levels: list[tuple[str, Callable[[str], Awaitable[str]], str | None]] = [
+            ("tavily", self._search_tavily, self._tavily_api_key),
+            ("exa", self._search_exa, self._exa_api_key),
+            ("ddg", self._search_ddg, None),
+        ]
+        started_budget = time.monotonic()
+        # §5.1: причины уровней собираются; итог — самая информативная
+        # (ответившие провайдеры с пустой/нерелевантной выдачей честнее
+        # «недоступно»: ddg-уровень без библиотеки не затирает причину
+        # ответивших уровней)
+        reasons: list[str] = []
+    
+        def _left() -> float | None:
+            if timeout_budget is None:
+                return None
+            return float(timeout_budget) - (time.monotonic() - started_budget)
+    
+        def _accepts_budget(fn) -> bool:
+            """F1: бюджет передаётся только тем движкам, что его принимают.
+    
+            Реальные уровни (`_search_tavily/_search_exa/_search_ddg`)
+            объявляют параметр; сторонние/подменённые callable с одной
+            `query` не должны ломать каскад (прод-инцидент: Tavily упал →
+            Exa/DDG получали TypeError и «поиск недоступен»)."""
+            try:
+                params = inspect.signature(fn).parameters
+            except (TypeError, ValueError):      # pragma: no cover
+                return False
+            return ("timeout_budget" in params
+                    or any(p.kind is inspect.Parameter.VAR_KEYWORD
+                           for p in params.values()))
+    
+        for name, fn, key in levels:
+            if key is not None and not key.strip():
+                # D104: пустой ключ — уровень каскада отключён
+                logger.info("SearchAggregator: level skipped (no api key) | provider=%s", name)
+                continue
+            left = _left()
+            if left is not None and left <= 0.2:
+                raise AllSearchEnginesFailedException(
+                    f"search budget exhausted (tavily → exa → ddg) | "
+                    f"query={query!r}", reason="budget")
+            started = time.monotonic()
+            try:
+                # бюджет есть → передаём остаток (реальный агрегатор
+                # урезает per-engine таймаут); бюджета нет или движок его
+                # не принимает → прежний одноаргументный вызов
+                if left is not None and _accepts_budget(fn):
+                    text = await fn(query, timeout_budget=left)
+                else:
+                    text = await fn(query)
+                if not text.strip():
+                    raise ValueError("empty result")
+                if relevance_terms and not is_relevant_result(
+                        text, relevance_terms):
+                    # §3.4: URL/непустой текст ≠ доказательство — пробуем
+                    # следующего провайдера
+                    raise ValueError(
+                        "irrelevant results (low query overlap)")
+                latency_ms = (time.monotonic() - started) * 1000.0
+                logger.info(
+                    "SearchAggregator: level ok | provider=%s | latency_ms=%.0f | chars=%d",
+                    name, latency_ms, len(text),
+                )
+                if trace is not None:
+                    trace.update({
+                        "provider": name, "reason": "ok",
+                        "latency_ms": round(latency_ms, 1),
+                        "levels": list(reasons) + [f"{name}:ok"]})
+                return text
+            except Exception as exc:
+                # §5.1/§5.3: реальная причина уровня — в техническом логе
+                cause = level_failure_reason(exc)
+                logger.warning(
+                    "SearchAggregator: level failed → fallback | provider=%s | "
+                    "cause=%s | error=%s",
+                    name, cause, exc,
+                )
+                reasons.append(cause)
+                if trace is not None:
+                    trace.update({"provider": name, "reason": cause,
+                                  "latency_ms": round(
+                                      (time.monotonic() - started) * 1000.0, 1),
+                                  "levels": list(reasons)})
+        if trace is not None:
+            trace.update({"provider": "", "reason": "provider_error",
+                          "levels": list(reasons)})
+>       raise AllSearchEnginesFailedException(
+            f"all search engines failed (tavily → exa → ddg) | query={query!r}",
+            reason=_most_informative_reason(reasons),
+        )
+E       services.search_aggregator.AllSearchEnginesFailedException: all search engines failed (tavily → exa → ddg) | query='всплеск хобл вейперы'
+
+services\search_aggregator.py:838: AllSearchEnginesFailedException
+------------------------------ Captured log call ------------------------------
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=tavily | cause=irrelevant_results | error=irrelevant results (low query overlap)
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=exa | cause=provider_error | error=exa 503
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=ddg | cause=empty_results | error=ddg: empty results
+_____________ test_provider_date_is_structured_and_not_in_support _____________
+
+    def test_provider_date_is_structured_and_not_in_support():
+        pack = ("Рекорд осадков\n120 мм за сутки\n"
+                "дата публикации: 2019-07-01\nhttps://weather.example/1")
+>       cands = fsp.search_candidates(pack)
+                ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'search_candidates'
+
+tests\test_fc_trust_retrieval.py:228: AttributeError
+_______________ test_missing_date_is_unknown_and_never_invented _______________
+
+    def test_missing_date_is_unknown_and_never_invented():
+>       cand = fsp.search_candidates("Тема\nсниппет\nhttps://e/1")[0]
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'search_candidates'
+
+tests\test_fc_trust_retrieval.py:242: AttributeError
+_______________ test_claim_specific_passage_not_first_paragraph _______________
+
+    def test_claim_specific_passage_not_first_paragraph():
+        html = ("<html><body><p>Коротко.</p><p>"
+                "Совсем не про тезис длинный первый абзац, которого достаточно "
+                "для порога в восемьдесят символов и даже больше.</p>"
+                "<p>В Килякете в июле 2019 выпало 120 мм осадков за сутки.</p>"
+                "</body></html>")
+>       passage, matched = fsp._claim_passage_from_html(html, claim=_unit(
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
+            timeframe="июле 2019", units=("мм",)))
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_claim_passage_from_html'
+
+tests\test_fc_trust_retrieval.py:270: AttributeError
+_____________ test_unmatched_document_is_marked_not_claim_passage _____________
+
+    def test_unmatched_document_is_marked_not_claim_passage():
+        html = "<html><body><p>" + ("Общий текст без якорей. " * 8) + "</p></body></html>"
+>       passage, matched = fsp._claim_passage_from_html(html, claim=_unit())
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_claim_passage_from_html'
+
+tests\test_fc_trust_retrieval.py:280: AttributeError
+_____________ test_fetched_page_reports_full_text_and_date_source _____________
+
+    @pytest.mark.asyncio
+    async def test_fetched_page_reports_full_text_and_date_source():
+        html = ("<html><head><meta property=\"article:published_time\" "
+                "content=\"2019-07-01T08:00:00+00:00\"></head><body><p>"
+                "Общий обзор погодных условий региона и сопредельных областей "
+                "за длительный период наблюдений, без отношения к тезису.</p><p>"
+                "В Килякете в июле 2019 выпало 120 мм осадков за сутки.</p>"
+                "<p>Наблюдения станции продолжаются, данные передаются в сводку "
+                "ежедневно и публикуются на сайте ведомства.</p>"
+                "</body></html>")
+    
+        async def fake_fetch(url, *, max_bytes=65536, timeout=4.0):
+            return html
+    
+        unit = _unit(CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
+                     timeframe="июле 2019", units=("мм",))
+        meta: dict = {}
+>       ref = await fsp.fetch_primary_evidence(
+            "https://weather.example/1", fetch_text=fake_fetch, claim=unit,
+            meta=meta)
+E       TypeError: fetch_primary_evidence() got an unexpected keyword argument 'claim'
+
+tests\test_fc_trust_retrieval.py:302: TypeError
+______________ test_evidence_version_is_stable_and_content_bound ______________
+
+    def test_evidence_version_is_stable_and_content_bound():
+>       first = fsp._evidence_version("https://e/1", 1561939200, "Текст выдержки")
+                ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_evidence_version'
+
+tests\test_fc_trust_retrieval.py:313: AttributeError
+____________________ test_gov_press_digest_is_not_original ____________________
+
+    def test_gov_press_digest_is_not_original():
+>       role, basis = fsp._material_role(
+                      ^^^^^^^^^^^^^^^^^^
+            "https://minfin.gov.ru/news/1",
+            "Минфин сообщает: по сообщению агентства, меры приняты",
+            "primary")
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_material_role'
+
+tests\test_fc_trust_retrieval.py:324: AttributeError
+___________ test_gov_own_statement_without_attribution_is_original ____________
+
+    def test_gov_own_statement_without_attribution_is_original():
+>       role, basis = fsp._material_role(
+                      ^^^^^^^^^^^^^^^^^^
+            "https://minfin.gov.ru/news/1",
+            "Ведомство утвердило параметры бюджета на 2027 год.",
+            "primary")
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_material_role'
+
+tests\test_fc_trust_retrieval.py:335: AttributeError
+________________ test_secondary_without_markers_stays_unknown _________________
+
+    def test_secondary_without_markers_stays_unknown():
+>       role, _basis = fsp._material_role(
+                       ^^^^^^^^^^^^^^^^^^
+            "https://news.example/1", "Событие произошло вчера.", "secondary")
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_material_role'
+
+tests\test_fc_trust_retrieval.py:344: AttributeError
+____________ test_successful_fetch_does_not_upgrade_material_role _____________
+
+    @pytest.mark.asyncio
+    async def test_successful_fetch_does_not_upgrade_material_role():
+        html = ("<html><body><p>В Килякете в июле 2019 выпало 120 мм осадков, "
+                "по сообщению агентства.</p></body></html>")
+    
+        async def fake_fetch(url, *, max_bytes=65536, timeout=4.0):
+            return html
+    
+        unit = _unit(CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
+                     timeframe="июле 2019", units=("мм",))
+>       ref = await fsp.fetch_primary_evidence(
+            "https://news.example/1", fetch_text=fake_fetch, claim=unit)
+E       TypeError: fetch_primary_evidence() got an unexpected keyword argument 'claim'
+
+tests\test_fc_trust_retrieval.py:359: TypeError
+____________________ test_copies_share_independence_group _____________________
+
+    def test_copies_share_independence_group():
+        text = ("В Килякете в июле 2019 выпало 120 мм осадков за сутки. "
+                "Наблюдения станции подтверждены.")
+>       one = fsp._independence_group(text, "https://a.example/1")
+              ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_independence_group'
+
+tests\test_fc_trust_retrieval.py:371: AttributeError
+______ test_one_quality_primary_suffices_and_copies_are_not_independent _______
+
+    @pytest.mark.asyncio
+    async def test_one_quality_primary_suffices_and_copies_are_not_independent():
+        unit = _unit()
+        block = ("S&P 500 falls 2.1% on October 30\n"
+                 "Инвесторы продавали акции\nhttps://a.example/1")
+        copy = ("S&P 500 falls 2.1% on October 30\n"
+                "Инвесторы продавали акции\nhttps://b.example/2")
+        other = ("S&P 500 падает: 2,1% потери за день\n"
+                 "S&P 500 2.1% падение индекса\nhttps://c.example/3")
+        outcome = await fsp.run_retrieval(
+            _plan(unit), aggregator=Routed(default="\n\n".join((block, copy, other))),
+            limits=_off_limits())
+        cov = outcome.claims[0]
+>       groups = [e.independence_group for e in cov.evidence if e.independence_group]
+                                                                ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'ClaimEvidence' object has no attribute 'independence_group'
+
+tests\test_fc_trust_retrieval.py:392: AttributeError
+_____________ test_rejected_candidate_absent_when_others_accepted _____________
+
+    @pytest.mark.asyncio
+    async def test_rejected_candidate_absent_when_others_accepted():
+        """FCT-406: отсеянный кандидат не возвращается «в другой форме».
+    
+        Рядом с принятым источником в паке лежит off-topic материал: он не
+        попадает ни в EvidenceMap, ни в модельный раздел (прежний дефект —
+        конкатенация сырых блоков).
+        """
+        unit = _unit()
+        gold = ("Золото дорожает\nИнвесторы скупают золото\n"
+                "https://metals.example.com/gold")
+        sp = ("S&P 500 falls 2.1% on October 30\n"
+              "Инвесторы продавали акции\nhttps://m.example/1")
+        outcome = await fsp.run_retrieval(
+            _plan(unit), aggregator=Routed(default=gold + "\n\n" + sp),
+            limits=_off_limits())
+        assert outcome.evidence_map is not None
+        assert {r.url for r in outcome.evidence_map.refs} == {"https://m.example/1"}
+>       assert "metals.example.com" not in outcome.search_text
+E       AssertionError: assert 'metals.example.com' not in 'Золото доро.../m.example/1'
+E         
+E         'metals.example.com' is contained here:
+E           о
+E           https://metals.example.com/gold
+E           
+E           S&P 500 falls 2.1% on October 30
+E           Инвесторы продавали акции
+E           https://m.example/1
+
+tests\test_fc_trust_retrieval.py:422: AssertionError
+__________ test_off_topic_candidates_do_not_reach_model_or_evidence ___________
+
+    @pytest.mark.asyncio
+    async def test_off_topic_candidates_do_not_reach_model_or_evidence():
+        unit = _unit("Alphabet (GOOGL) потерял 658 млрд капитализации.",
+                     metrics=("658 млрд",), entities=("Alphabet", "GOOGL"),
+                     timeframe="", units=("billion", "usd"))
+        off = ("Золото дорожает\nИнвесторы скупают золото\n"
+               "https://metals.example.com/gold")
+        outcome = await fsp.run_retrieval(
+            _plan(unit), aggregator=Routed(default=off), limits=_off_limits())
+        assert outcome.evidence_map is None
+        assert outcome.refs_collected == 0
+>       assert outcome.search_text == ""          # отсеянное не уходит в модель
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'Золото дорож...mple.com/gold' == ''
+E         
+E         + Золото дорожает
+E         + Инвесторы скупают золото
+E         + https://metals.example.com/gold
+E         + 
+E         + Золото дорожает
+E         + Инвесторы скупают золото
+E         + https://metals.example.com/gold
+
+tests\test_fc_trust_retrieval.py:438: AssertionError
+__________ test_low_overlap_candidate_is_typed_non_evidence_section ___________
+
+    @pytest.mark.asyncio
+    async def test_low_overlap_candidate_is_typed_non_evidence_section():
+        generic = _unit(CLAIM_GENERIC, metrics=(), entities=(), timeframe="",
+                        units=())
+        doc = ("Мировые рынки обвалились, инвесторы уходили из риска\n"
+               "https://news.example/1")
+        outcome = await fsp.run_retrieval(
+            _plan(generic), aggregator=Routed(default=doc), limits=_off_limits())
+>       assert outcome.evidence_map is None
+E       AssertionError: assert EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support='Мировые рынки обвалились, инв...ы уходили из риска', source_kind='secondary', published_at=None, claims=('c1',), event_at=None),), allowlist=('ev-1',)) is None
+E        +  where EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support='Мировые рынки обвалились, инв...ы уходили из риска', source_kind='secondary', published_at=None, claims=('c1',), event_at=None),), allowlist=('ev-1',)) = RetrievalOutcome(evidence_map=EvidenceMap(refs=(EvidenceRef(evidence_id='ev-1', url='https://news.example/1', support=...лились, инвесторы уходили из риска\nhttps://news.example/1',), search_text_total_chars=75, search_text_truncated=False).evidence_map
+
+tests\test_fc_trust_retrieval.py:455: AssertionError
+___________ test_query_journal_has_claim_intent_purpose_and_outcome ___________
+
+    @pytest.mark.asyncio
+    async def test_query_journal_has_claim_intent_purpose_and_outcome():
+        unit = _unit()
+        outcome = await fsp.run_retrieval(
+            _plan(unit, refine=True),
+            aggregator=Routed(routes=(("s&p", "S&P 500 falls 2.1% on October 30\n"
+                                              "https://m.example/1"),),
+                              empty_needles=("уточнение",)),
+            limits=_off_limits())
+        cov = outcome.claims[0]
+>       assert cov.queries
+               ^^^^^^^^^^^
+E       AttributeError: 'ClaimCoverage' object has no attribute 'queries'
+
+tests\test_fc_trust_retrieval.py:475: AttributeError
+____________ test_provider_timeout_is_distinct_from_provider_error ____________
+
+    @pytest.mark.asyncio
+    async def test_provider_timeout_is_distinct_from_provider_error():
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=Routed(fail_needles=("индекс",),
+                                              fail_reason="timeout"),
+            limits=_off_limits())
+        cov = outcome.claims[0]
+>       assert cov.status_detail == fsp.CLAIM_STATUS_PROVIDER_TIMEOUT
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'CLAIM_STATUS_PROVIDER_TIMEOUT'. Did you mean: 'CLAIM_STATUS_PROVIDER_ERROR'?
+
+tests\test_fc_trust_retrieval.py:507: AttributeError
+_______________ test_rate_limit_is_distinct_from_provider_error _______________
+
+    @pytest.mark.asyncio
+    async def test_rate_limit_is_distinct_from_provider_error():
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=Routed(fail_needles=("индекс",),
+                                              fail_reason="rate_limit"),
+            limits=_off_limits())
+        cov = outcome.claims[0]
+>       assert cov.status_detail == fsp.CLAIM_STATUS_RATE_LIMIT
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'CLAIM_STATUS_RATE_LIMIT'
+
+tests\test_fc_trust_retrieval.py:520: AttributeError
+________________ test_resource_limit_is_not_claim_not_searched ________________
+
+    @pytest.mark.asyncio
+    async def test_resource_limit_is_not_claim_not_searched():
+        units = tuple(_unit(CLAIM_MARKETS, claim_id=f"c{i}",
+                            metrics=("2,1%",), entities=("S&P",),
+                            timeframe="30 октября 2026", units=("percent",))
+                      for i in range(1, 5))
+        outcome = await fsp.run_retrieval(
+            _plan(*units),
+            aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
+                                      "https://m.example/1"),
+            limits=fsp.FactcheckLimits(budgets_enabled=True, total_queries=1))
+        unattempted = [c for c in outcome.claims if c.queries_count == 0]
+        assert unattempted
+>       assert all(c.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
+                   for c in unattempted)
+
+tests\test_fc_trust_retrieval.py:547: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <list_iterator object at 0x0000022E1EB3BBE0>
+
+>   assert all(c.status_detail == fsp.CLAIM_STATUS_RESOURCE_LIMIT
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               for c in unattempted)
+E   AttributeError: module 'services.factcheck_planner' has no attribute 'CLAIM_STATUS_RESOURCE_LIMIT'. Did you mean: 'CLAIM_STATUS_SOURCE_EXTRACT'?
+
+tests\test_fc_trust_retrieval.py:547: AttributeError
+____________ test_claim_with_evidence_keeps_status_under_run_limit ____________
+
+    @pytest.mark.asyncio
+    async def test_claim_with_evidence_keeps_status_under_run_limit():
+        """Coverage части не выводится из run-level лимита (§5).
+    
+        Часть, которая успела получить подтверждение, сохраняет свой
+        содержательный статус; лимит отражается только run-level и на
+        непроверенных частях.
+        """
+        first = _unit()
+        second = _unit("Nasdaq потерял 3,4%.", claim_id="c2", metrics=("3,4%",),
+                       entities=("Nasdaq",), timeframe="", units=("percent",))
+        outcome = await fsp.run_retrieval(
+            _plan(first, second),
+            aggregator=Routed(routes=(
+                ("индекс", "S&P 500 falls 2.1% on October 30\n"
+                           "https://m.example/1"),)),
+            limits=fsp.FactcheckLimits(budgets_enabled=True, total_queries=1))
+>       assert outcome.stop_reason == fsp.STOP_RESOURCE_LIMIT
+                                      ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'STOP_RESOURCE_LIMIT'. Did you mean: 'STOP_TECHNICAL_LIMIT'?
+
+tests\test_fc_trust_retrieval.py:573: AttributeError
+_________________ test_global_deadline_is_distinct_and_honest _________________
+
+    @pytest.mark.asyncio
+    async def test_global_deadline_is_distinct_and_honest():
+        first = _unit()
+        second = _unit("Nasdaq потерял 3,4%.", claim_id="c2",
+                       metrics=("3,4%",), entities=("Nasdaq",),
+                       timeframe="", units=("percent",))
+        # Первая часть отвечает медленно и съедает wall-clock бюджет: вторая
+        # часть не получает попытки и честно помечается дедлайном.
+        outcome = await fsp.run_retrieval(
+            _plan(first, second),
+            aggregator=Routed(default="S&P 500 falls 2.1%\nhttps://m.example/1",
+                              slow_needles=("индекс",), sleep=0.2),
+            budget_seconds=0.01)
+>       assert outcome.stop_reason == fsp.STOP_GLOBAL_DEADLINE
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'STOP_GLOBAL_DEADLINE'
+
+tests\test_fc_trust_retrieval.py:596: AttributeError
+------------------------------ Captured log call ------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100777
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-100777 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_retrieval_seconds | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_retrieval_seconds_max | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_refine_calls | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_max_queries_total | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_search_text_chars | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_page_size | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_claim_portion | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_primary_fetches | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_excerpt_chars | chat=-100777
+_________________ test_cancelled_run_is_reported_as_cancelled _________________
+
+    @pytest.mark.asyncio
+    async def test_cancelled_run_is_reported_as_cancelled():
+        state = {"calls": 0}
+    
+        def is_cancelled() -> bool:
+            state["calls"] += 1
+            return state["calls"] > 1
+    
+>       outcome = await fsp.run_retrieval(
+            _plan(_unit(), _unit(claim_id="c2", text="Nasdaq потерял 3,4%.",
+                                 metrics=("3,4%",), entities=("Nasdaq",),
+                                 timeframe="", units=("percent",))),
+            aggregator=Routed(default="Nasdaq drops 3.4%\nhttps://m.example/2"),
+            limits=_off_limits(), is_cancelled=is_cancelled)
+E       TypeError: run_retrieval() got an unexpected keyword argument 'is_cancelled'
+
+tests\test_fc_trust_retrieval.py:613: TypeError
+___________ test_unreadable_source_is_counted_and_not_marked_opened ___________
+
+    @pytest.mark.asyncio
+    async def test_unreadable_source_is_counted_and_not_marked_opened():
+        async def broken_fetch(url, *, max_bytes=65536, timeout=4.0):
+            raise RuntimeError("connection reset")
+    
+        unit = _unit()
+        outcome = await fsp.run_retrieval(
+            _plan(unit, needs_primary_fetch=True),
+            aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
+                                      "https://m.example/1"),
+            fetch_text=broken_fetch, limits=_off_limits())
+        cov = outcome.claims[0]
+        # реальная ошибка чтения учтена отдельно от «пустой/нерелевантной выдачи»
+>       assert outcome.source_unreadable == 1
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'RetrievalOutcome' object has no attribute 'source_unreadable'
+
+tests\test_fc_trust_retrieval.py:638: AttributeError
+__________________ test_source_unreadable_code_is_reachable ___________________
+
+    def test_source_unreadable_code_is_reachable():
+        run = fsp._ClaimRun(_unit())
+        run.unreadable = 1
+>       outcome, detail = fsp._technical_detail(run)
+                          ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_technical_detail'
+
+tests\test_fc_trust_retrieval.py:652: AttributeError
+______________ test_level_failure_reason_rate_limit_is_distinct _______________
+
+    def test_level_failure_reason_rate_limit_is_distinct():
+        import httpx
+        request = httpx.Request("GET", "https://api.example/search")
+        response = httpx.Response(429, request=request)
+        exc = httpx.HTTPStatusError("429", request=request, response=response)
+>       assert sa.level_failure_reason(exc) == "rate_limit"
+E       AssertionError: assert 'provider_error' == 'rate_limit'
+E         
+E         - rate_limit
+E         + provider_error
+
+tests\test_fc_trust_retrieval.py:663: AssertionError
+__________ test_new_status_details_map_only_to_existing_reason_codes __________
+
+    def test_new_status_details_map_only_to_existing_reason_codes():
+        from services import mca_events
+>       for detail in (fsp.CLAIM_STATUS_SOURCE_UNREADABLE,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       fsp.CLAIM_STATUS_PROVIDER_TIMEOUT,
+                       fsp.CLAIM_STATUS_RATE_LIMIT,
+                       fsp.CLAIM_STATUS_RESOURCE_LIMIT):
+E                      AttributeError: module 'services.factcheck_planner' has no attribute 'CLAIM_STATUS_SOURCE_UNREADABLE'. Did you mean: 'CLAIM_STATUS_SOURCE_EXTRACT'?
+
+tests\test_fc_trust_retrieval.py:671: AttributeError
+_________ test_fetch_cap_is_shared_between_claims_not_eaten_by_first __________
+
+    @pytest.mark.asyncio
+    async def test_fetch_cap_is_shared_between_claims_not_eaten_by_first():
+        units = (
+            _unit(),
+            _unit("Nasdaq потерял 3,4%.", claim_id="c2", metrics=("3,4%",),
+                  entities=("Nasdaq",), timeframe="", units=("percent",)),
+            _unit("Золото выросло до 4200 долларов за унцию.", claim_id="c3",
+                  metrics=("4200 долларов",), entities=("Золото",),
+                  timeframe="", units=("usd",)),
+        )
+        opened: list[str] = []
+    
+        async def fake_fetch(url, *, max_bytes=65536, timeout=4.0):
+            opened.append(url)
+            return ("Подтверждение тезиса из открытого документа. " * 8) + url
+    
+        # Каждой части — свой качественный пак со своим URL.
+        routes = (
+            ("индекс", "S&P 500 falls 2.1% on October 30\nhttps://m.example/1"),
+            ("nasdaq", "Nasdaq drops 3.4% on October 30\nhttps://m.example/2"),
+            ("золото", "Золото выросло до 4200 долларов\nhttps://m.example/3"),
+        )
+        outcome = await fsp.run_retrieval(
+            _plan(*units, needs_primary_fetch=True),
+            aggregator=Routed(routes),
+            fetch_text=fake_fetch,
+            limits=fsp.FactcheckLimits(budgets_enabled=True, primary_fetches=2))
+        # cap=2 при 3 частях: первая часть не забирает оба открытия себе
+>       assert len(opened) == 2
+E       AssertionError: assert 3 == 2
+E        +  where 3 = len(['https://m.example/1', 'https://m.example/2', 'https://m.example/3'])
+
+tests\test_fc_trust_retrieval.py:710: AssertionError
+_________ test_query_length_keeps_anchor_and_period_on_word_boundary __________
+
+    def test_query_length_keeps_anchor_and_period_on_word_boundary():
+        terms = ["оченьдлинныйтермин%d" % i for i in range(40)]
+        query = fsp._make_query(terms, fsp.INTENT_NUMERIC,
+                                tail="658 млрд долларов 30 октября 2026")
+        assert query is not None
+        assert len(query.text) <= fsp._QUERY_MAX_CHARS
+>       assert "658 млрд долларов 30 октября 2026" in query.text
+E       AssertionError: assert '658 млрд долларов 30 октября 2026' in 'оченьдлинныйтермин0 оченьдлинныйтермин1 оченьдлинныйтермин2 оченьдлинныйтермин3 оченьдлинныйтермин4 оченьдлинныйтермин5 оченьдлинныйтермин6 оченьдлинныйтермин7 оченьдлинныйтермин8 оченьдлинныйтермин9 '
+E        +  where 'оченьдлинныйтермин0 оченьдлинныйтермин1 оченьдлинныйтермин2 оченьдлинныйтермин3 оченьдлинныйтермин4 оченьдлинныйтермин5 оченьдлинныйтермин6 оченьдлинныйтермин7 оченьдлинныйтермин8 оченьдлинныйтермин9 ' = SearchQuery(text='оченьдлинныйтермин0 оченьдлинныйтермин1 оченьдлинныйтермин2 оченьдлинныйтермин3 оченьдлинныйтермин4 ...ченьдлинныйтермин8 оченьдлинныйтермин9 ', intent='numeric_verification', max_symbols=2500, claim_id='', purpose='base').text
+
+tests\test_fc_trust_retrieval.py:722: AssertionError
+______________ test_assertion_type_comes_from_passage_not_claim _______________
+
+    def test_assertion_type_comes_from_passage_not_claim():
+>       quote_type, quote_basis = fsp._assertion_type(
+                                  ^^^^^^^^^^^^^^^^^^^
+            "Министр заявил: «меры будут приняты в этом году»")
+E       AttributeError: module 'services.factcheck_planner' has no attribute '_assertion_type'
+
+tests\test_fc_trust_retrieval.py:811: AttributeError
+_________________ test_displayable_relation_always_has_basis __________________
+
+    @pytest.mark.asyncio
+    async def test_displayable_relation_always_has_basis():
+        unit = _unit()
+        outcome = await fsp.run_retrieval(
+            _plan(unit),
+            aggregator=Routed(default="S&P 500 falls 2.1% on October 30\n"
+                                      "Инвесторы продавали акции\n"
+                                      "https://m.example/1"),
+            limits=_off_limits())
+        cov = outcome.claims[0]
+        assert cov.evidence
+        for item in cov.evidence:
+            assert item.role in sa.DISPLAYABLE_EVIDENCE_ROLES
+>           assert item.basis, "displayable-роль без основания запрещена"
+                   ^^^^^^^^^^
+E           AttributeError: 'ClaimEvidence' object has no attribute 'basis'
+
+tests\test_fc_trust_retrieval.py:840: AttributeError
+________________ test_assertion_type_from_passage_in_pipeline _________________
+
+    @pytest.mark.asyncio
+    async def test_assertion_type_from_passage_in_pipeline():
+        """Тип утверждения берётся из passage, а не из claim."""
+        unit = _unit()          # claim_type == "fact"/"number"
+>       assert unit.claim_type != fsp.ASSERTION_LEGAL
+                                  ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'services.factcheck_planner' has no attribute 'ASSERTION_LEGAL'
+
+tests\test_fc_trust_retrieval.py:848: AttributeError
+_________________ test_background_and_unrelated_are_distinct __________________
+
+    def test_background_and_unrelated_are_distinct():
+        claim = _unit(CLAIM_RAIN, metrics=("120 мм",), entities=("Килякете",),
+                      timeframe="июле 2019", units=("мм",))
+>       background = sa.claim_relevance(
+            "В Килякете наблюдали осадки, станция фиксировала показатели",
+            claim_text=claim.vocabulary(), timeframe=claim.timeframe,
+            require_anchor=True)
+E       TypeError: claim_relevance() got an unexpected keyword argument 'timeframe'
+
+tests\test_fc_trust_retrieval.py:864: TypeError
+=================================== PASSES ====================================
+___________________ test_all_providers_failed_still_raises ____________________
+------------------------------ Captured log call ------------------------------
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=tavily | cause=provider_error | error=503
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=exa | cause=provider_error | error=503
+WARNING  services.search_aggregator:search_aggregator.py:824 SearchAggregator: level failed → fallback | provider=ddg | cause=provider_error | error=503
+=========================== short test summary info ===========================
+PASSED tests/test_fc_trust_retrieval.py::test_all_providers_failed_still_raises
+PASSED tests/test_fc_trust_retrieval.py::test_stale_provider_date_drops_candidate
+PASSED tests/test_fc_trust_retrieval.py::test_provider_error_stays_provider_error
+PASSED tests/test_fc_trust_retrieval.py::test_short_query_composition_is_unchanged
+PASSED tests/test_fc_trust_retrieval.py::test_limits_resolve_existing_keys_with_provenance
+PASSED tests/test_fc_trust_retrieval.py::test_identical_query_text_is_not_repeated
+PASSED tests/test_fc_trust_retrieval.py::test_evidence_refs_from_search_keeps_public_shape
+PASSED tests/test_fc_trust_retrieval.py::test_run_retrieval_never_raises_on_broken_aggregator
+FAILED tests/test_fc_trust_retrieval.py::test_word_overlap_only_is_not_support_with_anchor_profile
+FAILED tests/test_fc_trust_retrieval.py::test_timeframe_anchor_allows_support
+FAILED tests/test_fc_trust_retrieval.py::test_ticker_abbreviation_is_an_anchor
+FAILED tests/test_fc_trust_retrieval.py::test_word_overlap_only_pack_is_not_evidence_end_to_end
+FAILED tests/test_fc_trust_retrieval.py::test_low_overlap_pack_returns_instead_of_hard_failure
+FAILED tests/test_fc_trust_retrieval.py::test_provider_date_is_structured_and_not_in_support
+FAILED tests/test_fc_trust_retrieval.py::test_missing_date_is_unknown_and_never_invented
+FAILED tests/test_fc_trust_retrieval.py::test_claim_specific_passage_not_first_paragraph
+FAILED tests/test_fc_trust_retrieval.py::test_unmatched_document_is_marked_not_claim_passage
+FAILED tests/test_fc_trust_retrieval.py::test_fetched_page_reports_full_text_and_date_source
+FAILED tests/test_fc_trust_retrieval.py::test_evidence_version_is_stable_and_content_bound
+FAILED tests/test_fc_trust_retrieval.py::test_gov_press_digest_is_not_original
+FAILED tests/test_fc_trust_retrieval.py::test_gov_own_statement_without_attribution_is_original
+FAILED tests/test_fc_trust_retrieval.py::test_secondary_without_markers_stays_unknown
+FAILED tests/test_fc_trust_retrieval.py::test_successful_fetch_does_not_upgrade_material_role
+FAILED tests/test_fc_trust_retrieval.py::test_copies_share_independence_group
+FAILED tests/test_fc_trust_retrieval.py::test_one_quality_primary_suffices_and_copies_are_not_independent
+FAILED tests/test_fc_trust_retrieval.py::test_rejected_candidate_absent_when_others_accepted
+FAILED tests/test_fc_trust_retrieval.py::test_off_topic_candidates_do_not_reach_model_or_evidence
+FAILED tests/test_fc_trust_retrieval.py::test_low_overlap_candidate_is_typed_non_evidence_section
+FAILED tests/test_fc_trust_retrieval.py::test_query_journal_has_claim_intent_purpose_and_outcome
+FAILED tests/test_fc_trust_retrieval.py::test_provider_timeout_is_distinct_from_provider_error
+FAILED tests/test_fc_trust_retrieval.py::test_rate_limit_is_distinct_from_provider_error
+FAILED tests/test_fc_trust_retrieval.py::test_resource_limit_is_not_claim_not_searched
+FAILED tests/test_fc_trust_retrieval.py::test_claim_with_evidence_keeps_status_under_run_limit
+FAILED tests/test_fc_trust_retrieval.py::test_global_deadline_is_distinct_and_honest
+FAILED tests/test_fc_trust_retrieval.py::test_cancelled_run_is_reported_as_cancelled
+FAILED tests/test_fc_trust_retrieval.py::test_unreadable_source_is_counted_and_not_marked_opened
+FAILED tests/test_fc_trust_retrieval.py::test_source_unreadable_code_is_reachable
+FAILED tests/test_fc_trust_retrieval.py::test_level_failure_reason_rate_limit_is_distinct
+FAILED tests/test_fc_trust_retrieval.py::test_new_status_details_map_only_to_existing_reason_codes
+FAILED tests/test_fc_trust_retrieval.py::test_fetch_cap_is_shared_between_claims_not_eaten_by_first
+FAILED tests/test_fc_trust_retrieval.py::test_query_length_keeps_anchor_and_period_on_word_boundary
+FAILED tests/test_fc_trust_retrieval.py::test_assertion_type_comes_from_passage_not_claim
+FAILED tests/test_fc_trust_retrieval.py::test_displayable_relation_always_has_basis
+FAILED tests/test_fc_trust_retrieval.py::test_assertion_type_from_passage_in_pipeline
+FAILED tests/test_fc_trust_retrieval.py::test_background_and_unrelated_are_distinct
+37 failed, 8 passed in 4.78s
