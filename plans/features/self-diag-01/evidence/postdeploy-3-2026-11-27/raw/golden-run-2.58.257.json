@@ -1,0 +1,130 @@
+{
+ "captured_utc": "2026-11-27T09:30:06Z",
+ "captured_utc_end": "2026-11-27T09:30:50Z",
+ "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+ "identity": {
+  "git_head": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "git_dirty_tracked": "",
+  "version": null,
+  "db_path_basename": "local_database.db",
+  "sha_ok": true
+ },
+ "command": "/var/www/admin_bot/venv/bin/python -m scripts.record_self_diag_golden",
+ "rc": 0,
+ "seconds": 8.7,
+ "stdout": "self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=9516c912554bb1062f62a63b6689f418c1cb5425 dirty=False",
+ "stderr": "",
+ "mca_events_before": {
+  "total": 638040,
+  "max_id": 638041,
+  "golden_events": 1
+ },
+ "mca_events_after": {
+  "total": 638041,
+  "max_id": 638042,
+  "golden_events": 2
+ },
+ "mca_events_created_count": 1,
+ "mca_events_created": [
+  {
+   "id": 638042,
+   "ts": 1795771814,
+   "event_name": "self_diag_golden_run",
+   "component": "self_diag",
+   "stage": "golden",
+   "level": "INFO",
+   "outcome": "success",
+   "duration_ms": 5842,
+   "payload": {
+    "schema": 1,
+    "case_total": 37,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 0,
+    "error": 0,
+    "false_diagnosis": 0,
+    "code_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+    "dirty": false,
+    "runner": "pytest"
+   }
+  }
+ ],
+ "analytics_after_run": {
+  "generated_at": "2026-11-27T09:30:50.752323+00:00",
+  "window": {
+   "since": 1795685448,
+   "until": 1795771848
+  },
+  "golden_eval": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "run_ts": 1795771814,
+   "case_total": 37,
+   "passed": 37,
+   "failed": 0,
+   "false_diagnosis": 0,
+   "false_diagnosis_ids": [],
+   "by_category": {
+    "known_cause": 16,
+    "irrelevant_commit": 3,
+    "insufficient_data": 5,
+    "wrong_role": 4,
+    "secret": 3,
+    "negative": 3,
+    "style": 3
+   },
+   "code_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+   "schema": 1
+  },
+  "golden_code_matches_deployed": true,
+  "observed_vs_hypothesis": {
+   "available": true,
+   "measured": false,
+   "reason": "no_diagnostic_runs_in_window",
+   "observed": null,
+   "correlated": null,
+   "not_checked": null,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 0,
+   "observed_share": null,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "code_checks": {
+   "available": true,
+   "measured": false,
+   "reason": "no_reads_in_window",
+   "window_hours": 24,
+   "reads": null,
+   "sha_verified_reads": null,
+   "sha_unproven_reads": null,
+   "wrong_sha_reads": null,
+   "mismatch_reasons": {}
+  },
+  "incidents_measured": true,
+  "db_growth_measured": true
+ },
+ "post_run_hygiene": {
+  "tmp_golden_dirs_left": "0",
+  "pytest_cache": "28K\t.pytest_cache",
+  "pycache_mtime": {
+   ".pytest_cache": "2026-11-27T01:28:59Z",
+   "tests/__pycache__": "2026-11-27T09:03:22Z"
+  },
+  "prompt": {
+   "status": 200,
+   "revisions_page": 4,
+   "newest_revision_at": "2026-11-17T10:20:58.239941+00:00",
+   "active": {
+    "revision_id": "rev:5430d85134ed",
+    "sha256_12": "258b12daf94a",
+    "chars": 4596
+   },
+   "effective_status": "matched"
+  },
+  "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.257\"} 200"
+ }
+}

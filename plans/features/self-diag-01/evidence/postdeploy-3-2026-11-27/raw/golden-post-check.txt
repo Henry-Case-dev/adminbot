@@ -1,0 +1,5 @@
+RC=0
+{"tmp_golden_dirs_left": "0", "pytest_cache": "28K\t.pytest_cache", "pycache_mtime": {".pytest_cache": "2026-11-27T01:28:59Z", "tests/__pycache__": "2026-11-27T09:03:22Z"}, "prompt": {"status": 200, "revisions_page": 4, "newest_revision_at": "2026-11-17T10:20:58.239941+00:00", "active": {"revision_id": "rev:5430d85134ed", "sha256_12": "258b12daf94a", "chars": 4596}, "effective_status": "matched"}, "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.257\"} 200"}
+===STDERR===
+===TMP_LEFT===
+0
