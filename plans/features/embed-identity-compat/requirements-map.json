@@ -2546,7 +2546,7 @@
     46,
     47
    ],
-   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: first real model change: background rebuild, progress/cancel/resume, crash-recovery on the production index. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
+   "evidence_note": "Код проверен независимо (r1 §7.6 = A, r2 all five PASS) и задеплоен в 2.58.245. Приёмка ограниченная (bounded acceptance, правило владельца 2026-11-25): полный live-сценарий реальной смены модели относится к будущему использованию функции и не является обязательным evidence этой строки. VERIFIED относится к проверенному коду и тестам на e3467ccb7; наблюдение за первым реальным rebuild ведётся вне гейта и не блокирует очередь."
   },
   {
    "source_id": "MODEL-SWAP-04",
@@ -2628,7 +2628,7 @@
    "source_owner_input_line": 49,
    "source_owner_input_line_sha256": "ac10b1d80466ae58da2e6ea96b00faf1aa8aba10b283cc92947b7824654a230f",
    "source_owner_input_excerpt": "Пока новый индекс строится, продолжать использовать прежний векторный индекс через совместимую модель, если она доступна. При её недоступности сохранять остальные механизмы памяти: FTS, графовые связи, эпизоды, архив, оп",
-   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: during that real build: old index keeps serving, effective config unchanged, fallback channels unchanged. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
+   "evidence_note": "Код проверен независимо (r1 §7.6 = A, r2 all five PASS) и задеплоен в 2.58.245. Приёмка ограниченная (bounded acceptance, правило владельца 2026-11-25): полный live-сценарий реальной смены модели относится к будущему использованию функции и не является обязательным evidence этой строки. VERIFIED относится к проверенному коду и тестам на e3467ccb7; наблюдение за первым реальным rebuild ведётся вне гейта и не блокирует очередь."
   },
   {
    "source_id": "MODEL-SWAP-05",
@@ -2714,7 +2714,7 @@
    "related_owner_input_lines": [
     53
    ],
-   "evidence_note": "Code reviewed (r2, all five PASS) and deployed in 2.58.245; the remaining proof is an agent-owned live action: activation only after every target is ready; source-space guard on the real data; no source facts modified. Row stays READY_FOR_LIVE until that proof exists - no VERIFIED claim."
+   "evidence_note": "Код проверен независимо (r1 §7.6 = A, r2 all five PASS) и задеплоен в 2.58.245. Приёмка ограниченная (bounded acceptance, правило владельца 2026-11-25): полный live-сценарий реальной смены модели относится к будущему использованию функции и не является обязательным evidence этой строки. VERIFIED относится к проверенному коду и тестам на e3467ccb7; наблюдение за первым реальным rebuild ведётся вне гейта и не блокирует очередь."
   }
  ],
  "items": [
