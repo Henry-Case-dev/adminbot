@@ -1,0 +1,256 @@
+Release 2.58.259 — release-gate (2 карты, фактический вывод)
+================================================================
+
+Дата: 2026-11-28. deployed_sha: 1defb4e05fc3ed5cd1566b46af4eac0abd73a814
+Продуктовый tip: bca5563be764dd3999b0cced9011e1e945bd9c0f; предыдущий 886d11073 (2.58.258); APP_VERSION 2.58.259; DDL 0.
+Инструмент: <OPENCODE_CONFIG>/tools/requirements_gate.py (без изменений), запуск из канонического planning checkout.
+
+Команда (как запрошено) для обеих карт:
+  python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map <map> --stage release --candidate 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --deployed-commit 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --repo .
+
+Что этот прогон проверяет: на --stage release gate допускает только строки в статусе VERIFIED
+(REVIEW/READY_FOR_LIVE допустимы лишь на стадиях review/deploy), требует привязки evidence к
+выложенному SHA и — для scoped-прогона — VERIFIED-замыкания зависимостей среза.
+Поэтому whole-map прогон НЕ является приёмкой эпика: в обеих картах открыты другие срезы.
+Ненулевой rc ниже — фактический результат, ничего не подгонялось.
+
+1. fc-trust-01 — whole-map release
+----------------------------------
+>>> <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/fc-trust-01/requirements-map.json --stage release --candidate 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --deployed-commit 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --repo .
+rc=1
+
+FAIL: FCT-022: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-101: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-102: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-103: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-104: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-105: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-106: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-701: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-209: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-211: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-011: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-011: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-011: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-011: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-020: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-021: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-022: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-023: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-115: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-116: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-113: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-113: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-113: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-113: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-120: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-121: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-122: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-101: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-102: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-103: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-104: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-105: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-106: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-301: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-303: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-304: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-305: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-501: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-503: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-504: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-601: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-602: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-603: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-604: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-701: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: FCT-702: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-801: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-802: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-803: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-804: mandatory not ['VERIFIED'] (got PENDING)
+... and 86 more
+stage=release inventory=161 manual=47 scoped=141 errors=136
+
+(Инструмент печатает не более 50 строк FAIL; итог: errors=136, scoped=141 обязательная строка.
+Остальные 86 — строки срезов S0/S1/S4/S5/S6/S7/S8, не входящих в 2.58.259.)
+
+2. vmq-onto-01 — whole-map release
+----------------------------------
+>>> <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --stage release --candidate 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --deployed-commit 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --repo .
+rc=1
+
+FAIL: VMQ-NEXT-01: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: candidate mismatch; map candidate_commit must match --candidate
+FAIL: VMQ-A-01: no evidence bound to reviewed candidate
+FAIL: V-01: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-02: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-03: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: V-04: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: M-01: no evidence bound to reviewed candidate
+FAIL: M-02: no evidence bound to reviewed candidate
+FAIL: M-03: no evidence bound to reviewed candidate
+FAIL: M-04: no evidence bound to reviewed candidate
+FAIL: M-05: no evidence bound to reviewed candidate
+FAIL: O-01: no evidence bound to reviewed candidate
+FAIL: O-02: no evidence bound to reviewed candidate
+FAIL: O-03: no evidence bound to reviewed candidate
+FAIL: O-04: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: Q-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-07: no evidence bound to reviewed candidate
+FAIL: Q-08: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: I-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: Q-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: S-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: U-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: U-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: R-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-01: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-02: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-03: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-04: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-05: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-06: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-07: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-08: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: QM-09: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: VMQ-MEM-01: mandatory not ['VERIFIED'] (got REVIEW)
+... and 26 more
+stage=release inventory=380 manual=72 scoped=73 errors=76
+
+(Итог: errors=76, scoped=73; напечатаны первые 50. Карта — многорелизный эпик: top-level
+candidate_commit остаётся f68e7631d (кандидат, против которого ревьюился эпик), поэтому
+«candidate mismatch» ожидаем; 2.58.259 привязан через binding_2026_11_28_2_58_259 и evidence строк.)
+
+3. fc-trust-01 — scoped release среза FCT-S3-RETRIEVAL (изолирует инкремент 2.58.259)
+-------------------------------------------------------------------------------------
+>>> <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/fc-trust-01/requirements-map.json --stage release --slice FCT-S3-RETRIEVAL --candidate 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --deployed-commit 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --repo .
+rc=1
+
+FAIL: FCT-022: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-101: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-102: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-103: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-104: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-105: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-106: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-701: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-209: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-211: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-011: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-011: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-011: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-011: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-131: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-132: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-133: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-134: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-135: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-136: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-214: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-209: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-211: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-212: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-010: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-011: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-012: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-130: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-137: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-190: required dependency FCT-S0-CAUSE is not evidenced VERIFIED
+FAIL: FCT-115: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-116: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-113: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-113: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-113: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-113: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-120: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-121: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-122: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-213: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-110: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-111: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-112: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-123: required dependency FCT-S1-CONTRACT is not evidenced VERIFIED
+FAIL: FCT-301: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-303: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-013: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: FCT-192: mandatory not ['VERIFIED'] (got PENDING)
+stage=release inventory=161 manual=47 scoped=17 errors=48
+
+Разбор: 8 ошибок — предсуществующий дефект карты у S2-строк (postrelease_wait при
+live_required=false; §5.1), 36 — зависимость среза от FCT-S0-CAUSE/FCT-S1-CONTRACT,
+строки которых PENDING (процессные/контрактные требования эпика, не поставка 2.58.259),
+4 — открытые строки самого среза (FCT-301/303/013/192, см. п.1 отчёта).
+Все 13 VERIFIED-строк среза прошли привязку: по ним нет ни «no evidence bound»,
+ни «no candidate-bound evidence», ни «artifact SHA-256 differs».
+
+4. vmq-onto-01 — scoped release среза VMQ-MEM-TIME
+--------------------------------------------------
+>>> <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map.json --stage release --slice VMQ-MEM-TIME --candidate 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --deployed-commit 1defb4e05fc3ed5cd1566b46af4eac0abd73a814 --repo .
+rc=1
+
+FAIL: VMQ-NEXT-01: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: O-04: required dependency VMQ-M2 is not evidenced VERIFIED
+FAIL: VMQ-MEM-01: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: VMQ-MEM-07: required dependency VMQ-MEM is not evidenced VERIFIED
+FAIL: candidate mismatch; map candidate_commit must match --candidate
+FAIL: VMQ-TIME-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: VMQ-TIME-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: VMQ-TIME-03: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: VMQ-TIME-04: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: VMQ-TIME-05: mandatory not ['VERIFIED'] (got REVIEW)
+FAIL: VMQ-TIME-06: no evidence bound to reviewed candidate
+FAIL: VMQ-TIME-07: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: VMQ-TIME-08: mandatory not ['VERIFIED'] (got PENDING)
+FAIL: VMQ-TIME-09: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)
+FAIL: map deployed_commit does not match actual deployment
+stage=release inventory=380 manual=72 scoped=9 errors=15
+
+Разбор: VMQ-TIME-01/02 привязаны (ошибки «no evidence bound» по ним нет) и остаются
+READY_FOR_LIVE — приёмка строк шире P-OLDROW (реальный архив, распределение годов по блокам,
+подтверждённые источники 2023/2024); TIME-03/07/08/09 — как были; TIME-04/05 — REVIEW;
+TIME-06 без evidence на этом кандидате (привязан к более ранним bca18c1e2/a32624033).
+
+5. Отдельно найденные дефекты карт (не вызваны 2.58.259, в этой задаче не исправлялись)
+----------------------------------------------------------------------------------------
+5.1. fc-trust-01, S2-строки FCT-022/101/102/103/104/105/106/701: postrelease_wait при
+     live_required=false. gate (future_observation) требует live_required=true и
+     live_when=postdeploy — из-за этого карта не проходит даже --stage plan (errors=8,
+     pre-existing, воспроизведено до правок этой задачи). Правит владелец строк S2
+     (это семантика 2.58.257), здесь только зафиксировано.
+5.2. vmq-onto-01, VMQ-NEXT-01: тот же дефект postrelease_wait (errors=1 на --stage plan,
+     pre-existing).
+5.3. VMQ P-OLDROW provenance: assembly.md 2.58.259 (sha256 901fefec…) ссылается на
+     «review r2 APPROVED_FOR_RELEASE_PREPARATION 3fb377d3…» для P-OLDROW, но файла
+     review-r2.md нет ни в master, ни в выложенном дереве 1defb4e05 — там только
+     review-r1.md (sha256 8e913423…, вердикт NEEDS_FIXES на e1c70d58f) и corrective-f1
+     (daaffa93…, кандидат 773503147/bca5563be). Независимое одобрение выложенного tip
+     даёт delta-review-r1 (Reviewer, APPROVED_FOR_DEPLOY); на него и опирается привязка.
+     Файл r2 нужно либо восстановить с фактическим sha, либо убрать ссылку из assembly.
+5.4. assembly.md и raw/ релиза 2.58.259 существуют только в выложенном дереве 1defb4e05
+     (ветка release/fct-s3-2.58.259) и отсутствуют в master; в master лежат
+     delta-review-r1.md и postdeploy-2.58.259.md — на них привязано evidence строк.
+     Целостность assembly.md подтверждена косвенно: delta-review §5.11 (sha256
+     901fefec…, 19/19 записей raw/SHA256SUMS).
+
+6. Что не проверялось
+---------------------
+- Модельное поведение фактчека на реальном живом вводе (инъекция в личный чат владельца
+  запрещена) — см. postdeploy-2.58.259.md, «Ограничения доказательств».
+- Фактический откат 2.58.259 не выполнялся (dry-run rc 0).
+- Полный tests/ не запускался ни Builder, ни Reviewer (пропорциональные наборы).

@@ -5112,6 +5112,36 @@
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md",
      "artifact_sha256": "e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c",
      "covers_row_acceptance": false
+    },
+    {
+     "type": "production",
+     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
+     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена). VMQ-часть пост-деплой проверки: на выложенном чекауте resolve_period_intent(subject_present=True) → multi_year/subject_scope, current_state → none, replace_allowed=false, subject_scope отсутствует в PERIOD_REPLACE_SOURCES, reserve_period_append удерживает [2024, 2025].",
+     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
+     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+    },
+    {
+     "type": "review",
+     "verdict": "Approved",
+     "reviewer_role": "Reviewer",
+     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
+     "observation": "Independent Reviewer APPROVED_FOR_DEPLOY на 1defb4e05; по VMQ-части проверил сам: явный год сильнее subject, operative/current_state подавляют subject_scope, PERIOD_REPLACE_SOURCES не расширен, негативный контроль резерва (непривязанные строки не резервируются, чужой uid → reserved_old=0), reserve_period_append не растит бюджет, слайсы не импортируют друг друга. Модельное поведение и реальные вопросы без года не проверялись.",
+     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
+     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+    },
+    {
+     "type": "inspection",
+     "ref": "P-OLDROW index (в выложенном дереве 1defb4e05: plans/features/vmq-onto-01/evidence/vmq-mem/oldrow-fix-2026-11-27/index.md) sha256=c72d4ebfc412337ab0e1a85409250a6a0e9bc419c0a99ca283123bd89575ce59",
+     "observation": "P-OLDROW в границах контракта: subject-bound старые сообщения доходят до Writer — на read-only снимке прод-БД P1/P2/P3 получили по 6 строк 2023-2025 через author_window/period_fill (кандидат), база давала 0; intent в auto = multi_year/subject_scope, period_replace_allowed=0, «что сейчас» канал не платит. Строка НЕ закрыта: не измерено распределение годов по каждому блоку на реальных вопросах без года и контрпример замещения.",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "artifact_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "artifact_sha256": "c72d4ebfc412337ab0e1a85409250a6a0e9bc419c0a99ca283123bd89575ce59",
+     "covers_row_acceptance": false
     }
    ],
    "expected_evidence": [
@@ -5194,7 +5224,13 @@
     "action": "Независимый Reviewer подтверждает или отклоняет точные объекты postrelease_wait; до этого строка остаётся READY_FOR_LIVE без VERIFIED."
    },
    "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
-   "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: код доставлен, live-наблюдение L1 отсутствует; строка не закрыта."
+   "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: код доставлен, live-наблюдение L1 отсутствует; строка не закрыта.",
+   "deployed_binding_2026_11_28_2_58_259": {
+    "release": "2.58.259",
+    "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+    "covers_row_acceptance": false,
+    "remaining": "распределение годов по каждому блоку на реальных вопросах без года (история и человек) и контрпример «элемент 2023-2024 заменён более свежим при более низкой релевантности» — не измерены"
+   }
   },
   {
    "source_id": "MAN-TIME-02",
@@ -5226,6 +5262,36 @@
      "candidate_commit": "709865f6dbae508843b9f1b3ec73d33705621589",
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/time/independent-sample-709865f6.md",
      "artifact_sha256": "e48641af84c4a7caa6031d68f324b9adb626d4b9eda83c31e9ceed094ccae45c",
+     "covers_row_acceptance": false
+    },
+    {
+     "type": "production",
+     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
+     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена). VMQ-часть пост-деплой проверки: на выложенном чекауте resolve_period_intent(subject_present=True) → multi_year/subject_scope, current_state → none, replace_allowed=false, subject_scope отсутствует в PERIOD_REPLACE_SOURCES, reserve_period_append удерживает [2024, 2025].",
+     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
+     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+    },
+    {
+     "type": "review",
+     "verdict": "Approved",
+     "reviewer_role": "Reviewer",
+     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
+     "observation": "Independent Reviewer APPROVED_FOR_DEPLOY на 1defb4e05; по VMQ-части проверил сам: явный год сильнее subject, operative/current_state подавляют subject_scope, PERIOD_REPLACE_SOURCES не расширен, негативный контроль резерва (непривязанные строки не резервируются, чужой uid → reserved_old=0), reserve_period_append не растит бюджет, слайсы не импортируют друг друга. Модельное поведение и реальные вопросы без года не проверялись.",
+     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
+     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+    },
+    {
+     "type": "inspection",
+     "ref": "P-OLDROW index (в выложенном дереве 1defb4e05: plans/features/vmq-onto-01/evidence/vmq-mem/oldrow-fix-2026-11-27/index.md) sha256=c72d4ebfc412337ab0e1a85409250a6a0e9bc419c0a99ca283123bd89575ce59",
+     "observation": "P-OLDROW в границах контракта: старый subject-bound период доходит до среза, смешанные годы не вытесняют резерв, чужая строка не резервируется (негативные контроли Reviewer, delta-review §5.4-5.5). Строка НЕ закрыта: по каждому делу о человеке не подтверждён источник 2023/2024 с релевантностью по оригиналу сообщения и не оформлены not_applicable-дела.",
+     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "artifact_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+     "artifact_sha256": "c72d4ebfc412337ab0e1a85409250a6a0e9bc419c0a99ca283123bd89575ce59",
      "covers_row_acceptance": false
     }
    ],
@@ -5309,7 +5375,13 @@
     "action": "Независимый Reviewer подтверждает или отклоняет точные объекты postrelease_wait; до этого строка остаётся READY_FOR_LIVE без VERIFIED."
    },
    "live_when_reason_2026_11_17": "production — единственная live-среда; preprod-контура нет. Прежнее live_when=preprod было таймингом без площадки, а не отдельным требованием.",
-   "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: инженерия выложена, но reply-путь/L1-семантика живьём не наблюдались; строка не закрыта."
+   "status_reason_2026_11_17": "PENDING → READY_FOR_LIVE: инженерия выложена, но reply-путь/L1-семантика живьём не наблюдались; строка не закрыта.",
+   "deployed_binding_2026_11_28_2_58_259": {
+    "release": "2.58.259",
+    "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+    "covers_row_acceptance": false,
+    "remaining": "подтверждённые источники 2023/2024 по каждому делу (≥3 участника, включая топ-автора) с релевантностью по оригиналу сообщения и not_applicable-дела — не оформлены"
+   }
   },
   {
    "source_id": "MAN-TIME-03",
@@ -23406,5 +23478,40 @@
    "VMQ-MEM-07"
   ],
   "note": "Only the rows the independent reviewer approved are bound (02/03/04). VMQ-MEM-01 still needs the baseline-vs-candidate comparison wording and VMQ-MEM-07 needs an independent Reviewer reproduction; the three measurement gaps stay open and are not claimed as verified."
+ },
+ "binding_2026_11_28_2_58_259": {
+  "release": "2.58.259",
+  "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+  "deployed_sha_note": "продуктовый tip bca5563be764dd3999b0cced9011e1e945bd9c0f, предыдущий 886d11073cfdaa4646597c3a2b1ae09fde42c342 = 2.58.258; DDL Δ=0, откат code-only",
+  "rows_bound": [
+   "VMQ-TIME-01",
+   "VMQ-TIME-02"
+  ],
+  "delivered_increment": "P-OLDROW: старший subject-bound период доходит до Writer (select_period_rows/reserve_period_append, MCA retrieval + direct_chat_service)",
+  "covers_row_acceptance": false,
+  "open": {
+   "VMQ-TIME-01": "распределение годов по каждому блоку на реальных вопросах без года (история и человек) и контрпример «элемент 2023-2024 заменён более свежим при более низкой релевантности» — не измерены",
+   "VMQ-TIME-02": "подтверждённые источники 2023/2024 по каждому делу (≥3 участника, включая топ-автора) с релевантностью по оригиналу сообщения и not_applicable-дела — не оформлены"
+  },
+  "evidence_refs": [
+   {
+    "path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
+    "sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
+    "role": "independent-release-approval (включает §5.4-5.8 по VMQ)"
+   },
+   {
+    "path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
+    "sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
+    "role": "postdeploy 2.58.259 (read-only live-smoke P-OLDROW)"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/vmq-mem/oldrow-fix-2026-11-27/index.md",
+    "sha256": "c72d4ebfc412337ab0e1a85409250a6a0e9bc419c0a99ca283123bd89575ce59",
+    "role": "P-OLDROW Builder evidence (в выложенном дереве 1defb4e05, не в master)"
+   }
+  ],
+  "provenance_gap": "assembly.md 2.58.259 в дереве 1defb4e05 ссылается на review r2 APPROVED_FOR_RELEASE_PREPARATION 3fb377d3… для VMQ P-OLDROW, но файла review-r2.md нет ни в master, ни в 1defb4e05 — в дереве только review-r1.md (sha256 8e913423…, вердикт NEEDS_FIXES на кандидате e1c70d58f) и corrective-f1 (daaffa93…, кандидат 773503147/bca5563be). Независимое одобрение выложенного tip даёт delta-review-r1 (Reviewer, APPROVED_FOR_DEPLOY), который сам прогнал резерв периода, subject_scope-гейтинг и негативные контроли.",
+  "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
+  "note": "VMQ-TIME-01/02 остаются READY_FOR_LIVE: P-OLDROW проходит в границах своего контракта (представление/резерв старшего периода), но приёмка строк шире — реальный архив, распределение годов по блокам, подтверждённые источники 2023/2024. VMQ-MEM-07 и VMQ-TIME-07 не трогались (идёт отдельная evidence-задача)."
  }
 }
