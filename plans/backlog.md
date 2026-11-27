@@ -3207,4 +3207,4 @@ Non-blocking, recorded after the independent NEXT-03 confirmation:
 - The reason text for "key not configured" does not name the provider, so it reads as if it were about ANU. Small UX/logging clarity item.
 - The host carries four service copies of the database (~26 GB) that this read-only pass did not audit; the deploy retention covers only the deploy
   pool. Reconcile with `disk audit`/`disk cleanup` at the next deploy, not by hand.
-
+- FC-TRUST S1 review r1 backlog (2026-11-28, review sha 3fd3b9a3): FCT-B1 - the plan-level `assertion_kind` also labels request parts (a caption part "Правда ли это?" becomes `image_content`), so the assertion axis is only approximately precise; the S4 slice owns the semantic sharpening. Evidence: plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r1/review-r1.md.
