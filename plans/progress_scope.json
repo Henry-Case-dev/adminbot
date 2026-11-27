@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-27T16:40:00+12:00",
+ "updated": "2026-11-27T20:45:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -12,13 +12,13 @@
    ],
    "coverage_complete": true,
    "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-   "updated": "2026-11-27T16:40:00+12:00",
-   "queue_position": 49,
+   "updated": "2026-11-27T20:45:00+12:00",
+   "queue_position": 9,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "closed_engineering",
    "blocker_sources": {},
-   "execution_state": "engineering_closed_live_parked",
+   "execution_state": "delivered_awaiting_evidence",
    "deferred_req_ids": [
     "VT-AMEND-INCOMING-UPDATE"
    ],
@@ -37,7 +37,15 @@
    "title": "Восстановление расшифровки голосовых и видеосообщений",
    "status_note": "2026-11-27: инженерное поручение закрыто по прямому указанию владельца. Оставшиеся строки — READY_FOR_LIVE/REVIEW живые наблюдения или внешние условия; они не помечены VERIFIED и не являются незавершённой инженерией. Задача остаётся в статусе WAITING_EXTERNAL только потому, что эти строки фактуально не подтверждены.",
    "engineering_closed_at": "2026-11-27",
-   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена (расшифровка, хранение, идемпотентный replay; ACL-фикс на проде). Единственная открытая строка VT-AMEND-INCOMING-UPDATE требует реального входящего Telegram voice/video_note, которого у агентов нет; это внешнее наблюдение, а не незакрытая работа. Строка остаётся READY_FOR_LIVE, чтобы не выдавать непроверенное за проверенное."
+   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена (расшифровка, хранение, идемпотентный replay; ACL-фикс на проде). Единственная открытая строка VT-AMEND-INCOMING-UPDATE требует реального входящего Telegram voice/video_note, которого у агентов нет; это внешнее наблюдение, а не незакрытая работа. Строка остаётся READY_FOR_LIVE, чтобы не выдавать непроверенное за проверенное.",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 49,
+     "to": 9,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "llm-vision-scheduler-p0",
@@ -50,7 +58,7 @@
    "coverage_complete": true,
    "source_note": "Owner P0 (2026-11-17): L1 must inherit the selected model/provider transport instead of independent 15 s / 512-token fallbacks; model switching must refresh dependent capabilities/cache/budgets without restart or per-name hardcodes; reasoning/OpenAI-compatible responses need one shared normalizer; Vision download must reuse the single local/cloud transport with R17-safe error classes; three APScheduler misfire warnings need a measured root cause. Supersedes any earlier chat-only task on the same logs.",
    "updated": "2026-11-27T16:40:00+12:00",
-   "queue_position": 50,
+   "queue_position": 10,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "closed_engineering",
@@ -97,7 +105,15 @@
    "title": "Зрение и планировщик: наследование выбранной модели и корректное переключение",
    "status_note": "2026-11-27: инженерное поручение закрыто по прямому указанию владельца. Оставшиеся строки — READY_FOR_LIVE/REVIEW живые наблюдения или внешние условия; они не помечены VERIFIED и не являются незавершённой инженерией. Задача остаётся в статусе WAITING_EXTERNAL только потому, что эти строки фактуально не подтверждены.",
    "engineering_closed_at": "2026-11-27",
-   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и выложена (2.58.215, 2.58.227; политика модели/провайдера и планировщик в проде). После привязки LVS-EXEC-09 остаётся 33 READY_FOR_LIVE и LVS-OUT-05: это живая проверка выбранной владельцем модели на L1/Vision/планировщике и внешние ограничения провайдера (HTTP 402). Ни одна из этих строк не помечена VERIFIED без доказательства; они остаются необязательным наблюдением и не блокируют независимую работу."
+   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и выложена (2.58.215, 2.58.227; политика модели/провайдера и планировщик в проде). После привязки LVS-EXEC-09 остаётся 33 READY_FOR_LIVE и LVS-OUT-05: это живая проверка выбранной владельцем модели на L1/Vision/планировщике и внешние ограничения провайдера (HTTP 402). Ни одна из этих строк не помечена VERIFIED без доказательства; они остаются необязательным наблюдением и не блокируют независимую работу.",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 50,
+     "to": 10,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "soul-1",
@@ -111,7 +127,7 @@
    "coverage_complete": true,
    "source_note": "current_task.md: блок SOUL-1 + уточнение релиза 18.10 (снапшот plans/features/soul-1/source-release-correction-2026-10-18.md); ре-анкор точечных строк до release-гейта; хэш обновлён 20.10 вечер (хвост ADD-SAMPLES-UX добавлен владельцем — собственные строки SOUL-1 не менялись; дельта зарегистрирована отдельной задачей samples-ux) | 21–22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) — исполнены волнами 2.58.107–110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 23.10.2026 PM-RECONCILE: 4 READY_FOR_LIVE разобраны; SOUL-05.6/SOUL-08.12 — owner_optional (инженерные SOUL-05.2/05.5, SOUL-08.10/08.11 VERIFIED), SOUL-14.2 — агентская read-only телеметрия, SOUL-AMD.8.11 — WAITING_EXTERNAL (видео-провайдер). VERIFIED не выдумывались. | 23.10: в конец current_task.md добавлен раздел ASAP 3 Corrective (зарегистрирован отдельной задачей asap3-corrective); собственные строки задачи не менялись, хэш источника обновлён. | 26.10 rehash: владелец добавил раздел ASAP 5 (в конец очереди); собственные строки задачи не менялись. | 27.10 rehash: владелец добавил POST-ASAP5 CORRECTIVE (в конец очереди, отдельная задача). | 27.10 rehash: владелец добавил P0 CORRECTIVE nostalgia rework (зарегистрирована последней). | [2026-10-30 status-fix per plans/features/evol/stale-rows-reconciliation.md: map required rows VERIFIED; R4L rows are natural post-deploy observations, non-blocking per PET_PROJECT] | status corrected 01.11.2026: own requirement map still has READY_FOR_LIVE/PENDING rows (soul-1: 4 live rows; asap8-v6.3: 7 live + 1 pending), so engineering implementation is done but live acceptance is open | 2026-11-07 accounting repair: the original snapshot is absent and unrecoverable; 2026-11-01-current_task-snapshot-MISSING.md is an agent provenance record, not owner text. Acceptance proof lives in this task's own requirement map.",
    "updated": "2026-10-30",
-   "queue_position": 13,
+   "queue_position": 15,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -141,6 +157,12 @@
      "from": 10,
      "to": 11,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 13,
+     "to": 15,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Базовая личность SOUL-1 и уточнения релиза"
@@ -155,7 +177,7 @@
     "plans/features/smart-corrective-01/requirements-map-p0-2026-11-16.json"
    ],
    "coverage_complete": true,
-   "queue_position": 51,
+   "queue_position": 11,
    "priority": "P0",
    "blocked_by": [],
    "blocker_sources": {},
@@ -218,7 +240,15 @@
    "title": "Корректировка работы умного модуля",
    "status_note": "2026-11-27: инженерное поручение закрыто по прямому указанию владельца. Оставшиеся строки — READY_FOR_LIVE/REVIEW живые наблюдения или внешние условия; они не помечены VERIFIED и не являются незавершённой инженерией. Задача остаётся в статусе WAITING_EXTERNAL только потому, что эти строки фактуально не подтверждены.",
    "engineering_closed_at": "2026-11-27",
-   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена в 2.58.207 (чекап, доставка, транспорт, watchdog) и подтверждена ревью. 27 открытых строк — postdeploy-приёмка поведения на реальных прогонах чекапа (LIVE/AC-*), которые требуют реального трафика и частично внешнего провайдера; они остаются READY_FOR_LIVE. Инженерных задач в поручении не осталось."
+   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена в 2.58.207 (чекап, доставка, транспорт, watchdog) и подтверждена ревью. 27 открытых строк — postdeploy-приёмка поведения на реальных прогонах чекапа (LIVE/AC-*), которые требуют реального трафика и частично внешнего провайдера; они остаются READY_FOR_LIVE. Инженерных задач в поручении не осталось.",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 51,
+     "to": 11,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "asap8-v6.3",
@@ -231,7 +261,7 @@
    "coverage_complete": true,
    "source_note": "current_task.md: v6.3 live-correction + инцидент Summary + FULLSCREEN HOTFIX/FOLLOW-UP (FE-FULLSCREEN: задеплоено 2.58.84; 8 строк owner-live); хэш обновлён 19.10 (хвосты ADD-TR→`add-tr-2026-10-19`, ADD-EXP→`add-exp-2026-10-19`) | хэш обновлён 20.10 вечер: в хвост current_task добавлен блок ADD-SAMPLES-UX (собственные строки задачи не менялись; дельта зарегистрирована отдельной задачей samples-ux) | 21–22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) — исполнены волнами 2.58.107–110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 23.10.2026 PM-RECONCILE: U07-SYM-DESKTOP/REQ-U07-3/U07.3c (+ уже optional U07.3b) — owner_optional, инженерные REQ-U07-HARD/U07.3a/U07-PLATFORMS/U07.2e VERIFIED; REQ-B09-BODY/B10-R06/B10-R10/B10-R11/REQ-B11-E2E — агентские read-only проверки (не owner). | 23.10: в конец current_task.md добавлен раздел ASAP 3 Corrective (зарегистрирован отдельной задачей asap3-corrective); собственные строки задачи не менялись, хэш источника обновлён. | 26.10 rehash: владелец добавил раздел ASAP 5 (в конец очереди); собственные строки задачи не менялись. | 27.10 rehash: владелец добавил POST-ASAP5 CORRECTIVE (в конец очереди, отдельная задача). | 27.10 rehash: владелец добавил P0 CORRECTIVE nostalgia rework (зарегистрирована последней). | [2026-10-30 status-fix per plans/features/evol/stale-rows-reconciliation.md: map required rows VERIFIED; R4L rows are natural post-deploy observations, non-blocking per PET_PROJECT] | status corrected 01.11.2026: own requirement map still has READY_FOR_LIVE/PENDING rows (soul-1: 4 live rows; asap8-v6.3: 7 live + 1 pending), so engineering implementation is done but live acceptance is open | 2026-11-07 accounting repair: the original snapshot is absent and unrecoverable; 2026-11-01-current_task-snapshot-MISSING.md is an agent provenance record, not owner text. Acceptance proof lives in this task's own requirement map.",
    "updated": "2026-10-30",
-   "queue_position": 14,
+   "queue_position": 16,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -261,6 +291,12 @@
      "from": 11,
      "to": 12,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 14,
+     "to": 16,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "ASAP 8: живые исправления, сводка и полноэкранный режим"
@@ -309,7 +345,7 @@
    ],
    "coverage_complete": true,
    "source_note": "чат-директива 18.10 (P0 FOLLOW-UP); карта B: 35 required + 6 context (PM-P0-MAPS `2c916f35`; plan errors=0); SCEN-A/LIVE-FUNNEL закрыты live; SCEN-B ждёт естественного затишья (WAITING_EXTERNAL); closure-bookkeeping строки — LEDGER-P0B-CLOSE идёт",
-   "queue_position": 39,
+   "queue_position": 40,
    "priority": "P4",
    "blocked_by": [],
    "position_status": "blocked_external",
@@ -323,6 +359,12 @@
      "from": 36,
      "to": 37,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 39,
+     "to": 40,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Доработка ностальгии после запуска"
@@ -359,7 +401,7 @@
    ],
    "coverage_complete": true,
    "source_note": "current_task.md хвост (ADD-EXP, 19.10): реальная управляемость мата — off/occasional/frequent, runtime-подключение Expression (Direct/Initiative), диагностика классов, payload-доказательство; карта 29 required + 8 context (PM-PREP-ADD-EXP `46566294`; гейт 20/17/0; слайсы EXP-UI/INSTR/RUNTIME/ACCEPT); **§3.2 BROKEN: Expression никогда не подключён в живые сборки (preview-only) — отсюда «мата нет»**; очередь: Ф0 после ACCEPTANCE-94, исполнение в слоте CFG-07B | хэш обновлён 20.10 вечер: в хвост current_task добавлен блок ADD-SAMPLES-UX (собственные строки задачи не менялись; дельта зарегистрирована отдельной задачей samples-ux) | 21–22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) — исполнены волнами 2.58.107–110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 21-22.10: в current_task добавлены коррективы владельца (DIRECT/EXPRESSION/NOSTALGIA, follow-up Core/Expression/Factcheck, INITIATIVE L1D) - исполнены волнами 2.58.107-110; хэш источника обновлён | 23.10: в конец current_task.md добавлен раздел ASAP 3 Corrective (зарегистрирован отдельной задачей asap3-corrective); собственные строки задачи не менялись, хэш источника обновлён. | 26.10 rehash: владелец добавил раздел ASAP 5 (в конец очереди); собственные строки задачи не менялись. | 27.10 rehash: владелец добавил POST-ASAP5 CORRECTIVE (в конец очереди, отдельная задача). | 27.10 rehash: владелец добавил P0 CORRECTIVE nostalgia rework (зарегистрирована последней). | 2026-11-07 accounting repair: the original snapshot is absent and unrecoverable; 2026-11-01-current_task-snapshot-MISSING.md is an agent provenance record, not owner text. Acceptance proof lives in this task's own requirement map.",
-   "queue_position": 15,
+   "queue_position": 17,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -389,6 +431,12 @@
      "from": 12,
      "to": 13,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 15,
+     "to": 17,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Управляемость выражений: мат, инициатива и диагностика"
@@ -418,7 +466,7 @@
    "coverage_complete": true,
    "source_note": "Постановка владельца 22.10 (verbatim-снапшот, 378 строк): P0 речевая архитектура - фабричные тексты (L2 verbalizer/Core full+compact/Expression header/Direct tool phase/L1 участие), активная конфигурация PG + миграции + Inspector, инициатива I-01..I-09, UI U-01..U-09; приоритеты P0/P1/P2; W0-W5. Дедупликация против corrective 2.58.107/110 при инициализации карты | 23.10.2026 PM-RECONCILE: аудит 82 открытых required-строк (74 items + 41 manual - 33 VERIFIED): 38 BIND (artifact+commit), 25 NEEDS_AGENT_CHECK, 2 NEEDS_LIVE_OBSERVATION, 17 NEEDS_IMPLEMENTATION; 44 осталось. REQ-PROOF-EFFECT — owner_optional (инженерно EVAL-MODES/EVAL-EGRESS). Строки-заголовки без req_id: 46 шт., все context/duplicate, в знаменатель не входят — прежний баг «PENDING-заголовки раздувают знаменатель» в текущих картах отсутствует; не повторять. | 23.10.2026 PM-BIND-258113: карта привязана к e4ee54f3 (2.58.113); W4/§8 U-01..U-09+P2 -> VERIFIED (ui-report 9 viewports failures=0, review-r2 Approved, evidence/w4/binding-258113.md), gate по всем W4-слайсам EXIT 0. Реальный WebView/Android — необязательное наблюдение владельца, не гейт. Открытых W4-строк нет; остальные 35 PENDING — другие слайсы. | 23.10.2026 PM-BIND-DEPLOYED-258113: deployed_commit=e4ee54f3; W4/§8 9/9 VERIFIED (review-гейт W4 EXIT 0). Postdeploy W4 (реальный Telegram WebView/Android) — необязательное наблюдение владельца, не гейт; INIT-48H остаётся PENDING. Release-gate по всей карте EXIT 1: 35 PENDING в других слайсах. Статус BUILDING. | 25.10.2026 OWNER SPEECH-SIMPLIFY (дословный снимок полного ТЗ, plans/features/asap-speech-arch/source-owner-speech-simplify-2026-10-25.md): готовые тексты BASE_SPEECH/HUMOR/RESPONSE_LENGTH/PROFANITY_OFF|OCCASIONAL|FREQUENT/FACTUAL_SPEECH, новый заводской стиль «Завсегдатай Двача» (STYLE_DVACH), аудит и удаление дублирующих/конфликтующих речевых директив, три офлайн-пробы A/B/C, сохранение Core/биографии, без few-shot-обязательности, без механического мата и новых runtime-LLM-вызовов. 25.10 PM-MAP-SPEECH-CLEAN (lane task/speech-map): карта дополнения создана - requirements-map-speech-simplify.json (source sha 4f1fc083...); 167 строк инвентаря: 37 required / 103 duplicate / 27 context / 0 unassigned, плюс 66 manual-требований (точные тексты BASE_SPEECH/HUMOR/RESPONSE_LENGTH/PROFANITY_OFF|OCCASIONAL|FREQUENT/STYLE_DVACH/FACTUAL_SPEECH, три пробы A/B/C, 11 сценариев, 10 критериев, 20 условий §8, deploy §9, отчёт §10); всего 103 required по 8 слайсам (SPEECH-TEXTS/SPEECH-AUDIT/STYLE-DVACH/PROFANITY/PROBES/ACCEPT/DEPLOY/REPORT), plan-gate EXIT 0; покрытие источника полное. | 25.10.2026 PM-BIND-SPEECH-258127: speech-simplify доставлен на прод 2.58.127 (b2ac3fa5, фича e44a30b4, merge be0cc712). Карта requirements-map-speech-simplify.json: 97/103 required VERIFIED (тексты, Core-фильтр, DVACH, PROFANITY, пробы B/C, ACCEPT, DEPLOY-STANDARD, REPORT); 6 открыты: MAN-FREQ-STABILITY / MAN-FREQ-WITHOUT-FEWSHOT / MAN-FREQ-ROOTCAUSE (FREQUENT B 1/2 — устойчиво только с dvach), MAN-DVACH-FEEL (аутентичность манеры не оценена рубрикой), REQ-CHAT-STYLES-UNCHANGED и MAN-DEPLOY-9 (prod §9: снимок стилей чатов и проверка переопределений не сняты). Release-gate: EXIT 1, errors=6 (ровно эти строки); остальные проверки гейта чистые. Задача остаётся BUILDING, не DONE. | 25.10.2026 P0 HOTFIX (дословный снимок): реальные прод-ответы на «Я злобный?»/«Ринтаро злобный?» — многословие, принудительный юмор, выдуманные даты/цитаты, поздний прямой ответ; новые короткие тексты BASE/HUMOR/LENGTH/FREQUENT/FACTUAL; анализ пользователя по существу; provenance памяти; Core сохранить; офлайн A/B пробы; Reviewer сырых ответов; deploy. Карта дополнения создана: plans/features/asap-speech-arch/requirements-map-p0-hotfix.json — 110 строк (77 required / 28 context / 5 duplicate), 0 unassigned; 9 слайсов TRACE/TEXTS/ANALYSIS/MEMORY/CORE/PROBES/REVIEW/DEPLOY/REPORT; strict_evidence=true; plan-гейт EXIT 0 (inventory=61, manual=49, errors=0). Реализация не начиналась. | 25.10.2026 PM-MAP-P0-ADDENDUM (lane PM-MAP-P0-ADDENDUM, ветка task/speech-hotfix-map): дословный снимок дополнения владельца 25.10 (source-owner-p0-hotfix-addendum-2026-10-25.md, 94 строки, sha f9823f9a) и цепочный снапшот source-owner-p0-hotfix-chained-2026-10-25.md (287 строк = 193 строки P0-хотфикса + 94 строки дополнения, байт-в-байт). Карта requirements-map-p0-hotfix.json расширена без переписывания прежних решений: было 110 строк (77 required / 28 context / 5 duplicate), стало 160 строк (100 required / 37 context / 23 duplicate), 0 unassigned; inventory=79, manual=81. Добавлено 18 новых инвентарных строк аддендума (L00224-L00273) и 32 manual-строки прозы. Новые обязательства: ANALYSIS-EXACT-TARGET, ANALYSIS-WRITER-EXACT, ANALYSIS-DEPTH-NOT-LENGTH, ANALYSIS-ROUTING-PRESERVED, CORE-ACTIVE-VERIFIED, CORE-P2-P5-PAYLOAD, MEMORY-CURRENT-TURN-BOUNDARY, MEMORY-NO-UNSUPPORTED-CAUSAL-STORY, MEMORY-NO-HEAD-TRUNCATION, MEMORY-SELF-ECHO-REPEAT, MEMORY-PROVENANCE-ACTUAL-PATH, PROBES-TWO-RUNS, REVIEW-PAYLOAD-PROVENANCE (13 новых req_id; строк required +23). Пункт дополнения про историю по явному запросу закрыт как duplicate к существующей ANALYSIS-FULL-HISTORY-ON-REQUEST (её приёмка уже требует обращения к истории/памяти без пересказа всего) - второй счётчик не создавался. plan-gate EXIT 0 (errors=0). Реализация не начиналась; новые строки PENDING, live_required=true/preprod у PROBES-TWO-RUNS, ANALYSIS-DEPTH-NOT-LENGTH, MEMORY-SELF-ECHO-REPEAT. | 25.10 PM-P0-GATE-REPAIR: карта p0-hotfix приведена к review-состоянию — 100 required / 100 уникальных req_id, slice-graph-p0-hotfix.json (9 слайсов), candidate_commit=7eca3cbc, 41 VERIFIED / 13 FAILED / 46 PENDING по ledger Reviewer d4b3c979; остаток определяется R1/R2 и деплоем, не дефектом карты. | 25.10.2026 PM-P0-R1R2-BIND: P0-hotfix карта привязана к candidate 9650e099 (R1: точные analysis-тексты в фактическом deep/report payload — 4 требования VERIFIED по исполняемому тесту на candidate (13 passed) + production-context payload 1/1, old 0/0). R2 остаётся частичным: real PG/SQLite входы, 4 сырых ответа, но system 6.2–8.2k против ~19–20k, кейс A несопоставим по объёму -> PROBES-*/PROBE-REAL-PHRASINGS/TRACE-PAYLOAD-CORRELATION FAILED, ANALYSIS-ROUTING-PRESERVED FAILED (L1 old/new не доказан). Self-echo подтверждён живыми строками graph_facts.id=21255 / lore_stories.id=4. REVIEW-* ждут повторного ревью; DEPLOY/REPORT PENDING. Production-эффект A/B (эссе -> прямой ответ) НЕ объявлен доказанным. | 25.10.2026 PM-P0-CORRECTIVE-MAP (lane task/speech-hotfix-map, HEAD 1f345f1b + source-коммит 67a9c823): зарегистрирован корректирующий источник владельца plans/features/asap-speech-arch/source-owner-p0-corrective-2026-10-25.md (214 строк, sha 2f7ef4d7…, дословная копия из task/speech-p0). Задача asap-speech-arch продолжается: source_path переведён на корректирующий снимок (последнее слово владельца), прежние карты (requirements-map.json, speech-simplify, p0-hotfix) сохранены в списке. Новая карта plans/features/asap-speech-arch/requirements-map-p0-corrective.json: 128 строк (95 required / 28 context / 5 duplicate), 0 unassigned, 87 уникальных req_id, 10 слайсов L1/HARNESS/PROD/PROBES/ALIASES/MEMORY/CORE/REVIEW/DEPLOY/REPORT; strict_evidence=true, slice-graph-p0-corrective.json (10 узлов, без циклов и пересекающихся писателей). plan-гейт EXIT 0 (inventory=69, manual=59, errors=0). Реализация корректива не начиналась: все строки PENDING, VERIFIED не выдумывались; coverage_complete=true означает полноту разбора источника этой картой, а не готовность функции. Прежние VERIFIED-строки старых карт не тронуты.",
    "updated": "2026-10-25",
-   "queue_position": 34,
+   "queue_position": 33,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -449,6 +497,12 @@
      "from": 31,
      "to": 32,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 34,
+     "to": 33,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Речевая архитектура ASAP"
@@ -463,7 +517,7 @@
    ],
    "coverage_complete": true,
    "source_note": "Постановка владельца 22.10 (verbatim 324 строки): P0 Direct Chat - навязчивые уточнения/бесконечные цепочки; L1 = единственный интерпретатор намерения; строгий boolean needs_clarification; убрать Speech-understanding императив clarify=ask; каноны L1/L2 точечно (4.1/4.2/4.3); миграция factory+active PG; тест-матрица 6.1-6.4; запрещены новые подсистемы/хардкоды/словесные детекторы | BIND 23.10 (PM-BIND-ASAP2): candidate_commit=34af90ff, 74/109 required VERIFIED (163 evidence, sha256), 34 PENDING — агентские (9 непокрытых сценариев+парафразы, 5 MIGR/DevOps-снимков, review T20/T24), 1 READY_FOR_LIVE (DONE-D9, postdeploy); review-гейт: GOV/CLAR-BOOL/CLAR-SPEECH EXIT 0, остальные слайсы красные только по PENDING, candidate mismatch нет. Деплой не выполнен, статус BUILDING. | 23.10.2026 PM-BIND-DEPLOYED-258113: deployed_commit=e4ee54f3 (код asap2 байт-идентичен 34af90ff, git diff пуст), evidence перепривязано к e4ee54f3. Деплой 2.58.113 подтверждён (healthz 200, active, NRestarts=0), но deploy.md не содержит снимков Factory/active PG/effective, payload и статистики уточнений (pg_available=false): DONE-D9 остаётся READY_FOR_LIVE, MIGR-INSPECT/EFFECTIVE/PAYLOAD/BOTHSIDES/DEVOPS и DONE-D4 — PENDING. Release-gate EXIT 1 (34 PENDING + DONE-D9). Статус BUILDING. | 23.10.2026 PM-BIND-PROD-SNAPSHOT: привязан read-only снимок прода 2.58.113 @ e4ee54f3 (evidence/prod-snapshot/report.md sha 278f281c…): MIGR-INSPECT/EFFECTIVE/BOTHSIDES/DEVOPS, DONE-D4 и DONE-D9 -> VERIFIED с производственными основаниями; MIGR-REVISION/OWNER/NORESET остались VERIFIED + добавлены факты §2/§3 (остаточная граница: prompt_migrations на проде не перезапрашивался). MIGR-PAYLOAD -> PENDING (полный model payload/вызов L1 не снимались), MIGR-HOTAPPLY VERIFIED -> PENDING (hot apply в живом процессе не наблюдался). Статистика needs_clarification на проде not_instrumented (прокси response_act=clarification 46/324) — DONE-D6/TESTS-METHOD-* по телеметрии не закрываются. Требования: 109 required -> 79 VERIFIED / 30 PENDING / 0 READY_FOR_LIVE. Release-гейт EXIT 1: 30 строк PENDING, структурных ошибок нет. Binding: plans/features/asap2-direct-chat/binding-prod-snapshot.md. Статус BUILDING. | 23.10.2026 PM-BIND-ASAP2-PROBE2: evidence probe-r2 (results.md c370da71…, protocol.md f7755916…, ledger.jsonl 2b061978…) перенесён в основную линию, produced_on=e4ee54f3. Закрыты T10 (часть «ответ из видимой части»), T11, T14, T17, T18, T22, T26 и TESTS-METHOD-PARAPHRASE → VERIFIED; пункт «явная граница истории» выделен в T10-BOUNDARY (PENDING, решение Reviewer/Architect). Итог: 110 required → 87 VERIFIED / 23 PENDING / 0 READY_FOR_LIVE. Остаток: T10-BOUNDARY, T20, T24, 5 CLAR-L1, CLAR-CTX-HONEST, CLAR-PLAN-ONETARGET, CLAR-L2-NOMENU/ROLE, TESTS-METHOD-REAL/SCREENSHOT, DONE-D1/D5/D6/D8/REPORT, MIGR-PAYLOAD/HOTAPPLY (точные next_check — binding-probe-r2.md §4). Release-гейт EXIT 1: 23 PENDING + 1 структурная ошибка CLAR-PLAN-CANON (artifact_sha256 к services/direct_l1.py снят на e4ee54f3, worktree advanced to 9dc4c99a после asap3; блоб e4ee54f3 = b4d0865f…, §4.3-фразы на HEAD присутствуют). Статус BUILDING: остались агентские проверки и решения Reviewer, не только postdeploy. Binding: plans/features/asap2-direct-chat/binding-probe-r2.md.",
-   "queue_position": 35,
+   "queue_position": 34,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -494,6 +548,12 @@
      "from": 32,
      "to": 33,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 35,
+     "to": 34,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Прямой чат: уточнения и цепочки"
@@ -509,7 +569,7 @@
    "coverage_complete": true,
    "source_note": "P0 23.10 (дословный снимок, 109 строк): разделить Embedding Model Identity и Provider Connection Identity; смена API-шлюза при той же модели не повод для полной перевекторизации; canary по СТАРЫМ сохранённым векторам (запрет new-vs-new); три исхода compatible/divergent/insufficient_data; rebuild только по доказанной несовместимости; согласование summary_memory/control plane/graphrag/generations/MiniApp; 10 сценариев приёмки отдельными req_id; без новых сервисов/таблиц/реестров/хардкода. 59 required / 13 context / 0 unclassified, plan-гейт EXIT 0; ARCHITECT_REQUIRED (контракт identity/fingerprint и legacy-отпечатков). | BIND 23.10 (PM-BIND-EMBED-IDENTITY): candidate_commit=570e1eee; 59 required → 54 VERIFIED, 2 READY_FOR_LIVE (ACC-10/11, postdeploy), 3 PENDING (IDENT-02 MSI-поля, CANARY-03 revision, DEC-09 откат допуска) с next_check; evidence с artifact_sha256; A0-probe compatible (mean/min/hit5=1.0, KNN top-1 42/42) на 30a2f868, проба байт-идентична 570e1eee; resolve_index_compat на прод-строках не измерялся — B3 NEEDS_AGENT_CHECK; деплой не выполнен. docs-коммиты 21114cf8/8d716351. | 23.10.2026 PM-BIND-258113: карта привязана к релизному коммиту e4ee54f3 (2.58.113): IDENT-02/CANARY-03/DEC-09 -> VERIFIED (gaps-closure d62e9720/128abcab + meta-wire ddf139a1), ACC-10/ACC-11 READY_FOR_LIVE (postdeploy). Required: 57 VERIFIED / 2 READY_FOR_LIVE / 0 PENDING. Gate review: IDENT-SPLIT/CANARY/DECISION/ACCEPT EXIT 0. Статус остаётся BUILDING до деплоя и postdeploy-проверки. Binding: plans/features/embed-identity-compat/binding-258113.md | 23.10.2026 PM-BIND-DEPLOYED-258113: деплой 2.58.113 @ e4ee54f3 подтверждён (healthz 200, PID 715288, NRestarts=0, adopt gen1 fp=96f80838f683, canary 12/1.0/1.0/1.0, BUILD_START=0, backlog 4234→3619, KNN cosine 0.832); ACC-10/ACC-11 → VERIFIED по замороженному deploy-снимку коммита b92226cf; release-gate EXIT 0; required 59/59 VERIFIED. Задача VERIFIED.",
    "execution_state": "queued",
-   "queue_position": 47,
+   "queue_position": 8,
    "priority": "P0",
    "priority_label": "owner-priority corrective",
    "blocked_by": [],
@@ -646,7 +706,15 @@
     "note": "2026-11-25 recovery: the Builder session died on the OpenCode usage limit right after committing the corrective evidence; the worktree was clean and the branch (feat/model-swap-2026-11-25, corrective 21da28821, evidence f2a4b6426) was preserved and pushed. Independent review r2 was dispatched on the corrective; no re-implementation was performed."
    },
    "active_work": "2026-11-25 MODEL-SWAP-01..05 implement -> review r1 NEEDS_FIXES (MS-R1-F1 canonical source guard/recoverable failed, MS-R1-F2 real new dimension; F3/F4 nonblocking) -> corrective 21da28821 + evidence f2a4b6426 on feat/model-swap-2026-11-25 (base 5621bda8d/2.58.244, 5 files, no DDL); the Builder session died at the usage limit after committing, worktree clean, branch pushed; independent review r2 in flight (ses_def0673f6ffexiKu658xKuyWTR). No production model change was executed (owner §2 prohibition) - MODEL-SWAP-03/04/05 final live proof stays postdeploy. | 2026-11-25 review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha bee324f1c21cc94a3b73eb2b29a6e03f76585fae45c8bfa23a349185a8bb7c69, reviewer ses_def0673f6ffexiKu658xKuyWTR): MS-R1-F1/F2/F3/F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused, RED on 4aec98f13 (6), 4/4 mutations killed, DDL 0. Next: release assembly from the deployed 5621bda8d. | 2026-11-25 release 2.58.245 assembled on release/model-swap-2.58.245 from 5621bda8d: content f2a4b6426, bump 7aacf17b3, final HEAD e3467ccb7 (tree d4f345054), 8 commits (6 slice incl. docs 88193c7af + bump + evidence), delta 40 files +2952/-75, bump 32 files/35 lines version-only, manifest dry-run 2.58.245/previous 5621bda8d, rollback code-only 5621bda8d, DDL 0; tests 19 + 268 focused + pins with documented pre-existing failures; independent delta review in flight ses_deecc1995ffeAq5iH91ZBZsbyn. No deploy yet; no production model change was executed. | 2026-11-25 delta review r1 APPROVED_FOR_DEPLOY (artifact sha 688738dedad7d631bdf7a51e62960cb8eaf145e827c78185fc0a4c30f1839bb7) on exact e3467ccb7; DevOps deploy in flight ses_deeb83fb3ffe9MPlJaFXC793sX with the mandatory postdeploy gate (identity/health/version pins/schema/DDL/effective embedding config unchanged/no model_swap generation/embed+KNN smoke/6 routes 401-403/no secrets/disk keep=2/rollback 5621bda8d). | 2026-11-25 2.58.245 DEPLOYED exact e3467ccb7 (deploy evidence sha 8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced): health 200, identity verified_deployed (deployed=checkout=e3467ccb7), NRestarts 0, schema v48/DDL 0 (ddl_sha16 identical), embedding config unchanged/pending=null/0 model_swap generations, 6 routes mounted 401, embed 3072 dims 1.12 s + KNN rank1 cosine 0.9924, pins 18x ?v=2.58.245, 0 errors/secrets, backup 6.14 GB quick_check ok, keep=2, 52.1 GB free. MODEL-SWAP-01..05 -> READY_FOR_LIVE (code PASS + deploy); the real model change stays an agent-owned live proof - no VERIFIED claim.",
-   "title": "Совместимость моделей и провайдеров эмбеддингов"
+   "title": "Совместимость моделей и провайдеров эмбеддингов",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 47,
+     "to": 8,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "asap3-corrective",
@@ -658,7 +726,7 @@
    ],
    "coverage_complete": true,
    "source_note": "P0 23.10 (дословный снимок, 557 строк): Style Policy без скрытой потери инструкций (лимиты OFF по умолчанию + UI + Inspector), инвентаризация скрытых лимитов, строгое правило «—»→«-», единая идентификация по user_id с merge global/chat по каждому ID и live-apply без рестарта, память/GraphRAG без новой личности, factory/active/global/chat миграция. Инвентаризация PM-ASAP3: 162 строки → 119 required + 43 context; manual 115 required + 4 context; 171 уникальный req_id, 0 неклассифицированных; S1-S10, A1-A16, ACC-01..ACC-10 отдельными req_id; strict_evidence + slice-graph, plan-гейт EXIT 0. ARCHITECT_REQUIRED по контракту имён (IDENTITY), остальное ARCH_REUSE_CONFIRMED. Реализация не начиналась. | 25.10.2026: 212/238 required VERIFIED; остались 3 живые (ACC-03, ACC-09, A16) и 23 процессных/замерных (GOV/HID/MIG/AUD/REPORT-FORMAT/ROLES), см. plans/features/asap3-corrective/final-report.md | 25.10 RECONCILE: карта привязана к 2.58.129 @79ec3726 (5dd6ccbb), 49 required PENDING (48 ids на ре-верификацию), 3 READY_FOR_LIVE — статус READY_FOR_LIVE был неверным.",
-   "queue_position": 36,
+   "queue_position": 35,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -689,6 +757,12 @@
      "from": 33,
      "to": 34,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 36,
+     "to": 35,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Корректировка стиля, лимитов и памяти"
@@ -704,7 +778,7 @@
    "coverage_complete": true,
    "source_note": "P0 24.10 (корректировка ASAP Speech/Factcheck, 639 строк): фактчек по существу, восстановление промптов, Checkup в модульной речи, дополнение Core, фактическая работа FREQUENT, Vision sweep/Betterstack. 24.10 CANARY-BIND: канарейка на проде 2.58.122 (c128675a) привязана — FACTCHECK FC-01..04 live PASS (FC-01: verdict.parts структурно пуст, план v2 не строился), Checkup SP-03/SP-05 live PASS, REQ-CORE-FREESPEECH live PASS (rev8 ead77b2ab509), PR-03 live PASS; EXPRESSION: EX-01/EX-02/REQ-EX-STABLE-EFFECT/REQ-EX-PROVE-REAL-PATH FAILED (1/8 живых, кандидатский v2 3/6+1/4 PARTIAL, не задеплоен); REQ-DONE-MAIN-CRITERION PENDING. Сборка 2.58.123 отсутствует (нет коммита), прод = 2.58.122. | 24.10 #3 (дословно current_task.md L3673-EOF): кавычки, сквозное удаление искусственных квот инструкций, FREQUENT. | 24.10 ADDENDUM #3 RECONCILED (PM-P0-ADDENDUM3): source L810-1316 (current_task.md L3673-EOF, sha FAA174DE) — 289 новых required (156 новых REQ-ADD3-*), 37 context; новые слайсы QUOTES/COMPOSER-QUOTA/QUOTA-AUDIT, EXPRESSION и ACCEPT дополнены; plan-gate EXIT 0 (inventory=401 manual=306 errors=0); существующие req_id/статусы не менялись. Открыто: 290 PENDING (включая всю дельту #3), 4 FAILED (EX-02 и др.), 5 READY_FOR_LIVE. | 24.10.2026 PM-BIND-258124: карта привязана к задеплоенному 39a06b88 (2.58.124); QUOTES/COMPOSER-QUOTA/QUOTA-AUDIT закрыты, URL-кавычки PENDING, FREQUENT PARTIAL (EX-01/EX-02/STABLE-EFFECT/PROVE-REAL-PATH FAILED), REQ-DONE-MAIN-CRITERION PENDING. Статус задачи не VERIFIED. | 24.10.2026 PM-BIND-258125: карта перепривязана к задеплоенному f0e6a0cd (2.58.125); REQ-ADD3-Q-PROTECTED (ёлочки внутри URL) VERIFIED по live 2.58.125 (байт-в-байт); FACTORY_SET 47f0d1eb8de4, Core rev 8, adopt не повторён, квоты не вернулись; EX-01/EX-02/REQ-EX-STABLE-EFFECT/REQ-EX-PROVE-REAL-PATH — FAILED, REQ-DONE-MAIN-CRITERION — PENDING, 5 READY_FOR_LIVE сохранены (required: 519 VERIFIED / 56 PENDING / 5 RFL / 4 FAILED). Ограничение: снимок source-2026-10-24.md не содержит ADDENDUM #3 (current_task.md L3673-EOF), поэтому release-gate выдаёт структурные ошибки инвентаря источника (1450); статусы требований от этого не зависят. | 25.10.2026 PM-FINAL-ACCEPTANCE: создан final-acceptance.md (матрица по всем 584 required-строкам: 554 VERIFIED / 21 PENDING / 5 READY_FOR_LIVE / 4 FAILED); закрыто 35 REPORT/ACCEPT-строк (10 req_id) на существующих артефактах (arch-quota-audit, canary/report, binding-258125, quota-removal, review-quota-quotes), release-gate EXIT 1 errors=30 (только статусные), plan-gate EXIT 0. Статус оставлен BUILDING: 4 FAILED (EX-01/EX-02/STABLE-EFFECT/PROVE-REAL-PATH) и MAIN-CRITERION PENDING не позволяют VERIFIED. | 25.10 PM-BIND-FC-W4: FC-05/FC-08 переведены в VERIFIED по candidate-bound evidence fc05-fc08.md (кандидат dd439c14, реальный сервисный путь + мутации; live-остаток — добор: естественное истечение бюджета у провайдера, платный Vision по реальному изображению); W4-E2E-DIAG (69517068/aaccc2ae) приложен к P0 как evidence, но отдельной строки в карте не закрывает. Release-гейт f0e6a0cd: EXIT 1, 28 ошибок = 21 PENDING + 4 FAILED + 3 READY_FOR_LIVE (EXPRESSION), MAIN-CRITERION PENDING. Статус задачи остаётся BUILDING. | 25.10.2026 PM-BIND-SPEECH-258127: релиз 2.58.127 закрыл только доказанное в EXPRESSION-слайсе — REQ-ADD3-EX-INSPECTOR-PRESENT (<Expression_Settings> в сборке) и REQ-ADD3-EX-REAL-PROBES (22 реальных офлайн-вызова для OFF/OCCASIONAL/FREQUENT). Остаются: REQ-ADD3-EX-FULL-PATH (нет чтения настроек из БД/постобработки), REQ-ADD3-EX-COMPARE-ARTIFACTS (постобработка не задействована), REQ-ADD3-EX-FREQ-SEMANTICS и EX-01/EX-02/REQ-EX-STABLE-EFFECT (FREQUENT B 1/2, устойчиво только C с dvach), REQ-DONE-MAIN-CRITERION (живой чат не проверялся — запрещено заданием). P0 остаётся BUILDING, не DONE. | 25.10 rehash: источник дополнен владельцем (Fact-check медиа вынесен в отдельную задачу p0-factcheck-media)",
    "updated": "2026-10-25",
-   "queue_position": 37,
+   "queue_position": 36,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -735,6 +809,12 @@
      "from": 34,
      "to": 35,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 37,
+     "to": 36,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Фактчек и речь: проверка по существу"
@@ -761,7 +841,7 @@
    ],
    "coverage_complete": true,
    "source_note": "P0 FACTCHECK 25.10.2026 (root chat): изображения, альбомы, пересланные публикации, пустой ввод; добавлено в очередь без замены current_task.md. Требует карту требований и привязку к кандидату до review-гейта. | 25.10 PM: карта 137 required, plan-gate EXIT 0 (book a0cafb38). | 25.10 уточнение владельца: reply на фото альбома = точка входа в публикацию; проверять весь пост (текст + все фото), см. source-owner-clarification-2026-10-25.md; карту дополнить строками FC-ALBUM-* до review-гейта. | 25.10 уточнение №2: цель вне контекста — проверять окружение (reply-цепочка + окно до 200–300 сообщений, существующий factcheck_context/300); «нечего проверять» только после этого. См. source-owner-clarification-2-2026-10-25.md. | 25.10 решение владельца: flags.factcheck_wide_context включён по умолчанию, тумблер в Модули→Фактчек уже есть; миграция false→true + default True. См. owner-decision-wide-context-2026-10-25.md.",
-   "queue_position": 38,
+   "queue_position": 37,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -792,6 +872,12 @@
      "from": 35,
      "to": 36,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 38,
+     "to": 37,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Фактчек изображений, альбомов и пересланных сообщений"
@@ -817,7 +903,7 @@
    ],
    "coverage_complete": true,
    "source_note": "ASAP 5 (current_task.md L4180-5023): Ностальгия, универсальное распознавание медиа, Vision, генерация/редактирование изображений, админка, интеграционные проверки. Выполняется ПОСЛЕДНИМ среди задач очереди на момент регистрации; перед стартом — сверка дублирования с Vision/Fact-check/Memory/Speech/Image. Владелец: сейчас к реализации не приступать. | Статус PENDING = в очереди, не начата. | Pre-start инвентаризация: 9 секций, гейт EXIT 0, 288a682c. Декомпозиция при старте.",
-   "queue_position": 19,
+   "queue_position": 44,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -856,6 +942,12 @@
      "from": 16,
      "to": 17,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 19,
+     "to": 44,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "updated": "2026-11-24"
@@ -881,7 +973,7 @@
    ],
    "coverage_complete": true,
    "source_note": "P0 CORRECTIVE (current_task.md L5771-EOF): полная переработка ностальгии (NOST-01..12: без хардкодов, мультигод, адаптивные окна, эпизоды, критерии интересности, provenance, Decision Making, большой архив, админка) + приёмочные критерии NOST-13..18 + POST-ASAP5 дефекты COR-01..06 + дисциплина DEV-01..05. В очереди ПОСЛЕ post-asap5-corrective (последняя). Детальная карта при старте. | 28.10 ЗАКРЫТО: 27/29 required VERIFIED (deployed 2.58.138 @ 1e438e3a, live probe PASS); NOST-15/16 — честный PENDING (SAY-семантика наблюдается естественными прод-тиками; офлайн T17-T23 зелёные). | Статус уточнён: инженерная часть закрыта (27/29), NOST-15/16 — наблюдение SAY-семантики естественными прод-тиками после деплоя (READY_FOR_LIVE).",
-   "queue_position": 16,
+   "queue_position": 18,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -911,6 +1003,12 @@
      "from": 13,
      "to": 14,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 16,
+     "to": 18,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Переработка ностальгии: архив, эпизоды и критерии интересности"
@@ -926,7 +1024,7 @@
    "coverage_complete": true,
    "source_note": "FACTCHECK POST-RELEASE CORRECTIVE (28.10, заменяет предыдущую версию): evidence-пусто ≠ анализ невозможен (§1-2); устойчивость pipeline без каскадов блокировок (§4); taxonomy причин поиска (§5); ПОЛНОЕ УДАЛЕНИЕ кеша готовых вердиктов во всех маршрутах (§6, решение владельца); вербализация передаёт содержание (§7); директива аналитика (§8); регрессии F1-F30 (§9); существующая архитектура (§10); отчёт (§11). Порядок §10.5. Base: release/p0-2026-10-26 (2.58.136+; factcheck-media 2.58.131 уже в линии). | 28.10 ЗАКРЫТО: 60/61 required VERIFIED (release-gate: только FC-05B live-наблюдение + структурный класс deployed=bump), deployed 2.58.139 @ 95e6c7c9, live probe 8/8. | Статус уточнён: инженерная часть закрыта (60/61 VERIFIED), FC-05B — наблюдение частоты ложных отрицаний на живой поисковой выдаче (READY_FOR_LIVE, пост-деплой). | Статус BUILDING = живое наблюдение FC-05B (частота ложных отрицаний фильтра на живой выдаче) продолжается; инженерная часть 60/61 VERIFIED, деплой 2.58.139 live 8/8. | [2026-10-30 status-fix per plans/features/evol/stale-rows-reconciliation.md: map required rows VERIFIED; R4L rows are natural post-deploy observations, non-blocking per PET_PROJECT]",
    "updated": "2026-10-30",
-   "queue_position": 40,
+   "queue_position": 41,
    "priority": "P4",
    "blocked_by": [],
    "position_status": "blocked_external",
@@ -940,6 +1038,12 @@
      "from": 37,
      "to": 38,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 40,
+     "to": 41,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Доработка фактчека после релиза"
@@ -954,7 +1058,7 @@
    ],
    "coverage_complete": true,
    "source_note": "P0 (28.10, скриншот владельца): рубильник Exact Match Cache в админке (Модули → Умный кэш) не сохраняется — «Сохранено 0 из 1». Требование: починить сохранение + аудит остальных параметров/рубильников админки (реально меняют состояние vs декорация). Base: release/p0-2026-10-26 2.58.139 @ 95e6c7c9. Производственный скриншот владельца 28.10. Инженерная приёмка ЗАКРЫТА: deployed 2.58.140 @ 5c8bf35d (кандидат a602aa61, review Approved), TOG-1..TOG-5 VERIFIED (гейт plan+review EXIT 0). READY_FOR_LIVE = добровольное переприменение тумблера владельцем в TMA (standing rule PET_PROJECT 18.10.2026: добровольное наблюдение, релиз уже выполнен штатно, owner_optional не блокирует).",
-   "queue_position": 17,
+   "queue_position": 43,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -984,6 +1088,12 @@
      "from": 14,
      "to": 15,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 17,
+     "to": 43,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "status_note": "2026-11-24 status-fix (queue reconciliation): map required rows 5/5 VERIFIED, deployed 2.58.140 @ 5c8bf35d (candidate a602aa61) is an ancestor of deployed 2.58.239 @ 6123a1469; plan+review gate exit 0. Remaining READY_FOR_LIVE rows are natural post-deploy observations, non-blocking per PET_PROJECT (same convention as cfg-01-07). Task-level status was stale PENDING.",
@@ -1012,7 +1122,7 @@
    "coverage_complete": true,
    "updated": "2026-10-29",
    "source_note": "P0 RELEASE-THEN-MIGRATE 29.10 (root chat, дословный снимок): строгий порядок (A) завершить текущую задачу -> (B) релиз на СТАРЫЙ VPS nik@198.46.175.136 -> (C) приёмка релиза на старом production -> (D) только после release gate подготовка/перенос на новый VPS root@192.255.209.205 -> (E) полная post-migration приёмка §7.1. | ВЫПОЛНЕНО 29.10: карта 78 required — 75 VERIFIED + 3 READY_FOR_LIVE (естественные postdeploy-наблюдения на новом проде: fetched= на реальном трафике, media-URL на опубликованном файле, summary/dream циклы), 0 PENDING; release-gate errors=4 = 1 документированный структурный класс (bump-деплой) + 3 ожидаемых деферрала. Фазы A-C: релиз 2.58.141 @ 5346ee76 на старом prod, приёмка, отчёт владельцу. Фаза D: INV/PREP/GIT/SYNC без остановки бота (SQLite backup-API 1.55GiB integrity ok, PG 9/9 каунтов, media/bot-api бит-в-бит, .env байт-в-байт, dotenv/systemd 0 расхождений, venv запиннен 48 пакетов). Окно-1 CUT 00:53-01:04Z — честный ABORT на DNS-гейте (токен DuckDNS owner-only; OQ-16) с чистым откатом и верификацией восстановления (гэп 10м53с, ноль потерь). Окно-2 04:06-04:17Z после передачи токена владельцем — SUCCESS: гэп 11м21с, logOut-переключение локального bot-api (tqueue.binlog 17408 B пережил, 0×409), DNS→192.255.209.205 (~4с), TLS LE выпущен (до 27.01.2027), бот 2.58.141 — единственный production. VERIFY: SQLite 76/76 таблиц (smart_messages 2 050 132, граница==снапшоту, MONOTONIC_OK), PG 26/26, роли админов 3/4, media digest бит-в-бит, .env sha256 match, HEAD==SHA, единственный poller. POST §7.1: 6 точек — PASS (KNN по боевой graph_facts_vec 5 соседей/0.6с, alias→user_id, админка: роли 4/bot_admins 3/промпты 20+, рестарт сохранил кастом-промпты ×11; порты 5432/8081/9000/10808/4416/8000 закрыты снаружи, открыты только 22/80/443; управляемый рестарт чистый 251мс→healthz try1). ffmpeg доустановлен на NEW (инфра-паритет, без изменения кода); pre-existing (wikipedia-403, embed NameError, FTS-only smart_archive) — вне среза, в backlog. SWITCH: deploy_commands.txt селектор → NEW primary / OLD «FALLBACK, НЕ деплоить»; AGENTS.md инфра-секция обновлена; fail2ban на NEW установлен/включён (sshd jail). Старый VPS цел и остановлен (данные байт-в-байт 1 669 840 896 B, бэкапы на месте) — rollback. Критических регрессий нет. OQ-16 ANSWERED (токен передан владельцем).",
-   "queue_position": 18,
+   "queue_position": 19,
    "priority": "P1",
    "blocked_by": [],
    "position_status": "release_pending",
@@ -1042,6 +1152,12 @@
      "from": 15,
      "to": 16,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 18,
+     "to": 19,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Сначала релиз на старый сервер, затем перенос на новый"
@@ -1057,7 +1173,7 @@
    "coverage_complete": true,
    "updated": "2026-10-30",
    "source_note": "EVOL epic: 45 tasks. Base branch evol/impl @ 4aa91baf = production 5346ee76 (2.58.141) + master docs (merge 2e612d5c); worktree registered WorkspaceData/worktrees/c742e4de9e92c489/evol-71536a366a11-c63f6f44. W0 done: map 46 items gate EXIT 0, audits done, prod health 200. NOTE: master code was 304 commits behind production line - all EVOL implementation on evol/impl. W1 next: re-validation of audit findings on production base, then 010/011+013/015/031 fixes; Architect contracts 016+032 in flight. | +ASAP-UI-02 amendment 31.10: matrix-first, delta-only, strict Reviewer (no formal approve). | 2026-11-01: EVOL-025/026/027/028/029/030 PASS (UI sections complete, EVOL-029 modal fixed db890035). | 2026-11-01: RELEASED 2.58.143 @ 273be95c VERIFIED (health 200, NRestarts 0, apply_release 109 blocks, schema 37->40, media 7 files); 301/439 map rows VERIFIED. | 2026-11-01: 2.58.144 VERIFIED @ ebec502b (wave2: 4-ribbon intel card, warning tint, 44px switcher; health 200, NRestarts 0). | FOLDED 01.11.2026 (rows live in this map, one map = one owner): evol-src-cog (PENDING), asap-fc-admission-01 (READY_FOR_LIVE), asap-vision-sync-01 (READY_FOR_LIVE), asap-fc-evidence-style-02 (READY_FOR_LIVE), asap-evidence-routing-01 (BUILDING), asap-summary-cover-integrity-01 (BUILDING)",
-   "queue_position": 22,
+   "queue_position": 20,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -1095,6 +1211,12 @@
      "from": 19,
      "to": 20,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 22,
+     "to": 20,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Эпик эволюции системы"
@@ -1109,7 +1231,7 @@
    ],
    "coverage_complete": true,
    "source_note": "Полный эпик MEMORY-00..09 + MEM-08-S1..S5 + INV/EVAL/SC. Карта plans/features/memory-cognitive-02/requirements-map.json: 145 обязательных строк, plan-gate errors=0. MEMORY-00 аудит выполнен (read-only, HEAD 8bb2800f): все разделы PARTIAL/MISSING, требуется заморозка identity/provenance/temporal/retrieval контрактов до реализации. MENU-01 ведётся отдельной картой. Ни одна строка не VERIFIED. | 2026-11-08 DEPLOYED 2.58.165 @ 74ea64cb (release/2.58.165): MEMORY-01..06 plus the P0 quota-archival fix are live. healthz 2.58.165 local and public, NRestarts=0, 0 traceback in the 49-min window (2 ERROR both pre-existing anticliche/wikipedia), schema stayed 43 with no new migration, served app.js byte-identical to the candidate. Live checks: sqlite-vec real KNN active over 23,393 vectors, archived facts structurally excluded (verified on a DB copy with synthetic confirmed+archived rows), subject profile returns 8 facts whose text lacks the name while lexical search returns 0 of 20. MEM-06.1..06.10 VERIFIED on 90e67277; MEM-06-RUNTIME stays NOT_VERIFIED: live ranking quality on real dialogues unobserved and profile returned 5 of 12 confirmed facts due to the tg:<message_id> candidate-id policy (under investigation). Rollback release/2.58.164 (8aada85e) + data snapshot.",
-   "queue_position": 23,
+   "queue_position": 21,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -1147,6 +1269,12 @@
      "from": 20,
      "to": 21,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 23,
+     "to": 21,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Память и когнитивные функции: полный эпик"
@@ -1161,7 +1289,7 @@
    ],
    "coverage_complete": true,
    "source_note": "Независимая группа /menu deep-link. Карта plans/features/menu-01/requirements-map.json: 7 строк VERIFIED (включая MENU-01.4 — Main Mini App зарегистрирован и включён, Fullscreen, существующее приложение https://admin-bot.duckdns.org/web/), 10 строк всего, review-gate errors=0. Кандидат 14400b73 независимо одобрен по кодовой части. Осталось runtime-доказательство реального startapp-запуска, валидации initData и ACL — это собирают агенты из логов и серверных проверок, а не владелец. Повторная регистрация и Direct Links не требуются.",
-   "queue_position": 33,
+   "queue_position": 32,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -1193,6 +1321,12 @@
      "from": 30,
      "to": 31,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 33,
+     "to": 32,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Меню и прямые ссылки"
@@ -1208,7 +1342,7 @@
    "coverage_complete": true,
    "source_note": "Production Reply→FactCheck context-loss. Карта plans/features/evol-reply-context-integrity/requirements-map.json (5 строк, plan-gate errors=0). Кодовая потеря в ambiguity-ветке независимо подтверждена на HEAD 8bb2800f; реальные Telegram ID/трасса продакшена остаются PENDING_EXTERNAL. Reconciled 2026-11-11 from the production line: this task owns the 285-obligation map (148 verified / 137 pending). The short 5-line note in the working copy belongs to the separate reply-context-integrity-rci task and was a duplicate.",
    "updated": "2026-11-03",
-   "queue_position": 42,
+   "queue_position": 25,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -1231,6 +1365,12 @@
      "from": 39,
      "to": 40,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 42,
+     "to": 25,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Сохранение контекста ответа и фактчека"
@@ -1245,7 +1385,7 @@
    ],
    "coverage_complete": true,
    "source_note": "Чистая смысловая публикация FactCheck. Карта plans/features/factcheck-clean-publication/requirements-map.json (7 строк, plan-gate errors=0); маршрут L1 Analyst→L2 Verbalizer→Renderer сохраняется, без нового редактора/LLM-вызова/лимита длины.",
-   "queue_position": 25,
+   "queue_position": 23,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -1283,6 +1423,12 @@
      "from": 22,
      "to": 23,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 25,
+     "to": 23,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Чистая смысловая публикация фактчека"
@@ -1300,7 +1446,7 @@
    "coverage_complete": true,
    "source_note": "Owner epic VMQ-ONTO-01 (FINAL 1.0, 09.11.2026), current_task.md lines 8282-9482, 1201 lines + provider-management amendment. Reconciled into plans/features/vmq-onto-01/requirements-map.json: 70 required rows (69 manual + VMQ-A-01), 16 slices, slice-graph and plan.md; plan gate PASS (inventory=380 manual=69 scoped=0 errors=0). Mapping artifact plans/features/vmq-onto-01/audit-head.md. Queue position unchanged at the end area; VMQ-V deployed in 2.58.170 @ 42f068df and remains an evidence gap (V-01..V-04 REVIEW); IBM hardware verification is blocked_external. MEMORY-07 default-off/quality repair stays inside the MEMORY epic.",
    "updated": "2026-11-27T18:50:00+12:00",
-   "queue_position": 7,
+   "queue_position": 4,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "chained",
@@ -1396,6 +1542,12 @@
      "from": 4,
      "to": 5,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 7,
+     "to": 4,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "queue_after": [
@@ -2131,7 +2283,7 @@
    "coverage_complete": true,
    "source_note": "Owner epic SELF-DIAG-01 FINAL v2.0 (09.11.2026), current_task.md lines 9484-10013, 530 lines, plus the access-matrix amendment. Reconciled into plans/features/self-diag-01/requirements-map.json: 182 requirements (137 required from source, 46 context, 53 manual rows: AC-01..AC-24 and AMX-01..AMX-09 plus prose obligations), 8 stages D0-D7, slice-graph and plan.md; plan gate PASS (inventory=183 manual=53 scoped=0 errors=0); D0 discovery artifact sha256 306c23e7…0831. Queue position: after VMQ-ONTO-01; D1 (portable local logs + checkup-only Better Stack removal) is an independent P0 corrective allowed earlier. Checkup prompt and character stay byte-identical; SECRET_VALUE never leaves; new functions ON by default.",
    "updated": "2026-11-27T15:05:00+12:00",
-   "queue_position": 6,
+   "queue_position": 5,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "deployed",
@@ -2152,6 +2304,12 @@
      "from": 3,
      "to": 4,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 6,
+     "to": 5,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "queue_after": [
@@ -2371,7 +2529,7 @@
    "coverage_complete": true,
    "source_note": "P0 corrective of the existing Smart Module, not a new epic. Incident A: the manga question ('японцы рисуют или форматом страниц') hit the image generator and reported a daily image quota; cause named by the owner at services/direct_capabilities.py `_DRAW_VERB_STRONG` containing the stem 'рису', classified as INTENT_CREATE_IMAGE, after which `_image_capability_gate()` can end the turn before L1. Incident B: 'бот, что происходит в чате' was answered by analysing a participant's video, then asking which of two videos was meant. Owner forbids adding any lexeme, regex or trigger for such phrases: the model (L1) must decide, using the existing history/memory/search tools. Architectural invariant: the current user message is the task; reply target, quote, forward, recent history, transcript and tool results are evidence, never a substitute task. Explicit commands must survive unchanged: фактчек, чекап, 'Бот, нарисуй ...' with the full user prompt, 'Бот, найди ...' with its argument; 'Нарисуй кота' without the bot prefix goes through L1. Remove the semantic authority of `_DRAW_VERB_STRONG`, `_DRAW_VERB_PREFIXED`, `_CREATE_VERB_GENERIC`, `_IMAGE_OBJECT` and related lexical gates (detect_action_intent, _image_capability_gate, _image_pre_gate_block, _l1_capability_consistency, IMAGE_KEYWORD_RE, legacy/fallback planning, generate_image execution) leaving only the explicit command fast-path. No new LLM classifier, no second summary pipeline, no new user settings. P1 is a bounded revision of the named spots (direct answers, nostalgia pre-gate, search/factcheck markers, vision intent patterns, experience lexical filters, style/self-model). Trace both P0s end to end; do not pass DONE on unit tests alone, and verify negative scenarios independently.",
    "updated": "2026-11-10",
-   "queue_position": 24,
+   "queue_position": 22,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -2409,6 +2567,12 @@
      "from": 21,
      "to": 22,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 24,
+     "to": 22,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "active_work": " | 2026-11-25 P0 lane C dispatched on fix/p0-goal-media from the deployed 78abc866c (ses_dee12bf8cffe6cVWYYpD4T8ZrA): preserve the final goal through L1/tool planning (rule 7 / response_act=research), and fix the media routing defect where a conversational reply to a video chose download_media and re-sent the original. Rows P0I-GOAL-01/02 and P0R-MEDIA-01/02. | 2026-11-25 P0 lane C built on fix/p0-goal-media from the deployed 78abc866c: candidate 542f54820, evidence 28ca7bc81; causes - chat_prompts.py:1087-1103 mapped any analysis of messages/history to response_act=research without separating the requested result from the material; L1Plan had no carrier for the final result (direct_l1.py:493-567, build_l2_plan_block 3125-3210); L1 saw only the capability name so direct_capabilities.py:37 + direct_execution.py:554-560 deterministically built download_media with empty args and re-sent the replied video (tool_schemas.py:323-330). Fix: optional allowlisted L1Plan.final_goal (<=200, empty -> byte-identical payload) + one Writer plan line carried through the tool phase, rule-7 split of final result vs material, bounded download_media description, canon step EVR6->P0GM (active ce6931304b24, prev 619290834387, factory 10efa51a8dae); new file 15 passed / base 9 failed+6 passed. Independent review r1 in flight ses_dedbfe383ffeBx3Cfxp65cllQH. | 2026-11-25 lane C review r1 NEEDS_FIXES (artifact sha 0e531004b09ef54e8dce0c34272b623a01aac5eb075ba5f53d7c4c8264f6b82f): rows P0I-GOAL-01/02 and P0R-MEDIA-01/02 PASS, canon ladder verified byte-exactly; single blocker P0GM-R1-F1 is a candidate regression - factory fingerprint pins not updated to 10efa51a8dae (2 tests fail on the candidate, pass on base). Narrow fix in flight ses_dee12bf8cffe6cVWYYpD4T8ZrA. | 2026-11-25 lane C F1 corrective: new tip c0dc8349e (parent 542f54820); pins updated to 10efa51a8dae in the two test files plus a literal-vs-live fingerprint guard, comment-only ladder label fix, evidence N1 wording corrected; f1 reproducer 2 failed/11 passed -> 13 passed; FACTORY_SET_SHA256_12 == factory_set_fingerprint() == 10efa51a8dae, seal l1-planner-final-goal/ce6931304b24 equals live canon bytes; all failure sets identical on base. Re-review r2 in flight ses_deda80c4fffeM2BXLgUVXbwsCs. | 2026-11-25 lane C is part of the assembled P0 release 2.58.247 (final HEAD f2cb38c84); canon head EVR6->P0GM single; direct_l1.py is a verified clean merge with lane A. Delta review in flight. | 2026-11-26 2.58.247 DEPLOYED exact f2cb38c84 (deploy evidence sha dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146): identity verified_deployed, health 200 both, NRestarts 0, DDL 0, 18 pins 2.58.247, effective canon fac:ce6931304b24(l1-planner-final-goal) with seal empty and factory 10efa51a8dae, no integrity_reject, structured_partial_from_result absent from the served services/, tick fires, summary DM/group correct, embedding untouched, backup keep=2, 51.8 GB free. P0 rows bound VERIFIED on this evidence. New non-blocking signal R247-DEP-N1 (11 empty-input embeddings 400 clustered around media-without-text) recorded for bounded triage. | 2026-11-26 media-binding diagnosis (read-only, base f2cb38c84): transcript ownership is CORRECT - assets keyed by (chat_id, tg_message_id, file_unique_id), each consumer renders its own row, and the Direct window has no image descriptions at all. The defect is the target selection before that block: C1 CONFIRMED - non-visual media (audio/voice/non-image document) is passed as `own_media`, `is_media_dependent` treats it as proof of a media-dependent request, `extract_image_assets` is empty for audio so `resolve_target_media` returns `missing`, and a durable pending intent is created with the track's advertising caption as the question (3 forwarded tracks -> 3 intents). C2 CONFIRMED - `link_pending_intent_for_message` links by chat only, no message identity and no author check, and is called twice per photo (`register_intake_assets` + `enqueue_intake_jobs`), so one photo satisfies two intents and is described twice, and a foreign author's photo is attributed to the asker's intent; reproductions recorded. C3 (deferred delivery replying to the origin message) is correct behaviour, not a defect. Minimal fixes proposed: F1 in `direct_chat_service.py:15405-15407` (use the vision asset predicate for `own_media`), F2 in `media_readiness.py:980-1049` (one intent per message, author check at both call sites). F2 is in flight (ses_ded00ffaaffe7yQJfwJb5OclfR); F1 waits for the file to be free. | 2026-11-26 media F2 built on fix/p0-media-bind-f2 from f2cb38c84: candidate 6b8795d26 (evidence p0-media-bind-f2-2026-11-26.md). link_pending_intent_for_message gets author_user_id, refuses a second active intent for the same tg_message_id (first intake seam call wins, second no-op) and skips intents whose payload user differs (conflict only when both ids known; unknown author documented); both mca_vision intake call sites pass the author; directs untouched (F1 lane). 6 tests: RED 5 failed/1 passed on base -> 6 passed; 12 adjacent failures identical on base. Review r1 in flight ses_decf372cbffe2f567gQdPCDQqq. | 2026-11-26 media F1 built on fix/p0-media-phantom-intent from the trigger/force tip 4e5374536: candidate e07fd5c32 (evidence 170f70e3f). `own_media`/`reply_media` in `_prepare_turn_media_evidence` now use bool(`extract_image_assets(...)`) - the Vision registry predicate - instead of `message_media_type(...) is not None`, so audio/voice/non-image documents stop creating a phantom awaiting-image intent while photos, stickers, image documents, animations and video previews keep parity. New file 5 failed/7 passed on base -> 12 passed; end-to-end probe base 3 intents / resumed 2 / deliveries 2 -> fix 0/0/0; adjacent sets 412 passed on both sides. Review r1 in flight ses_dececa958ffeYkuRMuNNRDvaDD. | 2026-11-26 media F2 review r1 APPROVED_FOR_RELEASE_PREPARATION (artifact sha dcfd9cbd7a97be01cf9e3701a25f52618cbc41a54c54f3882ec06e773ca5ab22): one photo -> one binding, foreign/bot images blocked, expired intents still close, end-to-end probe candidate 1 binding/1 delivery vs base 2/2, 4/4 mutations killed, adjacent sets identical on base. Candidate 6b8795d26 joins the next release train; P0T-MEDIA-01 stays PENDING until F1. | 2026-11-26 media F1 review r1 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 24528c4b26a99afea06f4d1fa9e5a3e0b06af92b24b584155d7c0433a7c7689e): predicate substitution only, correct coverage, 12 passed vs base 5 failed/7 passed, 412 passed parity on 9 adjacent files, 3/3 mutations killed, probes confirm 0 phantom intents and preserved context. Candidate e07fd5c32 (tip 170f70e3f) joins the release train; P0T-MEDIA-01 stays PENDING until the joint F1+F2 evidence. | 2026-11-26 release 2.58.248 assembled on release/p0-2.58.248 from the deployed f2cb38c84: final HEAD b01138b55 (tree 3b857f29e, code c3887d0cb), 11 commits / 0 merges; 35 slice files - 34 byte-identical to their slice tips, direct_chat_service.py (trigger/force + media F1) is a clean three-way merge blob dc1583af1 with both sides alive; bump 32 files/35 lines; tests 2922 passed / 13 failed all identical on base; manifest 2.58.248. Delta review in flight ses_decadc194ffeznQhVPf68gyAJi. | 2026-11-26 2.58.248 DEPLOYED exact b01138b55 (deploy evidence sha 78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8): health 200 both, identity verified_deployed, NRestarts 0, DDL 0, Settings 477, prompt canon unchanged, new keyword-provenance/media/empty-input code present in the served tree, embedding untouched, 601 s observation with 0 embeddings 400 and 0 cooldowns, backup keep=2, 51.06 GB free. P0 addendum rows P0T-OWN-01/02, QUOTE-01, PROV-01, KEEP-01, FORCE-01, SILENT-01, REACT-01, RECOV-01, TASK-01 and P0T-MEDIA-01 bound VERIFIED on this evidence; P0T-REPLY-01 stays PENDING (no live multi-media turn).",
@@ -2568,7 +2732,7 @@
    "coverage_complete": true,
    "source_note": "Owner epic MOD-ACL-UX-01 FINAL v1.0 (09.11.2026), current_task.md lines 10016-10747, 732 lines. Reconciled into plans/features/mod-acl-ux-01/requirements-map.json: 274 required rows (AC-01..AC-19, EXP-FIX-01..10 in owner semantics, the six-case GLOBAL/CHAT truth table, five separated axes, amendment obligations including the mandatory native question), 279 source lines inventoried with 93 context and none unclassified, 11 stages M0->M6, slice-graph and plan.md; plan gate PASS (inventory=279 manual=88 scoped=0 errors=0). M0 baseline artifact m0-baseline.md (sha256 42C0103F…3706) confirms the ACL false-403 root cause (local `_is_global_admin` in memory_agi.py ignoring role_type on 15+ endpoints), fragmented params/gates effective-state, Roles and Permissions as modals, and all ten EXP-FIX defects present in the deployed line. Queue: last, after SELF-DIAG-01 and VMQ-ONTO-01; two independent critical fixes may run earlier (ACL false 403 in memory_agi.py; EXP-FIX correctives). | 2026-11-16 delta: map now 288 mandatory, plan gate inventory=279 manual=102 errors=0; M1/M2/M5A/M5L are already deployed in the 2.58.205 line; see readiness_2026_11_16. | 2026-11-16 after Reviewer Approved: MAC-M0-01 VERIFIED, map 69 VERIFIED / 0 REVIEW / 219 PENDING. | 2026-11-16 M3 design: independent Reviewer Approved (docs ae937d9e, product base bca18c1e; D1-D12/E1 PASS); 18 M3 rows REVIEW, 2 stay PENDING; map 69 VERIFIED / 18 REVIEW / 201 PENDING. | 2026-11-16 M2.1 review binding: независимый Reviewer Approved (predeploy) product 1a417917 / evidence tip 0585f238 (base bca18c1e), D1-D4 PASS; 481 focused passed, D1/D2/D3 RED 4 failed/0 passed on base, 3/3 mutations killed, 9 pre-existing identical, F1 test-debt closed; five rows (MAC-S2-TT-5, MAC-AC-04, MAC-S10-01, MAC-S15-12, MAC-S2-SHARED-01) PENDING -> REVIEW with candidate-bound evidence; map 69 VERIFIED / 23 REVIEW / 196 PENDING; no VERIFIED added, not deployed.",
    "updated": "2026-11-20T20:16:00+12:00",
-   "queue_position": 8,
+   "queue_position": 3,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "chained",
@@ -2606,6 +2770,12 @@
      "from": 5,
      "to": 6,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 8,
+     "to": 3,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "readiness_2026_11_16": {
@@ -3852,7 +4022,7 @@
    "coverage_complete": true,
    "source_note": "Owner final spec revision 3 (2026-11-08), current_task.md lines 7420-8278. Crosswalk in plans/features/epic-adminbot-corrective-ym-nost-20261108/plan.md; strict map 177 required / 125 correction pointers / 134 context, inventory 419, unassigned 0; slice graph 19 slices; plan gate PASS (inventory=419 manual=17 scoped=0 errors=0). MEM-AUDIT urgent and confirmed destructive quota eviction (physical delete of graph_facts/FTS/vec) routed as correction to this epic's memory owner instead of a second MEMORY epic; fix 3bfd3b06 reviewed and DEPLOYED in 2.58.163 @ e4b97ce5. Live eviction observation still open. PAY-YM remains OFF; factory price 50 RUB / pack 3 is an owner decision, not an external blocker.",
    "updated": "2026-11-08",
-   "queue_position": 26,
+   "queue_position": 24,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -3944,6 +4114,12 @@
      "from": 23,
      "to": 24,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 26,
+     "to": 24,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Корректировка админ-бота: ностальгия и управление"
@@ -3958,6 +4134,55 @@
    ],
    "coverage_complete": true,
    "source_note": "Единая итоговая редакция владельца 02.11 (заменяет неотправленные черновики о стиле фактчека). P0 — исторический аргументативный голос в действующем Verbalizer + адаптивная подача без принудительных заголовков/списков/обрезок; P1 — общесистемный decision-profile L1 на существующих persona-сигналах, без второй личности и без полного Core в машинных стадиях. Карта требований и классификация 22 сценариев — PM; архитектурный контракт — Architect до Builder. Ближайший безопасный слот: после завершения текущего релиза 2.58.148; активных исполнителей не прерывать. Не дублировать ASAP-FC-EVIDENCE-STYLE-02 (поиск/provenance) и ASAP-EVIDENCE-ROUTING-01.",
+   "updated": "2026-11-02",
+   "queue_position": 26,
+   "priority": "P3",
+   "blocked_by": [],
+   "position_status": "fork",
+   "queue_fork": {
+    "question": "Position of this task among unfinished work was never established.",
+    "options": [
+     "A — keep as registered backlog until its own decision point",
+     "B — rank it explicitly when it becomes the next executable step"
+    ],
+    "decision_needed": "One triage pass over the unranked backlog; no per-task invention.",
+    "why_not_derived": "No accepted owner decision or dependency chain fixes its order; the queue never had a total order."
+   },
+   "blocker_sources": {},
+   "execution_state": "queued",
+   "position_basis": "chain/dependency or release state",
+   "queue_history": [
+    {
+     "at": "2026-11-12",
+     "from": 24,
+     "to": 25,
+     "why": "owner order 2026-11-12"
+    },
+    {
+     "at": "2026-11-14",
+     "from": 24,
+     "to": 25,
+     "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 27,
+     "to": 26,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ],
+   "title": "Голос фактчека и адаптивная подача"
+  },
+  {
+   "id": "asap-evol-anticliche-memory-admin-ux",
+   "status": "PENDING",
+   "source_path": "plans/owner_inputs/2026-11-02-anticliche-memory-admin-ux-spec.md",
+   "source_sha256": "E2B3624CD0DEFC89B23A1FE82CCDD8120001A69ECF07043AEE081DCDA6CA3E16",
+   "maps": [
+    "plans/features/asap-evol-anticliche-memory-admin-ux/requirements-map.json"
+   ],
+   "coverage_complete": true,
+   "source_note": "Финальная спецификация владельца v8 (AntiCliche + смысловая память/само-референция + мобильная загрузка/логи/селектор чатов/модули/мем-инициатива). Приёмка по §16-§17 обязательна; не аудит. Карта требований, пакеты работ и зависимости - PM; интеграционные решения - Architect против текущего HEAD/deployed. Очередь: после текущих активных поручений (COG-MAP S2-S4).",
    "updated": "2026-11-02",
    "queue_position": 27,
    "priority": "P3",
@@ -3978,29 +4203,36 @@
    "queue_history": [
     {
      "at": "2026-11-12",
-     "from": 24,
-     "to": 25,
+     "from": 25,
+     "to": 26,
      "why": "owner order 2026-11-12"
     },
     {
      "at": "2026-11-14",
-     "from": 24,
-     "to": 25,
+     "from": 25,
+     "to": 26,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 28,
+     "to": 27,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
-   "title": "Голос фактчека и адаптивная подача"
+   "title": "Антиклише, смысловая память и мобильная админка"
   },
   {
-   "id": "asap-evol-anticliche-memory-admin-ux",
+   "id": "epic-experience-learning-performance-help",
    "status": "PENDING",
-   "source_path": "plans/owner_inputs/2026-11-02-anticliche-memory-admin-ux-spec.md",
-   "source_sha256": "E2B3624CD0DEFC89B23A1FE82CCDD8120001A69ECF07043AEE081DCDA6CA3E16",
+   "source_path": "plans/owner_inputs/2026-11-02-experience-learning-performance-help.md",
+   "source_sha256": "CF854D614D77FAFBE7D04F9ABC597403930837E2677FFF5547FB8AA2A7594458",
    "maps": [
-    "plans/features/asap-evol-anticliche-memory-admin-ux/requirements-map.json"
+    "plans/features/epic-experience-learning-performance-help/requirements-map.json",
+    "plans/features/epic-experience-learning-performance-help/requirements-map-epic-parity.json"
    ],
    "coverage_complete": true,
-   "source_note": "Финальная спецификация владельца v8 (AntiCliche + смысловая память/само-референция + мобильная загрузка/логи/селектор чатов/модули/мем-инициатива). Приёмка по §16-§17 обязательна; не аудит. Карта требований, пакеты работ и зависимости - PM; интеграционные решения - Architect против текущего HEAD/deployed. Очередь: после текущих активных поручений (COG-MAP S2-S4).",
+   "source_note": "Эпик E/P/H в конце current_task после FINAL v8. Исполнение: после завершения предшествующей очереди (COG-MAP, FINAL v8). PM декомпозирует E и P на пакеты, Architect сверяет с текущим HEAD/deployed. H открывается только после приёмки, деплоя и живой проверки ВСЕХ предшествующих задач. | Карта: 132 обязательных / 15 слайсов, зависимости и сериализация зафиксированы; H закрыт до приёмки+деплоя+живой проверки E и P.",
    "updated": "2026-11-02",
    "queue_position": 28,
    "priority": "P3",
@@ -4021,50 +4253,6 @@
    "queue_history": [
     {
      "at": "2026-11-12",
-     "from": 25,
-     "to": 26,
-     "why": "owner order 2026-11-12"
-    },
-    {
-     "at": "2026-11-14",
-     "from": 25,
-     "to": 26,
-     "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
-    }
-   ],
-   "title": "Антиклише, смысловая память и мобильная админка"
-  },
-  {
-   "id": "epic-experience-learning-performance-help",
-   "status": "PENDING",
-   "source_path": "plans/owner_inputs/2026-11-02-experience-learning-performance-help.md",
-   "source_sha256": "CF854D614D77FAFBE7D04F9ABC597403930837E2677FFF5547FB8AA2A7594458",
-   "maps": [
-    "plans/features/epic-experience-learning-performance-help/requirements-map.json",
-    "plans/features/epic-experience-learning-performance-help/requirements-map-epic-parity.json"
-   ],
-   "coverage_complete": true,
-   "source_note": "Эпик E/P/H в конце current_task после FINAL v8. Исполнение: после завершения предшествующей очереди (COG-MAP, FINAL v8). PM декомпозирует E и P на пакеты, Architect сверяет с текущим HEAD/deployed. H открывается только после приёмки, деплоя и живой проверки ВСЕХ предшествующих задач. | Карта: 132 обязательных / 15 слайсов, зависимости и сериализация зафиксированы; H закрыт до приёмки+деплоя+живой проверки E и P.",
-   "updated": "2026-11-02",
-   "queue_position": 29,
-   "priority": "P3",
-   "blocked_by": [],
-   "position_status": "fork",
-   "queue_fork": {
-    "question": "Position of this task among unfinished work was never established.",
-    "options": [
-     "A — keep as registered backlog until its own decision point",
-     "B — rank it explicitly when it becomes the next executable step"
-    ],
-    "decision_needed": "One triage pass over the unranked backlog; no per-task invention.",
-    "why_not_derived": "No accepted owner decision or dependency chain fixes its order; the queue never had a total order."
-   },
-   "blocker_sources": {},
-   "execution_state": "queued",
-   "position_basis": "chain/dependency or release state",
-   "queue_history": [
-    {
-     "at": "2026-11-12",
      "from": 26,
      "to": 27,
      "why": "owner order 2026-11-12"
@@ -4074,6 +4262,12 @@
      "from": 26,
      "to": 27,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 29,
+     "to": 28,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "amendments": [
@@ -4122,7 +4316,7 @@
    "coverage_complete": true,
    "source_note": "Приоритетная задача владельца. Пакеты: P1 MEME-PIPE-CORE (services, запускается сразу), P2 MEME-API-SCOPE, P3 MEME-MANUAL-CMD (+ автоудаление команды), P5 MEME-ANALYTICS-STAGES параллельно, P4 MEME-UI-FIELDS после освобождения web/app.js+index.html (держит COG-MAP S3). Порядок с UI-MEME линии FINAL v8: глобальный scope мем-настроек реализует эта задача, UI-MEME идёт после и переиспользует его. | 03.11.2026: P6 MEME-JOKE-SPEECH привязан на 76608fad (13/13 VERIFIED, review-гейт 0 ошибок); P7 3/4; остаются P4 MEME-UI-FIELDS (web), MEME-ACC-12 (аналитика этапов), INIT-COORDINATION/INIT-DIAG. | 03.11: решением владельца переоткрыты две строки (MEME-IIC-STALE-NO-SEND, MEME-IIC-POSTPONE-RECHECK) -> 162/164 VERIFIED; замещающие обязательства в карте hotfix (HMF-ACC-01..04).",
    "updated": "2026-11-24",
-   "queue_position": 20,
+   "queue_position": 45,
    "priority": "P2",
    "blocked_by": [],
    "position_status": "fork",
@@ -4161,6 +4355,12 @@
      "from": 17,
      "to": 18,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 20,
+     "to": 45,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
@@ -4175,7 +4375,7 @@
    "coverage_complete": true,
    "source_note": "Срочная корректировка 03.11: P0 ложная отмена готовых мемов + P0.5 пустой потолок = auto (отдельный кейс), P1 перекомпоновка страницы инициативы. 26 req_id / 60 обязательств, срезы P0-PUBLICATION, P0.5-CEILING-AUTO, P1-UI-INITIATIVE с явным графом (P0 и P0.5 выпускаются отдельными срезами, не дожидаясь P1). План-гейт: 0 ошибок. Кандидат P0 46edd36e на повторной приёмке; ни одна строка не VERIFIED до вердикта и выката.",
    "updated": "2026-11-03",
-   "queue_position": 41,
+   "queue_position": 38,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -4206,6 +4406,12 @@
      "from": 38,
      "to": 39,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 41,
+     "to": 38,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Срочное исправление публикации мемов и страницы инициативы"
@@ -4221,7 +4427,7 @@
    "coverage_complete": true,
    "source_note": "Полный редизайн визуализации когнитивной карты: 160 ID (139 CMV-* + 21 гейт §13), 183 обязательства, пакеты CMV-A..E, граф срезов с барьером P1 (web/app.js, web/index.html, web/static/app.css — serialize). План-гейт: 0 ошибок. Три пункта COG-MAP S4 переходят сюда. Старт возможен только после мержа P1.",
    "updated": "2026-11-03",
-   "queue_position": 30,
+   "queue_position": 29,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -4249,6 +4455,12 @@
      "from": 27,
      "to": 28,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 30,
+     "to": 29,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Визуализация когнитивной карты"
@@ -4278,7 +4490,7 @@
    "coverage_complete": true,
    "source_note": "Карта PM f21644b4: 261 обязательная строка (UR-01..UR-30 + подтребования, §11 чеклисты A-Д как UR-ACC-*, §12 запреты UR-BAN-*), 9 срезов UR-A..UR-G + подпакеты времени UR-C-CLOCK (UR-24..27) и UR-C-SCHED (UR-28), 3 live-строки (UR-ACC-E9/UR-30.7 postdeploy, UR-08.2 preprod). План-гейт 0 ошибок. ARCHITECT_REQUIRED до Builder на UR-A/C/C-CLOCK/C-SCHED/D/F (контракт 4359b966). Размещение: UR-B и контекстная часть UR-C стартуют сейчас параллельно CMV-D/E (свободные backend-файлы); UR-A — после освобождения direct_chat_service.py остатком RC v5; UR-F — только после мержа CMV-D+E (один писатель на web/app.js, web/index.html, web/static/app.css). Статус: UR-18 (метаданные генерации) принят и влит (3ad5036e); UR-B в работе.",
    "updated": "2026-11-14T08:05:00+12:00",
-   "queue_position": 44,
+   "queue_position": 2,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "active",
@@ -4301,6 +4513,12 @@
      "from": 41,
      "to": 42,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 44,
+     "to": 2,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "active_work": " | 2026-11-23 P0 start: UR-A residual trace (UR-RES-01 direct/initiative L1 stages, UR-01.7 TurnRequest data not prompt, UR-02.7 L1 no ready response); read-only evidence, no new architectural gate; next UR-A fix scope after binding. | 2026-11-23 UR-A evidence re-review APPROVED 21558e70f (f42cd3e20): F3/F4 UR-A only; F1/F2/F5 transferred; rows PARTIAL; F3/F4 Builder next. | 2026-11-23 UR-A F3/F4 APPROVED 79bd2f0ef (code b9b9317c7): trust boundary protected, kill-switch test, 19/71; rows remain PARTIAL; PM bind fix increment; UR-B next. | 2026-11-23 UR-B APPROVED 8be55c487 (code 462cf1b22/evidence 33d6b0974): ToolEvidence tool_events + no-growth stop; all 7 rows PARTIAL, 3 live RFL; PM bind increment; UR-C next. | 2026-11-24 UR-C-1 review NEEDS_FIXES 975521a1a: _cap_context second cut drops selected P0/window at tight budget; fix preserve allocator output + tight-budget test; no second allocator. | 2026-11-24 UR-C-1 cap re-review APPROVED 36b62156d (code b381a13de): preserve selected P0/window, overflow explicit 2558>1600, 43/311/89; PM bind increment; remaining UR-C clusters next. | 2026-11-24 UR-C-2a review NEEDS_FIXES 54e882b85: branch/thread order, P0 correction tier4 drop, fact-row tuple, low_value_memory exact vs self-output; fix in same branch; no 2b yet. | 2026-11-24 UR-C-2a fixes APPROVED 20ebade74 (HEAD 22f699016): R1-01..04 closed, 16/49/327/168; live switch OFF; 2b live switch next. | 2026-11-24 UR-C-2b review NEEDS_FIXES aad8d7a10: 6 inspector failures (5 old block expectations + fallback floor), fallback failure sends primary as-is; fix tests/fallback; no PM bind. | 2026-11-24 UR-C-2b r2 db4cd0f6e NEEDS_FIXES: R1-01 closed, R1-02 partial; R2-01 raw double-failure loses fixed P0; R2-02 episode mislabel as rag; builder fixing; no PM bind. | 2026-11-24 UR-C-2b r3 APPROVED d17bf2e51: R1-01/R1-02/R2-01/R2-02 closed; UR-09.2/09.7 bindable VERIFIED; 09.3/09.4/09.5/09.8 remain VERIFIED; 09.1/09.6/11.6/BAN-04 PARTIAL; PM binding next. | 2026-11-24 PM binding a5b676d26: UR-09.2/09.7 VERIFIED; counts 167 V/95 P; UR-C 24 V/42 P; 8 PARTIAL; release gate blocked by 42 P; next UR-C cluster PM analysis. | 2026-11-24 UR-C-3 Builder ses_df6e64174ffeeClJWhadl8bjjO base d17bf2e51: real-DB FTS/graph/thread proof for UR-09.1/09.6/11.6/13.6/BAN-04, product only on proven defect; Architect UR-11 prep parallel read-only. | 2026-11-24 Architect UR-11 decision 628800dd0: ARCHITECT_ADJUSTMENT_REQUIRED; UR-11a L1 single cut owner + legacy metadata, UR-11b writer fallback; strictly after UR-C-3 same-worktree writer; Dynamic frozen, no owner gate. | 2026-11-24 UR-C-3 Builder HEAD 3a5c6c219 (candidate 1153035ff, base d17bf2e51): real-DB FTS/graph/thread proof 5 rows, UR-13.6 identity-prior defect fixed in mca_retrieval_context; new tests 15; independent review r1. | 2026-11-24 UR-C-3 r1 APPROVED 3a5c6c219 (17052073d): URC2-RFL-01 closed; UR-09.1/09.6/11.6/13.6 bindable VERIFIED; UR-BAN-04 external leg caveat; PM binding next. | 2026-11-24 UR-C-3 r1 APPROVED 3a5c6c219 (17052073d): URC2-RFL-01 closed; UR-09.1/09.6/11.6/13.6 VERIFIED, BAN-04 with external-leg caveat; PM binding running. | 2026-11-24 UR-11a Builder ses_df6e64174ffeeClJWhadl8bjjO base 3a5c6c219: L1 single cut owner (window_budget, allocate_window_projection, _cap_context guard), initiative line full, legacy metadata; UR-11.1/11.7/11.8 only; PM binding UR-C-3 parallel. | 2026-11-24 PM bind UR-C-3 d22a3413f: 09.1/09.6/11.6/13.6/BAN-04 VERIFIED; counts 172 V/90 P; UR-C 29 V/37 P; 4 PARTIAL; URC2-RFL-01 closed; UR-11a running. | 2026-11-24 UR-11a Builder HEAD 0ee0d6b11 (impl 55d58789e, base 3a5c6c219): L1 single budget/P0 guard/initiative line/legacy meta; new tests 9; independent review r1. | 2026-11-24 UR-11a r1 NEEDS_FIXES 56c996b9a: B1 id/tg matcher, B2 sqlite3.Row filtered; UR-11.1/11.8 PARTIAL, UR-11.7 eligible; UR-11b blocked until corrected review. | 2026-11-24 UR-11a corrective Builder base 0ee0d6b11: B1 id/tg matcher, B2 sqlite3.Row normalization; UR-11.7 eligible, 11.1/11.8 PARTIAL; UR-11b blocked. | 2026-11-24 UR-11a r2 Reviewer: HEAD 7b370e7b4 (impl 51ac8dc6b, base 0ee0d6b11); B1 canonical tg matcher, B2 sqlite3.Row normalization; tests 12; rows pending. | 2026-11-24 UR-11a r2 APPROVED 7b370e7b4 (4a13b39aa): B1/B2 closed; UR-11.1/11.7/11.8 VERIFIED_RECOMMENDED; UR-11b allowed. | 2026-11-24 UR-11a r2 APPROVED 7b370e7b4 (4a13b39aa): B1/B2 closed; UR-11.1/11.7/11.8 VERIFIED-bindable; PM binding running; UR-11b Builder base 7b370e7b4. | 2026-11-24 PM binding UR-11a 6f8b2b1a: 11.1/11.7/11.8 VERIFIED; counts 175 V/87 P; UR-C 32 V/34 P; 4 PARTIAL; UR-11b running. | 2026-11-24 PM UR-10 plan faffe0a20: after UR-11b, prove UR-10/10.0/10.2/10.5 (no 20/200 pre-cut, full question, model-aware L1 budget); base UR-11b tip; one writer. | 2026-11-24 UR-11b Builder HEAD 2ed9f71ce (base 7b370e7b4): writer fallback same selection, no primary-as-is, adapter failure primary error, exact accounting/final fit, initiative L2; UR11B-RFL-01 media/voice legacy repack for review; independent review r1. | 2026-11-24 UR-11b r1 NEEDS_FIXES 2914bd6d5: F1 live recompose inert, F2 media/voice accounting/drop; UR11B-RFL-01 rejected; Architect return before Builder fix; UR-10 blocked. | 2026-11-24 Architect UR-11b return ses_df642d503ffetiZzTXsSXbGpC6: resolve F1 selection equality/initiative and F2 anchored media/voice/ev-note; UR11B-RFL-01 rejected; UR-10 blocked until corrected UR-11b review. | 2026-11-24 Architect UR-11b decision f726cf89f: F1 provenance ordered-subsequence, F2 anchored media/voice/dig/ev-note, final fit primary; F3/F5 mandatory, F4 nonblocking; Builder corrective base 2ed9f71ce; UR-10 blocked. | 2026-11-24 UR-11b r2 Reviewer: HEAD 5261f3db5 (base 2ed9f71ce); provenance ordered-subsequence, anchored media/voice/dig/ev-note, final fit primary; tests 14/25/108/87/180; rows pending. | 2026-11-24 UR-11b r2 NEEDS_FIXES e3db21e9d: F6 initiative default final fit, F9 capacity budget primary; F2/F5 closed; builder fixing F6/F9. | 2026-11-24 UR-11b F6/F9 corrective Builder base 5261f3db5: initiative default final fit, capacity budget primary; UR-11.4/UR-11 pending; UR-10 blocked. | 2026-11-24 UR-11b r3 Reviewer: HEAD a5dbc26f6 (base 5261f3db5); F6 initiative default final fit, F9 capacity budget primary; tests 15/26/109/87/180/327/169; rows pending. | 2026-11-24 UR-11b r3 APPROVED a5dbc26f6 (0f02d3a00): F6/F9 closed; UR-11.4/UR-11 VERIFIED-recommended; UR-10 next from a5dbc26f6. | 2026-11-24 UR-11b r3 APPROVED a5dbc26f6 (0f02d3a00): UR-11.4/UR-11 VERIFIED; PM binding + UR-10 proof running from a5dbc26f6. | 2026-11-24 UR-10 proof Builder HEAD 1fa1fbc22 (base a5dbc26f6): tests-only, 7 live/falsifiable; no product defect; independent review r1. | 2026-11-24 UR-10 proof r1 APPROVED 1fa1fbc22 (b7f6b2149): tests-only, 4 rows VERIFIED-recommended; counts 181 V/81 P, UR-C 38/28; PM binding + next cluster. | 2026-11-24 UR-10 r1 APPROVED 1fa1fbc22 (b7f6b2149): 4 rows VERIFIED-recommended; PM binding + next UR-C cluster mapping; QRNG P5A/UI-06 builders parallel. | 2026-11-24 PM bind UR-10 95136f7ae: 181 V/81 P; UR-C 38 V/28 P; PARTIAL 0. Next UR-12 summary/watermark plan 3c44c2f58, strictly after QRNG P5A frees param_catalog. | 2026-11-24 UR-12 Builder HEAD b78c28efe (base 1fa1fbc22): metadata-only param_catalog fill_ratio no_op/tail legacy/level2 legacy/global soft; tests 8/119/327/89/59/161/21/42/18; independent review r1. | 2026-11-24 UR-12 r1 APPROVED 3c2081f17: 12.2/12.3/12.5 VERIFIED-recommended; 12.1 PARTIAL (UI UR-21.08); PM binding + next cluster. | 2026-11-24 UR-12 r1 APPROVED 3c2081f17: 12.2/12.3/12.5 VERIFIED-recommended, 12.1 PARTIAL (UI UR-21.08); PM binding + next cluster; QRNG owner invariant parallel. | 2026-11-24 PM bind UR-12 5659eb495: 12.2/12.3/12.5 VERIFIED, 12.1 PARTIAL; 184 V/78 P; UR-C 41/25. UR-13 plan 5c65bf0c1; Builder in worktree ...41500c30, rows 13/13.1/13.4/13.8/BAN-03. | 2026-11-24 UR-13 Builder HEAD 08a0e32fb (base b78c28efe): roleplay claim-gate fix in claim_envelope, 20k bounded-read proof, 5 tests; independent review r1. | 2026-11-24 UR-13 r1 NEEDS_FIXES: B1 roleplay substring overblocks facts; B2 suppresses joke/retell; builder correcting claim_envelope + positive controls; rows pending. | 2026-11-24 UR-13 r2 Reviewer: HEAD 456caa852 (base 08a0e32fb); roleplay patterns, literal facts saved, joke/retell precedence; tests 8/282/327/89/241/60; rows pending. | 2026-11-24 UR-13 r2 NEEDS_FIXES: underblocking standard roleplay variants; builder fixing variant matrix; rows pending. | 2026-11-24 UR-13 r3 Reviewer: HEAD 6d96e5dc7 (base 456caa852); variant matrix, literal facts, joke/retell; tests 8/282/327/89/241/60; rows pending. | 2026-11-24 UR-13 r3 NEEDS_FIXES: literal past facts gated by P2; builder fixing roleplay-copula vs past action. | 2026-11-24 UR-13 r4 Reviewer: HEAD f03d504ea (base 6d96e5dc7); literal past accepted, roleplay gated, P4 plan not gated; tests 8/282/327/89/241/60; rows pending. | 2026-11-24 UR-13 r4 NEEDS_FIXES: role nouns генерал/адмирал/маршал/капрал/акула underblock; builder fixing. | 2026-11-24 UR-13 r5 Reviewer: HEAD 1851389d5 (base f03d504ea); role-noun exception, hyphen variants, NB-02; NB-01 documented residual; tests 8/282/327/89/241/60; rows pending. | 2026-11-24 UR-13 r5 APPROVED f4f8d5d2: 13.1/13.4 VERIFIED-recommended; 13/13.8/BAN-03 PARTIAL; PM binding + next cluster. | 2026-11-24 UR-13 r5 APPROVED ef6d8bbb8: 13.1/13.4 VERIFIED-recommended; 13/13.8/BAN-03 PARTIAL; PM binding + integration/next cluster; UI-07 QRNG parallel. | 2026-11-24 PM bind UR-13 dbede0c86: 13.1/13.4 VERIFIED; 186 V/76 P; UR-C 43/23; PARTIAL 4; main UR fast-forward 1851389d5. UR-23 plan 81885b496; Builder rows 23.6/23.8. | 2026-11-24 UR-23 Builder HEAD c58393660 (base 1851389d5): tests-only 9, product diff 0; self-repeat/ledger/TTL/date/authority; independent review r1. | 2026-11-24 UR-23 r1 APPROVED 4f709aab: 23.8 VERIFIED-recommended; 23.6 PARTIAL (n-gram gap); PM binding/UI-21 plan. | 2026-11-24 UR-23 r1 APPROVED 4f709aab: 23.8 VERIFIED-recommended; 23.6 PARTIAL; PM binding + UI-21 plan conditional on UI-07. | 2026-11-24 PM bind UR-23 30d573d00: 23.8 VERIFIED; 187 V/75 P; UR-C 44/22; PARTIAL 5; UI-21 plan 286a9e95f conditional on UI-07. | 2026-11-24 UR-21 UI Builder HEAD 8cf500325 (base b054b8d35): 16 rows web-only; settings semantics/removals, inspector used-vs-setting, visual 4 viewports; independent review r1. | 2026-11-24 UR-21 UI r1 APPROVED 9076cf085: 14 rows bind; 21.11/21.18 PARTIAL; PM binding. | 2026-11-24 UR-21 UI r1 APPROVED 9076cf085: 14 rows bind, 21.11/21.18 PARTIAL; PM binding + final path/release blockers; QRNG 23/4/9/0. | 2026-11-24 PM bind UI-21 9480e87ba: 201 V/61 P; UR-C 58/8; PARTIAL 6; UI-21 merged into UR main 8cf500325. Cluster A Builder 09.9/RES-03/BAN-03/21.11; Architect B decisions 21.18/23.6/13/13.8. | 2026-11-24 B1 proof HEAD 8919a7c2e (base 8cf500325): UR-13 real SQLite retrieve/graph/lore/vector, UR-13.8 get_smart_window/search_long_term 20k; tests 11/327/89/241/60; review r6. Cluster A uncommitted in main UR worktree, builder finishing. | 2026-11-24 Cluster A HEAD 9312e7acc (base 8cf500325): reason_code + 8 tests for 09.9/RES-03/BAN-03/21.11; independent review r1; B1 review parallel. | 2026-11-24 UR-13/13.8 r6 APPROVED: VERIFIED-recommended; PM binding after cluster A. | 2026-11-24 Cluster A r1 APPROVED 98a9a8e8e: 09.9/BAN-03 VERIFIED-recommended; RES-03/21.11 PARTIAL; PM binding + cluster C. | 2026-11-24 Cluster A r1 APPROVED 98a9a8e8e: 09.9/BAN-03 VERIFIED, RES-03/21.11 PARTIAL. B1 13/13.8 r6 APPROVED fe254f1d. 23.6 VERIFIED-able (Architect 710f8e223). Main UR merged B1 61d54788f. PM binding + cluster C (21.18/RES-03/21.11). | 2026-11-24 PM bind 49bb7dea8: 205 V/57 P; UR-C 62/4; PARTIAL 4 (21.11/21.18/RES-03/23.6). Cluster C Builder 21.18/RES-03/21.11 from 61d54788f; narrow Reviewer 23.6 finite acceptance. | 2026-11-24 UR-23.6 narrow APPROVED ac8ceb703: VERIFIED-recommended; semantic paraphrase out of scope; PM bind after cluster C. | 2026-11-24 Cluster C Builder HEAD a2624fe4f (base 61d54788f): 21.18 model-aware reserve, RES-03 repetition trace, 21.11 UI card reason_code; 18 tests/visual; independent review r1. UR-23.6 narrow approved pending bind. | 2026-11-24 Cluster C r1 APPROVED b80d7d961: 21.18/RES-03/21.11 VERIFIED-recommended; 23.6 narrow approved; expected 209 V/53 P, UR-C 66/66; PM final binding + UR-A dependency/release context. | 2026-11-24 PM final bind f999834b1: 209 V/53 P; UR-C 66/66; PARTIAL 0. Release blocked by UR-A 6 P (UR-RES-01/01.7/02.7/30.1/PKG-PARALLEL/INTEG-MERGE); Architect dependency decision next. | 2026-11-25 Architect UR-A dependency d39a0ed1c: only UR-01.7 true prerequisite; 5 rows rehome to UR-D/UR-G; narrow Reviewer UR-01.7 on a2624fe4f; then PM binding/rehome/release. | 2026-11-25 UR-01.7 narrow APPROVED 0de3036a3: VERIFIED-recommended; fallback test follow-up; PM rehome/release. | 2026-11-25 UR-01.7 narrow APPROVED 0de3036a3: VERIFIED-recommended; fallback test follow-up; PM rehome 5 UR-A rows to UR-D/UR-G + release context; expected 210 V/52 P, UR-A 16/16. | 2026-11-25 PM bind UR-A 901dad153: UR-01.7 VERIFIED; 5 rows rehome UR-D/UR-G; 210 V/52 P; UR-A 16/16; dependency 0. Release branch release/unified-reply-ur-c-2.58.239 from b81ec52aa + a2624fe4f; Builder assembly/version 2.58.239. | 2026-11-25 release 2.58.239 RC 6123a1469 (base b81ec52aa, candidate a2624fe4f): version-only 32 files/35 pins, merge-proof, checks; independent delta review r1. | 2026-11-25 delta review APPROVED b8e510290 for RC 6123a1469; PM rebind 66 UR-C rows to actual RC and run review/deploy gates; then DevOps deploy exact RC. | 2026-11-25 PM rebind RC 42f148696: map candidate 6123a1469, 66 UR-C rows bound; review/deploy gates 0; release gate 1 expected. DevOps deploying exact RC 6123a1469. | 2026-11-25 DEPLOYED 2.58.239 exact RC 6123a1469 (base/rollback b81ec52aa); health 200, NRestarts 0, SQLite 48/DDL0, flags ON, backup keep=2, disk cleaned. PM binding deployed + release gate; natural-turn reason_code/repetition observation pending. | 2026-11-25 release 2.58.239 DEPLOYED 6123a1469; release gate 0 (plan/review/deploy/release); UR-C 66/66, UR-A 16/16; 210 V/52 P. Next: map next unified-reply slice (UR-C-CLOCK) / queue-ready task. | 2026-11-25 2.58.239 DONE 6123a1469, all release gates 0. Next UR-C-CLOCK (27 = 17 V/10 P); PM map 26d9d5ab9; Architect deciding scope/questions; target 220 V/42 P. | 2026-11-25 UR-C-CLOCK Architect 8223e5a6e: D1-D9, 16-file scope, no owner gate; Builder from 6123a1469; 27/27 V target, global 220 V/42 P. | 2026-11-25 OWNER PAUSE after Builder cancellation: 2.58.239 deployed 6123a1469, release gate 0; UR-C 66/66; UR-A 16/16; 210 V/52 P. UR-C-CLOCK WIP preserved locally/remote branch fix/ur-c-clock-2026-11-25 commit 3a1ec2192 (base 6123a1469; 13 files, no tests run, not a candidate). No further dispatch until owner command. | 2026-11-25 UR-C-SCHED UR-28.4 built on feat/ur-28-4-2026-11-25 from deployed 5621bda8d: code candidate b423fbccf (additive summary_schedule in the existing GET /api/config/time, UI header line 'next scheduled run' in chat-local time, no new endpoint/table/flag/setting/second tz key), evidence 5aa66b9bb; new test file 5 passed, focused 96 passed, base RED 3 failed/2 passed, manual /summary chat-zone proof added (pre-existing, now pinned); independent review r1 in flight ses_deef46103ffegXC0u2nXiIPzR9. | 2026-11-25 UR-28.4 review r1 NEEDS_FIXES (artifact sha eb81295ed57224398dd6496010034b68e2570c3da8ca97cca0b1d8b0b9fc263d): B-1 IN_SCOPE - in a DM the UI showed a non-existent next scheduled run because _tick skips chat_id>0 (F-14); N-1 enabled output not discriminated by a test, N-2 wrong test numbers in the Builder evidence. Narrow corrective on the same branch (ses_deedf602fffe1Nx16rWcQ53w1C) plus re-review of the fix. | 2026-11-25 UR-28.4 B-1 corrective: candidate 70ea7d8e7 on feat/ur-28-4-2026-11-25 (head c5884b544, evidence sha 795f3471…); DM branch returns no next run with enabled_source=dm_no_periodic, app.js uses the payload source, index.html renders honest DM copy without data-summary-next-run-local, two new tests (DM payload + enabled follows the per-chat resolver); RED on b423fbccf (assert '2026-07-15T15:00:00+00:00' is None), GREEN 7/98 passed, test_summary_generator 63 passed/2 pre-existing; UI proved at 1440/390 for DM and group; narrow re-review r2 in flight ses_deecbdf17ffenZLZ7AHMZmLis0. | 2026-11-25 UR-28.4 re-review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 8231d641d6d574afa8be45f9c0e857b91cee2d4d5ffc94c1c6c9a502da52527b, reviewer ses_deecbdf17ffenZLZ7AHMZmLis0): B-1/N-1/N-2 closed, 4/4 mutations killed, UR-C-SCHED 7/7; map row UR-28.4 VERIFIED. Ships in the release train after 2.58.245. | 2026-11-25 UR-28.4 ships in release 2.58.246 (assembled with the E-LAG fix on release/2.58.246 from e3467ccb7, final HEAD b55d00ab9); delta review in flight; postdeploy gate must confirm the honest DM state and the group-chat local next run live. | 2026-11-25 P0 lane A built on fix/p0-answer-finalization from e3467ccb7: code a613e3569, tip/evidence 7b936d75c; removed `_structured_partial`/`structured_partial_from_result`/`TOOL_LOOP_FALLBACK_PHRASE`/`_finalize_error_text` and the Direct-path partial call; finalization now emits data+Writer -> llm, else last model text -> partial_text, else delivered_artifact (no text, no re-send) or no_generative_path (honest no-answer, diagnostics kept); Летописец publishes only for structure=story/historical_recall, creative-without-story/unknown/no-plan/exception -> False; new test file 13 passed, 10 failed on base, affected suites 762 passed / 2 pre-existing; nine legacy test files re-targeted to the owner contract. Independent review in flight ses_dee14b9aaffe02oeiH4Z5kMkFe. | 2026-11-25 P0 lane A review r1 NEEDS_FIXES (artifact sha 4368773b9a712b160411413c958d754ded0764f8febc61d2ee76eef8e33e87eb): single IN_SCOPE blocker P0-AQ-FIN-F6-DELIVERED-ARTIFACT - the delivered-artifact branch does not call _mark_turn_text_replied, so a '?' message with a delivered video/file and an empty Writer creates an unanswered_question follow-up and a later second text; other rows PASS incl. lore gate and hardcode removal. Narrow fix in flight ses_dee68f0a9ffenCg6Z9VnalRK4m, then re-review. | 2026-11-25 F6 corrective on the same branch: new tip 6f8b2dfad marks the delivered-artifact turn as answered via the existing _mark_turn_text_replied (no new flag/state), covers image/download_media/generate_image/edit_image, F6 kept (negative control). New file 15 passed; RED on 7b936d75c only for the ? variant (1 failed/14 passed); affected suites 764 passed/2 pre-existing. Narrow re-review r2 in flight ses_dedf4de85ffeUf4eBHTfKgZmX6. | 2026-11-25 lane A re-review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 3148dbd8875fcffad8bec517537dcb246d7ee3973e7f99d659f71b94ddb3c15d): P0I-FIN-01 satisfied, all lane-A rows PASS; P0I-HARD-01/02, P0I-LORE-01/02, P0E-RECOV-01, P0E-NODUP-01 PASS, P0E-STATE-01 PASS with documented residual. Candidate 6f8b2dfad is ready for the P0 release train; rows move to REVIEW until deploy evidence exists. | 2026-11-25 P0 lane C (P0I-GOAL-01/02) candidate 542f54820 under review ses_dedbfe383ffeBx3Cfxp65cllQH; assembly note: lane C edits direct_l1.py, the L1 canon, tool_schemas.py, prompt_migrations.py, prompt_registry.py - if a sibling lane also edits build_l2_plan_block or the canon, merge as one ladder head. | 2026-11-25 P0 release 2.58.247 assembled on release/p0-2.58.247 from the deployed 78abc866c: final HEAD f2cb38c84, 13 commits / 0 merges; 43 of 48 lane files byte-identical, direct_chat_service.py (A+B) and direct_l1.py (C+A) are exact clean three-way merges with disjoint seams, structured_partial_from_result stays removed, 15/15 anchors present; single canon head EVR6->P0GM (active ce6931304b24, factory 10efa51a8dae); bump 2.58.247; tests 2826 passed / 17 failed, all 17 identical on the base; assembler corrective A247-ASM-F1 (9f5813084) adjusts only expected strings in two tests, product bytes untouched. Delta review in flight ses_ded72d649ffeXEs20Opxb4uBKn. | 2026-11-26 2.58.247 DEPLOYED exact f2cb38c84 (deploy evidence sha dc817ff2d802fe66e1fdb2e76eb6353545da658938871bd3d0a41703a6b77146): identity verified_deployed, health 200 both, NRestarts 0, DDL 0, 18 pins 2.58.247, effective canon fac:ce6931304b24(l1-planner-final-goal) with seal empty and factory 10efa51a8dae, no integrity_reject, structured_partial_from_result absent from the served services/, tick fires, summary DM/group correct, embedding untouched, backup keep=2, 51.8 GB free. P0 rows bound VERIFIED on this evidence. New non-blocking signal R247-DEP-N1 (11 empty-input embeddings 400 clustered around media-without-text) recorded for bounded triage. | 2026-11-26 trigger/force lane built on fix/p0-trigger-force from the deployed f2cb38c84: candidate 4e5374536 (evidence c7a8931a8, content a40880161). Removed every forced-text mechanism on the direct path (force_reply_required + matrix/DecisionContext fields, TRIGGER_FORCE_KEYWORD, FORCE_LINE and its L1 injection, pre-set ACTION_REPLY/REASON_FORCE_DIRECT and its counter, the post-L1 override, the service's own second regex and reclassification, keyword-derived DeliveryPolicy(force_reply)). Provenance now comes from a single `command_prefix.own_message_text()` (forward with any forward_origin makes the text not-own, bot messages are not own text, blockquote spans removed) and one `_direct_trigger_type()` decision passed to `handle(trigger_type=...)`. L1 reply/silent/react execute as chosen; silent after a genuine address uses the existing 🗿; broken L1 goes to recovery. New file 20 passed, base 14 failed/6 passed; legacy suites identical on base. Independent review r1 in flight ses_decf822a5ffeXEhu0SKfTafRk3. Media F1 (phantom intent for non-visual media) built on this tip in a separate lane because it shares direct_chat_service.py. | 2026-11-26 trigger/force review r1 NEEDS_FIXES (artifact sha b200acca8e959b106093dbd4b371952043ff08ffefe1c6488296723964a20960): all rows PASS except P0T-PROV-01's consumer propagation - the trigger label rename to `keyword` was not reflected in `test_rlr_observability` and `test_direct_llm_decision_asap32` (they still encode the removed forced reply: candidate 3 failed vs base 40 passed); no forced-reply path remains. Narrow fix in flight ses_ded186f3cffehgIXVIBT37AqK6, then a delta re-review. | 2026-11-26 trigger/force corrective for P0T-R1-F1: new tip f6d7f4fc1 (code bbc051fe9). Trace label consumer updated to keyword; the forced-reply decision test replaced by test_keyword_does_not_hard_gate_reply (injected REACT executes, no text) plus test_explicit_request_still_gets_text_reply; web dictionary gets keyword, legacy force_keyword kept for old traces; evidence corrected that direct_force_reply_total still increments on the reply-to-bot branch (a label, not a forced text). Two consumer files 20 passed (base 19), new file 20 passed, 23-file batch 861 passed / 1 pre-existing. Delta re-review in flight ses_decdcbbe7ffepWs14q0F98Icec. | 2026-11-26 trigger/force re-review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 3126cec35e29b1a02b532fccdbce4d1c77bd4a66fc4cc1f7ada752c9cf51bdfe): P0T-R1-F1 closed, all rows PASS, lane release-ready; candidate f6d7f4fc1 joins release 2.58.248. | 2026-11-26 release 2.58.248 assembled on release/p0-2.58.248 from the deployed f2cb38c84: final HEAD b01138b55 (tree 3b857f29e, code c3887d0cb), 11 commits / 0 merges; 35 slice files - 34 byte-identical to their slice tips, direct_chat_service.py (trigger/force + media F1) is a clean three-way merge blob dc1583af1 with both sides alive; bump 32 files/35 lines; tests 2922 passed / 13 failed all identical on base; manifest 2.58.248. Delta review in flight ses_decadc194ffeznQhVPf68gyAJi. | 2026-11-26 2.58.248 DEPLOYED exact b01138b55 (deploy evidence sha 78697cfc5593d5ea37c65fd7001d6c543a9b2739d5363118d3096c1101f15fd8): health 200 both, identity verified_deployed, NRestarts 0, DDL 0, Settings 477, prompt canon unchanged, new keyword-provenance/media/empty-input code present in the served tree, embedding untouched, 601 s observation with 0 embeddings 400 and 0 cooldowns, backup keep=2, 51.06 GB free. P0 addendum rows P0T-OWN-01/02, QUOTE-01, PROV-01, KEEP-01, FORCE-01, SILENT-01, REACT-01, RECOV-01, TASK-01 and P0T-MEDIA-01 bound VERIFIED on this evidence; P0T-REPLY-01 stays PENDING (no live multi-media turn). | 2026-11-26 UR-F remaining rows built on feat/ur-f-params from the deployed b01138b55: candidate 90f4114f3, evidence sha 1d147ed1. UR-21 removes the two no-op params from editing and drops the client-side applicability list (every field now carries eff); UR-22 adds the additive backend eff.readonly axis and reads the Initiative mode from modules[].gate/state (env wins); UR-29 and UR-RES-07 verified as already satisfied with proof, plus an honest-mode fix for the latter. Tests: base 9 failed/27 passed -> 36 passed; suites 201/1 and 361/1 pre-existing; JS harnesses OK with the same 7 pre-existing failures; Playwright URF-VISUAL-OK at 1440/390. Review r1 in flight ses_dec39f3b7ffejQk5FOrk86iKFJ. | 2026-11-26 UR-F review r1 NEEDS_FIXES (artifact sha a7526c38eb4a0989cca66883b1449ca9fb4fa0d307e46f2010ffb47e48ffcfb8): UR-21/22/29 PASS, UR-RES-07 FAIL - the status chip still derives from data presence on two cards (badge 'действует' while the line says off/factory). Narrow fix in flight (ses_dec6afb12ffeEPyBweIB86AjMp): status from the actual effective state for every card, chip from status, disabled-case assertions, evidence corrections. | 2026-11-26 UR-F corrective for URF-R1-F1: new tip 55cd1b4b3 (prev 90f4114f3), evidence sha f7fdea23. Every card status now comes from the actual effective state (modeItemStatus/speechModeStatus/moduleModeStatus with item fallback); the chip renders only from mode.status (active/off/blocked/inactive/null -> действует/выключено/заблокировано/не применяется/нет данных); dead mode.available and __uiHidden checks removed; visual harness stub now passes real effective_meta and asserts выключено/выключено/заблокировано. RED on 90f4114f3 (status undefined vs line выключен), GREEN: 36 passed, JS OK, Playwright URF-VISUAL-OK with consistent chips. Delta re-review r2 in flight ses_dec13136affef0fFg1Qhk4P8Jm. | 2026-11-26 UR-F re-review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 238d60e00d9553f6f2630009edb03213b4c6ab948b6d7c1e98719311957107cb): chip fix closed, UR-21/22/29/RES-07 all PASS, release-ready. Candidate 55cd1b4b3 enters release 2.58.249. | 2026-11-26 release 2.58.249 assembled on release/ur-f-2.58.249 from the deployed b01138b55: final HEAD af8de2ac6 (tree 870b44ae6), 8 commits / 0 merges, slice tree equals 55cd1b4b3 before the wave (34/34 slice files byte-identical), bump 32 files/35 lines byte-reversible, manifest 2.58.249. Assembly found and fixed a derived-artifact gap (param_catalog.tsv/screen-map/frozen hash + hidden-count pin) in d0255693e by re-emitting with the standard generator; 3 tests were red without it. Tests: 36, 201/1, 233/1, pins 855/5, JS catalog 131/7 - all remaining failures identical on base. Delta review in flight ses_debf03b69ffeuQ20oq8nk65J57, with instructions to judge d0255693e as the critical item. | 2026-11-26 2.58.249 delta review APPROVED_FOR_DEPLOY (artifact sha bb6fa49ef1ab1a0fdf163e14db107a2a7293431fefb217ca335128888d3f9779): d0255693e judged a correct standard re-emission (generator --check exit 0, pins recomputed from bytes, hidden 17->19), slice byte identity and bump verified, no new failures. DevOps deploy in flight ses_debe6930affe8WX0xQYneeuMm4. | 2026-11-26 2.58.249 DEPLOYED exact af8de2ac6 (deploy evidence sha 792a4b16e78f80dab6987ec898fe3654c3f209c163f7cbf8d9dc850509af27f3): UR-F rows bound VERIFIED - UR-21 (both no-op params hidden from /api/config and params-meta, POST 422, values readable), UR-22 (backend eff.readonly + real Initiative mode, env over KV), UR-29 (single IANA input, no legacy offsets), UR-RES-07 (mode chip rendered from mode.status in the served bytes). Prompt canon and embedding untouched, DDL 0, NRestarts 0, backup keep=2, 51.03 GB free. F8 artifacts re-derived with the standard generator (hidden 17->19). | 2026-11-26 UR-G/UR-B remaining rows built on feat/ur-gb-rows from af8de2ac6: candidate 6d10d35de, evidence head 2837a719f. UR-RES-01 implemented - an initiative turn now starts the same turn trace (flow=initiative, l1 with the same fields, real tool phase, delivered coverage, honest skipped when it ended at L1) because direct_turn_context had no initiative trigger; UR-30.2, UR-07.3, UR-17.7, UR-17.8 proved already satisfied with discriminating tests (composite frozen-clock trace, structured results with source/limitations and honest empty-result boundary, tools visibility + exactly one real provider call). New tests 11 passed; base RED only for UR-RES-01 (2 failed). Residuals: dialogic phrasing is a live-model property (agent-owned live turn), second initiative L1 attempt appears as separate initiative_l1_decision, yesterday-quote depends on budget allocation covered by UR-C/UR-23. Review r1 in flight ses_deb8ae678ffenl0ElYbgKFje6D. | 2026-11-26 UR-G/UR-B review r1 NEEDS_FIXES (artifact sha 9da4c9e81dcb023e60f9acf46f84026e3307b755a097664495084fe6fe84b792): blocker URGB-R1-F1 - the initiative turn writes no delivery stage and its context declares success before the send, so a failed send leaves a success trace; react closes as skipped. UR-30.2/07.3/17.7/17.8 recommended VERIFIED. Narrow fix in flight (ses_debbf8cc0ffeOp8XishEATn1zA). | 2026-11-26 UR-G/UR-B corrective for URGB-R1-F1 built: candidate 8929f04cb (prev 2837a719f) - _initiative_finish routes every handle_initiative exit through a truthful terminal delivery/stop, context emitted after the terminal state, finally safety net with terminal_state(), react recorded as reacted/channel=react; 3 new discriminating tests RED on the previous tip and GREEN now (6+8 passed), 19 regression suites green, pre-existing QRNG failures identical on base. Narrow delta re-review r2 in flight ses_deb8ae678ffenl0ElYbgKFje6D. | 2026-11-26 UR-G/UR-B re-review r2 APPROVED_FOR_RELEASE_PREPARATION (artifact sha 6f7114e84cd418b6aa2461357c960b7867eb4566762a998237328d703560713c): F1 closed - every handle_initiative exit has a truthful terminal delivery/stop, context matches reality, react counted as delivery; rows UR-RES-01/30.2/07.3/17.7/17.8 PASS and enter release assembly. | 2026-11-26 release 2.58.250 assembled on release/ur-gb-2.58.250 from deployed af8de2ac6: HEAD 9b1071bff (tree c03f90e6d), 7/7 slice files byte-identical to 8929f04cb, bump 32 files/35 lines reversible, param_catalog 0-diff and registry --check OK, manifest 2.58.250/previous af8de2ac6, tests slice 14 + neighbours 135 + direct 203 + evol 143 green with base-identical pre-existing failures. Delta review ses_deb565153ffeCOWaX1ipm6hZPs in flight. | 2026-11-26 2.58.250 delta review r1 NEEDS_FIXES (artifact sha 45e04fe8df6251d71391bf2f345bfbf875d3c88f8d51db45179878847d816422): F1 false success on a refused Telegram reaction, F2 terminal context not persisted for outcomes outside the mca-13 vocabulary. Assembly itself verified clean (lineage, byte identity, bump, registry, manifest); narrow fix routed to the slice branch. | 2026-11-26 F1/F2 corrective built on feat/ur-gb-rows tip dcbe2bf18: reaction success only on REACTION_OK (a refusal returns silent with the actual reason code, no manifest/attempt written), mca-13 outcome mapping (error->failed, reacted->success), emit_context returns the accepted event and sets the flag only after built is not None with a retry in close(). Tests strengthened to assert the built event instead of intercepted kwargs: 7+8 passed, RED on 8929f04cb 3 failed/4 passed. Release branch update with the picked fix in flight ses_deb67df3dffe0mJeDC3a7D0yfA. | 2026-11-26 release 2.58.250 updated with the F1/F2 fix: new tip a64ecb89b (tree a77e3a23e, code candidate 6cb4026f6), 8 commits above base, 8/8 picked files byte-identical to dcbe2bf18, bump unchanged 32/35 with no overlap, param_catalog identical to base with registry --check OK, manifest on the final tip, tests 15 + neighbours 135 + direct 203 + evol 143 green with base-identical failures. Delta re-review r2 in flight ses_deb565153ffeCOWaX1ipm6hZPs. | 2026-11-26 2.58.250 delta re-review r2 APPROVED_FOR_DEPLOY (artifact sha f17a2697e293f59c0446caf2d8a94957b8e1119a2dbe12f34fead89890165f69): F1 and F2 closed and independently reproduced (all reaction branches, off-vocabulary context outcome + close() retry), 3/4 mutations killed (M3 documented as a covered discrimination limit), lineage/bump/manifest verified. DevOps deploy of a64ecb89b next. | 2026-11-26 DevOps deploy of 2.58.250 (a64ecb89b) in flight ses_deb1eca5dffeSqCfrm3iIQZwhy with the full postdeploy gate (health/identity/DDL/schema, catalog + Settings, served bundle pins, prompt canon, embedding, secrets, backup keep=2, inspector projection of an initiative chain, rollback dry-run to af8de2ac6). | 2026-11-26 2.58.250 DEPLOYED exact a64ecb89b (deploy evidence sha 69375e1b2d48c35131a4bee05d372dab072b2cc1e2b1584e540dbbc90e733e5e): UR-G/UR-B rows bound VERIFIED - UR-RES-01 (an initiative turn now writes one trace with L1 -> tools -> delivery -> context and every terminal exit is truthful), UR-30.2 (frozen-clock composite trace proof across Direct/Initiative/Factcheck/Summary), UR-07.3 (structured tool results with source and limitations, an honest empty-result boundary), UR-17.7 and UR-17.8 (tools visibility and one real provider call, honest boundary without invented research). Prompt canon and embedding untouched, DDL 0, NRestarts 0, catalog and Settings unchanged, backup keep=2, 50.85 GB free. Honest limitation: no initiative turn occurred during the observation window.",
@@ -5830,7 +6048,7 @@
    "blocked_by": [
     "unified-reply"
    ],
-   "queue_position": 11,
+   "queue_position": 13,
    "source_path": "plans/owner_inputs/2026-11-05-pvr-fc-corrective-01.md",
    "source_sha256": "671E6711CA9408501CAEB306AA5FEB37BB9F7C54D48C15410915567EAC8ED078",
    "maps": [
@@ -5859,6 +6077,12 @@
      "from": 8,
      "to": 9,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 11,
+     "to": 13,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
@@ -5873,7 +6097,7 @@
    "coverage_complete": true,
    "source_note": "GoodMorning: причина «новые медиа не появляются» + квантовый выбор медиа и подписи через существующий контур mca_random_source. Карта 6 required (GM-01..06) + 3 context, 3 среза GM-DIAG -> GM-DRAW -> GM-COMPAT, план-гейт EXIT 0 @56b7b29f. Реализация 9e8e4381 на независимом ревью. Факт по коду: relay сканирует каталог на каждую отправку (кэша нет), пул подписей был константой; вероятная причина «новые медиа не видно» — файлы не доехали на сервер (8 из 14 untracked в репозитории), проверяется строкой scanned ... found N files на проде.",
    "updated": "2026-11-05",
-   "queue_position": 31,
+   "queue_position": 30,
    "priority": "P3",
    "blocked_by": [],
    "position_status": "fork",
@@ -5901,6 +6125,12 @@
      "from": 28,
      "to": 29,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 31,
+     "to": 30,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Доброе утро: квантовый выбор медиа и подписей"
@@ -5911,7 +6141,7 @@
    "title": "Удалить поведенческие удавки, сохранить целостность системы",
    "status": "PENDING",
    "priority": "P1",
-   "queue_position": 12,
+   "queue_position": 14,
    "blocked_by": [
     "unified-reply",
     "pvr-fc-corrective-01"
@@ -5953,6 +6183,12 @@
      "from": 9,
      "to": 10,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 12,
+     "to": 14,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
@@ -5968,7 +6204,7 @@
    "blocked_by": [],
    "updated": "2026-11-05",
    "source_note": "REMOVE-LEGACY-REPHRASING v2.0: 162 обязательные строки (112 строк экстрактора + 77 manual, 27 context), 8 срезов, план-гейт 0 ошибок. Сериализация: RLR-01-ROUTE -> RLR-02-LEGACY -> RLR-03-FORMCONTRACT -> RLR-04-REROLL -> RLR-06-OBSERVABILITY, затем RLR-07-PROOF и RLR-08-DOD; независима только backend-часть RLR-05-ADMIN (UI после UR-F/PVR). Преемственность: UR-15 (post-L2 retry), свободные retry BGS-04 и детектор BGS-04.10 сужены до явных трансформаций; BGS-01/02/03 подтверждены без изменений.",
-   "queue_position": 32,
+   "queue_position": 31,
    "priority": "P3",
    "position_status": "fork",
    "queue_fork": {
@@ -5998,6 +6234,12 @@
      "from": 29,
      "to": 30,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 32,
+     "to": 31,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "title": "Удаление старой перефразировки"
@@ -6012,7 +6254,7 @@
    ],
    "coverage_complete": true,
    "source_note": "ПОРТ master 571a5737 (id в master был `evol-reply-context-integrity-01`). Здесь id занят 285-строчным эпиком EVOL-REPLY-CONTEXT-INTEGRITY-01 v5 (plans/features/evol-reply-context-integrity-01/), поэтому срез RCI-01..05 зарегистрирован отдельным id. Привязку итогового id и учёт строк решает Orchestrator/PM. | Production Reply→FactCheck context-loss. Карта plans/features/evol-reply-context-integrity/requirements-map.json (5 строк, plan-gate errors=0). Кодовая потеря в ambiguity-ветке независимо подтверждена на HEAD 8bb2800f; реальные Telegram ID/трасса продакшена остаются PENDING_EXTERNAL. | Renamed from a near-collision with the pre-existing epic task `evol-reply-context-integrity-01` (285 rows, different deliverable).",
-   "queue_position": 21,
+   "queue_position": 46,
    "priority": "P3",
    "blocked_by": [
     "evol-reply-context-integrity-01",
@@ -6057,6 +6299,12 @@
      "from": 18,
      "to": 19,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 21,
+     "to": 46,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "updated": "2026-11-24"
@@ -6072,7 +6320,7 @@
     "plans/features/fc-trust-01/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 9,
+   "queue_position": 1,
    "blocked_by": [],
    "source_note": "Registered 2026-11-11 from the owner's appended section (current_task.md lines 10750-11043). Requires a PM requirements map and an explicit reuse analysis of PVR-FC-CORRECTIVE-01, FCP-01..07, ASAP-FC and EVOL before any implementation; prerequisite verification of HEAD, deployed SHA, active settings and existing artefacts is part of the first execution step, not an audit phase.",
    "priority": "P0",
@@ -6093,6 +6341,12 @@
      "from": 6,
      "to": 7,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 9,
+     "to": 1,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ],
    "active_work": " | 2026-11-27 dependency check (readiness artifact sha256 f96a16e48800317488b438a8c832d7aef090a6e84f38bc6b60311fc85b5a9fe8): dependency marked satisfied - the FC map has 161 rows and VMQ/self-diag appear only in FCT-209 (owner ordering) and FCT-224 (regression ban); no mandatory FC row consumes a VMQ/self-diag capability, so the blocker was procedural. Delivered and confirmed: MAN-Q-07 VERIFIED on production c974d3b81, QRNG child map 27 VERIFIED / 9 live / 3 external IBM, SD1-D6-16 and D6-19/D6-20 delivered. First slice FCT-S2-TARGET (FCT-022/101-106/701) with precursors FCT-S0-CAUSE and an Architect freeze of FCT-S1-CONTRACT. S1 freeze dispatched: the normative factcheck pipeline (three paths exist today), reply-hint to original resolution, caption/forward precedence over Vision, album element anchors with one claim per repeated thesis, UID instead of display name, and chat text not treated as external evidence. | 2026-11-27 FCT-S1 contract frozen (artifact sha256 29a29052): one ingress, normative v2 executor with temporal parity when the flag is off, TP1..TP8 target precedence, normalized-segment dedup with claim_count=1 and ordered anchors, no new flag, and 13 reviewer mutations. The Architect corrected two readiness errors: the code anchors belong to the deployed SHA (factcheck.py is 1363 lines there, not the 544-line planning copy) and factcheck_service.py does overlap S4, so the sequence and symbol split carry the separation. Builder implementation of FCT-S2-TARGET dispatched on feat/fct-s2-target from c974d3b81. | 2026-11-27 FCT-S2-TARGET candidate on feat/fct-s2-target tip ceda222ce (base c974d3b81): TP2 structural hint lookup, hint_resolution, forward_source without author_name, one trace per ingress, six named symbols in factcheck_service.py only, 27 contract tests, 343/343 on eleven adjacent sets, 778 passed on the full factcheck set, 17 failed/10 passed RED on base, 14/14 mutations killed and flag parity across 23 fields. Independent review r1 dispatched. Parks: effective prod flag not queried, S4 paraphrase/evidence independence, hidden forward not observed, defaults and ingress untouched. | 2026-11-27 FCT-S2 review r1 NEEDS_FIXES (artifact sha256 a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90): one blocking finding F1 - claim_anchor_ids emits one anchor per segment in insertion order ([71] for the 3-carrier counterexample and [72,71] when the reply targets a later element), while the contract requires all member tg ids sorted ascending because the trace is the only acceptance surface. The same lane is fixing it: emit all members sorted, assert (71,72,73), add a reply-to-last-element test, keep claim_count semantics, re-run mutations and add an anchor-dropping mutation. Reviewer also killed 8 of 9 mutations and confirmed write scope and flag parity; four backlog notes (reply-addressed element in members, non-structural hint values unasserted, chat/channel origin unasserted, attribute-level dedup RED). | 2026-11-27 FCT-S2 corrective r1 on tip 70e03c97f: claim_anchor_ids now emits all member tg ids of the collapsed segments sorted ascending (with the honest single-anchor fallback), so the §7 counterexample shows [71,72,73] with claim_count=1 and a reply to a later element no longer inverts the order; B1 fixed cheaply for buffered captions with a durable row and left honest for the same-turn window. 30 slice tests, 343/343 adjacent, 781 passed full factcheck, base RED 20/10, M4/M5/X2/X3/X4 killed, flag parity unchanged. Bounded re-review r2 dispatched. | 2026-11-27 FCT-S2 re-review r2 APPROVED_FOR_RELEASE (artifact sha256 cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce): F1 closed - _claim_anchor_ids emits the deduplicated sorted union of segment members with the single-anchor fallback only when there are no anchors at all, claim_count untouched. The reviewer's own probes give [71,72,73] for the §7 case with a reply to 71 or 73, [71,72] for two theses with a reply to 72, [71,72,73,74] for four carriers, and confirm the flat list loses the segment-to-carrier association but the contract does not require it. B1 durable case fixed and covered; the same-turn window without a durable row degrades wholly (album_incomplete) and cannot be observed by this row, noted as B5. Mutations X3/X2/X4/M4/M5 all killed, X1 remains backlog B2. 30 slice tests, 343 adjacent, 781 full factcheck, base-RED 20/10 explained by three new tests. Release 2.58.257 with this candidate and the MEM-07 fix dispatched.",
@@ -6147,7 +6401,7 @@
     "plans/features/web-search-quality-01/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 10,
+   "queue_position": 7,
    "blocked_by": [
     "fc-trust-01"
    ],
@@ -6179,6 +6433,12 @@
      "from": 7,
      "to": 8,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 10,
+     "to": 7,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
@@ -6193,7 +6453,7 @@
     "plans/features/p0-init-meme-ux-diag/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 5,
+   "queue_position": 42,
    "priority": "P0",
    "blocked_by": [],
    "blocker_sources": {},
@@ -6223,6 +6483,12 @@
      "from": 2,
      "to": 3,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 5,
+     "to": 42,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
@@ -6237,7 +6503,7 @@
     "plans/features/vision-context-unify-01/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 43,
+   "queue_position": 39,
    "priority": "P3",
    "priority_label": "planned",
    "blocked_by": [],
@@ -6265,12 +6531,18 @@
      "from": 40,
      "to": 41,
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
+    },
+    {
+     "at": "2026-11-27",
+     "from": 43,
+     "to": 39,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
     }
    ]
   },
   {
    "id": "smart-execution-reliability-01",
-   "queue_position": 3,
+   "queue_position": 6,
    "priority": "P0",
    "status": "PENDING",
    "execution_state": "parked_evidence",
@@ -6754,7 +7026,15 @@
    },
    "title": "Надёжность умного исполнения: бюджеты, инструменты и доказательства",
    "position_status": "engineering_complete",
-   "status_note": "2026-11-27: all required rows of the epic are VERIFIED except SFC-5-10, which stays READY_FOR_LIVE with an explicit precondition (production has no numeric saved limits.factcheck_*, so the saved-budget-not-enforced transition needs a real saved value). Engineering scope of the epic is complete; the remaining item is a non-blocking future observation."
+   "status_note": "2026-11-27: all required rows of the epic are VERIFIED except SFC-5-10, which stays READY_FOR_LIVE with an explicit precondition (production has no numeric saved limits.factcheck_*, so the saved-budget-not-enforced transition needs a real saved value). Engineering scope of the epic is complete; the remaining item is a non-blocking future observation.",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 3,
+     "to": 6,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "vmq-memory-cognitive-research-01",
@@ -6767,12 +7047,12 @@
     "plans/features/vmq-onto-01/requirements-map-cognitive-research-2026-11-24.json"
    ],
    "coverage_complete": true,
-   "queue_position": 45,
+   "queue_position": 47,
    "priority": "P3",
    "priority_label": "planned",
    "blocked_by": [],
    "blocker_sources": {},
-   "execution_state": "done",
+   "execution_state": "completed",
    "position_status": "fixed",
    "position_basis": "owner direction 2026-11-20: separate bounded research, nonblocking; must not block TIME-03 or independent tasks",
    "queue_note": "Сравнить Hindsight, EverMemOS, HeLa-Mem, A-MEM, Graphiti, RecMem и исследования эпизодической памяти 2025-26 с существующими EpisodeService, Memory Communities, GraphRAG, VMQ, SourceRef и единым retrieval; определить подтверждённые разрывы, минимальные улучшения, стоимость и метрики; выпустить короткий engineering doc. Не создавать новое хранилище/поиск/эмбеддинги/LLM, не перестраивать apinet, не вводить synthetic forgetting. Не блокирует TIME-03 и независимые задачи.",
@@ -6780,7 +7060,7 @@
    "nonblocking_note": "Research separate/nonblocking; TIME-03 is the current mandatory work; no new epic/queue/gate.",
    "planned_evidence": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
    "created": "2026-11-20",
-   "updated": "2026-11-25T16:45:00+12:00",
+   "updated": "2026-11-27T20:45:00+12:00",
    "result_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
    "result_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
    "review_note": "2026-11-25 independent review r1 APPROVED (plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md, sha256 f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22): 7/7 rows covered, code grounding verified on 26b8880c and the deployed 5621bda8d, references verified, 0 blocking, 7 non-blocking (NB-1 RC7 story->message-anchor bridge errata recorded in backlog).",
@@ -6807,7 +7087,16 @@
       ]
      }
     ]
-   }
+   },
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 45,
+     "to": 47,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ],
+   "delivery_gate_ref": "plans/features/vmq-onto-01/evidence/mem07/delivery-gate-nondeployment-2026-11-27.txt"
   },
   {
    "id": "p0-history-coverage-temporal-egress-01",
@@ -6820,7 +7109,7 @@
     "plans/features/p0-history-coverage-temporal-egress/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 52,
+   "queue_position": 12,
    "priority": "P0",
    "priority_label": "owner_directed_next_corrective",
    "blocked_by": [],
@@ -7058,7 +7347,15 @@
    "acceptance_state": "33 VERIFIED / 4 REVIEW / 0 PENDING on the 37 required rows (HC-COV 11/0, HC-TIME 12/0, HC-EGRESS 3/0, HC-ACCEPT 7/4); open REVIEW: HC-ACC-HISTORY and HC-ACC-PAIRED (honest partial: read-only snapshot cannot prove an unknown ingestion gap), HC-ACC-FREE-SPEECH and HC-ACC-NO-OBJECTIVITY (not_executed: external LLM HTTP 402 insufficient_balance). Release gate errors=4 exactly those rows; plan/review/deploy gates 0. Delivery not claimed. Binding artifact evidence/release-2.58.226/binding-2026-11-21.md (master 77cc9ee05).",
    "status_note": "2026-11-27: инженерное поручение закрыто по прямому указанию владельца. Оставшиеся строки — READY_FOR_LIVE/REVIEW живые наблюдения или внешние условия; они не помечены VERIFIED и не являются незавершённой инженерией. Задача остаётся в статусе WAITING_EXTERNAL только потому, что эти строки фактуально не подтверждены.",
    "engineering_closed_at": "2026-11-27",
-   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и подтверждена (33 VERIFIED). Четыре открытые строки требуют либо доказуемого разрыва ингеста/утверждённой фикстуры, либо оплаченного реального текстового вызова (HTTP 402); это внешние условия, а не незавершённый код. Строки остаются REVIEW с честной причиной."
+   "engineering_closure_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и подтверждена (33 VERIFIED). Четыре открытые строки требуют либо доказуемого разрыва ингеста/утверждённой фикстуры, либо оплаченного реального текстового вызова (HTTP 402); это внешние условия, а не незавершённый код. Строки остаются REVIEW с честной причиной.",
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 52,
+     "to": 12,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "p0-embed-503-failover",
@@ -7071,7 +7368,7 @@
     "plans/features/p0-embed-503-failover/requirements-map.json"
    ],
    "coverage_complete": true,
-   "queue_position": 47,
+   "queue_position": 48,
    "priority": "P0",
    "priority_label": "owner_directed_urgent_corrective",
    "blocked_by": [],
@@ -7151,7 +7448,15 @@
     "source_sha256": "034360070dd14438a3f6a6afdcf23a3b7e5def9149cccc501a0894702a7fa3ec",
     "status": "VERIFIED",
     "note": "Narrow postdeploy corrective; original P0 verdict is not a whole-project claim."
-   }
+   },
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 47,
+     "to": 48,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ]
   },
   {
    "id": "p0-embed-503-failover-postdeploy",
@@ -7164,7 +7469,7 @@
     "plans/features/p0-embed-503-failover/requirements-map-postdeploy.json"
    ],
    "coverage_complete": true,
-   "queue_position": 48,
+   "queue_position": 49,
    "priority": "P0",
    "priority_label": "owner_directed_postdeploy_corrective",
    "blocked_by": [],
@@ -7180,7 +7485,7 @@
    ],
    "queue_note": "Owner postdeploy corrective: verify deployed SHA/PID/process, reconstruct 3-5 failed attempt sequences, check _mark_transport_failure early-return (failed primary left without cooldown when other credentials temporarily unavailable), effective hot-config, credential health/quota/pool/process count, why Google fallback did not serve, real production write+KNN+backlog before/after. Fix only confirmed defect; no MSI admission change, no model/index/new breaker; honest degraded mode; E-TRUNC/E-LAG untouched.",
    "created": "2026-11-22",
-   "updated": "2026-11-22T08:55:00+12:00",
+   "updated": "2026-11-27T20:45:00+12:00",
    "acceptance_state": "PD-BACKFILL-01 closed on 2.58.232 @ 462568ed7: vec 32 164 -> 32 364 (>32 014), eligible missing 4 510 -> 4 395 (<4 660), startup P2 probe re-embedded 200 facts, tick 01:02 one primary attempt and no spin/new 503 series, KNN fact 32843 rank1/distance 0.0. 12/12 rows VERIFIED. External boundary: apinet 503; Google 429 kind=spend re-parked until 2026-11-23T00:05Z; remaining 4 395 not drained in this window; no continuous self-heal claim. PM binding 45aa78b79.",
    "active_work": "2026-11-22: postdeploy corrective REVIEW after production smoke. 200 real vectors via Google fallback (0 via primary), KNN hit, backlog down 200; then external Google 429 spend parked until 00:05Z, tick #2 no Google due to credential cooldown (N01), no spin. c5 park+probe fix is live in 2.58.231. One passive read-only check after 00:10Z remains; C2 is the next slot.",
    "convergence": {
@@ -7208,7 +7513,16 @@
       "blocking_findings": []
      }
     ]
-   }
+   },
+   "queue_history": [
+    {
+     "at": "2026-11-27",
+     "from": 48,
+     "to": 49,
+     "why": "owner directive 2026-11-27: restore P0 engineering priority; PM audit 1c830ad920a946a7609e5079624e3679ad4b0cddc657e8f4cac598ed27cd3e5c"
+    }
+   ],
+   "delivery_gate_ref": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/delivery-gate-2.58.231.txt"
   }
  ],
  "owner_inputs": [

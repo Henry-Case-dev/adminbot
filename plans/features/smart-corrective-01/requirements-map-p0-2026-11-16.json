@@ -1420,5 +1420,16 @@
     "engineering": "PASS",
     "acceptance": "PENDING_FUTURE_EVIDENCE",
     "note": "27 engineering rows VERIFIED from component and deploy evidence; SC-P0-MD-01 reclassified from REVIEW to READY_FOR_LIVE by the Orchestrator for delivery-stage parking because only live Telegram rendering remains; E1-E4 remain READY_FOR_LIVE. No row is marked VERIFIED without candidate-bound proof."
-  }
+  },
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+      "deployed_commit": "8e68e48b8b13022e1361903701d3f1508ae2a911",
+      "ref": "Deploy 2.58.207 — identity/health/schema at deployed SHA 8e68e48b8 (SMART P0 corrective)",
+      "observation": "Deployed 2.58.207 on exact 8e68e48b8b13022e1361903701d3f1508ae2a911 (content tip 1519ec04), version 2.58.207, rollback 6a878fec (2.58.206), DDL 0, schema 47; deploy.md records identity, health and schema evidence for that release. Independent per-row Reviewer approval for the P0 map is NOT present in the repository: the delta-review verdict exists only as a transcription in plans/workflow_state.md, so this map is not certifiable until a real Reviewer artifact is committed.",
+      "artifact_path": "plans/features/smart-corrective-01/evidence/release-2.58.207/deploy.md",
+      "artifact_sha256": "5269c5df871fcc97706a54064c16e0cb07ebb35dadfb0692e8ba45eeb1733273"
+    }
+  ]
 }

@@ -1,0 +1,7 @@
+# vmq-memory-cognitive-research-01 — whole-map strict delivery gate (non-deployment)
+# command: python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/vmq-onto-01/requirements-map-cognitive-research-2026-11-24.json --stage delivery --repo C:\Code\Python\adminbot --strict-evidence --non-deployment --candidate 4c7b549db52c345918a00046e60034d2904e80a4
+delivery_receipt_v1={"candidate": "4c7b549db52c345918a00046e60034d2904e80a4", "deferred_req_ids": [], "deployed": null, "inputs": {"plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf", "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22", "plans/features/vmq-onto-01/requirements-map-cognitive-research-2026-11-24.json": "274f615dfaa0e4bc4b68684c79a92aacc7212c614593b4ecf84d4090a06e43dc", "plans/features/vmq-onto-01/slice-graph-cognitive-research.json": "2f15ed93327f364268193ca4a4f1991f001d07824572093912c30ee59fdcf852", "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f"}, "kind": "non_deployment", "map": "plans/features/vmq-onto-01/requirements-map-cognitive-research-2026-11-24.json"}
+engineering_delivery=PASS
+acceptance=RUN_RELEASE_GATE
+deferred_req_ids=[]
+stage=delivery inventory=26 manual=7 scoped=7 errors=0

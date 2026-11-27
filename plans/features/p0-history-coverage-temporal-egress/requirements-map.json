@@ -788,7 +788,8 @@
       "current_task_line": 14721,
       "reuse_refs": [
         "plans/features/p0-history-analysis/architecture-contract.md §19 (свобода интерпретации)"
-      ]
+      ],
+      "live_harness_2026_11_27": "Harness для проверки (существующий, отдельный инструмент без изменения продукта): ветка `p0/hc-accept` tip `f0406347a`, файлы `tools/p0_hc_acceptance.py` + `tests/test_p0_hc_acceptance.py` (15 passed), описание `evidence/accept/harness-round1.md`. Команда: `py tools/p0_hc_acceptance.py --code-root <baseline: 1b7d43333 / 2.58.225> --code-root <candidate: 1cc019ad5 / 2.58.226> --snapshot <read-only snapshot 2.58.225.db> --effective-config <effective-config.json> --as-of 2026-11-20T15:14:26Z --chat-id -1002661910336 --tz Asia/Yekaterinburg --scenario-set all --out <dir>`; LLM по умолчанию `--llm stub` (без сети); к�воты/календарные фильтры не вводятся. Снимок открывается `?mode=ro&immutable=1` + `PRAGMA query_only=ON`, sha256 до/после совпадает. Дополнительно на навык: прогон выполняет отдельный исполнитель, эта запись статус не меняет."
     },
     {
       "source_id": "MAN-HC-COV-TRACE",
@@ -1719,7 +1720,8 @@
           "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9"
         }
       ],
-      "current_task_line": 14788
+      "current_task_line": 14788,
+      "live_harness_2026_11_27": "Harness для проверки (существующий, отдельный инструмент без изменения продукта): ветка `p0/hc-accept` tip `f0406347a`, файлы `tools/p0_hc_acceptance.py` + `tests/test_p0_hc_acceptance.py` (15 passed), описание `evidence/accept/harness-round1.md`. Команда: `py tools/p0_hc_acceptance.py --code-root <baseline: 1b7d43333 / 2.58.225> --code-root <candidate: 1cc019ad5 / 2.58.226> --snapshot <read-only snapshot 2.58.225.db> --effective-config <effective-config.json> --as-of 2026-11-20T15:14:26Z --chat-id -1002661910336 --tz Asia/Yekaterinburg --scenario-set all --out <dir>`; LLM по умолчанию `--llm stub` (без сети); к�воты/календарные фильтры не вводятся. Снимок открывается `?mode=ro&immutable=1` + `PRAGMA query_only=ON`, sha256 до/после совпадает. Дополнительно на навык: прогон выполняет отдельный исполнитель, эта запись статус не меняет."
     },
     {
       "source_id": "MAN-HC-COMPAT-REUSE",
@@ -1956,5 +1958,16 @@
     ],
     "binding_artifact": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/binding-2026-11-21.md",
     "note": "Deployed SHA bound from deploy-2.58.226.md/.json (identity verified_deployed). Slice reviews were performed on their approved product candidates; deployed tip ancestry and exact product composition were re-checked by delta-review-r2 (REL-2.58.226-R2). Acceptance round5 ran on reviewed candidate 4bb7e593c + test delta e26ebc163; deploy §1 and delta r2 REL226-N5 state that all acceptance paths are byte-identical after the reviewed REL226-F1 fix. No live-chat or owner QA claim is made."
-  }
+  },
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "deployed_commit": "1cc019ad55bd26f465353ba97588cfc28ead859b",
+      "ref": "Deploy 2.58.226 §1 identity, §5 restart/health/schema/identity, §6 settings-preservation",
+      "observation": "identity=verified_deployed (deployed_sha=checkout_sha=1cc019ad55bd26f465353ba97588cfc28ead859b, dirty=false, previous 1b7d43333/2.58.225, version_provenance consistent); /healthz local+public 200 version=2.58.226, /api/health 200; user_version=48, 130 tables, DDL 0; NRestarts=0 after restart; bot_settings/chat_profiles/prompt_revisions/prompt_activations/roles md5 pre==post; deployed content tip 5dd588201 = reviewed 4bb7e593c + reviewed REL226-F1 fix (REL226-N5 provenance note, acceptance paths byte-identical).",
+      "artifact_path": "plans/features/p0-history-coverage-temporal-egress/evidence/release-2.58.226/deploy-2.58.226.md",
+      "artifact_sha256": "c2dadc25895f0292ff1d6bc19b26691a46158a7c53ce95599af83b9ec2344af9"
+    }
+  ]
 }

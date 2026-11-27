@@ -756,5 +756,16 @@
     "verified_limits": "E503-RECOVERY-01 VERIFIED ограниченно (частичное восстановление 110 строк + механизм; полный drain не заявлен). E503-ROUTE-01 VERIFIED по продукту/пробе; apinet 503 и причина пустого журнала остаются внешними.",
     "review_binding": "Reviewer addendum §8 (session 428843093) — APPROVED_FOR_DEPLOY для c5-seam; §8.4 условия 1–3 выполнены деплоем d86bf66d4. Историческое NEEDS_FIXES (§0–§7, REL230-F1) сохранено.",
     "report": "E503-REPORT-01 закрыт итоговым отчётом binding §5 (postdeploy-обязательство, не predeploy-review)."
-  }
+  },
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+      "deployed_commit": "d86bf66d408266c928e24714c2f5779a4ddf8ebe",
+      "ref": "Deploy 2.58.230 §1 identity/health/schema at deployed SHA d86bf66d4",
+      "observation": "identity=verified_deployed (deployed=checkout=d86bf66d408266c928e24714c2f5779a4ddf8ebe), /healthz 200 version=2.58.230, schema 48, DDL 0, NRestarts=0; MSI-admitted Google fallback wrote vectors, primary 503 path exercised (see §5/§6 of the same deploy artifact).",
+      "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.230/deploy-2.58.230.md",
+      "artifact_sha256": "d60d5aed3a63c965d794b73b2d308c7574517cfa202d7f3704276110a2af9db1"
+    }
+  ]
 }

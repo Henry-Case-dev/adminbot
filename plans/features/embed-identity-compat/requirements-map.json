@@ -2,8 +2,8 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/features/embed-identity-compat/source-2026-10-23.md",
  "source_sha256": "429a986838d5f7539f89517bb2c33e77b9e2007c4bcfeea30264a86b49ff66fb",
- "candidate_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
- "deployed_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
+ "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+ "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
  "owner_amendment_2026_11_24": {
@@ -3422,5 +3422,22 @@
    "MODEL-SWAP-05": "activation only after every target is ready; source-space guard on the real data; no source facts modified"
   },
   "note": "Deployment did not change the embedding model and started no swap; the honest live proof for 03/04/05 requires a real model change performed by agents (not the owner). No VERIFIED claim was made."
- }
+ },
+ "candidate_correction_2026_11_27": {
+  "previous_candidate_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
+  "finding": "Top-level candidate/deployed pointed at e4ee54f3c = release 2.58.113 (2026-10-23), which predates the feature; the real deployed SHA of 2.58.245 is e3467ccb7 per evidence/release-2.58.245/deploy-2.58.245.md.",
+  "evidence_binding_defect": "157 evidence entries are still bound to the stale SHA e4ee54f3c and cannot be re-bound without a candidate-bound re-review; this map is NOT certified and needs evidence reconciliation.",
+  "source": "PM delivery-reconciliation audit 2026-11-27 (plans/features/delivery-reconciliation/evidence/queue-delivery-audit-2026-11-27.md)"
+ },
+ "delivery_evidence": [
+  {
+   "type": "production",
+   "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+   "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+   "ref": "Deploy 2.58.245 — identity/health/schema at deployed SHA e3467ccb7 (MODEL-SWAP-01..05, code-only)",
+   "observation": "DEPLOY OK at e3467ccb7 (tree d4f345054), version 2.58.245, rollback 5621bda8d (2.58.244), DDL 0, migrations 0, schema v48, requirements.txt unchanged; delta review r1 APPROVED_FOR_DEPLOY (sha 688738de) on exact e3467ccb7; no production embedding-model change was executed - MODEL-SWAP-03/04/05 final live proof stays future per owner input 2026-11-24-embedding-vmq-ibm-qrng-ux.md:55.",
+   "artifact_path": "plans/features/embed-identity-compat/evidence/release-2.58.245/deploy-2.58.245.md",
+   "artifact_sha256": "8492bd84085301238ddbf1883a9c5c869ac534f04f3030545a50e621c8561ced"
+  }
+ ]
 }

@@ -1,0 +1,30 @@
+{
+  "schema": "openworkflow-slices-v1",
+  "epic": "VMQ-ONTO-01 / bounded cognitive-memory research (documentation sub-map)",
+  "created": "2026-11-27",
+  "note": "Отдельный граф для документационной под-карты vmq-memory-cognitive-research-01: она не входит в релизную линию эпика и не может делить write_scope с VMQ-R (release gate владеет plans/features/vmq-onto-01/evidence/ целиком). Продуктового кода, зависимостей очереди и релизных рёбер здесь нет.",
+  "slices": [
+    {
+      "id": "VMQ-RSR",
+      "title": "Bounded cognitive-memory research (documentation task, no product code)",
+      "owner_role": "PM (map) / Researcher (document) / Reviewer (independent review r1)",
+      "depends_on": [],
+      "write_scope": [
+        "plans/features/vmq-onto-01/evidence/mem07/"
+      ],
+      "requirements": [
+        "RSCH-01",
+        "RSCH-02",
+        "RSCH-03",
+        "RSCH-04",
+        "RSCH-05",
+        "RSCH-06",
+        "RSCH-07"
+      ],
+      "acceptance": "Опубликован короткий инженерный документ по существующим механизмам памяти, подтверждённые разрывы отделены от гипотез, минимальные улучшения имеют стоимость и метрику, ограничения владельца соблюдены; независимое ревью r1 APPROVED (artifact sha f6b794d8), новых эпиков, очередей и гейтов нет, продуктовый код не менялся.",
+      "risk": "R0",
+      "next_role": "none",
+      "coherence": "Документационное исследование без кода; единственный писатель каталога evidence/mem07/."
+    }
+  ]
+}

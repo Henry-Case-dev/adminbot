@@ -711,12 +711,12 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "ref": "Read-only plan gate amendment-карты — E-TRUNC/E-LAG PENDING",
+          "ref": "Binding postdeploy 2.58.231 §2 (PD-NODUP-01) + §5 — неизменяемый артефакт вместо живой amendment-карты",
           "type": "inspection",
-          "artifact_path": "plans/features/smart-execution-reliability-01/requirements-map-exp-amendment.json",
-          "artifact_sha256": "95521e1d0bbd5267a2107522b867d3bd68d3f322aeda16c3534fe17c14ea1647",
+          "artifact_path": "plans/features/p0-embed-503-failover/evidence/release-2.58.231/binding-postdeploy-2026-11-22.md",
+          "artifact_sha256": "6552bc192c4c2a5547f01d952c547f9d75576f3f9f7854d9ceb7e82884ca36eb",
           "candidate_commit": "7a4d5724da04fd34821584717d63657f6fc53a50",
-          "observation": "`requirements_gate.py check --stage plan` → `stage=plan inventory=15 manual=2 scoped=0 errors=0`; строки EXP-E-TRUNC-01/EXP-E-LAG-01 (+DOD-B/STAMP) присутствуют и остаются PENDING; новых Experience-строк corrective не добавил."
+          "observation": "Binding §2: plan gate amendment-карты inventory=15 manual=2 scoped=0 errors=0, EXP-E-TRUNC-01/EXP-E-LAG-01 (+DOD-B/STAMP) присутствуют в E-треке и не дублируются; §5: «E-TRUNC/E-LAG не дублировались», новых строк/эпика нет. Артефакт зафиксирован на deployed 7a4d5724d и не меняется."
         },
         {
           "ref": "Delta-review 2.58.231 §1 — Experience вне релиза",
@@ -731,7 +731,7 @@
           "observation": "В diff релиза нет Experience-файлов; замечания E-TRUNC/E-LAG не реализуются и не дублируются в этой полосе."
         }
       ],
-      "current_state": "VERIFIED: E-TRUNC/E-LAG остаются PENDING amendments существующего E-трека; corrective их не дублирует и не задерживается ими."
+      "current_state": "VERIFIED: E-TRUNC/E-LAG остаются строками E-трека (EXP-E-TRUNC-01/EXP-E-LAG-01/EXP-E-DOD-B-01/EXP-E-AMEND-STAMP-01; на момент привязки PENDING, на 2026-11-27 — VERIFIED волной S12/2.58.254) и в этой полосе не дублируются; создан только dedup-указатель BL-E503-EXP-AMENDMENTS."
     },
     {
       "source_id": "MAN-PD-37",

@@ -2,14 +2,276 @@
  "schema": "openworkflow-coverage-v1",
  "task_id": "vmq-memory-cognitive-research-01",
  "source_path": "plans/owner_inputs/2026-11-20-time03-natural-memory-owner-direction.md",
- "source_sha256": "10CCE18153D918AFAD7B9F69731801702B69B21165FA9B491C041BDEFE0DCC7F",
- "candidate_commit": "",
+ "source_sha256": "10cce18153d918afad7b9f69731801702b69b21165fa9b491c041bdefe0dcc7f",
+ "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
  "deployed_commit": "",
  "strict_evidence": false,
- "slice_graph_path": "plans/features/vmq-onto-01/slice-graph.json",
+ "slice_graph_path": "slice-graph-cognitive-research.json",
  "created": "2026-11-24",
  "plan_note": "Bounded nonblocking research registered in the VMQ owner direction 2026-11-20 (research_task block) and, for measurability, given its own map. Rows stay REVIEW until an independent review of the doc; no new epic/queue/gate and no product code is implied by any row.",
  "items": [
+  {
+   "source_id": "L00007",
+   "source_line": 7,
+   "source_text_sha256": "18abec28548c280627f4d1a985589d73e5e03ae921a6f5f7dc7cc59f4732c9f2",
+   "source_excerpt": "## Owner answer (verbatim)",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00013",
+   "source_line": 13,
+   "source_text_sha256": "062996204d08b99922c6577e1d53fad72d037aa24f03b41c31200d62813d4fe0",
+   "source_excerpt": "### 1. Обязательное исправление TIME-03",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00015",
+   "source_line": 15,
+   "source_text_sha256": "71043291f71b60647bef4f1f32c0c9298ea26102a541ccc4169df4f5bec50c19",
+   "source_excerpt": "1. Перепроверить весь фактический маршрут поиска: интерпрета",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00016",
+   "source_line": 16,
+   "source_text_sha256": "c3fde953d072cf06a488d67b4aa96415c44a2eab9211cc2f27235e71cdfd14e7",
+   "source_excerpt": "2. При отсутствии временных ограничений весь доступный архив",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00017",
+   "source_line": 17,
+   "source_text_sha256": "0923543152b953beb6fb552dce63fef3a6a7ffbd4aa4299c87a5a61d0b55e715",
+   "source_excerpt": "3. Для запросов о людях, отношениях, событиях, воспоминаниях",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00018",
+   "source_line": 18,
+   "source_text_sha256": "828b020805e84fb98169ce9849f75a96480f691894293fbc32db8938ccd46211",
+   "source_excerpt": "4. Различать дату события, дату сообщения, дату обнаружения ",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00019",
+   "source_line": 19,
+   "source_text_sha256": "6e93a6f4be6c7f0d7a170f40383806248e36e0ffbeac1761c6490e0fff8ea185",
+   "source_excerpt": "5. Не выбирать автоматически ближайший семантический фрагмен",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00020",
+   "source_line": 20,
+   "source_text_sha256": "56871cc572f04108fe69adfa277cdeb8db2238b35270e9e8fba4cb4e4bbd1b78",
+   "source_excerpt": "6. Не хардкодить годы, квоты, календарные диапазоны, обязате",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00021",
+   "source_line": 21,
+   "source_text_sha256": "33a77e11d9651f6a596416b8fe7efe8982fda15336278059e15da4ea84317af7",
+   "source_excerpt": "7. Сохранить существующий смысл auto/research/historical, пр",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00023",
+   "source_line": 23,
+   "source_text_sha256": "98646b423769d84a12de6887bd2e39264f96b8fc2a5f8de56460e8e77c7606ec",
+   "source_excerpt": "### 2. Когнитивные принципы для дальнейшего развития памяти",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00029",
+   "source_line": 29,
+   "source_text_sha256": "f7f07cfc957dd7542489d9509ebfd22513fefc466d984bf4dc71558bbe7d6ece",
+   "source_excerpt": "- **Ассоциативное вспоминание:** извлечение связанных людей,",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00030",
+   "source_line": 30,
+   "source_text_sha256": "3c692a37984e0157f39d69c7845c9de4c8c8acac812c617359fca59c27dd91ea",
+   "source_excerpt": "- **Эпизодическая память:** сохранение цельных событий с уча",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00031",
+   "source_line": 31,
+   "source_text_sha256": "1df916887bd607b6ed5a09ea2e8a0a091e39a2e282dcf2a127861629b7017789",
+   "source_excerpt": "- **Семантическая консолидация:** формирование устойчивых зн",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00032",
+   "source_line": 32,
+   "source_text_sha256": "5ae07cca06d014c3c112b53036f0cbc4e6d41be5aa943080b6ab82dd0eee1d3d",
+   "source_excerpt": "- **Реконструктивное извлечение:** восстановление связного о",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00033",
+   "source_line": 33,
+   "source_text_sha256": "9b97f622c4bc2625cdb837778df6450a277db74f1f111a908b0bf3cae6979656",
+   "source_excerpt": "- **Эволюция знаний:** обновление представлений при новых со",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00034",
+   "source_line": 34,
+   "source_text_sha256": "5279657dfa44407614142802ac4b8f3781b5e691efe6c619b78792b8365b9c81",
+   "source_excerpt": "- **Значимость воспоминаний:** учитывать уникальность, повто",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00035",
+   "source_line": 35,
+   "source_text_sha256": "6b87df7a6f8f9b915eef061dcfaae06042940e97046e787388b10fa143279f31",
+   "source_excerpt": "- **Контекстное забывание:** снижать доступность нерелевантн",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00041",
+   "source_line": 41,
+   "source_text_sha256": "0fefd700182000de86ed52f3354735203b807c86ade54ff266a1d430a2d52847",
+   "source_excerpt": "### 3. Проверка результата",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00047",
+   "source_line": 47,
+   "source_text_sha256": "e689c99f7cf919cb33493de1a843031e11d0fc7b53ffe2c04f18d3a204d11fed",
+   "source_excerpt": "1. Вопрос о давно участвующем человеке без указания года.",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00048",
+   "source_line": 48,
+   "source_text_sha256": "7b903f1bbfab02460a9e1a4e079484d680a028c075f8bd36148bc0328630180e",
+   "source_excerpt": "2. Воспоминание о конкретной старой истории по неполной смыс",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00049",
+   "source_line": 49,
+   "source_text_sha256": "641b565c03cb098d1b2706ec43ca45dd3a51bd47a8e97fa8e7d82ec70bb05d79",
+   "source_excerpt": "3. Изменение отношений или обстоятельств за несколько лет.",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00050",
+   "source_line": 50,
+   "source_text_sha256": "da7e6c9a8e9ff900bc9b4313b7cef951e8065a67904bdc8fe611d81769124625",
+   "source_excerpt": "4. Вопрос о текущем положении дел, когда историческая информ",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00051",
+   "source_line": 51,
+   "source_text_sha256": "9dca6a77219e64caaf875e5e4c1b943d4c745573a08ae77d8e7edabefa0511e5",
+   "source_excerpt": "5. Явно заданный период, включая последовательность нескольк",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00052",
+   "source_line": 52,
+   "source_text_sha256": "0eb11be420872a43baed7dfc6ea458a7fb184058aecbcb8080d1ff56808214a4",
+   "source_excerpt": "6. Случай с несколькими похожими эпизодами, где важно выбрат",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00053",
+   "source_line": 53,
+   "source_text_sha256": "ea844a29361f5971ff8e4f38fcbfa59cdbcf6131b4234efd76cbea9f04040c35",
+   "source_excerpt": "7. Отсутствующие сведения: честный недостаток доказательств ",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  },
+  {
+   "source_id": "L00059",
+   "source_line": 59,
+   "source_text_sha256": "54a485f9984953e37c207edd77d3f370f491eff02cec51139fe81a336bece962",
+   "source_excerpt": "### 4. Исполнение и границы",
+   "disposition": "duplicate",
+   "reason": "Инвентаризовано как required в родительской карте plans/features/vmq-onto-01/requirements-map.json; в этой под-карте учитывается только как источник контекста исследовательских строк RSCH-01..07.",
+   "status": "PENDING",
+   "duplicate_of_map": "plans/features/vmq-onto-01/requirements-map.json"
+  }
+ ],
+ "additional_requirements": [
   {
    "req_id": "RSCH-01",
    "source_id": "RSCH-01",
@@ -22,24 +284,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 25,
+   "source_text_sha256": "e0e4197d6923c8c3cad775f25620a9251837139bd820bbb5a7c61daf2eb734f9",
+   "source_excerpt": "Провести отдельное ограниченное архитектурное исследование с"
   },
   {
    "req_id": "RSCH-02",
@@ -53,24 +321,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 37,
+   "source_text_sha256": "73023f055f874c232c4f341b2ee2f690759fdf38e8d37f55bd245b357bab5f4f",
+   "source_excerpt": "Это направления для исследования и сравнения с существующим "
   },
   {
    "req_id": "RSCH-03",
@@ -84,24 +358,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 39,
+   "source_text_sha256": "8f1812edb22d4e1d96c51c4e2a137d2742dda71d14675d7bb41e9618f01e104a",
+   "source_excerpt": "Результатом этого исследования должен стать короткий инженер"
   },
   {
    "req_id": "RSCH-04",
@@ -115,24 +395,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 39,
+   "source_text_sha256": "8f1812edb22d4e1d96c51c4e2a137d2742dda71d14675d7bb41e9618f01e104a",
+   "source_excerpt": "Результатом этого исследования должен стать короткий инженер"
   },
   {
    "req_id": "RSCH-05",
@@ -146,24 +432,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 39,
+   "source_text_sha256": "8f1812edb22d4e1d96c51c4e2a137d2742dda71d14675d7bb41e9618f01e104a",
+   "source_excerpt": "Результатом этого исследования должен стать короткий инженер"
   },
   {
    "req_id": "RSCH-06",
@@ -177,24 +469,30 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 37,
+   "source_text_sha256": "73023f055f874c232c4f341b2ee2f690759fdf38e8d37f55bd245b357bab5f4f",
+   "source_excerpt": "Это направления для исследования и сравнения с существующим "
   },
   {
    "req_id": "RSCH-07",
@@ -208,27 +506,32 @@
    "live_required": false,
    "evidence": [
     {
-     "type": "artifact",
+     "type": "inspection",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md",
      "artifact_sha256": "a28e982121feb3db6d179839f63cc6fc221b289c10ca9352edf80763859532cf",
-     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW)."
+     "observation": "Engineering doc produced 2026-11-20; independent review pending (task status REVIEW).",
+     "artifact_type_exact": "artifact",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4"
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
-     "verdict": "APPROVED",
-     "candidate_commit": "26b8880c",
+     "verdict": "Approved",
+     "candidate_commit": "4c7b549db52c345918a00046e60034d2904e80a4",
      "ref": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "artifact_path": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md",
      "artifact_sha256": "f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
      "observation": "Independent review r1 (read-only, nonblocking task): artifact a28e982121fe verified unchanged; 7/7 rows covered; code grounding checked on 26b8880c and the deployed 5621bda8d (2.58.244); references verified (arXiv/ACL/NeurIPS/PMLR); 0 blocking findings; 7 non-blocking findings (NB-1 RC7 story->message-anchor bridge errata, NB-2..NB-7 doc accuracy).",
-     "bound_from_candidate": "26b8880c"
+     "bound_from_candidate": "26b8880c",
+     "verdict_exact": "APPROVED"
     }
-   ]
+   ],
+   "source_line": 39,
+   "source_text_sha256": "8f1812edb22d4e1d96c51c4e2a137d2742dda71d14675d7bb41e9618f01e104a",
+   "source_excerpt": "Результатом этого исследования должен стать короткий инженер"
   }
  ],
- "additional_requirements": [],
  "binding_2026_11_25_cognitive_review": {
   "at": "2026-11-25",
   "review": "plans/features/vmq-onto-01/evidence/mem07/cognitive-research-review-r1.md#sha256=f6b794d8da13f5f58e0103589e54f099e46302604eae6ab96c64729328a6cf22",
@@ -245,5 +548,7 @@
    "NB-7"
   ],
   "note": "Nonblocking research task; no new epic/gate; NB-1 errata is recorded in plans/backlog.md for a future slice."
- }
+ },
+ "delivery_kind": "non_deployment",
+ "candidate_note": "Non-deployment research task: candidate pins the committed research document plans/features/vmq-onto-01/evidence/mem07/cognitive-memory-research.md and its independent review cognitive-research-review-r1.md (commit 4c7b549db, 2026-11-25). No product deployment."
 }

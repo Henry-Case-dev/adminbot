@@ -5898,5 +5898,16 @@
       "implementation_evidence_note": "Deploy stage also requires a candidate-bound implementation-type proof per mandatory row. For the 16 raised rows a second entry with type=test was bound to the same addendum: the artifact documents the independent runs on c8cf54c1a (§5), same pattern already used for LVS-L1-07/08/10.",
       "projection_note": "Reviewer §6 projected deploy L1=21. Measured deploy L1=22: the extra error is LVS-L1-01's own 'no evidence bound' (its acceptance needs a real L1 call, blocked by 402). No row was forced to VERIFIED and no approval was fabricated for it."
     }
-  }
+  },
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "deployed_commit": "c8cf54c1ad92e8039928c531efe70efe141704bd",
+      "ref": "Deploy 2.58.227 §1 release, §5 postdeploy (health/schema/DDL/identity)",
+      "observation": "identity=verified_deployed (deployed_sha=checkout_sha=HEAD=c8cf54c1ad92e8039928c531efe70efe141704bd, dirty=false, previous 1cc019ad5/2.58.226, version_provenance consistent); /healthz local+public 200 version=2.58.227; user_version=48, 130 tables, DDL 0, row sha16 pre==post; NRestarts=0; deployed product bytes = reviewed content tip ef204bb83 (git diff ef204bb83..HEAD on product paths = 0 files).",
+      "artifact_path": "plans/features/llm-vision-scheduler-p0/evidence/release-2.58.227/deploy-2.58.227.md",
+      "artifact_sha256": "4df88b372a04681c10eb42191e6b92335b272631c60cbb5b75bbe3773682cba5"
+    }
+  ]
 }
