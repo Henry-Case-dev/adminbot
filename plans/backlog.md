@@ -3152,3 +3152,14 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - The D6-19 hypothesis share has no producer anywhere in the codebase (the collector only emits observed/correlated/not_checked); it is an honest
   park until someone decides to classify Writer output. Do not fabricate it.
 
+## Release 2.58.255 findings (2026-11-27)
+
+- **In-scope defect, routed to Builder:** `python scripts/record_self_diag_golden.py` exits rc=2 `ModuleNotFoundError` because `load_cases`
+  does not put the repository root on `sys.path`; the documented invocation fails while `python -m scripts.record_self_diag_golden` works.
+  The recorded golden run used the module form without code changes. Fix belongs to the next release; the deployed analytics itself is fine.
+- Deploy note: the production checkout was on a detached HEAD, so the release used a verified checkout of the origin ref instead of
+  `git pull --ff-only`. Same commit, identity verified, but the checkout state should be normalised to a branch on the next deploy.
+- Deploy note: the first gate pass timed out at 240 s on health because the standard migration backup-guard ran `VACUUM INTO` of 6.7 GB
+  (415.8 s). The gate continued on the same deploy; no second restart. The health timeout should be sized for the backup window.
+- Documentation-only: the deployed script's help/usage should match the working invocation after the fix.
+

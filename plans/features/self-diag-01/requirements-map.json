@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/features/self-diag-01/corrective-2026-11-13/source-selfdiag01-plus-corrective-2026-11-13.md",
  "source_sha256": "b72efb3932264fd9448603051b3e3af5da30ad426e1cdbea8628a65a93a1dc8e",
- "candidate_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
+ "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
  "candidate_binding": {
   "deployed_commit": "c087253d",
   "accepted_candidate_commit": "02e9d301358872a108f8094b0d3742dc0de2e741",
@@ -923,7 +923,7 @@
    "binding_ref": "binding_2026_11_20_cl02"
   }
  },
- "deployed_commit": "d20a7f730715ba9e9cba7673c0557794979be339",
+ "deployed_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
  "deployed_commit_note_2026_11_11": "deployed_commit = c087253d (2.58.188) — выложенный релиз среза D2, а не принятый кандидат: candidate_commit остаётся 02e9d301 (принятый и отревьюенный кандидат, база 77a63bc5), перенесённый на прод-линию rebase'ом на 952b9ebd без конфликтов (пять коммитов, blob-id изменённых файлов побайтово совпадают с кандидатом). Поэтому release-гейт среза D2 на c087253d законно даёт `candidate mismatch` и каскад «no evidence bound to reviewed candidate»: это книжная привязка, а не дефект выкладки (см. deployment_2_58_188.gate_state). → УСТАРЕЛО 2026-11-11 после книжной перепривязки: candidate_commit карты переведён на c087253d, обе привязки описаны в candidate_binding (см. release_gate_effect).",
  "deployment_2_58_188": {
   "slice": "SELF-DIAG-01 D2 (доступ к диагностике)",
@@ -27472,6 +27472,17 @@
      "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
      "candidate_deployed": true,
      "bound_from_candidate": "234776589c934024ed0e8dceba189fb9d70d3215"
+    },
+    {
+     "type": "production",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "ref": "plans/features/self-diag-01/evidence/d6-implementation-2026-11-27/review-r1.md sha256=85ca459e4b05336d8e260633540f6d991c6826cce755ff3595a9af7e71fe8fe9 — review APPROVED_FOR_DEPLOY with 0 blockers; deploy evidence plans/features/self-diag-01/evidence/release-2.58.255/deploy-2.58.255.md sha256=c93feea9646828ba0d255491ffce9a3b73f3628f8016650646cac2b03097c4c5",
+     "observation": "2.58.255 (aa4e9098a): инциденты по подсистемам available/measured=true — 3 активных (qnd.event, summary, vision.media) плюс отдельная ось ошибок по компонентам; golden_eval available=true по реальному прогону id 628937 на выложенном SHA (37/37 passed, false_diagnosis=0, code_sha=aa4e9098a, dirty=false); observed и code_checks честно null с reason no_diagnostic_runs_in_window / no_reads_in_window; hypothesis=null с reason no_hypothesis_producer (классификатора гипотез в коде нет по утверждённому контракту).",
+     "artifact_path": "plans/features/self-diag-01/evidence/release-2.58.255/deploy-2.58.255.md",
+     "artifact_sha256": "c93feea9646828ba0d255491ffce9a3b73f3628f8016650646cac2b03097c4c5"
     }
    ],
    "expected_evidence": [
@@ -27491,11 +27502,11 @@
    },
    "postrelease_wait": {
     "nonblocking": true,
-    "reason": "Golden set/hypothesis/code-vs-wrong-SHA данные не существуют до D7; витрина реализована и честно null.",
-    "trigger": "D7 golden set собран и выполнен после релиза",
-    "next_check": "проверить доли observed/hypothesis, false diagnosis и code-vs-wrong-SHA",
+    "reason": "На 2.58.255 доказаны 4 из 5 подметрик: инциденты по подсистемам с осью ошибок, false diagnosis в golden eval (реальный прогон 37/37, 0), отдельные корзины wrong_sha/unproven, null-состояния без выдуманных нулей. Живые значения наблюдаемой доли и счётчика проверок кода появятся только с реальным диагностическим прогоном и реальным чтением кода; в окне деплоя их не было (checkup_triggered=0, reads=0). Доля hypothesis не производится нигде в коде и по утверждённому контракту остаётся вне объёма строки.",
+    "trigger": "Первый реальный диагностический прогон (checkup_triggered/inspect_runtime_called с claims) и первое реальное чтение кода инструментом в production.",
+    "next_check": "Read-only: observed_vs_hypothesis.observed_share становится числом с measured=true, code_checks.reads перестаёт быть null, корзины sha_verified/sha_unproven/wrong_sha заполняются без выдуманных нулей.",
     "owner": "agents",
-    "contract_ref": "SD1-D6-19; evidence/d6/review-d6-final.md#L3"
+    "contract_ref": "SD1-D6-19: incidents per subsystem, observed vs hypothesis share, false diagnosis in golden eval, wrong-SHA counter"
    }
   },
   {
@@ -27510,7 +27521,7 @@
    "acceptance": "Показатели ресурсов VPS, роста очередей, DB/WAL и свободного места идут derived-samples со временем и корректным разделением процессов.",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "binding-d6-d5e97727...md §1-§4 (39/932/661+1)",
@@ -27671,6 +27682,17 @@
      "deployed_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
      "candidate_deployed": true,
      "bound_from_candidate": "234776589c934024ed0e8dceba189fb9d70d3215"
+    },
+    {
+     "type": "production",
+     "reviewer_role": "Reviewer",
+     "verdict": "APPROVED_FOR_DEPLOY",
+     "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "ref": "plans/features/self-diag-01/evidence/d6-implementation-2026-11-27/review-r1.md sha256=85ca459e4b05336d8e260633540f6d991c6826cce755ff3595a9af7e71fe8fe9 — review APPROVED_FOR_DEPLOY with 0 blockers; deploy evidence plans/features/self-diag-01/evidence/release-2.58.255/deploy-2.58.255.md sha256=c93feea9646828ba0d255491ffce9a3b73f3628f8016650646cac2b03097c4c5",
+     "observation": "2.58.255 (aa4e9098a): схема 48->49, DDL-дельта ровно self_diag_samples + idx_self_diag_samples_ts (таблиц 129->130, индексов 121->122); в окне 10 реальных срезов, pid 753466 == MainPID, process_started_at совпал, первый cpu_percent=NULL, далее 8.1/4.7/7.6/7.5/7.0/7.7/7.4/7.2/6.8 %, db_bytes +290816 B, wal 4581472 B, free_delta -249856 B, queue depth 0, segments=1 (сегменты не смешиваются). Строка старше 30 суток удалена тиком ретенции. В payload growth measured=true, sample_count=3; выдуманных нулей нет (пустые источники дают null + reason).",
+     "artifact_path": "plans/features/self-diag-01/evidence/release-2.58.255/deploy-2.58.255.md",
+     "artifact_sha256": "c93feea9646828ba0d255491ffce9a3b73f3628f8016650646cac2b03097c4c5"
     }
    ],
    "expected_evidence": [
@@ -27687,14 +27709,6 @@
     "covered": "Текущий derived-sample и DB/queue-группы из mca_events.metrics есть; истории роста нет (available=false).",
     "remaining": "реальные derived-samples VPS и история роста DB/WAL/очереди не реализованы (D7).",
     "why_status_pending": "Остаток — реальная неинструментированная реализация (D7 golden set/history), а не только postdeploy-наблюдение; READY_FOR_LIVE не выставляется."
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "reason": "История роста требует реального накопления метрик после релиза.",
-    "trigger": "несколько релизных циклов метрик после релиза",
-    "next_check": "проверить db_growth/queue_growth во времени",
-    "owner": "agents",
-    "contract_ref": "SD1-D6-20; evidence/d6/review-d6-final.md#L3"
    }
   },
   {
@@ -33684,5 +33698,6 @@
   },
   "epic_done": false,
   "next_task": "mod-acl-ux-01 W2c/W3 readiness/implementation"
- }
+ },
+ "status_note": " | 2026-11-27: release 2.58.255 (aa4e9098a) deployed the D6 analytics; SD1-D6-20 VERIFIED on real samples and the migration; SD1-D6-19 keeps READY_FOR_LIVE for the two live values that need real traffic (observed share, code checks) while the hypothesis share is out of scope by the approved contract."
 }
