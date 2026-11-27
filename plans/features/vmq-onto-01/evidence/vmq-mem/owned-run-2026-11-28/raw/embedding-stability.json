@@ -1,0 +1,16 @@
+{
+ "model": "gemini-embedding-001",
+ "gateway": "https://api.nano-gpt.com/v1",
+ "dim": 3072,
+ "cosine_same_text_two_calls": 1.0,
+ "identical_bytes": true,
+ "delivered_ids_total": 140,
+ "missing_ids": [],
+ "not_confirmed": [],
+ "origins": {
+  "bot_direct_reply": 21,
+  "chat_history": 41,
+  "history_import": 28,
+  "derived_belief": 50
+ }
+}

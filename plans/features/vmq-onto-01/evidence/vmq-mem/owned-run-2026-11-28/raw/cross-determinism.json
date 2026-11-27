@@ -1,0 +1,34 @@
+{
+ "cross_dative": {
+  "scenario": "C_person_dative_auto",
+  "ids_equal_to_main_run": false,
+  "ids_sha256": "5c6718b72df48ec40069c8aeb36c4d07d8b75851880e3e737af84842e0e3a638",
+  "same_as_main_sha": false,
+  "embed": {
+   "embed": 3,
+   "llm": 0,
+   "rerank": 0
+  },
+  "vector_leg": null,
+  "determinism": {
+   "C_person_dative_auto": true
+  },
+  "errors": []
+ },
+ "cross_rx2": {
+  "scenario": "RX2_person_historical",
+  "ids_equal_to_main_run": false,
+  "ids_sha256": "b0755b8eee8ff0568aacee3ddaa5de169434b4b36cc65fee69007ef472bffd2a",
+  "same_as_main_sha": false,
+  "embed": {
+   "embed": 5,
+   "llm": 0,
+   "rerank": 0
+  },
+  "vector_leg": "ok",
+  "determinism": {
+   "RX2_person_historical": true
+  },
+  "errors": []
+ }
+}

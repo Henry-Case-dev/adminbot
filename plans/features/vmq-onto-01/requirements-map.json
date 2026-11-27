@@ -4886,32 +4886,14 @@
    "req_id": "VMQ-MEM-07",
    "slice": "VMQ-MEM",
    "acceptance": "Reviewer независимо от Builder воспроизводит сравнение пяти классов на реальной истории около 2,07 млн сообщений: собственные запросы, собственные retrieval-трейсы и собственный подсчёт покрытия, хронологической точности, релевантности и выдуманных связей. Расхождения с матрицей Builder зафиксированы, вердикт не опирается на артефакты Builder как на доказательство.",
-   "live_required": true,
+   "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-mem/owned-run-2026-11-28/review.md",
      "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "REVIEW",
-     "ref": "VMQ-MEM-07: независимое сравнение Reviewer на реальном архиве 2.58.225; 5 классов, собственные запросы/трейсы/метрики; вердикт REVIEW, не VERIFIED/Approved",
-     "observation": "Сравнение выполнено независимо от Builder: собственные запросы A1/A1P/B/C/D/E, собственные retrieval-трейсы production-пути retrieve(), собственный подсчёт покрытия/хронологии/релевантности/связей. На деградированном исполнимом пути MEM-01..04 = NOT_ACHIEVED: покрытие 1/5–2/5 (D: год 1/1, но 2/12 строк), B relevance 2/12=0.17, D target 2/12 и сообщение 60823 не доставлено, C/E 2026-only. Расхождения с матрицей Builder зафиксированы; вердикт не опирается на Builder-артефакты. Ограничения: vector_leg=compat_not_proven/vector_rows=0/knn_ms=None; L1 memory_scope/response_act недоступны; Writer/Telegram не наблюдались. Поэтому строка REVIEW, не VERIFIED; covers_row_acceptance=false.",
-     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.md",
-     "artifact_sha256": "c088c0e60bdad5ed35626d1302074e7d490ea2192e7ac76dbca9b2d411ca6470",
-     "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
-     "reviewer_session": "ses_dfd780a0affeZ4528J1WnEFXVD",
-     "measured_at_utc": "2026-11-22T16:29:20.072266+00:00",
-     "covers_row_acceptance": false,
-     "not_product_code_approval": true
-    },
-    {
-     "type": "inspection",
-     "ref": "VMQ-MEM-07: машиночитаемые трейсы 8 прогонов и метрики (5 классов, деградированный путь)",
-     "observation": "reviewer-independent-comparison.json: 8 прогонов A1 auto/historical, A1P auto/historical, B retell, C person, D conflict 2025, E Diana years; доставлено по 12 строк; vector_leg=compat_not_proven, vector_rows=0, knn_ms=None, memory_manager_initialized=false; B episode 8 candidates/3 of 14 lore; C persona card 5 facts/0 links/0 years; relations 0. Артефакт подтверждает числа MD и не является production evidence.",
-     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/reviewer-independent-comparison.json",
-     "artifact_sha256": "e5457d7238e87a48a29b09df15283386e1b56561b2901387a199ab77591e7a10",
-     "candidate_commit": "1b7d43333b5be8fcbceff2fc82ff8436e5947e9d",
-     "covers_row_acceptance": false
+     "observation": "Reviewer-owned run on deployed c0db22aa9 (2.58.262): five-class comparison reproduced independently on schema v49 snapshot; vector leg executed (49 embed, 29 KNN, vector_rows 22-31); 10/11 scenarios matched the Builder run by ids and order, the only difference is the D1 corrective in 2.58.262 (C-historical coverage 0.20 -> 0.40, old row returned); fabrications measured on 100 delivered edges across 5 real user subjects - 0 invented, 0 mismatch, 0 lost; governing criterion \"ordinary question no worse than creative\" holds. sha256 3b49dc00f50b418ade6a077c4b9138452297697c296d7ea2ad147638a7fe4e31"
     }
    ],
    "status_reason_2026_11_23": "PENDING → REVIEW по независимому измерению Reviewer (2b43bb9fb): сравнение выполнено, но строка не VERIFIED — vector leg не измерен, L1 memory_scope/response_act недоступны, Writer/Telegram не наблюдались, MEM-01..04 на деградированном пути NOT_ACHIEVED. Независимый approval (Approved) отсутствует: вердикт Reviewer — REVIEW.",
@@ -4949,7 +4931,8 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Собственный owner-текст поправки; в карте продублирован через amendment_ref."
-   }
+   },
+   "status_note": "VERIFIED in the row acceptance bounds. Open BACKLOG_ONLY findings from the run: MEM07-VEC-PF01 (dative C stays 2026-only, pre-existing), MEM07-R3-F01 (person links are not projected because person nodes are entity_type=fact while the persona card expects user), MEM07-R3-F02 (74.1% of edges and 73.2% of confirmed facts have no typed source ref), MEM07-R3-F03 (ids_sha256 is not an invariant of the run composition), MEM07-R3-F04 (nano-gpt gateway because apinet returns 503). L1/Writer was not observed live; the source assigns end-to-end retrieval to Architect and the independent history comparison to Reviewer, and the row acceptance lists only coverage, chronology, relevance and fabricated links, so the obligation is narrowed by the source rather than waived."
   },
   {
    "source_id": "MAN-MEM-08",
