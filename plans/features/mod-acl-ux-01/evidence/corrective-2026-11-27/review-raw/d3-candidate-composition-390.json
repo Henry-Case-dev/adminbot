@@ -1,0 +1,37 @@
+{
+  "source": "static composition of candidate markup (header + card) with candidate web/static/app.css, real Chrome via browser-use",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "tri_h": [
+    22,
+    22,
+    22
+  ],
+  "wrapper_overflow": "hidden",
+  "elementFromPoint_from_center": {
+    "pm10": "button (inside box)",
+    "pm12": "wrapper/card-body",
+    "pm16": "control-row/state",
+    "pm20": "control-row/state"
+  },
+  "overflow_x": 0,
+  "overview_now_box": {
+    "h": 42.7,
+    "w": 337.7
+  },
+  "overview_count_box": {
+    "h": 46,
+    "w": 300.9
+  },
+  "chips": [
+    "Настройка: Включено",
+    "Исполняется",
+    "Готовность не проверяется",
+    "Измерение не подтверждено",
+    "Источник: общая настройка"
+  ],
+  "header_phrase_count": 0,
+  "card_phrase": "Запоминает удачные и неудачные действия и использует проверенные выводы."
+}

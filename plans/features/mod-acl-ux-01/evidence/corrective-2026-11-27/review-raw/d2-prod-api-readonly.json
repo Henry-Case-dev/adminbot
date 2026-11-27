@@ -1,0 +1,44 @@
+{
+  "source": "authenticated real Mini App page, read-only GET /api/* with the page's own X-Telegram-Init-Data",
+  "lessons_limit_100": {
+    "status": 200,
+    "enabled": true,
+    "state": "implemented",
+    "count": 100,
+    "rows": 100,
+    "statuses": {
+      "active": 1,
+      "suspended": 81,
+      "superseded": 18
+    }
+  },
+  "lessons_limit_500": {
+    "status": 200,
+    "count": 500,
+    "rows": 500,
+    "statuses": {
+      "active": 1,
+      "suspended": 425,
+      "superseded": 74
+    }
+  },
+  "pipeline_chat": {
+    "status": 200,
+    "counters": {
+      "lessons": {
+        "active": 1,
+        "suspended": 464,
+        "superseded": 79
+      },
+      "lesson_counters": {
+        "success": 0,
+        "failure": 0,
+        "unknown": 0
+      },
+      "applications_total": 0,
+      "lessons_out_of_chat_scope": 0
+    }
+  },
+  "derived_total_journal": 544,
+  "conclusion": "the UI's default page is 100 rows; the chat journal holds at least 500 rows / 544 by counters, so 'записей в журнале: 100' is a page size presented as the journal total"
+}

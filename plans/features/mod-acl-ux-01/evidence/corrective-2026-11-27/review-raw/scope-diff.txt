@@ -1,0 +1,17 @@
+﻿ tests/js/mod_acl_ux_m4_catalog_test.js             |   2 +-
+ tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js |   6 +-
+ tests/js/mod_acl_ux_m4a_w2b_history_test.js        |  13 +-
+ tests/js/mod_acl_ux_m5c_corrective_test.js         | 276 +++++++++++++++++++++
+ tests/js/round1025_f4_module_store_test.js         |   4 +-
+ web/app.js                                         |  33 ++-
+ web/index.html                                     |  13 +-
+ web/static/app.css                                 |   5 +
+ 8 files changed, 325 insertions(+), 27 deletions(-)
+tests/js/mod_acl_ux_m4_catalog_test.js
+tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js
+tests/js/mod_acl_ux_m4a_w2b_history_test.js
+tests/js/mod_acl_ux_m5c_corrective_test.js
+tests/js/round1025_f4_module_store_test.js
+web/app.js
+web/index.html
+web/static/app.css

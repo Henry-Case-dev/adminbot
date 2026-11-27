@@ -1,0 +1,40 @@
+{
+  "source": "real production Mini App https://admin-bot.duckdns.org/web/#/modules (deployed 2.58.257), user's Chrome via browser-use CDP, read-only",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 2
+  },
+  "card": "first .module-card with [data-module-chat-tristate]",
+  "button": {
+    "selector": "[data-module-chat-tristate=on]",
+    "tag": "BUTTON",
+    "rect_h": 22
+  },
+  "wrapper": {
+    "class": "module-tristate",
+    "overflow": "hidden",
+    "rect_h": 23.3
+  },
+  "after_pseudo": {
+    "height": "44px",
+    "top": "-11px",
+    "bottom": "-11px",
+    "left": "0px",
+    "right": "0px"
+  },
+  "elementFromPoint_from_center": {
+    "+0/+8/+10/-8/-10": "BUTTON data-module-chat-tristate=on (inside the 22px box)",
+    "+12": "DIV.module-card-body",
+    "-12": "DIV.module-tristate",
+    "+14": "DIV.module-card-body",
+    "-14": "SPAN.module-control-row__label",
+    "+18/+20/+22": "SPAN.badge.module-effective-inline",
+    "-18/-20/-22": "SPAN.module-control-row__label"
+  },
+  "open_button": {
+    "rect_h": 24,
+    "hits_at_pm22": "BUTTON.btn-ghost (effective ~46px, not clipped)"
+  },
+  "conclusion": "tri-state effective vertical target = 22px, pseudo 44px is clipped by .module-tristate{overflow:hidden}; the acceptance BL-11 defect reproduces on the deployed page"
+}

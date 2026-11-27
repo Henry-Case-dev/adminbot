@@ -1,0 +1,12 @@
+﻿node : AssertionError [ERR_ASSERTION]: B3 ╨╜╨╡-╨░╨┤╨╝╨╕╨╜: ╨╜╨╕ ╨╛╨┤╨╜╨╛╨│╨╛ ╨╖╨░╨┐╤А╨╛╤Б╨░ ╨║ oversight API
+строка:1 знак:1064
++ ... 8of43.txt"; node tests/js/mod_acl_ux_m4a_w2b_history_test.js 2>&1 | O ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (AssertionError ...║ oversight API:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+1 !== 0
+
+    at eq (C:\Users\main\AppData\Local\Temp\opencode\modacl_red\tests\js\mod_acl_ux_m4a_w2b_history_test.js:246:10)
+    at run (C:\Users\main\AppData\Local\Temp\opencode\modacl_red\tests\js\mod_acl_ux_m4a_w2b_history_test.js:1508:5)

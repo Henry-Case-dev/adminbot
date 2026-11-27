@@ -1,0 +1,6 @@
+﻿GLOBAL OFF + CHAT ON: effective=True desired=True source=chat review_enabled=True
+GLOBAL OFF + INHERIT: effective=False desired=False source=global
+GLOBAL ON + CHAT OFF: effective=False desired=False source=chat | INHERIT effective=True
+env K1 OFF: review_enabled=False learning_effective=False
+env K3 OFF: review_enabled=False
+fallback learning_enabled_for_chat(-100) with cache= True

@@ -1,0 +1,6 @@
+﻿{
+  "source": "Chromium (playwright MCP), page with candidate web/static/app.css, element .spinner",
+  "no_preference": {"animationName": "spin", "animationDuration": "0.8s", "display": "inline", "width": "28px", "height": "28px"},
+  "prefers_reduced_motion_reduce": {"animationName": "none", "animationDuration": "0s", "display": "inline", "visibility": "visible"},
+  "conclusion": "D4 fixed: the rule wins in the cascade; the indicator stays visible (static ring)"
+}
