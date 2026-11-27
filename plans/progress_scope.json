@@ -1,6 +1,6 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-27T23:22:00+12:00",
+ "updated": "2026-11-27T23:30:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
@@ -11580,6 +11580,29 @@
      "map": "plans/features/behavior-gates-simplification/requirements-map.json",
      "req_ids": [
       "BGS-ANC-11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "OI-2026-11-27-VOICE-LIVE-CONFIRMATION",
+   "source_path": "plans/owner_inputs/2026-11-27-owner-voice-live-confirmation.md",
+   "source_sha256": "0A387854FD8E68724033B03C75754B24DFAEEC421E9CE2C6E6DEED4A98D5A896",
+   "kind": "decision",
+   "target_task_ids": [
+    "voice-transcription-recovery-01"
+   ],
+   "reconciled": true,
+   "note": "Owner live confirmation 2026-11-27: real incoming voice messages and video notes are being transcribed in production; closes VT-AMEND-INCOMING-UPDATE and the task, no new code or deploy.",
+   "recorded_in": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delivery-gate-2.58.216.txt",
+   "origin": "owner live message in the workflow session",
+   "received": "2026-11-27",
+   "coverage_refs": [
+    {
+     "task_id": "voice-transcription-recovery-01",
+     "map": "plans/features/voice-transcription-recovery-01/requirements-map.json",
+     "req_ids": [
+      "VT-AMEND-INCOMING-UPDATE"
      ]
     }
    ]
