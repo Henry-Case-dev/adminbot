@@ -10,7 +10,8 @@
 |---|---|
 | База | `aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9` (2.58.255, `release/selfdiag-d6-2.58.255`) |
 | Ветка | `fix/selfdiag-golden-cli` |
-| Tip | `c7d8e59c18a1dac2f154db637df89ee50b27fb81` |
+| Tip (исходный) | `c7d8e59c18a1dac2f154db637df89ee50b27fb81` |
+| Tip (актуальный) | `815087f784a3a3c3988a8c33d041342d91ef5705` (стабилизация теста, см. дополнение ниже) |
 | Worktree | `WorkspaceData/worktrees/.../self-diag-01-0ccfa8fbf52b-3aa8ffd0` (чистый) |
 | Окружение | Windows, `.venv` Python 3.12.0, pytest 9.1.1 |
 
