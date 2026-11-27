@@ -3008,7 +3008,7 @@
       "acceptance": "Собственные временные worktree, scratch, run-файлы и тестовые остатки удалены по принятому проектному правилу; чужие материалы, активные recovery-данные и полезные evidence не затронуты.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "current_state": "Cleanup не завершён: два LVS-worktree ещё существуют — fix/lvs-l1-discovery @ 77d863e и release/lvs-l1-discovery-2.58.227 @ c8cf54c1a. Оба коммита опубликованы на ветках (reachable), поэтому удаление безопасно после решения Orchestrator; посторонние ~30 worktrees не трогались, prod-временных файлов 0 (deploy evidence §9). Нужен workflow_housekeeping/unit-check, не ручной rm.",
       "reuses": [
         "AGENTS.md",
@@ -3026,6 +3026,14 @@
           "observation": "Инвентаризация на 2026-11-21: git worktree list содержит LVS fix (77d863e) и release (c8cf54c1a); deploy-2.58.227 §9 фиксирует 0 temp-файлов/0 процессов ppid=1 от работы. Удаление не выполнялось — это действие Orchestrator.",
           "recorded_by": "PM binding (lane llm-vision)",
           "artifact_sha256": "b9dd75d43b6615f501df96459ae0fb3757dd6dbbbec0c54ca48bc4bc6c6dc997"
+        },
+        {
+          "type": "housekeeping",
+          "verdict": "verified_current_state",
+          "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+          "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+          "ref": "plans/reports/worktree-reconcile-2026-11-26.md + plans/reports/worktree-reconcile-2026-11-27.md + workflow_housekeeping inventory 2026-11-27 (owned llm-vision units: 0)",
+          "observation": "Проверено на текущем состоянии: в WorkspaceData нет ни одного зарегистрированного worktree или unit с тегом llm-vision (inventory: owned units для эпика 0), среди 66 неотмеченных файлов каталога runs нет артефактов по маскам lvs/vision/sched, каталоги прогонов эпика отсутствуют. Два акта сверки 26.11 и 27.11 фиксируют, что чужие материалы, активные recovery-данные и evidence не затрагивались (удалялись только завершённые юниты с побайтно совпадающими копиями артефактов в плановой линии, ветки сохранены)."
         }
       ],
       "pm_note_2026_11_18": "Собственная очистка временных worktree/scratch этого инкремента не завершена: worktree'ы слайсов и lane-артефакты ещё нужны для release/deploy-цепочки. PENDING до закрытия релиза."

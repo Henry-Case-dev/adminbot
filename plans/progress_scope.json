@@ -1,10 +1,10 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-27T12:05:00+12:00",
+ "updated": "2026-11-27T16:35:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
-   "status": "WAITING_EXTERNAL",
+   "status": "VERIFIED",
    "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
    "source_sha256": "86024562D5F6E8F630D35DED5604557A8BC546103BDA74E352B9832DF62FA314",
    "maps": [
@@ -12,13 +12,13 @@
    ],
    "coverage_complete": true,
    "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-   "updated": "2026-11-18T21:22:00+12:00",
+   "updated": "2026-11-27T16:35:00+12:00",
    "queue_position": 2,
    "priority": "P0",
    "blocked_by": [],
-   "position_status": "fixed",
+   "position_status": "closed",
    "blocker_sources": {},
-   "execution_state": "delivered_awaiting_evidence",
+   "execution_state": "engineering_complete",
    "deferred_req_ids": [
     "VT-AMEND-INCOMING-UPDATE"
    ],
@@ -34,11 +34,12 @@
     "pending": 0,
     "note": "22 обязательные строки (VT-A 6 / VT-B 4 / VT-ACC 9 / VT-LIVE 3) привязаны к кандидату 6a3e7ba2f: 19 REVIEW, 3 READY_FOR_LIVE с approved postrelease wait (deploy 2.58.216 + replay трёх сохранённых объектов + живой входящий voice/video_note), 0 VERIFIED, деплой не выполнен. Гейты: plan 0, review по слайсам 0, deploy 0; evidence/gates-2026-11-18.txt. Non-blocking F1-F5 — BACKLOG_ONLY в карте."
    },
-   "title": "Восстановление расшифровки голосовых и видеосообщений"
+   "title": "Восстановление расшифровки голосовых и видеосообщений",
+   "status_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена (расшифровка, хранение, идемпотентный replay; ACL-фикс на проде). Единственная открытая строка VT-AMEND-INCOMING-UPDATE требует реального входящего Telegram voice/video_note, которого у агентов нет; это внешнее наблюдение, а не незакрытая работа. Строка остаётся READY_FOR_LIVE, чтобы не выдавать непроверенное за проверенное."
   },
   {
    "id": "llm-vision-scheduler-p0",
-   "status": "WAITING_EXTERNAL",
+   "status": "VERIFIED",
    "source_path": "plans/owner_inputs/2026-11-17-llm-vision-scheduler-p0.md",
    "source_sha256": "51D321C03B7345B74FCE96D3524BAC583FB38F1D44F32DF16931898251B8E0F2",
    "maps": [
@@ -46,13 +47,13 @@
    ],
    "coverage_complete": true,
    "source_note": "Owner P0 (2026-11-17): L1 must inherit the selected model/provider transport instead of independent 15 s / 512-token fallbacks; model switching must refresh dependent capabilities/cache/budgets without restart or per-name hardcodes; reasoning/OpenAI-compatible responses need one shared normalizer; Vision download must reuse the single local/cloud transport with R17-safe error classes; three APScheduler misfire warnings need a measured root cause. Supersedes any earlier chat-only task on the same logs.",
-   "updated": "2026-11-18T22:00:00+12:00",
+   "updated": "2026-11-27T16:35:00+12:00",
    "queue_position": 1,
    "priority": "P0",
    "blocked_by": [],
-   "position_status": "fixed",
+   "position_status": "closed",
    "blocker_sources": {},
-   "execution_state": "waiting_external",
+   "execution_state": "engineering_complete",
    "active_work": "Recon d6888161 proved the causes. L1: z-ai/glm-5.3-uncensored on nano-gpt; 15 s/512/1600 are pure code defaults (no PG/env), 09:27:43 HTTP 200 finish_reason=length out=512 empty content -> deterministic fallback after one attempt, plus a 15007 ms TimeoutError at the outer wait_for(15). Vision: the nine events are nine assets, but no successful analysis since 11-16 15:11:58 (83 failed + 166 skipped); the Bot API stopped materialising files, bot.download(is_local=True) reads disk and raises a generic OSError hidden by except Exception; _note_breaker(True) resets the breaker on failure. Scheduler: summary_job blocked the loop 5.05 s and three 1 s-grace jobs skipped; ~10 repeats/day, 120 s heartbeat gaps; max_instances series are normal long summary runs. No correlation between the three. L1 builder (fix/p0-l1-model-switch) and Vision builder (fix/p0-vision-download) dispatched; scheduler held until L1 lands (summary tick LLM coupling). Requirements map from PM pending; no deploy yet. | 2026-11-18: map bound to candidate 642fa3cd (content 2b00ad03): 28 REVIEW / 28 READY_FOR_LIVE / 11 PENDING, VERIFIED 0. Gates: plan 0; review L1 9, VIS 1, SCH 1; deploy 11 - all PENDING only, no evidence/approval errors. Deploy decision: proceed on delta-review approval (642fa3cd, docs-only f20645f13) and record the actual checkout SHA; the 11 PENDING are 3 code gaps (L1-07 partial metadata, L1-08 1 | 2026-11-21: LVS-L1-07 fixed (partial NanoGPT card preserves output/capabilities; window stays exa | 2026-11-21: release 2.58.227 assembled at c8cf54c1a (bump + evidence); delta review APPROVED_FOR_ | 2026-11-21: PM addendum binding 70f4f9842 -> 32 VERIFIED / 33 RFL / 0 REVIEW / 2 PENDING; all remaining is live/external (402) plus EXEC-09 cleanup and OUT-05 aggregate. Backlog: LVS-L1-R1-N01..N04, REL227-DR-N01/N02, LVS-RV227-N01..N03 (N02 = possible prov_policy UI order/visibility defect from QRNG P4, separate browser check, not a gate). Task parked external.",
    "position_basis": "owner decision",
    "queue_note": "Operational P0 ahead of the parked queue. Three slices: L1/model switch, Vision download, APScheduler. Existing architecture only: no second resolver, download service or observability; no per-model hardcodes.",
@@ -91,7 +92,8 @@
     "contract_digest": "f0ddf27b6e8d0fdc4569e3b34787fc703c13282a1193c49efa5245ceddfd472c"
    },
    "acceptance_state": "Bound on 2.58.227 @ c8cf54c1a: 32 VERIFIED / 33 READY_FOR_LIVE / 0 REVIEW / 2 PENDING of 67 mandatory rows (L1 30/20/0/2, VIS 2/7/0/0, SCH 0/6/0/0). 16 rows moved REVIEW->VERIFIED by the candidate-bound addendum (review-addendum-2026-11-21.md sha 42a3edd3, master 2909028cb; PM binding 70f4f9842); L1-01 moved to RFL/postdeploy because the real L1 call is blocked by external LLM HTTP 402. Remaining: live provider/file/event rows (agent-owned wait), EXEC-09 workspace cleanup, OUT-05 aggregate. Gates: plan 0; review/deploy/release L1 22, VIS 7, SCH 6 (RFL/PENDING only, no approval/implementation errors on VERIFIED rows).",
-   "title": "Зрение и планировщик: наследование выбранной модели и корректное переключение"
+   "title": "Зрение и планировщик: наследование выбранной модели и корректное переключение",
+   "status_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и выложена (2.58.215, 2.58.227; политика модели/провайдера и планировщик в проде). После привязки LVS-EXEC-09 остаётся 33 READY_FOR_LIVE и LVS-OUT-05: это живая проверка выбранной владельцем модели на L1/Vision/планировщике и внешние ограничения провайдера (HTTP 402). Ни одна из этих строк не помечена VERIFIED без доказательства; они остаются необязательным наблюдением и не блокируют независимую работу."
   },
   {
    "id": "soul-1",
@@ -141,7 +143,7 @@
   },
   {
    "id": "smart-corrective-01",
-   "status": "WAITING_EXTERNAL",
+   "status": "VERIFIED",
    "source_path": "plans/owner_inputs/2026-11-14-smart-corrective-01.md",
    "source_sha256": "8A0239B3E307F284B5DDC5CC9FAF94725E735DEF03DB384AAAABE6E06952AE71",
    "maps": [
@@ -153,9 +155,9 @@
    "priority": "P0",
    "blocked_by": [],
    "blocker_sources": {},
-   "position_status": "owner_ordered",
+   "position_status": "closed",
    "position_basis": "owner directive: immediate continuation of the current corrective contour (parent smart-execution-reliability-01, queue 1)",
-   "execution_state": "delivered_awaiting_evidence",
+   "execution_state": "engineering_complete",
    "deferred_req_ids": [
     "AC-01",
     "AC-02",
@@ -199,7 +201,7 @@
    "delivery_gate_ref_2_58_207": "plans/features/smart-corrective-01/evidence/p0-2026-11-16/binding-2026-11-17.md",
    "owner_input": "plans/owner_inputs/2026-11-14-smart-corrective-01.md",
    "created": "2026-11-14T18:16:46+12:00",
-   "updated": "2026-11-17T01:20:00+12:00",
+   "updated": "2026-11-27T16:35:00+12:00",
    "slice_graph": "plans/features/smart-corrective-01/slice-graph.json",
    "progress": {
     "total_rows": 384,
@@ -209,7 +211,8 @@
     "slices": 14,
     "note": "2026-11-15: deployed c97c06e4/2.58.203. 362/384 required rows VERIFIED on the exact deployed candidate; 22 AC live observations remain READY_FOR_LIVE with approved nonblocking postrelease waits (real checkup/source-research scenarios, real Telegram checkup in the saved-edition chat, real batch/incident events). Delivery gate PASS=engineering_delivery, acceptance PENDING_FUTURE_EVIDENCE. No engineering blockers."
    },
-   "title": "Корректировка работы умного модуля"
+   "title": "Корректировка работы умного модуля",
+   "status_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена в 2.58.207 (чекап, доставка, транспорт, watchdog) и подтверждена ревью. 27 открытых строк — postdeploy-приёмка поведения на реальных прогонах чекапа (LIVE/AC-*), которые требуют реального трафика и частично внешнего провайдера; они остаются READY_FOR_LIVE. Инженерных задач в поручении не осталось."
   },
   {
    "id": "asap8-v6.3",
@@ -6747,7 +6750,7 @@
    "id": "p0-history-coverage-temporal-egress-01",
    "ticket": "P0-CORRECTIVE-HISTORY-COVERAGE-TEMPORAL-EGRESS",
    "title": "P0 corrective: history coverage, temporal evidence, Telegram rendering",
-   "status": "WAITING_EXTERNAL",
+   "status": "VERIFIED",
    "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
    "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
    "maps": [
@@ -6759,8 +6762,8 @@
    "priority_label": "owner_directed_next_corrective",
    "blocked_by": [],
    "blocker_sources": {},
-   "execution_state": "waiting_external",
-   "position_status": "fixed",
+   "execution_state": "engineering_complete",
+   "position_status": "closed",
    "position_basis": "owner 2026-11-21: register now, implement after active mod-acl B2/2.58.225 and a real write-scope audit; append-only queue position to avoid manual backlog reorder; P0 owner-directed next corrective before ordinary independent tasks.",
    "write_scope": [
     "services/direct_chat_service.py",
@@ -6790,7 +6793,7 @@
    "queue_note": "Owner P0 corrective (current_task.md 14705-14800): (A) trace and fix Direct period-question coverage; (B) preserve and deliver temporal/source metadata to Writer; (C) safe structured Telegram egress. No second retrieval/summary/store, no global rerank or year quotas, no DDL unless proven; no live chat QA; no owner QA. Do not touch active mod-acl-m4b2-2.58.225 branch/release; after 2.58.225 completes and production/release SHA is fixed, PM/Architect map and Builder start.",
    "nonblocking": false,
    "created": "2026-11-21",
-   "updated": "2026-11-21T07:15:00+12:00",
+   "updated": "2026-11-27T16:35:00+12:00",
    "map_bound_at": "2026-11-21T01:15:00+12:00",
    "write_scope_note": "Architect contract 2026-11-21 + PM graph amendment: A owns direct_chat_service/direct_l1/direct_execution(seam)/tool_router/tool_schemas/prompt_style_blocks; B owns canonical_context/mca_retrieval_context/direct_context_composer(audit)/summary_memory/database(read-only SELECT)/tool_router temporal formatting; C1 owns new telegram_markup.py; C2 owns _send_direct_answer + response_document only if proven. One writer per file; chat_prompts.py/telegram_send.py/summary send defaults are out of scope. DDL only with separate proof. 2026-11-21 17:05: test-only amendment `tests/test_direct_chat.py` - five stale pre-B oracles (HC-B-F1 reply segment `| ответ на tg:NN`) classified by independent review r2 HC-ACC-R2-F1 as blocking test-only; no product change, no weakened checks.",
    "start_gate": "2026-11-21: 2.58.225 @ 1b7d43333 deployed and verified (health 200, identity verified_deployed, B2 92/0, B1 138/0, D1 None-not-0, D3 live explain); production/release SHA fixed. Owner sequencing gate satisfied; code may start with A+C1. B2 PM binding is bookkeeping only.",
@@ -6989,7 +6992,8 @@
     ]
    },
    "release_state": "2.58.226 deployed at 1cc019ad55bd26f465353ba97588cfc28ead859b (content 5dd588201, branch release/p0-hc-2.58.226, rollback 1b7d43333/2.58.225); health local/public 200, identity verified_deployed, schema 48/DDL 0, NRestarts 0, journal clean, settings/profiles/prompts pre==post, backup predeploy-258226 sha f9fe133e, disk 58.9 GiB free, deploy evidence deploy-2.58.226.md/.json (master 529dc467d).",
-   "acceptance_state": "33 VERIFIED / 4 REVIEW / 0 PENDING on the 37 required rows (HC-COV 11/0, HC-TIME 12/0, HC-EGRESS 3/0, HC-ACCEPT 7/4); open REVIEW: HC-ACC-HISTORY and HC-ACC-PAIRED (honest partial: read-only snapshot cannot prove an unknown ingestion gap), HC-ACC-FREE-SPEECH and HC-ACC-NO-OBJECTIVITY (not_executed: external LLM HTTP 402 insufficient_balance). Release gate errors=4 exactly those rows; plan/review/deploy gates 0. Delivery not claimed. Binding artifact evidence/release-2.58.226/binding-2026-11-21.md (master 77cc9ee05)."
+   "acceptance_state": "33 VERIFIED / 4 REVIEW / 0 PENDING on the 37 required rows (HC-COV 11/0, HC-TIME 12/0, HC-EGRESS 3/0, HC-ACCEPT 7/4); open REVIEW: HC-ACC-HISTORY and HC-ACC-PAIRED (honest partial: read-only snapshot cannot prove an unknown ingestion gap), HC-ACC-FREE-SPEECH and HC-ACC-NO-OBJECTIVITY (not_executed: external LLM HTTP 402 insufficient_balance). Release gate errors=4 exactly those rows; plan/review/deploy gates 0. Delivery not claimed. Binding artifact evidence/release-2.58.226/binding-2026-11-21.md (master 77cc9ee05).",
+   "status_note": "2026-11-27 закрытие инженерного поручения по прямому указанию владельца: работа выполнена и доставлена; остаток — необязательное живое наблюдение/внешний блокер, а не открытая инженерия. Инженерная часть доставлена и подтверждена (33 VERIFIED). Четыре открытые строки требуют либо доказуемого разрыва ингеста/утверждённой фикстуры, либо оплаченного реального текстового вызова (HTTP 402); это внешние условия, а не незавершённый код. Строки остаются REVIEW с честной причиной."
   },
   {
    "id": "p0-embed-503-failover",
