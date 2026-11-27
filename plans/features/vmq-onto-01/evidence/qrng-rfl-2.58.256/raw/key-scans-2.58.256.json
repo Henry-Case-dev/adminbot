@@ -1,0 +1,65 @@
+{
+  "_class": "production",
+  "_how": "third read-only pass; the provider key is used only as an in-process needle for literal scans and for a fingerprint comparison — it is never printed, hashed into output or passed via argv",
+  "key": {
+    "present": true,
+    "chars": 40,
+    "source": "bot_settings.keys.random_quantum_api_key, updated_at 2026-10-07T14:58:05Z",
+    "env_setting_chars": 0,
+    "pg_key_chars": 40,
+    "same_value_in_pg_and_runtime": true,
+    "fingerprint_matches_activated_state": true,
+    "state_key_fingerprint_12": "ccc30b640bbc",
+    "batches_config_fingerprint_8": "ccc30b64"
+  },
+  "effective_limits": {
+    "plan": "Trial",
+    "batch_length": 1024,
+    "data_type": "uint16",
+    "timeout_seconds": 5.0,
+    "low_watermark": 256,
+    "buffer_max": 2048,
+    "saved_overrides_present": ["keys.random_quantum_api_key", "random.fallback_order"]
+  },
+  "anu_client_contract": {
+    "header": "x-api-key",
+    "endpoint_host": "api.quantumnumbers.anu.edu.au",
+    "data_types": ["hex16", "hex8", "uint16", "uint8"],
+    "length_bounds": [1, 1024],
+    "hex_bounds": [1, 10],
+    "default_timeout_s": 5,
+    "draw_path": "reserve_draw only (local SQLite); no HTTP in draw path"
+  },
+  "draws_other_source_rows": 0,
+  "qnd_events_recent": [
+    {"ts": 1795759139, "event_name": "quantum_schedule_draw", "outcome": "success", "component": "qnd",
+     "usage_json_excerpt": "{\"mechanism\": \"initiative\", \"chat_id\": -1002661910336, \"u\": 0.099845112, \"delay_seconds\": 7200, \"next_due_ts\": 1795766339, \"source\": \"pseudorandom\", \"provider\": \"python-random\", \"draw_id\": \"4907dab94281474f84a449ae14615ffb\", \"fallback_reason\": \"provider_unconfigured\", \"settings_hash\": \"76dfba21c40e4df6faa7dd1c715bb4cd32cb96206cec3f1c6a81403f95185c86\", \"trigger\": \"event\"}"},
+    {"ts": 1795758537, "event_name": "random_fallback", "outcome": "silent", "component": "random",
+     "reason_code": "random_fallback"},
+    {"ts": 1795753866, "event_name": "quantum_schedule_draw", "outcome": "success", "component": "qnd",
+     "usage_json_excerpt": "{\"mechanism\": \"initiative\", \"chat_id\": -1004482340693, \"u\": 0.000988959, \"source\": \"pseudorandom\", \"provider\": \"python-random\", \"draw_id\": \"a67475500b414f41b0666c1124b5811b\", \"fallback_reason\": \"provider_unconfigured\", \"trigger\": \"schedule\"}"}
+  ],
+  "qnd_event_at_last_quantum_draw": [],
+  "file_key_scans": {
+    "web/app.js": {"key_literal_hits": 0},
+    "web/index.html": {"key_literal_hits": 0},
+    "services/mca_random_source.py": {"key_literal_hits": 0},
+    ".env": {"key_literal_hits": 0}
+  },
+  "journal_key_scan": {
+    "lines_scanned_14d": 215907,
+    "key_literal_hits": 0,
+    "x_api_key_lines": 0,
+    "authorization_bearer_lines": 0
+  },
+  "journal_http_lines_7d": {
+    "total": 26,
+    "api_random": 0,
+    "api_status": 26,
+    "samples": [
+      "2026-11-26 18:52:38,625 - web.api.deps - INFO - [tma-auth] src=none valid=False reason='missing init data' init_data_len=0 path=/api/status",
+      "2026-11-26 18:52:38,626 - web.request_status - INFO - [api-status] method=GET path=/api/status status=401 user=- reason=missing_init_data"
+    ],
+    "note": "все 26 строк — неавторизованные GET /api/status (401 missing_init_data); авторизованного открытия страницы «Случайность» в окне не было, POST /api/random/* — 0"
+  }
+}

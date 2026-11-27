@@ -1,0 +1,161 @@
+{
+  "_class": "production",
+  "_how": "read-only probe on the host: POSTGRES_DSN session READ ONLY (SHOW transaction_read_only=on); SQLite file:...?mode=ro + PRAGMA query_only=ON; RandomSourceService(auto_refill=False, client=None); mca_random_source.status_snapshot() from deployed code c974d3b81 (bytecode writing disabled, PYTHONDONTWRITEBYTECODE=1)",
+  "_server_utc": "2026-11-27T06:06:25Z",
+  "meta": {
+    "pg_rows": 6,
+    "pg_transaction_read_only": "on",
+    "sqlite_query_only": 1,
+    "sqlite_user_version": 49
+  },
+  "pg_settings": {
+    "keys.random_quantum_api_key": {
+      "category": "keys",
+      "updated_at": "2026-10-07T14:58:05.048584+00:00",
+      "secret": true,
+      "present": true,
+      "chars": 40,
+      "last4": "Lz5l"
+    },
+    "memory.random_exploration_probability": {
+      "category": "memory",
+      "updated_at": "2026-10-05T03:36:40.034927+00:00",
+      "value": 0.05
+    },
+    "memory.random_fallback_to_pseudorandom": {
+      "category": "memory",
+      "updated_at": "2026-10-05T03:36:40.033208+00:00",
+      "value": true
+    },
+    "memory.random_sleep_exploration_probability": {
+      "category": "memory",
+      "updated_at": "2026-10-05T03:36:40.036791+00:00",
+      "value": 0.05
+    },
+    "memory.random_source": {
+      "category": "memory",
+      "updated_at": "2026-10-05T03:36:40.028481+00:00",
+      "value": "quantum"
+    },
+    "random.fallback_order": {
+      "category": "memory",
+      "updated_at": "2026-11-23T18:56:42.029806+00:00",
+      "value": []
+    }
+  },
+  "runtime_status_snapshot": {
+    "selected_source": "quantum",
+    "effective_source": "pseudorandom",
+    "fallback_reason": "provider_unconfigured",
+    "fallback_setting": true,
+    "fallback_setting_label": "\u043f\u0441\u0435\u0432\u0434\u043e\u0441\u043b\u0443\u0447\u0430\u0439\u043d\u044b\u0439 \u043e\u0442\u043a\u0430\u0442 (\u043d\u0435 \u043a\u0432\u0430\u043d\u0442\u043e\u0432\u044b\u0439)",
+    "prng_active": true,
+    "prng_setting": true,
+    "provider": null,
+    "entropy_class": null,
+    "primary_provider": "ibm_quantum",
+    "primary_setting_raw": "",
+    "primary_setting_state": "absent",
+    "resolved_primary": null,
+    "effective_provider": null,
+    "fallback_enabled": true,
+    "fallback_order": [],
+    "fallback_order_raw": [],
+    "fallback_order_state": "set",
+    "effective_order": ["ibm_quantum"],
+    "reserve_remaining": 2076,
+    "buffer_max": 2048,
+    "low_watermark": 256,
+    "last_batch": {
+      "batch_id": "7433344c13114ca3b302ee87718c82fa",
+      "provider": "lfdr",
+      "data_type": "uint8",
+      "length": 1024,
+      "reserved_upto": 1,
+      "consumed_upto": 1,
+      "created_at": 1795529371,
+      "external_ref": null,
+      "provider_id": "lfdr",
+      "config_matches": true
+    },
+    "draws": {"quantum": 5425, "pseudorandom": 557},
+    "quota": {
+      "account_key": "anu:trial",
+      "period": "2026-11",
+      "success": 6,
+      "failed": 0,
+      "unknown": 0,
+      "manual_checks": 0,
+      "last_success_at": 1795501393,
+      "last_failure_at": null,
+      "last_reason": null,
+      "updated_at": 1795501393
+    },
+    "key_present": true,
+    "policy_version": "mca10a-v1",
+    "source_impl": "python-random-mt19937",
+    "plan": "Trial",
+    "providers": [
+      {"id": "ibm_quantum", "title": "IBM Quantum", "entropy_class": "hardware_quantum",
+       "requires_key": true, "configured": false, "reserve": 0, "consumable": false,
+       "quarantined": 0, "config_matches": true, "state": "provider_unconfigured"},
+      {"id": "anu", "title": "ANU Quantum Numbers", "entropy_class": "hardware_quantum",
+       "requires_key": true, "configured": true, "reserve": 1053, "consumable": true,
+       "quarantined": 0, "config_matches": true, "state": "active"},
+      {"id": "lfdr", "title": "LfDR QRNG", "entropy_class": "hardware_quantum",
+       "requires_key": false, "configured": true, "reserve": 1023, "consumable": true,
+       "quarantined": 0, "config_matches": true, "state": "unverified"}
+    ],
+    "provider_reserve": {"ibm_quantum": 0, "anu": 1053, "lfdr": 1023},
+    "provider_quarantined": {"ibm_quantum": 0, "anu": 0, "lfdr": 0},
+    "reserve_quarantined": 0,
+    "anu_state": "active",
+    "lfdr_state": "unverified",
+    "ibm_state": "provider_unconfigured",
+    "ibm_key_present": false,
+    "ibm_crn_present": false,
+    "key_fingerprint_in_raw_snapshot": true,
+    "key_fingerprint_projected_by_status_dto": false
+  },
+  "runtime_prng_off": {
+    "_class": "controlled",
+    "_how": "one in-memory hot-config shim with memory.random_fallback_to_pseudorandom=false; no settings write, no draw, no provider call",
+    "selected_source": "quantum",
+    "effective_source": "deferred",
+    "fallback_setting": false,
+    "prng_active": false,
+    "entropy_class": null,
+    "effective_provider": null,
+    "reserve_remaining": 2076
+  },
+  "status_dto_public_fields": [
+    "draw_id", "created_at", "chat_id", "purpose", "source", "provider",
+    "batch_id", "value", "pool_size", "probability", "policy_version",
+    "selected_id", "fallback_reason", "config_version"
+  ],
+  "status_dto_recent_draws": [
+    {"draw_id": "4907dab94281474f84a449ae14615ffb", "created_at": 1795759139,
+     "chat_id": -1002661910336, "purpose": "initiative_schedule", "source": "pseudorandom",
+     "provider": "python-random", "batch_id": null, "value": 0.09984511198064816,
+     "pool_size": null, "probability": null, "policy_version": "mca10a-v1",
+     "selected_id": null, "fallback_reason": "provider_unconfigured", "config_version": "2.58.256"},
+    {"draw_id": "889b7339cd734a24bc390ccfed27e09f", "created_at": 1795758537,
+     "chat_id": null, "purpose": "sleep_after_consolidation", "source": "pseudorandom",
+     "provider": "python-random", "batch_id": null, "value": 0.34143309210152595,
+     "pool_size": null, "probability": 0.05, "policy_version": "mca10b-v1",
+     "selected_id": null, "fallback_reason": "provider_unconfigured", "config_version": "2.58.256"},
+    {"draw_id": "a67475500b414f41b0666c1124b5811b", "created_at": 1795753866,
+     "chat_id": -1004482340693, "purpose": "initiative_schedule", "source": "pseudorandom",
+     "provider": "python-random", "batch_id": null, "value": 0.0009889590675209448,
+     "pool_size": null, "probability": null, "policy_version": "mca10a-v1",
+     "selected_id": null, "fallback_reason": "provider_unconfigured", "config_version": "2.58.255"}
+  ],
+  "anu_client": {
+    "header": "x-api-key",
+    "endpoint_host": "api.quantumnumbers.anu.edu.au",
+    "data_types": ["hex16", "hex8", "uint16", "uint8"],
+    "length_bounds": [1, 1024],
+    "hex_bounds": [1, 10],
+    "default_timeout_s": 5
+  }
+}

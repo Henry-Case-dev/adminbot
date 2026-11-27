@@ -1,0 +1,61 @@
+{
+  "_class": "production",
+  "_how": "second read-only pass; same guarantees (PG session READ ONLY, SQLite mode=ro, no writes, no provider calls)",
+  "bot_settings_columns": ["key", "value", "category", "updated_at"],
+  "audit_like_tables": ["chat_lore_history"],
+  "fallback_order_raw": [
+    {"key": "random.fallback_order", "value": "[]", "category": "memory",
+     "updated_at": "2026-11-23 18:56:42.029806+00:00"}
+  ],
+  "primary_setting_row": "строки random.primary_provider в bot_settings нет (primary_setting_state=absent → заводской head ibm_quantum)",
+  "provider_fallback_switch_row": "строки random.fallback_enabled нет → действует заводское DEFAULT_PROVIDER_FALLBACK_ENABLED=true",
+  "draws_since_2026_11_21_by_provider_purpose": [
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "initiative_schedule", "n": 57, "a": 1795550369, "b": 1795759139},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "sleep_after_consolidation", "n": 55, "a": 1795553667, "b": 1795758537},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "meme_trigger", "n": 361, "a": 1795552767, "b": 1795748766},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "nostalgia_schedule", "n": 16, "a": 1795563506, "b": 1795751413},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "nostalgia_publication", "n": 7, "a": 1795612911, "b": 1795751413},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "memory_recall", "n": 5, "a": 1795645858, "b": 1795751406},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "goodmorning_caption", "n": 3, "a": 1795572026, "b": 1795744819},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "goodmorning_media", "n": 3, "a": 1795572026, "b": 1795744819},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "belief_review", "n": 2, "a": 1795680200, "b": 1795739433},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "conversation_variant", "n": 2, "a": 1795677809, "b": 1795705521},
+    {"provider": "python-random", "source": "pseudorandom", "purpose": "archive_sample", "n": 2, "a": 1795564477, "b": 1795687038},
+    {"provider": "anu", "source": "quantum", "purpose": "meme_trigger", "n": 343, "a": 1795305848, "b": 1795548232},
+    {"provider": "anu", "source": "quantum", "purpose": "sleep_after_consolidation", "n": 65, "a": 1795305412, "b": 1795547595},
+    {"provider": "anu", "source": "quantum", "purpose": "initiative_schedule", "n": 63, "a": 1795306662, "b": 1795547540},
+    {"provider": "anu", "source": "quantum", "purpose": "nostalgia_schedule", "n": 21, "a": 1795314389, "b": 1795541895},
+    {"provider": "anu", "source": "quantum", "purpose": "belief_review", "n": 4, "a": 1795412337, "b": 1795547596},
+    {"provider": "anu", "source": "quantum", "purpose": "memory_recall", "n": 6, "a": 1795314386, "b": 1795489258},
+    {"provider": "anu", "source": "quantum", "purpose": "goodmorning_caption", "n": 2, "a": 1795399229, "b": 1795485657},
+    {"provider": "anu", "source": "quantum", "purpose": "goodmorning_media", "n": 3, "a": 1795312826, "b": 1795485657},
+    {"provider": "anu", "source": "quantum", "purpose": "conversation_variant", "n": 3, "a": 1795324084, "b": 1795508604},
+    {"provider": "anu", "source": "quantum", "purpose": "nostalgia_publication", "n": 7, "a": 1795316432, "b": 1795508604},
+    {"provider": "anu", "source": "quantum", "purpose": "deploy-2.58.242-live-check-final", "n": 1, "a": 1795529631, "b": 1795529631},
+    {"provider": "lfdr", "source": "quantum", "purpose": "deploy-2.58.242-live-check-2", "n": 1, "a": 1795529371, "b": 1795529371}
+  ],
+  "last_quantum_draw": {"draw_id": "87cc1057f7664333bb45826a5fa8fa29", "created_at": 1795548232,
+    "provider": "anu", "source": "quantum", "batch_id": "79ff517d4f284de38359d45cffd5f364"},
+  "first_prng_draw_after_switch": 1795550369,
+  "last_prng_draw": {"draw_id": "4907dab94281474f84a449ae14615ffb", "created_at": 1795759139,
+    "provider": "python-random", "purpose": "initiative_schedule",
+    "fallback_reason": "provider_unconfigured", "batch_id": null, "config_version": "2.58.256"},
+  "counts_since_2026_11_21": {"quantum": 519, "pseudorandom": 513},
+  "utc_conversion": {
+    "1795548232": "2026-11-24T19:23:52Z  (последний квантовый draw, ANU)",
+    "1795550369": "2026-11-24T19:59:29Z  (первый PRNG-draw после переключения)",
+    "deploy_2_58_244_restart": "2026-11-24T19:54:22Z (из evidence/release-2.58.244/deploy-2.58.244.md:103)"
+  },
+  "listeners": "127.0.0.1:8000 python (MainPID 813709); TLS-фронт caddy; nginx отсутствует",
+  "journal_random_3d": {
+    "count": 216,
+    "tail": [
+      "2026-11-27 03:36:12 - services.mca_events - INFO - mca_event=quantum_schedule_draw | ts=1795750572 | outcome=success | component=qnd",
+      "2026-11-27 03:50:13 - services.mca_events - INFO - mca_event=quantum_publication_decision | ts=1795751413 | outcome=silent | component=qnd",
+      "2026-11-27 03:50:13 - services.nostalgia_worker - INFO - [nostalgia] publication random decision — skip | chat=-1004482340693 | cause=random_miss | trigger=schedule",
+      "2026-11-27 04:46:57 - __main__ - INFO - [random_source] startup | {'status': 'blocked', 'reason': 'provider_unavailable'}",
+      "2026-11-27 05:48:57 - services.mca_events - WARNING - mca_event=random_fallback | ts=1795758537 | outcome=silent | level=WARN | component=random | reason_code=random_f...",
+      "2026-11-27 05:58:59 - services.mca_events - INFO - mca_event=quantum_schedule_draw | ts=1795759139 | outcome=success | component=qnd | chat_id=-1002"
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+# Идентичность production на момент замера (recon, одно read-only SSH-подключение)
+
+Одно read-only SSH-подключение, `cat`/`systemctl show`/`git rev-parse`/`df`; файлы на хосте не создавались.
+Фрагмент вывода (verbatim, кроме MOTD):
+
+```
+PWD=/var/www/admin_bot
+HEAD=c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c
+DIRTY=0
+VERSION=APP_VERSION = "2.58.256"
+--- unit
+MainPID=813709
+NRestarts=0
+ExecMainStartTimestamp=Fri 2026-11-27 04:46:53 UTC
+ExecStart={ path=/var/www/admin_bot/venv/bin/python ; argv[]=/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py ; ignore_errors=no ; start_time=[Fri 2026-11-27 04:46:53 UTC] ; stop_time=[n/a] ; pid=813709 ; code=(null) ; status=0/0 }
+ActiveState=active
+SubState=running
+--- time
+2026-11-27T06:02:08Z
+--- disk
+/dev/vda1        103083636 52421376  45403308      54% /
+--- dbs
+/var/www/admin_bot/pre_migration_20261127_010909.db 6319206400
+/var/www/admin_bot/backups/predeploy-258255-20261127T010554Z.db 6705086464
+/var/www/admin_bot/backups/local_database_20261127.db 6308028416
+/var/www/admin_bot/backups/predeploy-258256-20261127T044259Z.db 6741397504
+/var/www/admin_bot/local_database.db 6753431552
+--- unit file
+[Service]
+Type=simple
+User=adminbot
+WorkingDirectory=/var/www/admin_bot
+EnvironmentFile=/var/www/admin_bot/.env
+ExecStart=/var/www/admin_bot/venv/bin/python /var/www/admin_bot/bot.py
+Restart=always
+RestartSec=5
+```
+
+Сопоставление с запрошенным кандидатом:
+
+| Что | Значение | Класс |
+|---|---|---|
+| Запрошенный кандидат | `c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c` = 2.58.256 | — |
+| Фактический прод SHA | `c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c`, worktree чистый (`DIRTY=0`) | production |
+| Фактическая версия | `APP_VERSION = "2.58.256"` | production |
+| Юнит | `active/running`, `MainPID=813709`, `NRestarts=0`, старт `2026-11-27T04:46:53Z` | production |
+| Хост UTC | `2026-11-27T06:02:08Z` (замеры 06:06–06:31) | production |
+| БД | `/var/www/admin_bot/local_database.db`, 6 753 431 552 B, `user_version=49` | production |
+| Диск | 52 421 376 KiB занято из 103 083 636 KiB (50.9%), 45 403 308 KiB свободно | production |
+| Сокеты | приложение на `127.0.0.1:8000`, TLS-фронт — caddy (`127.0.0.1:2019`), nginx отсутствует | production |

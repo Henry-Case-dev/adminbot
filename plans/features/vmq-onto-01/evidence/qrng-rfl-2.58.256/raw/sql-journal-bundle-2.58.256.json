@@ -1,0 +1,95 @@
+{
+  "_class": "production",
+  "_how": "same read-only probe; SQLite mode=ro + PRAGMA query_only=ON; journalctl one pass over 14 days (stdout log); files read only",
+  "sql": {
+    "columns:mca_random_batches": ["batch_id", "provider", "data_type", "length", "values_json",
+      "reserved_upto", "consumed_upto", "source", "created_at", "config_fingerprint", "external_ref"],
+    "columns:mca_random_draws": ["draw_id", "created_at", "chat_id", "purpose", "source", "provider",
+      "batch_id", "value", "candidates_json", "pool_size", "probability", "policy_version",
+      "selected_id", "fallback_reason", "config_version"],
+    "columns:mca_random_state": ["scope", "key_fingerprint", "activation_batch_id", "activated_at",
+      "last_fallback_reason", "last_fallback_at", "updated_at"],
+    "columns:mca_random_quota_state": ["account_key", "period", "success", "failed", "unknown",
+      "manual_checks", "last_success_at", "last_failure_at", "last_reason", "updated_at"],
+    "batches_by_provider": [
+      {"provider": "ANU Quantum Numbers", "n": 7, "free": 0, "last_created": 1794825710,
+       "null_fp": 0, "with_ref": 0},
+      {"provider": "anu", "n": 2, "free": 1053, "last_created": 1795501393, "null_fp": 0, "with_ref": 0},
+      {"provider": "lfdr", "n": 1, "free": 1023, "last_created": 1795529371, "null_fp": 1, "with_ref": 0}
+    ],
+    "batches_recent": [
+      {"batch_id": "7433344c13114ca3b302ee87718c82fa", "provider": "lfdr", "data_type": "uint8",
+       "length": 1024, "reserved_upto": 1, "consumed_upto": 1, "created_at": 1795529371,
+       "external_ref": null, "fp8": null},
+      {"batch_id": "5f71475b761b4718a8fd3a06473590d7", "provider": "anu", "data_type": "uint16",
+       "length": 1024, "reserved_upto": 0, "consumed_upto": 0, "created_at": 1795501393,
+       "external_ref": null, "fp8": "ccc30b64"},
+      {"batch_id": "79ff517d4f284de38359d45cffd5f364", "provider": "anu", "data_type": "uint16",
+       "length": 1024, "reserved_upto": 995, "consumed_upto": 739, "created_at": 1795122989,
+       "external_ref": null, "fp8": "ccc30b64"},
+      {"batch_id": "68a631e744ff4662837fa623f9ef7e20", "provider": "ANU Quantum Numbers",
+       "data_type": "uint16", "length": 1024, "reserved_upto": 1024, "consumed_upto": 896,
+       "created_at": 1794825710, "external_ref": null, "fp8": "ccc30b64"}
+    ],
+    "draws_total": {"n": 5982, "first_at": 1791211048, "last_at": 1795759139},
+    "draws_by_source_provider": [
+      {"source": "quantum", "provider": "ANU Quantum Numbers", "n": 4685, "last_at": 1795171813},
+      {"source": "quantum", "provider": "anu", "n": 739, "last_at": 1795548232},
+      {"source": "quantum", "provider": "lfdr", "n": 1, "last_at": 1795529371},
+      {"source": "pseudorandom", "provider": "python-random", "n": 557, "last_at": 1795759139}
+    ],
+    "draws_by_purpose": [
+      {"purpose": "meme_trigger", "n": 3422},
+      {"purpose": "sleep_after_consolidation", "n": 1184},
+      {"purpose": "initiative_schedule", "n": 383},
+      {"purpose": "conversation_variant", "n": 331},
+      {"purpose": "less_studied_periods", "n": 233},
+      {"purpose": "nostalgia_schedule", "n": 140},
+      {"purpose": "archive_sample", "n": 103},
+      {"purpose": "nostalgia_publication", "n": 55},
+      {"purpose": "memory_recall", "n": 46},
+      {"purpose": "belief_review", "n": 25},
+      {"purpose": "goodmorning_media", "n": 22},
+      {"purpose": "goodmorning_caption", "n": 20}
+    ],
+    "random_state": [
+      {"scope": "anu", "fp12": "ccc30b640bbc",
+       "activation_batch_id": "37cb1c1e5ff54807b51d215323b2510d",
+       "activated_at": 1791385085, "last_fallback_reason": "provider_unconfigured",
+       "last_fallback_at": 1795759139, "updated_at": 1795759139}
+    ],
+    "quota_state": [
+      {"account_key": "anu:trial", "period": "2026-11", "success": 6, "failed": 0, "unknown": 0,
+       "manual_checks": 0, "last_success_at": 1795501393, "last_failure_at": null,
+       "last_reason": null, "updated_at": 1795501393}
+    ],
+    "draws_other_source_rows": 0
+  },
+  "journal": {
+    "lines_scanned_14d": 215653,
+    "key_literal_hits": 0,
+    "api_header_lines": 0,
+    "random_source_lines": 12,
+    "refill_lines": 0,
+    "smoke_lines": 0,
+    "recent_random_source": [
+      "2026-11-25 06:13:32,263 - __main__ - INFO - [random_source] startup | {'status': 'blocked', 'reason': 'provider_unavailable'}",
+      "2026-11-25 19:41:57,158 - __main__ - INFO - [random_source] startup | {'status': 'blocked', 'reason': 'provider_unavailable'}",
+      "2026-11-25 22:59:34,666 - __main__ - INFO - [random_source] startup | {'status': 'blocked', 'reason': 'provider_unavailable'}"
+    ],
+    "note": "в 14-дневном окне нет ни одной строки refill/smoke — провайдерские запросы этим проходом не выполнялись и ранее в окне не логировались"
+  },
+  "bundle": {
+    "web/app.js": {"bytes": 2722117, "sha256": "781bac1c34af77c470d498275177c6c5e478b4e51b41adeabf4c78781ef95beb",
+      "mentions_random_quantum_api_key": true, "has_randomSourceView": true,
+      "has_runtime_diag_comment": true, "has_loadStatus_on_module": true},
+    "web/index.html": {"bytes": 1543351, "sha256": "a81940bfcf0750be9b3b10a54b62a030a5aa2793bd767651caf7920a5cc666ed",
+      "mentions_random_quantum_api_key": true},
+    "served_vs_repo": "sha256 обоих файлов совпадает с blob-ами c974d3b81 (<git cat-file blob c974d3b81:web/app.js | sha256>), т.е. отдаются ровно байты выложенного коммита"
+  },
+  "nginx": {},
+  "notes": [
+    "nginx на хосте отсутствует (/var/log/nginx нет, TLS-фронт — caddy); подсчёт HTTP-запросов по access-логу не применим",
+    "env_names_random_like = [] — в /var/www/admin_bot/.env нет переменных с RANDOM/ANU/IBM/LFDR/QRNG в имени"
+  ]
+}
