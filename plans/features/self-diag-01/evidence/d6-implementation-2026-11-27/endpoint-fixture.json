@@ -1,0 +1,362 @@
+{
+ "available": true,
+ "generated_at": "2026-11-27T10:00:00+00:00",
+ "chat_id": null,
+ "runtime": {
+  "app_version": "2.58.254",
+  "pid": 4321,
+  "started_at": "2026-11-27T00:00:00+00:00",
+  "uptime_seconds": 36000,
+  "runtime_type": "python",
+  "python": "3.12.0",
+  "platform": "Linux",
+  "deployed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "checkout_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "branch": "master",
+  "dirty": false,
+  "repo_origin": "example/self-diag",
+  "identity_source": "git",
+  "commits_since_deploy": 0,
+  "local_source_verification": "verified_deployed"
+ },
+ "sources": [],
+ "missing_evidence": {
+  "count": 0,
+  "items": []
+ },
+ "resources": {
+  "available": true,
+  "source": "psutil",
+  "cpu_percent": 11.5,
+  "cpu_count": 4,
+  "memory": {
+   "total": 2000000000,
+   "used": 800000000,
+   "percent": 40.0
+  },
+  "disk": {
+   "total": 1000000000,
+   "used": 400000000,
+   "percent": 40.0
+  },
+  "process": {
+   "pid": 4321,
+   "rss_mb": 210.0,
+   "threads": 12,
+   "cpu": 4.0
+  },
+  "loadavg": [
+   0.12,
+   0.2,
+   0.3
+  ],
+  "samples": [
+   {
+    "ts": 1795652700,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 10.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 600000000,
+    "db_bytes": 48000000,
+    "wal_bytes": 3000000,
+    "queue_depth": 0,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   },
+   {
+    "ts": 1795656300,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 11.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 599000000,
+    "db_bytes": 48200000,
+    "wal_bytes": 3050000,
+    "queue_depth": 1,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   },
+   {
+    "ts": 1795659900,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 12.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 598000000,
+    "db_bytes": 48400000,
+    "wal_bytes": 3100000,
+    "queue_depth": 2,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   },
+   {
+    "ts": 1795663500,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 13.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 597000000,
+    "db_bytes": 48600000,
+    "wal_bytes": 3150000,
+    "queue_depth": 3,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   },
+   {
+    "ts": 1795667100,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 14.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 596000000,
+    "db_bytes": 48800000,
+    "wal_bytes": 3200000,
+    "queue_depth": 4,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   },
+   {
+    "ts": 1795670700,
+    "pid": 4321,
+    "process_started_at": 1795730100,
+    "cpu_percent": 15.0,
+    "mem_percent": 41.0,
+    "rss_mb": 210.0,
+    "disk_percent": 40.0,
+    "disk_free_bytes": 595000000,
+    "db_bytes": 49000000,
+    "wal_bytes": 3250000,
+    "queue_depth": 5,
+    "app_version": "2.58.254",
+    "source": "maintenance_tick"
+   }
+  ],
+  "process_segments": 1,
+  "db": null,
+  "known_missing": null
+ },
+ "jobs": {
+  "tasks": {
+   "queue_depth": 3,
+   "active": 1
+  },
+  "archive": {},
+  "lock": {}
+ },
+ "integrations": {},
+ "code_check": {
+  "source_read_enabled": true,
+  "provider": "local_snapshot",
+  "repo_origin": "example/self-diag"
+ },
+ "storage_text": null,
+ "analytics": {
+  "window_hours": 24,
+  "generated_at": "2026-11-27T10:00:00+00:00",
+  "inspect_runtime": {
+   "triggered": 3,
+   "calls": 3,
+   "partial": 0,
+   "complete": 3,
+   "skipped": 0,
+   "partial_share": 0.0,
+   "p50_ms": 120.0,
+   "p95_ms": 240.0,
+   "by_stage": [],
+   "last_success_ts": 1795738980,
+   "measured": true
+  },
+  "checkup": {
+   "triggered": 1,
+   "calls": 1,
+   "partial": 0,
+   "complete": 1,
+   "skipped": 0,
+   "partial_share": 0.0,
+   "p50_ms": 900.0,
+   "p95_ms": 900.0,
+   "by_stage": [],
+   "last_success_ts": 1795739010,
+   "measured": true
+  },
+  "get_bot_health": {
+   "triggered": 0,
+   "calls": 0,
+   "partial": 0,
+   "complete": 0,
+   "skipped": 0,
+   "partial_share": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "by_stage": [],
+   "last_success_ts": null,
+   "measured": false
+  },
+  "event_counts": {
+   "checkup_triggered": 1,
+   "inspect_runtime_called": 3,
+   "read_source_verified": 3,
+   "read_source_attempted": 3
+  },
+  "secret_value_disclosures": {
+   "value": null,
+   "measured": false,
+   "reason": "no_deliveries_in_window"
+  },
+  "retries": {
+   "value": null,
+   "measured": false
+  },
+  "cache_hits": {
+   "value": null,
+   "measured": false
+  },
+  "stale_reads": {
+   "value": null,
+   "measured": false
+  },
+  "incidents": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "scope": "job_watchdog",
+   "active": 3,
+   "unacknowledged": 2,
+   "in_window": 3,
+   "by_subsystem": [
+    {
+     "subsystem": "watchdog.jobs",
+     "active": 2,
+     "unacknowledged": 2,
+     "repeats": 5,
+     "worst_severity": "ERROR",
+     "last_ts": 1795738980
+    },
+    {
+     "subsystem": "archive",
+     "active": 1,
+     "unacknowledged": 0,
+     "repeats": 1,
+     "worst_severity": "INFO",
+     "last_ts": 1795738500
+    }
+   ],
+   "errors_by_component": [
+    {
+     "component": "db",
+     "errors": 1
+    }
+   ],
+   "source": "mca_incidents+mca_events"
+  },
+  "observed_vs_hypothesis": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "observed": 10,
+   "correlated": 2,
+   "not_checked": 3,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 2,
+   "observed_share": 0.6667,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "golden_eval": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "run_ts": 1795738700,
+   "case_total": 37,
+   "passed": 36,
+   "failed": 1,
+   "false_diagnosis": 1,
+   "false_diagnosis_ids": [
+    "G02b"
+   ],
+   "by_category": {
+    "negative": 2
+   },
+   "code_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "schema": 1
+  },
+  "code_checks": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "window_hours": 24,
+   "reads": 3,
+   "sha_verified_reads": 1,
+   "sha_unproven_reads": 1,
+   "wrong_sha_reads": 1,
+   "mismatch_reasons": {}
+  },
+  "db_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 6,
+   "segments": 1,
+   "measured": true,
+   "reason": null,
+   "first": {
+    "ts": 1795652700,
+    "db_bytes": 48000000,
+    "wal_bytes": 3000000,
+    "disk_free_bytes": 600000000
+   },
+   "last": {
+    "ts": 1795670700,
+    "db_bytes": 49000000,
+    "wal_bytes": 3250000,
+    "disk_free_bytes": 595000000
+   },
+   "db_bytes_now": 49000000,
+   "wal_bytes_now": 3250000,
+   "free_bytes_now": 595000000,
+   "db_growth_bytes": 1000000,
+   "wal_growth_bytes": 250000,
+   "free_delta_bytes": -5000000,
+   "source": "self_diag_samples",
+   "db_scope": "sqlite"
+  },
+  "queue_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 6,
+   "segments": 1,
+   "measured": true,
+   "reason": null,
+   "current": {
+    "depth": 5,
+    "oldest_age_seconds": 30
+   },
+   "first": {
+    "ts": 1795652700,
+    "depth": 0
+   },
+   "last": {
+    "ts": 1795670700,
+    "depth": 5
+   },
+   "peak_depth": 5,
+   "delta_depth": 5
+  }
+ },
+ "window": {
+  "since": 1795652700,
+  "until": 1795739100
+ }
+}

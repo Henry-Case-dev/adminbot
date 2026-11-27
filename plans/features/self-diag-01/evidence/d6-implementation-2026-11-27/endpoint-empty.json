@@ -1,0 +1,226 @@
+{
+ "available": true,
+ "generated_at": "2026-11-27T10:00:00+00:00",
+ "chat_id": null,
+ "runtime": {
+  "app_version": "2.58.254",
+  "pid": 4321,
+  "started_at": "2026-11-27T00:00:00+00:00",
+  "uptime_seconds": 36000,
+  "runtime_type": "python",
+  "python": "3.12.0",
+  "platform": "Linux",
+  "deployed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "checkout_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "branch": "master",
+  "dirty": false,
+  "repo_origin": "example/self-diag",
+  "identity_source": "git",
+  "commits_since_deploy": 0,
+  "local_source_verification": "verified_deployed"
+ },
+ "sources": [],
+ "missing_evidence": {
+  "count": 0,
+  "items": []
+ },
+ "resources": {
+  "available": true,
+  "source": "psutil",
+  "cpu_percent": 11.5,
+  "cpu_count": 4,
+  "memory": {
+   "total": 2000000000,
+   "used": 800000000,
+   "percent": 40.0
+  },
+  "disk": {
+   "total": 1000000000,
+   "used": 400000000,
+   "percent": 40.0
+  },
+  "process": {
+   "pid": 4321,
+   "rss_mb": 210.0,
+   "threads": 12,
+   "cpu": 4.0
+  },
+  "loadavg": [
+   0.12,
+   0.2,
+   0.3
+  ],
+  "samples": [],
+  "process_segments": 0,
+  "db": null,
+  "known_missing": null
+ },
+ "jobs": {
+  "tasks": {
+   "queue_depth": 3,
+   "active": 1
+  },
+  "archive": {},
+  "lock": {}
+ },
+ "integrations": {},
+ "code_check": {
+  "source_read_enabled": true,
+  "provider": "local_snapshot",
+  "repo_origin": "example/self-diag"
+ },
+ "storage_text": null,
+ "analytics": {
+  "window_hours": 24,
+  "generated_at": "2026-11-27T10:00:00+00:00",
+  "inspect_runtime": {
+   "triggered": 3,
+   "calls": 3,
+   "partial": 0,
+   "complete": 3,
+   "skipped": 0,
+   "partial_share": 0.0,
+   "p50_ms": 120.0,
+   "p95_ms": 240.0,
+   "by_stage": [],
+   "last_success_ts": 1795738980,
+   "measured": true
+  },
+  "checkup": {
+   "triggered": 1,
+   "calls": 1,
+   "partial": 0,
+   "complete": 1,
+   "skipped": 0,
+   "partial_share": 0.0,
+   "p50_ms": 900.0,
+   "p95_ms": 900.0,
+   "by_stage": [],
+   "last_success_ts": 1795739010,
+   "measured": true
+  },
+  "get_bot_health": {
+   "triggered": 0,
+   "calls": 0,
+   "partial": 0,
+   "complete": 0,
+   "skipped": 0,
+   "partial_share": null,
+   "p50_ms": null,
+   "p95_ms": null,
+   "by_stage": [],
+   "last_success_ts": null,
+   "measured": false
+  },
+  "event_counts": {
+   "checkup_triggered": 1,
+   "inspect_runtime_called": 3,
+   "read_source_verified": 3,
+   "read_source_attempted": 3
+  },
+  "secret_value_disclosures": {
+   "value": null,
+   "measured": false,
+   "reason": "no_deliveries_in_window"
+  },
+  "retries": {
+   "value": null,
+   "measured": false
+  },
+  "cache_hits": {
+   "value": null,
+   "measured": false
+  },
+  "stale_reads": {
+   "value": null,
+   "measured": false
+  },
+  "incidents": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "scope": "job_watchdog",
+   "active": 0,
+   "unacknowledged": 0,
+   "in_window": 0,
+   "by_subsystem": [],
+   "errors_by_component": [],
+   "source": "mca_incidents+mca_events"
+  },
+  "observed_vs_hypothesis": {
+   "available": true,
+   "measured": false,
+   "reason": "no_diagnostic_runs_in_window",
+   "observed": null,
+   "correlated": null,
+   "not_checked": null,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 0,
+   "observed_share": null,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "golden_eval": {
+   "available": false,
+   "measured": false,
+   "reason": "no_golden_run_recorded",
+   "run_ts": null,
+   "case_total": null,
+   "passed": null,
+   "failed": null,
+   "false_diagnosis": null,
+   "false_diagnosis_ids": [],
+   "by_category": null,
+   "code_sha": null,
+   "schema": null
+  },
+  "code_checks": {
+   "available": true,
+   "measured": false,
+   "reason": "no_reads_in_window",
+   "window_hours": 24,
+   "reads": null,
+   "sha_verified_reads": null,
+   "sha_unproven_reads": null,
+   "wrong_sha_reads": null,
+   "mismatch_reasons": {}
+  },
+  "db_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 0,
+   "segments": 0,
+   "measured": false,
+   "reason": "no_history_yet",
+   "first": null,
+   "last": null,
+   "db_bytes_now": null,
+   "wal_bytes_now": null,
+   "free_bytes_now": null,
+   "db_growth_bytes": null,
+   "wal_growth_bytes": null,
+   "free_delta_bytes": null,
+   "source": "self_diag_samples",
+   "db_scope": "sqlite"
+  },
+  "queue_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 0,
+   "segments": 0,
+   "measured": false,
+   "reason": "no_history_yet",
+   "current": null,
+   "first": null,
+   "last": null,
+   "peak_depth": null,
+   "delta_depth": null
+  }
+ },
+ "window": {
+  "since": 1795652700,
+  "until": 1795739100
+ }
+}

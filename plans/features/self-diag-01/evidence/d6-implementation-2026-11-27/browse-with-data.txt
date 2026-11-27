@@ -1,0 +1,29 @@
+Independent browser check (not Playwright): Brave via the user's `browse` extension.
+URL: http://127.0.0.1:8897/web/index.html#/status
+Payload: candidate builders, with-data fixture (same as endpoint-fixture.json).
+Rendered [data-self-diagnosis-analytics] innerText (verbatim):
+
+inspect_runtime: вызовов 3 · partial: 0 · p50/p95: 120 мс / 240 мс
+чекап: вызовов 1 · p50/p95: 900 мс / 900 мс
+checkup_triggered: 1
+get_bot_health_called: —
+inspect_runtime_called: 3
+read_source_attempted: 3
+read_source_verified: 3
+code_unavailable: —
+prompt_readback_requested: —
+prompt_readback_allowed: —
+prompt_readback_denied: —
+diagnostic_output_validated: —
+раскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы
+Инциденты: 3 активных (watchdog задач) · по подсистемам: watchdog.jobs: 2, archive: 1 · ошибки по компонентам: db: 1
+Наблюдаемые/связанные/не проверено: 10/2/3 · доля observed: 66.7% · гипотезы диагностикой не классифицируются
+Golden eval: 36/37 · false diagnosis: 1 · прогон 27.11.2026, 12:19:38 · код aaaaaaaaaaaa
+Проверки кода: 3 · подтверждённый SHA: 1 · SHA не подтверждён: 1 · против неправильного SHA: 1
+Рост за 24 ч: БД +977 КБ, WAL +244 КБ, свободно -4.8 МБ · срезов: 6 · сегментов процессов: 1
+
+Browser Use MCP was unavailable in this environment: its daemon requires an
+automation Chrome at BU_CDP_URL=http://127.0.0.1:9222 and none was running
+(RuntimeError: unreachable after 30s). The independent check above used the
+connected Brave browser instead; Playwright used the installed Google Chrome
+(channel="chrome").

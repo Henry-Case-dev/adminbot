@@ -1,0 +1,138 @@
+{
+ "tests/test_outgoing_guard_round1022.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "3 failed, 25 passed, 2 warnings in 3.19s",
+   "failed": [
+    "tests/test_outgoing_guard_round1022.py::TestTelegramSendWrappers::test_send_rich_message_sanitizes_and_uses_html_mode",
+    "tests/test_outgoing_guard_round1022.py::TestTelegramSendWrappers::test_send_rich_message_markdown_cover_uses_markdown_link",
+    "tests/test_outgoing_guard_round1022.py::TestSendPointsCoverage::test_every_send_point_is_registered_or_allowlisted"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "3 failed, 25 passed, 2 warnings in 3.17s",
+   "failed": [
+    "tests/test_outgoing_guard_round1022.py::TestTelegramSendWrappers::test_send_rich_message_sanitizes_and_uses_html_mode",
+    "tests/test_outgoing_guard_round1022.py::TestTelegramSendWrappers::test_send_rich_message_markdown_cover_uses_markdown_link",
+    "tests/test_outgoing_guard_round1022.py::TestSendPointsCoverage::test_every_send_point_is_registered_or_allowlisted"
+   ]
+  }
+ },
+ "tests/test_tool_coordinator_round1026.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "2 failed, 46 passed, 2 warnings in 4.80s",
+   "failed": [
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_forbidden_paths_out_of_diff",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "2 failed, 46 passed, 2 warnings in 5.01s",
+   "failed": [
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_forbidden_paths_out_of_diff",
+    "tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools"
+   ]
+  }
+ },
+ "tests/test_unified_image_request_round1026.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "2 failed, 29 passed, 2 warnings in 6.96s",
+   "failed": [
+    "tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged",
+    "tests/test_unified_image_request_round1026.py::TestBoundsA3::test_forbidden_paths_out_of_diff_vs_baseline"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "2 failed, 29 passed, 2 warnings in 7.29s",
+   "failed": [
+    "tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged",
+    "tests/test_unified_image_request_round1026.py::TestBoundsA3::test_forbidden_paths_out_of_diff_vs_baseline"
+   ]
+  }
+ },
+ "tests/test_webapp_f9_round1025.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "1 failed, 21 passed, 2 warnings in 3.26s",
+   "failed": [
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_secrets_count_28"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "1 failed, 21 passed, 2 warnings in 3.30s",
+   "failed": [
+    "tests/test_webapp_f9_round1025.py::TestInvariants::test_secrets_count_28"
+   ]
+  }
+ },
+ "tests/test_prompt_field_audit.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "1 failed, 14 passed, 3 warnings in 3.83s",
+   "failed": [
+    "tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "1 failed, 14 passed, 3 warnings in 3.87s",
+   "failed": [
+    "tests/test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface"
+   ]
+  }
+ },
+ "tests/test_mod_acl_ux_01_m4_module_params.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "1 failed, 4 passed, 3 warnings in 5.07s",
+   "failed": [
+    "tests/test_mod_acl_ux_01_m4_module_params.py::test_js_fixture_matches_live_contract"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "1 failed, 4 passed, 3 warnings in 5.13s",
+   "failed": [
+    "tests/test_mod_acl_ux_01_m4_module_params.py::test_js_fixture_matches_live_contract"
+   ]
+  }
+ },
+ "tests/test_status_section_ui_merge_round1019.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "1 failed, 6 passed, 2 warnings in 3.03s",
+   "failed": [
+    "tests/test_status_section_ui_merge_round1019.py::TestStatusSectionMerge::test_mode_version_line_removed"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "1 failed, 6 passed, 2 warnings in 2.99s",
+   "failed": [
+    "tests/test_status_section_ui_merge_round1019.py::TestStatusSectionMerge::test_mode_version_line_removed"
+   ]
+  }
+ },
+ "tests/test_mca23_planned_vs_actual.py": {
+  "candidate": {
+   "rc": 1,
+   "summary": "1 failed, 23 passed, 3 warnings in 4.62s",
+   "failed": [
+    "tests/test_mca23_planned_vs_actual.py::TestResponseEndpoints::test_routes_pin_untouched"
+   ]
+  },
+  "base": {
+   "rc": 1,
+   "summary": "1 failed, 23 passed, 3 warnings in 4.69s",
+   "failed": [
+    "tests/test_mca23_planned_vs_actual.py::TestResponseEndpoints::test_routes_pin_untouched"
+   ]
+  }
+ }
+}

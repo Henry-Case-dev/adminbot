@@ -1,0 +1,46 @@
+{
+ "viewports": {
+  "1440x900-with-data": {
+   "text_chars": 1494,
+   "overflow": 0,
+   "console_errors": 0
+  },
+  "1440x900-no-history": {
+   "text_chars": 1314,
+   "overflow": 0,
+   "console_errors": 0
+  },
+  "1440x900-unavailable": {
+   "text_chars": 1262,
+   "overflow": 0,
+   "console_errors": 0
+  },
+  "390x844-with-data": {
+   "text_chars": 1494,
+   "overflow": 0,
+   "console_errors": 0
+  },
+  "390x844-no-history": {
+   "text_chars": 1314,
+   "overflow": 0,
+   "console_errors": 0
+  },
+  "390x844-unavailable": {
+   "text_chars": 1262,
+   "overflow": 0,
+   "console_errors": 0
+  }
+ },
+ "console": [],
+ "post_requests": 0,
+ "screenshots": [
+  "ui-1440-with-data.png",
+  "ui-1440-no-history.png",
+  "ui-1440-unavailable.png",
+  "ui-390-with-data.png",
+  "ui-390-no-history.png",
+  "ui-390-unavailable.png"
+ ],
+ "failures": [],
+ "browser_channel": "chrome"
+}

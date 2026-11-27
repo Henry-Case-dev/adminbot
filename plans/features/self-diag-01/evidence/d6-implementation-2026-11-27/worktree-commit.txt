@@ -1,0 +1,20 @@
+﻿branch: feat/selfdiag-d6-analytics
+tip: 5ebdb98b30c4236bcdd074002797edd457bf3b13
+base: 10f389d74674edb7b743384e0a0695e825189f43 (2.58.254)
+
+5ebdb98b3 feat(self-diag): D6-19/D6-20 analytics sources + self_diag_samples v49
+ handlers/checkup.py                       |  29 ++
+ scripts/record_self_diag_golden.py        | 264 ++++++++++++++++++
+ services/database.py                      |  41 +++
+ services/memory_maintenance.py            |  35 +++
+ services/self_diag_samples.py             | 444 ++++++++++++++++++++++++++++++
+ services/tool_router.py                   |  97 ++++++-
+ tests/test_p0_scheduler_loop.py           |   1 +
+ tests/test_record_self_diag_golden.py     | 111 ++++++++
+ tests/test_round1025_f8_registry.py       |   8 +-
+ tests/test_self_diag_analytics_sources.py | 396 ++++++++++++++++++++++++++
+ tests/test_self_diag_samples.py           | 166 +++++++++++
+ web/api/routes.py                         | 441 +++++++++++++++++++++++++++--
+ web/app.js                                |  18 ++
+ web/index.html                            | 110 +++++++-
+ 14 files changed, 2127 insertions(+), 34 deletions(-)
