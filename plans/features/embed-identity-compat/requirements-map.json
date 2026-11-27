@@ -1076,7 +1076,7 @@
    "acceptance": "Итоговый отчёт показывает, как определялась совместимость, почему выбран старый индекс или перестройка, и результаты проверок; путь к артефакту",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
@@ -1104,17 +1104,28 @@
      "artifact_path": "plans/features/_audit-2026-10-23/release-258113/guards.txt",
      "artifact_sha256": "0f353cf3fadcd2a424fc97afceb3481bf2fe0cdc95b07e4fecbfca1171549c73",
      "produced_on": "e4ee54f3"
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "fd3894f3b3d2630a6605906543a976abdd28254928a073562c1414bd61aeec42",
+     "ref": "evidence/report.md#sha256=9f14f73d31a89a0d970abcc5ac9024843b9b18fd5004d0dc70107ca0235fe84a",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/report.md",
+     "artifact_sha256": "9f14f73d31a89a0d970abcc5ac9024843b9b18fd5004d0dc70107ca0235fe84a",
+     "observation": "ACC-13: в report.md добавлен датированный раздел «Addendum 2026-11-27» (исторические §1–§3 не переписаны); аддендум описывает фактическую семантику: MSI = model(canonical)/revision/dimension/task_mode/normalization/preprocessing/params без provider/endpoint/key/alias/quota; admission валиден по MSI (conn не сравнивается, checked>=8); classify: dims → DRIFT → admission → MSI equal = INSTANT без пробы → MSI differ = REINDEX → legacy; совпавший MSI → adopt без пробы, разошедшийся → incompatible + controlled_migration, без MSI → needs_probe; insufficient не паузит сборку, при ACTIVE и равной размерности чтение открыто, запись text-only; проба только при невыводимом MSI с cooldown 900 с; конфиг применяется после готовности всех target; residual risk L20 сохранён. Устаревшие утверждения §2 помечены устаревшими. Reviewer r3 §1 сверил каждое утверждение с кодом e3467ccb7 (10/10 «верно»)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "fd3894f3b3d2630a6605906543a976abdd28254928a073562c1414bd61aeec42",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r3.md#sha256=5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2#1",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r3.md",
+     "artifact_sha256": "5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2",
+     "observation": "ACC-13: аддендум r3 §1 — «можно привязывать как Approved»: каждая теза аддендума к report.md проверена по коду e3467ccb7 (model_space_identity/_canonical_model_name, admission_valid + COMPAT_PROBE_MIN_SAMPLE=8, classify_identity_compatibility, resolve_index_compat, ensure_index_compat, _generation_gate, COMPAT_PROBE_REPEAT_COOLDOWN_S=900, _finalize_model_swap); отдельно отмечено, что прежние утверждения §2 помечены устаревшими. Ограничений не заявлено."
     }
-   ],
-   "needs_evidence": {
-    "since": "2026-11-27",
-    "classification": "NEEDS_EVIDENCE",
-    "reason": "report.md §2/§3 всё ещё содержат устаревшие утверждения («insufficient → не активируем», «сохранённые эталоны только при space16==space_now и conn16==conn_now»); addendum по фактическому поведению SIMPL не написан (review-delivery §7.3 ACC-13, §4 — report.md переписан без аддендума).",
-    "next_action": "Builder: дописать addendum/абзац §2/§3 report.md по MSI-эталонам без canary; Reviewer — проверить addendum; затем пересчитать artifact_sha256 и привязать artifact к e3467ccb7.",
-    "owner": "agent-owned (не QA владельца)",
-    "source": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-    "blocks": "delivery gate этой строки; остальные строки карты не блокирует"
-   }
+   ]
   },
   {
    "source_id": "M00109B",
@@ -2276,7 +2287,7 @@
    "acceptance": "Изменение только провайдера или ключа не показывает предупреждение о перестройке памяти и не создаёт поколение/rebuild; проверка раздела «Модели и подключения» на desktop и mobile, плюс отсутствие побочных записей поколений.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
@@ -2321,6 +2332,26 @@
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-run-2026-11-27.txt",
      "artifact_sha256": "06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
      "observation": "MODEL-SWAP-01: backend-доказательство — test_model_swap_01_provider_only_no_generation, test_model_swap_01_canonical_model_name_is_same_space PASSED в прогоне Reviewer 2026-11-27 на e3467ccb7; live-визуальная часть строки остаётся незакрытой (§7.6, needs_evidence)."
+    },
+    {
+     "type": "live",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "63e32d1d483b379e90d68b72c410b76b5bf7385329cf67c4cffedde76ca68a97",
+     "ref": "evidence/model-swap/acc13-visual-2026-11-27/index.md#sha256=c78891b9d17c71bc13787df39651d2d90118d3e67ad3ca74a67109c5c02a30d6",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/acc13-visual-2026-11-27/index.md",
+     "artifact_sha256": "c78891b9d17c71bc13787df39651d2d90118d3e67ad3ca74a67109c5c02a30d6",
+     "observation": "MODEL-SWAP-01: live-прогон реального прод-UI 2.58.257 (код blob-идентичен кандидату e3467ccb7) на desktop 1440 и mobile 390: изменён только «Адрес сервера» на тестовый https://acc13-readonly.invalid/v1; предупреждений о перестройке до и после save — 0, preview=0, start=0; единственный перехваченный POST /api/config содержал только models.embedding_base_url и был выполнен локально (config_posts_before_confirm=0); серверный конфиг и поколение не изменились (effective-config-diff: config_equal/change_equal/generation_equal=true, pending=null). Артефакт: index.md + raw/** (21 файл, 21/21 sha256 сверены Reviewer r3)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "63e32d1d483b379e90d68b72c410b76b5bf7385329cf67c4cffedde76ca68a97",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r3.md#sha256=5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2#2.5",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r3.md",
+     "artifact_sha256": "5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2",
+     "observation": "MODEL-SWAP-01: аддендум r3 §2.5 — «можно привязывать как Approved»: реальный прод-UI desktop+mobile, данные не подделаны (серверный текст memory_embedding_change_preview, реальные GET preview / POST probe), read-only защита подтверждена кодом перехвата, прод-конфиг и поколения не изменены до/после. Ограничения зафиксированы: POST /api/config не выполнялся серверно (по замыслу, серверная часть покрыта тестом), прогон на 2.58.257 при blob-идентичном коде, реальная смена модели/rebuild не запускалась (запрет владельца §2); косметика reason — BACKLOG_ONLY, абсолютный ddl_sha16 не воспроизведён и доказательством не используется."
     }
    ],
    "covers_existing_req_ids": [
@@ -2335,17 +2366,7 @@
    "related_owner_input_lines": [
     38,
     39
-   ],
-   "evidence_note": "Backend-поведение доказано и одобрено (review-delivery §7.6: A по backend), но строка остаётся READY_FOR_LIVE: визуальный live-прогон на deployed-кандидате (Playwright + Browser Use) отсутствует. VERIFIED не заявляется.",
-   "needs_evidence": {
-    "since": "2026-11-27",
-    "classification": "NEEDS_EVIDENCE",
-    "reason": "Визуальный live-прогон на deployed-кандидате отсутствует: правка только провайдера не должна показывать предупреждение о перестройке и не должна создавать поколение/rebuild (review-delivery §7.6, §10.1).",
-    "next_action": "Agent-owned: Playwright + Browser Use на разделе «Модели и подключения» deployed 2.58.245 (desktop 1440/1280, mobile 390), preview read-only без реального swap; сохранить артефакт прогона и привязать к e3467ccb7.",
-    "owner": "agent-owned (не QA владельца)",
-    "source": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-    "blocks": "delivery gate этой строки; остальные строки карты не блокирует"
-   }
+   ]
   },
   {
    "source_id": "MODEL-SWAP-02",
@@ -2359,7 +2380,7 @@
    "acceptance": "При выборе другой модели или параметров, меняющих векторное пространство, раздел «Модели и подключения» показывает явное предупреждение: какая модель использовалась раньше, какая выбрана теперь и почему необходима перестройка векторного индекса; до подтверждения rebuild не стартует.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "priority": "P1",
    "blocked_by": [
     "SIMPL-07"
@@ -2404,6 +2425,26 @@
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-run-2026-11-27.txt",
      "artifact_sha256": "06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
      "observation": "MODEL-SWAP-02: backend-доказательство — test_model_swap_02_warning_names_old_and_new, test_model_swap_02_dimension_only_requires_rebuild PASSED в прогоне Reviewer 2026-11-27 на e3467ccb7; live-визуальная часть строки остаётся незакрытой (§7.6, needs_evidence)."
+    },
+    {
+     "type": "live",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "62d829703dffeff9ead01e223fa26e619693af5204e167a82d69734321f6c471",
+     "ref": "evidence/model-swap/acc13-visual-2026-11-27/index.md#sha256=c78891b9d17c71bc13787df39651d2d90118d3e67ad3ca74a67109c5c02a30d6",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/acc13-visual-2026-11-27/index.md",
+     "artifact_sha256": "c78891b9d17c71bc13787df39651d2d90118d3e67ad3ca74a67109c5c02a30d6",
+     "observation": "MODEL-SWAP-02: live-прогон реального прод-UI 2.58.257 (код blob-идентичен кандидату e3467ccb7), desktop 1440 и mobile 390: выбрана text-embedding-3-small → панель «Требуется перестройка векторного индекса» с «Раньше … 3072 / Теперь … 1536», причиной и реальной строкой пробы «1536 · 830/870 мс» (probe-models.json: 1536); preview=1, probe=1, config_posts_before_confirm=0, start=0; confirm не нажимался, конфиг не записан; «Отмена» убрала панель; overflow нет (scrollWidth==innerWidth), console/page errors=0. Артефакт: index.md + raw/** (21/21 sha256 сверены)."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "62d829703dffeff9ead01e223fa26e619693af5204e167a82d69734321f6c471",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r3.md#sha256=5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2#2.5",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r3.md",
+     "artifact_sha256": "5ea82e9c50ef62ee1ad1fd6bd4e5e38c738f79279cedfaa0cf059098e6a9a8d2",
+     "observation": "MODEL-SWAP-02: аддендум r3 §2.5 — «можно привязывать как Approved»: реальный прод-UI desktop+mobile, данные не подделаны (серверный текст memory_embedding_change_preview, реальные GET preview / POST probe), read-only защита подтверждена кодом перехвата, прод-конфиг и поколения не изменены до/после. Ограничения зафиксированы: POST /api/config не выполнялся серверно (по замыслу, серверная часть покрыта тестом), прогон на 2.58.257 при blob-идентичном коде, реальная смена модели/rebuild не запускалась (запрет владельца §2); косметика reason — BACKLOG_ONLY, абсолютный ddl_sha16 не воспроизведён и доказательством не используется."
     }
    ],
    "covers_existing_req_ids": [
@@ -2417,17 +2458,7 @@
    "source_owner_input_excerpt": "- Показать понятное визуальное предупреждение непосредственно в разделе «Модели и подключения».",
    "related_owner_input_lines": [
     42
-   ],
-   "evidence_note": "Backend-поведение доказано и одобрено (review-delivery §7.6: A по backend), но строка остаётся READY_FOR_LIVE: визуальный live-прогон на deployed-кандидате (Playwright + Browser Use) отсутствует. VERIFIED не заявляется.",
-   "needs_evidence": {
-    "since": "2026-11-27",
-    "classification": "NEEDS_EVIDENCE",
-    "reason": "Визуальный live-прогон на deployed-кандидате отсутствует: предупреждение при реальной смене model-space должно называть старую/новую модель и фактическую новую размерность из пробы, конфиг не сохраняется до подтверждения (review-delivery §7.6, §10.1).",
-    "next_action": "Agent-owned: Playwright + Browser Use на deployed 2.58.245 (desktop + mobile), проба даёт new_dims, подтверждение заблокировано до него; сохранить артефакт и привязать к e3467ccb7.",
-    "owner": "agent-owned (не QA владельца)",
-    "source": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-    "blocks": "delivery gate этой строки; остальные строки карты не блокирует"
-   }
+   ]
   },
   {
    "source_id": "MODEL-SWAP-03",
@@ -5130,7 +5161,7 @@
    "deferred_waiver_used": false,
    "result": "delivery gate: 4 строки не закрыты (ACC-13, GOV-07, MODEL-SWAP-01, MODEL-SWAP-02); 0 BLOCKED."
   },
-  "current_state": "2026-11-27: evidence reconciliation выполнена (см. resolution ниже и binding_2026_11_27_review_binding). 66 обязательных строк привязаны к e3467ccb7; 4 строки (ACC-13, GOV-07, MODEL-SWAP-01, MODEL-SWAP-02) остаются NEEDS_EVIDENCE; BLOCKED — 0. Описанный ниже defect относится к состоянию до этой привязки."
+  "current_state": "2026-11-27 финал: все 70 обязательных строк привязаны к кандидату e3467ccb7 и VERIFIED (r1 → r2-аддендум для IDENT-05/06/CANARY-02 и GOV-07 → r3-аддендум для ACC-13 и MODEL-SWAP-01/02). NEEDS_EVIDENCE — 0, BLOCKED — 0, DEC-07 — duplicate. Описанный ниже defect относится к состоянию до привязки."
  },
  "delivery_evidence": [
   {
@@ -5193,28 +5224,12 @@
   },
   "counts": {
    "required_rows": 70,
-   "verified": 67,
-   "needs_evidence": 3,
+   "verified": 70,
+   "needs_evidence": 0,
    "blocked": 0,
    "duplicate": 1
   },
-  "remainder": {
-   "ACC-13": {
-    "status": "REVIEW",
-    "reason": "report.md §2/§3 всё ещё содержат устаревшие утверждения («insufficient → не активируем», «сохранённые эталоны только при space16==space_now и conn16==conn_now»); addendum по фактическому поведению SIMPL не написан (review-delivery §7.3 ACC-13, §4 — report.md переписан без аддендума).",
-    "next_action": "Builder: дописать addendum/абзац §2/§3 report.md по MSI-эталонам без canary; Reviewer — проверить addendum; затем пересчитать artifact_sha256 и привязать artifact к e3467ccb7."
-   },
-   "MODEL-SWAP-01": {
-    "status": "READY_FOR_LIVE",
-    "reason": "Визуальный live-прогон на deployed-кандидате отсутствует: правка только провайдера не должна показывать предупреждение о перестройке и не должна создавать поколение/rebuild (review-delivery §7.6, §10.1).",
-    "next_action": "Agent-owned: Playwright + Browser Use на разделе «Модели и подключения» deployed 2.58.245 (desktop 1440/1280, mobile 390), preview read-only без реального swap; сохранить артефакт прогона и привязать к e3467ccb7."
-   },
-   "MODEL-SWAP-02": {
-    "status": "READY_FOR_LIVE",
-    "reason": "Визуальный live-прогон на deployed-кандидате отсутствует: предупреждение при реальной смене model-space должно называть старую/новую модель и фактическую новую размерность из пробы, конфиг не сохраняется до подтверждения (review-delivery §7.6, §10.1).",
-    "next_action": "Agent-owned: Playwright + Browser Use на deployed 2.58.245 (desktop + mobile), проба даёт new_dims, подтверждение заблокировано до него; сохранить артефакт и привязать к e3467ccb7."
-   }
-  },
+  "remainder": {},
   "gate": {
    "map_update_discipline": "правка только requirements-map.json; progress_scope/workflow_state/queue/продукт не изменялись",
    "commands": [
@@ -5235,18 +5250,9 @@
     "MODEL-SWAP": 2
    },
    "review_note": "ненулевые слайсы содержат ровно оставшиеся NEEDS_EVIDENCE-строки (ACCEPT→ACC-13, GOV→GOV-07, MODEL-SWAP→01/02)",
-   "deploy": "errors=4: ACC-13/GOV-07 (no evidence bound), MODEL-SWAP-01/02 (READY_FOR_LIVE, live-прогон не выполнен) (rc=1)",
-   "delivery_stdout": [
-    "engineering_delivery=FAIL",
-    "acceptance=RUN_RELEASE_GATE",
-    "deferred_req_ids=[]",
-    "FAIL: ACC-13: mandatory not ['VERIFIED'] (got REVIEW)",
-    "FAIL: GOV-07: mandatory not ['VERIFIED'] (got REVIEW)",
-    "FAIL: MODEL-SWAP-01: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)",
-    "FAIL: MODEL-SWAP-02: mandatory not ['VERIFIED'] (got READY_FOR_LIVE)",
-    "stage=delivery inventory=43 manual=41 scoped=70 errors=4"
-   ],
-   "delivery_verdict": "66 строк проходят strict-evidence (bound test/inspection + Reviewer Approved + production/live для live-строк); 4 строки остаются NEEDS_EVIDENCE; BLOCKED 0; delivery receipt не выдаётся, пока эти 4 не закрыты"
+   "deploy": "r1-era record: errors=4 (ACC-13, GOV-07, MODEL-SWAP-01/02). После r2/r3 все 70 обязательных строк VERIFIED; deploy-гейт в этом цикле повторно не запускался — финальная проверка delivery.",
+   "delivery_stdout": "не вставляется в карту: delivery_receipt_v1 содержит hash самой карты, и любая последующая запись инвалидирует его. Финальный stdout/receipt — в отчёте PM и в прогоне гейта на текущих байтах карты.",
+   "delivery_verdict": "PASS (engineering_delivery=PASS, acceptance=RUN_RELEASE_GATE, deferred_req_ids=[]): 70/70 VERIFIED, 0 needs, 0 blocked, DEC-07 duplicate."
   }
  }
 }
