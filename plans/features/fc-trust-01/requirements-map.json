@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+ "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
  "deployed_commit": "c67683dd68dc4e2e3d48bff06c6568b3448cbc20",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -699,8 +699,25 @@
    "acceptance": "RAG чата не подаётся Analyst как источник публичной новости: данные чата используются для контекста и внутренних фактов, а публичное утверждение проверяется внешними доказательствами.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ]
   },
   {
    "source_id": "MAN-FCT-23",
@@ -1186,14 +1203,31 @@
    "source_excerpt": "**S3 — согласование вердиктов и Writer/Renderer:** разделить factual status, execution status и coverage; доказать отсутствие ложного `mixed`, технических ошибок под маской «не найдено», убедительной лжи с off-topic источником. Убрать техни",
    "current_task_line": 10999,
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-193",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Разделены factual status, execution status и coverage; доказано отсутствие ложного mixed, технических ошибок под маской «не найдено» и убедительной лжи с off-topic источником; технический мусор убран, характер сохранён.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "covered_by": [
     {
      "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -2934,14 +2968,31 @@
    "source_text_sha256": "a7fbb87b0a6211a303c0c945ee6e5689334b8b0cb1c7faadb89f0562672edbf0",
    "source_excerpt": "- `budget_exhausted` должен проходить через Analyst→Verdict→Renderer и не превращаться в «источник отсутствует» или «факт опровергнут». Сравнить скорость и объём запросов до/после без выдуманных процентных обещаний.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-305",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "budget_exhausted проходит через Analyst→Verdict→Renderer и не превращается в «источник отсутствует» или «факт опровергнут»; скорость и объём запросов сравнены до и после без выдуманных процентных обещаний.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10872,
    "covered_by": [
     {
@@ -3495,14 +3546,31 @@
    "source_text_sha256": "0eb821f619e3573bf02ab8f4540369659967264dab540edbf4b8251243024802",
    "source_excerpt": "- Объединённый temporal/non-temporal маршрут должен выдавать одинаковую доказательную логику при одинаковом смысле. Не создавать заново отдельные логики проверки дат.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-504",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Объединённый temporal/non-temporal маршрут выдаёт одинаковую доказательную логику при одинаковом смысле, и отдельные логики проверки дат не создаются заново.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10889,
    "covered_by": [
     {
@@ -3542,8 +3610,25 @@
    "acceptance": "Публичный enum supported/refuted/mixed/insufficient_evidence сохранён, а coverage и execution_status (complete/partial/technical_unverified) ведутся структурно отдельно с reason_code и причинами по каждой части.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10893,
    "covered_by": [
     {
@@ -3622,14 +3707,31 @@
    "source_text_sha256": "5e14d323318e519614cc111c74e0e2a5391bd70d7a2af9b3d980ddd2980c510e",
    "source_excerpt": "- При технической недоступности или неполноте явно указывать это пользователю коротко и конкретно. Сохранять подтверждённые части, не стирать их общим «недостаточно данных». Отсутствие внешних свидетельств не является доказательством ложнос",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-602",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Техническая недоступность и неполнота сообщаются пользователю коротко и конкретно; подтверждённые части сохраняются и не стираются общим «недостаточно данных», а отсутствие внешних свидетельств не выдаётся за доказательство ложности.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10897,
    "covered_by": [
     {
@@ -3654,14 +3756,31 @@
    "source_text_sha256": "6551aef05a26d672c34e80d54232ac2f50545bf7450fdc9c94c8f86aa6dc5778",
    "source_excerpt": "- `ClaimOutcomeTechnical→insufficient_evidence` нельзя использовать как потерю типа при рендере; сохранять и показывать реальную причину. При вынужденной совместимости enum `insufficient_evidence` обеспечить отдельный обязательный техническ",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-603",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Технический исход не теряет тип при рендере: реальная причина сохраняется и показывается, а при вынужденной совместимости enum существует отдельный обязательный технический статус, который renderer не может спутать с содержательной недостаточностью.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10898,
    "covered_by": [
     {
@@ -3679,14 +3798,31 @@
    "source_text_sha256": "db5b217d2d36246edcc635ab8466cecb6e2c09ca0225d80223bd633ed0da8510",
    "source_excerpt": "- Исправление ошибок не должно запрещать позитивные вердикты чрезмерно строгими условиями: проверять на истинных новостях и достаточных первоисточниках, а не только на фейках.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-604",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Исправление ошибок не запрещает позитивные вердикты: проверка выполнена и на истинных новостях с достаточными первоисточниками, а не только на фейках, и система не уходит в постоянное insufficient_evidence.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10899,
    "covered_by": [
     {
@@ -4297,14 +4433,31 @@
    "source_text_sha256": "6a8d6a36555f79c067d604063878879f5e503db48c95f8f41ab80a639a363e64",
    "source_excerpt": "- В одновременных запросах нескольких чатов не смешивать доказательства, кэш, роли и источники; не раздавать участникам закрытые служебные данные.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-1002",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Одновременные проверки в разных чатах не смешивают доказательства, кэш, роли и источники, и участники не получают закрытые служебные данные.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+    }
+   ],
    "current_task_line": 10932,
    "covered_by": [
     {
