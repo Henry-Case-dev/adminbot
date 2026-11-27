@@ -6103,7 +6103,7 @@
       "candidate": "ceda222ce71d233ca0976bc6ff2e74a8c42c814f",
       "review_ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r1.md#sha256=a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90",
       "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
-      "contract_digest": null,
+      "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b",
       "verdict": "Needs Fixes",
       "verdict_raw": "NEEDS_FIXES",
       "scope": "FCT-S2-TARGET candidate vs deployed c974d3b81",
@@ -6122,7 +6122,8 @@
     ],
     "last_verdict": "NEEDS_FIXES",
     "last_review_ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r1.md#sha256=a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90",
-    "open_blockers": 1
+    "open_blockers": 1,
+    "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
    }
   },
   {
