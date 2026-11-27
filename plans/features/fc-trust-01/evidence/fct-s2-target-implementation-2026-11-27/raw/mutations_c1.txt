@@ -1,0 +1,27 @@
+== RED at base c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c (corrected test file, 30 tests) ==
+failed=20 | 20 failed, 10 passed in 4.16s
+  tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment
+  tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract
+  tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_ascending_for_distinct_theses_late_reply
+  tests/test_fc_trust_target.py::TestClaimSegments::test_buffered_caption_not_attributed_to_replied_element
+  tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate
+  tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked
+  tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy
+  tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name
+  tests/test_fc_trust_target.py::TestIdentity::test_hidden_forward_identity_is_honest_unknown
+  tests/test_fc_trust_target.py::TestIdentity::test_forward_uid_comes_from_origin_not_display
+  tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_text]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_caption]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[forward_caption]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[link]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[transcript]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[album]
+  tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[related_reply]
+  tests/test_fc_trust_target.py::TestSingleIngress::test_exactly_one_target_trace_per_ingress[legacy]
+  tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states
+M4 segment dedup removed -> KILLED | ['tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment']
+M5 distinct theses merged into one segment -> KILLED | ['tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate']
+X2 claim_anchor_ids in descending order -> KILLED | ['tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment', 'tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract', 'tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_ascending_for_distinct_theses_late_reply']
+X3 extra member anchors dropped (one anchor per segment) -> KILLED | ['tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment', 'tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract']
+X4 buffered caption attributed to the replied element -> KILLED | ['tests/test_fc_trust_target.py::TestClaimSegments::test_buffered_caption_not_attributed_to_replied_element']

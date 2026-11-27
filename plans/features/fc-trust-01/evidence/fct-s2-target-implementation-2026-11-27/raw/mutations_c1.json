@@ -1,0 +1,84 @@
+{
+  "base_red": {
+    "returncode": 1,
+    "failed_node_ids": [
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment",
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract",
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_ascending_for_distinct_theses_late_reply",
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_buffered_caption_not_attributed_to_replied_element",
+      "tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate",
+      "tests/test_fc_trust_target.py::TestAlbumCarrier::test_reply_to_first_element_caption_on_third_is_checked",
+      "tests/test_fc_trust_target.py::TestReferentialHint::test_hint_resolves_to_structural_original_not_decoy",
+      "tests/test_fc_trust_target.py::TestIdentity::test_participant_identity_is_uid_not_display_name",
+      "tests/test_fc_trust_target.py::TestIdentity::test_hidden_forward_identity_is_honest_unknown",
+      "tests/test_fc_trust_target.py::TestIdentity::test_forward_uid_comes_from_origin_not_display",
+      "tests/test_fc_trust_target.py::TestIdentity::test_transcription_author_never_from_author_name",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_text]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[reply_caption]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[forward_caption]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[link]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[transcript]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[album]",
+      "tests/test_fc_trust_target.py::TestSevenInputShapes::test_shape_yields_subject_and_factual_origin[related_reply]",
+      "tests/test_fc_trust_target.py::TestSingleIngress::test_exactly_one_target_trace_per_ingress[legacy]",
+      "tests/test_fc_trust_target.py::TestFlagParity::test_target_fields_identical_in_both_flag_states"
+    ],
+    "summary": "20 failed, 10 passed in 4.16s",
+    "failed_count": 20
+  },
+  "mutations": [
+    {
+      "id": "M4",
+      "row": "FCT-701",
+      "what": "segment dedup removed",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "M5",
+      "row": "FCT-701",
+      "what": "distinct theses merged into one segment",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_distinct_theses_stay_separate"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "X2",
+      "row": "FCT-701",
+      "what": "claim_anchor_ids in descending order",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment",
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract",
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_ascending_for_distinct_theses_late_reply"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "X3",
+      "row": "FCT-701",
+      "what": "extra member anchors dropped (one anchor per segment)",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_repeated_thesis_collapses_to_one_segment",
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_anchor_ids_descending_reply_matches_ascending_contract"
+      ],
+      "returncode": 1
+    },
+    {
+      "id": "X4",
+      "row": "FCT-701 (B1)",
+      "what": "buffered caption attributed to the replied element",
+      "killed": true,
+      "failed_node_ids": [
+        "tests/test_fc_trust_target.py::TestClaimSegments::test_buffered_caption_not_attributed_to_replied_element"
+      ],
+      "returncode": 1
+    }
+  ]
+}
