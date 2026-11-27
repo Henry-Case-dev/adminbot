@@ -4025,6 +4025,59 @@
       "scope": "release 2.58.254 deploy (MAC-S4-172 egress)",
       "blocking_findings": [],
       "note": "Deployed the exact 10f389d74 as 2.58.254 and verified. Health 200 local and public with no-store showing 2.58.254, identity verified_deployed with deployed_sha == git rev-parse HEAD, manifest previous 54546ab5b/2.58.253 and deployed_at before process start, unit active with NRestarts 0 and one process, schema v48 with DDL 0 proven identical to the pre-deploy backup, 7/7 expected blobs matched on the host (telegram_send 81b4cbfe, direct_chat_service 35f04dc2, routes 677bef0b, app.js 2ee040c4, param_catalog 8e64374a and both test files), OpenAPI 221/261 unchanged, catalog 659/121/23 with registry CHECK OK and Settings 477, settings digest unchanged with 0 rows updated in the window, prompt canon unchanged and embedding pre==post. Egress behaviour on the deployed process: the guard is on and `_sanitize_secrets is log_ring.sanitize`; a planted sk- token and a Bearer header are masked; the fake-bot resume probe performs exactly one send to chat 10 with reply 5 and the secret masked; `_bare_sites(direct_chat_service)` is empty and the module is in the strict allowlist; the guard self-test is 3/0; the deployed-code pytest is 49 passed / 1 failed with the same base-red as before. An ordinary string (chat id, URL, path) returns byte-identical 167/167, with one pre-existing caveat that a 5-character registered value from `_SECRETS` occurring inside a chat id is masked by the unchanged log_ring rule. Served app.js equals disk with 18 pins 2.58.254 and 0 placeholders. Post-window journal: 5 ERROR / 5 WARN / 3 tracebacks, all explained (2 from the old PID before restart, mca_events/qnd_diagnostics present in the 3-hour baseline, one anticliche external fetch), 0 5xx, no mentions of the changed modules, and 0 credential values in 897 lines or the served app.js. Backup 6.67 GB with quick_check ok, pool keep=2, 49.58 GB free. Rollback not needed; a code-only rollback to 54546ab5b was dry-run rc 0. Deviation: the first harness version wrote its merged JSON into a directory it then deleted, so fact collection was repeated read-only (no second checkout or restart); that cost 9 SSH sessions in total (1 recon + 1 deploy + 7 short read-only), all successful, no failed-auth retries and no ban."
+     },
+     {
+      "candidate": "5be35bcf5",
+      "reviewer_session": "ses_deaf1eb84ffePp4mVcIMT7dhPk",
+      "review_ref": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r2.md#sha256=e1de38e5",
+      "contract_digest": "dd8ac9a385193f1699d20ad951c81c2451c4fd7789f776c39cc6aaf102b8cbc8",
+      "verdict": "Needs Fixes",
+      "blocking_findings": [
+       {
+        "id": "MOD-ACL-R2-F1-TOTAL-SCOPE",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "BL-09",
+         "AC-11"
+        ],
+        "evidence_ref": "review-r2.md"
+       },
+       {
+        "id": "MOD-ACL-R2-F2-HIT-AREA",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "BL-11",
+         "S10-18"
+        ],
+        "evidence_ref": "review-r2.md"
+       }
+      ]
+     },
+     {
+      "candidate": "9c327dab2860c2e25aef052d05736b77465c25bd",
+      "reviewer_session": "ses_de3775f51ffewSbPz3XKqQgop5",
+      "review_ref": "plans/features/mod-acl-ux-01/evidence/corrective-2026-11-27/review-r3.md#sha256=30abcd0a50c66d67cdcfe532307f104cb9105cdf257df7f2d5a35c927611a1fb",
+      "contract_digest": "dd8ac9a385193f1699d20ad951c81c2451c4fd7789f776c39cc6aaf102b8cbc8",
+      "verdict": "Needs Fixes",
+      "blocking_findings": [
+       {
+        "id": "MOD-ACL-R3-CARD-HEIGHT",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "design-m3-2026-11-16.md:88 (D7) 132-164px",
+         "Visual Preservation Map:401-402"
+        ],
+        "evidence_ref": "review-r3.md#blocking; raw/r3-f2-geometry-390-320-1440.json"
+       },
+       {
+        "id": "MOD-ACL-R3-ACCEPTANCE-WIDENED",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "requirements-map.json card 132-164px"
+        ],
+        "evidence_ref": "review-r3.md#blocking; raw/r3-m4a-tool-threshold-diff.txt"
+       }
+      ]
      }
     ]
    },
