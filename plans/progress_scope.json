@@ -1601,8 +1601,8 @@
    ],
    "queue_after_note": "Владелец 2026-11-12: сразу после самодиагностики. Уточнение владельца: «квантовые рандомы» — это именно VMQ-ONTO-01, не goodmorning-quantum-media.",
    "progress": {
-    "verified_rows": 25,
-    "review_rows": 8,
+    "verified_rows": 26,
+    "review_rows": 7,
     "ready_for_live_rows": 7,
     "failed_rows": 0,
     "pending_rows": 33,

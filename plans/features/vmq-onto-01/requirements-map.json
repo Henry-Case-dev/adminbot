@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
  "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
- "deployed_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+ "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
  "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
  "current_production_2026_11_13": {
   "version": "2.58.198",
@@ -23496,5 +23496,14 @@
   "provenance_gap": "assembly.md 2.58.259 в дереве 1defb4e05 ссылается на review r2 APPROVED_FOR_RELEASE_PREPARATION 3fb377d3… для VMQ P-OLDROW, но файла review-r2.md нет ни в master, ни в 1defb4e05 — в дереве только review-r1.md (sha256 8e913423…, вердикт NEEDS_FIXES на кандидате e1c70d58f) и corrective-f1 (daaffa93…, кандидат 773503147/bca5563be). Независимое одобрение выложенного tip даёт delta-review-r1 (Reviewer, APPROVED_FOR_DEPLOY), который сам прогнал резерв периода, subject_scope-гейтинг и негативные контроли.",
   "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
   "note": "VMQ-TIME-01/02 остаются READY_FOR_LIVE: P-OLDROW проходит в границах своего контракта (представление/резерв старшего периода), но приёмка строк шире — реальный архив, распределение годов по блокам, подтверждённые источники 2023/2024. VMQ-MEM-07 и VMQ-TIME-07 не трогались (идёт отдельная evidence-задача)."
- }
+ },
+ "release_binding": [
+  {
+   "release": "2.58.262",
+   "deployed_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "product_sha": "9d592ac6f",
+   "previous": "f0dc7d878",
+   "note": "VMQ-MEM-07 VERIFIED by Reviewer-owned vector run (evidence/vmq-mem/owned-run-2026-11-28/review.md sha256 3b49dc00). Other rows unchanged."
+  }
+ ]
 }
