@@ -1,0 +1,488 @@
+{
+ "collect_for_checkup_defs_ast": [
+  "services/diagnostic_collector.py:770",
+  "tests/test_checkup_contract.py:91",
+  "tests/test_diagnostic_probes.py:127",
+  "tests/test_diagnostic_probes.py:827"
+ ],
+ "collect_for_checkup_calls_ast": [
+  "handlers/checkup.py:212",
+  "services/tool_router.py:6686",
+  "tests/test_deploy_identity_d4c.py:728",
+  "tests/test_smart_corrective_input.py:469"
+ ],
+ "collect_for_checkup_calls_product": [
+  "handlers/checkup.py:212",
+  "services/tool_router.py:6686"
+ ],
+ "deploy_identity_subprocess": {
+  "call_sites": [
+   {
+    "line": 679,
+    "argv0": "Name(id='argv', ctx=Load())"
+   }
+  ],
+  "programs": [],
+  "git_only": true,
+  "shell_true": false
+ },
+ "create_tables_product": [
+  {
+   "path": "services/chat_migration.py",
+   "table": "chat_migration_backup"
+  },
+  {
+   "path": "services/database.py",
+   "table": "schema_migrations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "task_jobs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_events"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_event_aggregates"
+  },
+  {
+   "path": "services/database.py",
+   "table": "message_source_records"
+  },
+  {
+   "path": "services/database.py",
+   "table": "message_revisions"
+  },
+  {
+   "path": "services/database.py",
+   "table": "chat_id_migrations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_source_refs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_evidence_links"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_provenance_status"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_embedding_index_generations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_pipeline_runs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_incidents"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_dossier_generations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_dossier_staging_items"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_episodes"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_stories"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_story_versions"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_story_episode_links"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_story_continuations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_story_redirects"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_story_legacy_links"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_bot_outputs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "summary_source_windows"
+  },
+  {
+   "path": "services/database.py",
+   "table": "summary_runs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "summary_run_stages"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_style_requests"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_random_batches"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_random_draws"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_random_quota_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_random_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_experience_episodes"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_experience_feedback"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_lessons"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_lesson_applications"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_intents"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_associations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_archive_coverage"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_belief_reviews"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_self_identity"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_trait_observations"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_behavior_rules"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_adoption_links"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_media_assets"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_media_analyses"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_factcheck_runs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "mca_factcheck_evidence"
+  },
+  {
+   "path": "services/database.py",
+   "table": "embedding_quota_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "user_presence"
+  },
+  {
+   "path": "services/database.py",
+   "table": "message_counters"
+  },
+  {
+   "path": "services/database.py",
+   "table": "dead_page_posts"
+  },
+  {
+   "path": "services/database.py",
+   "table": "channel_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "relay_album_map"
+  },
+  {
+   "path": "services/database.py",
+   "table": "smart_messages"
+  },
+  {
+   "path": "services/database.py",
+   "table": "smart_archive_facts"
+  },
+  {
+   "path": "services/database.py",
+   "table": "nodes"
+  },
+  {
+   "path": "services/database.py",
+   "table": "edges"
+  },
+  {
+   "path": "services/database.py",
+   "table": "graph_facts"
+  },
+  {
+   "path": "services/database.py",
+   "table": "smart_cache"
+  },
+  {
+   "path": "services/database.py",
+   "table": "dead_page_repost_map"
+  },
+  {
+   "path": "services/database.py",
+   "table": "bot_reply_parents"
+  },
+  {
+   "path": "services/database.py",
+   "table": "chat_summary_levels"
+  },
+  {
+   "path": "services/database.py",
+   "table": "users_meta"
+  },
+  {
+   "path": "services/database.py",
+   "table": "persona_dossier_overrides"
+  },
+  {
+   "path": "services/database.py",
+   "table": "lore_stories"
+  },
+  {
+   "path": "services/database.py",
+   "table": "dream_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "memory_dream_log"
+  },
+  {
+   "path": "services/database.py",
+   "table": "nostalgia_log"
+  },
+  {
+   "path": "services/database.py",
+   "table": "throttle_state"
+  },
+  {
+   "path": "services/database.py",
+   "table": "bot_replies"
+  },
+  {
+   "path": "services/database.py",
+   "table": "user_prefs"
+  },
+  {
+   "path": "services/database.py",
+   "table": "embedding_cache"
+  },
+  {
+   "path": "services/database.py",
+   "table": "chat_running_summary"
+  },
+  {
+   "path": "services/database.py",
+   "table": "graph_fact_compressions"
+  },
+  {
+   "path": "services/database.py",
+   "table": "protected_facts"
+  },
+  {
+   "path": "services/mca_experience.py",
+   "table": "mca_lessons_semantic_templates"
+  },
+  {
+   "path": "services/mca_sample_library.py",
+   "table": "humor_samples"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "bot_settings"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "bot_roles"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "bot_admins"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "uptime_events"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_profiles"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_lore_history"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_links"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_admins"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "НЕ"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "param_permissions"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_keys"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "chat_usage"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "worker_budget"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "persona_state"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "personas"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "persona_traits"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "anticliche_cache"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "anticliche_source_state"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "anticliche_snapshot"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "llm_usage_events"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "llm_model_prices"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "image_reservation"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_profiles"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_references"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_assets"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_issue_assignments"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_provenance"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "cover_style_connections"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "prompt_revisions"
+  },
+  {
+   "path": "services/pg_db.py",
+   "table": "prompt_activations"
+  },
+  {
+   "path": "services/prompt_release_policy.py",
+   "table": "prompt_revisions"
+  },
+  {
+   "path": "services/prompt_release_policy.py",
+   "table": "prompt_activations"
+  },
+  {
+   "path": "services/self_diag_samples.py",
+   "table": "self_diag_samples"
+  },
+  {
+   "path": "services/semantic_schedule.py",
+   "table": "semantic_schedule"
+  },
+  {
+   "path": "services/smart_cache.py",
+   "table": "smart_cache"
+  }
+ ],
+ "golden_event": {
+  "written": "scripts/record_self_diag_golden.py",
+  "writer_mentions_event": true,
+  "read_in_routes": true
+ }
+}

@@ -1,0 +1,238 @@
+{
+ "captured_utc": "2026-11-27T08:51:34Z",
+ "config": {
+  "global_user_vs_admin": {
+   "items_admin": 631,
+   "items_other": 578,
+   "withheld_total": 53,
+   "withheld_secret": 22,
+   "withheld_prompt_text": 31,
+   "withheld_unexplained": [],
+   "withheld_prompt_keys": [
+    "character.core",
+    "character.expression",
+    "character.prompt_history",
+    "prompts.checkup_system_prompt",
+    "prompts.compress_system_prompt",
+    "prompts.direct_chat_system_prompt",
+    "prompts.direct_chat_verbalizer_system_prompt",
+    "prompts.direct_l1_planner_system_prompt",
+    "prompts.extract_system_prompt",
+    "prompts.factcheck_analyst_system_prompt",
+    "prompts.factcheck_critique_directive",
+    "prompts.factcheck_subject_system_prompt",
+    "prompts.factcheck_system_prompt",
+    "prompts.factcheck_verbalizer_system_prompt",
+    "prompts.meme_image",
+    "prompts.meme_joke",
+    "prompts.search_system_prompt",
+    "prompts.summary_cover_style",
+    "prompts.summary_editor_system_prompt",
+    "prompts.summary_l1_clusterizer_system_prompt",
+    "prompts.summary_l2_writer_system_prompt",
+    "prompts.summary_narrator_system_prompt",
+    "prompts.summary_system_prompt",
+    "prompts.verbilizer_default_mode",
+    "prompts.verbilizer_mode_casual",
+    "prompts.verbilizer_mode_deep_research",
+    "prompts.verbilizer_mode_serious",
+    "prompts.webpage_system_prompt",
+    "prompts.youtube_system_prompt",
+    "prompts.youtube_video_system_prompt",
+    "style.policy"
+   ],
+   "extra_keys": []
+  },
+  "global_moderator_vs_admin": {
+   "items_admin": 631,
+   "items_other": 582,
+   "withheld_total": 49,
+   "withheld_secret": 22,
+   "withheld_prompt_text": 27,
+   "withheld_unexplained": [],
+   "withheld_prompt_keys": [
+    "prompts.checkup_system_prompt",
+    "prompts.compress_system_prompt",
+    "prompts.direct_chat_system_prompt",
+    "prompts.direct_chat_verbalizer_system_prompt",
+    "prompts.direct_l1_planner_system_prompt",
+    "prompts.extract_system_prompt",
+    "prompts.factcheck_analyst_system_prompt",
+    "prompts.factcheck_critique_directive",
+    "prompts.factcheck_subject_system_prompt",
+    "prompts.factcheck_system_prompt",
+    "prompts.factcheck_verbalizer_system_prompt",
+    "prompts.meme_image",
+    "prompts.meme_joke",
+    "prompts.search_system_prompt",
+    "prompts.summary_cover_style",
+    "prompts.summary_editor_system_prompt",
+    "prompts.summary_l1_clusterizer_system_prompt",
+    "prompts.summary_l2_writer_system_prompt",
+    "prompts.summary_narrator_system_prompt",
+    "prompts.summary_system_prompt",
+    "prompts.verbilizer_default_mode",
+    "prompts.verbilizer_mode_casual",
+    "prompts.verbilizer_mode_deep_research",
+    "prompts.verbilizer_mode_serious",
+    "prompts.webpage_system_prompt",
+    "prompts.youtube_system_prompt",
+    "prompts.youtube_video_system_prompt"
+   ],
+   "extra_keys": []
+  },
+  "bytes": {
+   "admin": 1165782,
+   "moderator": 822829,
+   "user": 731183
+  },
+  "items": {
+   "admin": 631,
+   "moderator": 582,
+   "user": 578
+  }
+ },
+ "checkup_flag": {
+  "value": true,
+  "source": "global",
+  "updated_at": "2026-09-10T17:17:07.793360+00:00",
+  "view_roles": [
+   "moderator",
+   "local_admin"
+  ],
+  "edit_roles": [
+   "local_admin"
+  ],
+  "category": "flags",
+  "group": "flags_service",
+  "effective_value": true
+ },
+ "checkup_module": {
+  "id": "checkup",
+  "title": "Диагностика",
+  "kind": "product_module",
+  "parent_id": null,
+  "description": "Проводит чекап, показывает метрики и помогает найти причину сбоя.",
+  "master_param": "flags.checkup_enabled",
+  "runtime_gate": "per_chat",
+  "catalog_group": "system",
+  "catalog_order": 19,
+  "scope_capability": "flags.checkup_enabled",
+  "gate_feature": "",
+  "history_source": "",
+  "settings_groups": [
+   "flags_service",
+   "flags_throttle",
+   "limits_checkup",
+   "limits_service"
+  ],
+  "model_slots": [],
+  "status_source": "последний чекап (handlers/checkup) + readiness models_checkup",
+  "analytics_anchor": "",
+  "help_anchor": "Диагностика",
+  "visibility": "visible",
+  "classification": "product_module",
+  "rationale": "M4A (design §2.5): product_module, master flags.checkup_enabled; health сервиса не выключается.",
+  "config_tab": "mod_checkup",
+  "tab": "mod_checkup",
+  "route": "#/modules/checkup",
+  "permissions": {
+   "can_read": true,
+   "can_edit": true
+  },
+  "state": {
+   "chat_id": null,
+   "chat_state": null,
+   "desired": true,
+   "source": "global",
+   "global_value": true,
+   "global_source": "global",
+   "emergency_block": false,
+   "effective_runtime": true,
+   "ready": null,
+   "authorized": null,
+   "observed": null,
+   "observed_at": null,
+   "last_activity_at": null,
+   "reason_code": null,
+   "pending_restart": false,
+   "version": null,
+   "consent": null,
+   "conflict": null,
+   "checked_at": "2026-11-27T08:51:34.858760+00:00"
+  },
+  "gate": {
+   "module_id": "checkup",
+   "master_param": "flags.checkup_enabled",
+   "env_param": "",
+   "requested": true,
+   "effective": true,
+   "source": "both",
+   "env_enabled": true,
+   "chat_state": null,
+   "desired": true,
+   "effective_runtime": true,
+   "global_value": true,
+   "global_source": "global",
+   "ready": null,
+   "reason_code": null,
+   "pending_restart": false,
+   "version": null,
+   "observed_at": null,
+   "last_activity_at": null
+  }
+ },
+ "modules_count": 21,
+ "config_chat": {
+  "moderator": {
+   "status": 200,
+   "bytes": 943576,
+   "items": 568,
+   "prompts_keys": 0,
+   "prompt_text_items": 4,
+   "subject_present": false
+  },
+  "user": {
+   "status": 403,
+   "bytes": 46,
+   "detail": "нет доступа к чату"
+  },
+  "admin": {
+   "status": 200,
+   "bytes": 1487602,
+   "items": 631,
+   "prompts_keys": 27,
+   "prompt_text_items": 31,
+   "subject_present": true
+  }
+ },
+ "selfdiag_status": 200,
+ "selfdiag_bytes": 36910,
+ "status_status": 200,
+ "policy_status": 200,
+ "explain_status": 200,
+ "prompt": {
+  "status": 200,
+  "revisions_page": 4,
+  "activations_page": 4,
+  "newest_revision_at": "2026-11-17T10:20:58.239941+00:00",
+  "active": {
+   "revision_id": "rev:5430d85134ed",
+   "origin": "manual",
+   "sha256_12": "258b12daf94a",
+   "chars": 4596,
+   "created_at": "2026-11-17 10:20:58.239941+00:00"
+  },
+  "effective_origin": "global",
+  "effective_status": "matched",
+  "journal_available": true
+ },
+ "denial_legs": {
+  "prompt_versions_admin": 200,
+  "speech_block_admin": 200,
+  "policy_admin": 200,
+  "prompt_versions_moderator": 403,
+  "speech_block_moderator": 403,
+  "policy_moderator": 403
+ }
+}

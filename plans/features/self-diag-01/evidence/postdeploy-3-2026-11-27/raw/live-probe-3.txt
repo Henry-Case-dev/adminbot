@@ -1,0 +1,9 @@
+PROBE_BYTES=5859
+RC=0
+OUT_BYTES=1408
+{"captured_utc": "2026-11-27T09:08:45Z", "chat_prompt": {"status": 200, "seconds": 0.04, "subject_present": true, "chars": 12469, "sha12": "31d175065461", "chat_source": "chat", "source": "chat", "updated_at": "2026-11-17T10:20:58.261313+00:00", "chat_updated_at": null, "global_value_chars": 4596, "global_value_sha12": "258b12daf94a"}, "uptime_pair": {"t1": 1795770525.27, "t2": 1795770529.339, "t3": 1795770529.813, "status1": 200, "selfdiag": 200, "status2": 200, "status1_uptime": 5894.0, "status1_started": "2026-11-27T07:30:35.223977+00:00", "selfdiag_uptime": 5894, "selfdiag_started": "2026-11-27T07:30:35.223977+00:00", "selfdiag_uptime_type": "int", "status2_uptime": 5894.6}, "journal": {"since": "2026-11-27 07:30:30", "lines": 7167, "error_lines": 3, "critical_lines": 0, "tracebacks": 7167, "http_5xx": 0, "prompt_text_denied_500": 0, "scope_degraded": 0, "self_diag_mentions": 6, "error_samples": ["2026-11-27 07:31:37,290 - services.mca_events - ERROR - mca_event=INCIDENT | ts=1795764697 | event_name=INCIDENT | outcome=success | level=ERROR | component=inc", "2026-11-27 07:35:35,633 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=fetch status=error reason=sources_unavai", "2026-11-27 07:35:35,635 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=refresh status=fetch_error reason=wikipe"]}}
+===STDERR===
+===TMP_LEFT===
+0
+===GIT_DIRTY===
+0

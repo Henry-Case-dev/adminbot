@@ -1,0 +1,260 @@
+{
+ "captured_from": "GET /api/access/diagnostic_policy as global admin",
+ "top_keys": [
+  "actions",
+  "chat_admin_verification",
+  "chat_id",
+  "effective_state",
+  "generation",
+  "items",
+  "roles",
+  "secret_policy"
+ ],
+ "roles": [
+  {
+   "id": "user",
+   "title": "Участник",
+   "note": "Любой участник текущего чата или личного диалога"
+  },
+  {
+   "id": "local_admin",
+   "title": "Админ этого чата",
+   "note": "Подтверждается Telegram getChatMember (administrator/creator)"
+  },
+  {
+   "id": "global_admin",
+   "title": "Владелец бота",
+   "note": "Неявно всегда (настроенный numeric Telegram ID)",
+   "implicit": true
+  }
+ ],
+ "actions": [
+  "view",
+  "run",
+  "edit"
+ ],
+ "effective_state": {
+  "generation": 0,
+  "capabilities": [
+   "bot_server_state",
+   "detailed_metrics",
+   "logs_traceback",
+   "source_code",
+   "commit_history",
+   "non_secret_config",
+   "memory_analytics",
+   "prompts",
+   "deep_diagnostics"
+  ],
+  "secret_class_denied_always": true,
+  "chat_admin_source": "telegram_get_chat_member",
+  "audit_records": 4,
+  "audit_limit": 500
+ },
+ "secret_policy": {
+  "effect": "deny",
+  "configurable": false,
+  "note": "Значения секретов не выдаются никому, включая владельца; настройки показывают только наличие и статус."
+ },
+ "items": [
+  {
+   "capability": "bot_server_state",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "detailed_metrics",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "logs_traceback",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "source_code",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "commit_history",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "non_secret_config",
+   "data_class": "PUBLIC_TECH",
+   "actions": [
+    "view"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "memory_analytics",
+   "data_class": "CHAT_SCOPED",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "prompts",
+   "data_class": "PROMPT_CONTENT",
+   "actions": [
+    "view",
+    "edit"
+   ],
+   "source": "class_default",
+   "hard_rules": 1,
+   "effective": {
+    "view_roles": [
+     "local_admin"
+    ],
+    "run_roles": [],
+    "edit_roles": []
+   }
+  },
+  {
+   "capability": "deep_diagnostics",
+   "data_class": "CHAT_SCOPED",
+   "actions": [
+    "view",
+    "run"
+   ],
+   "source": "class_default",
+   "hard_rules": 0,
+   "effective": {
+    "view_roles": [
+     "user",
+     "local_admin"
+    ],
+    "run_roles": [
+     "user",
+     "local_admin"
+    ],
+    "edit_roles": []
+   }
+  }
+ ],
+ "explain_owner": {
+  "role": "project_owner",
+  "verification": "verified_owner",
+  "decisions": [
+   {
+    "capability": "bot_server_state",
+    "action": "view",
+    "effect": "allow",
+    "reason_code": "allowed_project_owner",
+    "source": "implicit_owner",
+    "message_chars": 100
+   },
+   {
+    "capability": "bot_server_state",
+    "action": "run",
+    "effect": "allow",
+    "reason_code": "allowed_project_owner",
+    "source": "implicit_owner",
+    "message_chars": 100
+   }
+  ]
+ }
+}

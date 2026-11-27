@@ -1,0 +1,267 @@
+{
+ "captured_from": "GET /api/status/self-diagnosis as global admin, 2.58.257 / 9516c9125",
+ "generated_at": "2026-11-27T08:51:35.350766+00:00",
+ "window": {
+  "since": 1795683095,
+  "until": 1795769495
+ },
+ "available": true,
+ "runtime": {
+  "app_version": "2.58.257",
+  "pid": 861259,
+  "started_at": "2026-11-27T07:30:35.223977+00:00",
+  "uptime_seconds": 4859,
+  "runtime_type": "python",
+  "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "checkout_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "dirty": false,
+  "repo_origin": "Henry-Case-dev/adminbot",
+  "identity_source": "",
+  "commits_since_deploy": null,
+  "local_source_verification": "verified_deployed",
+  "python": "3.12.3",
+  "platform": "Linux"
+ },
+ "sources": {
+  "count": 26,
+  "status_hist": {
+   "not_checked": 26
+  },
+  "declared": 26,
+  "first_source": {
+   "id": "config.effective",
+   "area": "config",
+   "title": "Эффективная конфигурация",
+   "declared": true,
+   "configured": true,
+   "status": "not_checked",
+   "last_observed": null,
+   "duration_ms": null,
+   "lineage": "catalog:declared",
+   "fact_kind": "declared"
+  }
+ },
+ "missing_evidence": 26,
+ "code_check": {
+  "source_read_enabled": true,
+  "provider": "github",
+  "repo_origin": "Henry-Case-dev/adminbot"
+ },
+ "resources": {
+  "available": true,
+  "samples": 87,
+  "process_segments": 3,
+  "sample_pids": [
+   753466,
+   813709,
+   861259
+  ],
+  "sample_versions": [
+   "2.58.255",
+   "2.58.256",
+   "2.58.257"
+  ],
+  "first_sample_ts": 1795742465,
+  "last_sample_ts": 1795769435,
+  "db": null
+ },
+ "jobs": {
+  "tasks": {
+   "available": true,
+   "active": 0,
+   "pending": 0,
+   "queue_depth": 0,
+   "queue_age_seconds": null
+  },
+  "archive": {
+   "available": true,
+   "active_jobs": 0,
+   "processed": null
+  },
+  "lock": {
+   "available": true,
+   "exhausted_total": 0,
+   "retry_total": 0
+  }
+ },
+ "integrations_available": true,
+ "storage_text_present": true,
+ "analytics": {
+  "window_hours": 24,
+  "incidents": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "scope": "job_watchdog",
+   "active": 3,
+   "unacknowledged": 3,
+   "in_window": 5,
+   "by_subsystem": [
+    {
+     "subsystem": "qnd.event",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 20,
+     "worst_severity": "ERROR",
+     "last_ts": 1794646159
+    },
+    {
+     "subsystem": "summary",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 3,
+     "worst_severity": "ERROR",
+     "last_ts": 1794468375
+    },
+    {
+     "subsystem": "vision.media",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 12,
+     "worst_severity": "ERROR",
+     "last_ts": 1794598681
+    }
+   ],
+   "errors_by_component": [
+    {
+     "component": "incidents",
+     "errors": 4
+    },
+    {
+     "component": "summary",
+     "errors": 1
+    }
+   ],
+   "source": "mca_incidents+mca_events"
+  },
+  "observed_vs_hypothesis": {
+   "available": true,
+   "measured": false,
+   "reason": "no_diagnostic_runs_in_window",
+   "observed": null,
+   "correlated": null,
+   "not_checked": null,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 0,
+   "observed_share": null,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "golden_eval": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "run_ts": 1795742939,
+   "case_total": 37,
+   "passed": 37,
+   "failed": 0,
+   "false_diagnosis": 0,
+   "false_diagnosis_ids": [],
+   "by_category": {
+    "known_cause": 16,
+    "irrelevant_commit": 3,
+    "insufficient_data": 5,
+    "wrong_role": 4,
+    "secret": 3,
+    "negative": 3,
+    "style": 3
+   },
+   "code_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "schema": 1
+  },
+  "golden_code_matches_deployed": false,
+  "code_checks": {
+   "available": true,
+   "measured": false,
+   "reason": "no_reads_in_window",
+   "window_hours": 24,
+   "reads": null,
+   "sha_verified_reads": null,
+   "sha_unproven_reads": null,
+   "wrong_sha_reads": null,
+   "mismatch_reasons": {}
+  },
+  "db_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 87,
+   "segments": 3,
+   "measured": true,
+   "reason": null,
+   "first": {
+    "ts": 1795742465,
+    "db_bytes": 6705410048,
+    "wal_bytes": 4581472,
+    "disk_free_bytes": 40122257408
+   },
+   "last": {
+    "ts": 1795769435,
+    "db_bytes": 6777929728,
+    "wal_bytes": 11111672,
+    "disk_free_bytes": 46486257664
+   },
+   "db_bytes_now": 6777929728,
+   "wal_bytes_now": 11111672,
+   "free_bytes_now": 46486257664,
+   "db_growth_bytes": 72519680,
+   "wal_growth_bytes": 6530200,
+   "free_delta_bytes": 6364000256,
+   "source": "self_diag_samples",
+   "db_scope": "sqlite"
+  },
+  "queue_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 87,
+   "segments": 3,
+   "measured": true,
+   "reason": null,
+   "current": {
+    "depth": 0,
+    "oldest_age_seconds": null
+   },
+   "first": {
+    "ts": 1795742465,
+    "depth": 0
+   },
+   "last": {
+    "ts": 1795769435,
+    "depth": 0
+   },
+   "peak_depth": 1,
+   "delta_depth": 0
+  },
+  "event_counts": {
+   "checkup_triggered": 0,
+   "get_bot_health_called": 0,
+   "inspect_runtime_called": 0,
+   "read_source_attempted": 0,
+   "read_source_verified": 0,
+   "code_unavailable": 0,
+   "prompt_readback_requested": 0,
+   "prompt_readback_allowed": 0,
+   "prompt_readback_denied": 0,
+   "diagnostic_output_validated": 0,
+   "checkup_output_validated": 0
+  },
+  "secret_value_disclosures": {
+   "value": null,
+   "measured": false,
+   "reason": "no_deliveries_in_window",
+   "deliveries": {
+    "checkup": 0,
+    "inspect_runtime": 0,
+    "get_bot_health": 0,
+    "prompt_readback": 0,
+    "read_source_code": 0
+   },
+   "validated": {
+    "checkup": 0,
+    "tools": {}
+   },
+   "gaps": {}
+  }
+ }
+}

@@ -1,0 +1,196 @@
+{
+ "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+ "tree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\self-diag-01-0ccfa8fbf52b\\probe-8896af9528\\tree",
+ "modules": [
+  {
+   "path": "services/source_reader.py",
+   "bytes": 277866,
+   "sha256": "84359cc3659c0a9684d274bad2fc7324ef7338e83d6df6dd147973dcb7cbf35b",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/diagnostic_collector.py",
+   "bytes": 47067,
+   "sha256": "39b21f36be92a734b77c7dfd66b9c88b823b0a32ae7bea23e8b5cc2483bcb9aa",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/evidence_bundle.py",
+   "bytes": 33860,
+   "sha256": "bfb889a945c13b3cee7ee88b4a3c4524d66aee9e24959d591b5010652a49bc58",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/runtime_probes.py",
+   "bytes": 112938,
+   "sha256": "a3607816c94f4715c5541165694ee4bd07069afb61520fdc2d71232f8a9683f5",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "handlers/checkup.py",
+   "bytes": 43372,
+   "sha256": "fbf69d44be8ead98314da320b0aaced269ec6a1d07f705fba42beda0036ba35f",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/self_diag_samples.py",
+   "bytes": 16836,
+   "sha256": "04b7b90f56c7cdb648caf132b4efeec2172f46e72dec8327340ada00b732a02b",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/deploy_identity.py",
+   "bytes": 68254,
+   "sha256": "a00132c2e1cf2eaad972fec2fe401e931742ff17b278566fcfc0a730903990dc",
+   "forbidden_imports": [
+    {
+     "line": 29,
+     "name": "subprocess"
+    }
+   ],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/output_projection.py",
+   "bytes": 30734,
+   "sha256": "40d1cb833faa46ef926aa56535cb9053e7aafc815e5d2a8628544acb8b5a4e1e",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  },
+  {
+   "path": "services/checkup_service.py",
+   "bytes": 53335,
+   "sha256": "f075061aebaa1e4f3cdc6d63fe76d7db0d83fea4fac30bf0d9e5d35de88a7466",
+   "forbidden_imports": [],
+   "shell_calls": [],
+   "shell_true": [],
+   "sqlite3_connect": []
+  }
+ ],
+ "denied_argument_keys": {
+  "is_frozenset_literal": true,
+  "count": 21,
+  "keys": [
+   "api_key",
+   "chat_id",
+   "cmd",
+   "command",
+   "dsn",
+   "env",
+   "file",
+   "filename",
+   "host",
+   "path",
+   "port",
+   "query_sql",
+   "root",
+   "shell",
+   "sql",
+   "telegram_id",
+   "token",
+   "unit",
+   "unit_override",
+   "url",
+   "user_id"
+  ],
+  "missing_required": [],
+  "extra": []
+ },
+ "inventory": {
+  "python_files": 1907,
+  "python_files_product": 533,
+  "diagnostic_collector_defs": [
+   "services/diagnostic_collector.py"
+  ],
+  "collect_for_checkup_defs": [
+   "services/diagnostic_collector.py:769",
+   "tests/test_checkup_contract.py:90",
+   "tests/test_diagnostic_probes.py:126",
+   "tests/test_diagnostic_probes.py:826"
+  ],
+  "collect_for_checkup_calls": [
+   "handlers/checkup.py:212",
+   "services/diagnostic_collector.py:770",
+   "services/tool_router.py:6686",
+   "tests/test_checkup_contract.py:91",
+   "tests/test_deploy_identity_d4c.py:728",
+   "tests/test_diagnostic_probes.py:127",
+   "tests/test_diagnostic_probes.py:827",
+   "tests/test_smart_corrective_input.py:469",
+   "tests/test_smart_exec_selfdiag.py:209",
+   "tests/test_smart_exec_selfdiag.py:523",
+   "tests/test_smart_exec_selfdiag.py:541"
+  ],
+  "tool_router_class_defs": [
+   "services/tool_router.py"
+  ],
+  "telemetry_tables": [
+   "services/database.py",
+   "services/pg_db.py"
+  ],
+  "shell_true_all": [
+   "plans/features/add-exp/evidence/f4/harness/accept97_base.py",
+   "plans/features/add-exp/evidence/release-25896/acceptance/harness/accept96_base.py",
+   "plans/features/asap2-direct-chat/evidence/prod-snapshot/probe.py",
+   "plans/features/p0-vision-universal/evidence/dl-fix/harness/vision_dl_diag.py",
+   "plans/features/p0-vision-universal/evidence/release-25891/acceptance/harness/accept91_live.py",
+   "plans/features/p0-vision-universal/evidence/release-25891/acceptance/harness/accept91_postcheck.py",
+   "plans/features/p0-vision-universal/evidence/release-25892/acceptance/harness/accept92b_live.py",
+   "plans/features/p0-vision-universal/evidence/release-25892/acceptance/harness/accept92c_live.py",
+   "plans/features/p0-vision-universal/evidence/release-25892/acceptance/harness/accept92_base.py",
+   "plans/features/p0-vision-universal/evidence/release-25892/acceptance/harness/accept92_live.py",
+   "plans/features/p0-vision-universal/evidence/release-25894/acceptance/harness/accept94_base.py",
+   "plans/features/p0-vision-universal/evidence/release-25894/acceptance/harness/accept94_live.py"
+  ],
+  "shell_true_product": []
+ },
+ "analytics_sources": {
+  "endpoint": "/api/status/self-diagnosis",
+  "blocks": [
+   "incidents",
+   "observed_vs_hypothesis",
+   "golden_eval",
+   "code_checks",
+   "db_growth",
+   "queue_growth"
+  ],
+  "stores_read": [
+   "mca_events",
+   "mca_incidents",
+   "self_diag_samples"
+  ],
+  "golden_event_name": "self_diag_golden_run",
+  "golden_written_by": "scripts/record_self_diag_golden.py"
+ },
+ "samples_wiring": {
+  "tick_seconds_constant": "300",
+  "job_id": "self_diag_samples",
+  "record_call": true,
+  "prune_call": true,
+  "retention_days": "30",
+  "window_max_points": "288",
+  "table": "self_diag_samples"
+ }
+}

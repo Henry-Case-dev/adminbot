@@ -1,0 +1,660 @@
+{
+ "captured_utc": "2026-11-27T08:19:06Z",
+ "probe": "sd3-readonly",
+ "host_root": "/var/www/admin_bot",
+ "identity": {
+  "release_json": {
+   "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+   "version": "2.58.257",
+   "previous_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "previous_version": "2.58.256",
+   "deployed_at": "2026-11-27T07:30:30.822619Z",
+   "effect": "deploy",
+   "dirty_tracked": false
+  },
+  "git_head": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "git_tree": "1aa0ebd24a35e3b5c950027075e3949e073dbee4",
+  "git_dirty_tracked": "",
+  "app_version_constant": null,
+  "web_port": 8000,
+  "service": {
+   "MainPID": "861259",
+   "NRestarts": "0",
+   "ExecMainStatus": "0",
+   "ActiveState": "active",
+   "SubState": "running",
+   "ActiveEnterTimestamp": "Fri 2026-11-27 07:30:32 UTC"
+  },
+  "healthz_local": {
+   "status": 200,
+   "bytes": 36,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.257\"}"
+  },
+  "carrier_files": [
+   {
+    "path": "web/api/routes.py",
+    "bytes": 419882,
+    "disk_sha256": "6b5391e5d51af52cb4c49f9452ca2c2d30f8a2a3660ca7cb6d94be4623f6aa30",
+    "disk_blob": "fa354eb402d09ad0637ad569f99b58ca943ec0f9",
+    "head_blob": "fa354eb402d09ad0637ad569f99b58ca943ec0f9",
+    "byte_identical": true
+   },
+   {
+    "path": "web/api/prompt_access.py",
+    "bytes": 10143,
+    "disk_sha256": "feea2535e228e5245f250790d3ad68a8f299ba9167b4084c7fd11afa09486bfd",
+    "disk_blob": "60fd9aa6c123870a20408e5121d7b9dc79a64b10",
+    "head_blob": "60fd9aa6c123870a20408e5121d7b9dc79a64b10",
+    "byte_identical": true
+   },
+   {
+    "path": "services/status_service.py",
+    "bytes": 82955,
+    "disk_sha256": "56d5955f99b68442f2fb26ea808347460e41770831c053bc7ba780e1b497e229",
+    "disk_blob": "5182b99061a1b1eecd742d16572e542a530053b6",
+    "head_blob": "5182b99061a1b1eecd742d16572e542a530053b6",
+    "byte_identical": true
+   },
+   {
+    "path": "services/diagnostic_collector.py",
+    "bytes": 47067,
+    "disk_sha256": "39b21f36be92a734b77c7dfd66b9c88b823b0a32ae7bea23e8b5cc2483bcb9aa",
+    "disk_blob": "947f0144643421ba95e5f1c888081c391910a2b2",
+    "head_blob": "947f0144643421ba95e5f1c888081c391910a2b2",
+    "byte_identical": true
+   },
+   {
+    "path": "services/output_projection.py",
+    "bytes": 30734,
+    "disk_sha256": "40d1cb833faa46ef926aa56535cb9053e7aafc815e5d2a8628544acb8b5a4e1e",
+    "disk_blob": "622cc9ac94922ad84516cc261ad036680833c759",
+    "head_blob": "622cc9ac94922ad84516cc261ad036680833c759",
+    "byte_identical": true
+   },
+   {
+    "path": "services/diagnostic_policy.py",
+    "bytes": 53110,
+    "disk_sha256": "9ced7fd17af17c786aebd2df674ae2044c0b8feabf9e25eb46ad4f6605db0e78",
+    "disk_blob": "9c69fcfe94b15b31964e9740ed77e59d13e949af",
+    "head_blob": "9c69fcfe94b15b31964e9740ed77e59d13e949af",
+    "byte_identical": true
+   },
+   {
+    "path": "services/prompt_readback.py",
+    "bytes": 33865,
+    "disk_sha256": "61937379328b7d4b9ce1d530c9b3ddac6292fd68f7a20f9438028409e7d9f35d",
+    "disk_blob": "e19ac860d2f70751fab97e78e0aae92ece590c05",
+    "head_blob": "e19ac860d2f70751fab97e78e0aae92ece590c05",
+    "byte_identical": true
+   },
+   {
+    "path": "services/checkup_prompts.py",
+    "bytes": 36911,
+    "disk_sha256": "536e71b310e0c2fb2b8ce608a60829be2b3bec4530809a9f16103cd356ddce4a",
+    "disk_blob": "baf9f08288d671e9e3fdcf5c37c3f3a3fa80325e",
+    "head_blob": "baf9f08288d671e9e3fdcf5c37c3f3a3fa80325e",
+    "byte_identical": true
+   },
+   {
+    "path": "services/evidence_bundle.py",
+    "bytes": 33860,
+    "disk_sha256": "bfb889a945c13b3cee7ee88b4a3c4524d66aee9e24959d591b5010652a49bc58",
+    "disk_blob": "e8505038a8614433b3a615b877cb27b7d4b2172b",
+    "head_blob": "e8505038a8614433b3a615b877cb27b7d4b2172b",
+    "byte_identical": true
+   },
+   {
+    "path": "services/runtime_probes.py",
+    "bytes": 112938,
+    "disk_sha256": "a3607816c94f4715c5541165694ee4bd07069afb61520fdc2d71232f8a9683f5",
+    "disk_blob": "fb0266b7eeb0ddd89dc3c36435c05b96413fd61b",
+    "head_blob": "fb0266b7eeb0ddd89dc3c36435c05b96413fd61b",
+    "byte_identical": true
+   },
+   {
+    "path": "services/source_reader.py",
+    "bytes": 277866,
+    "disk_sha256": "84359cc3659c0a9684d274bad2fc7324ef7338e83d6df6dd147973dcb7cbf35b",
+    "disk_blob": "f4f31544ddea8ca7a39548b26511ee3de008cfa6",
+    "head_blob": "f4f31544ddea8ca7a39548b26511ee3de008cfa6",
+    "byte_identical": true
+   },
+   {
+    "path": "services/deploy_identity.py",
+    "bytes": 68254,
+    "disk_sha256": "a00132c2e1cf2eaad972fec2fe401e931742ff17b278566fcfc0a730903990dc",
+    "disk_blob": "5157f33e21070b1100495dbb735b9d996c33ab74",
+    "head_blob": "5157f33e21070b1100495dbb735b9d996c33ab74",
+    "byte_identical": true
+   },
+   {
+    "path": "services/self_diag_samples.py",
+    "bytes": 16836,
+    "disk_sha256": "04b7b90f56c7cdb648caf132b4efeec2172f46e72dec8327340ada00b732a02b",
+    "disk_blob": "bc661bc459bcf9374400ef6e8fc5e0e3943ffc4d",
+    "head_blob": "bc661bc459bcf9374400ef6e8fc5e0e3943ffc4d",
+    "byte_identical": true
+   },
+   {
+    "path": "services/memory_maintenance.py",
+    "bytes": 111597,
+    "disk_sha256": "13313a65b6ada83ce8183c1c8003e48accf278e70cd095c6ec439ddb16f66e60",
+    "disk_blob": "edb43f1dce4badbba26383ac6334aea5bb94bb6e",
+    "head_blob": "edb43f1dce4badbba26383ac6334aea5bb94bb6e",
+    "byte_identical": true
+   },
+   {
+    "path": "handlers/checkup.py",
+    "bytes": 43372,
+    "disk_sha256": "fbf69d44be8ead98314da320b0aaced269ec6a1d07f705fba42beda0036ba35f",
+    "disk_blob": "bdb059f77cd2139cebe2436ad6b5bee596c6f8c8",
+    "head_blob": "bdb059f77cd2139cebe2436ad6b5bee596c6f8c8",
+    "byte_identical": true
+   },
+   {
+    "path": "web/app.js",
+    "bytes": 2722117,
+    "disk_sha256": "781bac1c34af77c470d498275177c6c5e478b4e51b41adeabf4c78781ef95beb",
+    "disk_blob": "f4aae7439050c0f171d93f18efb5d73df9f4846f",
+    "head_blob": "f4aae7439050c0f171d93f18efb5d73df9f4846f",
+    "byte_identical": true
+   },
+   {
+    "path": "web/index.html",
+    "bytes": 1543351,
+    "disk_sha256": "a81940bfcf0750be9b3b10a54b62a030a5aa2793bd767651caf7920a5cc666ed",
+    "disk_blob": "0c942b15321cd73121c70799a1df8277c4b52aa2",
+    "head_blob": "0c942b15321cd73121c70799a1df8277c4b52aa2",
+    "byte_identical": true
+   },
+   {
+    "path": "scripts/record_self_diag_golden.py",
+    "bytes": 10866,
+    "disk_sha256": "37afaadc279a1dc965bbe3f8f4ff8ea5fe483681c7f5a2e4fcb2857a2b7451ae",
+    "disk_blob": "1f06b9161b4de2fe4b8abe67271b05bebef5f86e",
+    "head_blob": "1f06b9161b4de2fe4b8abe67271b05bebef5f86e",
+    "byte_identical": true
+   },
+   {
+    "path": "tests/test_selfdiag_ac11_config_uptime.py",
+    "bytes": 9101,
+    "disk_sha256": "b24d44fe46d96222b32e07837ad8c972d296761e1b0901de730933b7b16de59a",
+    "disk_blob": "9e9c6fcc5cead500022775ec1e0bab64924851db",
+    "head_blob": "9e9c6fcc5cead500022775ec1e0bab64924851db",
+    "byte_identical": true
+   },
+   {
+    "path": "tests/test_self_diag_samples.py",
+    "bytes": 6111,
+    "disk_sha256": "b2d6473be81f591125cdfdfff0c428c31d4e399c5eb3f8d03fd4f383484cd100",
+    "disk_blob": "56f13c2dca0f79ed54287eb35bad2780667bbfad",
+    "head_blob": "56f13c2dca0f79ed54287eb35bad2780667bbfad",
+    "byte_identical": true
+   },
+   {
+    "path": "tests/test_self_diag_analytics_sources.py",
+    "bytes": 17441,
+    "disk_sha256": "63568cf0b1ab486b96d7840d25575a22f02fec0f779b53b3463dcbcc99c8b126",
+    "disk_blob": "9fee7eb2e30e33ac7368466522b9d8273307dccf",
+    "head_blob": "9fee7eb2e30e33ac7368466522b9d8273307dccf",
+    "byte_identical": true
+   }
+  ]
+ },
+ "roles": {
+  "labels": {
+   "ADMIN_USER_ID": {
+    "status": 200,
+    "role_name": "admin",
+    "is_global_admin": true,
+    "resolved": "global_admin"
+   },
+   "ALAN_USER_ID": {
+    "status": 200,
+    "role_name": "user",
+    "is_global_admin": false
+   },
+   "MIMIC_VICTIM_USER_IDS": {
+    "status": 200,
+    "role_name": "user",
+    "is_global_admin": false
+   },
+   "prior_moderator": {
+    "status": 200,
+    "role_name": "moderator",
+    "is_global_admin": false
+   },
+   "prior_local_admin": {
+    "status": 200,
+    "role_name": "moderator",
+    "is_global_admin": false
+   },
+   "prior_plain_user": {
+    "status": 200,
+    "role_name": "user",
+    "is_global_admin": false
+   }
+  },
+  "selected": {
+   "admin": "ADMIN_USER_ID",
+   "user": "ALAN_USER_ID",
+   "moderator": "prior_moderator"
+  }
+ },
+ "auth_legs": {
+  "no_init_data": {
+   "status": 401,
+   "bytes": 30,
+   "detail": "missing init data"
+  },
+  "bad_hash": {
+   "status": 401,
+   "bytes": 30,
+   "detail": "invalid init data"
+  },
+  "expired": {
+   "status": 401,
+   "bytes": 30,
+   "detail": "init data expired"
+  }
+ },
+ "config_global": {
+  "admin": {
+   "label": "admin",
+   "status": 200,
+   "http_bytes": 853502,
+   "items": 631,
+   "prompt_text_items": 31,
+   "prompt_text_keys": [
+    "character.core",
+    "character.expression",
+    "character.prompt_history",
+    "prompts.checkup_system_prompt",
+    "prompts.compress_system_prompt",
+    "prompts.direct_chat_system_prompt",
+    "prompts.direct_chat_verbalizer_system_prompt",
+    "prompts.direct_l1_planner_system_prompt",
+    "prompts.extract_system_prompt",
+    "prompts.factcheck_analyst_system_prompt",
+    "prompts.factcheck_critique_directive",
+    "prompts.factcheck_subject_system_prompt",
+    "prompts.factcheck_system_prompt",
+    "prompts.factcheck_verbalizer_system_prompt",
+    "prompts.meme_image",
+    "prompts.meme_joke",
+    "prompts.search_system_prompt",
+    "prompts.summary_cover_style",
+    "prompts.summary_editor_system_prompt",
+    "prompts.summary_l1_clusterizer_system_prompt",
+    "prompts.summary_l2_writer_system_prompt",
+    "prompts.summary_narrator_system_prompt",
+    "prompts.summary_system_prompt",
+    "prompts.verbilizer_default_mode",
+    "prompts.verbilizer_mode_casual",
+    "prompts.verbilizer_mode_deep_research",
+    "prompts.verbilizer_mode_serious",
+    "prompts.webpage_system_prompt",
+    "prompts.youtube_system_prompt",
+    "prompts.youtube_video_system_prompt",
+    "style.policy"
+   ],
+   "subject_present": true,
+   "subject_chars": 4596,
+   "subject_sha12": "258b12daf94a",
+   "limit_item_present": true,
+   "modules_present": true
+  },
+  "local_admin": {
+   "label": "local_admin",
+   "status": null,
+   "note": "no candidate identity"
+  },
+  "moderator": {
+   "label": "moderator",
+   "status": 200,
+   "http_bytes": 643170,
+   "items": 582,
+   "prompt_text_items": 4,
+   "prompt_text_keys": [
+    "character.core",
+    "character.expression",
+    "character.prompt_history",
+    "style.policy"
+   ],
+   "subject_present": false,
+   "subject_chars": 0,
+   "subject_sha12": null,
+   "limit_item_present": true,
+   "modules_present": true
+  },
+  "user": {
+   "label": "user",
+   "status": 200,
+   "http_bytes": 585008,
+   "items": 578,
+   "prompt_text_items": 0,
+   "prompt_text_keys": [],
+   "subject_present": false,
+   "subject_chars": 0,
+   "subject_sha12": null,
+   "limit_item_present": true,
+   "modules_present": true
+  }
+ },
+ "module_state": {
+  "admin": {
+   "found": false,
+   "state": null
+  },
+  "user": {
+   "found": false,
+   "state": null
+  }
+ },
+ "config_chat": {
+  "moderator": {
+   "label": "moderator",
+   "status": 200,
+   "http_bytes": 713568,
+   "items": 568,
+   "prompt_text_items": 4,
+   "prompt_text_keys": [
+    "character.core",
+    "character.expression",
+    "character.prompt_history",
+    "style.policy"
+   ],
+   "subject_present": false,
+   "subject_chars": 0,
+   "subject_sha12": null,
+   "limit_item_present": true,
+   "modules_present": true
+  },
+  "user": {
+   "label": "user",
+   "status": 403,
+   "http_bytes": 31,
+   "detail": "нет доступа к чату"
+  }
+ },
+ "self_diag": {
+  "status": 200,
+  "bytes": 34411,
+  "available": true,
+  "runtime": {
+   "app_version": "2.58.257",
+   "pid": 861259,
+   "started_at": "2026-11-27T07:30:35.223977+00:00",
+   "uptime_seconds": 2912,
+   "uptime_type": "int",
+   "runtime_type": "python",
+   "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+   "repo_origin": "Henry-Case-dev/adminbot",
+   "log_backend": null
+  },
+  "sources": {
+   "count": 26,
+   "status_hist": {
+    "not_checked": 26
+   },
+   "declared_count": 26,
+   "observed_count": 0
+  },
+  "missing_evidence_count": 26,
+  "code_check": {
+   "source_read_enabled": true,
+   "provider": "github",
+   "repo_origin": "Henry-Case-dev/adminbot"
+  },
+  "resources": {
+   "available": true,
+   "samples": 80,
+   "process_segments": 3,
+   "samples_last_ts": 1795767335,
+   "db": null
+  },
+  "jobs_present": true,
+  "storage_text_present": true,
+  "analytics": {
+   "window_hours": 24,
+   "incidents": {
+    "available": true,
+    "measured": true,
+    "reason": null,
+    "scope": "job_watchdog",
+    "active": 3,
+    "unacknowledged": 3,
+    "in_window": 5
+   },
+   "incident_subsystems": 3,
+   "observed_vs_hypothesis": {
+    "available": true,
+    "measured": false,
+    "reason": "no_diagnostic_runs_in_window",
+    "runs": 0,
+    "observed": null,
+    "correlated": null,
+    "not_checked": null,
+    "observed_share": null,
+    "hypothesis_available": false,
+    "hypothesis_share": null
+   },
+   "golden_eval": {
+    "available": true,
+    "measured": true,
+    "reason": null,
+    "run_ts": 1795742939,
+    "case_total": 37,
+    "passed": 37,
+    "failed": 0,
+    "false_diagnosis": 0,
+    "code_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+    "schema": 1
+   },
+   "code_checks": {
+    "available": true,
+    "measured": false,
+    "reason": "no_reads_in_window",
+    "window_hours": 24,
+    "reads": null,
+    "sha_verified_reads": null,
+    "sha_unproven_reads": null,
+    "wrong_sha_reads": null
+   },
+   "db_growth": {
+    "available": true,
+    "measured": true,
+    "reason": null,
+    "sample_count": 80,
+    "segments": 3,
+    "db_bytes_now": 6766456832,
+    "wal_bytes_now": 4317792,
+    "db_growth_bytes": 61046784,
+    "wal_growth_bytes": -263680,
+    "free_delta_bytes": 6334976000,
+    "source": "self_diag_samples",
+    "db_scope": "sqlite"
+   },
+   "queue_growth": {
+    "available": true,
+    "measured": true,
+    "reason": null,
+    "sample_count": 80,
+    "segments": 3,
+    "peak_depth": 1,
+    "delta_depth": 0
+   },
+   "event_counts": {
+    "checkup_triggered": 0,
+    "inspect_runtime_called": 0,
+    "read_source_verified": 0,
+    "code_unavailable": 0,
+    "prompt_readback_denied": 0,
+    "prompt_readback_requested": 0
+   },
+   "secret_value_disclosures": {
+    "value": null,
+    "measured": false,
+    "reason": "no_deliveries_in_window"
+   }
+  }
+ },
+ "status_api": {
+  "status": 200,
+  "uptime_seconds": 2918.3,
+  "started_at": "2026-11-27T07:30:35.223977+00:00",
+  "version": "2.58.257"
+ },
+ "prompt": {
+  "key": "prompts.checkup_system_prompt",
+  "status": 200,
+  "revision_rows_page": 4,
+  "activation_rows_page": 4,
+  "newest_revision_at": "2026-11-17T10:20:58.239941+00:00",
+  "active": {
+   "revision_id": "rev:5430d85134ed",
+   "origin": "manual",
+   "sha256_12": "258b12daf94a",
+   "chars": 4596,
+   "created_at": "2026-11-17 10:20:58.239941+00:00",
+   "source": "manual"
+  },
+  "effective_origin": "global",
+  "effective_status": "matched",
+  "effective_content_hash": "258b12daf94a",
+  "journal_available": true,
+  "revisions_after_deploy": 0,
+  "factory_chars": 3462,
+  "factory_sha12": "3140bb364044",
+  "factory_sha256": "3140bb36404467973eb4d34afccb5409add55262d251d6d7a60b8df333980052"
+ },
+ "access_matrix": {
+  "admin": {
+   "status": 200,
+   "bytes": 6124,
+   "top_keys": [
+    "actions",
+    "chat_admin_verification",
+    "chat_id",
+    "effective_state",
+    "generation",
+    "items",
+    "roles",
+    "secret_policy"
+   ],
+   "categories": 0,
+   "effective_state": {},
+   "has_roles": true,
+   "has_actions": true,
+   "has_secret_policy": true,
+   "toggles": 18
+  },
+  "moderator": {
+   "status": 403,
+   "bytes": 43,
+   "detail": "доступ только для global admin"
+  },
+  "user": {
+   "status": 403,
+   "bytes": 43,
+   "detail": "доступ только для global admin"
+  },
+  "explain": {
+   "status": 200,
+   "keys": [
+    "chat_id",
+    "decisions",
+    "generation",
+    "role",
+    "role_title",
+    "telegram_id",
+    "telegram_status",
+    "verification"
+   ],
+   "allowed": null,
+   "reason_code": null,
+   "verification": "verified_owner",
+   "message_chars": 0
+  }
+ },
+ "denial_legs": {
+  "prompt_versions": {
+   "admin_status": 200,
+   "moderator_status": 403,
+   "moderator_detail": "нет права на историю промпта"
+  },
+  "speech_block": {
+   "admin_status": 200,
+   "moderator_status": 403,
+   "moderator_detail": "нет доступа к речи"
+  }
+ },
+ "secret_scan": {
+  "snapshot_complete": true,
+  "snapshot_count": 21,
+  "missing_sources": [],
+  "hits": {
+   "self_diagnosis": 0,
+   "diagnostic_policy": 0
+  },
+  "positive_control": "MISS",
+  "near_miss_control": "not_found",
+  "sanitizer_pattern_control": {
+   "redacted": null,
+   "kinds": []
+  }
+ },
+ "samples_store": {
+  "rows": 80,
+  "first_ts": 1795742465,
+  "last_ts": 1795767335,
+  "age_s": 218,
+  "rows_24h": 80,
+  "pids": [
+   {
+    "pid": 753466,
+    "c": 39
+   },
+   {
+    "pid": 813709,
+    "c": 32
+   },
+   {
+    "pid": 861259,
+    "c": 9
+   }
+  ],
+  "main_pid": "861259",
+  "last_row": {
+   "ts": 1795767335,
+   "pid": 861259,
+   "app_version": "2.58.257",
+   "db_bytes": 6766456832,
+   "wal_bytes": 4317792,
+   "disk_free_bytes": 46457233408,
+   "queue_depth": 0,
+   "process_started_at": 1795764635
+  },
+  "recent_gaps_s": [
+   300,
+   300,
+   300,
+   300,
+   300,
+   300,
+   300
+  ],
+  "user_version": 49
+ },
+ "identity_checks": {
+  "release_sha_equals_git_head": true,
+  "dirty_tracked_empty": true,
+  "runtime_sha_equals_deployed": true,
+  "healthz_version_equals_release": true,
+  "service_active": true,
+  "pid_matches_service": true,
+  "selftest_tampered_sha_breaks": true
+ },
+ "deployed_version": "2.58.257",
+ "deployed_sha": "9516c912554bb1062f62a63b6689f418c1cb5425"
+}

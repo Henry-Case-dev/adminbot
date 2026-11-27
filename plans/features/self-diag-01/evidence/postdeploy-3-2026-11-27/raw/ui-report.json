@@ -1,0 +1,85 @@
+{
+ "port": 49377,
+ "runs": [
+  {
+   "viewport": "1440x900",
+   "runtime_text": "Версия: 2.58.257 · PID: 861259 · uptime: 4859 c · runtime: python\ndeployed_sha: 9516c912554bb1062f62a63b6689f418c1cb5425 · checkout: 9516c912554bb1062f62a63b6689f418c1cb5425 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 9.2% · RAM: 30.3% · диск: 53.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+   "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 4, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД +69.2 МБ, WAL +6.2 МБ, свободно +5.93 ГБ · срезов: 87 · сегментов процессов: 3",
+   "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · ",
+   "status_len": 2645,
+   "access_len": 3231,
+   "access_caps": [
+    "bot_server_state",
+    "detailed_metrics",
+    "logs_traceback",
+    "source_code",
+    "commit_history",
+    "non_secret_config",
+    "memory_analytics",
+    "prompts",
+    "deep_diagnostics"
+   ],
+   "access_toggles": 9,
+   "access_action_labels": [
+    "Запуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить",
+    "Правка\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить",
+    "Просмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить"
+   ],
+   "access_action_count": 16,
+   "horizontal_overflow": 0,
+   "access_text_head": "Самодиагностика\nКатегории: состояние бота и сервера, метрики, логи, код и GitHub, история коммитов, конфигурация без секретов, память, промпты, глубокая диагностика\nСвернуть ▲\nОбласть:\nГлобально\nЭтот чат\nПерезагрузить\nАудит решений\nСостояние бота и сервера\nПубличная техническая информация\nисточник: по классу данных\nbot_server_state\nЗдоровье сервиса, версии, аптайм, состояние модулей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: get_bot_health\nПодробные метрики\nПубличная техническая информация\nисточник: по классу данных\ndetailed_metrics\nCPU/RAM/disk, размеры БД, счётчики запросов и очередей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЛоги и traceback\nПубличная техническая информация\nисточник: по классу данных\nlogs_traceback\nСтроки журнала и трассировки ошибок (после удаления секретов)\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nИсходный код и GitHub\nПубличная ",
+   "console_errors": [],
+   "page_errors": [],
+   "failed_requests": [],
+   "posts": [],
+   "secret_markers": {
+    "postgres_uri_pattern": 0,
+    "bearer_header_pattern": 0,
+    "openai_like_key_prefix": 0,
+    "private_key_block_pattern": 0,
+    "telegram_bot_url_pattern": 0,
+    "checkup_prompt_label_marker": 0
+   }
+  },
+  {
+   "viewport": "390x844",
+   "runtime_text": "Версия: 2.58.257 · PID: 861259 · uptime: 4859 c · runtime: python\ndeployed_sha: 9516c912554bb1062f62a63b6689f418c1cb5425 · checkout: 9516c912554bb1062f62a63b6689f418c1cb5425 · branch: —\nлог-бэкенд: github · source read: включён · repo: Henry-Case-dev/adminbot\nCPU: 9.2% · RAM: 30.3% · диск: 53.6% · очередь: 0\nНепроверенных источников: 26 из 26 · последний успешный анализ: —",
+   "analytics_text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 4, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД +69.2 МБ, WAL +6.2 МБ, свободно +5.93 ГБ · срезов: 87 · сегментов процессов: 3",
+   "sources_text": "не проверялосьconfig.effective · декларация · — · —не проверялосьconfig.secret_status · декларация · — · —не проверялосьdb.health · декларация · — · —не проверялосьdb.integrity · декларация · — · —не проверялосьdependencies.providers · декларация · — · —не проверялосьdeploy.identity · декларация · — · —не проверялосьdeploy.traceback · декларация · — · —не проверялосьdisks.usage · декларация · — · ",
+   "status_len": 2645,
+   "access_len": 3231,
+   "access_caps": [
+    "bot_server_state",
+    "detailed_metrics",
+    "logs_traceback",
+    "source_code",
+    "commit_history",
+    "non_secret_config",
+    "memory_analytics",
+    "prompts",
+    "deep_diagnostics"
+   ],
+   "access_toggles": 9,
+   "access_action_labels": [
+    "Запуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить",
+    "Правка\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить",
+    "Просмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить"
+   ],
+   "access_action_count": 16,
+   "horizontal_overflow": 0,
+   "access_text_head": "Самодиагностика\nКатегории: состояние бота и сервера, метрики, логи, код и GitHub, история коммитов, конфигурация без секретов, память, промпты, глубокая диагностика\nСвернуть ▲\nОбласть:\nГлобально\nЭтот чат\nПерезагрузить\nАудит решений\nСостояние бота и сервера\nПубличная техническая информация\nисточник: по классу данных\nbot_server_state\nЗдоровье сервиса, версии, аптайм, состояние модулей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\ntools: get_bot_health\nПодробные метрики\nПубличная техническая информация\nисточник: по классу данных\ndetailed_metrics\nCPU/RAM/disk, размеры БД, счётчики запросов и очередей\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЛоги и traceback\nПубличная техническая информация\nисточник: по классу данных\nlogs_traceback\nСтроки журнала и трассировки ошибок (после удаления секретов)\nПросмотр\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nЗапуск\nУчастник\nАдмин этого чата\nВладелец бота\n(неявно)\nСохранить\nСбросить\nИсходный код и GitHub\nПубличная ",
+   "console_errors": [],
+   "page_errors": [],
+   "failed_requests": [],
+   "posts": [],
+   "secret_markers": {
+    "postgres_uri_pattern": 0,
+    "bearer_header_pattern": 0,
+    "openai_like_key_prefix": 0,
+    "private_key_block_pattern": 0,
+    "telegram_bot_url_pattern": 0,
+    "checkup_prompt_label_marker": 0
+   }
+  }
+ ]
+}
