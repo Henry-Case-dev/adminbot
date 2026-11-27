@@ -1,0 +1,11 @@
+﻿
+FAILED tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard - A...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_image_key - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix7_shell_glass_heartbeat
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix8_shell_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix9_shell_flex_glass_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix10_glass_geometry_bg
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f7_permsoc_local
+7 failed, 41 passed in 8.60s
+
+

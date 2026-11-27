@@ -1,0 +1,102 @@
+﻿FF                                                                       [100%]
+================================== FAILURES ===================================
+_________________ test_mobile_hit_area_reaches_20px[390-844] __________________
+
+stand = {'port': 59649, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\mod-acl-corrective-642636ad5987-b5ae3e38\\tools\\ui_mod_acl_m4_catalog_e2e.py'>}
+width = 390, height = 844
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_mobile_hit_area_reaches_20px(stand, width, height):
+        e2e = stand["e2e"]
+        port = stand["port"]
+        with sync_api.sync_playwright() as p:
+            try:
+                browser = p.chromium.launch()
+            except Exception as exc:  # noqa: BLE001 — нет браузера в окружении
+                pytest.skip("chromium недоступен: %s" % str(exc)[:120])
+            try:
+                ctx = browser.new_context(
+                    viewport={"width": width, "height": height},
+                    device_scale_factor=2, is_mobile=True, has_touch=True)
+                ctx.add_init_script(e2e.TMA_STUB)
+                ctx.route("**/api/**", _handler(e2e))
+                page = ctx.new_page()
+                errors = []
+                page.on("pageerror", lambda exc: errors.append(str(exc)[:200]))
+                page.goto("http://127.0.0.1:%d/web/index.html#/modules" % port,
+                          wait_until="load")
+                page.wait_for_selector(
+                    'article[data-mod="mod_experience"]', timeout=20000)
+                page.wait_for_timeout(700)
+                probe = page.evaluate(PROBE_JS)
+                ctx.close()
+            finally:
+                browser.close()
+    
+        assert "missing" not in probe, probe
+        assert not errors, errors
+    
+        # F2: ±20 px от центра — та же кнопка (не подпись/не строка состояния).
+        for key in ("m20", "m14", "c", "p14", "p20"):
+            hit = probe["probes"][key]
+>           assert hit and hit.get("kind") == "tristate" and hit.get("id") == "on", (
+                "%dpx: %s попал в %r вместо tri-state 'on'" % (width, key, hit))
+E           AssertionError: 390px: m20 попал в {'kind': 'other', 'tag': 'SPAN', 'cls': 'module-control-row__label'} вместо tri-state 'on'
+E           assert ({'kind': 'other', 'tag': 'SPAN', 'cls': 'module-control-row__label'} and 'other' == 'tristate'
+E             
+E             - tristate
+E             + other)
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:147: AssertionError
+_________________ test_mobile_hit_area_reaches_20px[320-568] __________________
+
+stand = {'port': 59649, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\mod-acl-corrective-642636ad5987-b5ae3e38\\tools\\ui_mod_acl_m4_catalog_e2e.py'>}
+width = 320, height = 568
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_mobile_hit_area_reaches_20px(stand, width, height):
+        e2e = stand["e2e"]
+        port = stand["port"]
+        with sync_api.sync_playwright() as p:
+            try:
+                browser = p.chromium.launch()
+            except Exception as exc:  # noqa: BLE001 — нет браузера в окружении
+                pytest.skip("chromium недоступен: %s" % str(exc)[:120])
+            try:
+                ctx = browser.new_context(
+                    viewport={"width": width, "height": height},
+                    device_scale_factor=2, is_mobile=True, has_touch=True)
+                ctx.add_init_script(e2e.TMA_STUB)
+                ctx.route("**/api/**", _handler(e2e))
+                page = ctx.new_page()
+                errors = []
+                page.on("pageerror", lambda exc: errors.append(str(exc)[:200]))
+                page.goto("http://127.0.0.1:%d/web/index.html#/modules" % port,
+                          wait_until="load")
+                page.wait_for_selector(
+                    'article[data-mod="mod_experience"]', timeout=20000)
+                page.wait_for_timeout(700)
+                probe = page.evaluate(PROBE_JS)
+                ctx.close()
+            finally:
+                browser.close()
+    
+        assert "missing" not in probe, probe
+        assert not errors, errors
+    
+        # F2: ±20 px от центра — та же кнопка (не подпись/не строка состояния).
+        for key in ("m20", "m14", "c", "p14", "p20"):
+            hit = probe["probes"][key]
+>           assert hit and hit.get("kind") == "tristate" and hit.get("id") == "on", (
+                "%dpx: %s попал в %r вместо tri-state 'on'" % (width, key, hit))
+E           AssertionError: 320px: m20 попал в {'kind': 'other', 'tag': 'SPAN', 'cls': 'module-control-row__label'} вместо tri-state 'on'
+E           assert ({'kind': 'other', 'tag': 'SPAN', 'cls': 'module-control-row__label'} and 'other' == 'tristate'
+E             
+E             - tristate
+E             + other)
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:147: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_mobile_hit_area_reaches_20px[390-844]
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_mobile_hit_area_reaches_20px[320-568]
+2 failed in 7.70s

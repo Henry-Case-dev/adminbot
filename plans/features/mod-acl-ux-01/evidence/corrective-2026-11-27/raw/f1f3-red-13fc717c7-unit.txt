@@ -1,0 +1,21 @@
+﻿node : MOD-ACL-UX-01 CORRECTIVE unit FAILED: 11 / 46
+строка:1 знак:252
++ ... ct -Last 1; node tests\js\mod_acl_ux_m5c_corrective_test.js 2>&1 | Ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (MOD-ACL-UX-01 C...FAILED: 11 / 46:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  FAIL: F1: limit=100 — это страница, total отдельно (544) | got="записей в журнале: 100 (есть записи)" want="на страни
+це: 100 · всего в журнале: 544"
+  FAIL: F1: limit=500 — та же подпись страницы, total не меняется | got="записей в журнале: 500 (есть записи)" want="на
+ странице: 500 · всего в журнале: 544"
+  FAIL: F1: размер страницы не выдаётся за число записей журнала
+  FAIL: F1: total берётся из pipeline counters, а не из страницы
+  FAIL: F1: без total печатается только размер страницы | got="записей в журнале: 100 (есть записи)" want="на странице:
+ 100"
+  FAIL: F1: без total нет утверждения о размере журнала
+  FAIL: F1: total берётся и из learning_analytics.lessons.total
+  FAIL: D2: disabled → «функция выключена» | got="записей в журнале: 0 (функция выключена)" want="функция выключена"
+  FAIL: F1: строка «Сейчас» несёт размер страницы, а не «уроков: N»
+  FAIL: F1: размер страницы не читается как число записей журнала
+  FAIL: D3/F2: вертикальный hit-area tri-state расширен до ±20 px
