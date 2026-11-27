@@ -1,0 +1,155 @@
+﻿diff --git a/tests/test_factcheck_context_cfg06.py b/tests/test_factcheck_context_cfg06.py
+index 7c3643754..c8cdf93f2 100644
+--- a/tests/test_factcheck_context_cfg06.py
++++ b/tests/test_factcheck_context_cfg06.py
+@@ -386,3 +386,96 @@ class TestDegradationAndCache:
+         fourth = await fcx.build_wide_context(db3, CHAT_ID, **kwargs)
+         assert fourth is not None
+         assert any(q[0] == "around" for q in db3.queries)
++
++
++# тФАтФА FCT-314: ╨┐╤А╨╡╨┤╨╡╨╗╤Л ╨╛╨║╨╜╨░ ╨▓╨╕╨┤╨╜╤Л, Reply-╤Ж╨╡╨╗╤М ╨╕ ╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨╜╨╡ ╤В╨╡╤А╤П╤О╤В╤Б╤П тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
++
++class _ChainDB(FakeDB):
++    """DB ╤Б╨╛ ╤Б╤В╤А╤Г╨║╤В╤Г╤А╨╜╨╛╨╣ Reply-╤Ж╨╡╨┐╨╛╤З╨║╨╛╨╣ (get_smart_message_by_tg_id)."""
++
++    async def get_smart_message_by_tg_id(self, chat_id, tg_message_id):
++        by_tg = {row["tg_message_id"]: row for row in self._rows}
++        return by_tg.get(int(tg_message_id))
++
++    async def get_bot_reply(self, chat_id, tg_message_id):
++        return None
++
++    async def get_bot_reply_parent(self, chat_id, tg_message_id):
++        return None
++
++
++class TestWindowLimitsAreVisible:
++    """FCT-314: ╤Д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨┐╤А╨╡╨┤╨╡╨╗ ╨╜╨╡ ╨┐╤А╤П╤З╨╡╤В ╨┐╨╛╤В╨╡╤А╤О.
++
++    ╨Я╤А╨╕╤С╨╝╨╛╤З╨╜╨░╤П ╤Б╤В╤А╨╛╨║╨░: ┬л╨┐╤А╨╕ ╤Г╤Б╨╡╤З╨╡╨╜╨╕╨╕ ╨▓╨╕╨┤╨╜╨╛, ╤З╤В╨╛ ╨╕╨╝╨╡╨╜╨╜╨╛ ╨┐╨╛╤В╨╡╤А╤П╨╜╨╛┬╗. Reply-╤Ж╨╡╨╗╤М
++    (╤П╨║╨╛╤А╤М) ╤Б╨╛╤Е╤А╨░╨╜╤П╨╡╤В╤Б╤П ╨▓╤Б╨╡╨│╨┤╨░; ╤Ж╨╡╨┐╨╛╤З╨║╨░ reply ╨╕╨┤╤С╤В ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╝ ╨▒╨╗╨╛╨║╨╛╨╝; ╤З╨╕╤Б╨╗╨╛
++    ╨▓╤Л╤В╨╡╤Б╨╜╨╡╨╜╨╜╤Л╤Е ╤Б╤В╤А╨╛╨║ ╤Е╤А╨╛╨╜╨╛╨╗╨╛╨│╨╕╨╕ ╨╕ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╨╖╨░ ╨┐╤А╨╡╨┤╨╡╨╗╨╛╨╝ ╨╛╨║╨╜╨░ ╨╜╨░╨╖╤Л╨▓╨░╨╡╤В╤Б╤П.
++    """
++
++    @pytest.mark.asyncio
++    async def test_digest_omission_is_named(self):
++        rows = [_row(i, "╤А╨╡╨┐╨╗╨╕╨║╨░ ╨▒╨╛╨╗╤В╨╛╨▓╨╜╨╕ ╨╜╨╛╨╝╨╡╤А %d" % i, tg=100 + i)
++                for i in range(60)]
++        rows.append(_row(60, "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░", tg=TARGET_TG))
++        db = FakeDB(rows)
++        ctx = await fcx.build_wide_context(
++            db, CHAT_ID, target_tg_message_id=TARGET_TG,
++            trigger_tg_message_id=TRIGGER_TG, claim_text=None,
++            cache=FakeCache())
++        feed = ctx.render_feed(char_budget=400)
++        # ╨┐╨╛╤В╨╡╤А╤П ╨╜╨░╨╖╨▓╨░╨╜╨░ ╨╕ ╨┐╨╛╤Б╤З╨╕╤В╨░╨╜╨░, ╨░ ╨╜╨╡ ╤Б╨║╤А╤Л╤В╨░
++        match = re.search(r"╨╡╤Й╤С (\d+) ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╤Е╤А╨╛╨╜╨╛╨╗╨╛╨│╨╕╨╕ ╨╜╨╡ ╨┐╨╛╨║╨░╨╖╨░╨╜╤Л", feed)
++        assert match and int(match.group(1)) > 0
++        # ╨┐╤А╨╡╨┤╨╝╨╡╤В ╨┐╤А╨╛╨▓╨╡╤А╨║╨╕ ╨┐╤А╨╕ ╤Н╤В╨╛╨╝ ╨▓ ╤Д╨╕╨┤╨╡
++        assert "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░" in feed
++
++    @pytest.mark.asyncio
++    async def test_window_cap_drop_is_named(self):
++        count = fcx._WIDE_WINDOW_MAX + 20
++        rows = [_row(i, "╤А╨╡╨┐╨╗╨╕╨║╨░ ╨▒╨╛╨╗╨╛╤В╨╜╨╕ %d" % i, tg=100 + i)
++                for i in range(count)]
++        rows[count - 2] = _row(count - 2, "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░",
++                               tg=TARGET_TG)
++        db = FakeDB(rows)
++        ctx = await fcx.build_wide_context(
++            db, CHAT_ID, target_tg_message_id=TARGET_TG,
++            trigger_tg_message_id=TRIGGER_TG, claim_text=None,
++            cache=FakeCache())
++        assert ctx is not None
++        assert ctx.window["cap_dropped"] == 20
++        feed = ctx.render_feed(char_budget=200_000)
++        assert "╨╖╨░ ╨┐╤А╨╡╨┤╨╡╨╗╨░╨╝╨╕ ╨╛╨║╨╜╨░" in feed
++        assert "╨╡╤Й╤С 20 ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣" in feed
++        assert "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░" in feed
++
++    @pytest.mark.asyncio
++    async def test_reply_chain_depth_truncation_is_named(self):
++        depth = int(hot.get("limits.chat_thread_max_depth",
++                            getattr(settings, "CHAT_THREAD_MAX_DEPTH", 6)))
++        hops = depth + 2         # ╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨┤╨╗╨╕╨╜╨╜╨╡╨╡ ╨┐╤А╨╡╨┤╨╡╨╗╨░ ╨╛╨▒╤Е╨╛╨┤╨░
++        rows = []
++        for i in range(hops + 1):
++            tg = TARGET_TG - i
++            reply_to = (TARGET_TG - i - 1) if i < hops else None
++            rows.append(_row(i, f"╨╖╨▓╨╡╨╜╨╛ ╤Ж╨╡╨┐╨╛╤З╨║╨╕ {i}", tg=tg,
++                             reply_to=reply_to))
++        db = _ChainDB(rows)
++        feed = await fcx.build_factcheck_context(
++            db, CHAT_ID, target_tg_message_id=TARGET_TG,
++            trigger_message_id=TRIGGER_TG, claim_text=None, cache=FakeCache())
++        assert "Reply-╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨┤╨╗╨╕╨╜╨╜╨╡╨╡ ╨┐╤А╨╡╨┤╨╡╨╗╨░" in feed
++        assert str(depth) in feed
++
++    @pytest.mark.asyncio
++    async def test_short_reply_chain_has_no_truncation_marker(self):
++        rows = [
++            _row(0, "╨║╨╛╤А╨╡╨╜╤М ╨▒╨╡╨╖ ╤А╨╛╨┤╨╕╤В╨╡╨╗╤П", tg=TARGET_TG - 1),
++            _row(1, "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░", tg=TARGET_TG,
++                 reply_to=TARGET_TG - 1),
++        ]
++        db = _ChainDB(rows)
++        feed = await fcx.build_factcheck_context(
++            db, CHAT_ID, target_tg_message_id=TARGET_TG,
++            trigger_message_id=TRIGGER_TG, claim_text=None, cache=FakeCache())
++        assert "Reply-╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨┤╨╗╨╕╨╜╨╜╨╡╨╡ ╨┐╤А╨╡╨┤╨╡╨╗╨░" not in feed
++        assert "╤Ж╨╡╨╗╨╡╨▓╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╤Б╨┐╨╛╤А╨░" in feed
+diff --git a/tests/test_factcheck_post_release_w1.py b/tests/test_factcheck_post_release_w1.py
+index c2b6f9c60..89569e627 100644
+--- a/tests/test_factcheck_post_release_w1.py
++++ b/tests/test_factcheck_post_release_w1.py
+@@ -287,10 +287,22 @@ class TestClassifyRetrieval:
+         outcome = _outcome(queries_attempted=2, provider_failures=2)
+         assert classify_retrieval(outcome) == RETRIEVAL_SEARCH_FAILED
+ 
+-    def test_mixed_failure_and_empty_is_no_results(self):
++    def test_mixed_failure_and_empty_keeps_technical_cause(self):
++        """FCT-301 (run-level, 28.11.2026): ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╤Л╨╣ ╨╛╤В╨║╨░╨╖ ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨░
++        ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤М╨╜╨╡╨╡ ╤Б╨╛╤Б╨╡╨┤╨╜╨╡╨╣ ╨┐╤Г╤Б╤В╨╛╨╣ ╨▓╤Л╨┤╨░╤З╨╕.
++
++        ╨Я╤А╨╡╨╢╨╜╨╡╨╡ ╨╛╨╢╨╕╨┤╨░╨╜╨╕╨╡ (`NO_RESULTS` ╨┐╤А╨╕ `provider_failures=1` +
++        `empty_results=2`) ╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╗╨╛ ╤А╨╛╨▓╨╜╨╛ ╤В╨╛╤В ╨┤╨╡╤Д╨╡╨║╤В, ╨║╨╛╤В╨╛╤А╤Л╨╣ ╨╖╨░╨║╤А╤Л╨▓╨░╨╡╤В
++        FCT-301: ╨┐╤Г╨▒╨╗╨╕╤З╨╜╤Л╨╣ ╨╖╨░╨│╨╛╨╗╨╛╨▓╨╛╨║ ╤З╨╕╤В╨░╨╗╤Б╤П ╨║╨░╨║ ┬л╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕,
++        ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В┬╗, ╤Е╨╛╤В╤П ╨╛╨┤╨╜╨░ ╨┐╨╛╨┐╤Л╤В╨║╨░ ╤А╨╡╨░╨╗╤М╨╜╨╛ ╤Г╨┐╨░╨╗╨░. ╨Я╤Г╤Б╤В╨░╤П ╨▓╤Л╨┤╨░╤З╨░
++        ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╤А╨░╨╖╨╗╨╕╤З╨╕╨╝╨╛╨╣ ╨▓ `evidence_diagnostics.empty_results`.
++        """
+         outcome = _outcome(queries_attempted=3, provider_failures=1,
+                            empty_results=2)
+-        assert classify_retrieval(outcome) == RETRIEVAL_NO_RESULTS
++        assert classify_retrieval(outcome) == RETRIEVAL_SEARCH_FAILED
++        assert classify_retrieval(outcome) != RETRIEVAL_NO_RESULTS
++        # ╨Я╨╛╨╗╤П╤А╨╜╨╛╤Б╤В╤М ╤Б╨╛╤Е╤А╨░╨╜╤П╨╡╤В╤Б╤П: ╨▒╨╡╨╖ ╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╛╨╣ ╨┐╨╛╨┐╤Л╤В╨║╨╕ тАФ ╨┐╨╛-╨┐╤А╨╡╨╢╨╜╨╡╨╝╤Г
++        # ┬л╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕, ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В┬╗ (╤Б╨╛╤Б╨╡╨┤╨╜╨╕╨╣ ╤В╨╡╤Б╤В ╨▓╤Л╤И╨╡).
+ 
+     def test_used_but_no_refs_is_not_a_parser_break(self):
+         """EVOL-REPLY-CONTEXT-INTEGRITY-01 ┬з11.2 ╨┐.6: ╤Б╤Л╨╗╨║╨░ ╨╜╨╡╤В тАФ ╤Н╤В╨╛
+@@ -303,6 +315,24 @@ class TestClassifyRetrieval:
+                           search_text="╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л ╨▒╨╡╨╖ ╤Б╤Б╤Л╨╗╨╛╨║", fetch_errors=1)
+         assert classify_retrieval(broken) == RETRIEVAL_PROCESSING_FAILED
+ 
++    @pytest.mark.asyncio
++    async def test_rate_limited_run_reaches_public_text_as_technical(self):
++        """FCT-301 (╨┐╤Г╨▒╨╗╨╕╤З╨╜╤Л╨╣ ╤В╨╡╨║╤Б╤В): 429 ╨▒╨╡╨╖ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В╨░ ╨╜╨╡ ╤З╨╕╤В╨░╨╡╤В╤Б╤П ╨║╨░╨║
++        ┬л╨┐╨╛╨┤╤Е╨╛╨┤╤П╤Й╨╕╤Е ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡ ╨╜╨░╤И╨╗╨╛╤Б╤М┬╗ ╨╜╨╕ ╨▓ payload ╨▓╨╡╤А╨▒╨░╨╗╨╕╨╖╨░╤В╨╛╤А╨░, ╨╜╨╕ ╨▓
++        ╨╛╨│╨╛╨▓╨╛╤А╨║╨░╤Е ╨▓╨╡╤А╨┤╨╕╨║╤В╨░ тАФ ╨▓╨╕╨┤╨╡╨╜ ╨╕╨╝╨╡╨╜╨╜╨╛ ╨╗╨╕╨╝╨╕╤В ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨░."""
++        outcome = _outcome(queries_attempted=2, queries_used=0,
++                           provider_failures=2, rate_limits=2,
++                           empty_results=1, stop_reason=fsp.STOP_RATE_LIMIT)
++        llm = RoutedLLM()
++        run = await _service(llm).check_claim_envelope(
++            await _envelope(), retrieval=outcome)
++        payload = llm.user_payloads["temporal_verdict"]
++        assert "╨╛╨│╤А╨░╨╜╨╕╤З╨╕╨╗ ╤З╨░╤Б╤В╨╛╤В╤Г ╨╖╨░╨┐╤А╨╛╤Б╨╛╨▓" in payload
++        assert "╨┐╨╛╨┤╤Е╨╛╨┤╤П╤Й╨╕╤Е ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡ ╨┤╨░╨╗" not in payload
++        caveats = " ".join(str(v) for v in (run.verdict.uncertainty or {}).values())
++        assert "428" not in caveats and "429" in caveats
++        assert "╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡ ╨┤╨░╨╗" not in caveats
++
+     def test_budget_precedence_kept(self):
+         outcome = _outcome(queries_attempted=1, budget_exhausted=True)
+         assert classify_retrieval(outcome) == RETRIEVAL_BUDGET

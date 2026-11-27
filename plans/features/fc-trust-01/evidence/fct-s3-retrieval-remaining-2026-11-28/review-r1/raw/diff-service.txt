@@ -1,0 +1,243 @@
+﻿diff --git a/services/factcheck_service.py b/services/factcheck_service.py
+index 7058327d9..3e0564601 100644
+--- a/services/factcheck_service.py
++++ b/services/factcheck_service.py
+@@ -1846,18 +1846,32 @@ async def resolve_claim_publication(
+ RETRIEVAL_OK = "ok"
+ RETRIEVAL_NOT_RUN = "not_run"
+ RETRIEVAL_BUDGET = "budget_exhausted"
++#: FCT-301 (S3тЖТrun): ╨┐╤А╨╛╨┤╤Г╨║╤В╨╛╨▓╤Л╨╣ ╨╗╨╕╨╝╨╕╤В ╨╛╨▒╤К╤С╨╝╨░ (╨╖╨░╨┐╤А╨╛╤Б╤Л/╤Д╨╡╤В╤З╨╕) тАФ ╨Э╨Х ╤В╨╛ ╨╢╨╡
++#: ╤Б╨░╨╝╨╛╨╡, ╤З╤В╨╛ wall-clock ╨┤╨╡╨┤╨╗╨░╨╣╨╜: ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М╤Б╨║╨░╤П ╨╛╨│╨╛╨▓╨╛╤А╨║╨░ ╨╜╨░╨╖╤Л╨▓╨░╨╡╤В ╨┐╤А╨╡╨┤╨╡╨╗,
++#: ╨║╨╛╤В╨╛╤А╤Л╨╣ ╤А╨╡╨░╨╗╤М╨╜╨╛ ╤Б╤А╨░╨▒╨╛╤В╨░╨╗, ╨░ ╨╜╨╡ ┬л╨▓╤А╨╡╨╝╤П┬╗.
++RETRIEVAL_RESOURCE_LIMIT = "resource_limited"
++#: FCT-301 (S3тЖТrun): 429/╨║╨▓╨╛╤В╨░ ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨░ тАФ ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╣ ╨║╨╗╨░╤Б╤Б, ╨╕╨╜╨░╤З╨╡ ╤Б╨▒╨╛╨╣
++#: ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨░ ╤З╨╕╤В╨░╨╗╤Б╤П ╨▒╤Л ╨║╨░╨║ ┬л╨┐╨╛╨╕╤Б╨║ ╨╛╤В╨▓╨╡╤В╨╕╨╗, ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В┬╗.
++RETRIEVAL_RATE_LIMIT = "rate_limited"
++#: FCT-301 (S3тЖТrun): ╨┐╤А╨╛╨│╨╛╨╜ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨▓╨╜╨╡╤И╨╜╨╡╨╣ ╨╛╤В╨╝╨╡╨╜╨╛╨╣/╨╛╤Б╤В╨░╨╜╨╛╨▓╨║╨╛╨╣ тАФ ╨╜╨╡
++#: ╨╛╤В╨║╨░╨╖ ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨╛╨▓ ╨╕ ╨╜╨╡ ╨╛╤В╤Б╤Г╤В╤Б╤В╨▓╨╕╨╡ ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓.
++RETRIEVAL_CANCELLED = "cancelled"
+ RETRIEVAL_SEARCH_FAILED = "search_failed"
+ RETRIEVAL_PROCESSING_FAILED = "processing_failed"
+ RETRIEVAL_INSUFFICIENT = "insufficient_evidence"
+ # P0-FACTCHECK-CORRECTIVE (┬з5.1/┬з5.2): ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨Ю╨в╨Т╨Х╨в╨Ш╨Ы╨Ш, ╨╜╨╛ ╨┐╤А╨╕╨│╨╛╨┤╨╜╤Л╤Е
+ # ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В (╨┐╤Г╤Б╤В╨░╤П ╨╕/╨╕╨╗╨╕ ╨╜╨╡╤А╨╡╨╗╨╡╨▓╨░╨╜╤В╨╜╨░╤П ╨▓╤Л╨┤╨░╤З╨░) тАФ ╤Н╤В╨╛ ╨Э╨Х ┬л╨┐╨╛╨╕╤Б╨║╨╛╨▓╨╕╨║╨╕
+-# ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╤Л┬╗ ╨╕ ╨╜╨╡ ┬л╤Б╨░╨╝╨╕╤Е ╤Д╨░╨║╤В╨╛╨▓ ╨╜╨╡╤В┬╗.
++# ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╤Л┬╗ ╨╕ ╨╜╨╡ ┬л╤Б╨░╨╝╤Л╤Е ╤Д╨░╨║╤В╨╛╨▓ ╨╜╨╡╤В┬╗.
+ RETRIEVAL_NO_RESULTS = "no_usable_results"
+ 
+ #: ╨Ъ╨╗╨░╤Б╤Б тЖТ ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╕╨╣ reason-╨║╨╛╨┤ ╤А╨╡╨╡╤Б╤В╤А╨░ (╨╜╨╛╨▓╤Л╨╡ ╨║╨╛╨┤╤Л ╨╜╨╡ ╨▓╤Л╨┤╤Г╨╝╤Л╨▓╨░╤О╤В╤Б╤П:
+-#: `verdict_from_payload` ╨┐╤А╨╛╨┐╤Г╤Б╨║╨░╨╡╤В ╤В╨╛╨╗╤М╨║╨╛ REASON_CODES).
++#: `verdict_from_payload` ╨┐╤А╨╛╨┐╤Г╤Б╨║╨░╨╡╤В ╤В╨╛╨╗╤М╨║╨╛ REASON_CODES). `cancelled` ╨▓
++#: ╤А╨╡╨╡╤Б╤В╤А╨╡ reasons ╨╜╨╡╤В: ╨╛╤Б╤В╨░╨╜╨╛╨▓╨║╨░ ╨╜╨╡ ╨▓╤Л╨┤╨░╤С╤В╤Б╤П ╨╖╨░ ╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╤Г╤О ╨┐╤А╨╕╤З╨╕╨╜╤Г
++#: ╨▓╨╡╤А╨┤╨╕╨║╤В╨░, ╨╡╤С ╤Д╨╛╤А╨╝╤Г╨╗╨╕╤А╤Г╨╡╤В ╨╛╨│╨╛╨▓╨╛╤А╨║╨░ (`_RETRIEVAL_CAVEAT`).
+ _RETRIEVAL_REASON = {
+     RETRIEVAL_BUDGET: "deadline_exceeded",
++    RETRIEVAL_RESOURCE_LIMIT: "deadline_exceeded",
++    RETRIEVAL_RATE_LIMIT: "provider_unavailable",
+     RETRIEVAL_SEARCH_FAILED: "provider_unavailable",
+     RETRIEVAL_PROCESSING_FAILED: "source_missing",
+     RETRIEVAL_INSUFFICIENT: "insufficient_evidence",
+@@ -1868,6 +1882,13 @@ _RETRIEVAL_REASON = {
+ _RETRIEVAL_CAVEAT = {
+     RETRIEVAL_BUDGET: ("╨┐╨╛╨╕╤Б╨║ ╨┐╤А╨╡╤А╨▓╨░╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨▓╤А╨╡╨╝╨╡╨╜╨╕ тАФ ╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ "
+                        "╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_RESOURCE_LIMIT: ("╨┐╨╛╨╕╤Б╨║ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨╛╨▒╤К╤С╨╝╨░ (╤З╨╕╤Б╨╗╨╛ "
++                               "╨╖╨░╨┐╤А╨╛╤Б╨╛╨▓/╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓) тАФ ╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ "
++                               "╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_RATE_LIMIT: ("╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А ╨╛╨│╤А╨░╨╜╨╕╤З╨╕╨╗ ╤З╨░╤Б╤В╨╛╤В╤Г ╨╖╨░╨┐╤А╨╛╤Б╨╛╨▓ (429) тАФ "
++                           "╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ ╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_CANCELLED: ("╨┐╤А╨╛╨▓╨╡╤А╨║╨░ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜╨░ ╨┤╨╛ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨╕╤П тАФ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В "
++                          "╨╜╨╡╨┐╨╛╨╗╨╜╤Л╨╣"),
+     RETRIEVAL_SEARCH_FAILED: ("╨┐╨╛╨╕╤Б╨║╨╛╨▓╤Л╨╡ ╤Б╨╡╤А╨▓╨╕╤Б╤Л ╨╜╨╡ ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕ тАФ ╤Н╤В╨╛ "
+                               "╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╕╨╣ ╤Б╨▒╨╛╨╣, ╨░ ╨╜╨╡ ╨╛╤В╤Б╤Г╤В╤Б╤В╨▓╨╕╨╡ ╤Д╨░╨║╤В╨╛╨▓"),
+     RETRIEVAL_PROCESSING_FAILED: ("╨┐╨╛╨╕╤Б╨║ ╨┤╨░╨╗ ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л, ╨╜╨╛ ╨┐╤А╨╕╨│╨╛╨┤╨╜╤Л╤Е ╨┤╨╗╤П "
+@@ -1882,6 +1903,12 @@ _RETRIEVAL_CAVEAT = {
+ _RETRIEVAL_SITUATION = {
+     RETRIEVAL_BUDGET: ("╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨┐╤А╨╡╤А╨▓╨░╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨▓╤А╨╡╨╝╨╡╨╜╨╕ тАФ ╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л "
+                        "╨╜╨╡ ╨▓╤Б╨╡ ╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_RESOURCE_LIMIT: ("╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨╛╨▒╤К╤С╨╝╨░ тАФ "
++                               "╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ ╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_RATE_LIMIT: ("╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А ╨╛╨│╤А╨░╨╜╨╕╤З╨╕╨╗ ╤З╨░╤Б╤В╨╛╤В╤Г ╨╖╨░╨┐╤А╨╛╤Б╨╛╨▓ (429) тАФ "
++                           "╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ ╨╖╨░╨┐╤А╨╛╤Б╤Л"),
++    RETRIEVAL_CANCELLED: ("╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨┤╨╛ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨╕╤П тАФ "
++                          "╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╤Л ╨╜╨╡ ╨▓╤Б╨╡ ╨╖╨░╨┐╤А╨╛╤Б╤Л"),
+     RETRIEVAL_SEARCH_FAILED: ("╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨╜╨╡ ╤Г╨┤╨░╨╗╤Б╤П: ╨┐╨╛╨╕╤Б╨║╨╛╨▓╤Л╨╡ ╤Б╨╡╤А╨▓╨╕╤Б╤Л "
+                               "╨╜╨╡ ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕"),
+     RETRIEVAL_PROCESSING_FAILED: ("╨┐╨╛╨╕╤Б╨║ ╨┤╨░╨╗ ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л, ╨╜╨╛ ╨┐╤А╨╕╨│╨╛╨┤╨╜╤Л╤Е ╨┤╨╗╤П "
+@@ -1893,6 +1920,9 @@ _RETRIEVAL_SITUATION = {
+ #: ╨▓╨╜╨╡╤И╨╜╨╕╨╣ evidence ╨┐╤Г╤Б╤В (╤З╨╡╨╗╨╛╨▓╨╡╨║╨╛╤З╨╕╤В╨░╨╡╨╝╨╛, ╨▓ <analysis_context>).
+ _RETRIEVAL_SEARCH_NOTE = {
+     RETRIEVAL_BUDGET: "╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨┐╤А╨╡╤А╨▓╨░╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨▓╤А╨╡╨╝╨╡╨╜╨╕",
++    RETRIEVAL_RESOURCE_LIMIT: "╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨┐╨╛ ╨╗╨╕╨╝╨╕╤В╤Г ╨╛╨▒╤К╤С╨╝╨░",
++    RETRIEVAL_RATE_LIMIT: "╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А ╨╛╨│╤А╨░╨╜╨╕╤З╨╕╨╗ ╤З╨░╤Б╤В╨╛╤В╤Г ╨╖╨░╨┐╤А╨╛╤Б╨╛╨▓ (429)",
++    RETRIEVAL_CANCELLED: "╨▓╨╜╨╡╤И╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨╗╨╡╨╜ ╨┤╨╛ ╨╖╨░╨▓╨╡╤А╤И╨╡╨╜╨╕╤П",
+     RETRIEVAL_SEARCH_FAILED: "╨┐╨╛╨╕╤Б╨║╨╛╨▓╤Л╨╡ ╤Б╨╡╤А╨▓╨╕╤Б╤Л ╨╜╨╡ ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕ (╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╕╨╣ "
+                              "╤Б╨▒╨╛╨╣)",
+     RETRIEVAL_PROCESSING_FAILED: "╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л ╨╜╨░╨╣╨┤╨╡╨╜╤Л, ╨╜╨╛ ╨┐╤А╨╕╨│╨╛╨┤╨╜╤Л╤Е ╨┤╨╗╤П "
+@@ -1910,6 +1940,31 @@ _TECHNICAL_RETRIEVAL_REASONS = frozenset({
+ })
+ 
+ 
++def _stop_reason_class(stop_reason: str) -> str | None:
++    """FCT-301 (S3тЖТrun): ╨╖╨░╨║╤А╤Л╤В╤Л╨╣ ╨║╨╛╨┤ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ ╨┐╨╗╨░╨╜╨╕╤А╨╛╨▓╤Й╨╕╨║╨░ тЖТ ╨┐╤Г╨▒╨╗╨╕╤З╨╜╤Л╨╣ ╨║╨╗╨░╤Б╤Б.
++
++    ╨Х╨┤╨╕╨╜╤Б╤В╨▓╨╡╨╜╨╜╤Л╨╣ ╨╕╤Б╤В╨╛╤З╨╜╨╕╨║ ╨┐╤А╨░╨▓╨┤╤Л ╨╛ ╨┐╤А╨╕╤З╨╕╨╜╨╡ тАФ `RetrievalOutcome.stop_reason`
++    (S3 ╤Г╨╢╨╡ ╤А╨░╨╖╨╗╨╕╤З╨╕╨╗ `cancelled`/`resource_limit`/`global_deadline`/
++    `rate_limit`/`provider_timeout`/`providers_unavailable`). ╨б╨╡╤А╨▓╨╕╤Б ╨╜╨╡
++    ╨┐╨╡╤А╨╡╤Б╤З╨╕╤В╤Л╨▓╨░╨╡╤В ╨┐╤А╨╕╤З╨╕╨╜╤Г ╤Б╨▓╨╛╨╕╨╝ ╨┐╨╛╤А╤П╨┤╨║╨╛╨╝ ╤Б╤З╤С╤В╤З╨╕╨║╨╛╨▓: ╨╕╨╜╨░╤З╨╡ 429/╤В╨░╨╣╨╝╨░╤Г╤В ╤Б
++    ╤Б╨╛╤Б╨╡╨┤╨╜╨╡╨╣ ╨┐╤Г╤Б╤В╨╛╨╣ ╨┐╨╛╨┐╤Л╤В╨║╨╛╨╣ ╨┐╤А╨╡╨▓╤А╨░╤Й╨░╨╗╨╕╤Б╤М ╨▓ ┬л╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕, ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓
++    ╨╜╨╡╤В┬╗. ╨Я╤Г╤Б╤В╨╛/╨╜╨╡╨╕╨╖╨▓╨╡╤Б╤В╨╜╨╛ тЖТ ``None`` (╨╜╨╕╨╢╨╡ тАФ ╤Б╨╛╨▓╨╝╨╡╤Б╤В╨╕╨╝╤Л╨╣ ╤А╨░╨╖╨▒╨╛╤А ╤Б╤З╤С╤В╤З╨╕╨║╨╛╨▓).
++    """
++    try:
++        from services import factcheck_planner as fsp
++        mapping = {
++            fsp.STOP_CANCELLED: RETRIEVAL_CANCELLED,
++            fsp.STOP_RESOURCE_LIMIT: RETRIEVAL_RESOURCE_LIMIT,
++            fsp.STOP_GLOBAL_DEADLINE: RETRIEVAL_BUDGET,
++            fsp.STOP_RATE_LIMIT: RETRIEVAL_RATE_LIMIT,
++            fsp.STOP_PROVIDER_TIMEOUT: RETRIEVAL_SEARCH_FAILED,
++            fsp.STOP_PROVIDERS_UNAVAILABLE: RETRIEVAL_SEARCH_FAILED,
++        }
++        return mapping.get(str(stop_reason or ""))
++    except Exception:          # pragma: no cover тАФ ╨╝╨╡╤В╤А╨╕╨║╨╕ ╨╜╨╡ ╤А╨▓╤Г╤В ╨▓╨╡╤А╨┤╨╕╨║╤В
++        return None
++
++
+ def classify_retrieval(retrieval) -> str:
+     """RetrievalOutcome тЖТ ╨║╨╗╨░╤Б╤Б ╨╕╤Б╤Е╨╛╨┤╨░ (┬з11.2, FC-EVIDENCE-STATUS-01).
+ 
+@@ -1920,7 +1975,18 @@ def classify_retrieval(retrieval) -> str:
+     ``None`` тЖТ not_run (╨▓╨╜╤Г╤В╤А╨╡╨╜╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨▓╨╡╤В╨║╨╕, ╨┐╤А╨╡╨╢╨╜╨╕╨╣ ╨║╨╛╨╜╤В╤А╨░╨║╤В). ╨Х╤Б╤В╤М
+     evidence тЖТ ok. ╨Ф╨░╨╗╤М╤И╨╡ тАФ ╨┐╨╛ ╤Д╨░╨║╤В╨╕╤З╨╡╤Б╨║╨╕╨╝ ╤Б╤З╤С╤В╤З╨╕╨║╨░╨╝ ╤Б╤В╨░╨┤╨╕╨╕:
+ 
+-    ╨▒╤О╨┤╨╢╨╡╤В ╨▒╨╡╨╖ ╨╡╨┤╨╕╨╜╨╛╨│╨╛ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В╨░ тЖТ ╨▒╤О╨┤╨╢╨╡╤В; ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕ ╨┐╤Г╤Б╤В╨╛╨╣ ╨╕╨╗╨╕
++    FCT-301 (S3тЖТrun): ╨┐╤А╨╕ ╨╜╨░╨╗╨╕╤З╨╕╨╕ ``stop_reason`` (╤А╨╡╨░╨╗╤М╨╜╤Л╨╣ ╨┐╤А╨╛╨│╨╛╨╜
++    ╨┐╨╗╨░╨╜╨╕╤А╨╛╨▓╤Й╨╕╨║╨░) ╨║╨╗╨░╤Б╤Б ╨▒╨╡╤А╤С╤В╤Б╤П ╨╕╨╖ ╨╖╨░╨║╤А╤Л╤В╨╛╨│╨╛ ╨║╨╛╨┤╨░ ╨╛╤Б╤В╨░╨╜╨╛╨▓╨║╨╕ тАФ ╨╛╤В╨╝╨╡╨╜╨░,
++    ╨┐╤А╨╛╨┤╤Г╨║╤В╨╛╨▓╤Л╨╣ ╨╗╨╕╨╝╨╕╤В ╨╛╨▒╤К╤С╨╝╨░, wall-clock ╨┤╨╡╨┤╨╗╨░╨╣╨╜, 429, ╤В╨░╨╣╨╝╨░╤Г╤В ╨╕ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╛╤Б╤В╤М
++    ╤А╨░╨╖╨╗╨╕╤З╨╕╨╝╤Л. ╨б╤З╤С╤В╤З╨╕╨║╨╕ ╨╛╤Б╤В╨░╤О╤В╤Б╤П ╤Б╨╛╨▓╨╝╨╡╤Б╤В╨╕╨╝╤Л╨╝ ╨┐╤Г╤В╤С╨╝ ╨┤╨╗╤П ╨║╨╛╨╜╤В╤А╨░╨║╤В╨╛╨▓, ╨║╨╛╤В╨╛╤А╤Л╨╡
++    `stop_reason` ╨╜╨╡ ╨╖╨░╨┐╨╛╨╗╨╜╤П╤О╤В (╨▓╨╜╤Г╤В╤А╨╡╨╜╨╜╨╕╨╣ ╨┐╨╛╨╕╤Б╨║ ╨▓╨╡╤В╨║╨╕, ╤В╨╡╤Б╤В╨╛╨▓╤Л╨╡ ╨╕╤Б╤Е╨╛╨┤╤Л);
++    ╤В╨░╨╝ ╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨╛╤В╨║╨░╨╖ ╨┐╤А╨╛╨▓╨╡╤А╤П╨╡╤В╤Б╤П ╨Ф╨Ю ╨┐╤Г╤Б╤В╨╛╨╣/╨╜╨╡╤А╨╡╨╗╨╡╨▓╨░╨╜╤В╨╜╨╛╨╣ ╨▓╤Л╨┤╨░╤З╨╕, ╤З╤В╨╛╨▒╤Л
++    ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╤Л╨╣ 429/╤В╨░╨╣╨╝╨░╤Г╤В ╨╜╨╡ ╤З╨╕╤В╨░╨╗╤Б╤П ╨║╨░╨║ ┬л╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В┬╗.
++
++    ╨Ф╨╡╤В╨░╨╗╨╕ (╤Б╨║╨╛╨╗╤М╨║╨╛ ╨┐╤Г╤Б╤В╤Л╤Е ╨┐╨╛╨┐╤Л╤В╨╛╨║ ╨▒╤Л╨╗╨╛ ╤А╤П╨┤╨╛╨╝) ╨╜╨╡ ╤В╨╡╤А╤П╤О╤В╤Б╤П тАФ ╨╛╨╜╨╕ ╨╛╤Б╤В╨░╤О╤В╤Б╤П ╨▓
++    `evidence_diagnostics`, ╨░ ╨║╨╗╨░╤Б╤Б ╨╜╨░╨╖╤Л╨▓╨░╨╡╤В ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤М╨╜╤Г╤О ╨┐╤А╨╕╤З╨╕╨╜╤Г.
++
++    ╨С╤О╨┤╨╢╨╡╤В ╨▒╨╡╨╖ ╨╡╨┤╨╕╨╜╨╛╨│╨╛ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В╨░ тЖТ ╨╗╨╕╨╝╨╕╤В; ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕ ╨┐╤Г╤Б╤В╨╛╨╣ ╨╕╨╗╨╕
+     ╨╜╨╡╤А╨╡╨╗╨╡╨▓╨░╨╜╤В╨╜╨╛╨╣ ╨▓╤Л╨┤╨░╤З╨╡╨╣ тЖТ ┬л╨╜╨╡╤В ╨┐╨╛╨┤╤Е╨╛╨┤╤П╤Й╨╕╤Е ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓┬╗ (╨Э╨Х ┬л╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╤Л┬╗,
+     ┬з11.2 ╨┐.4/5); ╨╖╨░╨┐╤А╨╛╤Б╤Л ╤Г╨┐╨░╨╗╨╕/╨╜╨╡ ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜╤Л тЖТ ┬л╨┐╨╛╨╕╤Б╨║ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╡╨╜┬╗ (┬з11.2 ╨┐.1);
+     ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л ╨▒╤Л╨╗╨╕, ╨╜╨╛ ╨╕╨╖╨▓╨╗╨╡╤З╨╡╨╜╨╕╨╡ ╤А╨╡╨░╨╗╤М╨╜╨╛ ╤Б╨╗╨╛╨╝╨░╨╗╨╛╤Б╤М (``fetch_errors>0``) тЖТ
+@@ -1938,8 +2004,28 @@ def classify_retrieval(retrieval) -> str:
+         empties = int(getattr(retrieval, "empty_results", 0) or 0)
+         irrelevant = int(getattr(retrieval, "irrelevant_results", 0) or 0)
+         fetch_errors = int(getattr(retrieval, "fetch_errors", 0) or 0)
++        timeouts = int(getattr(retrieval, "provider_timeouts", 0) or 0)
++        rate_limits = int(getattr(retrieval, "rate_limits", 0) or 0)
++        cancelled = bool(getattr(retrieval, "cancelled", False))
++        if cancelled:
++            return RETRIEVAL_CANCELLED
++        # FCT-301: ╤А╨╡╨░╨╗╤М╨╜╤Л╨╣ ╨┐╤А╨╛╨│╨╛╨╜ ╤А╨░╨╖╨╗╨╕╤З╨░╨╡╤В ╨┐╤А╨╕╤З╨╕╨╜╤Г ╤Б╨░╨╝. ╨Я╤А╨╡╨┤╨╡╨╗╤Л (╨╗╨╕╨╝╨╕╤В
++        # ╨╛╨▒╤К╤С╨╝╨░/╨┤╨╡╨┤╨╗╨░╨╣╨╜) ╨╕ ╨╛╤В╨║╨░╨╖╤Л ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨░ ╨║╨╗╨░╤Б╤Б╨╕╤Д╨╕╤Ж╨╕╤А╤Г╤О╤В╤Б╤П ╤В╨╛╨╗╤М╨║╨╛ ╨║╨╛╨│╨┤╨░
++        # ╨┐╤А╨╕╨│╨╛╨┤╨╜╤Л╤Е ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В╨╛╨▓ ╨╜╨╡╤В: ╤З╨░╤Б╤В╨╕╤З╨╜╤Л╨╣ ╤Г╤Б╨┐╨╡╤Е ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╨┐╤А╨╡╨╢╨╜╨╕╨╝
++        # (evidence тЖТ ok, ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤Л ╨▒╨╡╨╖ ╤Б╤Б╤Л╨╗╨╛╨║ тЖТ ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜╨╕╨╡ ╤Ж╨╕╤В╨╕╤А╤Г╨╡╨╝╨╛╤Б╤В╨╕).
++        if used == 0:
++            mapped = _stop_reason_class(
++                str(getattr(retrieval, "stop_reason", "") or ""))
++            if mapped is not None:
++                return mapped
+         if getattr(retrieval, "budget_exhausted", False) and used == 0:
+             return RETRIEVAL_BUDGET
++        if used == 0 and failures > 0:
++            # ╨в╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨╛╤В╨║╨░╨╖ ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╤М╨╜╨╡╨╡ ╤Б╨╛╤Б╨╡╨┤╨╜╨╡╨╣ ╨┐╤Г╤Б╤В╨╛╨╣ ╨▓╤Л╨┤╨░╤З╨╕: 429 ╨▒╨╡╨╖
++            # ╤В╨░╨╣╨╝╨░╤Г╤В╨╛╨▓ тЖТ ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╣ ╨║╨╗╨░╤Б╤Б; ╤В╨░╨╣╨╝╨░╤Г╤В/╨╛╨▒╤Й╨╕╨╣ ╨╛╤В╨║╨░╨╖ тЖТ ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╛╤Б╤В╤М.
++            if rate_limits and not timeouts:
++                return RETRIEVAL_RATE_LIMIT
++            return RETRIEVAL_SEARCH_FAILED
+         if used == 0 and (empties > 0 or irrelevant > 0):
+             # ┬з11.2 ╨┐.4/5: ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨Ю╨в╨Т╨Х╨в╨Ш╨Ы╨Ш тАФ ╤В╨╡╤Е╤Б╨▒╨╛╤П ╨╜╨╡╤В
+             return RETRIEVAL_NO_RESULTS
+@@ -2009,6 +2095,19 @@ def evidence_diagnostics(*, retrieval, retrieval_state: str,
+             getattr(retrieval, "empty_results", None) if known else None),
+         "irrelevant_results": _diag_count(
+             getattr(retrieval, "irrelevant_results", None) if known else None),
++        # FCT-301 (S3тЖТrun): ╤В╨╡╤Е╨╜╨╕╤З╨╡╤Б╨║╨╕╨╡ ╨╕╤Б╤Е╨╛╨┤╤Л ╤А╨░╨╖╨╗╨╕╤З╨╕╨╝╤Л ╨╕ ╨▓ ╨┤╨╕╨░╨│╨╜╨╛╤Б╤В╨╕╨║╨╡
++        # ╨┐╤А╨╛╨│╨╛╨╜╨░, ╨░ ╨╜╨╡ ╤В╨╛╨╗╤М╨║╨╛ ╨▓ coverage ╤З╨░╤Б╤В╨╡╨╣. ╨в╨╛╨╗╤М╨║╨╛ ╤Б╤З╤С╤В╤З╨╕╨║╨╕/╤Д╨╗╨░╨│.
++        "provider_timeouts": _diag_count(
++            getattr(retrieval, "provider_timeouts", None) if known else None),
++        "rate_limits": _diag_count(
++            getattr(retrieval, "rate_limits", None) if known else None),
++        "cancelled": (bool(getattr(retrieval, "cancelled", False))
++                      if known else _DIAG_UNKNOWN),
++        "source_unreadable": _diag_count(
++            getattr(retrieval, "source_unreadable", None) if known else None),
++        "source_extract_failed": _diag_count(
++            getattr(retrieval, "source_extract_failed", None)
++            if known else None),
+         "off_topic_sources_dropped": _diag_count(
+             getattr(retrieval, "off_topic_sources_dropped", None)
+             if known else None),
+@@ -2083,9 +2182,18 @@ def envelope_retrieval_state(*, evidence, retrieval, results_text: str,
+         return classify_retrieval(retrieval)
+     if str(results_text or "").strip():
+         return RETRIEVAL_NO_RESULTS
+-    if internal_failure_cause in ("empty_results", "irrelevant_results"):
++    # FCT-301: ╨┐╤А╨╕╤З╨╕╨╜╨░ ╨▓╨╜╤Г╤В╤А╨╡╨╜╨╜╨╡╨│╨╛ ╨┐╨╛╨╕╤Б╨║╨░ ╨▓╨╡╤В╨║╨╕ (`AllSearchEnginesFailedException
++    # .reason`) ╤Г╨╢╨╡ ╤А╨░╨╖╨╗╨╕╤З╨╕╨╝╨░ ╨▓ ╨░╨│╤А╨╡╨│╨░╤В╨╛╤А╨╡ тАФ ╨╗╨╕╨╝╨╕╤В/429/╤В╨░╨╣╨╝╨░╤Г╤В ╨╜╨╡ ╨▓╤Л╨┤╨░╤О╤В╤Б╤П ╨╖╨░
++    # ╨╜╨╡╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╛╤Б╤В╤М ╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╨╛╨▓. ╨Я╤Г╤Б╤В╨░╤П/╨╜╨╡╤А╨╡╨╗╨╡╨▓╨░╨╜╤В╨╜╨░╤П ╨▓╤Л╨┤╨░╤З╨░ тАФ ╨┐╨╛-╨┐╤А╨╡╨╢╨╜╨╡╨╝╤Г
++    # ┬л╨┐╤А╨╛╨▓╨░╨╣╨┤╨╡╤А╤Л ╨╛╤В╨▓╨╡╤В╨╕╨╗╨╕, ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨╛╨▓ ╨╜╨╡╤В┬╗.
++    cause = str(internal_failure_cause or "")
++    if cause in ("empty_results", "irrelevant_results"):
+         return RETRIEVAL_NO_RESULTS
+-    if internal_failure_cause:
++    if cause == "budget":
++        return RETRIEVAL_BUDGET
++    if cause == "rate_limit":
++        return RETRIEVAL_RATE_LIMIT
++    if cause:
+         return RETRIEVAL_SEARCH_FAILED
+     return RETRIEVAL_NOT_RUN
+ 
+@@ -2141,10 +2249,19 @@ def _server_parts(envelope, evidence) -> tuple:
+     """FC-PERCLAIM (┬з3.5): ╤З╨░╤Б╤В╨╕ ╨╕╨╖ ╨б╨Х╨а╨Т╨Х╨а╨Э╨Ю╨Щ ╨┤╨╡╨║╨╛╨╝╨┐╨╛╨╖╨╕╤Ж╨╕╨╕, ╨║╨╛╨│╨┤╨░ ╨╝╨╛╨┤╨╡╨╗╤М ╨╕╤Е
+     ╨╜╨╡ ╨┤╨░╨╗╨░. ╨Т╨╡╤А╨┤╨╕╨║╤В ╤З╨░╤Б╤В╨╕ тАФ ╨╜╨╡ ╨▓╤Л╤И╨╡ insufficient_evidence (╨┐╨╛╨╗╨╛╨╢╨╕╤В╨╡╨╗╤М╨╜╤Л╨╣
+     ╨▒╨╡╨╖ ╨┤╨╛╨║╨░╨╖╨░╤В╨╡╨╗╤М╤Б╤В╨▓╨░ ╨╖╨░╨┐╤А╨╡╤Й╤С╨╜); evidence ╨┐╤А╨╕╨▓╤П╨╖╤Л╨▓╨░╨╡╤В╤Б╤П ╨║ ╤З╨░╤Б╤В╨╕ ╨┐╨╛
+-    ╤Б╨╛╨┤╨╡╤А╨╢╨░╤В╨╡╨╗╤М╨╜╨╛╨╝╤Г ╨┐╨╡╤А╨╡╨║╤А╤Л╤В╨╕╤О, ╨░ ╨╜╨╡ ┬л╨║╨╛ ╨▓╤Б╨╡╨╝╤Г ╨┐╤А╨╛╨│╨╛╨╜╤Г┬╗."""
++    ╤Б╨╛╨┤╨╡╤А╨╢╨░╤В╨╡╨╗╤М╨╜╨╛╨╝╤Г ╨┐╨╡╤А╨╡╨║╤А╤Л╤В╨╕╤О, ╨░ ╨╜╨╡ ┬л╨║╨╛ ╨▓╤Б╨╡╨╝╤Г ╨┐╤А╨╛╨│╨╛╨╜╤Г┬╗.
++
++    FCT-013 (28.11.2026): ╨┐╤А╨╡╨╢╨╜╨╕╨╡ ╤Б╨║╤А╤Л╤В╤Л╨╡ ╨┐╨╛╤В╨╛╨╗╨║╨╕ ``parts[:4]`` ╨╕
++    ``scored[:2]`` ╤Г╨┤╨░╨╗╨╡╨╜╤Л. ╨Ю╨╜╨╕ ╨╝╨╛╨╗╤З╨░ ╨▓╤Л╨▒╤А╨░╤Б╤Л╨▓╨░╨╗╨╕ ╤З╨░╤Б╤В╨╕ ╤В╨╡╨╖╨╕╤Б╨░ (5-╤П ╨╕ ╨┤╨░╨╗╨╡╨╡
++    ╨╕╤Б╤З╨╡╨╖╨░╨╗╨░ ╨╕╨╖ ╤А╨░╨╖╨▒╨╛╤А╨░) ╨╕ ╤Б╨╛╨▓╨┐╨░╨▓╤И╨╕╨╡ ╨▓╤Л╨┤╨╡╤А╨╢╨║╨╕ (╤В╤А╨╡╤В╤М╤П ╨╕ ╨┤╨░╨╗╨╡╨╡ ╨╜╨╡ ╨┐╨╛╨┐╨░╨┤╨░╨╗╨╕ ╨▓
++    ╨╛╤Б╨╜╨╛╨▓╨░╨╜╨╕╨╡ ╤З╨░╤Б╤В╨╕) тАФ ╨▓╤Л╨▓╨╛╨┤ ╨▓╤Л╨│╨╗╤П╨┤╨╡╨╗ ╨┐╨╛╨╗╨╜╨╡╨╡, ╤З╨╡╨╝ ╨▒╤Л╨╗. ╨д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╤Е ╨┐╤А╨╡╨┤╨╡╨╗╨╛╨▓
++    ╨╖╨┤╨╡╤Б╤М ╨╜╨╡╤В: ╨┤╨╡╨║╨╛╨╝╨┐╨╛╨╖╨╕╤Ж╨╕╤П ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜╨░ ╤Б╨░╨╝╨╕╨╝ ╤В╨╡╨║╤Б╤В╨╛╨╝ ╤В╨╡╨╖╨╕╤Б╨░, ╨░ ╤З╨╕╤Б╨╗╨╛
++    evidence-╤Б╤В╤А╨╛╨║ тАФ ╤С╨╝╨║╨╛╤Б╤В╤М╤О ╨╝╨░╤А╤И╤А╤Г╤В╨░. ╨Я╨╛╤А╤П╨┤╨╛╨║ ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╨┤╨╡╤В╨╡╤А╨╝╨╕╨╜╨╕╤А╨╛╨▓╨░╨╜╨╜╤Л╨╝
++    (╤Б╤З╤С╤В ╤Б╨╛╨▓╨┐╨░╨┤╨╡╨╜╨╕╨╣, ╨╖╨░╤В╨╡╨╝ id).
++    """
+     try:
+         from services import temporal_factcheck as tf
+-        parts = list(tf.decompose_claim(envelope))[:4]
++        parts = list(tf.decompose_claim(envelope))
+     except Exception:
+         return ()
+     if len(parts) < 2:
+@@ -2174,7 +2291,7 @@ def _server_parts(envelope, evidence) -> tuple:
+             "part_id": part.part_id,
+             "text": part.text,
+             "factual_verdict": "insufficient_evidence",
+-            "evidence_refs": [rid for _s, rid in scored[:2]],
++            "evidence_refs": [rid for _s, rid in scored],
+         })
+     return tuple(result)
+ 
+@@ -3061,9 +3178,11 @@ def deterministic_temporal_report(env, verdict, *, evidence=(),
+             continue
+         label = _PART_FACTUAL_WORDS.get(
+             str(part.get("factual_verdict") or ""), "")
++        # FCT-013: ╨┐╤А╨╡╨╢╨╜╨╕╨╣ ╨┐╨╛╤В╨╛╨╗╨╛╨║ 4 ╤Б╤В╤А╨╛╨║ ╨╝╨╛╨╗╤З╨░ ╨▓╤Л╨▒╤А╨░╤Б╤Л╨▓╨░╨╗ ╤З╨░╤Б╤В╨╕ ╤В╨╡╨╖╨╕╤Б╨░ ╨╕╨╖
++        # ╨┐╤Г╨▒╨╗╨╕╤З╨╜╨╛╨│╨╛ ╨╛╤В╤З╤С╤В╨░ (╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М ╨╜╨╡ ╨╖╨╜╨░╨╗, ╤З╤В╨╛ ╤А╨░╨╖╨▒╨╛╤А ╨╜╨╡╨┐╨╛╨╗╨╜╤Л╨╣).
++        # ╨Т╤Б╨╡ ╤З╨░╤Б╤В╨╕ ╨▓╨╡╤А╨┤╨╕╨║╤В╨░ ╨┐╨╡╤З╨░╤В╨░╤О╤В╤Б╤П ╨║╨░╨║ ╨╡╤Б╤В╤М; ╨┤╨╗╨╕╨╜╨░ ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜╨░ ╤Б╨░╨╝╨╕╨╝
++        # ╤В╨╡╨║╤Б╤В╨╛╨╝ ╤В╨╡╨╖╨╕╤Б╨░, ╨░ ╨┤╨╛╤Б╤В╨░╨▓╨║╨░ ╤А╨╡╨╢╨╡╤В╤Б╤П ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╕╨╝ Telegram-╨┤╨╡╨╗╨╡╨╜╨╕╨╡╨╝.
+         part_lines.append(f"тАв {text}" + (f" тАФ {label}" if label else ""))
+-        if len(part_lines) >= 4:
+-            break
+     if part_lines:
+         pieces.append("╨г╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╤П:\n" + "\n".join(part_lines))
+     links = report_sources_from_text(

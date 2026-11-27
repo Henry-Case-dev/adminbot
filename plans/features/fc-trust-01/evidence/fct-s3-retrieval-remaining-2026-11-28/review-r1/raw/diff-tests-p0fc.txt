@@ -1,0 +1,68 @@
+﻿diff --git a/tests/test_factcheck_p0_fc.py b/tests/test_factcheck_p0_fc.py
+index 6d5578195..a35eeb0f4 100644
+--- a/tests/test_factcheck_p0_fc.py
++++ b/tests/test_factcheck_p0_fc.py
+@@ -196,6 +196,63 @@ class TestFC01Composite:
+         assert {p["part_id"] for p in parts} >= {"p1", "p2"}
+ 
+ 
++# тФАтФА FCT-013 (28.11.2026): ╤Г╨▒╤А╨░╨╜╤Л ╤Б╨║╤А╤Л╤В╤Л╨╡ ╤Б╨╝╤Л╤Б╨╗╨╛╨▓╤Л╨╡ ╨┐╨╛╤В╨╛╨╗╨║╨╕ тФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФАтФА
++#
++# ╨б╨║╤А╤Л╤В╨░╤П ╨╛╨▒╤А╨╡╨╖╨║╨░ = ╨┐╨╛╤В╨╡╤А╤П ╤Б╨╛╨┤╨╡╤А╨╢╨░╨╜╨╕╤П ╨▒╨╡╨╖ ╤Б╨╗╨╡╨┤╨░ ╨┤╨╗╤П ╤З╨╕╤В╨░╤В╨╡╨╗╤П. ╨д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╡
++# ╨┐╤А╨╡╨┤╨╡╨╗╤Л (Telegram-╨┤╨╡╨╗╨╡╨╜╨╕╨╡, ╤А╨░╨╖╨╝╨╡╤А ╨▓╤Л╨┤╨░╤З╨╕, ╤С╨╝╨║╨╛╤Б╤В╤М ╨╝╨░╤А╤И╤А╤Г╤В╨░) ╤Б╨╛╤Е╤А╨░╨╜╨╡╨╜╤Л; ╨╖╨┤╨╡╤Б╤М
++# ╨┐╤А╨╛╨▓╨╡╤А╤П╤О╤В╤Б╤П ╨╝╨╡╤Б╤В╨░, ╨│╨┤╨╡ ╤З╨░╤Б╤В╨╡╨╣/╨▓╤Л╨┤╨╡╤А╨╢╨╡╨║ ╨Ш╨б╨з╨Х╨Ч╨Р╨Ы╨Ю ╨▒╨╛╨╗╤М╤И╨╡, ╤З╨╡╨╝ ╨┐╨╛╨║╨░╨╖╤Л╨▓╨░╨╗╨╛╤Б╤М.
++
++SIX_PARTS = (
++    "╨Т Telegram ╨┤╨╛╨▒╨░╨▓╤П╤В ╨Ш╨Ш-╨░╨│╨╡╨╜╤В╨╛╨▓. "
++    "Claude ╨┐╨╛╨┤╨║╨╗╤О╤З╨░╤В ╤З╨╡╤А╨╡╨╖ API. "
++    "╨д╤Г╨╜╨║╤Ж╨╕╤П ╨┐╨╛╤П╨▓╨╕╤В╤Б╤П ╨▓ ╤Б╨▒╨╛╤А╨║╨╡ 283365. "
++    "╨а╨╡╨╗╨╕╨╖ ╨╖╨░╨┐╨╗╨░╨╜╨╕╤А╨╛╨▓╨░╨╜ ╨╜╨░ macOS 13.1.0. "
++    "╨Ф╤Г╤А╨╛╨▓ ╤Г╨▒╨╕╨╗ Claude Code. "
++    "╨Ь╨╛╨┤╨╡╤А╨░╤Ж╨╕╤П ╤Б╤В╨░╨╜╨╡╤В ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨╣.")
++
++
++class TestFCT013HiddenCuts:
++    def test_all_claim_parts_reach_server_verdict_basis(self):
++        """╨а╨░╨╜╤М╤И╨╡ `decompose_claim(...)[:4]` ╨╝╨╛╨╗╤З╨░ ╨▓╤Л╨▒╤А╨░╤Б╤Л╨▓╨░╨╗ 5-╤О ╨╕ ╨┤╨░╨╗╨╡╨╡
++        ╤З╨░╤Б╤В╨╕ ╤В╨╡╨╖╨╕╤Б╨░: ╤А╨░╨╖╨▒╨╛╤А ╨▓╤Л╨│╨╗╤П╨┤╨╡╨╗ ╨┐╨╛╨╗╨╜╤Л╨╝, ╤Е╨╛╤В╤П ╨┤╨▓╤Г╤Е ╤З╨░╤Б╤В╨╡╨╣ ╨╜╨╡ ╨▒╤Л╨╗╨╛."""
++        env, _ = await_envelope(SIX_PARTS)
++        parts = _server_parts(env, [])
++        assert len(parts) == 6
++        assert {p["part_id"] for p in parts} == {
++            "p1", "p2", "p3", "p4", "p5", "p6"}
++        texts = " ".join(p["text"] for p in parts)
++        assert "╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨╣" in texts          # 6-╤П ╤З╨░╤Б╤В╤М ╨╜╨╡ ╨┐╨╛╤В╨╡╤А╤П╨╜╨░
++
++    def test_all_matching_passages_attach_to_a_part(self):
++        """╨а╨░╨╜╤М╤И╨╡ `scored[:2]` ╨╛╤Б╤В╨░╨▓╨╗╤П╨╗ ╤Г ╤З╨░╤Б╤В╨╕ ╤В╨╛╨╗╤М╨║╨╛ ╨┤╨▓╨╡ ╤Б╨╛╨▓╨┐╨░╨▓╤И╨╕╨╡ ╨▓╤Л╨┤╨╡╤А╨╢╨║╨╕,
++        ╨╛╤Б╤В╨░╨╗╤М╨╜╤Л╨╡ ╨╝╨╛╨╗╤З╨░ ╨▓╤Л╨┐╨░╨┤╨░╨╗╨╕ ╨╕╨╖ ╨╛╤Б╨╜╨╛╨▓╨░╨╜╨╕╤П ╤З╨░╤Б╤В╨╕."""
++        env, _ = await_envelope(SIX_PARTS)
++        evidence = [
++            {"evidence_id": f"ev-{i}", "url": f"https://e/{i}",
++             "support": "Telegram ╨┤╨╛╨▒╨░╨▓╤П╤В ╨Ш╨Ш-╨░╨│╨╡╨╜╤В╨╛╨▓ ╤З╨╡╤А╨╡╨╖ API"}
++            for i in range(1, 5)
++        ]
++        parts = _server_parts(env, evidence)
++        first = next(p for p in parts if p["part_id"] == "p1")
++        assert len(first["evidence_refs"]) == 4
++        assert set(first["evidence_refs"]) == {f"ev-{i}" for i in range(1, 5)}
++
++    def test_deterministic_report_shows_every_part(self):
++        """╨Я╤Г╨▒╨╗╨╕╤З╨╜╤Л╨╣ ╨┤╨╡╤В╨╡╤А╨╝╨╕╨╜╨╕╤А╨╛╨▓╨░╨╜╨╜╤Л╨╣ ╨╛╤В╤З╤С╤В ╤А╨╡╨╖╨░╨╗ ╤З╨░╤Б╤В╨╕ ╨╜╨░ 4-╨╣ ╨▒╨╡╨╖ ╨┐╨╛╨╝╨╡╤В╨║╨╕."""
++        import types
++        from services.factcheck_service import deterministic_temporal_report
++        parts = tuple({"text": f"╤З╨░╤Б╤В╤М {i}", "factual_verdict":
++                       "insufficient_evidence"} for i in range(1, 7))
++        verdict = types.SimpleNamespace(
++            factual_verdict="insufficient_evidence", evaluated_period=None,
++            parts=parts)
++        env = types.SimpleNamespace(original_published_at=None,
++                                    date_source="unknown")
++        report = deterministic_temporal_report(env, verdict)
++        for i in range(1, 7):
++            assert f"╤З╨░╤Б╤В╤М {i}" in report
++
++
+ def await_envelope(text):
+     import asyncio
+     return asyncio.run(_envelope(text))

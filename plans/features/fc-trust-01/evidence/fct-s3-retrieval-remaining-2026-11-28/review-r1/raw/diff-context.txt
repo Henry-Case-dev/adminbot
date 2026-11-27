@@ -1,0 +1,129 @@
+﻿diff --git a/services/factcheck_context.py b/services/factcheck_context.py
+index aa4e52b8a..f7bbe5991 100644
+--- a/services/factcheck_context.py
++++ b/services/factcheck_context.py
+@@ -284,8 +284,8 @@ class ConversationContext:
+             digest_budget = _DIGEST_BUDGET_CHARS
+             verbatim_budget = _VERBATIM_BUDGET_CHARS
+         sections: list[str] = [wrapper_head]
+-        digest = _render_digest(self, digest_budget, projection,
+-                                relations_by_item)
++        digest, digest_omitted = _render_digest(
++            self, digest_budget, projection, relations_by_item)
+         verbatim, omitted = _render_verbatim(self, verbatim_budget, projection,
+                                              relations_by_item)
+         if digest:
+@@ -294,10 +294,23 @@ class ConversationContext:
+         if verbatim:
+             sections.append("╤Д╨╛╨╜: ╨┤╨╛╤Б╨╗╨╛╨▓╨╜╤Л╨╡ ╤Д╤А╨░╨│╨╝╨╡╨╜╤В╤Л, ╤Б╤Г╤Й╨╡╤Б╤В╨▓╨╡╨╜╨╜╤Л╨╡ ╨┤╨╗╤П "
+                             "╤В╨╡╨╖╨╕╤Б╨░:\n" + verbatim)
++        # FCT-314: ╨╛╨║╨╛╨╜╨╜╤Л╨╡/╤Б╨╕╨╝╨▓╨╛╨╗╤М╨╜╤Л╨╡ ╨┐╤А╨╡╨┤╨╡╨╗╤Л ╨╛╤Б╤В╨░╤О╤В╤Б╤П ╤Д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╝╨╕, ╨╜╨╛ ╨┐╨╛╤В╨╡╤А╤П
++        # ╨╜╨░╨╖╤Л╨▓╨░╨╡╤В╤Б╤П тАФ ┬л╨╝╨╛╨╗╤З╨░ ╨▓╤Л╨┐╨░╨╗╨╛┬╗ ╨▒╨╛╨╗╤М╤И╨╡ ╨╜╨╡╤В. Reply-╤Ж╨╡╨╗╤М ╨┐╤А╨╕ ╤Н╤В╨╛╨╝ ╨▓╤Б╨╡╨│╨┤╨░
++        # ╨▓ ╤Д╨╕╨┤╨╡ (╤П╨║╨╛╤А╤М), ╤Ж╨╡╨┐╨╛╤З╨║╨░ reply ╨╕╨┤╤С╤В ╨╛╤В╨┤╨╡╨╗╤М╨╜╤Л╨╝ ╨▒╨╗╨╛╨║╨╛╨╝.
++        if digest_omitted > 0:
++            sections.append(
++                f"╤Д╨╛╨╜: ╨╡╤Й╤С {digest_omitted} ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╤Е╤А╨╛╨╜╨╛╨╗╨╛╨│╨╕╨╕ ╨╜╨╡ ╨┐╨╛╨║╨░╨╖╨░╨╜╤Л "
++                "(╨╛╤Б╤В╨░╤В╨╛╨║ ╤С╨╝╨║╨╛╤Б╤В╨╕ ╨╛╨║╨╜╨░); ╤Н╤В╨╛ ╨╜╨╡ ╨╛╨╖╨╜╨░╤З╨░╨╡╤В, ╤З╤В╨╛ ╨╕╤Е ╨╜╨╡ ╨▒╤Л╨╗╨╛.")
+         if omitted > 0:
+             sections.append(
+                 f"╤Д╨╛╨╜: ╨╡╤Й╤С {omitted} ╤Б╤Г╤Й╨╡╤Б╤В╨▓╨╡╨╜╨╜╤Л╤Е ╤Д╤А╨░╨│╨╝╨╡╨╜╤В╨╛╨▓ ╨╜╨╡ ╨┐╨╛╨║╨░╨╖╨░╨╜╤Л "
+                 "(╨╛╤Б╤В╨░╤В╨╛╨║ ╤С╨╝╨║╨╛╤Б╤В╨╕ ╨╛╨║╨╜╨░); ╤Н╤В╨╛ ╨╜╨╡ ╨╛╨╖╨╜╨░╤З╨░╨╡╤В, ╤З╤В╨╛ ╨╕╤Е ╨╜╨╡╤В.")
++        cap_dropped = int(self.window.get("cap_dropped") or 0)
++        if cap_dropped > 0:
++            sections.append(
++                f"╤Д╨╛╨╜: ╨╡╤Й╤С {cap_dropped} ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╨╖╨░ ╨┐╤А╨╡╨┤╨╡╨╗╨░╨╝╨╕ ╨╛╨║╨╜╨░ "
++                f"({int(self.window.get('cap') or _WIDE_WINDOW_MAX)}); "
++                "╨┐╤А╨╛╨▓╨╡╤А╤П╨╡╨╝╨╛╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╡ ╨╕ ╨╡╨│╨╛ Reply-╤Ж╨╡╨┐╨╛╤З╨║╨░ ╤Б╨╛╤Е╤А╨░╨╜╨╡╨╜╤Л.")
+         if len(sections) == 1:
+             return ""
+         sections.append("</chat_context>")
+@@ -332,11 +345,16 @@ def _render_line(m: ContextMessage, *, text: str, projection=None,
+ 
+ 
+ def _render_digest(ctx: ConversationContext, budget: int,
+-                   projection=None, relations_by_item=None) -> str:
++                   projection=None, relations_by_item=None
++                   ) -> tuple[str, int]:
+     """╨г╤А╨╛╨▓╨╡╨╜╤М 1: ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨╛╨║╨╜╨░ ╨║╨░╨╜╨╛╨╜╨╕╤З╨╡╤Б╨║╨╕╨╝╨╕ ╤Б╤В╤А╨╛╨║╨░╨╝╨╕ ╤Б ╨╛╨▒╤А╨╡╨╖╨║╨╛╨╣ ╤В╨╡╨║╤Б╤В╨░ ╨┤╨╛
+     ``_DIGEST_LINE_MAX_CHARS``. ╨Я╤А╨╕╨╛╤А╨╕╤В╨╡╤В ╤Г╤Б╨╡╤З╨╡╨╜╨╕╤П тАФ ╨║╨░╨║ ╨▓ ╤Г╨╖╨║╨╛╨╝ ╨╛╨║╨╜╨╡
+     (R1023F2-10): ╤П╨║╨╛╤А╤М ╤Б╨╛╤Е╤А╨░╨╜╤П╨╡╤В╤Б╤П ╨▓╤Б╨╡╨│╨┤╨░ (╤А╨░╤Б╤Б╨╝╨░╤В╤А╨╕╨▓╨░╨╡╤В╤Б╤П ╨┐╨╡╤А╨▓╤Л╨╝), ╨╖╨░╤В╨╡╨╝
+-    ╤Б╨▓╨╡╨╢╨╕╨╡ ╨║ ╤Б╤В╨░╤А╤Л╨╝ (keep-end); ╨┐╨╡╤А╨▓╤Л╨╝╨╕ ╨▓╤Л╤В╨╡╤Б╨╜╤П╤О╤В╤Б╤П ╤Б╨░╨╝╤Л╨╡ ╤Б╤В╨░╤А╤Л╨╡ before."""
++    ╤Б╨▓╨╡╨╢╨╕╨╡ ╨║ ╤Б╤В╨░╤А╤Л╨╝ (keep-end); ╨┐╨╡╤А╨▓╤Л╨╝╨╕ ╨▓╤Л╤В╨╡╤Б╨╜╤П╤О╤В╤Б╤П ╤Б╨░╨╝╤Л╨╡ ╤Б╤В╨░╤А╤Л╨╡ before.
++
++    FCT-314: ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╤В ╨╕ ╤З╨╕╤Б╨╗╨╛ ╤Б╤В╤А╨╛╨║, ╨╜╨╡ ╨▓╨╛╤И╨╡╨┤╤И╨╕╤Е ╨▓ ╨▒╤О╨┤╨╢╨╡╤В. ╨Я╤А╨╡╨┤╨╡╨╗ ╨╛╨║╨╜╨░
++    ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╤Д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╝, ╨╜╨╛ ╨┐╨╛╤В╨╡╤А╤П ╨╜╨╡ ╨╜╨╡╨╝╨░╤П тАФ ╨▓╤Л╨╖╤Л╨▓╨░╤О╤Й╨╕╨╣ ╨┐╨╡╤З╨░╤В╨░╨╡╤В ╨╡╤С ╨▓ ╤Д╨╕╨┤╨╡.
++    """
+     lines: list[tuple[int, str, bool]] = []   # (msg_idx, line, is_anchor)
+     for idx, m in enumerate(ctx.messages):
+         line = _render_line(
+@@ -346,7 +364,7 @@ def _render_digest(ctx: ConversationContext, budget: int,
+         if line:
+             lines.append((idx, line, _is_anchor(m, ctx)))
+     if not lines:
+-        return ""
++        return "", 0
+     anchor_idx = next((i for i, (_idx, _l, a) in enumerate(lines) if a), None)
+     order: list[int] = []
+     if anchor_idx is not None:
+@@ -354,17 +372,17 @@ def _render_digest(ctx: ConversationContext, budget: int,
+     order += [i for i in range(len(lines) - 1, -1, -1) if i != anchor_idx]
+     selected: list[int] = []
+     used = 0
+-    for i in order:
++    for pos, i in enumerate(order):
+         addition = len(lines[i][1]) + (1 if selected else 0)
+         if used + addition > max(0, int(budget)):
+-            break
++            return "", 0 if not selected else len(order) - pos
+         selected.append(i)
+         used += addition
+     if not selected:
+-        return ""
++        return "", 0
+     by_msg_idx = {idx: line for idx, line, _a in lines}
+     ordered = sorted(lines[i][0] for i in selected)
+-    return "\n".join(by_msg_idx[i] for i in ordered)
++    return "\n".join(by_msg_idx[i] for i in ordered), 0
+ 
+ 
+ def _render_verbatim(ctx: ConversationContext, budget: int,
+@@ -727,7 +745,10 @@ async def build_wide_context(db, chat_id: int, *,
+         for i, item in enumerate(messages):
+             if _is_anchor(item, probe):
+                 keep_idx.add(i)
++        cap_dropped = len(messages) - len(keep_idx)
+         messages = [item for i, item in enumerate(messages) if i in keep_idx]
++    else:
++        cap_dropped = 0
+     if not messages:
+         return None
+     ctx = ConversationContext(
+@@ -736,7 +757,10 @@ async def build_wide_context(db, chat_id: int, *,
+         trigger_tg_message_id=trigger_tg_message_id,
+         messages=tuple(messages),
+         window={"before": before, "after": after,
+-                "fetched": len(messages), "verbatim": 0},
++                "fetched": len(messages), "verbatim": 0,
++                # FCT-314: ╤Б╨║╨╛╨╗╤М╨║╨╛ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╨╣ ╨╜╨╡ ╨▓╨╛╤И╨╗╨╛ ╨▓ ╤Д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨┐╤А╨╡╨┤╨╡╨╗
++                # ╨╛╨║╨╜╨░ тАФ ╨┐╨╛╤В╨╡╤А╤П ╨▓╨╕╨┤╨╜╨░ ╨▓ ╤Д╨╕╨┤╨╡, ╨░ ╨╜╨╡ ╤В╨╛╨╗╤М╨║╨╛ ╨▓ ╨║╨╛╨┤╨╡.
++                "cap": _WIDE_WINDOW_MAX, "cap_dropped": cap_dropped},
+         newest_message_id=newest)
+     ctx = select_verbatim(ctx, claim_text)
+     ctx = dataclasses.replace(
+@@ -800,6 +824,16 @@ async def build_factcheck_context(db, chat_id: int, *,
+             chain_block = render_reply_chains(
+                 chain, trigger_message_id, projection=projection,
+                 chat_id=int(chat_id))
++            # FCT-314: ╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨╛╨│╤А╨░╨╜╨╕╤З╨╡╨╜╨░ ╨│╨╗╤Г╨▒╨╕╨╜╨╛╨╣ (╤Д╨╕╨╖╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨┐╤А╨╡╨┤╨╡╨╗ ╨╛╨▒╤Е╨╛╨┤╨░).
++            # ╨Х╤Б╨╗╨╕ ╤Г ╤Б╨░╨╝╨╛╨│╨╛ ╤Б╤В╨░╤А╨╛╨│╨╛ ╨╜╨░╨╣╨┤╨╡╨╜╨╜╨╛╨│╨╛ ╨╖╨▓╨╡╨╜╨░ ╨╕╨╖╨▓╨╡╤Б╤В╨╡╨╜ ╤А╨╛╨┤╨╕╤В╨╡╨╗╤М тАФ
++            # ╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨╛╨▒╨╛╤А╨▓╨░╨╜╨░ ╨┐╤А╨╡╨┤╨╡╨╗╨╛╨╝, ╨╕ ╤Н╤В╨╛ ╨╜╨░╨╖╤Л╨▓╨░╨╡╤В╤Б╤П, ╨░ ╨╜╨╡ ╤В╨╡╤А╤П╨╡╤В╤Б╤П.
++            if chain and int(depth or 0) > 0 \
++                    and len(chain) >= int(depth) \
++                    and str(getattr(chain[-1], "reply_to_item_id", "") or ""):
++                marker = (f"╤Д╨╛╨╜: Reply-╤Ж╨╡╨┐╨╛╤З╨║╨░ ╨┤╨╗╨╕╨╜╨╜╨╡╨╡ ╨┐╤А╨╡╨┤╨╡╨╗╨░ {int(depth)} тАФ "
++                          "╨▒╨╛╨╗╨╡╨╡ ╤А╨░╨╜╨╜╨╕╨╡ ╤Б╨╛╨╛╨▒╤Й╨╡╨╜╨╕╤П ╨╜╨╡ ╨╖╨░╨┐╤А╨╛╤И╨╡╨╜╤Л.")
++                chain_block = (f"{chain_block}\n\n{marker}".strip()
++                               if chain_block else marker)
+         except Exception:
+             logger.warning("[factcheck_context] reply chain failed | chat=%s",
+                            chat_id, exc_info=True)
