@@ -48,3 +48,12 @@ Result: owned units 16 → 4, free space 153.5 GB → 162.4 GB (+8.9 GB).
   referenced by an open task.
 
 No production access, no product change, no branch deletion, no `--force`.
+
+## Second pass after release 2.58.256 (2026-11-27)
+
+Released the three worktrees whose commits are now part of the deployed c974d3b81: ix/selfdiag-golden-cli (tip 815087f78),
+
+elease/selfdiag-d6-2.58.255 (tip aa4e9098a) and eat/vmq-q07-field-stats (tip c7e6e95a3). Each was clean and its HEAD verified as an
+ancestor of the deployed SHA; branches preserved; unit-close --apply reported cleanup_complete. Owned units 7 to 4, free space 159.4 to
+162.1 GB. Retained unchanged: mq-slice-d-base (dirty, unique tests) and the qrng-ux-2026-11-25 registration (not registered with Git),
+both with their earlier reasons.
