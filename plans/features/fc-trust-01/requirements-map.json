@@ -657,8 +657,25 @@
    "acceptance": "Существующие оконные и символьные пределы контекста не скрывают Reply-цель и полную цепочку происхождения: при усечении видно, что именно потеряно.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
+    }
+   ],
    "covered_by": [
     {
      "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -780,36 +797,23 @@
    "acceptance": "Удалены только скрытые смысловые ограничения; физические timeout, лимиты Telegram/API, антиспам и защита от перегрузки сохранены; где проверка не завершилась, отдаётся честный неполный результат, а не имитация.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
-     "type": "unit",
-     "ref": "FCT-S3 impl index (Builder 27.11.2026) — FCT-013: plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md sha256=1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "observation": "физические защиты сохранены (services/safe_fetch.py — 0 изменений, SSRF/лимиты/санитизация не тронуты; потолки запросов/фетчей не сняты, а перепроектированы), скрытое смысловое судейство лексикой снято (require_anchor), незавершённая проверка отдаёт честный частичный результат и stop_reason (M-S3-01/M-S3-08). Реализация: кандидат 2eb9f9b6, корректива F1 — plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/corrective-f1-2026-11-27.md sha256=6329cbc3b66632a3cb2356f7590472dcf07a2362fbe946ef0c41778b879d5fc5 (кандидат 2c811d98b7257810c2fef5b61ce7b416798ccb40); в выложенном 1defb4e05 байты services/factcheck_planner.py и services/search_aggregator.py идентичны 2c811d98 (delta-review §2).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md",
-     "artifact_sha256": "1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
     },
     {
      "type": "review",
-     "verdict": "Approved",
-     "reviewer_role": "Reviewer",
-     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6 (вердикт артефакта: APPROVED_FOR_DEPLOY)",
-     "observation": "Независимый Reviewer (delta-review r1) вынес APPROVED_FOR_DEPLOY на итоговом tip 1defb4e05: дельта 886d11073..bca5563be = 111 файлов, продуктовых 4, байтовая идентичность services/factcheck_planner.py (3099bd9c…) и services/search_aggregator.py (9a708f2c…) кандидату 2c811d98 подтверждена; повторный прогон 3644 passed / 21 failed, все 21 red воспроизведены на базе 886d11073 по node id; срезное ревью r2 (sha256 cc774ec0…, APPROVED_FOR_RELEASE_PREPARATION, F1 закрыт, F6 неблокирующий) относится к кандидату 2c811d98 и после байтовой сверки переносится на выложенный SHA.",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
-     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
-    },
-    {
-     "type": "production",
-     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
-     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
     }
    ],
    "covered_by": [
@@ -1091,8 +1095,25 @@
    "acceptance": "Исправлены структура Target/Claim, граница chat vs external, даты и происхождение, сценарии Reply/forward/media — на существующем suitability/анализе, без новых обязательных стадий.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
+    }
+   ],
    "covered_by": [
     {
      "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -1110,42 +1131,29 @@
    "source_excerpt": "**S2 — retrieval и доказательства:** структурный результат провайдера, семантическая оценка связки `claim↔passage`, не пускать отвергнутые сырые chunks в аналитический proof basis, ограниченные осмысленные уточнения, объём работы согласно р",
    "current_task_line": 10997,
    "disposition": "required",
-   "reason": "",
+   "reason": "Structural provider result, claim-aware basis and exclusion of rejected chunks are proven, but the semantic claim-to-passage judgement is a model decision and belongs to S4; the independent review agrees the row stays REVIEW until that slice.",
    "req_id": "FCT-192",
    "slice": "FCT-S3-RETRIEVAL",
    "acceptance": "Retrieval отдаёт структурный результат провайдера, связка claim↔passage оценена по существу, отвергнутые сырые chunks не попадают в proof basis, а refinement ограничен осмысленными итерациями по реальным ресурсам.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
-     "type": "unit",
-     "ref": "FCT-S3 impl index (Builder 27.11.2026) — FCT-192: plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md sha256=1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "observation": "retrieval отдаёт структурный результат провайдера; отвергнутые сырые chunks не попадают в proof basis (FCT-406: EvidenceMap/search_text); refinement ограничен планом, refine_limit и реальными ресурсами (FCT-306); даты/URL не теряются (FCT-502). Реализация: кандидат 2eb9f9b6, корректива F1 — plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/corrective-f1-2026-11-27.md sha256=6329cbc3b66632a3cb2356f7590472dcf07a2362fbe946ef0c41778b879d5fc5 (кандидат 2c811d98b7257810c2fef5b61ce7b416798ccb40); в выложенном 1defb4e05 байты services/factcheck_planner.py и services/search_aggregator.py идентичны 2c811d98 (delta-review §2).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md",
-     "artifact_sha256": "1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
     },
     {
      "type": "review",
-     "verdict": "Approved",
-     "reviewer_role": "Reviewer",
-     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6 (вердикт артефакта: APPROVED_FOR_DEPLOY)",
-     "observation": "Независимый Reviewer (delta-review r1) вынес APPROVED_FOR_DEPLOY на итоговом tip 1defb4e05: дельта 886d11073..bca5563be = 111 файлов, продуктовых 4, байтовая идентичность services/factcheck_planner.py (3099bd9c…) и services/search_aggregator.py (9a708f2c…) кандидату 2c811d98 подтверждена; повторный прогон 3644 passed / 21 failed, все 21 red воспроизведены на базе 886d11073 по node id; срезное ревью r2 (sha256 cc774ec0…, APPROVED_FOR_RELEASE_PREPARATION, F1 закрыт, F6 неблокирующий) относится к кандидату 2c811d98 и после байтовой сверки переносится на выложенный SHA.",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
-     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
-    },
-    {
-     "type": "production",
-     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
-     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
     }
    ],
    "covered_by": [
@@ -2719,36 +2727,23 @@
    "acceptance": "Каждый исход поиска попадает в различимый код: resource_limit, provider_timeout, global_deadline, rate_limit, cancelled, claim_not_searched, no_relevant_result, source_unreadable, и эти коды доходят до диагностики и публичного текста без смешения.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
-     "type": "unit",
-     "ref": "FCT-S3 impl index (Builder 27.11.2026) — FCT-301: plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md sha256=1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "observation": "коды исходов различимы и доходят до приватной диагностики и per-claim gap_note: resource_limit, global_deadline, provider_timeout, rate_limit, cancelled, claim_not_searched, no_relevant_result, source_unreadable; новые status_detail маппятся только в существующие reason_code. Тесты: test_provider_timeout_*, test_rate_limit_*, test_resource_limit_*, test_global_deadline_*, test_cancelled_*, test_source_unreadable_code_is_reachable, test_new_status_details_map_only_to_existing_reason_codes; M-S3-06/07/08 убиты; Reviewer воспроизвёл 8 смешанных комбинаций ON/OFF бюджетов (review r2 §3). Реализация: кандидат 2eb9f9b6, корректива F1 — plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/corrective-f1-2026-11-27.md sha256=6329cbc3b66632a3cb2356f7590472dcf07a2362fbe946ef0c41778b879d5fc5 (кандидат 2c811d98b7257810c2fef5b61ce7b416798ccb40); в выложенном 1defb4e05 байты services/factcheck_planner.py и services/search_aggregator.py идентичны 2c811d98 (delta-review §2).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md",
-     "artifact_sha256": "1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
     },
     {
      "type": "review",
-     "verdict": "Approved",
-     "reviewer_role": "Reviewer",
-     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6 (вердикт артефакта: APPROVED_FOR_DEPLOY)",
-     "observation": "Независимый Reviewer (delta-review r1) вынес APPROVED_FOR_DEPLOY на итоговом tip 1defb4e05: дельта 886d11073..bca5563be = 111 файлов, продуктовых 4, байтовая идентичность services/factcheck_planner.py (3099bd9c…) и services/search_aggregator.py (9a708f2c…) кандидату 2c811d98 подтверждена; повторный прогон 3644 passed / 21 failed, все 21 red воспроизведены на базе 886d11073 по node id; срезное ревью r2 (sha256 cc774ec0…, APPROVED_FOR_RELEASE_PREPARATION, F1 закрыт, F6 неблокирующий) относится к кандидату 2c811d98 и после байтовой сверки переносится на выложенный SHA.",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
-     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
-    },
-    {
-     "type": "production",
-     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
-     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
     }
    ],
    "current_task_line": 10868,
@@ -2835,36 +2830,23 @@
    "acceptance": "Полезные owner-параметры (целевая задержка, максимальный расход источников, интенсивность refinement) доступны в существующей админке фактчека через Config/PG/param_catalog с разумными заводскими значениями и наследованием чатом; уже зарегистрированные параметры переиспользованы.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
-     "type": "unit",
-     "ref": "FCT-S3 impl index (Builder 27.11.2026) — FCT-303: plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md sha256=1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "observation": "9 существующих ключей limits.factcheck_* читаются через worker_settings.resolve_setting_with_source (chat→global→default) с провенансом в limit_sources/coverage_summary; новых тумблеров нет. Тест: test_limits_resolve_existing_keys_with_provenance; M-S3-15 убита. Реализация: кандидат 2eb9f9b6, корректива F1 — plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/corrective-f1-2026-11-27.md sha256=6329cbc3b66632a3cb2356f7590472dcf07a2362fbe946ef0c41778b879d5fc5 (кандидат 2c811d98b7257810c2fef5b61ce7b416798ccb40); в выложенном 1defb4e05 байты services/factcheck_planner.py и services/search_aggregator.py идентичны 2c811d98 (delta-review §2).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-implementation-2026-11-27/index.md",
-     "artifact_sha256": "1803e4bd74c22360654ef14919a758beb1fe60671c52f29c76a81900a8ba68c8",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "type": "test",
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "artifact_sha256": "1ca964d570c9ba55682a11a0da34b7d1fd8c9b9fd05693fc61659abd74be338d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/implementation.md",
+     "observation": "Builder implementation with RED on the deployed base and GREEN on the candidate; the review independently reproduced 21 failed / 180 passed on base and 201 passed on candidate, plus two mutation controls."
     },
     {
      "type": "review",
-     "verdict": "Approved",
-     "reviewer_role": "Reviewer",
-     "ref": "Release 2.58.259 delta-review r1 — plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md sha256=85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6 (вердикт артефакта: APPROVED_FOR_DEPLOY)",
-     "observation": "Независимый Reviewer (delta-review r1) вынес APPROVED_FOR_DEPLOY на итоговом tip 1defb4e05: дельта 886d11073..bca5563be = 111 файлов, продуктовых 4, байтовая идентичность services/factcheck_planner.py (3099bd9c…) и services/search_aggregator.py (9a708f2c…) кандидату 2c811d98 подтверждена; повторный прогон 3644 passed / 21 failed, все 21 red воспроизведены на базе 886d11073 по node id; срезное ревью r2 (sha256 cc774ec0…, APPROVED_FOR_RELEASE_PREPARATION, F1 закрыт, F6 неблокирующий) относится к кандидату 2c811d98 и после байтовой сверки переносится на выложенный SHA.",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/delta-review-r1.md",
-     "artifact_sha256": "85028d66688d9a8f96a6af64a14688926344a4541616c594c4a268df9a37c9c6",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
-    },
-    {
-     "type": "production",
-     "ref": "Release 2.58.259 postdeploy — plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md sha256=b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "observation": "Релиз 2.58.259 выложен: deployed_sha 1defb4e05 (продуктовый tip bca5563be, предыдущий 886d11073/2.58.258, APP_VERSION 2.58.259, DDL Δ=0, откат code-only). Факты после деплоя: identity code=verified_deployed, /healthz 200 локально и публично с version 2.58.259, 18 пинов 2.58.259 и 0 плейсхолдеров, settings 549 / prompts 29 / embedding gemini-embedding-001 3072 равны before==after, NRestarts=0; в пост-окне 13:46→14:00 2 ERROR — предсуществующий anticliche sources_unavailable (та же сигнатура до деплоя), упоминаний factcheck_planner/search_aggregator нет. Read-only live-smoke выложенного кода: claim_relevance(require_anchor=True) переводит word-overlap в background_only, rate_limit отличим от provider_error. Модельное поведение на реальном live-вводе не проверялось (инъекция сообщения в чат владельца запрещена).",
-     "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
-     "artifact_sha256": "b9d2cd369d02e809eacd51784060ae95f38eca0f0d237e5492b7e3f769ecb8dc",
-     "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-     "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814"
+     "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
     }
    ],
    "current_task_line": 10870,
