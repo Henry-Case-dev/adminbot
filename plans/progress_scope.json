@@ -7657,6 +7657,25 @@
    "execution_state": "queued",
    "position_basis": "Latent data-integrity defect in the memory/RAG search path found by the 2.58.259 post-deploy check; P1 because MATCH still works and no user-visible failure is proven yet.",
    "queue_note": "Discovered by an agent check; no owner input required and no owner QA assigned."
+  },
+  {
+   "id": "p0-row-media-marker-nameerror-01",
+   "status": "PENDING",
+   "title": "Ошибка имени row_media_marker в live-выборе медиа",
+   "source_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+   "source_sha256": "F493AFF9AB011CBAA03C8DA97357EBD6AE694B876993CF9F9A9F432FEF7FB744",
+   "maps": [],
+   "coverage_complete": false,
+   "source_note": "Defect found in the 2.58.261 post-deploy journal and reproduced as pre-existing on base 7b68bd25: direct_chat_service.py:19329 raises NameError: row_media_marker; it is caught and answered through legacy fail-open, so replies still go out, but the live media-selection branch always degrades. Bounded scope: define or correctly guard the variable so the live selection path runs, keep the fail-open fallback for real errors, add a regression test that exercises the selection branch and would fail on base, and verify on the deployed build that the traceback disappears. No new selection algorithm, no prompt changes, no DDL.",
+   "updated": "2026-11-28",
+   "queue_position": 52,
+   "priority": "P1",
+   "blocked_by": [],
+   "position_status": "admitted",
+   "blocker_sources": {},
+   "execution_state": "queued",
+   "position_basis": "Real NameError in the live media-selection path, observed in production and pre-existing; masked by fail-open, so P1 not P0.",
+   "queue_note": "Discovered by an agent post-deploy check; no owner input required."
   }
  ],
  "owner_inputs": [
