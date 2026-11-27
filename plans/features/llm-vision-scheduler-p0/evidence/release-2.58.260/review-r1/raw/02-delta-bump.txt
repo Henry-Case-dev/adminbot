@@ -1,0 +1,63 @@
+﻿## delta + bump (review r1)
+--- git diff --name-status 1defb4e05..e967d1d08
+M	bot.py
+M	config/settings.py
+M	plans/docs/param-registry-round1025.meta.md
+A	plans/features/llm-vision-scheduler-p0/evidence/loop-lag-watchdog-2026-11-28/index.md
+A	services/loop_lag_watchdog.py
+M	tests/js/mod_acl_ux_m4_catalog_test.js
+M	tests/js/mod_acl_ux_m4a_w2a_tabs_freshness_test.js
+M	tests/js/mod_acl_ux_m4a_w2b_history_test.js
+A	tests/js/mod_acl_ux_m5c_corrective_test.js
+M	tests/js/round1025_f4_module_store_test.js
+M	tests/test_decision_making_round1026.py
+M	tests/test_image_context_memory_round1026.py
+A	tests/test_loop_lag_watchdog.py
+M	tests/test_mca17c_invariants_round1047.py
+A	tests/test_mod_acl_ux_m5c_corrective_e2e.py
+M	tests/test_q07_field_stats.py
+M	tests/test_round1025_f8_registry.py
+M	tests/test_scope_selector_round1025.py
+M	tests/test_summary_deploy_round1026.py
+M	tests/test_summary_fact_package.py
+M	tests/test_summary_logging_runid.py
+M	tests/test_summary_publish_integration_round1026.py
+M	tests/test_summary_test_run.py
+M	tests/test_telegram_reactions_round1026.py
+M	tests/test_tool_coordinator_round1026.py
+M	tests/test_unified_image_request_round1026.py
+M	tests/test_webapp_design_tokens_round1025.py
+M	tests/test_webapp_f11_round1025.py
+M	tests/test_webapp_f6_round1025.py
+M	tests/test_webapp_f7_round1025.py
+M	tests/test_webapp_f9_round1025.py
+M	tests/test_webapp_hotfix10_round1025.py
+M	tests/test_webapp_hotfix6_round1025.py
+M	tests/test_webapp_hotfix7_round1025.py
+M	tests/test_webapp_hotfix8_round1025.py
+M	tests/test_webapp_hotfix9_round1025.py
+M	tests/test_webapp_round1026_polygon.py
+M	tools/ui_mod_acl_m4b2_status_e2e.py
+M	tools/ui_mod_acl_m4b3_status_e2e.py
+M	web/app.js
+M	web/index.html
+M	web/static/app.css
+--- changed_files=42
+--- commits:
+e967d1d08 chore(release): 2.58.260 - bump APP_VERSION and version pins (F-STALL-01 + MOD-ACL card fix)
+99dca746c fix(mod-acl): r3 тАФ card back to the 132-164 contract, acceptance thresholds restored
+3fb790d64 fix(mod-acl): r2 тАФ scope-locked journal total, real 44px control without text overlay
+36483d6af fix(mod-acl): F1/F2/F3 review findings (page vs journal total, real 20px hit area, behavioral gate)
+53bf8d417 fix(mod-acl): D1/D2/D4/D5 acceptance blockers (copy duplicates, false journal KPI, reduced motion)
+11df48df1 docs(evidence): F-STALL-01 loop-lag watchdog verification
+b1ff5acb0 feat(observability): bounded loop-lag watchdog (F-STALL-01)
+files 29
+version_only_files 29 bad []
+settings CRLF 3665 bareLF 0 bareCR 0
+files_with_2.58.261: 0
+occurrences_2.58.260_in_tree: 34 files: 29
+e967d1d0831c2a72af001d1a43a95a46d7ea9c36:plans/ARCHITECTURE.md:4457:- **D8/D9 тАФ ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╨╕, ╤Б╨╡╨║╤А╨╡╤В ╨╕ ╨▓╨╕╤В╤А╨╕╨╜╨░:** 13 ╨║╨╗╤О╤З╨╡╨╣ ╨▓ ╨┤╨▓╤Г╤Е ╨│╤А╤Г╨┐╨┐╨░╤Е ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╕╤Е ╨▓╨║╨╗╨░╨┤╨╛╨║ (`memory_random` ╨╜╨░ `mod_sleep`, `keys_random` ╨╜╨░ `llm_providers`/keys-╤Б╨╡╨║╤Ж╨╕╤П; ╨▓╨╡╤А╤Е╨╜╨╡╤Г╤А╨╛╨▓╨╜╨╡╨▓╤Л╤Е ╤А╨░╨╖╨┤╨╡╨╗╨╛╨▓ ╨╜╨╡╤В); `keys.random_quantum_api_key` тАФ `ParamSpec(secret=True)` ╨▓ ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╡╨╝ ╤Б╨╡╨║╤А╨╡╤В╨╜╨╛╨╝ ╨║╨╛╨╜╤В╤Г╤А╨╡ (╨╜╨░╤А╤Г╨╢╤Г ╤В╨╛╨╗╤М╨║╨╛ `{configured,last4}`; ╨▓ v27 тАФ ╤В╨╛╨╗╤М╨║╨╛ `key_fingerprint`; ╨╜╨╡ ╨▓ localStorage/bundle/╨╗╨╛╨│╨░╤Е/URL/╤Б╨╛╨▒╤Л╤В╨╕╤П╤Е); `POST /api/random/test` (RBAC ╤Б╨╡╨║╤А╨╡╤В╨╜╤Л╤Е ╨┐╤А╨░╨▓, draft-╨║╨╗╤О╤З ╨▓ body, singleflight, ╨┐╤А╨╛╨▓╨╡╤А╨╛╤З╨╜╤Л╨╡ ╤З╨╕╤Б╨╗╨░ ╨╖╨░╤З╨╕╤Б╨╗╤П╤О╤В╤Б╤П ╨▓ ╨╖╨░╨┐╨░╤Б; HTTP 200 тЙа healthy); ╤Б╨╛╤Е╤А╨░╨╜╨╡╨╜╨╕╨╡ тАФ ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╕╨╣ `POST /api/config` + hot-╨┐╤А╨╕╨╝╨╡╨╜╨╡╨╜╨╕╨╡ ╨▒╨╡╨╖ ╤А╨╡╤Б╤В╨░╤А╤В╨░; per-chat override mode/fallback/probability ╤З╨╡╤А╨╡╨╖ `chat_params`, ╨║╨▓╨╛╤В╨░ ╨│╨╗╨╛╨▒╨░╨╗╤М╨╜╨░╤П. ╬Ф ╨║╨░╤В╨░╨╗╨╛╨│╨░ **+13/+2**: REGISTRY 489тЖТ**502**, GROUPS 105тЖТ**107**, `_TAB_BY_GROUP` 103тЖТ**105**, TAB_RULES 21 in-place, delta 78тЖТ**91**, Settings 426тЖТ**439**, screen-map +13, routes +1, `ROUTES_SHA256_F11` ╨┐╨╡╤А╨╡╤Г╤В╨▓╨╡╤А╨╢╨┤╤С╨╜; F8 `--check` OK **502** (ADR-1026-2; ╨┐╨╡╤А╨╡╨╕╨╖╨┤╨░╨╜╨╕╨╡ `tools/_mca10a_reissue_f8.py`). **Errata secret-╤Б╤З╤С╤В╤З╨╕╨║╨░:** ╤Б╨░╨╜╨║╤Ж╨╕╨╛╨╜╨╜╤Л╨╡ ┬л32тЖТ33┬╗ ╨╜╨╡ ╤Б╨╛╨╛╤В╨▓╨╡╤В╤Б╤В╨▓╤Г╤О╤В ╨╜╨╕ ╨╛╨┤╨╜╨╛╨╣ ╤Б╨╡╨╝╨░╨╜╤В╨╕╨║╨╡ F8-╤В╤Г╨╗╨░ тАФ tool-╤Б╨╡╨╝╨░╨╜╤В╨╕╨║╨░ (`spec.secret or category==keys`) 32тЖТ**41**, ╨╕╤Б╤В╨╕╨╜╨╜╤Л╤Е `secret=True` 31тЖТ**32** (+1 тАФ `RANDOM_QUANTUM_API_KEY`); ╤Д╨░╨║╤В╨╕╤З╨╡╤Б╨║╨╕╨╣ ╨║╨╛╨┤ ╤Г╨┤╨╛╨▓╨╗╨╡╤В╨▓╨╛╤А╤П╨╡╤В ╤Б╤Г╤В╨╕ ╤Б╨░╨╜╨║╤Ж╨╕╨╕ ┬л+1 ╤Б╨╡╨║╤А╨╡╤В┬╗, ╨║╨╛╨┤-╨╕╨╝╨┐╨░╨║╤В╨░ ╨╜╨╡╤В (╨╖╨░╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╜╨╛ ╨▓ spec ┬з9/┬з13 ╨╕ ADR-1028-14 D8/D12). ╨Т╨╕╤В╤А╨╕╨╜╨░ тАФ read-only ╨▒╨╗╨╛╨║ ┬л╨Ш╤Б╤В╨╛╤З╨╜╨╕╨║ ╤Б╨╗╤Г╤З╨░╨╣╨╜╨╛╤Б╤В╨╕┬╗ ╨╜╨░ ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╡╨╝ ┬л╨б╤В╨░╤В╤Г╤Б╨╡┬╗ (`GET /api/status`/`UI_STATUS_GRID_V2`): selected/effective, ANU-╤Б╨╛╤Б╤В╨╛╤П╨╜╨╕╨╡ ╤Б ╤В╨╛╤З╨╜╤Л╨╝ ╨▒╨╗╨╛╨║╨╡╤А╨╛╨╝, ╨╛╤Б╤В╨░╤В╨╛╨║ ╨╖╨░╨┐╨░╤Б╨░, ╨┐╨╛╤Б╨╗╨╡╨┤╨╜╨╡╨╡ ╨┐╨╛╨┐╨╛╨╗╨╜╨╡╨╜╨╕╨╡, ╤Б╤З╤С╤В╤З╨╕╨║╨╕ quantum/PRNG draws, ╨┐╨╛╤Б╨╗╨╡╨┤╨╜╤П╤П ╨┐╤А╨╕╤З╨╕╨╜╨░ fallback; ╨║╨╗╨╕╨║ тАФ ╨╢╤Г╤А╨╜╨░╨╗ ╤А╨╡╤И╨╡╨╜╨╕╨╣; ╨▒╨╡╨╖ ╨▓╨╜╨╡╤И╨╜╨╕╤Е ╨▓╤Л╨╖╨╛╨▓╨╛╨▓ (A35-╨╕╨╜╨▓╨░╤А╨╕╨░╨╜╤В), ╨┐╤А╨╕ ╤Д╨░╨║╤В╨╕╤З╨╡╤Б╨║╨╛╨╝ PRNG quantum-╤Б╤В╨░╤В╤Г╤Б ╨╜╨╡ ╨┐╨╛╨║╨░╨╖╤Л╨▓╨░╨╡╤В╤Б╤П; ╨▓╤В╨╛╤А╨╛╨│╨╛ ╨▓╨╕╨┤╨╢╨╡╤В╨░ ╨╜╨╡╤В.
+e967d1d0831c2a72af001d1a43a95a46d7ea9c36:plans/ARCHITECTURE.md:4475:- **D9/D10/D11 тАФ ╨▓╨╕╤В╤А╨╕╨╜╨░, ╨╜╨░╨▒╨╗╤О╨┤╨░╨╡╨╝╨╛╤Б╤В╤М, ╨│╨╡╨╣╤В╤Л:** ┬л╨б╤В╨░╤В╤Г╤Б┬╗ тАФ ╨╗╨╡╨╜╤В╨░ ┬л╨Ю╨┐╤Л╤В┬╗ ╨╕╨╖ ╤А╨╡╨░╨╗╤М╨╜╤Л╤Е counters (`experience_snapshot`), 
+routes_sha 6b5391e5d51af52cb4c49f9452ca2c2d30f8a2a3660ca7cb6d94be4623f6aa30
+1defb4e05 CRLF 3665 bareLF 0
+e967d1d08 CRLF 3665 bareLF 0

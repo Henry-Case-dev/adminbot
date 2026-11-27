@@ -1,0 +1,30 @@
+﻿### review r1: base 1defb4e05 reproduction (my own detached worktree rev-260-base-4f67014ace2f-19bff5ef, clean)
+### console summaries observed during this review:
+
+pins (25 files): 6 failed, 864 passed in 136.70s
+FAILED tests/test_mca17c_invariants_round1047.py::test_no_ddl_catalog_ks_tools_delta
+FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_forbidden_paths_out_of_diff
+FAILED tests/test_tool_coordinator_round1026.py::TestBounds::test_canon_twelve_tools
+FAILED tests/test_unified_image_request_round1026.py::TestToolDescriptionU21::test_canon_unchanged
+FAILED tests/test_unified_image_request_round1026.py::TestBoundsA3::test_forbidden_paths_out_of_diff_vs_baseline
+FAILED tests/test_webapp_f9_round1025.py::TestInvariants::test_secrets_count_28
+=> identical 6 node ids and identical 864 passed as on tip.
+
+m4_catalog + m3_module_routes + m4_module_params: 1 failed, 18 passed in 8.70s
+FAILED tests/test_mod_acl_ux_01_m4_module_params.py::test_js_fixture_matches_live_contract
+=> same single pre-existing failure as on tip.
+
+round106_ia_smoke: 3 failed, 42 passed in 7.08s
+FAILED TestRuntimeGates::test_youtube_gate_only_summary
+FAILED TestModulesAndAi::test_modules_exactly_11
+FAILED TestA6A7A9::test_access_windows
+=> same 3 node ids and same 42 passed as on tip.
+
+NEW tests copied onto base (negative control / RED):
+- node tests/js/mod_acl_ux_m5c_corrective_test.js -> exit=1 (cannot evaluate corrective expectations against base web/app.js)
+- pytest tests/test_loop_lag_watchdog.py -> collection ERROR: ImportError: cannot import name 'loop_lag_watchdog' from 'services'
+- pytest tests/test_mod_acl_ux_m5c_corrective_e2e.py -> 3 failed, 2 passed in 20.26s
+  FAILED test_mobile_hit_area_reaches_20px[390-844]
+  FAILED test_mobile_hit_area_reaches_20px[320-568]
+  FAILED test_journal_total_follows_scope  (chat scope: ожидался total 544, получено 'уроков: 3 / implemented')
+=> new tests discriminate base from tip.

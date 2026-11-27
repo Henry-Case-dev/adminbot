@@ -1,0 +1,19 @@
+﻿## identity (review r1, 2026-11-28T03:04:07)
+HEAD=7b68bd25d6f35df23695090c9a049c1173210987
+HEAD_tree=9fe06905c6a83cc8c1ba7b40b345ba6850f9c7be
+product_tip=e967d1d0831c2a72af001d1a43a95a46d7ea9c36
+product_tip_tree=842d302de6b69af6d6049819858157251e121804
+product_parent=99dca746c9f6fa3338887b735d7d0f25a64f201a
+tracked_status_empty=True
+untracked:
+?? plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/raw/js-m5c-on-base-red.txt
+?? plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/raw/tests-modacl-e2e-on-base-red.txt
+?? plans/features/llm-vision-scheduler-p0/evidence/release-2.58.260/raw/tests-new-on-base-red.txt
+diff_product_tip..evidence_tip over services tests web bot.py config tools:
+byte_identity_diffs (empty means identical):
+F_STALL_79f25158: 
+MODACL_d51b1afc: 
+tool_blobs tip/base/9516c9125:
+4fc9fe0e40c21ee5e76cc8ef04198ead2ba1ce7d
+4fc9fe0e40c21ee5e76cc8ef04198ead2ba1ce7d
+4fc9fe0e40c21ee5e76cc8ef04198ead2ba1ce7d

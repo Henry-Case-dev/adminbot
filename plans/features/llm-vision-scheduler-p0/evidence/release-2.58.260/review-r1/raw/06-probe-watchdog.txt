@@ -1,0 +1,22 @@
+﻿[loop_lag] watchdog start: no running event loop тАФ fail-open (╨╜╨░╨▒╨╗╤О╨┤╨╡╨╜╨╕╨╡ ╨┐╤А╨╛╨┐╤Г╤Й╨╡╨╜╨╛)
+Traceback (most recent call last):
+  File "C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\release-2-58-260-5285b86a1bee-6d4b924e\services\loop_lag_watchdog.py", line 206, in start
+    loop = asyncio.get_running_loop()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: no running event loop
+env['0'] -> threshold=0.0 enabled=False
+env['abc'] -> threshold=5.0 enabled=True
+env['-1'] -> threshold=5.0 enabled=True
+env['nan'] -> threshold=5.0 enabled=True
+env['inf'] -> threshold=5.0 enabled=True
+env[''] -> threshold=5.0 enabled=True
+env['0.25'] -> threshold=0.25 enabled=True
+start_from_env(0) -> None threads delta: 0
+start() outside loop -> False
+start in loop -> True
+records after block1: 1 after block2 (antiflood): 2 triggers: 2 suppressed: 46
+has snapshot_begin/end: True
+contains blocking frame 'blocker': True
+level: WARNING lag_ms: 250
+watchdog threads after stop: []
+### reviewer's own watchdog counterexample (not the builder test): env matrix, off-switch, fail-open, real block frame capture, anti-flood, thread cleanup
