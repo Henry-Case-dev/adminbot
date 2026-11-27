@@ -315,7 +315,7 @@
    "reason": "Проба/сверка как обязательный шаг при совпадении model-space отменена поправкой владельца 2026-11-24 §1; сохраняется автоматическая фактическая сверка там, где MSI не выводится, и при смене model-space.",
    "req_id": "IDENT-05",
    "slice": "IDENT-SPLIT",
-   "acceptance": "При совпадении model-space (модель и существенные параметры генерации) смена провайдера, ключа, URL, credential alias, PCI или quota group не запускает пробу и не запускает перестройку: индекс остаётся serviceable, вердикт instant-compatible по метаданным MSI (test_same_space_without_canary_is_instant_compatible, test_simpl01_provider_endpoint_change_keeps_index_serviceable). Фактическая сверка старых и новых векторов выполняется только при недостаточном/отсутствующем MSI или при смене model-space.",
+   "acceptance": "При совпадении model-space (модель и существенные параметры генерации) смена провайдера, ключа, URL, credential alias, PCI или quota group не запускает пробу и не запускает перестройку: индекс остаётся serviceable, вердикт instant-compatible по метаданным MSI (test_same_space_without_canary_is_instant_compatible, test_simpl01_provider_endpoint_change_keeps_index_serviceable). Фактическая сверка старых и новых векторов выполняется только при недостаточном/отсутствующем MSI; смена model-space классифицируется как несовместимость по метаданным и ведёт в существующий controlled_migration без пробы (test_different_msi_is_text_only).",
    "live_required": false,
    "live_when": "preprod",
    "status": "VERIFIED",
@@ -343,22 +343,22 @@
     {
      "type": "test",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "d3952291922dc0107cd8d858b41a0c5d7abef8ff8b84834f64b060c990a067ae",
+     "contract_sha256": "8c50ce4ba44b50228ced35fde8a3214b2c7cbf7bc0145821ac78563c19715abd",
      "ref": "evidence/model-swap/review-run-2026-11-27.txt#sha256=06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-run-2026-11-27.txt",
      "artifact_sha256": "06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
-     "observation": "IDENT-05: test_same_space_without_canary_is_instant_compatible, test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_simpl01_msi_ignores_provider_namespace — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Контрпример §6 review: msi_row=true → compatible/INSTANT_COMPATIBLE, needs_probe=false, probe_calls=0; msi_row=false → insufficient, probe_calls=1. Строка переформулирована 2026-11-27 (см. reformulated_2026_11_27)."
+     "observation": "IDENT-05: test_same_space_without_canary_is_instant_compatible, test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_simpl01_msi_ignores_provider_namespace — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Дополнительно аддендум r2 §2: контрпример на e3467ccb7 — same-space probe_calls=0, model-space change → incompatible/controlled_migration, probe_calls=0."
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
      "verdict": "Approved",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "d3952291922dc0107cd8d858b41a0c5d7abef8ff8b84834f64b060c990a067ae",
-     "ref": "evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md",
-     "artifact_sha256": "5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "observation": "IDENT-05: формулировка строки переформулирована 2026-11-27 по поправке владельца 2026-11-24 §1 и предписанию review-delivery §8 F1 (digest изменён, старые доказательства не переносились); Reviewer APPROVED фактическое поведение на e3467ccb7 — SIMPL-01/03/04 (§7.5) и контрпример §6. Изменений кода не требовалось."
+     "contract_sha256": "8c50ce4ba44b50228ced35fde8a3214b2c7cbf7bc0145821ac78563c19715abd",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r2.md#sha256=d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940#3",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r2.md",
+     "artifact_sha256": "d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940",
+     "observation": "IDENT-05: Reviewer-аддендум r2 §3 дословно проверяет и разрешает именно эту формулировку acceptance (замена применена без правок); §2 подтверждает поведение контрпримером на e3467ccb7 (same-space: probe_calls=0; model-space change: incompatible → controlled_migration, probe_calls=0). review-delivery-2026-11-27.md (r1) не изменён."
     }
    ],
    "reformulated_2026_11_27": {
@@ -377,7 +377,7 @@
     },
     "previous_acceptance": "Тест: при совпадении модели и существенных параметров вызывается canary-сверка старых и новых векторов, а не безусловная перестройка",
     "previous_reason": "Обязательность фактической проверки при совпадении модели/параметров.",
-    "previous_contract_sha256": "909ddcb9467a9115024fcdb95be7d34e4310e4941e0ca64960d681823c4ff52a",
+    "previous_contract_sha256": "d3952291922dc0107cd8d858b41a0c5d7abef8ff8b84834f64b060c990a067ae",
     "code_change": "none — переформулировка контракта под уже принятое и одобренное поведение",
     "residual_risk": "Другая ревизия модели под тем же именем и той же размерностью не обнаруживается — принято владельцем 2026-11-24 §1 (лёгкая автоматическая проверка вместо обязательного допуска)."
    }
@@ -391,7 +391,7 @@
    "reason": "Запрет признавать совместимость по одному имени модели: решает MSI (модель-ревизия и параметры генерации), а не название; connection identity в MSI не входит.",
    "req_id": "IDENT-06",
    "slice": "IDENT-SPLIT",
-   "acceptance": "Одинаковое имя модели при расходящихся существенных параметрах или векторах не даёт вердикт compatible: смена model-space (ревизия/размерность/preprocessing/params) классифицируется как несовместимость и ведёт к rebuild, а не к adopt (test_ident_02_msi_changes_with_every_identity_field, test_scenario_03_same_name_different_space_is_incompatible). Расхождение только connection identity (провайдер/ключ/URL/alias/quota-group) вердикт compatible не отменяет — это не смена model-space.",
+   "acceptance": "Одинаковое имя модели при расходящихся существенных параметрах не даёт вердикт compatible; расхождение векторов классифицируется как несовместимость только когда оно обнаруживается выполненной пробой (MSI недостаточен/отсутствует). Смена model-space (ревизия/размерность/preprocessing/params) ведёт к rebuild, а не к adopt (test_ident_02_msi_changes_with_every_identity_field, test_scenario_03_same_name_different_space_is_incompatible). Расхождение только connection identity (провайдер/ключ/URL/alias/quota-group) вердикт compatible не отменяет — это не смена model-space.",
    "live_required": false,
    "live_when": "preprod",
    "status": "VERIFIED",
@@ -419,22 +419,22 @@
     {
      "type": "test",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "72227b4c487ce4e1163505fa59af74cb255a33dbbed700ab1dcfa6378fa7c335",
+     "contract_sha256": "0f757f716c5a8af2d708734879cd26480b97f013ec921e1a6e4d2a5ed4c9ebe6",
      "ref": "evidence/model-swap/review-run-2026-11-27.txt#sha256=06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-run-2026-11-27.txt",
      "artifact_sha256": "06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
-     "observation": "IDENT-06: test_ident_02_msi_changes_with_every_identity_field, test_scenario_03_same_name_different_space_is_incompatible, test_simpl01_msi_ignores_provider_namespace — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Контрпример §6 review: msi_row=true → compatible/INSTANT_COMPATIBLE, needs_probe=false, probe_calls=0; msi_row=false → insufficient, probe_calls=1. Строка переформулирована 2026-11-27 (см. reformulated_2026_11_27)."
+     "observation": "IDENT-06: test_ident_02_msi_changes_with_every_identity_field, test_scenario_03_same_name_different_space_is_incompatible, test_simpl01_msi_ignores_provider_namespace — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Дополнительно аддендум r2 §2: контрпример на e3467ccb7 — same-space probe_calls=0, model-space change → incompatible/controlled_migration, probe_calls=0."
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
      "verdict": "Approved",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "72227b4c487ce4e1163505fa59af74cb255a33dbbed700ab1dcfa6378fa7c335",
-     "ref": "evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md",
-     "artifact_sha256": "5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "observation": "IDENT-06: формулировка строки переформулирована 2026-11-27 по поправке владельца 2026-11-24 §1 и предписанию review-delivery §8 F1 (digest изменён, старые доказательства не переносились); Reviewer APPROVED фактическое поведение на e3467ccb7 — SIMPL-01/03/04 (§7.5) и контрпример §6. Изменений кода не требовалось."
+     "contract_sha256": "0f757f716c5a8af2d708734879cd26480b97f013ec921e1a6e4d2a5ed4c9ebe6",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r2.md#sha256=d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940#3",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r2.md",
+     "artifact_sha256": "d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940",
+     "observation": "IDENT-06: Reviewer-аддендум r2 §3 дословно проверяет и разрешает именно эту формулировку acceptance (замена применена без правок); §2 подтверждает поведение контрпримером на e3467ccb7 (same-space: probe_calls=0; model-space change: incompatible → controlled_migration, probe_calls=0). review-delivery-2026-11-27.md (r1) не изменён."
     }
    ],
    "reformulated_2026_11_27": {
@@ -453,7 +453,7 @@
     },
     "previous_acceptance": "Тест: одинаковое имя модели при расходящихся параметрах или векторах не даёт вердикт compatible",
     "previous_reason": "Запрет признавать совместимость по одному названию модели.",
-    "previous_contract_sha256": "eb8072ea0c11e3552ddfe05874d5e423e3ef7c865617c22e67e84f278db46c6a",
+    "previous_contract_sha256": "72227b4c487ce4e1163505fa59af74cb255a33dbbed700ab1dcfa6378fa7c335",
     "code_change": "none — переформулировка контракта под уже принятое и одобренное поведение",
     "residual_risk": "Другая ревизия модели под тем же именем и той же размерностью не обнаруживается — принято владельцем 2026-11-24 §1 (лёгкая автоматическая проверка вместо обязательного допуска)."
    }
@@ -586,7 +586,7 @@
    "reason": "Условие запуска пробы сужено поправкой владельца 2026-11-24 §1: источник — смена model-space или недостаточный MSI, а не смена provider connection.",
    "req_id": "CANARY-02",
    "slice": "CANARY",
-   "acceptance": "Смена только provider connection (провайдер/ключ/URL/alias/quota-group) при той же model-space не запускает canary-пробу и не инициирует rebuild: память продолжает работать на действующем индексе (test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_same_space_without_canary_is_instant_compatible). Проба/canary выполняется только при смене model-space или при недостаточном/отсутствующем MSI.",
+   "acceptance": "Смена только provider connection (провайдер/ключ/URL/alias/quota-group) при той же model-space не запускает canary-пробу и не инициирует rebuild: память продолжает работать на действующем индексе (test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_same_space_without_canary_is_instant_compatible). Проба/canary выполняется только при недостаточном/отсутствующем MSI; смена model-space определяется по метаданным MSI и ведёт в controlled_migration без canary-пробы (test_different_msi_is_text_only).",
    "live_required": false,
    "live_when": "preprod",
    "status": "VERIFIED",
@@ -623,22 +623,22 @@
     {
      "type": "test",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "eac0966a9c9f5ed8a81d63b622e4723f678c73b8d6d2f6fe023f4a1b30cc219a",
+     "contract_sha256": "fb69c9f8da29d8b10532fe963b4f888979459802d8c01988a61682eacaf617c3",
      "ref": "evidence/model-swap/review-run-2026-11-27.txt#sha256=06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-run-2026-11-27.txt",
      "artifact_sha256": "06e4f5234e6efe88603e97ca2f3d4c811f06addb8bfeeecb3eb8c81c5b47f226",
-     "observation": "CANARY-02: test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_same_space_without_canary_is_instant_compatible, test_canary_drift_on_alias_change — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Контрпример §6 review: msi_row=true → compatible/INSTANT_COMPATIBLE, needs_probe=false, probe_calls=0; msi_row=false → insufficient, probe_calls=1. Строка переформулирована 2026-11-27 (см. reformulated_2026_11_27)."
+     "observation": "CANARY-02: test_simpl01_provider_endpoint_change_keeps_index_serviceable, test_same_space_without_canary_is_instant_compatible, test_canary_drift_on_alias_change — PASSED в независимом прогоне Reviewer 2026-11-27 на e3467ccb7 (267 passed / 0 failed: A 55, B 59, C 150, D 3); §7 review. Дополнительно аддендум r2 §2: контрпример на e3467ccb7 — same-space probe_calls=0, model-space change → incompatible/controlled_migration, probe_calls=0."
     },
     {
      "type": "review",
      "reviewer_role": "Reviewer",
      "verdict": "Approved",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "eac0966a9c9f5ed8a81d63b622e4723f678c73b8d6d2f6fe023f4a1b30cc219a",
-     "ref": "evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md",
-     "artifact_sha256": "5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb",
-     "observation": "CANARY-02: формулировка строки переформулирована 2026-11-27 по поправке владельца 2026-11-24 §1 и предписанию review-delivery §8 F1 (digest изменён, старые доказательства не переносились); Reviewer APPROVED фактическое поведение на e3467ccb7 — SIMPL-01/03/04 (§7.5) и контрпример §6. Изменений кода не требовалось."
+     "contract_sha256": "fb69c9f8da29d8b10532fe963b4f888979459802d8c01988a61682eacaf617c3",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r2.md#sha256=d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940#3",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r2.md",
+     "artifact_sha256": "d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940",
+     "observation": "CANARY-02: Reviewer-аддендум r2 §3 дословно проверяет и разрешает именно эту формулировку acceptance (замена применена без правок); §2 подтверждает поведение контрпримером на e3467ccb7 (same-space: probe_calls=0; model-space change: incompatible → controlled_migration, probe_calls=0). review-delivery-2026-11-27.md (r1) не изменён."
     }
    ],
    "reformulated_2026_11_27": {
@@ -657,7 +657,7 @@
     },
     "previous_acceptance": "Тест: canary запускается при смене provider connection без смены заявленной модели; смена модели не подменяется canary-путём",
     "previous_reason": "Условие запуска проверки: provider change без declared model change.",
-    "previous_contract_sha256": "625b18a8f6b363cc6a9a4b1680f65ca6e1246b0af55e58aade1cff5f2a9dbaee",
+    "previous_contract_sha256": "eac0966a9c9f5ed8a81d63b622e4723f678c73b8d6d2f6fe023f4a1b30cc219a",
     "code_change": "none — переформулировка контракта под уже принятое и одобренное поведение",
     "residual_risk": "Другая ревизия модели под тем же именем и той же размерностью не обнаруживается — принято владельцем 2026-11-24 §1 (лёгкая автоматическая проверка вместо обязательного допуска)."
    }
@@ -1579,7 +1579,7 @@
    "acceptance": "Задача стоит в очереди и идёт штатным workflow: запись в plans/progress_scope.json, план и релизная цепочка; проверяется ревьюером",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "e4ee54f3cc12c39492c60eb2a0865f5da429454c",
@@ -1624,22 +1624,24 @@
     {
      "type": "inspection",
      "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
-     "contract_sha256": "c1106619c54422b3caaae950a2b33999f97688091befb2dfaf78d0b3e5f7aa72",
+     "contract_sha256": "4ee4550d6cd958aa645515105d5612e1dd7c9bd9db237f7900bcc7b6b7ae220f",
      "ref": "evidence/model-swap/registry-snapshot-2026-11-27.json#sha256=7d3d0c296c460f7b54da275c3e4c2c4be836f58e0f8c300952b644eecdef34ea",
      "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/registry-snapshot-2026-11-27.json",
      "artifact_sha256": "7d3d0c296c460f7b54da275c3e4c2c4be836f58e0f8c300952b644eecdef34ea",
      "observation": "GOV-07: свежий read-only снимок реестра снят Orchestrator 2026-11-27T22:05+12:00 (коммит 41754ad10): id=embed-identity-compat, status=PENDING, execution_state=active, queue_position=8, priority=P0, blocked_by=[], updated=2026-11-27T22:05+12:00, progress 66 verified / 4 needs / 0 blocked, deployed e3467ccb7 / 2.58.245. Снимок фиксирует факт очереди и ничего не мутирует. Независимого подтверждения Reviewer, что этого снимка достаточно для закрытия §7.4, нет — строка остаётся NEEDS_EVIDENCE; вердикта Reviewer по ней не записано."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "candidate_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+     "contract_sha256": "4ee4550d6cd958aa645515105d5612e1dd7c9bd9db237f7900bcc7b6b7ae220f",
+     "ref": "evidence/model-swap/review-delivery-2026-11-27-r2.md#sha256=d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940#4",
+     "artifact_path": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27-r2.md",
+     "artifact_sha256": "d7991fd3d54569f93f04296101841efe8b7d873fc0e34ee496e309341f87a940",
+     "observation": "GOV-07: аддендум r2 §4 — Reviewer независимо сверил снимок поле-в-поле с живым plans/progress_scope.json (id, status=PENDING, execution_state=active, queue_position=8, priority=P0, blocked_by=[], updated, progress 70/66/4/0) и принял его как доказательство строки: «снимок принимается как доказательство GOV-07 без нового прогона». Снимок остаётся отдельной inspection-записью."
     }
-   ],
-   "needs_evidence": {
-    "since": "2026-11-27",
-    "classification": "NEEDS_EVIDENCE",
-    "reason": "Снимок реестра снят Orchestrator (read-only, 41754ad10) и покрывает требуемые §7.4 поля (queue_position/status/updated), но независимого подтверждения Reviewer, что снимок удовлетворяет §7.4, нет. Решение о закрытии административного finding не может быть выдано за Reviewer-одобрение.",
-    "next_action": "Reviewer: одношаговая перепроверка снимка plans/features/embed-identity-compat/evidence/model-swap/registry-snapshot-2026-11-27.json (sha256 7d3d0c29…) на соответствие §7.4 — после этого PM привязывает review-запись с фактическим вердиктом Reviewer. Снимок уже привязан как inspection-доказательство.",
-    "owner": "agent-owned (Reviewer re-check; не QA владельца)",
-    "source": "plans/features/embed-identity-compat/evidence/model-swap/review-delivery-2026-11-27.md#sha256=5a394f09e268e21a7d43bee08e11862038124095d70c4a9451debfe734fcf9bb#7.4",
-    "blocks": "delivery gate этой строки; остальные строки карты не блокирует"
-   }
+   ]
   },
   {
    "source_id": "M00001",
@@ -5169,7 +5171,7 @@
    }
   },
   "findings_resolution": {
-   "F1": "IDENT-05/IDENT-06/CANARY-02 переформулированы по поправке владельца 2026-11-24 §1 (детали — поле строки reformulated_2026_11_27); digest пересчитан, старые доказательства не переносились.",
+   "F1": "IDENT-05/IDENT-06/CANARY-02 переформулированы по поправке владельца 2026-11-24 §1; после ревью r2 приняты дословные тексты §3.1–3.3 аддендума review-delivery-2026-11-27-r2.md (sha256 d7991fd3…) — замена без правок, digest'ы совпали с заявленными Reviewer.",
    "F2": "DEC-07 → disposition=duplicate + superseded_by [SIMPL-01, SIMPL-03, SIMPL-04]; evidence сохранён как история.",
    "F3": "verdict APPROVED_FOR_* нормализован в 'Approved' с сохранением verdict_raw; у MODEL-SWAP-записей добавлен observation.",
    "F4": "artifact_sha256 пересчитаны на фактическое содержимое checkout (artifact_sha256_at_run сохраняет дайджест прогона); файл, отсутствующий в planning-tree, помечен artifact_scope=release_line_only.",
@@ -5191,8 +5193,8 @@
   },
   "counts": {
    "required_rows": 70,
-   "verified": 66,
-   "needs_evidence": 4,
+   "verified": 67,
+   "needs_evidence": 3,
    "blocked": 0,
    "duplicate": 1
   },
@@ -5201,11 +5203,6 @@
     "status": "REVIEW",
     "reason": "report.md §2/§3 всё ещё содержат устаревшие утверждения («insufficient → не активируем», «сохранённые эталоны только при space16==space_now и conn16==conn_now»); addendum по фактическому поведению SIMPL не написан (review-delivery §7.3 ACC-13, §4 — report.md переписан без аддендума).",
     "next_action": "Builder: дописать addendum/абзац §2/§3 report.md по MSI-эталонам без canary; Reviewer — проверить addendum; затем пересчитать artifact_sha256 и привязать artifact к e3467ccb7."
-   },
-   "GOV-07": {
-    "status": "REVIEW",
-    "reason": "Снимок реестра снят Orchestrator (read-only, 41754ad10) и покрывает требуемые §7.4 поля (queue_position/status/updated), но независимого подтверждения Reviewer, что снимок удовлетворяет §7.4, нет. Решение о закрытии административного finding не может быть выдано за Reviewer-одобрение.",
-    "next_action": "Reviewer: одношаговая перепроверка снимка plans/features/embed-identity-compat/evidence/model-swap/registry-snapshot-2026-11-27.json (sha256 7d3d0c29…) на соответствие §7.4 — после этого PM привязывает review-запись с фактическим вердиктом Reviewer. Снимок уже привязан как inspection-доказательство."
    },
    "MODEL-SWAP-01": {
     "status": "READY_FOR_LIVE",
