@@ -1411,8 +1411,20 @@
       "acceptance": "Явный `фактчек` по Reply, пересылке, caption, ссылке, видео, альбому или связанной реплике восстанавливает реальный предмет проверки и не отказывает из-за поверхностного отсутствия подходящего текста.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10782,
       "covered_by": [
         {
@@ -1429,7 +1441,15 @@
           "sufficiency": "partial",
           "delta": "RC-MED-ALL-ROUTES требует одинаковой политики на всех входах, но не перечисляет caption/ссылку/видео."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00045",
@@ -1870,8 +1890,20 @@
       "acceptance": "Целевая публикация разбирается по реальным Telegram-якорям (chat_id, tg_message_id, reply_to, forwarded origin, URL, caption, альбом, provenance медиа-элемента), а не по ближайшей новости с общими словами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10851,
       "covered_by": [
         {
@@ -1888,7 +1920,15 @@
           "sufficiency": "partial",
           "delta": "RC-TGT-EXPLICIT-HINT задаёт уточнение предмета проверки, не структуру якорей."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00114",
@@ -1902,8 +1942,20 @@
       "acceptance": "Явная команда `фактчек` работает как раньше, а произвольная человеческая просьба о проверке обрабатывается смысловым L1 без новых обязательных слов и без нового набора регулярок.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10852,
       "covered_by": [
         {
@@ -1920,7 +1972,15 @@
           "sufficiency": "partial",
           "delta": "FCV-ORD-01 запрещает дублировать маршруты, но не задаёт допуск неявной просьбы."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00115",
@@ -1934,8 +1994,20 @@
       "acceptance": "Reply на реплику с намёком или местоимением разрешается в оригинальную публикацию через существующий контекст, и ответ о чужом видео/цели не воспроизводится.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10853,
       "covered_by": [
         {
@@ -1945,7 +2017,15 @@
           "sufficiency": "partial",
           "delta": "покрывает медиа-зависимость по реальному Reply/forward; разрешение намёка/местоимения в оригинал — дельта."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00116",
@@ -1959,8 +2039,20 @@
       "acceptance": "Если тезис содержится в caption или теле пересылки, сбой распознавания картинки ограничивает только медиа-часть, а текстовая атрибуция проверяется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10854,
       "covered_by": [
         {
@@ -1977,7 +2069,15 @@
           "sufficiency": "partial",
           "delta": "FCP-03 про дубли между текстом и OCR."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00117",
@@ -1991,8 +2091,20 @@
       "acceptance": "Отсутствие подписи не превращается в отсутствие тезиса, пока Media Ready/Vision не завершены: ожидающее намерение сохраняется, при окончательной недоступности отказ честный и относится только к медиа-части.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10855,
       "covered_by": [
         {
@@ -2002,7 +2114,15 @@
           "sufficiency": "partial",
           "delta": "RC-S041 покрывает отложенный фактчек через рестарт, но не разделение «нет подписи» и «нет тезиса» до завершения Vision."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00118",
@@ -2016,8 +2136,20 @@
       "acceptance": "Публичная персона и одноимённый участник чата различаются: участник сопоставляется по UID, совпадение строки имени не создаёт связь, и ник не становится подтверждением публичного заявления.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10856,
       "covered_by": [
         {
@@ -2027,7 +2159,15 @@
           "sufficiency": "partial",
           "delta": "запрещает соседний разговор как подтверждение; отождествление публичной персоны с одноимённым участником и UID-правило — дельта (ядро инцидента)."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00120",
@@ -2825,8 +2965,20 @@
       "acceptance": "Учитывается весь альбом с индивидуальными якорями и порядком сообщений, а текст, скрин или изображение с повтором одного тезиса считается одним claim, а не тремя независимыми доказательствами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "review",
+          "verdict": "APPROVED_FOR_RELEASE",
+          "reviewer_role": "Reviewer",
+          "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+          "candidate_commit": "70e03c97f0f76d73c9c0203f66583d61cb2bff46",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
+          "observation": "Ревью подтвердило закрытие F1 собственными пробами: [71,72,73] при Reply на 71 и на 73, [71,72] для двух тезисов с Reply на 72, [71,72,73,74] для четырёх носителей; claim_count не менялся; мутации X3/X2/X4/M4/M5 убиты; B1 durable-случай исправлен, same-turn окно деградирует целиком и строкой не наблюдается.",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md",
+          "artifact_sha256": "cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce"
+        }
+      ],
       "current_task_line": 10904,
       "covered_by": [
         {
@@ -2843,7 +2995,15 @@
           "sufficiency": "partial",
           "delta": "FCP-02 устраняет дубли между текстом, OCR и анализом."
         }
-      ]
+      ],
+      "postrelease_wait": {
+        "nonblocking": true,
+        "reason": "Реализация и независимое ревью r2 пройдены на кандидате 70e03c97f: анкоры всех носителей по возрастанию, TP1..TP8, паритет флагов, 30 тестов среза, мутации убиты. Остаётся пост-деплойная проверка на выложенном SHA: одна трасса factcheck_target на вход, корректные target/provenance/anchors и честные состояния.",
+        "trigger": "Выпуск 2.58.257 с FCT-S2 выложен на production.",
+        "next_check": "Read-only: трасса factcheck_target на реальном входе содержит target_chat_id, hint_resolution, identity kind, forward origin, claim_count и claim_anchor_ids по возрастанию; legacy и v2 дают одинаковые поля.",
+        "owner": "agents",
+        "contract_ref": "FCT-S2-TARGET: FCT-022/101..106/701"
+      }
     },
     {
       "source_id": "L00167",
