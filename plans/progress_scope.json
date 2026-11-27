@@ -6055,7 +6055,7 @@
    "id": "fc-trust-01",
    "ticket": "FC-TRUST-01",
    "title": "Достоверный фактчек: семантический поиск, доказательства, вердикт и публикация",
-   "status": "PENDING",
+   "status": "BUILDING",
    "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
    "source_sha256": "7E25F03E5DAC117659643144BDA18CA5E4984E781583142952C6B311E401F041",
    "maps": [
@@ -6068,7 +6068,7 @@
    "priority": "P0",
    "position_status": "active",
    "blocker_sources": {},
-   "execution_state": "in_progress",
+   "execution_state": "building",
    "position_basis": "owner decision",
    "queue_note": "owner ordered it after both quantum and self-diagnostics",
    "queue_history": [
@@ -6085,8 +6085,8 @@
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
    ],
-   "active_work": " | 2026-11-27 dependency check (readiness artifact sha256 f96a16e48800317488b438a8c832d7aef090a6e84f38bc6b60311fc85b5a9fe8): dependency marked satisfied - the FC map has 161 rows and VMQ/self-diag appear only in FCT-209 (owner ordering) and FCT-224 (regression ban); no mandatory FC row consumes a VMQ/self-diag capability, so the blocker was procedural. Delivered and confirmed: MAN-Q-07 VERIFIED on production c974d3b81, QRNG child map 27 VERIFIED / 9 live / 3 external IBM, SD1-D6-16 and D6-19/D6-20 delivered. First slice FCT-S2-TARGET (FCT-022/101-106/701) with precursors FCT-S0-CAUSE and an Architect freeze of FCT-S1-CONTRACT. S1 freeze dispatched: the normative factcheck pipeline (three paths exist today), reply-hint to original resolution, caption/forward precedence over Vision, album element anchors with one claim per repeated thesis, UID instead of display name, and chat text not treated as external evidence.",
-   "updated": "2026-11-27T17:25:00+12:00"
+   "active_work": " | 2026-11-27 dependency check (readiness artifact sha256 f96a16e48800317488b438a8c832d7aef090a6e84f38bc6b60311fc85b5a9fe8): dependency marked satisfied - the FC map has 161 rows and VMQ/self-diag appear only in FCT-209 (owner ordering) and FCT-224 (regression ban); no mandatory FC row consumes a VMQ/self-diag capability, so the blocker was procedural. Delivered and confirmed: MAN-Q-07 VERIFIED on production c974d3b81, QRNG child map 27 VERIFIED / 9 live / 3 external IBM, SD1-D6-16 and D6-19/D6-20 delivered. First slice FCT-S2-TARGET (FCT-022/101-106/701) with precursors FCT-S0-CAUSE and an Architect freeze of FCT-S1-CONTRACT. S1 freeze dispatched: the normative factcheck pipeline (three paths exist today), reply-hint to original resolution, caption/forward precedence over Vision, album element anchors with one claim per repeated thesis, UID instead of display name, and chat text not treated as external evidence. | 2026-11-27 FCT-S1 contract frozen (artifact sha256 29a29052): one ingress, normative v2 executor with temporal parity when the flag is off, TP1..TP8 target precedence, normalized-segment dedup with claim_count=1 and ordered anchors, no new flag, and 13 reviewer mutations. The Architect corrected two readiness errors: the code anchors belong to the deployed SHA (factcheck.py is 1363 lines there, not the 544-line planning copy) and factcheck_service.py does overlap S4, so the sequence and symbol split carry the separation. Builder implementation of FCT-S2-TARGET dispatched on feat/fct-s2-target from c974d3b81.",
+   "updated": "2026-11-27T17:40:00+12:00"
   },
   {
    "id": "web-search-quality-01",
