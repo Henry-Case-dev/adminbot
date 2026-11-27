@@ -1,0 +1,80 @@
+{
+ "390": {
+  "stateRect": {
+   "top": 1493.1,
+   "bottom": 1507.1,
+   "h": 14
+  },
+  "openRect": {
+   "top": 1507.1,
+   "bottom": 1531.1,
+   "h": 24,
+   "x": 304.5
+  },
+  "footerTop": 1507.1,
+  "stateHits": {
+   "top": null,
+   "center": null,
+   "bottom": null,
+   "leftThird": null
+  },
+  "stateTitle": "Включено · измерение не подтверждено",
+  "clickStateCenter": {
+   "before": "/modules",
+   "after": "/modules/experience"
+  },
+  "errors": []
+ },
+ "320": {
+  "stateRect": {
+   "top": 1493.1,
+   "bottom": 1507.1,
+   "h": 14
+  },
+  "openRect": {
+   "top": 1507.1,
+   "bottom": 1531.1,
+   "h": 24,
+   "x": 234.5
+  },
+  "footerTop": 1507.1,
+  "stateHits": {
+   "top": null,
+   "center": null,
+   "bottom": null,
+   "leftThird": null
+  },
+  "stateTitle": "Включено · измерение не подтверждено",
+  "clickStateCenter": {
+   "before": "/modules",
+   "after": "/modules/experience"
+  },
+  "errors": []
+ },
+ "1440": {
+  "stateRect": {
+   "top": 655,
+   "bottom": 671,
+   "h": 16
+  },
+  "openRect": {
+   "top": 675,
+   "bottom": 699,
+   "h": 24,
+   "x": 742.5
+  },
+  "footerTop": 673,
+  "stateHits": {
+   "top": "SPAN.module-state-value",
+   "center": "SPAN.module-state-value",
+   "bottom": "SPAN.module-state-value",
+   "leftThird": "SPAN.module-state-value"
+  },
+  "stateTitle": "Включено · измерение не подтверждено",
+  "clickStateCenter": {
+   "before": "/modules",
+   "after": "/modules/experience"
+  },
+  "errors": []
+ }
+}

@@ -1,0 +1,2429 @@
+{
+ "390": {
+  "vw": 390,
+  "sw": 390,
+  "cards": [
+   {
+    "id": "mod_summary",
+    "w": 374,
+    "h": 161.7,
+    "state": "Работает",
+    "stateSW": 49,
+    "stateCW": 49,
+    "lbl": "Формировать сводки в этом чате",
+    "lblSW": 168,
+    "lblCW": 168,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_direct",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Отвечать в этом чате",
+    "lblSW": 107,
+    "lblCW": 107,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_factcheck",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Проверять факты в этом чате",
+    "lblSW": 149,
+    "lblCW": 149,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_search",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · сейчас не работает: нет провайдера",
+    "stateSW": 265,
+    "stateCW": 265,
+    "lbl": "Искать в интернете для этого чата",
+    "lblSW": 173,
+    "lblCW": 173,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_web",
+    "w": 374,
+    "h": 161.7,
+    "state": "Выключено",
+    "stateSW": 64,
+    "stateCW": 64,
+    "lbl": "Открывать веб-страницы для этого чата",
+    "lblSW": 203,
+    "lblCW": 203,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_stories",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Показывать истории в этом чате",
+    "lblSW": 165,
+    "lblCW": 165,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_experience",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Учиться на опыте этого чата",
+    "lblSW": 143,
+    "lblCW": 143,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_embeddings",
+    "w": 374,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Искать в памяти этого чата",
+    "lblSW": 137,
+    "lblCW": 137,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_character",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать характер в этом чате",
+    "lblSW": 179,
+    "lblCW": 179,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_random",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать случайность в этом чате",
+    "lblSW": 196,
+    "lblCW": 196,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_initiative",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Инициатива в этом чате",
+    "lblSW": 123,
+    "lblCW": 123,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_sleep",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Синтезировать сон для этого чата",
+    "lblSW": 171,
+    "lblCW": 171,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_nostalgia",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Возвращать прошлые события в этом чате",
+    "lblSW": 217,
+    "lblCW": 217,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_transcribe",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать голосовые и видео этого чата",
+    "lblSW": 222,
+    "lblCW": 222,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_video_summary",
+    "w": 374,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Делать выжимки видео для этого чата",
+    "lblSW": 194,
+    "lblCW": 194,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_media_download",
+    "w": 374,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Скачивать медиа по запросам этого чата",
+    "lblSW": 208,
+    "lblCW": 208,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_images",
+    "w": 374,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Генерировать изображения в этом чате",
+    "lblSW": 202,
+    "lblCW": 202,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_vision",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать изображения в этом чате",
+    "lblSW": 200,
+    "lblCW": 200,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_checkup",
+    "w": 374,
+    "h": 161.7,
+    "state": "Включено, но заблокировано аварийным переключателем сервера",
+    "stateSW": 376,
+    "stateCW": 348,
+    "lbl": "Проводить чекап для этого чата",
+    "lblSW": 163,
+    "lblCW": 163,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_budgets",
+    "w": 374,
+    "h": 132,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": null,
+    "lblSW": null,
+    "lblCW": null,
+    "lblH": null,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 70.5,
+      "h": 63.5
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 101,
+      "bottom": 125,
+      "h": 24
+     }
+    ],
+    "cardH": 132,
+    "scrollH": 134,
+    "clientH": 130,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_time",
+    "w": 374,
+    "h": 132,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": "Без тумблера: значение задаётся на странице модуля",
+    "lblSW": 271,
+    "lblCW": 271,
+    "lblH": 13.2,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 54.7,
+      "h": 47.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 101,
+      "bottom": 125,
+      "h": 24
+     }
+    ],
+    "cardH": 132,
+    "scrollH": 134,
+    "clientH": 130,
+    "overflowStyle": "visible"
+   }
+  ],
+  "errors": [],
+  "stressLongState": {
+   "cardH": 161.7,
+   "before": 161.7,
+   "stateH": 14,
+   "sw": 573,
+   "cw": 348,
+   "cardScroll": 4
+  },
+  "stressLongState320": {
+   "cardH": 146.7,
+   "before": 146.7,
+   "stateH": 14,
+   "sw": 573,
+   "cw": 348,
+   "cardScroll": 4
+  }
+ },
+ "320": {
+  "vw": 320,
+  "sw": 320,
+  "cards": [
+   {
+    "id": "mod_summary",
+    "w": 304,
+    "h": 161.7,
+    "state": "Работает",
+    "stateSW": 49,
+    "stateCW": 49,
+    "lbl": "Формировать сводки в этом чате",
+    "lblSW": 168,
+    "lblCW": 168,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_direct",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Отвечать в этом чате",
+    "lblSW": 107,
+    "lblCW": 107,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_factcheck",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Проверять факты в этом чате",
+    "lblSW": 149,
+    "lblCW": 149,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_search",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · сейчас не работает: нет провайдера",
+    "stateSW": 265,
+    "stateCW": 265,
+    "lbl": "Искать в интернете для этого чата",
+    "lblSW": 173,
+    "lblCW": 173,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_web",
+    "w": 304,
+    "h": 161.7,
+    "state": "Выключено",
+    "stateSW": 64,
+    "stateCW": 64,
+    "lbl": "Открывать веб-страницы для этого чата",
+    "lblSW": 203,
+    "lblCW": 203,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_stories",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Показывать истории в этом чате",
+    "lblSW": 165,
+    "lblCW": 165,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_experience",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Учиться на опыте этого чата",
+    "lblSW": 143,
+    "lblCW": 143,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_embeddings",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Искать в памяти этого чата",
+    "lblSW": 137,
+    "lblCW": 137,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_character",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать характер в этом чате",
+    "lblSW": 179,
+    "lblCW": 179,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_random",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать случайность в этом чате",
+    "lblSW": 196,
+    "lblCW": 196,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_initiative",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Инициатива в этом чате",
+    "lblSW": 123,
+    "lblCW": 123,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_sleep",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Синтезировать сон для этого чата",
+    "lblSW": 171,
+    "lblCW": 171,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_nostalgia",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Возвращать прошлые события в этом чате",
+    "lblSW": 217,
+    "lblCW": 217,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_transcribe",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать голосовые и видео этого чата",
+    "lblSW": 222,
+    "lblCW": 222,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_video_summary",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Делать выжимки видео для этого чата",
+    "lblSW": 194,
+    "lblCW": 194,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_media_download",
+    "w": 304,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Скачивать медиа по запросам этого чата",
+    "lblSW": 208,
+    "lblCW": 208,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_images",
+    "w": 304,
+    "h": 146.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Генерировать изображения в этом чате",
+    "lblSW": 202,
+    "lblCW": 202,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 115.7,
+      "h": 108.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 115.7,
+      "bottom": 139.7,
+      "h": 24
+     }
+    ],
+    "cardH": 146.7,
+    "scrollH": 149,
+    "clientH": 145,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_vision",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать изображения в этом чате",
+    "lblSW": 200,
+    "lblCW": 200,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_checkup",
+    "w": 304,
+    "h": 161.7,
+    "state": "Включено, но заблокировано аварийным переключателем сервера",
+    "stateSW": 376,
+    "stateCW": 278,
+    "lbl": "Проводить чекап для этого чата",
+    "lblSW": 163,
+    "lblCW": 163,
+    "lblH": 13.2,
+    "tristateH": [
+     44
+    ],
+    "btnH": [
+     44,
+     44,
+     44
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 130.7,
+      "h": 123.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 130.7,
+      "bottom": 154.7,
+      "h": 24
+     }
+    ],
+    "cardH": 161.7,
+    "scrollH": 164,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_budgets",
+    "w": 304,
+    "h": 132,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": null,
+    "lblSW": null,
+    "lblCW": null,
+    "lblH": null,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 70.5,
+      "h": 63.5
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 101,
+      "bottom": 125,
+      "h": 24
+     }
+    ],
+    "cardH": 132,
+    "scrollH": 134,
+    "clientH": 130,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_time",
+    "w": 304,
+    "h": 132,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": "Без тумблера: значение задаётся на странице модуля",
+    "lblSW": 271,
+    "lblCW": 271,
+    "lblH": 13.2,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 7,
+      "bottom": 69.7,
+      "h": 62.7
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 101,
+      "bottom": 125,
+      "h": 24
+     }
+    ],
+    "cardH": 132,
+    "scrollH": 134,
+    "clientH": 130,
+    "overflowStyle": "visible"
+   }
+  ],
+  "errors": [],
+  "stressLongState": {
+   "cardH": 161.7,
+   "before": 161.7,
+   "stateH": 14,
+   "sw": 573,
+   "cw": 278,
+   "cardScroll": 4
+  },
+  "stressLongState320": {
+   "cardH": 161.7,
+   "before": 161.7,
+   "stateH": 14,
+   "sw": 573,
+   "cw": 278,
+   "cardScroll": 4
+  }
+ },
+ "1440": {
+  "vw": 1440,
+  "sw": 1440,
+  "cards": [
+   {
+    "id": "mod_summary",
+    "w": 286,
+    "h": 162.1,
+    "state": "Работает",
+    "stateSW": 49,
+    "stateCW": 49,
+    "lbl": "Формировать сводки в этом чате",
+    "lblSW": 168,
+    "lblCW": 168,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_direct",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Отвечать в этом чате",
+    "lblSW": 107,
+    "lblCW": 107,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_factcheck",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Проверять факты в этом чате",
+    "lblSW": 149,
+    "lblCW": 149,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_search",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · сейчас не работает: нет провайдера",
+    "stateSW": 265,
+    "stateCW": 260,
+    "lbl": "Искать в интернете для этого чата",
+    "lblSW": 173,
+    "lblCW": 173,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_web",
+    "w": 286,
+    "h": 162.1,
+    "state": "Выключено",
+    "stateSW": 64,
+    "stateCW": 64,
+    "lbl": "Открывать веб-страницы для этого чата",
+    "lblSW": 203,
+    "lblCW": 203,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_stories",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Показывать истории в этом чате",
+    "lblSW": 165,
+    "lblCW": 165,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_experience",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Учиться на опыте этого чата",
+    "lblSW": 143,
+    "lblCW": 143,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_embeddings",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Искать в памяти этого чата",
+    "lblSW": 137,
+    "lblCW": 137,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_character",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать характер в этом чате",
+    "lblSW": 179,
+    "lblCW": 179,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_random",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Использовать случайность в этом чате",
+    "lblSW": 196,
+    "lblCW": 196,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_initiative",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Инициатива в этом чате",
+    "lblSW": 123,
+    "lblCW": 123,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_sleep",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Синтезировать сон для этого чата",
+    "lblSW": 171,
+    "lblCW": 171,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_nostalgia",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Возвращать прошлые события в этом чате",
+    "lblSW": 217,
+    "lblCW": 217,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_transcribe",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать голосовые и видео этого чата",
+    "lblSW": 222,
+    "lblCW": 222,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_video_summary",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Делать выжимки видео для этого чата",
+    "lblSW": 194,
+    "lblCW": 194,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_media_download",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Скачивать медиа по запросам этого чата",
+    "lblSW": 208,
+    "lblCW": 208,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_images",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Генерировать изображения в этом чате",
+    "lblSW": 202,
+    "lblCW": 202,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 106.9,
+      "h": 95.9
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_vision",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено · измерение не подтверждено",
+    "stateSW": 226,
+    "stateCW": 226,
+    "lbl": "Распознавать изображения в этом чате",
+    "lblSW": 200,
+    "lblCW": 200,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_checkup",
+    "w": 286,
+    "h": 162.1,
+    "state": "Включено, но заблокировано аварийным переключателем сервера",
+    "stateSW": 376,
+    "stateCW": 260,
+    "lbl": "Проводить чекап для этого чата",
+    "lblSW": 163,
+    "lblCW": 163,
+    "lblH": 13.2,
+    "tristateH": [
+     24
+    ],
+    "btnH": [
+     22,
+     22,
+     22
+    ],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 123.1,
+      "h": 112.1
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_budgets",
+    "w": 286,
+    "h": 162.1,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": null,
+    "lblSW": null,
+    "lblCW": null,
+    "lblH": null,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 80.9,
+      "h": 69.9
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   },
+   {
+    "id": "mod_time",
+    "w": 286,
+    "h": 162.1,
+    "state": null,
+    "stateSW": null,
+    "stateCW": null,
+    "lbl": "Без тумблера: значение задаётся на странице модуля",
+    "lblSW": 260,
+    "lblCW": 260,
+    "lblH": 26.4,
+    "tristateH": [],
+    "btnH": [],
+    "kids": [
+     {
+      "cls": "module-card-body",
+      "top": 11,
+      "bottom": 91.3,
+      "h": 80.3
+     },
+     {
+      "cls": "module-card-footer",
+      "top": 125.1,
+      "bottom": 151.1,
+      "h": 26
+     }
+    ],
+    "cardH": 162.1,
+    "scrollH": 160,
+    "clientH": 160,
+    "overflowStyle": "visible"
+   }
+  ],
+  "errors": [],
+  "stressLongState": {
+   "cardH": 162.1,
+   "before": 162.1,
+   "stateH": 16,
+   "sw": 573,
+   "cw": 260,
+   "cardScroll": 0
+  },
+  "stressLongState320": {
+   "cardH": 162.1,
+   "before": 162.1,
+   "stateH": 16,
+   "sw": 573,
+   "cw": 260,
+   "cardScroll": 0
+  }
+ }
+}

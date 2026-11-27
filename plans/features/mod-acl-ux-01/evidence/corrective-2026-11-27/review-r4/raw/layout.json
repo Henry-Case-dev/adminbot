@@ -1,0 +1,248 @@
+{
+ "390": {
+  "cardH": 161.69,
+  "cardW": 374,
+  "title": {
+   "top": 7,
+   "bottom": 24.5,
+   "h": 17.5,
+   "w": 340,
+   "fs": "14px",
+   "lh": "17.5px",
+   "text": "Опыт и уроки"
+  },
+  "phrase": {
+   "top": 24.5,
+   "bottom": 54.5,
+   "h": 30,
+   "w": 340,
+   "fs": "12px",
+   "lh": "15px",
+   "text": "Запоминает удачные и неудачные действия и использует провере"
+  },
+  "label": {
+   "top": 56.5,
+   "bottom": 69.69,
+   "h": 13.19,
+   "w": 143,
+   "fs": "11px",
+   "lh": "13.2px",
+   "text": "Учиться на опыте этого чата"
+  },
+  "state": {
+   "top": 116.69,
+   "bottom": 130.69,
+   "h": 14,
+   "w": 226.3,
+   "fs": "12px",
+   "lh": "14px",
+   "text": "Включено · измерение не подтверждено"
+  },
+  "footer": {
+   "top": 130.69,
+   "bottom": 154.69,
+   "h": 24,
+   "w": 348,
+   "fs": "16px",
+   "lh": "24px",
+   "text": "Часть «Памяти»\nПроверено: 17.11.2026, 22:00:00\nОткрыть"
+  },
+  "open": {
+   "top": 130.69,
+   "bottom": 154.69,
+   "h": 24,
+   "w": 64.48,
+   "fs": "12px",
+   "lh": "16px",
+   "text": "Открыть"
+  },
+  "btn": {
+   "h": 44,
+   "w": 69.19,
+   "top": 70.69,
+   "bottom": 114.69
+  },
+  "tristate": {
+   "h": 44,
+   "top": 70.69,
+   "bottom": 114.69
+  },
+  "footerTop": 130.69,
+  "gaps": {
+   "titleToPhrase": 0,
+   "phraseToControl": 2,
+   "labelToPill": 1,
+   "pillToState": 2,
+   "stateToFooter": 0
+  },
+  "overlaps": {
+   "phraseLabel": false,
+   "pillLabel": false,
+   "pillState": false
+  }
+ },
+ "320": {
+  "cardH": 161.69,
+  "cardW": 304,
+  "title": {
+   "top": 7,
+   "bottom": 24.5,
+   "h": 17.5,
+   "w": 270,
+   "fs": "14px",
+   "lh": "17.5px",
+   "text": "Опыт и уроки"
+  },
+  "phrase": {
+   "top": 24.5,
+   "bottom": 54.5,
+   "h": 30,
+   "w": 270,
+   "fs": "12px",
+   "lh": "15px",
+   "text": "Запоминает удачные и неудачные действия и использует провере"
+  },
+  "label": {
+   "top": 56.5,
+   "bottom": 69.69,
+   "h": 13.19,
+   "w": 143,
+   "fs": "11px",
+   "lh": "13.2px",
+   "text": "Учиться на опыте этого чата"
+  },
+  "state": {
+   "top": 116.69,
+   "bottom": 130.69,
+   "h": 14,
+   "w": 226.3,
+   "fs": "12px",
+   "lh": "14px",
+   "text": "Включено · измерение не подтверждено"
+  },
+  "footer": {
+   "top": 130.69,
+   "bottom": 154.69,
+   "h": 24,
+   "w": 278,
+   "fs": "16px",
+   "lh": "24px",
+   "text": "Часть «Памяти»\nПроверено: 17.11.2026, 22:00:00\nОткрыть"
+  },
+  "open": {
+   "top": 130.69,
+   "bottom": 154.69,
+   "h": 24,
+   "w": 64.48,
+   "fs": "12px",
+   "lh": "16px",
+   "text": "Открыть"
+  },
+  "btn": {
+   "h": 44,
+   "w": 69.19,
+   "top": 70.69,
+   "bottom": 114.69
+  },
+  "tristate": {
+   "h": 44,
+   "top": 70.69,
+   "bottom": 114.69
+  },
+  "footerTop": 130.69,
+  "gaps": {
+   "titleToPhrase": 0,
+   "phraseToControl": 2,
+   "labelToPill": 1,
+   "pillToState": 2,
+   "stateToFooter": 0
+  },
+  "overlaps": {
+   "phraseLabel": false,
+   "pillLabel": false,
+   "pillState": false
+  }
+ },
+ "1440": {
+  "cardH": 162.06,
+  "cardW": 286,
+  "title": {
+   "top": 11,
+   "bottom": 28.5,
+   "h": 17.5,
+   "w": 252,
+   "fs": "14px",
+   "lh": "17.5px",
+   "text": "Опыт и уроки"
+  },
+  "phrase": {
+   "top": 28.5,
+   "bottom": 60.88,
+   "h": 32.38,
+   "w": 252,
+   "fs": "12px",
+   "lh": "16.2px",
+   "text": "Запоминает удачные и неудачные действия и использует провере"
+  },
+  "label": {
+   "top": 64.88,
+   "bottom": 78.06,
+   "h": 13.19,
+   "w": 143,
+   "fs": "11px",
+   "lh": "13.2px",
+   "text": "Учиться на опыте этого чата"
+  },
+  "state": {
+   "top": 107.06,
+   "bottom": 123.06,
+   "h": 16,
+   "w": 226.3,
+   "fs": "12px",
+   "lh": "16px",
+   "text": "Включено · измерение не подтверждено"
+  },
+  "footer": {
+   "top": 125.06,
+   "bottom": 151.06,
+   "h": 26,
+   "w": 260,
+   "fs": "16px",
+   "lh": "24px",
+   "text": "Часть «Памяти»\nПроверено: 17.11.2026, 22:00:00\nОткрыть"
+  },
+  "open": {
+   "top": 127.06,
+   "bottom": 151.06,
+   "h": 24,
+   "w": 64.48,
+   "fs": "12px",
+   "lh": "16px",
+   "text": "Открыть"
+  },
+  "btn": {
+   "h": 22,
+   "w": 64.19,
+   "top": 80.06,
+   "bottom": 102.06
+  },
+  "tristate": {
+   "h": 24,
+   "top": 79.06,
+   "bottom": 103.06
+  },
+  "footerTop": 125.06,
+  "gaps": {
+   "titleToPhrase": 0,
+   "phraseToControl": 4,
+   "labelToPill": 2,
+   "pillToState": 5,
+   "stateToFooter": 2
+  },
+  "overlaps": {
+   "phraseLabel": false,
+   "pillLabel": false,
+   "pillState": false
+  }
+ }
+}
