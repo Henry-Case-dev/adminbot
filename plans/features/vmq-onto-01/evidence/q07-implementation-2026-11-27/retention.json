@@ -1,0 +1,14 @@
+{
+  "schema": 2,
+  "unit": "q07-field-stats",
+  "note": "Exact retention for the Q-07 candidate worktree, verified with workflow_housekeeping.py unit-check --retention-file.",
+  "cleanup_retained": [
+    {
+      "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d-0049402c",
+      "owner": "builder:q07-field-stats",
+      "reason": "active candidate branch feat/vmq-q07-field-stats (tip c7e6e95a3) awaiting independent review and deploy; working tree clean, runs and scratch already disposed",
+      "evidence": "plans/features/vmq-onto-01/evidence/q07-implementation-2026-11-27/index.md",
+      "next_event": "after independent review and deploy/rollback of Q-07"
+    }
+  ]
+}

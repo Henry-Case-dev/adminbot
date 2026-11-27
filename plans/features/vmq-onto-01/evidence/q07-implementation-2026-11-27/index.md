@@ -247,3 +247,9 @@ Revert шести аддитивных путей — в данных откат
 `HERE`; в репозитории прогонять их не нужно — результат зафиксирован в этом каталоге
 (`ui-result.json`, `shots/*.png`).
 
+Битые скретч-БД и отладочные снимки удалены; рабочие каталоги прогонов закрыты
+(`run-close`), detached base-RED worktree снят и его регистрация закрыта (`unit-close
+q07-base-red`, `cleanup_complete=true`). Кандидатный worktree сохранён для ревью/деплоя —
+точная запись удержания в `retention.json` (`unit-check --retention-file`, `0` unaccounted).
+
+
