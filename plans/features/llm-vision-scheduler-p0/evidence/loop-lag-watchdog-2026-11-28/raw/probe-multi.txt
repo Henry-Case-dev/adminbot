@@ -1,0 +1,4 @@
+﻿MULTI: records=4 triggers=4 suppressed=12 chars=[2212, 2212, 2212, 2212]
+no growth (max-min<=2048): True
+DOUBLE-START: first_is_none=False second_is_none=False distinct=True threads=2
+after stop threads: 0

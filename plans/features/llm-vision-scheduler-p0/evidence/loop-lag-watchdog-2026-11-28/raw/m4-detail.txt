@@ -1,0 +1,49 @@
+﻿EXIT 1
+FAILURES ===================================
+__________ test_blocked_loop_reports_nonzero_lag_and_thread_snapshot __________
+
+caplog = <_pytest.logging.LogCaptureFixture object at 0x0000023283E23860>
+
+    @pytest.mark.asyncio
+    async def test_blocked_loop_reports_nonzero_lag_and_thread_snapshot(caplog):
+        caplog.set_level(logging.WARNING, logger=llw.__name__)
+        watchdog = llw.LoopLagWatchdog(
+            threshold_s=0.3, min_interval_s=60.0, tick_s=0.05)
+        assert watchdog.start() is True, "╤Б╤В╨╛╤А╨╛╨╢ ╨╜╨╡ ╤Б╤В╨░╤А╤В╨╛╨▓╨░╨╗ ╨▓ ╨░╨║╤В╨╕╨▓╨╜╨╛╨╝ loop"
+        try:
+            await asyncio.sleep(0.15)   # ╨▒╨░╨╖╨╛╨▓╤Л╨╡ ╤В╨╕╨║╨╕ ╨┤╨╛ ╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨║╨╕
+            time.sleep(2.0)             # ╤Б╨╕╨╜╤Е╤А╨╛╨╜╨╜╨░╤П ╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨║╨░ event loop
+            await asyncio.sleep(0.3)    # ╨┤╨░╤В╤М ╤Б╤А╨░╨▒╨╛╤В╨░╤В╤М ╨┐╤А╨╛╤Б╤А╨╛╤З╨╡╨╜╨╜╨╛╨╝╤Г ╤В╨░╨╣╨╝╨╡╤А╤Г
+        finally:
+            watchdog.stop()
+    
+        records = _lag_records(caplog)
+        assert len(records) == 1, (
+            f"╨╛╨╢╨╕╨┤╨░╨╗╨╛╤Б╤М ╨╛╨┤╨╜╨╛ ╤Б╤А╨░╨▒╨░╤В╤Л╨▓╨░╨╜╨╕╨╡ ╨╜╨░ ╨╛╨┤╨╜╤Г ╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨║╤Г, ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╛ "
+            f"{len(records)} (ticks={watchdog.ticks})")
+        record = records[0]
+        assert record.levelno == logging.WARNING
+        assert record.loop_lag_threshold_ms == 300
+        assert record.loop_lag_ms > 0, "╨┤╨╗╨╕╤В╨╡╨╗╤М╨╜╨╛╤Б╤В╤М ╨╗╨░╨│╨░ ╨╜╨╡ ╨╖╨░╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╜╨░"
+        assert record.loop_lag_ms >= 300, (
+            f"╨╖╨░╤Д╨╕╨║╤Б╨╕╤А╨╛╨▓╨░╨╜ ╨╗╨░╨│ {record.loop_lag_ms} ms ╨╜╨╕╨╢╨╡ ╨┐╨╛╤А╨╛╨│╨░")
+        snapshot = _snapshot_of(record)
+        assert record.loop_lag_snapshot_chars > 0
+        assert "Thread" in snapshot, "╤Б╨╜╨╕╨╝╨╛╨║ ╨╜╨╡ ╤Б╨╛╨┤╨╡╤А╨╢╨╕╤В ╨┐╨╛╤В╨╛╨║╨╛╨▓"
+        assert "File \"" in snapshot, "╤Б╨╜╨╕╨╝╨╛╨║ ╨╜╨╡ ╤Б╨╛╨┤╨╡╤А╨╢╨╕╤В ╨║╨░╨┤╤А╨╛╨▓ ╤Б╤В╨╡╨║╨░"
+        # ╨Ъ╨╗╤О╤З╨╡╨▓╨╛╨╡ ╨┤╨╗╤П F-STALL-01: ╨┤╨░╨╝╨┐ ╤Б╨╜╤П╤В ╨Я╨Ю╨Ъ╨Р loop ╨╖╨░╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨░╨╜, ╨┐╨╛╤Н╤В╨╛╨╝╤Г ╨▓
+        # ╤Б╨╜╨╕╨╝╨║╨╡ ╨╛╤Б╤В╨░╨╗╤Б╤П ╤Б╨░╨╝ ╨▒╨╗╨╛╨║╨╕╤А╤Г╤О╤Й╨╕╨╣ ╨║╨░╨┤╤А (file:line), ╨░ ╨╜╨╡ ╨┐╨╛╤Б╤В╤Л╨┤╨╜╤Л╨╣ ╤Б╤В╨╡╨║.
+>       assert "test_loop_lag_watchdog.py" in snapshot, (
+            "╨▓ ╤Б╨╜╨╕╨╝╨║╨╡ ╨╜╨╡╤В ╨║╨░╨┤╤А╨░ ╤В╨╡╤Б╤В╨░ тАФ ╨┤╨░╨╝╨┐ ╤Б╨╜╤П╤В ╨┐╨╛╤Б╨╗╨╡ ╤А╨░╨╖╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨║╨╕ loop")
+E       AssertionError: ╨▓ ╤Б╨╜╨╕╨╝╨║╨╡ ╨╜╨╡╤В ╨║╨░╨┤╤А╨░ ╤В╨╡╤Б╤В╨░ тАФ ╨┤╨░╨╝╨┐ ╤Б╨╜╤П╤В ╨┐╨╛╤Б╨╗╨╡ ╤А╨░╨╖╨▒╨╗╨╛╨║╨╕╤А╨╛╨▓╨║╨╕ loop
+E       assert 'test_loop_lag_watchdog.py' in '\nCurrent thread 0x0000c0dc (most recent call first):\n  File "C:\\Users\\main\\AppData\\Local\\Temp\\opencode\\rev-l... <module>\n  File "<frozen runpy>", line 88 in _run_code\n  File "<frozen runpy>", line 198 in _run_module_as_main\n\n'
+
+tests\test_loop_lag_watchdog.py:75: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  services.loop_lag_watchdog:loop_lag_watchdog.py:311 loop_lag | lag_ms=359 threshold_ms=300 snapshot_begin
+Current thread 0x0000c0dc (most recent call first):
+  File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\sandbox\services\loop_lag_watchdog.py", line 130 in _faulthandler_snapshot
+  File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\sandbox\services\loop_lag_watchdog.py", line 142 in dump_all_thread_stacks
+  File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\sandbox\services\loop_lag_watchdog.py", line 307 in _report
+  File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\sandb
+restored: True

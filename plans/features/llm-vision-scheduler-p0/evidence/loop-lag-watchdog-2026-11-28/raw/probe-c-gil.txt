@@ -1,0 +1,8 @@
+﻿=== C-GIL sum(range(200M)): block=3.297s records=1 triggers=1
+  lag_ms=3312 chars=2153 emit_during_block=True emit_after_block_by=0.000s
+  snapshot_has_gil_fn_frame=False snapshot_has_probe_file=True
+   > File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\probe_gil_c.py", line 48 in <module>
+=== C-GIL re.sub(30MB): block=1.218s records=1 triggers=1
+  lag_ms=1218 chars=2153 emit_during_block=True emit_after_block_by=0.000s
+  snapshot_has_gil_fn_frame=False snapshot_has_probe_file=True
+   > File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\probe_gil_c.py", line 48 in <module>

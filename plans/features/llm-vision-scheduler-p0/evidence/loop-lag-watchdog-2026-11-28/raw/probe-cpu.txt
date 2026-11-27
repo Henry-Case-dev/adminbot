@@ -1,0 +1,6 @@
+﻿CPU-PURE-PYTHON probe: records=1 triggers=1 ticks=12
+  lag_ms=328 chars=2225 emit_between_block=True emit_after_block_by=-1.516s
+  snapshot_has_busy_frame=True snapshot_has_probe_file=True
+   > File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\probe_cpu_gil.py", line 25 in busy_python
+   > File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\probe_cpu_gil.py", line 35 in main
+   > File "C:\Users\main\AppData\Local\Temp\opencode\rev-llw\probe_cpu_gil.py", line 50 in <module>

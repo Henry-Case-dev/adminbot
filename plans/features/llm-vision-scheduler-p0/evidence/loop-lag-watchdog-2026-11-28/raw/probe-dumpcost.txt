@@ -1,0 +1,2 @@
+﻿threads=21 snapshot_chars=9496 dump_ms min/avg/max = 0.00/3.10/16.00
+snapshot starts: Thread 0x0000635c (most recent call first):

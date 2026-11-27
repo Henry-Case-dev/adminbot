@@ -1,0 +1,22 @@
+﻿.....F...F....F..............................                            [100%]
+================================== FAILURES ===================================
+E   assert 'getattr(request, "mode", "") == "summary" and not hot.get(' in '"""Epic 37 тАФ YouTube handler (R37-4, Section 46.9.1).\n╨а╨╛╤Г╤В╨╡╤А 0e (╨┐╨╛╤Б╨╗╨╡ 0d search, ╨Ф╨Ю 0:admin). ╨в╤А╨╕╨│╨│╨╡╤А: YT-╤В╤А╨╕╨│╨│╨╡╤А-╤Д...(┬з4.2): ╨░╨╜╨░╨╗╨╕╨╖ ╨┐╨╛ ╨╛╨║╨╜╤Г/╨╛╨╢╨╕╨┤╨░╨╜╨╕╤О, ┬л╤Б╨║╨░╤З╨░╨╣┬╗ тАФ ╨╜╨╡ ╨╜╨░╤И╨░ ╨▓╨╡╤В╨║╨░ (4e).\n    return await _handle_unclassified(bot, message)\n'
+C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\llm-vision-scheduler-p0-09bee2fc3ea3-d737cadc\tests\test_round106_ia_smoke.py:102: assert 'getattr(request, "mode", "") == "summary" and not hot.get(' in '"""Epic 37 тАФ YouTube handler (R37-4, Section 46.9.1).\n╨а╨╛╤Г╤В╨╡╤А 0e (╨┐╨╛╤Б╨╗╨╡ 0d search, ╨Ф╨Ю 0:admin). ╨в╤А╨╕╨│╨│╨╡╤А: YT-╤В╤А╨╕╨│╨│╨╡╤А-╤Д...(┬з4.2): ╨░╨╜╨░╨╗╨╕╨╖ ╨┐╨╛ ╨╛╨║╨╜╤Г/╨╛╨╢╨╕╨┤╨░╨╜╨╕╤О, ┬л╤Б╨║╨░╤З╨░╨╣┬╗ тАФ ╨╜╨╡ ╨╜╨░╤И╨░ ╨▓╨╡╤В╨║╨░ (4e).\n    return await _handle_unclassified(bot, message)\n'
+E   ValueError: substring not found
+C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\llm-vision-scheduler-p0-09bee2fc3ea3-d737cadc\tests\test_round106_ia_smoke.py:139: ValueError: substring not found
+E   assert 'role="tabpanel"' not in '<!DOCTYPE h...none; }\n}\n'
+      
+      'role="tabpanel"' is contained here:
+        ="rights" role="tabpanel">
+                            <div v-if="!selectedRole()" class="roles-state text-sm text-gray-500 py-4">
+                              ╨Т╤Л╨▒╨╡╤А╨╕╤В╨╡ ╤А╨╛╨╗╤М ╤Б╨╗╨╡╨▓╨░.
+                            </div>
+                            <template v-else>...
+      
+      ...Full output truncated (18603 lines hidden), use '-vv' to show
+C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\llm-vision-scheduler-p0-09bee2fc3ea3-d737cadc\tests\test_round106_ia_smoke.py:195: assert 'role="tabpanel"' not in '<!DOCTYPE h...none; }\n}\n'
+=========================== short test summary info ===========================
+FAILED tests/test_round106_ia_smoke.py::TestRuntimeGates::test_youtube_gate_only_summary
+FAILED tests/test_round106_ia_smoke.py::TestModulesAndAi::test_modules_exactly_11
+FAILED tests/test_round106_ia_smoke.py::TestA6A7A9::test_access_windows - ass...
+3 failed, 42 passed in 5.97s

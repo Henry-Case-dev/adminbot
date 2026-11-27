@@ -1,0 +1,22 @@
+﻿WARN_S='nan'   -> threshold=5.0 enabled=True
+WARN_S='NaN'   -> threshold=5.0 enabled=True
+WARN_S='inf'   -> threshold=5.0 enabled=True
+WARN_S='-inf'  -> threshold=5.0 enabled=True
+WARN_S='1e309' -> threshold=5.0 enabled=True
+WARN_S=''      -> threshold=5.0 enabled=True
+WARN_S='   '   -> threshold=5.0 enabled=True
+WARN_S='abc'   -> threshold=5.0 enabled=True
+WARN_S='-3'    -> threshold=5.0 enabled=True
+WARN_S='0'     -> threshold=0.0 enabled=False
+WARN_S='-0'    -> threshold=-0.0 enabled=False
+WARN_S='2.5'   -> threshold=2.5 enabled=True
+WARN_S=' 7 '   -> threshold=7.0 enabled=True
+WARN_S=None    -> threshold=5.0 enabled=True
+---min interval---
+MIN_INTERVAL='nan'  -> 60.0
+MIN_INTERVAL='inf'  -> 60.0
+MIN_INTERVAL=''     -> 60.0
+MIN_INTERVAL='abc'  -> 60.0
+MIN_INTERVAL='-5'   -> 60.0
+MIN_INTERVAL='0'    -> 0.0
+MIN_INTERVAL='3'    -> 3.0
