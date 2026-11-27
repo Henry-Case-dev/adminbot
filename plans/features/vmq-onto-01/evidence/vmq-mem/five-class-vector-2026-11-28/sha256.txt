@@ -1,0 +1,7 @@
+﻿7dd4649963f1d118d92a6071ec8297a9f09d6f9b19ea7b00815d814c603c562e  raw/probe-five-class-vector-2.58.259.py
+1450b40133bb38f449bd814395abf3a575c69506839249666d0210e92961cd21  raw/five-class-vector-2.58.259.json
+a3f2c3a6bb0cfbbce11562e11b92e51018342abbfbca349afed9da08834244f8  raw/build-compact-v49.py
+f4708fe7706923276b6a4855fd40c6b0fd9acd314cb7d40d5d4a6afa17436ea1  raw/prod-recon-2026-11-27.txt
+62b600bfa8b9b1df64b6eeb6fab111fa9962fed984135048b13e1fed554dae20  index.md
+df58fc5e3e18835da7cd665ba0a6d6427d8d1effaa913903997b7db7bd6a7f26  compact-v49.db (622170112 B, temporary local snapshot, deleted after the run; rebuild with raw/build-compact-v49.py)
+b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7  C:/Users/main/.config/opencode/WorkspaceData/accept/p0-hc/snapshot-2.58.225.db (4721844224 B, source read-only archive)

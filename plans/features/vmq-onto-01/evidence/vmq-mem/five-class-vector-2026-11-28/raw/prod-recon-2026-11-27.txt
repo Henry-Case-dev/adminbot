@@ -1,0 +1,50 @@
+### DATE
+2026-11-27T14:52:57Z
+### GIT
+1defb4e05fc3ed5cd1566b46af4eac0abd73a814
+chore(release): 2.58.259 combined assembly evidence - FCT-S3 + VMQ P-OLDROW
+0
+### VERSION_FILES
+### ENV_CONFIG
+EMBEDDING_MODEL_NAME=gemini-embedding-001
+GRAPH_RAG_ENABLED=True
+EMBEDDING_BASE_URL=https://apinet.cloud/v1
+### CODECAPS
+1
+1
+1
+### DBPY
+exists True
+db_size 6870556672 db_mtime 1795791154
+sidecar -wal 38480832 1795791171
+sidecar -shm 98304 1795791154
+user_version 49
+journal_mode wal
+data_version 2
+graph_facts_rows 44222
+gf_chat_rows 42517
+gf_vec_rowids 44335
+gf_vec_g1_rowids 9797
+smart_rowids 0
+lore_rows 16
+msg_rows 2104202
+gf_has_cols {'kind': True, 'memory_kind': True, 'source_ids': True, 'origin': True, 'status': True, 'subject_ref_id': True}
+GEN {"generation_id": 2, "index_name": "graph_facts_vec", "generation": 1, "provider": "generativelanguage.googleapis.com", "model": "gemini-embedding-001", "dims": 3072, "status": "active", "fingerprint": "96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d", "endpoint_fingerprint": "e42d6fd4c65855c2", "cr": "adopt1:e540d4ad890e121d:a93485483697c3c3"}
+GEN {"generation_id": 1, "index_name": "smart_archive", "generation": 1, "provider": "generativelanguage.googleapis.com", "model": "gemini-embedding-001", "dims": 3072, "status": "superseded", "fingerprint": "96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d", "endpoint_fingerprint": "e42d6fd4c65855c2", "cr": null}
+GEN {"generation_id": 3, "index_name": "smart_archive", "generation": 2, "provider": "apinet.cloud", "model": "gemini-embedding-001", "dims": 3072, "status": "superseded", "fingerprint": "2d0efab0e8179490f357cc1257461c614d44dd088497be9372cab0988fa0a7c1", "endpoint_fingerprint": "aaa3cd9bd2fc22b5", "cr": null}
+GEN {"generation_id": 4, "index_name": "smart_archive", "generation": 3, "provider": "api.nano-gpt.com", "model": "gemini-embedding-001", "dims": 3072, "status": "superseded", "fingerprint": "7f6d610cc4ed32cf74c37c05533976ea2fbf0dd7016db0cf491d470fad74d03e", "endpoint_fingerprint": "54486211ef6d4c6f", "cr": null}
+vec_info [{'key': 'CREATE_VERSION', 'value': 'v0.1.9'}, {'key': 'CREATE_VERSION_MAJOR', 'value': 0}, {'key': 'CREATE_VERSION_MINOR', 'value': 1}, {'key': 'CREATE_VERSION_PATCH', 'value': 9}]
+quota [{'quota_group_id': 'unknown', 'state': 'exhausted', 'next_allowed_at': 1791849900, 'note': 'parked kind=spend est=utc_day_end'}, {'quota_group_id': 'primary', 'state': 'exhausted', 'next_allowed_at': 1792713900, 'note': 'parked kind=spend est=utc_day_end'}, {'quota_group_id': 'fallback_1', 'state': 'exhausted', 'next_allowed_at': 1792713900, 'note': 'parked kind=spend est=utc_day_end'}, {'quota_group_id': 'fallback_2', 'state': 'exhausted', 'next_allowed_at': 1792713900, 'note': 'parked kind=spend est=utc_day_end'}, {'quota_group_id': 'google_free_1', 'state': 'exhausted', 'next_allowed_at': 1795824300, 'note': 'parked kind=spend est=utc_day_end'}, {'quota_group_id': 'google_free_2', 'state': 'exhausted', 'next_allowed_at': 1795824300, 'note': 'parked kind=spend est=utc_day_end'}]
+status_counts [{'status': 'chat_meme', 'n': 174}, {'status': 'confirmed', 'n': 40995}, {'status': 'dossier_portrait', 'n': 57}, {'status': 'tentative', 'n': 434}, {'status': 'unconfirmed', 'n': 857}]
+msg_years_head [{'y': 2022, 'n': 21383}, {'y': 2023, 'n': 314090}, {'y': 2024, 'n': 382046}, {'y': 2025, 'n': 810831}, {'y': 2026, 'n': 575852}]
+### VECTEST
+sqlite_vec_ok 0.1.9
+load_ok v0.1.9
+### DONE
+ssh.exe : bash: line 82: $'\r': command not found
+строка:1 знак:77
++ ... recon.sh" | & ssh -i "$env:USERPROFILE\.ssh\adminbot_vps" -o BatchMod ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (bash: line 82: $'\r': command not found:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
