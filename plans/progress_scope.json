@@ -6078,7 +6078,7 @@
    "priority": "P0",
    "position_status": "active",
    "blocker_sources": {},
-   "execution_state": "building",
+   "execution_state": "building_corrective",
    "position_basis": "owner decision",
    "queue_note": "owner ordered it after both quantum and self-diagnostics",
    "queue_history": [
@@ -6095,8 +6095,35 @@
      "why": "owner SMART-CORRECTIVE-01 inserted at queue position 2"
     }
    ],
-   "active_work": " | 2026-11-27 dependency check (readiness artifact sha256 f96a16e48800317488b438a8c832d7aef090a6e84f38bc6b60311fc85b5a9fe8): dependency marked satisfied - the FC map has 161 rows and VMQ/self-diag appear only in FCT-209 (owner ordering) and FCT-224 (regression ban); no mandatory FC row consumes a VMQ/self-diag capability, so the blocker was procedural. Delivered and confirmed: MAN-Q-07 VERIFIED on production c974d3b81, QRNG child map 27 VERIFIED / 9 live / 3 external IBM, SD1-D6-16 and D6-19/D6-20 delivered. First slice FCT-S2-TARGET (FCT-022/101-106/701) with precursors FCT-S0-CAUSE and an Architect freeze of FCT-S1-CONTRACT. S1 freeze dispatched: the normative factcheck pipeline (three paths exist today), reply-hint to original resolution, caption/forward precedence over Vision, album element anchors with one claim per repeated thesis, UID instead of display name, and chat text not treated as external evidence. | 2026-11-27 FCT-S1 contract frozen (artifact sha256 29a29052): one ingress, normative v2 executor with temporal parity when the flag is off, TP1..TP8 target precedence, normalized-segment dedup with claim_count=1 and ordered anchors, no new flag, and 13 reviewer mutations. The Architect corrected two readiness errors: the code anchors belong to the deployed SHA (factcheck.py is 1363 lines there, not the 544-line planning copy) and factcheck_service.py does overlap S4, so the sequence and symbol split carry the separation. Builder implementation of FCT-S2-TARGET dispatched on feat/fct-s2-target from c974d3b81. | 2026-11-27 FCT-S2-TARGET candidate on feat/fct-s2-target tip ceda222ce (base c974d3b81): TP2 structural hint lookup, hint_resolution, forward_source without author_name, one trace per ingress, six named symbols in factcheck_service.py only, 27 contract tests, 343/343 on eleven adjacent sets, 778 passed on the full factcheck set, 17 failed/10 passed RED on base, 14/14 mutations killed and flag parity across 23 fields. Independent review r1 dispatched. Parks: effective prod flag not queried, S4 paraphrase/evidence independence, hidden forward not observed, defaults and ingress untouched.",
-   "updated": "2026-11-27T18:45:00+12:00"
+   "active_work": " | 2026-11-27 dependency check (readiness artifact sha256 f96a16e48800317488b438a8c832d7aef090a6e84f38bc6b60311fc85b5a9fe8): dependency marked satisfied - the FC map has 161 rows and VMQ/self-diag appear only in FCT-209 (owner ordering) and FCT-224 (regression ban); no mandatory FC row consumes a VMQ/self-diag capability, so the blocker was procedural. Delivered and confirmed: MAN-Q-07 VERIFIED on production c974d3b81, QRNG child map 27 VERIFIED / 9 live / 3 external IBM, SD1-D6-16 and D6-19/D6-20 delivered. First slice FCT-S2-TARGET (FCT-022/101-106/701) with precursors FCT-S0-CAUSE and an Architect freeze of FCT-S1-CONTRACT. S1 freeze dispatched: the normative factcheck pipeline (three paths exist today), reply-hint to original resolution, caption/forward precedence over Vision, album element anchors with one claim per repeated thesis, UID instead of display name, and chat text not treated as external evidence. | 2026-11-27 FCT-S1 contract frozen (artifact sha256 29a29052): one ingress, normative v2 executor with temporal parity when the flag is off, TP1..TP8 target precedence, normalized-segment dedup with claim_count=1 and ordered anchors, no new flag, and 13 reviewer mutations. The Architect corrected two readiness errors: the code anchors belong to the deployed SHA (factcheck.py is 1363 lines there, not the 544-line planning copy) and factcheck_service.py does overlap S4, so the sequence and symbol split carry the separation. Builder implementation of FCT-S2-TARGET dispatched on feat/fct-s2-target from c974d3b81. | 2026-11-27 FCT-S2-TARGET candidate on feat/fct-s2-target tip ceda222ce (base c974d3b81): TP2 structural hint lookup, hint_resolution, forward_source without author_name, one trace per ingress, six named symbols in factcheck_service.py only, 27 contract tests, 343/343 on eleven adjacent sets, 778 passed on the full factcheck set, 17 failed/10 passed RED on base, 14/14 mutations killed and flag parity across 23 fields. Independent review r1 dispatched. Parks: effective prod flag not queried, S4 paraphrase/evidence independence, hidden forward not observed, defaults and ingress untouched. | 2026-11-27 FCT-S2 review r1 NEEDS_FIXES (artifact sha256 a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90): one blocking finding F1 - claim_anchor_ids emits one anchor per segment in insertion order ([71] for the 3-carrier counterexample and [72,71] when the reply targets a later element), while the contract requires all member tg ids sorted ascending because the trace is the only acceptance surface. The same lane is fixing it: emit all members sorted, assert (71,72,73), add a reply-to-last-element test, keep claim_count semantics, re-run mutations and add an anchor-dropping mutation. Reviewer also killed 8 of 9 mutations and confirmed write scope and flag parity; four backlog notes (reply-addressed element in members, non-structural hint values unasserted, chat/channel origin unasserted, attribute-level dedup RED).",
+   "updated": "2026-11-27T19:00:00+12:00",
+   "convergence": {
+    "reviews": [
+     {
+      "candidate": "ceda222ce71d233ca0976bc6ff2e74a8c42c814f",
+      "review_ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r1.md#sha256=a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90",
+      "reviewer_session": "ses_de448b01effeepiP1WqdrPXnGX",
+      "contract_digest": null,
+      "verdict": "Needs Fixes",
+      "verdict_raw": "NEEDS_FIXES",
+      "scope": "FCT-S2-TARGET candidate vs deployed c974d3b81",
+      "blocking_findings": [
+       {
+        "id": "FCT-S2-R1-F1",
+        "classification": "IN_SCOPE",
+        "contract_refs": [
+         "FCT-701",
+         "TP4"
+        ],
+        "evidence_ref": "review-r1.md#sha256=a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90#F1"
+       }
+      ]
+     }
+    ],
+    "last_verdict": "NEEDS_FIXES",
+    "last_review_ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r1.md#sha256=a44bb1d97fd2ba52f591ca60adb5385f45a76f689d077df1a1d2c3dc238d3e90",
+    "open_blockers": 1
+   }
   },
   {
    "id": "web-search-quality-01",
