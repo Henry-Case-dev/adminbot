@@ -1,0 +1,376 @@
+{
+ "states": {
+  "ok_blind": {
+   "1440": {
+    "container": true,
+    "ui_state": "ok_blind",
+    "expected": "ok_blind",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 100 · ячеек 10 · карт 1 | Состояние: норма · порог нулевой модели 3.337 · аномалий 0",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "ok_blind",
+    "expected": "ok_blind",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 100 · ячеек 10 · карт 1 | Состояние: норма · порог нулевой модели 3.337 · аномалий 0",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  },
+  "ok_anomaly": {
+   "1440": {
+    "container": true,
+    "ui_state": "ok_anomaly",
+    "expected": "ok_anomaly",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 500 · ячеек 10 · карт 1 | Аномалия: разрежение (void) · сильнейшая ячейка ep:000 | отклонение 7.454 при пороге 3.281 · аномалий за порогом: 1",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "ok_anomaly",
+    "expected": "ok_anomaly",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 500 · ячеек 10 · карт 1 | Аномалия: разрежение (void) · сильнейшая ячейка ep:000 | отклонение 7.454 при пороге 3.281 · аномалий за порогом: 1",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  },
+  "insufficient_history": {
+   "1440": {
+    "container": true,
+    "ui_state": "insufficient_history",
+    "expected": "insufficient_history",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 40 · ячеек 10 · карт 1 | Мало истории: ожидаемое на ячейку меньше 5 — нулевая модель не применяется",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "insufficient_history",
+    "expected": "insufficient_history",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 40 · ячеек 10 · карт 1 | Мало истории: ожидаемое на ячейку меньше 5 — нулевая модель не применяется",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  },
+  "baseline_uncalibrated": {
+   "1440": {
+    "container": true,
+    "ui_state": "baseline_uncalibrated",
+    "expected": "baseline_uncalibrated",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 100 · ячеек 10 · карт 1 | Нулевая модель не рассчитана — аномалия не оценивается",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "baseline_uncalibrated",
+    "expected": "baseline_uncalibrated",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 100 · ячеек 10 · карт 1 | Нулевая модель не рассчитана — аномалия не оценивается",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  },
+  "no_data": {
+   "1440": {
+    "container": true,
+    "ui_state": "no_data",
+    "expected": "no_data",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 0 · ячеек 0 · карт 0 | Нет наблюдений в окне — аномалия не оценивается",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "no_data",
+    "expected": "no_data",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 0 · ячеек 0 · карт 0 | Нет наблюдений в окне — аномалия не оценивается",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  },
+  "unavailable": {
+   "1440": {
+    "container": true,
+    "ui_state": "unavailable",
+    "expected": "unavailable",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Поле недоступно — данные журнала не прочитаны",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   },
+   "390": {
+    "container": true,
+    "ui_state": "unavailable",
+    "expected": "unavailable",
+    "state_ok": true,
+    "text": "Поле допустимых фокусов · окно 30 дней | Поле недоступно — данные журнала не прочитаны",
+    "no_overflow": true,
+    "mechanisms_kept": 2,
+    "field_after_mechanisms": true
+   }
+  }
+ },
+ "console_errors": [],
+ "shots": [
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-ok_blind-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-ok_anomaly-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-insufficient_history-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-baseline_uncalibrated-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-no_data-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-unavailable-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-ok_blind-390.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-ok_anomaly-390.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-insufficient_history-390.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-baseline_uncalibrated-390.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-no_data-390.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-b6de4b0d2f\\shots\\field-unavailable-390.png"
+ ],
+ "ok": true,
+ "payloads": {
+  "ok_blind": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795752244,
+   "scope": "global",
+   "maps": 1,
+   "records": {
+    "rows": 100,
+    "used": 100,
+    "skipped_no_selection": 0,
+    "skipped_unmappable": 0,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 100,
+     "pseudorandom": 0
+    }
+   },
+   "primary": {
+    "map_fingerprint": "70cfd1b597b6330b",
+    "cells": 10,
+    "observations": 100,
+    "weighting": "uniform",
+    "state": "ok",
+    "anomaly_kind": "blind",
+    "anomaly_score": 0.0,
+    "null_quantile": 3.337,
+    "null_alpha": 0.99,
+    "null_sims": 1000,
+    "qualifying_cells": 0,
+    "power_direction": null,
+    "top_cells": [
+     {
+      "ref": "ep:000",
+      "observed": 10,
+      "expected": 10.0,
+      "z": 0.0
+     },
+     {
+      "ref": "ep:001",
+      "observed": 10,
+      "expected": 10.0,
+      "z": 0.0
+     },
+     {
+      "ref": "ep:002",
+      "observed": 10,
+      "expected": 10.0,
+      "z": 0.0
+     }
+    ],
+    "note": "no_cell_above_threshold"
+   },
+   "others": []
+  },
+  "ok_anomaly": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795752244,
+   "scope": "global",
+   "maps": 1,
+   "records": {
+    "rows": 500,
+    "used": 500,
+    "skipped_no_selection": 0,
+    "skipped_unmappable": 0,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 500,
+     "pseudorandom": 0
+    }
+   },
+   "primary": {
+    "map_fingerprint": "70cfd1b597b6330b",
+    "cells": 10,
+    "observations": 500,
+    "weighting": "uniform",
+    "state": "ok",
+    "anomaly_kind": "void",
+    "anomaly_score": 7.454,
+    "null_quantile": 3.281,
+    "null_alpha": 0.99,
+    "null_sims": 1000,
+    "qualifying_cells": 1,
+    "power_direction": null,
+    "top_cells": [
+     {
+      "ref": "ep:000",
+      "observed": 0,
+      "expected": 50.0,
+      "z": -7.454
+     },
+     {
+      "ref": "ep:001",
+      "observed": 56,
+      "expected": 50.0,
+      "z": 0.894
+     },
+     {
+      "ref": "ep:002",
+      "observed": 56,
+      "expected": 50.0,
+      "z": 0.894
+     }
+    ],
+    "note": null
+   },
+   "others": []
+  },
+  "insufficient_history": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795752244,
+   "scope": "global",
+   "maps": 1,
+   "records": {
+    "rows": 40,
+    "used": 40,
+    "skipped_no_selection": 0,
+    "skipped_unmappable": 0,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 40,
+     "pseudorandom": 0
+    }
+   },
+   "primary": {
+    "map_fingerprint": "70cfd1b597b6330b",
+    "cells": 10,
+    "observations": 40,
+    "weighting": "uniform",
+    "state": "insufficient_history",
+    "anomaly_kind": "none",
+    "anomaly_score": null,
+    "null_quantile": null,
+    "null_alpha": 0.99,
+    "null_sims": 0,
+    "qualifying_cells": 0,
+    "power_direction": null,
+    "top_cells": [],
+    "note": "expected_per_cell_below_min"
+   },
+   "others": []
+  },
+  "baseline_uncalibrated": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795752244,
+   "scope": "global",
+   "maps": 1,
+   "records": {
+    "rows": 100,
+    "used": 100,
+    "skipped_no_selection": 0,
+    "skipped_unmappable": 0,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 100,
+     "pseudorandom": 0
+    }
+   },
+   "primary": {
+    "map_fingerprint": "70cfd1b597b6330b",
+    "cells": 10,
+    "observations": 100,
+    "weighting": "uniform",
+    "state": "baseline_uncalibrated",
+    "anomaly_kind": "none",
+    "anomaly_score": null,
+    "null_quantile": null,
+    "null_alpha": 0.99,
+    "null_sims": 0,
+    "qualifying_cells": 0,
+    "power_direction": null,
+    "top_cells": [],
+    "note": "null_calibration_failed"
+   },
+   "others": []
+  },
+  "no_data": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795752244,
+   "scope": "global",
+   "maps": 0,
+   "records": {
+    "rows": 0,
+    "used": 0,
+    "skipped_no_selection": 0,
+    "skipped_unmappable": 0,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 0,
+     "pseudorandom": 0
+    }
+   },
+   "primary": {
+    "map_fingerprint": "a2bece5ed91a5cf4",
+    "cells": 0,
+    "observations": 0,
+    "weighting": "uniform",
+    "state": "no_data",
+    "anomaly_kind": "none",
+    "anomaly_score": null,
+    "null_quantile": null,
+    "null_alpha": 0.99,
+    "null_sims": 0,
+    "qualifying_cells": 0,
+    "power_direction": null,
+    "top_cells": [],
+    "note": "no_cells"
+   },
+   "others": []
+  },
+  "unavailable": {
+   "ready": false,
+   "state": "unavailable"
+  }
+ }
+}
