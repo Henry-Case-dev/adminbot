@@ -1,0 +1,14 @@
+﻿node : AssertionError [ERR_ASSERTION]: B3 ╨╜╨╡-╨░╨┤╨╝╨╕╨╜: ╨╜╨╕ ╨╛╨┤╨╜╨╛╨│╨╛ ╨╖╨░╨┐╤А╨╛╤Б╨░ ╨║ oversight API
+строка:1 знак:1199
++ ... store.txt"; node tests/js/mod_acl_ux_m4a_w2b_history_test.js 2>&1 | O ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (AssertionError ...║ oversight API:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+1 !== 0
+
+    at eq (C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-corrective-642636ad5987-b5ae
+3e38\tests\js\mod_acl_ux_m4a_w2b_history_test.js:247:10)
+    at run (C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-corrective-642636ad5987-b5a
+e3e38\tests\js\mod_acl_ux_m4a_w2b_history_test.js:1509:5)

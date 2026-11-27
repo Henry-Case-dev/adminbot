@@ -1,0 +1,40 @@
+{
+  "source": "authenticated production Mini App page (https://admin-bot.duckdns.org/web/#/modules/experience), read-only GET with the page's own X-Telegram-Init-Data (deployed 2.58.257)",
+  "chat_lessons_limit_100": {
+    "status": 200,
+    "count": 100,
+    "rows": 100
+  },
+  "chat_lessons_limit_500": {
+    "status": 200,
+    "count": 500,
+    "rows": 500
+  },
+  "chat_pipeline": {
+    "status": 200,
+    "chat_id": -1004482340693,
+    "counters": {
+      "suspended": 464,
+      "superseded": 79,
+      "active": 1
+    },
+    "learning_analytics_total": 544
+  },
+  "global_pipeline": {
+    "status": 200,
+    "chat_id": null,
+    "counters": {
+      "suspended": 3811,
+      "superseded": 811,
+      "candidate": 1,
+      "active": 276
+    },
+    "learning_analytics_total": 4899
+  },
+  "global_lessons_limit_50": {
+    "status": 200,
+    "count": 0,
+    "rows": 0
+  },
+  "conclusion": "chat journal total = 544; global (all-chats) pipeline total = 4899; the candidate's lessonsJournalTotal reads a stored expPipeline snapshot with no scope key, so a chat page can show the global 4899 (or a previous chat's total) next to a chat page count"
+}

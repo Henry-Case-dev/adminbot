@@ -1,0 +1,35 @@
+﻿{
+  "geo": {
+    "state": {
+      "x": 195,
+      "y": 511.71875
+    },
+    "label": {
+      "x": 92.5,
+      "y": 468.125
+    },
+    "btn": {
+      "x": 134.421875,
+      "y": 487.71875
+    }
+  },
+  "posts_after_state": [
+    {
+      "path": "http://127.0.0.1:55973/api/config",
+      "body": "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"value\":false}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-1\"}",
+      "chat": "-1001234567890"
+    }
+  ],
+  "posts_after_label": [
+    {
+      "path": "http://127.0.0.1:55973/api/config",
+      "body": "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"value\":false}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-1\"}",
+      "chat": "-1001234567890"
+    },
+    {
+      "path": "http://127.0.0.1:55973/api/config",
+      "body": "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"mode\":\"inherit\"}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-2\"}",
+      "chat": "-1001234567890"
+    }
+  ]
+}
