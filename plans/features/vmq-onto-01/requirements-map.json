@@ -2591,7 +2591,8 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §6 (один RandomSource, 4 провайдера, demand-first IBM, пул/claims, чистота, null-калибровка, честное влияние). Q-04 тоже в реестре, но он внешний (BLOCKED_EXTERNAL)."
-   }
+   },
+   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr."
   },
   {
    "source_id": "MAN-Q-02",
@@ -3611,7 +3612,8 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Прямая owner-поправка 09.11.2026; в карте продублирована через amendment_ref."
-   }
+   },
+   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr."
   },
   {
    "source_id": "MAN-QM-02",

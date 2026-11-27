@@ -4,7 +4,7 @@
  "source_sha256": "235995dbf13dfdc2504d3d691238f1135b366e7e058207ad4dacd9550338aaf9",
  "source_lines": 988,
  "candidate_commit": "f68e7631d",
- "deployed_commit": "f68e7631d",
+ "deployed_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
  "strict_evidence": false,
  "slice_graph_path": "",
  "epic": "VMQ-ONTO-01",
@@ -714,7 +714,20 @@
    "QAN-REC-IBM-01",
    "QAN-REC-IBM-02",
    "QAN-REC-IBM-03"
-  ]
+  ],
+  "amended_2026_11_27": {
+   "reason": "Deployed pointer and inventory counts were stale (f68e7631d / 2.58.217 and 36 rows); production is aa4e9098a / 2.58.255.",
+   "actual": {
+    "delta_required_rows": 39,
+    "by_status": {
+     "VERIFIED": 27,
+     "REVIEW": 3,
+     "READY_FOR_LIVE": 9,
+     "PENDING": 0
+    }
+   },
+   "recorded_at": "2026-11-24"
+  }
  },
  "items": [
   {
@@ -7007,7 +7020,7 @@
      "verdict_scope": "REVIEW только: live/postdeploy приёмка (qiskit-ibm-runtime, creds/CRN, read-only check, hardware smoke) не выполнена; VERIFIED остаётся live-only."
     }
    ],
-   "status_note": "blocked_external: IBM-адаптер и защищённые поля key/CRN отсутствуют. Владелец подтвердил open-instance/Open/us-east и наличие аппаратных QPU (2026-11-24), но API key/CRN ещё не переданы; платные job'ы не запускались (0). P5.",
+   "status_note": "2026-11-27 correction: the adapter, the read-only/paid split and the durable job lifecycle shipped in 2.58.242; the previous note claiming they are absent is outdated. The only real blocker is the owner IBM API key/CRN (owner confirmed open-instance/Open/us-east and hardware QPU availability on 2026-11-24, credentials not yet provided), so the rows stay REVIEW with blocked_external.",
    "live_when_reason": "для подтверждения нужны реальный IBM Cloud API key и Quantum Compute instance владельца; без них строка остаётся PENDING/blocked_external",
    "external_dependency": "IBM Quantum: IBM Cloud API key + IAM + Quantum Compute instance CRN + доступный QPU/квота владельца",
    "blocked_external": true,
@@ -7115,7 +7128,7 @@
      "verdict_scope": "REVIEW только: live/postdeploy приёмка (qiskit-ibm-runtime, creds/CRN, read-only check, hardware smoke) не выполнена; VERIFIED остаётся live-only."
     }
    ],
-   "status_note": "blocked_external: разделение read-only «Проверить доступ» и ограниченного hardware smoke ещё не реализовано. Аккаунт владельцем подтверждён (open-instance/Open/us-east), поля и credentials ожидаются; ни один job не запускался.",
+   "status_note": "2026-11-27 correction: the adapter, the read-only/paid split and the durable job lifecycle shipped in 2.58.242; the previous note claiming they are absent is outdated. The only real blocker is the owner IBM API key/CRN (owner confirmed open-instance/Open/us-east and hardware QPU availability on 2026-11-24, credentials not yet provided), so the rows stay REVIEW with blocked_external.",
    "live_when_reason": "разделение read-only/платной операции наблюдается только на реальном IBM-аккаунте",
    "external_dependency": "IBM Quantum credentials/instance владельца",
    "blocked_external": true,
@@ -7223,7 +7236,7 @@
      "verdict_scope": "REVIEW только: live/postdeploy приёмка (qiskit-ibm-runtime, creds/CRN, read-only check, hardware smoke) не выполнена; VERIFIED остаётся live-only."
     }
    ],
-   "status_note": "blocked_external: durable IBM job lifecycle/идемпотентность/RU-лимит ещё не реализованы. Аккаунт владельцем подтверждён (open-instance/Open/us-east), но credentials/очередь QPU для реальной проверки ещё не предоставлены; платных job'ов 0. P5.",
+   "status_note": "2026-11-27 correction: the adapter, the read-only/paid split and the durable job lifecycle shipped in 2.58.242; the previous note claiming they are absent is outdated. The only real blocker is the owner IBM API key/CRN (owner confirmed open-instance/Open/us-east and hardware QPU availability on 2026-11-24, credentials not yet provided), so the rows stay REVIEW with blocked_external.",
    "live_when_reason": "идемпотентность и отсутствие дублей оплачиваемых заданий доказуемы только на реальных IBM job",
    "external_dependency": "IBM Quantum credentials/квота владельца",
    "blocked_external": true,
