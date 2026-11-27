@@ -3186,3 +3186,15 @@ Non-blocking, recorded after the independent NEXT-03 confirmation:
 ## Golden CLI defect resolved (2026-11-27, release 2.58.256)
 
 `python scripts/record_self_diag_golden.py` now runs from the repo root, from an unrelated directory and via `-m` (all rc=0, 37/37, no extra production event). The bootstrap and the Windows-stable test are deployed; the finding above stays as history only.
+
+## MEM-07 findings (2026-11-27)
+
+- RC3 increased `kept` but the fixed append budget (`top_k//5 = 2`) is filled by the dominant period on `evidence_rank`, so the single accepted
+  old-period row is silently dropped and A1/A1P `historical` coverage fell 0.40 -> 0.20. This is a selection defect, not a quota problem; the
+  corrective must reserve a slot for an otherwise-absent period without raising the budget.
+- Vector compatibility is now proven on the deployed build (`compatible/ADMITTED_COMPATIBLE` instead of `insufficient/compat_not_proven`) and the
+  leg executes with a stored-vector transport at 0 provider calls; the query-embedding half remains unverifiable where the embedding provider is
+  unavailable to the measuring machine.
+- Observation for the map: even with a working vector leg, the 32-neighbour set for "Diana" is 30/32 from 2026, so class E is not fixed by the
+  vector leg alone.
+
