@@ -3163,3 +3163,14 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
   (415.8 s). The gate continued on the same deploy; no second restart. The health timeout should be sized for the backup window.
 - Documentation-only: the deployed script's help/usage should match the working invocation after the fix.
 
+## VMQ map bookkeeping drift (2026-11-27, from a read-only inventory)
+
+Status and evidence disagree in several places. None of these is a product defect; each is a reconciliation item before the epic can be called closed:
+- `MEM-02/03/04` are marked VERIFIED while their own evidence lists open gaps `RC5b C-data`, `RC6a E1`, `RC7 RFL-7 legacy anchors` and the remeasure note calls them "actually missing".
+- `QAN-REC-IBM-01..03` status notes still claim the adapter, durable lifecycle and RU limit are unimplemented; they ship in 2.58.242 and the only blocker is the owner key/CRN.
+- QRNG child map top-level `deployed_commit` is `f68e7631d` (2.58.217) while 2.58.244/2.58.247 bindings and production 2.58.255 exist; its `counts` block is stale (36 recorded vs 39 actual).
+- `VMQ-TIME-01/02` are READY_FOR_LIVE on frozen candidate `709865f6` that was never deployed.
+- `VMQ-TIME-08` is PENDING although two reviews exist; `VMQ-NEXT-04` is PENDING although its counterexample was lifted on 2026-11-25; `O-04` has been READY_FOR_LIVE since 2.58.204.
+- Parent rows `Q-01`/`QM-01` still describe Lizaonair and `ibm_qiskit`, which the owner excluded on 2026-11-17.
+- `Q-07` (attractor/void/power/blind with a calibrated null baseline) has no code anywhere in the deployed tree and is the only real implementation gap in the epic.
+
