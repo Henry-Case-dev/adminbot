@@ -7126,7 +7126,7 @@
    "acceptance": "Пустой вердикт реранка не гасит уже найденные защищённые периодные строки: при двойнике memory.rerank_rag_facts, возвращающем валидный {\"selected\":[]}, строка 2023–2024, прошедшая порог двух разных основ, остаётся в финальном блоке, а на реальном архиве число пустых блоков при уже находившейся в пуле такой строке равно нулю. Пустой вердикт по непериодному срезу по-прежнему означает «в этом срезе нет релевантного» и не защищает строки, порог не прошедшие.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "deployment_state": "implemented_and_deployed",
    "acceptance_state": "CONTROLLED_CASE_CONFIRMED_FULL_SET_UNPROVEN",
    "review_scope_2026_11_13": "REVIEW выставлен по scope «controlled positive case»: независимый Reviewer подтвердил именно его и одновременно постановил, что полное закрытие строки (исходные 17 вопросов) им не покрывается. Отдельного Approved по полному контракту строки нет.",
@@ -7182,6 +7182,18 @@
      "candidate_commit": "234776589c934024ed0e8dceba189fb9d70d3215",
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md",
      "artifact_sha256": "81085e7146832b78519154efc8a6be13e0009ec29b51ab1505f40a1b348fc9a2"
+    },
+    {
+     "type": "controlled",
+     "verdict": "APPROVED_FOR_BINDING",
+     "reviewer_role": "Reviewer",
+     "reviewer_session": "ses_de4f770f2ffehBOcy6rPsojKAa",
+     "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "ref": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md sha256=e2b73cb0f0f654c0f9929b859bc40995a87cf7405e2aea7604ecaee8c6f4b50c — mechanism reading approved after an independent challenge",
+     "observation": "Механизм подтверждён независимо на выложенном коде aa4e9098a: предикат защиты не содержит года (_rag_period_keys по period_fill, _rag_period_judged_keys снимает только subject_proxy=knn, protected = (period|current) - judged; на пустом вердикте kept = protected). В контролируемом прогоне на read-only копии прод-БД Q_A1 auto: пул 16, stems_shared>=2 у 9552/30524/21891 (2026) и 3775 (2024), 12 одиночных отклонены, слоты заняли 9552+30524, period_kept=2, period_kept_despite_empty=2, subject_proxy=stems=2, seam_calls=1, вызовов rerank-провайдера 0. Исполнение предиката на синтетических строках подтверждает независимость от года. Ограничение: защищённые строки в прогоне — 2026 года, экземпляр 2023–2024 не воспроизведён (2242 отсутствует в FTS-пуле, 3775 проходит порог, но проигрывает оба слота правилу limit//5), а прод-окно 35 блоков (25-26.11, до рестарта 2.58.255) ветку пустого вердикта не упражняло (period_kept_despite_empty=0/35).",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md",
+     "artifact_sha256": "e2b73cb0f0f654c0f9929b859bc40995a87cf7405e2aea7604ecaee8c6f4b50c"
     }
    ],
    "expected_evidence": [
@@ -7253,7 +7265,7 @@
     "review_ref": "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md",
     "review_verdict": "controlled-кейс подтверждён; полное закрытие строки не одобрено (Needs Fixes), поэтому статус REVIEW, а не VERIFIED"
    },
-   "status_note": "2026-11-27: controlled-прогон на копии snapshot-2.58.225 с кодом aa4e9098a воспроизвёл положительную половину (Q_C2: две защищённые периодные строки 21922/26182, period_kept=2, period_kept_despite_empty=3; Q_A1: 30524/9552), но исходный кейс fact:2242 не воспроизводится: строка 2023 не входит в FTS-пул вопроса и ни одна защищённая строка 2023-2024 не заняла слот (слоты заняли 2026). Нужен либо блок, где старая строка проходит порог и занимает слот, либо независимое решение, что контракт закрывается любой защищённой периодной строкой."
+   "status_note": "2026-11-27: принято по механизму (приёмка не называет fact:2242; предикат защиты в выложенном коде не содержит года). Положительная половина воспроизведена на aa4e9098a в контролируемом прогоне; исторический экземпляр 2023–2024 не воспроизведён и не заявляется; прод-окно пустую ветку не упражняло."
   },
   {
    "source_id": "MAN-NEXT-04",

@@ -3174,3 +3174,12 @@ Status and evidence disagree in several places. None of these is a product defec
 - Parent rows `Q-01`/`QM-01` still describe Lizaonair and `ibm_qiskit`, which the owner excluded on 2026-11-17.
 - `Q-07` (attractor/void/power/blind with a calibrated null baseline) has no code anywhere in the deployed tree and is the only real implementation gap in the epic.
 
+## MEM-NEXT review findings (2026-11-27)
+
+Non-blocking, recorded after the independent NEXT-03 confirmation:
+- `N03-F1`: the evidence calls the empty-verdict path "typed" while the runs used the seam double (`typed_empty_log` empty, `llm.calls=0`). Substance holds (`rerank_rag_facts` returns `[]` only for a valid `kind=="empty"`), but the wording should be exact next time.
+- `N03-F2`: `period_kept_despite_empty` also counts `current_fill` (Q_CTRL shows 3 with `period_kept=0`), so the counter alone does not prove a period row survived.
+- `N03-F3`: the production window (25-26.11) predates the 2.58.255 restart; the protection block already existed in 2.58.243, but the row's prod evidence is not on the deployed SHA.
+- `N03-F4`: `MANIFEST.sha256` in that evidence directory is stale for `index.md` after later appends.
+- `N03-F5`: the claim that the controlled artifacts contain no message/fact texts is false — both JSONs include `block` with fact texts (1323/2227 chars). A correction note was appended to the evidence; treat those files as containing conversation fragments.
+

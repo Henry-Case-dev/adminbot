@@ -325,3 +325,216 @@
 Итог: приёмка закрывается по механизму, привязка возможна сейчас; исторический случай не
 воспроизведён и в записи строки не заявляется; перевод в VERIFIED — через Reviewer в scope
 «механизм на aa4e9098a», до его записи REVIEW остаётся.
+
+## NEXT-03 mechanism review (2026-11-27)
+
+Роль: Reviewer, ограниченное независимое подтверждение одной строки. Read-only: продуктовый код, прод, карта и настройки не менялись; единственная запись — этот раздел. Кандидат `aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9` (2.58.255); идентичность блобов сверена с коммитом (`direct_chat_service.py` = `2af124d1`, `summary_memory.py` = `6ebe96e8`, `mca_retrieval_context.py` = `47c91049`). Session `ses_de4f770f2ffehBOcy6rPsojKAa`.
+
+### 1. Приёмка требует механизм, а не исторический экземпляр
+
+Текст приёмки (`requirements-map.json`, `VMQ-NEXT-03.acceptance`):
+
+> «Пустой вердикт реранка не гасит уже найденные защищённые периодные строки: при двойнике memory.rerank_rag_facts, возвращающем валидный {"selected":[]}, строка 2023–2024, прошедшая порог двух разных основ, остаётся в финальном блоке, а на реальном архиве число пустых блоков при уже находившейся в пуле такой строке равно нулю. Пустой вердикт по непериодному срезу по-прежнему означает «в этом срезе нет релевантного» и не защищает строки, порог не прошедшие.»
+
+Норма-источник (`evidence/vmq-mem/next-stage-design.md`) год не называет: §3 (стр. 40) — «Лексическая строка, прошедшая порог §2, не отправляется в реранк, переживает пустой вердикт по остальному срезу, потолок `limit//5`»; §5 (стр. 57) добавляет к годовому экземпляру оговорку «Пусто, если такой строки не было, — допустимо».
+
+Подлежащее приёмки — «уже **найденные** защищённые периодные строки», то есть строки, уже допущенные в слой до вердикта; «2023–2024» описывает наблюдённый экземпляр этого класса, а не второе измерение. На выложенном blob годового предиката в защите нет: `_rag_period_keys` (3847–3858) — маркер `period_fill`; `_rag_current_keys` (3861–3872) — `current_fill`; `_rag_period_judged_keys` (3934–3948) — `period_fill` с `subject_proxy=knn`; `protected_keys = ((period_keys | current_keys) - _rag_period_judged_keys(rows))` (18354–18355); при пустом вердикте `kept = protected`, `period_kept_despite_empty = len(protected)` (18369–18378). Буквальное годовое чтение сделало бы строку зависимой от состава корпуса: 2242 отсутствует в FTS-пуле вопроса, а 3775 (2024, `stems_shared=2`) порог проходит, но проигрывает два слота `limit//5=2` строкам 2026 — это правило слотов §4/§5, а не защита от вердикта. **Вывод: приёмка закрывается механизмом; «2023–2024» — описание экземпляра.**
+
+### 2. Три опоры правила — пересчитано по сырым артефактам
+
+Хеши совпадают с `MANIFEST.sha256` и с `required_evidence` правила: `controlled-2.58.255-plan.json` = `e920ffbb…`, `controlled-2.58.255.json` = `f5e15fd1…`, `prod-journal.json` = `4e1c97be…`.
+
+**(a) Блок Q_A1 auto (`controlled-2.58.255-plan.json`).** Пул 16 строк; `stems_shared≥2` ровно у 9552 (2026), 30524 (2026), 3775 (2024), 21891 (2026); 12 строк с одной основой отклонены (`period_rejected_subject=12`); слоты `limit//5=2` заняли 9552 и 30524 (`subject_proxy=stems=2`); шов `memory.rerank_rag_facts` вызван один раз и вернул пустой вердикт (`seam_calls=1`, провайдерских вызовов реранка 0); итоговый блок — ровно две защищённые строки (`period_kept=2`, `period_kept_despite_empty=2`, `block_rows=2`, `block_ids=9552,30524`, `rag_years={2026: 2}`). Все числа правила (a) совпали.
+
+**(b) Единственный пустой блок (`controlled-2.58.255.json`).** 6 блоков, пустой один — Q_A1 auto: `period_pool_n=0`, `period_protected_n=0`, `block_rows=0`. Уточнение существеннее формулировки правила: у этого блока `breadth_allowed=0` и всего один retrieval-вызов (limit=10), то есть периодная нога в этой конфигурации вообще не запускалась; 10 непериодных базовых строк снял валидный пустой вердикт. Вакуумность подтверждена; она допустима по design §5. Два блока, где защищённые строки были, — непустые.
+
+**(c) Прод (`prod-journal.json`).** 35 строк `direct: rag block`; поле `period_kept_despite_empty` присутствует во всех 35 (не отсутствует); `period_kept` — 0×21, 1×7, 2×7 → 14 блоков с `period_kept>0`, сумма 21; `period_kept_despite_empty=0` во всех 35; политика `auto` во всех; векторная нога `ok` 20 / `n/a` 15. Числа правила (c) совпали. Окно — 2026-11-25T02:01:40Z…2026-11-26T20:06:36Z, то есть **до** рестарта 2.58.255 (2026-11-27T01:09:05Z).
+
+### 3. Что измерено под контролем и что наблюдено в проде
+
+Под контролем (копия прод-БД `snapshot-2.58.225`, миграция 48→49 кодом aa4e9098a, `quick_check=ok`, read-only копия): защищённая `period_fill`-строка переживает валидный пустой вердикт; строки ниже порога не защищаются; пустых блоков с защищённой строкой в слое — 0 из 9 произведённых блоков. Провайдерских ответов реранка — 0.
+
+В проде: доставка периодных строк (14/35 блоков, 21 строка) и **отсутствие** наблюдённого срабатывания пустой ветки (`period_kept_despite_empty=0/35`). Прод не подтверждает положительную половину и не заявляется как её подтверждение; вывод «ветка не упражнялась» корректен, потому что при непустом `protected` блок непуст и строка журнала появилась бы.
+
+### 4. Независимая проверка (counterexample)
+
+Предикаты защиты взяты из выложенного blob (не из прозы) и исполнены на синтетических строках: лексические `period_fill`-строки 2023, 2024 и 2026 годов с `stems_shared=2` попадают в `protected` одинаково; `knn`-строка уходит в `judged`; строка ниже порога не защищается. При пустом вердикте остаются ровно строки 2023/2024/2026. Годовая независимость защиты подтверждена исполнением, а не рассуждением.
+
+### 5. Неблокирующие замечания (не меняют вердикт строки)
+
+- **N03-F1 (точность формулировки, evidence).** В §2 и в правиле Architect'а пустой вердикт назван «валидным типизированным», но в обоих прогонах шов подменён напрямую и `typed_empty_log` пуст, `llm.calls=0`: типизированный парсер здесь не исполнялся. Это не дефект доказательства — приёмка сама называет двойник `memory.rerank_rag_facts`, а `rerank_rag_facts` возвращает `[]` только при валидном `kind=="empty"` (деплой `summary_memory.py`, 6271–6286), при сбоях возвращает факты. Формулировку при привязке следует писать как «валидный пустой вердикт на шве».
+- **N03-F2 (семантика счётчика).** `period_kept_despite_empty` считает `(period_fill ∪ current_fill) − judged`, а не только периодные строки: в блоке Q_CTRL auto `despite_empty=3` при `period_kept=0` и `period_protected_n=0`. Ненулевое значение само по себе не доказывает выживание периодной строки; в цитируемом блоке это различают `block_ids` и `period_kept`.
+- **N03-F3 (граница прод-наблюдения).** 35 блоков журнала относятся к сборкам до рестарта 2.58.255 (`ExecMainStartTimestamp=2026-11-27 01:09:05Z`), а не к aa4e9098a. Блок защиты существовал уже в 2.58.243 (`protected_keys` / `kept = protected` / `period_kept_despite_empty = len(protected)`, blob `058990d8`, строки 18159/18182–18183), поэтому негативное наблюдение корректно для окна, но не является наблюдением на выложенном SHA.
+- **N03-F4 (манифест).** `MANIFEST.sha256` всё ещё содержит `index.md` размером 20935 / `3340a94a…` (до раздела правила); после правила и этого раздела манифест расходится с файлом. Пересборка манифеста — у владельца бандла (DevOps), не блокирует строку.
+- **N03-F5 (гигиена evidence, требует правки утверждения).** §6 утверждает «В артефактах нет текстов сообщений и фактов», но оба controlled-JSON содержат поле `block` с текстами фактов (1323 и 2227 символов). Счётчики и выводы это не искажает, но утверждение неверно; корректная запись — «в счётчиках/journal текстов нет; в controlled-JSON сохранён рендер блока». Удалять доказательство из истории не следует.
+
+### 6. Вердикт
+
+**APPROVED_FOR_BINDING**, чтение — механизм. Привязку выполняет Orchestrator; вместе со статусом в строку обязан попасть ограничитель ниже.
+
+```json
+{
+  "row": "VMQ-NEXT-03",
+  "verdict": "APPROVED_FOR_BINDING",
+  "reading": "mechanism",
+  "candidate": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "checks": {
+    "artifact_integrity": {
+      "controlled-2.58.255-plan.json": "e920ffbbff1c926a5a997b41e41287c7e78db98f62a96bc92547ddde07d63c0b",
+      "controlled-2.58.255.json": "f5e15fd11c5cf99b07dd709afaf504e8dd802fafb5af0c21b249c9a10a816a19",
+      "prod-journal.json": "4e1c97be6d713261726d87f0bbcd65fb14c1d6d0c75559079a116432fea9a14a",
+      "matches_manifest_and_required_evidence": true,
+      "code_identity": {
+        "git_head_meta": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+        "blob_direct_chat_service": "2af124d1cbd30175792ce2477a1ccd081d19144f (== git aa4e9098a)",
+        "blob_summary_memory": "6ebe96e8b955d44a36cb22c2e331cb35d4d1e338 (== git aa4e9098a)",
+        "blob_mca_retrieval_context": "47c9104975a2b06c0fe9b6d9c2d72dd740f3f6cd (== git aa4e9098a)"
+      }
+    },
+    "a_q_a1_auto_block": {
+      "artifact": "controlled-2.58.255-plan.json",
+      "query_kind": "Q_A1 auto (plan_act=research, selection_mode, embed_stub=unavailable)",
+      "period_pool_n": 16,
+      "stems_shared_ge_2": {
+        "9552": 2026,
+        "30524": 2026,
+        "3775": 2024,
+        "21891": 2026
+      },
+      "stems_shared_eq_1_rows": 12,
+      "period_rejected_subject": 12,
+      "slots": 2,
+      "admitted_ids": [
+        "9552",
+        "30524"
+      ],
+      "period_kept": 2,
+      "period_kept_despite_empty": 2,
+      "subject_proxy": "stems=2",
+      "seam_calls": 1,
+      "rerank_provider_calls": 0,
+      "block_rows": 2,
+      "block_ids": [
+        "9552",
+        "30524"
+      ],
+      "block_years": {
+        "2026": 2
+      },
+      "reproduced": true
+    },
+    "a_related_blocks": {
+      "Q_C2_auto": {
+        "period_kept": 2,
+        "period_kept_despite_empty": 3,
+        "block_rows": 3,
+        "block_ids": [
+          "21027",
+          "21922",
+          "26182"
+        ],
+        "third_row_marker": "current_fill",
+        "reproduced": true
+      },
+      "Q_CTRL_auto": {
+        "period_kept": 0,
+        "period_kept_despite_empty": 3,
+        "period_protected_n": 0,
+        "period_rejected_subject": 15,
+        "note": "despite_empty counted current_fill rows",
+        "reproduced": true
+      }
+    },
+    "b_empty_block_vacuity": {
+      "artifact": "controlled-2.58.255.json",
+      "blocks": 6,
+      "empty_blocks": 1,
+      "empty_block": {
+        "query_kind": "Q_A1 auto",
+        "period_pool_n": 0,
+        "period_protected_n": 0,
+        "breadth_allowed": 0,
+        "retrieval_calls": 1,
+        "rows_returned_non_period": 10,
+        "block_rows": 0
+      },
+      "blocks_with_protected_rows": 2,
+      "blocks_with_protected_rows_all_non_empty": true,
+      "confirmed": true,
+      "sharper_reason": "period leg was not invoked in that configuration (breadth_allowed=0), so no protected row could exist before the verdict; the 10 non-period base rows were dropped by the valid empty verdict"
+    },
+    "c_production_window": {
+      "artifact": "prod-journal.json",
+      "rag_block_lines": 35,
+      "period_kept_histogram": {
+        "0": 21,
+        "1": 7,
+        "2": 7
+      },
+      "period_kept_gt_0_blocks": 14,
+      "period_kept_sum": 21,
+      "period_kept_despite_empty_field_present": 35,
+      "period_kept_despite_empty_nonzero": 0,
+      "memory_policy": {
+        "auto": 35
+      },
+      "vector_leg": {
+        "ok": 20,
+        "n/a": 15
+      },
+      "window_utc": [
+        "2026-11-25T02:01:40Z",
+        "2026-11-26T20:06:36Z"
+      ],
+      "deployed_255_unit_started_utc": "2026-11-27T01:09:05Z",
+      "window_predates_deployed_sha": true,
+      "protection_block_present_in_2_58_243": "yes (blob 058990d8, lines 18159/18182-18183)",
+      "confirmed": true
+    },
+    "code_inspection": {
+      "refs": {
+        "_rag_period_keys": "3847-3858",
+        "_rag_current_keys": "3861-3872",
+        "_rag_period_judged_keys": "3934-3948",
+        "protected_keys": "18354-18355",
+        "empty_branch": "18369-18378",
+        "period_kept": "18402-18403",
+        "period_retrieve_exclude_years_empty": "17648"
+      },
+      "year_predicate_in_protection": false,
+      "verdict_applies_only_to_rest_rows": true,
+      "empty_list_only_from_valid_verdict": "summary_memory.rerank_rag_facts returns [] only for parse kind=='empty' (6271-6286); failures return facts",
+      "reproduced": true
+    },
+    "independent_challenge": {
+      "what": "deployed predicate source executed on synthetic rows (2023/2024/2026 lexical stems=2, one knn row, one below-threshold row)",
+      "protected_keys": [
+        "fact:9001(2023)",
+        "fact:9002(2024)",
+        "fact:9003(2026)"
+      ],
+      "judged_keys": [
+        "fact:9004(knn)"
+      ],
+      "rest_sent_to_rerank": [
+        "fact:9004(knn)",
+        "fact:9005(below-threshold)"
+      ],
+      "kept_after_empty_verdict": [
+        "fact:9001(2023)",
+        "fact:9002(2024)",
+        "fact:9003(2026)"
+      ],
+      "year_blind_protection_confirmed": true
+    }
+  },
+  "limitation": "Положительная половина воспроизведена на выложенном коде aa4e9098a в контролируемом прогоне на read-only копии прод-БД (защищённая period_fill-строка с stems_shared=2 переживает валидный пустой вердикт, блок не пуст), но защищённые строки — 2026 года, экземпляр 2023–2024 не воспроизведён, а прод-окно 35 блоков (2026-11-25…11-26, до рестарта 2.58.255) ветку пустого вердикта не упражняло (period_kept_despite_empty=0/35).",
+  "reviewer_session": "ses_de4f770f2ffehBOcy6rPsojKAa"
+}
+```
+
+## Correction to the §6 privacy claim (2026-11-27, Orchestrator)
+
+The statement that the controlled artifacts contain "no message/fact texts" is inaccurate: both controlled JSONs include a `block` field with
+fact texts (1323 and 2227 characters). The evidence is retained unchanged; this note records the real state so the claim is not repeated. Any
+future export of these artifacts outside the planning checkout must treat them as containing conversation fragments.
