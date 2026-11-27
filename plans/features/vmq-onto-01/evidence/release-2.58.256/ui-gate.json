@@ -1,0 +1,71 @@
+{
+ "viewports": {
+  "1440": {
+   "container": true,
+   "state_attr": "ok_blind",
+   "state_ok": true,
+   "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 34 · ячеек 3 · карт 76 | Состояние: норма · порог нулевой модели 2.789 · аномалий 0",
+   "expected_substrings": {
+    "observations": true,
+    "cells": true,
+    "maps": true,
+    "window": true,
+    "threshold": true,
+    "no_anomaly": true
+   },
+   "numbers_on_screen": [
+    "0",
+    "2.789",
+    "3",
+    "30",
+    "34",
+    "76"
+   ],
+   "numbers_from_payload_only": true,
+   "no_overflow": true,
+   "field_after_mechanisms": true
+  },
+  "390": {
+   "container": true,
+   "state_attr": "ok_blind",
+   "state_ok": true,
+   "text": "Поле допустимых фокусов · окно 30 дней | Наблюдений 34 · ячеек 3 · карт 76 | Состояние: норма · порог нулевой модели 2.789 · аномалий 0",
+   "expected_substrings": {
+    "observations": true,
+    "cells": true,
+    "maps": true,
+    "window": true,
+    "threshold": true,
+    "no_anomaly": true
+   },
+   "numbers_on_screen": [
+    "0",
+    "2.789",
+    "3",
+    "30",
+    "34",
+    "76"
+   ],
+   "numbers_from_payload_only": true,
+   "no_overflow": true,
+   "field_after_mechanisms": true
+  }
+ },
+ "console_errors": [],
+ "shots": [
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\artifact-6f6c70b5db\\q07-deployed-1440.png",
+  "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\artifact-6f6c70b5db\\q07-deployed-390.png"
+ ],
+ "payload": {
+  "state": "ok",
+  "kind": "blind",
+  "observations": 34,
+  "cells": 3,
+  "maps": 76,
+  "threshold": 2.789,
+  "null_sims": 1000,
+  "window_days": 30
+ },
+ "ok": true,
+ "console_error_count": 0
+}

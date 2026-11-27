@@ -1,0 +1,661 @@
+{
+ "stamp": "20261127T044259Z",
+ "expect_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+ "steps": [
+  {
+   "step": "pre",
+   "utc": "2026-11-27T04:42:59Z",
+   "sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "version": "2.58.255",
+   "free": "46604718080"
+  },
+  {
+   "step": "backup",
+   "utc": "2026-11-27T04:46:50Z",
+   "bytes": 6741397504,
+   "quick_check": "ok",
+   "user_version": 49
+  },
+  {
+   "step": "checkout",
+   "utc": "2026-11-27T04:46:51Z",
+   "head": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "version": "2.58.256",
+   "dirty": 0
+  },
+  {
+   "step": "manifest+restart",
+   "utc": "2026-11-27T04:46:53Z",
+   "rc": 0,
+   "seconds": 2.53
+  },
+  {
+   "step": "health",
+   "utc": "2026-11-27T04:46:58Z",
+   "up_after_s": 5.1,
+   "timeout_s": null
+  },
+  {
+   "step": "pg",
+   "utc": "2026-11-27T04:46:58Z",
+   "rows": 549,
+   "prompt_rows": 29,
+   "error": null
+  },
+  {
+   "step": "post",
+   "utc": "2026-11-27T04:47:00Z",
+   "sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "version": "2.58.256",
+   "nrestarts": "0",
+   "health": 200
+  },
+  {
+   "step": "q07",
+   "utc": "2026-11-27T04:47:05Z",
+   "state": "ok"
+  },
+  {
+   "step": "cli",
+   "utc": "2026-11-27T04:47:29Z",
+   "plain_from_root": 0,
+   "plain_from_unrelated": 0,
+   "module_from_root": 0
+  },
+  {
+   "step": "disk",
+   "utc": "2026-11-27T04:47:30Z",
+   "apply_rc": 0,
+   "tail": [
+    "  deploy_backup: count=1 bytes=6667190272"
+   ]
+  }
+ ],
+ "errors": [],
+ "pre": {
+  "utc": "2026-11-27T04:42:59Z",
+  "git": {
+   "head": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "tree": "c078b8f817a99e9ae0e4ca9e99dc734aa6facf62",
+   "dirty_tracked": 0,
+   "ref": "HEAD"
+  },
+  "app_version": "2.58.255",
+  "unit": {
+   "MainPID": "753466",
+   "NRestarts": "0",
+   "ExecMainStartTimestamp": "Fri 2026-11-27 01:09:05 UTC",
+   "ActiveState": "active",
+   "SubState": "running",
+   "ActiveEnterTimestamp": "Fri 2026-11-27 01:09:05 UTC",
+   "process_count": 1
+  },
+  "schema": {
+   "user_version": 49,
+   "tables": 130,
+   "indexes": 122,
+   "ddl_objects": 252,
+   "ddl_sha16": "87c4aed3e0e185fe",
+   "schema_migrations": [
+    12,
+    49
+   ],
+   "migrations_count": 38,
+   "table_names_hash": "318ba366e5e03766"
+  },
+  "embedding": {
+   "rows": 4,
+   "by_status": {
+    "superseded": 3,
+    "active": 1
+   },
+   "active": [
+    {
+     "generation_id": 2,
+     "index_name": "graph_facts_vec",
+     "namespace": "default",
+     "model": "gemini-embedding-001",
+     "dims": 3072
+    }
+   ]
+  },
+  "health_local": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.255\"}",
+   "cache_control": "no-store",
+   "seconds": 0.02
+  },
+  "health_public": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.255\"}",
+   "cache_control": "no-store",
+   "seconds": 0.06
+  },
+  "disk": "/dev/vda1      105557643264 53567758336 46604718080  54% /",
+  "backups": [
+   "dossier_jobs",
+   "facts_20261127.txt",
+   "local_database_20261127.db",
+   "m0-acl-config-2.58.205-20261116T040424Z",
+   "predeploy-258234-pg-20261122T075222Z.dump",
+   "predeploy-258254-20261126T211619Z.db",
+   "predeploy-258254-20261126T211619Z.db-shm",
+   "predeploy-258254-20261126T211619Z.db-wal",
+   "predeploy-258255-20261127T010554Z.db"
+  ],
+  "manifest": {
+   "deployed_at": "2026-11-27T01:09:02.635234Z",
+   "deployed_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "deployer": "devops-2.58.255",
+   "dirty_tracked": false,
+   "effect": "deploy",
+   "previous_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+   "previous_version": "2.58.254",
+   "schema": 1,
+   "version": "2.58.255"
+  },
+  "golden_events": 1,
+  "pg": {
+   "settings_rows": 549,
+   "digest32": "aae303c40f91c56f58b9c485c25702fe",
+   "max_updated_at": "2026-11-25T12:19:45.967309+00:00",
+   "prompt_rows": 29,
+   "prompt_key_val_sha256_16": "368b85de91e539a2",
+   "prompt_key_cat_val_md5_16": "318909b8c26d2fdd",
+   "admin_user_present": true
+  },
+  "db_bytes": 6741397504
+ },
+ "backup": {
+  "path": "/var/www/admin_bot/backups/predeploy-258256-20261127T044259Z.db",
+  "bytes": 6741397504,
+  "sha256": "f093eabd2b0681dfa64fc203de97c8b78287726e973888ca5ad60a3465715632",
+  "copy_seconds": 51.36,
+  "sha_seconds": 5.78,
+  "quick_check": "ok",
+  "quick_check_seconds": 173.7,
+  "user_version": 49,
+  "tables": 131,
+  "mode": "600"
+ },
+ "checkout": {
+  "origin_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+  "git": {
+   "head": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "tree": "124f09d4dc65aae8811e9991d7f2d5ff2297c5fc",
+   "dirty_tracked": 0,
+   "ref": "HEAD"
+  },
+  "app_version": "2.58.256",
+  "fetch_seconds": 0.59
+ },
+ "manifest_step": {
+  "rc": 0,
+  "seconds": 2.53,
+  "tail": [
+   "[release-manifest] wrote .deploy/release.json | sha=c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c version=2.58.256 effect=deploy deployed_at=2026-11-27T04:46:51.083656Z"
+  ]
+ },
+ "manifest": {
+  "deployed_at": "2026-11-27T04:46:51.083656Z",
+  "deployed_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+  "deployer": "devops-2.58.256",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "previous_version": "2.58.255",
+  "schema": 1,
+  "version": "2.58.256"
+ },
+ "health_wait": {
+  "up_after_s": 5.1,
+  "last": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.256\"}",
+   "cache_control": "no-store",
+   "seconds": 0.13
+  }
+ },
+ "pg": {
+  "settings_rows": 549,
+  "digest32": "aae303c40f91c56f58b9c485c25702fe",
+  "max_updated_at": "2026-11-25T12:19:45.967309+00:00",
+  "prompt_rows": 29,
+  "prompt_key_val_sha256_16": "368b85de91e539a2",
+  "prompt_key_cat_val_md5_16": "318909b8c26d2fdd",
+  "admin_user_present": true
+ },
+ "post": {
+  "utc": "2026-11-27T04:46:58Z",
+  "git": {
+   "head": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "tree": "124f09d4dc65aae8811e9991d7f2d5ff2297c5fc",
+   "dirty_tracked": 0,
+   "ref": "HEAD"
+  },
+  "app_version": "2.58.256",
+  "unit": {
+   "MainPID": "813709",
+   "NRestarts": "0",
+   "ExecMainStartTimestamp": "Fri 2026-11-27 04:46:53 UTC",
+   "ActiveState": "active",
+   "SubState": "running",
+   "ActiveEnterTimestamp": "Fri 2026-11-27 04:46:53 UTC",
+   "process_count": 1
+  },
+  "schema": {
+   "user_version": 49,
+   "tables": 130,
+   "indexes": 122,
+   "ddl_objects": 252,
+   "ddl_sha16": "87c4aed3e0e185fe",
+   "schema_migrations": [
+    12,
+    49
+   ],
+   "migrations_count": 38,
+   "table_names_hash": "318ba366e5e03766"
+  },
+  "embedding": {
+   "rows": 4,
+   "by_status": {
+    "superseded": 3,
+    "active": 1
+   },
+   "active": [
+    {
+     "generation_id": 2,
+     "index_name": "graph_facts_vec",
+     "namespace": "default",
+     "model": "gemini-embedding-001",
+     "dims": 3072
+    }
+   ]
+  },
+  "manifest": {
+   "deployed_at": "2026-11-27T04:46:51.083656Z",
+   "deployed_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "deployer": "devops-2.58.256",
+   "dirty_tracked": false,
+   "effect": "deploy",
+   "previous_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "previous_version": "2.58.255",
+   "schema": 1,
+   "version": "2.58.256"
+  },
+  "health_local": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.256\"}",
+   "cache_control": "no-store",
+   "seconds": 0.0
+  },
+  "health_public": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.256\"}",
+   "cache_control": "no-store",
+   "seconds": 0.06
+  },
+  "health_api": {
+   "status": 200,
+   "body": "{\"status\":\"ok\"}",
+   "cache_control": null,
+   "seconds": 0.0
+  },
+  "golden_events_before_cli": 1,
+  "db_bytes": 6741417984
+ },
+ "self_diag_payload_keys": [
+  "analytics",
+  "available",
+  "chat_id",
+  "code_check",
+  "generated_at",
+  "integrations",
+  "jobs",
+  "missing_evidence",
+  "resources",
+  "runtime",
+  "sources",
+  "storage_text",
+  "window"
+ ],
+ "identity_source": "in_process_collect_identity",
+ "identity": {
+  "schema": 1,
+  "code": "local_unverified",
+  "reason": "no_process_start",
+  "repo_origin": "Henry-Case-dev/adminbot",
+  "deployed_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+  "checkout_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+  "dirty": false,
+  "upstream_head": {
+   "sha": null,
+   "ref": null,
+   "observed_at": null,
+   "reason": "no_remote_ref"
+  },
+  "version_provenance": {
+   "runtime": "2.58.256",
+   "manifest": "2.58.256",
+   "consistent": true
+  },
+  "local_source_verification": "local_unverified",
+  "artifact": {
+   "kind": "git_checkout",
+   "release_branch": null,
+   "schema_version": null
+  },
+  "deployed_at": "2026-11-27T04:46:51.083656Z",
+  "process_started_at": null,
+  "observed_at": "2026-11-27T04:47:03.452523Z",
+  "sources": [
+   "release_manifest",
+   "git_head",
+   "git_cli",
+   "runtime_app_version"
+  ],
+  "conflict": [],
+  "local_identity": {
+   "checkout_sha": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+   "dirty": false,
+   "checkout_mtime": "2026-11-27T04:46:50.980367Z",
+   "branch": null
+  },
+  "effect": "deploy",
+  "previous_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "previous_version": "2.58.255"
+ },
+ "status_http": {
+  "status": 200,
+  "cache_control": null,
+  "seconds": 1.89,
+  "error": null
+ },
+ "q07": {
+  "random_enabled": true,
+  "random_available": true,
+  "recent_draws_scope": "global",
+  "field": {
+   "ready": true,
+   "policy_version": "mca-field-v1",
+   "window_days": 30,
+   "generated_at": 1795754825,
+   "scope": "global",
+   "maps": 76,
+   "records": {
+    "rows": 5000,
+    "used": 163,
+    "skipped_no_selection": 4769,
+    "skipped_unmappable": 68,
+    "skipped_malformed": 0,
+    "by_source": {
+     "quantum": 151,
+     "pseudorandom": 12
+    }
+   },
+   "primary": {
+    "map_fingerprint": "56327a4c3ad9e10d",
+    "cells": 3,
+    "observations": 34,
+    "weighting": "uniform",
+    "state": "ok",
+    "anomaly_kind": "blind",
+    "anomaly_score": 2.304,
+    "null_quantile": 2.789,
+    "null_alpha": 0.99,
+    "null_sims": 1000,
+    "qualifying_cells": 0,
+    "power_direction": null,
+    "top_cells": [
+     {
+      "ref": "association_pair",
+      "observed": 5,
+      "expected": 11.333,
+      "z": -2.304
+     },
+     {
+      "ref": "archive_sample",
+      "observed": 17,
+      "expected": 11.333,
+      "z": 2.062
+     },
+     {
+      "ref": "belief_review",
+      "observed": 12,
+      "expected": 11.333,
+      "z": 0.243
+     }
+    ],
+    "note": "no_cell_above_threshold"
+   },
+   "others": [
+    {
+     "map_fingerprint": "11e3202fb04d44bc",
+     "cells": 2,
+     "observations": 11,
+     "state": "ok",
+     "anomaly_kind": "blind"
+    },
+    {
+     "map_fingerprint": "be391cdae42a9d22",
+     "cells": 50,
+     "observations": 10,
+     "state": "insufficient_history",
+     "anomaly_kind": "none"
+    },
+    {
+     "map_fingerprint": "7bed2b74ae29faa9",
+     "cells": 5,
+     "observations": 8,
+     "state": "insufficient_history",
+     "anomaly_kind": "none"
+    },
+    {
+     "map_fingerprint": "4010721f79955f3c",
+     "cells": 5,
+     "observations": 6,
+     "state": "insufficient_history",
+     "anomaly_kind": "none"
+    }
+   ]
+  }
+ },
+ "q07_sql": {
+  "journal_columns": [
+   "draw_id",
+   "created_at",
+   "chat_id",
+   "purpose",
+   "source",
+   "provider",
+   "batch_id",
+   "value",
+   "candidates_json",
+   "pool_size",
+   "probability",
+   "policy_version",
+   "selected_id",
+   "fallback_reason",
+   "config_version"
+  ],
+  "rows_total_all_time": 5980,
+  "rows_30d_raw": 5213,
+  "rows_30d_considered": 5213,
+  "internal_purposes": [
+   "activation_selfcheck"
+  ],
+  "recomputed": {
+   "used": 163,
+   "skipped_no_selection": 4769,
+   "skipped_unmappable": 68,
+   "skipped_malformed": 0,
+   "maps": 76,
+   "by_source": {
+    "pseudorandom": 12,
+    "quantum": 151
+   },
+   "bounded_by_limit": true
+  },
+  "top_map": {
+   "map_fingerprint": "56327a4c3ad9e10d",
+   "observations": 34,
+   "cells": 3
+  },
+  "payload_matches_recompute": {
+   "map_fingerprint": true,
+   "observations": true,
+   "cells": true,
+   "maps": true,
+   "records_rows": true
+  },
+  "recomputed_verdict": {
+   "state": "ok",
+   "kind": "blind",
+   "observations": 34,
+   "null_quantile": 2.789,
+   "null_sims": 1000,
+   "seconds": 0.0
+  }
+ },
+ "bundle": {
+  "app_js": {
+   "status": 200,
+   "served_bytes": 2722117,
+   "served_sha256": "781bac1c34af77c470d498275177c6c5e478b4e51b41adeabf4c78781ef95beb",
+   "disk_sha256": "781bac1c34af77c470d498275177c6c5e478b4e51b41adeabf4c78781ef95beb",
+   "disk_bytes": 2722117,
+   "cache_control": "no-cache, no-store, must-revalidate",
+   "served_equals_disk": true,
+   "version_pins": [
+    "212",
+    "213",
+    "214",
+    "217",
+    "228",
+    "36"
+   ]
+  },
+  "index": {
+   "status": 200,
+   "served_bytes": 1543225,
+   "served_sha256": "67ee949ffd04e75c91e81ca5c49340e83a09fc1f954a13e026fae6f22a5e4ab4",
+   "disk_sha256": "a81940bfcf0750be9b3b10a54b62a030a5aa2793bd767651caf7920a5cc666ed",
+   "disk_bytes": 1543351,
+   "cache_control": "no-cache, no-store, must-revalidate",
+   "served_equals_disk": false,
+   "version_pins": [
+    "256"
+   ]
+  }
+ },
+ "cli": {
+  "plain_from_root": {
+   "rc": 0,
+   "seconds": 8.16,
+   "stdout_tail": [
+    "self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c dirty=False"
+   ]
+  },
+  "plain_from_unrelated": {
+   "rc": 0,
+   "seconds": 8.05,
+   "stdout_tail": [
+    "self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c dirty=False"
+   ]
+  },
+  "module_from_root": {
+   "rc": 0,
+   "seconds": 8.21,
+   "stdout_tail": [
+    "self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c dirty=False"
+   ]
+  },
+  "golden_events_after_cli": 1,
+  "golden_events_unchanged": true
+ },
+ "journal": {
+  "since": "2026-11-27T04:46:51Z",
+  "lines": 382,
+  "errors": 2,
+  "warnings": 5,
+  "tracebacks": 5,
+  "error_sample": [
+   "2026-11-27 04:46:51,866 - services.database - ERROR - database: commit+rollback failed — connection marked unrecoverable | event=database_connection_unrecoverable | op=mca16_review",
+   "2026-11-27 04:46:51,875 - services.database - ERROR - database: rollback failed — connection marked unrecoverable | event=database_connection_unrecoverable | op=mca16_review_checkp"
+  ],
+  "traceback_sample": [
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):",
+   "Traceback (most recent call last):"
+  ]
+ },
+ "credentials": {
+  "scanned_keys": 15,
+  "scope": [
+   "bundle",
+   "journal"
+  ],
+  "value_hits": [],
+  "pattern_hits": {}
+ },
+ "disk_ops": {
+  "audit_rc": 0,
+  "audit_tail": [
+   "  total_bytes=26430354622 (24.6 GiB)",
+   "  log_retention_days=7 (journald: docs/runbook-disk-retention.md)",
+   "  top: predeploy-258256-20261127T044259Z.db bytes=6741397504 category=deploy_backup",
+   "  top: predeploy-258255-20261127T010554Z.db bytes=6705086464 category=deploy_backup",
+   "  top: predeploy-258254-20261126T211619Z.db bytes=6667157504 category=deploy_backup",
+   "  top: local_database_20261127.db bytes=6308028416 category=db_backup",
+   "  top: facts_20261127.txt bytes=8381769 category=facts_export",
+   "  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other",
+   "  top: config-tables-2.58.205.json.gz bytes=92356 category=other",
+   "  top: predeploy-258254-20261126T211619Z.db-shm bytes=32768 category=other",
+   "  top: predeploy-258256-20261127T044259Z.db-shm bytes=32768 category=other",
+   "  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention",
+   "  forecast: bytes_per_day=2396237135 projected_30d=71887114066 (67.0 GiB) files=14 immutable_bytes=0 span_days=11.03",
+   "  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)"
+  ],
+  "dry_run_rc": 0,
+  "dry_run_tail": [
+   "disk cleanup: DRY-RUN candidates=1 bytes=6667157504 (6.2 GiB)",
+   "  would-delete: predeploy-258254-20261126T211619Z.db category=deploy_backup reason=deploy_keep_newest_2 bytes=6667157504",
+   "  (удаление не выполнялось; добавьте --apply)"
+  ],
+  "apply_rc": 0,
+  "apply_tail": [
+   "disk cleanup: APPLY deleted=1 bytes_freed=6667190272 (6.2 GiB) skipped=0 errors=0",
+   "  deploy_backup: count=1 bytes=6667190272"
+  ],
+  "dry_run_after_rc": 0,
+  "dry_run_after_tail": [
+   "disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)",
+   "  (удаление не выполнялось; добавьте --apply)"
+  ],
+  "backups_after": [
+   "dossier_jobs",
+   "facts_20261127.txt",
+   "local_database_20261127.db",
+   "m0-acl-config-2.58.205-20261116T040424Z",
+   "predeploy-258234-pg-20261122T075222Z.dump",
+   "predeploy-258255-20261127T010554Z.db",
+   "predeploy-258256-20261127T044259Z.db",
+   "predeploy-258256-20261127T044259Z.db-shm",
+   "predeploy-258256-20261127T044259Z.db-wal"
+  ],
+  "df_after": "/dev/vda1      105557643264 53632393216 46540083200  54% /"
+ },
+ "rollback": {
+  "target": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "target_version": "2.58.255",
+  "base_present": true,
+  "diff_stat_tail": [
+   " web/index.html                                     |  13 +",
+   " 36 files changed, 1384 insertions(+), 35 deletions(-)"
+  ],
+  "diff_files": 36,
+  "diff_plans_files": 2,
+  "mode": "code-only: git checkout --detach aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9 + tools/release_manifest.py --effect rollback --restart"
+ }
+}
