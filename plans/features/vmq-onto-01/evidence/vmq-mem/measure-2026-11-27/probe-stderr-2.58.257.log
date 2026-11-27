@@ -1,0 +1,13 @@
+SCEN A1_auto rows 12 years {'2026': 12} cov_fixed 0.2 cov_classic 0.2 appended []
+SCEN A1_historical rows 12 years {'2026': 12} cov_fixed 0.2 cov_classic 0.2 appended [42449, 35974]
+SCEN A1P_auto rows 12 years {'2026': 12} cov_fixed 0.2 cov_classic 0.2 appended []
+SCEN A1P_historical rows 12 years {'2025': 1, '2026': 11} cov_fixed 0.4 cov_classic 0.4 appended [5908, 30524]
+SCEN B_retell rows 12 years {'2024': 2, '2026': 10} cov_fixed 0.4 cov_classic 0.4 appended [4249, 3893]
+SCEN C_person rows 12 years {'2024': 1, '2026': 11} cov_fixed 0.4 cov_classic 0.4 appended []
+SCEN D_conflict_2025 rows 12 years {'2025': 2, '2026': 10} cov_fixed 1.0 cov_classic 1.0 appended [7491, 6095]
+SCEN E_diana_years rows 12 years {'2026': 12} cov_fixed 0.2 cov_classic 0.2 appended []
+PERSON P1 {'2026': 10} {'2026': 10}
+PERSON P2_top_author {'2026': 9} {'2026': 9}
+PERSON P3_history_2023_2024 {'2026': 9} {'2026': 9}
+SCEN A1_historical rows 12 years {'2026': 12} cov_fixed 0.2 cov_classic 0.2 appended [42449, 35974]
+SCEN A1P_historical rows 12 years {'2025': 1, '2026': 11} cov_fixed 0.4 cov_classic 0.4 appended [5908, 30524]

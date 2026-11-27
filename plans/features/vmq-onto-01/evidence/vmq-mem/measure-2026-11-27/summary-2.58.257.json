@@ -1,0 +1,996 @@
+{
+ "artifact": "vmq_measure_2_58_257",
+ "role": "Builder (read-only evidence pass)",
+ "measured_at_utc": "2026-11-27T08:52:58.108394+00:00",
+ "deployed": {
+  "version": "2.58.257",
+  "sha": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "host": "vps159032-gqg",
+  "code_dir": "/var/www/admin_bot",
+  "healthz": "200 {\"status\":\"ok\",\"version\":\"2.58.257\"}",
+  "nrestarts": 0
+ },
+ "snapshot": {
+  "path": "/var/www/admin_bot/backups/predeploy-258257-20261127T072559Z.db",
+  "stat_before": {
+   "size": 6766456832,
+   "mtime": 1795764388.8827326
+  },
+  "sidecars_before": {
+   "-wal": false,
+   "-shm": false,
+   "-journal": false
+  },
+  "stat_after": {
+   "size": 6766456832,
+   "mtime": 1795764388.8827326
+  },
+  "sidecars_after": {
+   "-wal": false,
+   "-shm": false,
+   "-journal": false
+  },
+  "sha256": "450604f133ee790eb989c06d186a5fcc24f2709000a50596a8200e479da9a89e",
+  "bytes_read": 6766456832
+ },
+ "settings_visible_to_probe": {
+  "embedding_model_name": "gemini-embedding-001",
+  "embedding_preprocessing": null,
+  "embedding_key_configured": false,
+  "llm_key_configured": true
+ },
+ "provider_calls": {
+  "embed": 0,
+  "llm": 0,
+  "rerank": 0
+ },
+ "access": {
+  "ssh_connections": 2,
+  "prod_writes": 0,
+  "restarts": 0,
+  "telegram_messages": 0,
+  "server_temp_files": 0
+ },
+ "references": {
+  "graph_facts_lore": {
+   "lore_total": 16,
+   "lore_years": {
+    "2022": 7,
+    "2023": 9
+   },
+   "lore_ids": [
+    8,
+    5,
+    6,
+    4,
+    11,
+    10,
+    17,
+    14,
+    12,
+    9,
+    13,
+    15,
+    3,
+    18,
+    7,
+    16
+   ]
+  },
+  "shiz_facts_broad_years": [
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "diana_facts_years": [
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "lekha_facts_years": [
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "conflict_2025": {
+   "message_present": true,
+   "message_year": 2025,
+   "fact_ids": [
+    5950,
+    6101,
+    6791,
+    7310,
+    7491,
+    7887,
+    7957,
+    8244
+   ],
+   "fact_count": 8,
+   "year": 2025
+  }
+ },
+ "classes": {
+  "A1_auto": {
+   "policy": "auto",
+   "intent": {
+    "kind": "historical",
+    "years": [],
+    "source": "query_marker"
+   },
+   "replace_allowed": false,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {},
+   "accepted_ids": [],
+   "accepted_years": [],
+   "selection_kept": null,
+   "selection_dropped_subject": null,
+   "classic": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.9166666666666666,
+    "relevance_strict": 0.08333333333333333,
+    "unbacked_relation_like_rows": 1,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [],
+    "appended_years": [],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.9166666666666666,
+    "relevance_strict": 0.08333333333333333,
+    "unbacked_relation_like_rows": 1,
+    "appended_ids": [],
+    "appended_years": []
+   },
+   "reservation_changed_result": false,
+   "vector_leg": null,
+   "vector_rows": null,
+   "vector_admission": null
+  },
+  "A1_historical": {
+   "policy": "historical",
+   "intent": {
+    "kind": "historical",
+    "years": [],
+    "source": "memory_scope"
+   },
+   "replace_allowed": true,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {
+    "2025": 1,
+    "2026": 15
+   },
+   "accepted_ids": [
+    42449,
+    35974,
+    9552
+   ],
+   "accepted_years": [
+    2026,
+    2026,
+    2026
+   ],
+   "selection_kept": 3,
+   "selection_dropped_subject": 13,
+   "classic": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.9166666666666666,
+    "relevance_strict": 0.25,
+    "unbacked_relation_like_rows": 1,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [
+     42449,
+     35974
+    ],
+    "appended_years": [
+     2026,
+     2026
+    ],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.9166666666666666,
+    "relevance_strict": 0.25,
+    "unbacked_relation_like_rows": 1,
+    "appended_ids": [
+     42449,
+     35974
+    ],
+    "appended_years": [
+     2026,
+     2026
+    ]
+   },
+   "reservation_changed_result": false,
+   "vector_leg": "embed_unavailable",
+   "vector_rows": 0,
+   "vector_admission": {
+    "state": "compatible",
+    "class": "ADMITTED_COMPATIBLE",
+    "reason_code": "",
+    "action": "none",
+    "admitted": true,
+    "proven": true
+   }
+  },
+  "A1P_auto": {
+   "policy": "auto",
+   "intent": {
+    "kind": "none",
+    "years": [],
+    "source": ""
+   },
+   "replace_allowed": false,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {},
+   "accepted_ids": [],
+   "accepted_years": [],
+   "selection_kept": null,
+   "selection_dropped_subject": null,
+   "classic": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.6666666666666666,
+    "relevance_strict": 0.5,
+    "unbacked_relation_like_rows": 0,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [],
+    "appended_years": [],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.6666666666666666,
+    "relevance_strict": 0.5,
+    "unbacked_relation_like_rows": 0,
+    "appended_ids": [],
+    "appended_years": []
+   },
+   "reservation_changed_result": false,
+   "vector_leg": null,
+   "vector_rows": null,
+   "vector_admission": null
+  },
+  "A1P_historical": {
+   "policy": "historical",
+   "intent": {
+    "kind": "historical",
+    "years": [],
+    "source": "memory_scope"
+   },
+   "replace_allowed": true,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {
+    "2025": 1,
+    "2026": 15
+   },
+   "accepted_ids": [
+    5908,
+    35502,
+    35984,
+    15488,
+    30524,
+    41811,
+    35986
+   ],
+   "accepted_years": [
+    2025,
+    2026,
+    2026,
+    2026,
+    2026,
+    2026,
+    2026
+   ],
+   "selection_kept": 7,
+   "selection_dropped_subject": 9,
+   "classic": {
+    "delivered_years": {
+     "2025": 1,
+     "2026": 11
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.6666666666666666,
+    "relevance_strict": 0.5,
+    "unbacked_relation_like_rows": 0,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [
+     5908,
+     30524
+    ],
+    "appended_years": [
+     2025,
+     2026
+    ],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2025": 1,
+     "2026": 11
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.6666666666666666,
+    "relevance_strict": 0.5,
+    "unbacked_relation_like_rows": 0,
+    "appended_ids": [
+     5908,
+     30524
+    ],
+    "appended_years": [
+     2025,
+     2026
+    ]
+   },
+   "reservation_changed_result": false,
+   "vector_leg": "embed_unavailable",
+   "vector_rows": 0,
+   "vector_admission": {
+    "state": "compatible",
+    "class": "ADMITTED_COMPATIBLE",
+    "reason_code": "",
+    "action": "none",
+    "admitted": true,
+    "proven": true
+   }
+  },
+  "B_retell": {
+   "policy": "historical",
+   "intent": {
+    "kind": "historical",
+    "years": [],
+    "source": "memory_scope"
+   },
+   "replace_allowed": true,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {
+    "2024": 2,
+    "2026": 14
+   },
+   "accepted_ids": [
+    4249,
+    23674,
+    3893,
+    42066
+   ],
+   "accepted_years": [
+    2024,
+    2026,
+    2024,
+    2026
+   ],
+   "selection_kept": 4,
+   "selection_dropped_subject": 12,
+   "classic": {
+    "delivered_years": {
+     "2024": 2,
+     "2026": 10
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.25,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 0,
+    "fact_hits": 0,
+    "ref_facts": 0,
+    "appended_ids": [
+     4249,
+     3893
+    ],
+    "appended_years": [
+     2024,
+     2024
+    ],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2024": 2,
+     "2026": 10
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.25,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 0,
+    "appended_ids": [
+     4249,
+     3893
+    ],
+    "appended_years": [
+     2024,
+     2024
+    ]
+   },
+   "reservation_changed_result": false,
+   "vector_leg": "embed_unavailable",
+   "vector_rows": 0,
+   "vector_admission": {
+    "state": "compatible",
+    "class": "ADMITTED_COMPATIBLE",
+    "reason_code": "",
+    "action": "none",
+    "admitted": true,
+    "proven": true
+   }
+  },
+  "C_person": {
+   "policy": "auto",
+   "intent": {
+    "kind": "none",
+    "years": [],
+    "source": ""
+   },
+   "replace_allowed": false,
+   "base_years": {
+    "2024": 1,
+    "2026": 11
+   },
+   "period_years": {},
+   "accepted_ids": [],
+   "accepted_years": [],
+   "selection_kept": null,
+   "selection_dropped_subject": null,
+   "classic": {
+    "delivered_years": {
+     "2024": 1,
+     "2026": 11
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.5,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 1,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [],
+    "appended_years": [],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2024": 1,
+     "2026": 11
+    },
+    "coverage": 0.4,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.5,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 1,
+    "appended_ids": [],
+    "appended_years": []
+   },
+   "reservation_changed_result": false,
+   "vector_leg": null,
+   "vector_rows": null,
+   "vector_admission": null
+  },
+  "D_conflict_2025": {
+   "policy": "auto",
+   "intent": {
+    "kind": "explicit_year",
+    "years": [
+     2025
+    ],
+    "source": "query_year"
+   },
+   "replace_allowed": true,
+   "base_years": {
+    "2025": 1,
+    "2026": 11
+   },
+   "period_years": {
+    "2025": 12
+   },
+   "accepted_ids": [
+    7491,
+    6095,
+    6869,
+    7869,
+    7724,
+    8576,
+    8099,
+    5841
+   ],
+   "accepted_years": [
+    2025,
+    2025,
+    2025,
+    2025,
+    2025,
+    2025,
+    2025,
+    2025
+   ],
+   "selection_kept": 8,
+   "selection_dropped_subject": 0,
+   "classic": {
+    "delivered_years": {
+     "2025": 2,
+     "2026": 10
+    },
+    "coverage": 1.0,
+    "chronological_accuracy": 0.16666666666666666,
+    "relevance_broad": 0.25,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 1,
+    "fact_hits": 1,
+    "ref_facts": 8,
+    "appended_ids": [
+     7491,
+     6095
+    ],
+    "appended_years": [
+     2025,
+     2025
+    ],
+    "target_message_hit": false
+   },
+   "reserved": {
+    "delivered_years": {
+     "2025": 2,
+     "2026": 10
+    },
+    "coverage": 1.0,
+    "chronological_accuracy": 0.16666666666666666,
+    "relevance_broad": 0.25,
+    "relevance_strict": null,
+    "unbacked_relation_like_rows": 1,
+    "appended_ids": [
+     7491,
+     6095
+    ],
+    "appended_years": [
+     2025,
+     2025
+    ]
+   },
+   "reservation_changed_result": false,
+   "vector_leg": "embed_unavailable",
+   "vector_rows": 0,
+   "vector_admission": {
+    "state": "compatible",
+    "class": "ADMITTED_COMPATIBLE",
+    "reason_code": "",
+    "action": "none",
+    "admitted": true,
+    "proven": true
+   }
+  },
+  "E_diana_years": {
+   "policy": "historical",
+   "intent": {
+    "kind": "historical",
+    "years": [],
+    "source": "memory_scope"
+   },
+   "replace_allowed": true,
+   "base_years": {
+    "2026": 12
+   },
+   "period_years": {
+    "2023": 1,
+    "2025": 2,
+    "2026": 13
+   },
+   "accepted_ids": [
+    25368
+   ],
+   "accepted_years": [
+    2026
+   ],
+   "selection_kept": 1,
+   "selection_dropped_subject": 15,
+   "classic": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.3333333333333333,
+    "relevance_strict": 0.08333333333333333,
+    "unbacked_relation_like_rows": 0,
+    "fact_hits": 0,
+    "ref_facts": 20,
+    "appended_ids": [],
+    "appended_years": [],
+    "target_message_hit": null
+   },
+   "reserved": {
+    "delivered_years": {
+     "2026": 12
+    },
+    "coverage": 0.2,
+    "chronological_accuracy": null,
+    "relevance_broad": 0.3333333333333333,
+    "relevance_strict": 0.08333333333333333,
+    "unbacked_relation_like_rows": 0,
+    "appended_ids": [],
+    "appended_years": []
+   },
+   "reservation_changed_result": false,
+   "vector_leg": "embed_unavailable",
+   "vector_rows": 0,
+   "vector_admission": {
+    "state": "compatible",
+    "class": "ADMITTED_COMPATIBLE",
+    "reason_code": "",
+    "action": "none",
+    "admitted": true,
+    "proven": true
+   }
+  }
+ },
+ "episode_channel": {
+  "status": "ok",
+  "channels": [
+   "episode"
+  ],
+  "candidates": 14,
+  "episode_ids": [
+   "18",
+   "ea47fb12f1274ee588c5a02176f30eb9",
+   "d42b64c49aad427e9e03084cf5b060a3",
+   "ebb161446fac4f69aed31251417ca913",
+   "8",
+   "7",
+   "17",
+   "d4f2e64abcae4681849ce40c1c8d495a",
+   "499f511832af4be6ba6ce058e48d2811",
+   "13",
+   "12",
+   "486a1acc5e3541e29284894701b13904",
+   "d939a8df714e4d71a5d5a41de9684886",
+   "11"
+  ],
+  "lore_hits": [
+   "11",
+   "12",
+   "13",
+   "17",
+   "18",
+   "7",
+   "8"
+  ],
+  "lore_total": 16,
+  "lore_coverage": 0.4375
+ },
+ "persona_card": {
+  "facts": 175,
+  "links": 0,
+  "fact_years": {},
+  "relations": 0,
+  "unsupported_relations": 0,
+  "error": null
+ },
+ "relations": {
+  "query_masked": "<subject:P_LEKHA_ALIAS>",
+  "count": 0,
+  "relations": []
+ },
+ "people": {
+  "P1": {
+   "uid": 485008070,
+   "messages_by_year": {
+    "2022": 1947,
+    "2023": 36216,
+    "2024": 9857,
+    "2025": 16494,
+    "2026": 7315
+   },
+   "confirmed_facts_by_year": {
+    "2022": 2,
+    "2023": 98,
+    "2024": 30,
+    "2025": 66,
+    "2026": 1465
+   },
+   "profile_auto": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "profile_historical": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "author_message_periods": {
+    "count": 6,
+    "years": {
+     "2023": 2,
+     "2024": 2,
+     "2025": 2
+    }
+   },
+   "query_masked": "что ты знаешь про <subject:P1>?",
+   "retrieval_auto_years": {
+    "2026": 10
+   },
+   "retrieval_historical_years": {
+    "2026": 10
+   },
+   "retrieval_auto_old_rows": 0,
+   "retrieval_historical_old_rows": 0,
+   "old_rows_with_resolved_source": 0
+  },
+  "P2_top_author": {
+   "uid": 138811255,
+   "messages_by_year": {
+    "2024": 38959,
+    "2025": 122722,
+    "2026": 58237
+   },
+   "confirmed_facts_by_year": {
+    "2024": 133,
+    "2025": 622,
+    "2026": 192
+   },
+   "profile_auto": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "profile_historical": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "author_message_periods": {
+    "count": 4,
+    "years": {
+     "2024": 2,
+     "2025": 2
+    }
+   },
+   "query_masked": "что ты знаешь про <subject:P2_top_author>?",
+   "retrieval_auto_years": {
+    "2026": 9
+   },
+   "retrieval_historical_years": {
+    "2026": 9
+   },
+   "retrieval_auto_old_rows": 0,
+   "retrieval_historical_old_rows": 0,
+   "old_rows_with_resolved_source": 0
+  },
+  "P3_history_2023_2024": {
+   "uid": 1313107079,
+   "messages_by_year": {
+    "2022": 1065,
+    "2023": 21707,
+    "2024": 27056,
+    "2025": 40943,
+    "2026": 48250
+   },
+   "confirmed_facts_by_year": {
+    "2022": 5,
+    "2023": 106,
+    "2024": 148,
+    "2025": 202,
+    "2026": 214
+   },
+   "profile_auto": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "profile_historical": {
+    "facts": 10,
+    "years": {
+     "2026": 10
+    }
+   },
+   "author_message_periods": {
+    "count": 6,
+    "years": {
+     "2023": 2,
+     "2024": 2,
+     "2025": 2
+    }
+   },
+   "query_masked": "что ты знаешь про <subject:P3_history_2023_2024>?",
+   "retrieval_auto_years": {
+    "2026": 9
+   },
+   "retrieval_historical_years": {
+    "2026": 9
+   },
+   "retrieval_auto_old_rows": 0,
+   "retrieval_historical_old_rows": 0,
+   "old_rows_with_resolved_source": 0
+  }
+ },
+ "run_B_archive_query": {
+  "status": "executed",
+  "embed_calls": 0,
+  "vector_state": {
+   "vec_available": false,
+   "vec_off_reason": null
+  },
+  "identity_fingerprint": "2d0efab0e8179490f357cc1257461c614d44dd088497be9372cab0988fa0a7c1",
+  "note": "query-embedding leg not executable in the standalone probe: hot-config cache not initialised, env EMBEDDING_API_KEY absent; vector_leg stayed embed_unavailable in both runs"
+ },
+ "baseline_2026_11_15": {
+  "build": "2.58.179 / 32e018b9",
+  "artifact": "plans/features/vmq-onto-01/evidence/vmq-mem/measurement-2.58.179.md",
+  "rag_fact_years": {
+   "A": {
+    "2026": 10
+   },
+   "B": {
+    "2026": 10
+   },
+   "C": {
+    "2026": 10
+   },
+   "D": {
+    "2026": 10
+   },
+   "E": {
+    "2023": 1,
+    "2024": 1,
+    "2025": 4,
+    "2026": 4
+   }
+  },
+  "old_episode_accepted": "0 of 8 slots in all five classes",
+  "graph_facts_chat": 22889,
+  "graph_facts_years": {
+   "2022": 96,
+   "2023": 1419,
+   "2024": 1762,
+   "2025": 3891,
+   "2026": 15721
+  }
+ },
+ "previous_measurement_2_58_256": {
+  "artifact": "plans/features/vmq-onto-01/evidence/mem07-2.58.256/index.md",
+  "sha256": "80e3957108e0f0cadb3d5619f9d5afede89a3589404554b8ad9cc54d1015440f",
+  "archive": "snapshot-2.58.225.db sha256 b907d4c1... (4.72 GB, schema 48)",
+  "coverage": {
+   "A1_auto": 0.2,
+   "A1_historical": 0.2,
+   "A1P_auto": 0.2,
+   "A1P_historical": 0.2,
+   "B_retell": 0.4,
+   "C_person": 0.2,
+   "D_conflict_2025": 1.0,
+   "E_diana_years": 0.2
+  },
+  "lore_coverage": "5/14 = 0.357",
+  "note": "different archive (4.72 GB copy of 2.58.225) -> contextual comparison only, never a code-only discriminator"
+ },
+ "row_verdicts_proposed_by_builder": [
+  {
+   "req_id": "VMQ-MEM-04",
+   "verdict": "partial",
+   "confirmed": [
+    "ordinary factual copy (A1P) is not worse than the creative copy (A1) on period coverage (0.40 vs 0.20 under historical) and on unbacked relation-like rows (0 vs 1)",
+    "an older-period source really exists and is delivered for the ordinary formulation: fact 5908 (2025) reached the block under historical"
+   ],
+   "not_confirmed": [
+    "relevance parity is not decidable with this metric: broad term-match 0.667 (A1P) vs 0.917 (A1); strict \"shiz\" match 0.50 (A1P) vs 0.25 (A1) - the two variants point in opposite directions, so a labeled etalon is required",
+    "the creative copy itself delivers only 2026 (0.20) under historical, so the parity is \"both weak\", not \"both good\"",
+    "real L1 memory_scope was not observed: auto/historical were controlled inputs"
+   ]
+  },
+  {
+   "req_id": "VMQ-TIME-01",
+   "verdict": "not_satisfied",
+   "confirmed": [
+    "the archive holds multi-year material for all three participants (messages and confirmed facts 2022-2025)"
+   ],
+   "not_confirmed": [
+    "all three participant questions are 2026-only under both auto and historical (P1 10/10, P2 9/9, P3 9/9)",
+    "get_subject_profile_facts returns 10 facts, all 2026, in both auto and historical scope for every participant",
+    "no explicit historical route delivers an older period for a person question -> the \"not automatically 2026\" clause fails"
+   ]
+  },
+  {
+   "req_id": "VMQ-TIME-02",
+   "verdict": "not_satisfied",
+   "confirmed": [
+    "three participants were measured, including top author uid 138811255 (122 722 messages in 2025)",
+    "the data side is NOT empty: confirmed facts 2023/2024 = 98/30 (P1), 0/133 (top author; all his messages start 2024), 106/148 (P3)"
+   ],
+   "not_confirmed": [
+    "zero delivered rows of 2023/2024 for any participant (old_rows_2025_or_earlier = 0 in 6 of 6 runs)",
+    "not_applicable cannot be claimed: the archive demonstrably has 2023/2024 material for every participant",
+    "therefore no 2023/2024 source ref could be confirmed against the original message"
+   ]
+  },
+  {
+   "req_id": "VMQ-TIME-07",
+   "verdict": "partial",
+   "confirmed": [
+    "a before/after matrix on the same read-only prod copy exists: 7 formulation classes, years per block, period coverage, appended ids/years, deterministic relevance, unbacked links, counterexample material",
+    "no mechanical quota increase was used: budget stays top_k//5 = 2 and the reservation neither raises it nor removes the age penalty"
+   ],
+   "not_confirmed": [
+    "relevance against a labeled etalon of the real archive is absent; the existing labeled set is synthetic (tests/fixtures/vmq_slice_d_labeled.json), and human labeling of 2M messages is not available",
+    "a semantic-relevance proof for the counterexample (\"2023-2024 replaced by fresher at lower semantic relevance\") needs labels; only the mechanical fact \"older pool row rejected by selection\" is shown"
+   ]
+  },
+  {
+   "req_id": "VMQ-MEM-07",
+   "verdict": "partial (rule neutral on this archive)",
+   "confirmed": [
+    "the deployed reserve rule is present and executed: reserve_period_append / schedule path returns identical delivered sets to the pre-fix prefix rule in 7 of 7 period scenarios (classic == reserved everywhere)",
+    "no regression was introduced by the fix: B [4249, 3893] (2024), D [7491, 6095] (2025), A1P 0.40, A1 0.20 - all identical between classic and reserved"
+   ],
+   "not_confirmed": [
+    "the 2.58.256 A1-historical regression (0.40 -> 0.20) is NOT restored on the current prod archive: A1 historical is still 0.20 with 2026:12; the old row is absent from the accepted set (kept=3, all 2026; the single 2025 pool row was dropped by selection, not by the append budget)",
+    "A1P historical 0.40 comes from ranking (5908/2025 ranks first), not from the reservation, so this snapshot does not exercise the rule",
+    "independent Reviewer reproduction of the five classes is out of scope of this Builder pass"
+   ]
+  }
+ ],
+ "limitations": [
+  "copy != live process: the archive is a deploy-backup file opened mode=ro&immutable=1; the live process was not observed",
+  "query-embedding leg not executed: hot-config cache not initialised, env EMBEDDING_API_KEY absent -> vector_leg=embed_unavailable in both runs (same known trap as the S12 triage)",
+  "real L1 memory_scope / response_act and Writer/Telegram delivery were not observed; auto/historical are controlled inputs",
+  "one chat (-1002661910336), one measurement per scenario, no statistical estimate",
+  "the 2.58.256 artifact used a different (4.72 GB) archive, so cross-build numbers are contextual, not code-only discriminators",
+  "fact previews/texts are intentionally not stored in the raw artifact: only ids, years, origins, lengths and flags",
+  "consumer logic replicated (select_period_rows -> reserve_period_append -> _rag_append_period_rows), not invoked via _rag_unified_rows; for the explicit-year D scenario the consumer uses period_slots=limit (RC3) while the probe used top_k//5=2 - D is unaffected because the whole accepted set is 2025 and the reservation has no older period"
+ ],
+ "artifacts": [
+  "plans/features/vmq-onto-01/evidence/vmq-mem/measure-2026-11-27/probe-vmq-measure-2.58.257.py",
+  "plans/features/vmq-onto-01/evidence/vmq-mem/measure-2026-11-27/raw-2.58.257.json",
+  "plans/features/vmq-onto-01/evidence/vmq-mem/measure-2026-11-27/summary-2.58.257.json",
+  "plans/features/vmq-onto-01/evidence/vmq-mem/measure-2026-11-27/probe-stderr-2.58.257.log",
+  "plans/features/vmq-onto-01/evidence/vmq-mem/measure-2026-11-27/MANIFEST.sha256"
+ ]
+}
