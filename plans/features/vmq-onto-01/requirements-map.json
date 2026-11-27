@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
  "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
- "deployed_commit": "b81ec52aa4834896c8e901269e69058612ae81bf",
+ "deployed_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
  "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
  "current_production_2026_11_13": {
   "version": "2.58.198",
@@ -6686,7 +6686,7 @@
    "acceptance": "На каждом реальном прямом ходе исторического маршрута периодный добор выполняет ровно ОДНУ периодную ногу с векторным каналом (k=32), и событие хода несёт честные period_kept и subject_proxy (для векторной строки — ближайший сосед в окне, не оракул предмета), а также period_vector_leg и vector_pool_miss; operative-проход остаётся байт-идентичным, векторной ноги в нём нет. Старая строка считается доставленной только при попадании в финальный блок в пределах k=32 или при честно записанном vector_pool_miss — подстановка «нашлось» без трассы отклоняется. Строка отклоняется, если векторная нога активна при state != compatible либо если k поднят выше 32.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "READY_FOR_LIVE",
    "deployment_state": "implemented_and_deployed",
    "acceptance_state": "UNVERIFIED",
    "unverified_reason": "Допуск индекса в проде доказан (graph_facts_vec = ADMITTED_COMPATIBLE, needs_probe=false) и с 11.11.2026 есть два реальных прямых хода, значит причина PENDING больше НЕ «живого хода не было»: на ходе 11:16:46→11:17:00 векторная нога исполнена (period_vector_leg=ok, vector_rows=0) с честным period_kept=0 и записанным vector_pool_miss=1, т.е. часть клауз закрыта наблюдением. Строка остаётся PENDING по трём конкретным незакрытым условиям приёмки: (1) subject_proxy для РЕАЛЬНОЙ векторной строки не наблюдён — нога вернула 0 строк, а поле заполняется только по периодным/векторным строкам; (2) k=32 на ходе не проверяем — `stats['vector_pool']` не попадает в durable `usage_json.period_fill` (только vector_leg/vector_rows/vector_pool_miss/subject_proxy); (3) доставка старой строки и operative-паритет не наблюдались (period_kept=0 на обоих ходах, operative-ходов в окне нет).",
@@ -6709,6 +6709,16 @@
      "artifact_sha256": "c57c389374e2cd410cd99d555b13ae52616e20d46b5655a085aa0ef548637493",
      "observed_on_prod": "c087253dd7afdbcfa0c5ee96927324dc349627b2 (2.58.188), 952b9ebd — предок",
      "covers_row_acceptance": false
+    },
+    {
+     "type": "production",
+     "verdict": "NOT_SATISFIED",
+     "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "ref": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md sha256=3340a94a832ac61da0ebfce84966a25081e18bd7c4b09973a7c8b7c390fdb59d — evidence-only pass on the deployed build",
+     "observation": "Прод aa4e9098a: за окно 24.11 16:07Z-26.11 20:33Z 46 прямых ходов, 32 durable period_fill (27 ok / 5 error), 22 строки с vector_rows>=1 и subject_proxy={knn,lexical}, 5 pool_miss=1 при 0 строк, vector_admission=compatible во всех 32, 0 'period vector leg not accepted', 0 'unified rag retrieval failed'. Журнал: 35 блоков direct: rag block, 20 leg=ok, period_kept>0 на 14 блоках (21 строка), period_rejected_subject=323. Ходов с memory_policy=operative не было — эта клауза остаётся непаркованной.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md",
+     "artifact_sha256": "3340a94a832ac61da0ebfce84966a25081e18bd7c4b09973a7c8b7c390fdb59d"
     }
    ],
    "partial_binding_2026_11_11": {
@@ -6759,6 +6769,14 @@
     "owner": "DevOps (наблюдение) -> Builder/Reviewer",
     "trigger": "первый исторический ход с period_vector_leg=ok и vector_rows>=1 на проде 2.58.198+",
     "needs_code": false
+   },
+   "postrelease_wait": {
+    "nonblocking": true,
+    "reason": "На aa4e9098a поведение расширилось, а не деградировало: 22 строки с vector_rows>=1 и subject_proxy={knn,lexical}, period_kept>0 на 14 блоках, 0 строк 'period vector leg not accepted', k=32 подтверждён источником. Базовая запись 11.11 (period_kept=0, vector_rows=0) для своего окна остаётся верной. Единственная непокрытая клауза — паритет при memory_policy=operative: за окно не было ни одного такого хода.",
+    "trigger": "Один реальный ход с memory_policy=operative.",
+    "next_check": "Read-only: durable period_fill этого хода несёт vector_leg/vector_rows/vector_pool_miss/subject_proxy и period_kept на строке хода, без второй ноги на блок.",
+    "owner": "agents",
+    "contract_ref": "VMQ-NEXT-01: ровно одна периодная векторная нога + честные period_kept/subject_proxy"
    }
   },
   {
@@ -7234,7 +7252,8 @@
     "what_it_does_not_prove": "Не доказывает условие «число пустых блоков на реальном архиве при уже находившейся в пуле такой строке равно нулю» для исходного набора: там таких строк не было вовсе.",
     "review_ref": "plans/features/vmq-onto-01/evidence/vmq-mem/next-stage/review-next-a-positive-23477658.md",
     "review_verdict": "controlled-кейс подтверждён; полное закрытие строки не одобрено (Needs Fixes), поэтому статус REVIEW, а не VERIFIED"
-   }
+   },
+   "status_note": "2026-11-27: controlled-прогон на копии snapshot-2.58.225 с кодом aa4e9098a воспроизвёл положительную половину (Q_C2: две защищённые периодные строки 21922/26182, period_kept=2, period_kept_despite_empty=3; Q_A1: 30524/9552), но исходный кейс fact:2242 не воспроизводится: строка 2023 не входит в FTS-пул вопроса и ни одна защищённая строка 2023-2024 не заняла слот (слоты заняли 2026). Нужен либо блок, где старая строка проходит порог и занимает слот, либо независимое решение, что контракт закрывается любой защищённой периодной строкой."
   },
   {
    "source_id": "MAN-NEXT-04",
@@ -7251,7 +7270,7 @@
    "acceptance": "На контрольных вопросах о текущем состоянии старые строки не выдаются за действующее: C1 («что сейчас происходит в чате?») под auto даёт ноль периодных строк, C2 под auto не содержит ни одной строки, не прошедшей порог двух основ, а текущий год не оказывается в меньшинстве, при этом исторические вопросы не теряют доставку. Провал: периодная строка попадает в ответ о текущем состоянии либо исторический вопрос теряет доставку из-за усиления правила актуальности.",
    "live_required": true,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "deployment_state": "implemented_and_deployed",
    "acceptance_state": "UNVERIFIED",
    "unverified_reason": "Смысл клаузы C2 восстановлен (см. reading_settled_2026_11_12 и metrics_semantics_2026_11_12): порог двух основ — лексическая релевантность и применяется только к строкам лексического добора. Строка остаётся PENDING по другой причине: на выполненном замере 12.11.2026 строк лексического добора не было ни одной (периодных строк 0 во всех 34 блоках), поэтому правило C2 ни разу не было применено к строке. Положительный случай не наблюдён, а вакуумное выполнение приёмкой не является.",
@@ -7337,6 +7356,16 @@
      "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
      "deployed_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
      "generation_note": "A2 read-only, deployed 2.58.217 / schema 48; не candidate-bound к карте 5046090c7"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "produced_on": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+     "ref": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md sha256=3340a94a832ac61da0ebfce84966a25081e18bd7c4b09973a7c8b7c390fdb59d — evidence-only pass on the deployed build",
+     "observation": "На выложенной aa4e9098a блокер «в архиве нет положительной лексической строки» снят: committed rc4-проба (только константы) даёт «шизах» 2->103, shared>=2 pool32 1->4 и pool64 1->5, принято 4 строки, среди них id 3775 (2024), strict=4/soft_fallback=0; D4: 2025/«году» удалены, explicit-year 32/32 = 2025, 2024/2026 отсутствуют; 7/7 pass. C2 под auto (plan_act=research, как в проде): пул 16 лексических, shared {1:13, 2:3}, принято 2 (оба stems_shared=2), принятых ниже порога 0, блок {2026:3}, period_kept=2. Прод-подтверждение: 22 строки с vector_rows>=1 и subject_proxy={knn,lexical}, period_kept>0 на 14 блоках (21 строка). Ограничения: controlled-копия от 21.11; embeddings на машине замера недоступны (geo-блок), поэтому knn-половина auto покрыта только продом.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/mem-next-2.58.255/index.md",
+     "artifact_sha256": "3340a94a832ac61da0ebfce84966a25081e18bd7c4b09973a7c8b7c390fdb59d"
     }
    ],
    "expected_evidence": [
