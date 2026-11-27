@@ -1,0 +1,88 @@
+{
+ "port": 49673,
+ "results": [
+  {
+   "state": "with-data",
+   "viewport": "1440x900",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД 0 Б, WAL 0 Б, свободно +6.07 ГБ · срезов: 3 · сегментов процессов: 1",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-1440-with-data.png"
+  },
+  {
+   "state": "with-data",
+   "viewport": "390x844",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД 0 Б, WAL 0 Б, свободно +6.07 ГБ · срезов: 3 · сегментов процессов: 1",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-390-with-data.png"
+  },
+  {
+   "state": "no-history",
+   "viewport": "1440x900",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверок кода в окне нет — счётчик не измерен\nИстория начнёт копиться после выкладки: срезов: 0 (следующий — через ≤5 мин)",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-1440-no-history.png"
+  },
+  {
+   "state": "no-history",
+   "viewport": "390x844",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверок кода в окне нет — счётчик не измерен\nИстория начнёт копиться после выкладки: срезов: 0 (следующий — через ≤5 мин)",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-390-no-history.png"
+  },
+  {
+   "state": "unavailable",
+   "viewport": "1440x900",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: источник недоступен (store_unavailable)\nДоля observed: источник недоступен (store_unavailable)\nGolden eval: источник недоступен (store_unavailable)\nПроверки кода: источник недоступен (store_unavailable)\nИстория ресурсов: источник недоступен (store_unavailable)",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-1440-unavailable.png"
+  },
+  {
+   "state": "unavailable",
+   "viewport": "390x844",
+   "text": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: источник недоступен (store_unavailable)\nДоля observed: источник недоступен (store_unavailable)\nGolden eval: источник недоступен (store_unavailable)\nПроверки кода: источник недоступен (store_unavailable)\nИстория ресурсов: источник недоступен (store_unavailable)",
+   "overflow": 0,
+   "console_errors": [],
+   "console_warnings": 0,
+   "pageerrors": [],
+   "posts": 51,
+   "screenshot": "ui-390-unavailable.png"
+  }
+ ],
+ "checks": {
+  "with_data_incidents": true,
+  "with_data_subsystems": true,
+  "with_data_golden": true,
+  "with_data_golden_sha": true,
+  "with_data_growth": true,
+  "with_data_observed_honest": true,
+  "with_data_code_checks_honest": true,
+  "no_history_golden": true,
+  "no_history_observed": true,
+  "no_history_growth": true,
+  "no_history_no_invented_false_diagnosis": true,
+  "unavailable_five_lines": true,
+  "unavailable_blocks_have_no_digits": true
+ },
+ "fails": [],
+ "verdict": "PASS"
+}

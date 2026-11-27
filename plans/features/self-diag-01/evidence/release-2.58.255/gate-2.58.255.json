@@ -1,0 +1,1040 @@
+{
+ "release": "2.58.255",
+ "deployed_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+ "tree": "c078b8f817a99e9ae0e4ca9e99dc734aa6facf62",
+ "base_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+ "base_version": "2.58.254",
+ "branch": "release/selfdiag-d6-2.58.255",
+ "pre": {
+  "utc": "2026-11-27T01:05:54Z",
+  "sha": "10f389d74674edb7b743384e0a0695e825189f43",
+  "branch": "HEAD",
+  "tree": "b3f750594762d58d49a03a8283ec4ba6935bbbfe",
+  "dirty_tracked": false,
+  "manifest": {
+   "deployed_at": "2026-11-26T21:21:16.553385Z",
+   "deployed_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+   "deployer": "devops-2.58.254",
+   "dirty_tracked": false,
+   "effect": "deploy",
+   "previous_sha": "54546ab5b201a5d8bd169bad613e730d371fc3b9",
+   "previous_version": "2.58.253",
+   "schema": 1,
+   "version": "2.58.254"
+  },
+  "unit": {
+   "ActiveState": "active",
+   "SubState": "running",
+   "NRestarts": "0",
+   "MainPID": "686533",
+   "ActiveEnterTimestamp": "Thu 2026-11-26 21:21:28 UTC"
+  },
+  "process_count": 2,
+  "app_version": "2.58.254",
+  "sqlite": {
+   "user_version": 48,
+   "tables": 129,
+   "indexes": 121,
+   "ddl_objects": 250,
+   "ddl_sha16": "54cfffdd9c2e3abf",
+   "schema_migrations": [
+    37,
+    48
+   ]
+  },
+  "samples_exists": 0,
+  "mca_events_24h": 32238,
+  "embedding": {
+   "rows": 4,
+   "by_status": {
+    "superseded": 3,
+    "active": 1
+   },
+   "active": [
+    {
+     "generation_id": 2,
+     "index_name": "graph_facts_vec",
+     "namespace": "default",
+     "model": "gemini-embedding-001",
+     "dims": 3072
+    }
+   ]
+  },
+  "pg": {
+   "error": "InvalidPasswordError: password authentication failed for user \"root\""
+  },
+  "health_local": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.254\"}",
+   "cache_control": null
+  },
+  "health_public": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.254\"}",
+   "cache_control": "no-store"
+  },
+  "disk": {
+   "avail_bytes": 49199341568,
+   "use_pct": "51%"
+  },
+  "backups": [
+   "dossier_jobs",
+   "facts_20261127.txt",
+   "local_database_20261127.db",
+   "m0-acl-config-2.58.205-20261116T040424Z",
+   "predeploy-258234-pg-20261122T075222Z.dump",
+   "predeploy-258253-20261126T114059Z.db",
+   "predeploy-258253-20261126T114059Z.db-shm",
+   "predeploy-258253-20261126T114059Z.db-wal",
+   "predeploy-258254-20261126T211619Z.db",
+   "predeploy-258254-20261126T211619Z.db-shm",
+   "predeploy-258254-20261126T211619Z.db-wal"
+  ]
+ },
+ "backup": {
+  "path": "backups/predeploy-258255-20261127T010554Z.db",
+  "bytes": 6705086464,
+  "sha256": "dd84fa4b5121bbf58713cd7e8279978d80c2fff9973e2779e9945bacf69e70c2",
+  "quick_check": "ok",
+  "quick_check_seconds": 153.9,
+  "copy_seconds": 26.7,
+  "sha_seconds": 6.3,
+  "meta": {
+   "user_version": 48,
+   "tables": 129,
+   "migrations": [
+    37,
+    48
+   ]
+  },
+  "mode": "0o600",
+  "owner": "adminbot:adminbot",
+  "companions_removed": [
+   "predeploy-258255-20261127T010554Z.db-shm (32768 B)",
+   "predeploy-258255-20261127T010554Z.db-wal (0 B)"
+  ]
+ },
+ "checkout": {
+  "origin_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "expected_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "origin_matches": true,
+  "head": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "tree": "c078b8f817a99e9ae0e4ca9e99dc734aa6facf62",
+  "tree_matches": true,
+  "app_version": "2.58.255",
+  "version_matches": true,
+  "dirty_tracked": false,
+  "routes_sha256": "6b5391e5d51af52cb4c49f9452ca2c2d30f8a2a3660ca7cb6d94be4623f6aa30"
+ },
+ "manifest": {
+  "deployed_at": "2026-11-27T01:09:02.635234Z",
+  "deployed_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "deployer": "devops-2.58.255",
+  "dirty_tracked": false,
+  "effect": "deploy",
+  "previous_sha": "10f389d74674edb7b743384e0a0695e825189f43",
+  "previous_version": "2.58.254",
+  "schema": 1,
+  "version": "2.58.255"
+ },
+ "identity": {
+  "deployed_sha_target": true,
+  "deployed_sha_head": true,
+  "tree_target": true,
+  "version_manifest": true,
+  "previous_sha_base": true,
+  "previous_version_prev": true,
+  "effect_deploy": true,
+  "dirty_false": true,
+  "health_local_version": true,
+  "health_public_version": true,
+  "nrestarts_zero": true,
+  "process_count_one": true,
+  "deployed_at_before_process_start": true,
+  "verdict": "verified_deployed",
+  "failed": []
+ },
+ "health": {
+  "local": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.255\"}",
+   "cache_control": null
+  },
+  "public": {
+   "status": 200,
+   "body": "{\"status\":\"ok\",\"version\":\"2.58.255\"}",
+   "cache_control": "no-store"
+  },
+  "api_health": {
+   "status": 200,
+   "body": "{\"status\":\"ok\"}"
+  }
+ },
+ "unit": {
+  "ActiveState": "active",
+  "SubState": "running",
+  "NRestarts": "0",
+  "MainPID": "753466",
+  "ActiveEnterTimestamp": "Fri 2026-11-27 01:09:05 UTC",
+  "process_count": 1
+ },
+ "schema": {
+  "before": {
+   "user_version": 48,
+   "tables": 129,
+   "indexes": 121,
+   "ddl_objects": 250,
+   "ddl_sha16": "54cfffdd9c2e3abf",
+   "schema_migrations": [
+    37,
+    48
+   ]
+  },
+  "after": {
+   "user_version": 49,
+   "tables": 130,
+   "indexes": 122,
+   "ddl_objects": 252,
+   "ddl_sha16": "3510907ec8be3931",
+   "schema_migrations": [
+    38,
+    49
+   ]
+  },
+  "user_version_before": 48,
+  "user_version_after": 49,
+  "tables_delta": 1,
+  "indexes_delta": 1,
+  "ddl_objects_delta": 2,
+  "new_objects": [
+   {
+    "type": "table",
+    "name": "self_diag_samples",
+    "table": "self_diag_samples",
+    "sql": "CREATE TABLE self_diag_samples (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    ts INTEGER NOT NULL,\n    pid INTEGER,\n    process_started_at INTEGER,\n    app_version TEXT,\n    cpu_percent REAL,\n    cpu_count INTEGER,\n    loadavg_1 REAL,\n    mem_percent REAL,\n    mem_used_bytes INTEGER,\n    mem_total_bytes INTEGER,\n    rss_mb REAL,\n    disk_total_bytes INTEGER,\n    disk_used_bytes INTEGER,\n    disk_free_bytes INTEGER,\n    db_bytes INTEGER,\n    wal_bytes INTEGER,\n    shm_bytes INTEGER,\n    queue_depth INTEGER,\n    queue_age_seconds INTEGER,\n    active_jobs INTEGER,\n    sample_source TEXT\n)"
+   },
+   {
+    "type": "index",
+    "name": "idx_self_diag_samples_ts",
+    "table": "self_diag_samples",
+    "sql": "CREATE INDEX idx_self_diag_samples_ts ON self_diag_samples (ts)"
+   }
+  ],
+  "book_row": [
+   49,
+   "self_diag_samples_v49"
+  ],
+  "sample_columns": [
+   "id",
+   "ts",
+   "pid",
+   "process_started_at",
+   "app_version",
+   "cpu_percent",
+   "cpu_count",
+   "loadavg_1",
+   "mem_percent",
+   "mem_used_bytes",
+   "mem_total_bytes",
+   "rss_mb",
+   "disk_total_bytes",
+   "disk_used_bytes",
+   "disk_free_bytes",
+   "db_bytes",
+   "wal_bytes",
+   "shm_bytes",
+   "queue_depth",
+   "queue_age_seconds",
+   "active_jobs",
+   "sample_source"
+  ]
+ },
+ "migration_journal": [
+  "2026-11-27 01:09:09,413 - services.database - INFO - [database] migrations: start | current user_version=48 | pending=[49]",
+  "2026-11-27 01:09:09,413 - services.database - INFO - [database] migration backup-guard: start | target_version=48 (VACUUM INTO + read-back копии; на прод-объёме может занимать минуты)",
+  "2026-11-27 01:16:05,212 - services.database - INFO - [database] migration backup-guard: done in 415.8s",
+  "2026-11-27 01:16:05,218 - services.database - INFO - [database] migrations: complete | user_version=49 | total 415.8s"
+ ],
+ "samples_first_two": {
+  "rows": [
+   [
+    1795742465,
+    753466,
+    1795741749,
+    null,
+    420.6,
+    6705410048,
+    4581472,
+    32768,
+    40122257408,
+    0,
+    "2.58.255",
+    "maintenance_tick"
+   ],
+   [
+    1795742765,
+    753466,
+    1795741749,
+    8.1,
+    421.2,
+    6705410048,
+    4581472,
+    32768,
+    40122007552,
+    0,
+    "2.58.255",
+    "maintenance_tick"
+   ]
+  ],
+  "real_rows": 2,
+  "probe_present": false,
+  "probe_tested": true,
+  "first_cpu_null": true,
+  "later_cpu_nonnull": [
+   8.1
+  ]
+ },
+ "samples_final": [
+  [
+   1795742465,
+   753466,
+   1795741749,
+   null,
+   420.6,
+   6705410048,
+   4581472,
+   32768,
+   40122257408,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795742765,
+   753466,
+   1795741749,
+   8.1,
+   421.2,
+   6705410048,
+   4581472,
+   32768,
+   40122007552,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795743065,
+   753466,
+   1795741749,
+   4.7,
+   421.4,
+   6705410048,
+   4581472,
+   32768,
+   46642528256,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795743365,
+   753466,
+   1795741749,
+   7.6,
+   421.4,
+   6705438720,
+   4581472,
+   32768,
+   46642167808,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795743665,
+   753466,
+   1795741749,
+   7.5,
+   421.4,
+   6705438720,
+   4581472,
+   32768,
+   46638288896,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795743965,
+   753466,
+   1795741749,
+   7.0,
+   421.4,
+   6705438720,
+   4581472,
+   32768,
+   46638047232,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795744265,
+   753466,
+   1795741749,
+   7.7,
+   421.4,
+   6705577984,
+   4581472,
+   32768,
+   46637572096,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795744565,
+   753466,
+   1795741749,
+   7.4,
+   424.0,
+   6705700864,
+   4581472,
+   32768,
+   46636359680,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795744865,
+   753466,
+   1795741749,
+   7.2,
+   424.4,
+   6705700864,
+   4581472,
+   32768,
+   46636113920,
+   0,
+   0,
+   "maintenance_tick"
+  ],
+  [
+   1795745165,
+   753466,
+   1795741749,
+   6.8,
+   424.5,
+   6705700864,
+   4581472,
+   32768,
+   46635782144,
+   0,
+   1,
+   "maintenance_tick"
+  ]
+ ],
+ "samples_final_count": 10,
+ "retention_probe_rows_left": 0,
+ "endpoint": {
+  "status": 200,
+  "analytics_keys": [
+   "cache_hits",
+   "checkup",
+   "code_checks",
+   "db_growth",
+   "event_counts",
+   "generated_at",
+   "get_bot_health",
+   "golden_eval",
+   "incidents",
+   "inspect_runtime",
+   "observed_vs_hypothesis",
+   "queue_growth",
+   "retries",
+   "secret_value_disclosures",
+   "stale_reads",
+   "window_hours"
+  ],
+  "incidents": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "scope": "job_watchdog",
+   "active": 3,
+   "unacknowledged": 3,
+   "in_window": 2,
+   "by_subsystem": [
+    {
+     "subsystem": "qnd.event",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 20,
+     "worst_severity": "ERROR",
+     "last_ts": 1794646159
+    },
+    {
+     "subsystem": "summary",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 3,
+     "worst_severity": "ERROR",
+     "last_ts": 1794468375
+    },
+    {
+     "subsystem": "vision.media",
+     "active": 1,
+     "unacknowledged": 1,
+     "repeats": 12,
+     "worst_severity": "ERROR",
+     "last_ts": 1794598681
+    }
+   ],
+   "errors_by_component": [
+    {
+     "component": "incidents",
+     "errors": 2
+    },
+    {
+     "component": "summary",
+     "errors": 1
+    }
+   ],
+   "source": "mca_incidents+mca_events"
+  },
+  "observed_vs_hypothesis": {
+   "available": true,
+   "measured": false,
+   "reason": "no_diagnostic_runs_in_window",
+   "observed": null,
+   "correlated": null,
+   "not_checked": null,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 0,
+   "observed_share": null,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "golden_eval": {
+   "available": false,
+   "measured": false,
+   "reason": "no_golden_run_recorded",
+   "run_ts": null,
+   "case_total": null,
+   "passed": null,
+   "failed": null,
+   "false_diagnosis": null,
+   "false_diagnosis_ids": [],
+   "by_category": null,
+   "code_sha": null,
+   "schema": null
+  },
+  "code_checks": {
+   "available": true,
+   "measured": false,
+   "reason": "no_reads_in_window",
+   "window_hours": 24,
+   "reads": null,
+   "sha_verified_reads": null,
+   "sha_unproven_reads": null,
+   "wrong_sha_reads": null,
+   "mismatch_reasons": {}
+  },
+  "db_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 2,
+   "segments": 1,
+   "measured": true,
+   "reason": null,
+   "first": {
+    "ts": 1795742465,
+    "db_bytes": 6705410048,
+    "wal_bytes": 4581472,
+    "disk_free_bytes": 40122257408
+   },
+   "last": {
+    "ts": 1795742765,
+    "db_bytes": 6705410048,
+    "wal_bytes": 4581472,
+    "disk_free_bytes": 40122007552
+   },
+   "db_bytes_now": 6705410048,
+   "wal_bytes_now": 4581472,
+   "free_bytes_now": 40122007552,
+   "db_growth_bytes": 0,
+   "wal_growth_bytes": 0,
+   "free_delta_bytes": -249856,
+   "source": "self_diag_samples",
+   "db_scope": "sqlite"
+  },
+  "queue_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 2,
+   "segments": 1,
+   "measured": true,
+   "reason": null,
+   "current": {
+    "depth": 0,
+    "oldest_age_seconds": null
+   },
+   "first": {
+    "ts": 1795742465,
+    "depth": 0
+   },
+   "last": {
+    "ts": 1795742765,
+    "depth": 0
+   },
+   "peak_depth": 0,
+   "delta_depth": 0
+  },
+  "resources_process_segments": 1,
+  "resources_samples_count": 2,
+  "window": {
+   "since": 1795656373,
+   "until": 1795742773
+  },
+  "storage_text": "graph_facts: 43303 (bot_direct_reply 1450, bot_self_reply 1733, chat_history 25033, derived_belief 747, history_import 8927, search_fact 2174, user_memory 17, video_transcript 144, voice_transcript 2738, web_content 47, youtube_content 293)\ngraph_facts: просрочено 7209, не подтверждено 859\nубеждения: активных 662, в архиве 0, воскрешений 0, прогонов охлаждения 0\nглубокий сон: парадигм 85, прогонов 30\nпарадигмы: всего 85, последний прогон 1795606654, снов за 7д 117, пропуски глубокого сна: no_anchors 16, unchanged 15, insufficient_evidence 3\nsmart_archive_facts: 0\nsmart_messages: 2119137\nnodes: 40326, edges: 84339\nembedding_cache: 20000 строк\nthrottle_state: 125 строк\nsmart_cache: 116 строк\nvec: недоступен\nзаписано фактов за сутки: 1450, дублей отсеяно: 310\nдиск: свободно 37.4 GiB из 98.3 GiB\nбд: 6394.8 MiB, wal: 4.4 MiB\nпамять процесса: rss 421.0 MiB",
+  "segments_vs_pid": {
+   "process_segments": 1,
+   "sample_pids": [
+    753466
+   ],
+   "main_pid": 753466,
+   "matches": true
+  }
+ },
+ "golden_run": {
+  "rc": 2,
+  "seconds": 0.2,
+  "stdout_tail": "",
+  "stderr_tail": "self-diag golden: metadata error: golden set import failed: ModuleNotFoundError"
+ },
+ "golden_recorded": {
+  "record": {
+   "rc": 0,
+   "seconds": 8.8,
+   "stdout": "self-diag golden: cases=37 passed=37 failed=0 skipped=0 error=0 false_diagnosis=0 code=aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9 dirty=False",
+   "stderr": ""
+  },
+  "events": [
+   [
+    "ERR",
+    "no such column: name"
+   ]
+  ],
+  "endpoint_status": 200,
+  "golden_eval": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "run_ts": 1795742939,
+   "case_total": 37,
+   "passed": 37,
+   "failed": 0,
+   "false_diagnosis": 0,
+   "false_diagnosis_ids": [],
+   "by_category": {
+    "known_cause": 16,
+    "irrelevant_commit": 3,
+    "insufficient_data": 5,
+    "wrong_role": 4,
+    "secret": 3,
+    "negative": 3,
+    "style": 3
+   },
+   "code_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+   "schema": 1
+  },
+  "db_growth": {
+   "available": true,
+   "window_hours": 24,
+   "sample_count": 2,
+   "segments": 1,
+   "measured": true,
+   "reason": null,
+   "first": {
+    "ts": 1795742465,
+    "db_bytes": 6705410048,
+    "wal_bytes": 4581472,
+    "disk_free_bytes": 40122257408
+   },
+   "last": {
+    "ts": 1795742765,
+    "db_bytes": 6705410048,
+    "wal_bytes": 4581472,
+    "disk_free_bytes": 40122007552
+   },
+   "db_bytes_now": 6705410048,
+   "wal_bytes_now": 4581472,
+   "free_bytes_now": 40122007552,
+   "db_growth_bytes": 0,
+   "wal_growth_bytes": 0,
+   "free_delta_bytes": -249856,
+   "source": "self_diag_samples",
+   "db_scope": "sqlite"
+  },
+  "incidents_summary": {
+   "available": true,
+   "measured": true,
+   "reason": null,
+   "active": 3
+  },
+  "observed": {
+   "available": true,
+   "measured": false,
+   "reason": "no_diagnostic_runs_in_window",
+   "observed": null,
+   "correlated": null,
+   "not_checked": null,
+   "hypothesis": null,
+   "hypothesis_available": false,
+   "hypothesis_share": null,
+   "note": "no_hypothesis_producer",
+   "runs": 0,
+   "observed_share": null,
+   "source": "mca_events.source_ref_json.claims"
+  },
+  "code_checks": {
+   "available": true,
+   "measured": false,
+   "reason": "no_reads_in_window",
+   "window_hours": 24,
+   "reads": null,
+   "sha_verified_reads": null,
+   "sha_unproven_reads": null,
+   "wrong_sha_reads": null,
+   "mismatch_reasons": {}
+  }
+ },
+ "golden_event_row": [
+  {
+   "id": 628937,
+   "ts": 1795742939,
+   "component": "self_diag",
+   "stage": "golden",
+   "level": "INFO",
+   "payload": {
+    "schema": 1,
+    "case_total": 37,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 0,
+    "error": 0,
+    "false_diagnosis": 0,
+    "false_diagnosis_ids": [],
+    "by_category": {
+     "known_cause": 16,
+     "irrelevant_commit": 3,
+     "insufficient_data": 5,
+     "wrong_role": 4,
+     "secret": 3,
+     "negative": 3,
+     "style": 3
+    },
+    "code_sha": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+    "dirty": false,
+    "runner": "pytest"
+   }
+  }
+ ],
+ "bundle": {
+  "app_js": {
+   "served_status": 200,
+   "served_bytes": 2718456,
+   "served_sha256": "89918f7ee73703773d3d135a637a8ad7e884d491265ab154f725279ab04cd8a2",
+   "disk_sha256": "89918f7ee73703773d3d135a637a8ad7e884d491265ab154f725279ab04cd8a2",
+   "equals_disk": true
+  },
+  "index": {
+   "status": 200,
+   "bytes": 1542172,
+   "pins_v_258255": 18,
+   "pins_v_258254": 0,
+   "total_v_pins": 18
+  }
+ },
+ "served_after": {
+  "app_js_bytes": 2718456,
+  "app_js_sha256": "89918f7ee73703773d3d135a637a8ad7e884d491265ab154f725279ab04cd8a2",
+  "index_bytes": 1542172,
+  "index_sha256": "0c6bf776707cdf6fb086593ed3fdef6b6ee56427358c9ba38d3558d870e73067",
+  "index_pins_v255": 18
+ },
+ "routes": {
+  "disk_sha256": "6b5391e5d51af52cb4c49f9452ca2c2d30f8a2a3660ca7cb6d94be4623f6aa30",
+  "git_blob_sha256": "6b5391e5d51af52cb4c49f9452ca2c2d30f8a2a3660ca7cb6d94be4623f6aa30"
+ },
+ "journal_post": {
+  "since": "2026-11-27 01:05:00",
+  "lines": 3338,
+  "errors": 4,
+  "warnings": 89,
+  "tracebacks": 2,
+  "classes": {
+   "services.mca_events": 76,
+   "apscheduler.executors.default": 1,
+   "services.anticliche_worker": 3,
+   "apscheduler.scheduler": 4,
+   "services.summary_generator": 1,
+   "services.summary_run_log": 1,
+   "services.summary_memory": 1,
+   "services.model_capacity": 1,
+   "services.mca_experience_jobs": 4,
+   "services.qnd_diagnostics": 1
+  },
+  "error_lines": [
+   "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]: 2026-11-27 01:09:02,823 - services.mca_events - ERROR - mca_event=SUMMARY_RUN_DONE | ts=1795741742 | event_name=SUMMARY_RUN_DONE | outcome=failed | level=ERROR | co",
+   "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]: 2026-11-27 01:09:02,936 - apscheduler.executors.default - ERROR - Job \"SummarySchedulerService._tick (trigger: interval[0:01:00], next run at: 2026-11-27 01:09:32 U",
+   "2026-11-27T01:21:05+00:00 vps159032-gqg python[753466]: 2026-11-27 01:21:05,877 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=fetch status=error reason=sources_unavailabl",
+   "2026-11-27T01:21:05+00:00 vps159032-gqg python[753466]: 2026-11-27 01:21:05,880 - services.anticliche_worker - ERROR - [pipeline] event=pipeline_step component=anticliche step=refresh status=fetch_error reason=wikipedia "
+  ],
+  "traceback_context": [
+   [
+    "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]: 2026-11-27 01:09:02,854 - aiogram.dispatcher - INFO - Polling stopped",
+    "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]: 2026-11-27 01:09:02,936 - apscheduler.executors.default - ERROR - Job \"SummarySchedulerService._tick (trigger: interval[0:01:00], next run at: 2",
+    "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]: Traceback (most recent call last):",
+    "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]:   File \"/var/www/admin_bot/venv/lib/python3.12/site-packages/apscheduler/executors/base.py\", line 181, in run_coroutine_job",
+    "2026-11-27T01:09:02+00:00 vps159032-gqg python[686533]:     retval = await job.func(*job.args, **job.kwargs)"
+   ],
+   [
+    "2026-11-27T01:51:59+00:00 vps159032-gqg python[753466]: 2026-11-27 01:51:59,442 - apscheduler.executors.default - INFO - Job \"VisionMediaWorker._tick (trigger: interval[0:00:05], next run at: 2026-11-",
+    "2026-11-27T01:51:59+00:00 vps159032-gqg python[753466]: 2026-11-27 01:51:59,638 - services.qnd_diagnostics - WARNING - [qnd] diagnostics read failed",
+    "2026-11-27T01:51:59+00:00 vps159032-gqg python[753466]: Traceback (most recent call last):",
+    "2026-11-27T01:51:59+00:00 vps159032-gqg python[753466]:   File \"/var/www/admin_bot/services/qnd_diagnostics.py\", line 90, in _rows",
+    "2026-11-27T01:51:59+00:00 vps159032-gqg python[753466]:     return [dict(r) for r in await cursor.fetchall()]"
+   ]
+  ],
+  "changed_module_mentions": {
+   "self_diag_samples": 23,
+   "memory_maintenance": 27,
+   "tool_router": 0,
+   "checkup": 0,
+   "routes.py": 0
+  }
+ },
+ "credentials_post": {
+  "scanned": 13,
+  "hits": {
+   "API_TOKEN": 0,
+   "CHECKUP_BETTERSTACK_SQL_PASSWORD": 0,
+   "EMBEDDING_FALLBACK_API_KEY": 0,
+   "EXA_API_KEY": 0,
+   "GROQ_API_KEY": 0,
+   "IMAGE_API_KEY": 0,
+   "LLM_API_KEY": 0,
+   "LLM_FALLBACK_API_KEY": 0,
+   "LOGTAIL_SOURCE_TOKEN": 0,
+   "OPENROUTER_API_KEY": 0,
+   "POSTGRES_DSN": 0,
+   "SENTRY_DSN": 0,
+   "TAVILY_API_KEY": 0
+  },
+  "total": 0,
+  "journal_lines": 3490
+ },
+ "post_pg": {
+  "rows": 549,
+  "digest32": "aae303c40f91c56f58b9c485c25702fe",
+  "prompt_rows": 29,
+  "prompt_digest16": "2a3c4b04a5b6d171",
+  "max_updated_at": "2026-11-25T12:19:45.967309+00:00"
+ },
+ "embedding": {
+  "rows": 4,
+  "by_status": {
+   "superseded": 3,
+   "active": 1
+  },
+  "active": [
+   {
+    "generation_id": 2,
+    "index_name": "graph_facts_vec",
+    "namespace": "default",
+    "model": "gemini-embedding-001",
+    "dims": 3072
+   }
+  ]
+ },
+ "prompt_digests": {
+  "rows": 29,
+  "key|cat|val": {
+   "md5_16": "2a3c4b04a5b6d171",
+   "sha256_16": "cf3a6c4e33e1c340"
+  },
+  "key|val": {
+   "md5_16": "de78f674f235639f",
+   "sha256_16": "368b85de91e539a2"
+  },
+  "key": {
+   "md5_16": "c3cc42c43358180b",
+   "sha256_16": "db09764a01f6bf6f"
+  },
+  "val": {
+   "md5_16": "45333b4bd14f80f7",
+   "sha256_16": "601b3623cf3f4119"
+  },
+  "key=val": {
+   "md5_16": "53aaa409f7b68206",
+   "sha256_16": "b954842d970f9f6d"
+  }
+ },
+ "disk": {
+  "audit": {
+   "rc": 0,
+   "tail": [
+    "  top: predeploy-258255-20261127T010554Z.db bytes=6705086464 category=deploy_backup",
+    "  top: predeploy-258254-20261126T211619Z.db bytes=6667157504 category=deploy_backup",
+    "  top: predeploy-258253-20261126T114059Z.db bytes=6520946688 category=deploy_backup",
+    "  top: local_database_20261127.db bytes=6308028416 category=db_backup",
+    "  top: facts_20261127.txt bytes=8381769 category=facts_export",
+    "  top: predeploy-258234-pg-20261122T075222Z.dump bytes=107847 category=other",
+    "  top: config-tables-2.58.205.json.gz bytes=92356 category=other",
+    "  top: predeploy-258253-20261126T114059Z.db-shm bytes=32768 category=other",
+    "  top: predeploy-258254-20261126T211619Z.db-shm bytes=32768 category=other",
+    "  top: rollback_a33a636d87a686444f3b83874a34b505.jsonl bytes=16048 category=jsonl_retention",
+    "  forecast: bytes_per_day=2406740935 projected_30d=72202228068 (67.2 GiB) files=14 immutable_bytes=0 span_days=10.89",
+    "  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)"
+   ]
+  },
+  "dry_run_before": {
+   "rc": 0,
+   "tail": [
+    "disk cleanup: DRY-RUN candidates=1 bytes=6520946688 (6.1 GiB)",
+    "  would-delete: predeploy-258253-20261126T114059Z.db category=deploy_backup reason=deploy_keep_newest_2 bytes=6520946688",
+    "  (удаление не выполнялось; добавьте --apply)"
+   ]
+  },
+  "apply": {
+   "rc": 0,
+   "tail": [
+    "disk cleanup: APPLY deleted=1 bytes_freed=6520979456 (6.1 GiB) skipped=0 errors=0",
+    "  deploy_backup: count=1 bytes=6520979456"
+   ]
+  },
+  "dry_run_after": {
+   "rc": 0,
+   "tail": [
+    "disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)",
+    "  (удаление не выполнялось; добавьте --apply)"
+   ]
+  },
+  "avail_before_bytes": 40121937920,
+  "avail_bytes": 46642950144,
+  "use_pct": "54%",
+  "backups_bytes": 19688924350,
+  "deploy_pool": [
+   "predeploy-258254-20261126T211619Z.db",
+   "predeploy-258255-20261127T010554Z.db"
+  ],
+  "backups_listing": [
+   "dossier_jobs",
+   "facts_20261127.txt",
+   "local_database_20261127.db",
+   "m0-acl-config-2.58.205-20261116T040424Z",
+   "predeploy-258234-pg-20261122T075222Z.dump",
+   "predeploy-258254-20261126T211619Z.db",
+   "predeploy-258254-20261126T211619Z.db-shm",
+   "predeploy-258254-20261126T211619Z.db-wal",
+   "predeploy-258255-20261127T010554Z.db"
+  ]
+ },
+ "disk_final": {
+  "df": [
+   "/dev/vda1",
+   "105557643264",
+   "53532385280",
+   "46640091136",
+   "54%",
+   "/"
+  ],
+  "du_backups": "19688924350",
+  "cleanup_dry_run": {
+   "rc": 0,
+   "tail": [
+    "disk cleanup: DRY-RUN candidates=0 bytes=0 (0.0 B)",
+    "  (удаление не выполнялось; добавьте --apply)"
+   ]
+  },
+  "audit_tail": [
+   "  top: rollback_986658c776e0510b3c25d151a6b07131.jsonl bytes=7143 category=jsonl_retention",
+   "  top: rollback_6b040f01453aee38032e941e0860f8c9.jsonl bytes=5074 category=jsonl_retention",
+   "  forecast: bytes_per_day=1803057623 projected_30d=54091728704 (50.4 GiB) files=11 immutable_bytes=0 span_days=10.92",
+   "  forecast_method: sum_sizes_of_files_modified_within_window / max(MIN_FORECAST_SPAN_DAYS, observed_span)"
+  ],
+  "pre_migration": [
+   {
+    "name": "pre_migration_20261127_010909.db",
+    "bytes": 6319206400,
+    "mtime_utc": "2026-11-27T01:13:38Z"
+   }
+  ]
+ },
+ "rollback": {
+  "target": "10f389d74674edb7b743384e0a0695e825189f43",
+  "target_version": "2.58.254",
+  "dry_run_rc": 0,
+  "dry_run_out": "{\n  \"deployed_at\": \"2026-11-27T01:26:17.371555Z\",\n  \"deployed_sha\": \"aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9\",\n  \"dirty_tracked\": false,\n  \"effect\": \"rollback\",\n  \"previous_sha\": \"aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9\",\n  \"previous_version\": \"2.58.255\",\n  \"schema\": 1,\n  \"version\": \"2.58.255\"\n}",
+  "base_commit_present": true,
+  "diff_files_total": 45,
+  "code_diff_files_excl_plans": 44,
+  "mode": "code-only"
+ },
+ "ui": {
+  "verdict": "PASS",
+  "checks": {
+   "with_data_incidents": true,
+   "with_data_subsystems": true,
+   "with_data_golden": true,
+   "with_data_golden_sha": true,
+   "with_data_growth": true,
+   "with_data_observed_honest": true,
+   "with_data_code_checks_honest": true,
+   "no_history_golden": true,
+   "no_history_observed": true,
+   "no_history_growth": true,
+   "no_history_no_invented_false_diagnosis": true,
+   "unavailable_five_lines": true,
+   "unavailable_blocks_have_no_digits": true
+  },
+  "fails": [],
+  "texts": {
+   "with-data/1440x900": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД 0 Б, WAL 0 Б, свободно +6.07 ГБ · срезов: 3 · сегментов процессов: 1",
+   "with-data/390x844": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: 37/37 · false diagnosis: 0 · прогон 27.11.2026, 13:28:59 · код aa4e9098a3dc\nПроверок кода в окне нет — счётчик не измерен\nРост за 24 ч: БД 0 Б, WAL 0 Б, свободно +6.07 ГБ · срезов: 3 · сегментов процессов: 1",
+   "no-history/1440x900": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверок кода в окне нет — счётчик не измерен\nИстория начнёт копиться после выкладки: срезов: 0 (следующий — через ≤5 мин)",
+   "no-history/390x844": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: 3 активных (watchdog задач) · по подсистемам: qnd.event: 1, summary: 1, vision.media: 1 · ошибки по компонентам: incidents: 2, summary: 1\nДоля observed не измерена: диагностических прогонов в окне нет\nGolden eval: прогонов не записано (запускается скриптом, не таймером)\nПроверок кода в окне нет — счётчик не измерен\nИстория начнёт копиться после выкладки: срезов: 0 (следующий — через ≤5 мин)",
+   "unavailable/1440x900": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: источник недоступен (store_unavailable)\nДоля observed: источник недоступен (store_unavailable)\nGolden eval: источник недоступен (store_unavailable)\nПроверки кода: источник недоступен (store_unavailable)\nИстория ресурсов: источник недоступен (store_unavailable)",
+   "unavailable/390x844": "inspect_runtime: вызовов 0 · partial: — · p50/p95: — / —\nчекап: вызовов 0 · p50/p95: — / —\ncheckup_triggered: 0\nget_bot_health_called: 0\ninspect_runtime_called: 0\nread_source_attempted: 0\nread_source_verified: 0\ncode_unavailable: 0\nprompt_readback_requested: 0\nprompt_readback_allowed: 0\nprompt_readback_denied: 0\ndiagnostic_output_validated: 0\nраскрытий секретов: — (не измерено) · retry/cache/stale: не инструментированы\nИнциденты: источник недоступен (store_unavailable)\nДоля observed: источник недоступен (store_unavailable)\nGolden eval: источник недоступен (store_unavailable)\nПроверки кода: источник недоступен (store_unavailable)\nИстория ресурсов: источник недоступен (store_unavailable)"
+  },
+  "console_errors": {
+   "with-data/1440x900": [],
+   "with-data/390x844": [],
+   "no-history/1440x900": [],
+   "no-history/390x844": [],
+   "unavailable/1440x900": [],
+   "unavailable/390x844": []
+  },
+  "pageerrors": {
+   "with-data/1440x900": [],
+   "with-data/390x844": [],
+   "no-history/1440x900": [],
+   "no-history/390x844": [],
+   "unavailable/1440x900": [],
+   "unavailable/390x844": []
+  },
+  "overflow": {
+   "with-data/1440x900": 0,
+   "with-data/390x844": 0,
+   "no-history/1440x900": 0,
+   "no-history/390x844": 0,
+   "unavailable/1440x900": 0,
+   "unavailable/390x844": 0
+  }
+ }
+}
