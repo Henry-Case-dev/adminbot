@@ -1,0 +1,192 @@
+{
+ "empty_429": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "rate_limit",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "провайдер ограничил частоту запросов — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 1,
+  "timeouts": 0
+ },
+ "429_empty": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "rate_limit",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "провайдер ограничил частоту запросов — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 1,
+  "timeouts": 0
+ },
+ "empty_timeout": {
+  "detail": "provider_timeout",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "provider_timeout",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил вовремя — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 0,
+  "timeouts": 1
+ },
+ "timeout_empty": {
+  "detail": "provider_timeout",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "provider_timeout",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил вовремя — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 0,
+  "timeouts": 1
+ },
+ "provider_error_empty": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "providers_unavailable",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "budget_flag": false,
+  "rate_limits": 0,
+  "timeouts": 0
+ },
+ "irrelevant_429": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "rate_limit",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "провайдер ограничил частоту запросов — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 1,
+  "timeouts": 0
+ },
+ "429_timeout": {
+  "detail": "provider_timeout",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "provider_timeout",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил вовремя — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 1,
+  "timeouts": 1
+ },
+ "timeout_429": {
+  "detail": "provider_timeout",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "provider_timeout",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил вовремя — пункт не проверен",
+  "budget_flag": false,
+  "rate_limits": 1,
+  "timeouts": 1
+ },
+ "pure_empty": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "searched",
+  "stop": "no_progress",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "budget_flag": false
+ },
+ "pure_irrelevant": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "searched",
+  "stop": "no_progress",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "budget_flag": false
+ },
+ "evidence_then_429": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "searched",
+  "stop": "paths_exhausted",
+  "attempts": 2,
+  "evidence": 1,
+  "gap": "провайдер ограничил частоту запросов — пункт не проверен",
+  "budget_flag": false,
+  "roles": [
+   "qualifies"
+  ]
+ },
+ "cap_after_evidence": {
+  "claims": [
+   {
+    "detail": "verified",
+    "outcome": "confirmed",
+    "reason": null,
+    "search_status": "searched",
+    "stop": "resource_limit",
+    "attempts": 1,
+    "evidence": 1,
+    "gap": "",
+    "budget_flag": false
+   },
+   {
+    "detail": "resource_limit",
+    "outcome": "not_checked_technical",
+    "reason": "deadline_exceeded",
+    "search_status": "resource_limit",
+    "stop": "resource_limit",
+    "attempts": 1,
+    "evidence": 0,
+    "gap": "исчерпан лимит поиска/источников — пункт не проверен полностью",
+    "budget_flag": true
+   }
+  ],
+  "stop": "resource_limit",
+  "budget_exhausted": true
+ },
+ "empty_then_provider_error_run": {
+  "detail": "provider_error",
+  "outcome": "not_checked_technical",
+  "reason": "provider_unavailable",
+  "search_status": "provider_failed",
+  "stop": "providers_unavailable",
+  "attempts": 2,
+  "evidence": 0,
+  "gap": "поиск не ответил (технический сбой) — это не отсутствие данных",
+  "budget_flag": false
+ },
+ "empty_then_capped_refine": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "reason": "insufficient_evidence",
+  "search_status": "searched",
+  "stop": "resource_limit",
+  "attempts": 1,
+  "evidence": 0,
+  "gap": "подходящих источников именно по этому пункту не нашлось",
+  "budget_flag": false
+ }
+}

@@ -1,0 +1,37 @@
+[
+ {
+  "mutation": "M-F1-01 empty/irrelevant again outrank technical (claim)",
+  "status": "KILLED",
+  "tail": [
+   "6 failed in 3.55s"
+  ]
+ },
+ {
+  "mutation": "M-F1-02 run-level gate not(empty or irrelevant) restored",
+  "status": "KILLED",
+  "tail": [
+   "6 failed in 4.10s"
+  ]
+ },
+ {
+  "mutation": "M-F1-03 timeout gate not(empty or irrelevant) restored",
+  "status": "KILLED",
+  "tail": [
+   "2 failed, 4 passed in 4.39s"
+  ]
+ },
+ {
+  "mutation": "M-F1-R1 technical overrides displayable evidence (breaks 5)",
+  "status": "SURVIVED",
+  "tail": [
+   "2 passed in 3.80s"
+  ]
+ },
+ {
+  "mutation": "M-F1-R2 no mapping of no-technical-cause to no_relevant_sources",
+  "status": "KILLED",
+  "tail": [
+   "2 failed in 4.16s"
+  ]
+ }
+]

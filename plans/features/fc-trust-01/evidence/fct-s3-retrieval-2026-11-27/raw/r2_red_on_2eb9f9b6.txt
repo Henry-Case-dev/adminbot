@@ -1,0 +1,276 @@
+..........................FFFFFFF...................                     [100%]
+================================== FAILURES ===================================
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds0-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443] _
+
+kinds = ('empty_results', 'rate_limit'), expected_detail = 'rate_limit'
+expected_stop = 'rate_limit', gap_marker = 'ограничил частоту'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'rate_limit'
+E         
+E         - rate_limit
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds1-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443] _
+
+kinds = ('rate_limit', 'empty_results'), expected_detail = 'rate_limit'
+expected_stop = 'rate_limit', gap_marker = 'ограничил частоту'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'rate_limit'
+E         
+E         - rate_limit
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds2-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f] _
+
+kinds = ('empty_results', 'timeout'), expected_detail = 'provider_timeout'
+expected_stop = 'provider_timeout', gap_marker = 'не ответил вовремя'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'provider_timeout'
+E         
+E         - provider_timeout
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds3-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f] _
+
+kinds = ('timeout', 'empty_results'), expected_detail = 'provider_timeout'
+expected_stop = 'provider_timeout', gap_marker = 'не ответил вовремя'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'provider_timeout'
+E         
+E         - provider_timeout
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds4-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439] _
+
+kinds = ('empty_results', 'provider_error'), expected_detail = 'provider_error'
+expected_stop = 'providers_unavailable', gap_marker = 'технический сбой'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'provider_error'
+E         
+E         - provider_error
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_ test_mixed_attempts_keep_technical_claim_outcome[kinds5-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439] _
+
+kinds = ('provider_error', 'empty_results'), expected_detail = 'provider_error'
+expected_stop = 'providers_unavailable', gap_marker = 'технический сбой'
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("kinds,expected_detail,expected_stop,gap_marker",
+                             MIXED_CASES)
+    async def test_mixed_attempts_keep_technical_claim_outcome(
+            kinds, expected_detail, expected_stop, gap_marker):
+        """Смешанные попытки: технический отказ приоритетнее empty/irrelevant.
+    
+        Одна попытка (база или уточнение) падает технически, другая отвечает
+        пустой выдачей — часть обязана остаться техническим исходом
+        (`outcome=not_checked_technical`), а не «подходящих источников не
+        нашлось» (§3.3/§9 FCT-301). Проверяются обе полярности и все три причины.
+        """
+        agg = SequenceAgg(kinds)
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        assert len(agg.calls) == 2, "нужны обе попытки: база и уточнение"
+        cov = outcome.claims[0]
+>       assert cov.status_detail == expected_detail
+E       AssertionError: assert 'no_relevant_sources' == 'provider_error'
+E         
+E         - provider_error
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:587: AssertionError
+_____________ test_technical_attempt_outranks_irrelevant_attempt ______________
+
+    @pytest.mark.asyncio
+    async def test_technical_attempt_outranks_irrelevant_attempt():
+        """Та же граница для «нерелевантной» причины, а не только пустой."""
+        agg = SequenceAgg(("irrelevant_results", "rate_limit"))
+        outcome = await fsp.run_retrieval(
+            _plan(_unit()), aggregator=agg, limits=fsp.FactcheckLimits(
+                budgets_enabled=True))
+        cov = outcome.claims[0]
+>       assert cov.status_detail == fsp.CLAIM_STATUS_RATE_LIMIT
+E       AssertionError: assert 'no_relevant_sources' == 'rate_limit'
+E         
+E         - rate_limit
+E         + no_relevant_sources
+
+tests\test_fc_trust_retrieval.py:612: AssertionError
+=================================== PASSES ====================================
+____________ test_low_overlap_pack_returns_instead_of_hard_failure ____________
+------------------------------ Captured log call ------------------------------
+WARNING  services.search_aggregator:search_aggregator.py:979 SearchAggregator: level failed → fallback | provider=exa | cause=provider_error | error=exa 503
+WARNING  services.search_aggregator:search_aggregator.py:979 SearchAggregator: level failed → fallback | provider=ddg | cause=empty_results | error=ddg: empty results
+___________________ test_all_providers_failed_still_raises ____________________
+------------------------------ Captured log call ------------------------------
+WARNING  services.search_aggregator:search_aggregator.py:979 SearchAggregator: level failed → fallback | provider=tavily | cause=provider_error | error=503
+WARNING  services.search_aggregator:search_aggregator.py:979 SearchAggregator: level failed → fallback | provider=exa | cause=provider_error | error=503
+WARNING  services.search_aggregator:search_aggregator.py:979 SearchAggregator: level failed → fallback | provider=ddg | cause=provider_error | error=503
+_________________ test_global_deadline_is_distinct_and_honest _________________
+------------------------------ Captured log call ------------------------------
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=flags.budgets_enabled | chat=-100777
+WARNING  services.budget_gate:budget_gate.py:168 [budget_gate] chat layer unavailable — global value used | chat=-100777 | enabled=True | source=default
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_retrieval_seconds | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_retrieval_seconds_max | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_refine_calls | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_max_queries_total | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_search_text_chars | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_page_size | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_claim_portion | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_primary_fetches | chat=-100777
+WARNING  services.worker_settings:worker_settings.py:95 [settings] chat layer unavailable — source=error | key=limits.factcheck_excerpt_chars | chat=-100777
+=========================== short test summary info ===========================
+PASSED tests/test_fc_trust_retrieval.py::test_word_overlap_only_is_not_support_with_anchor_profile
+PASSED tests/test_fc_trust_retrieval.py::test_timeframe_anchor_allows_support
+PASSED tests/test_fc_trust_retrieval.py::test_ticker_abbreviation_is_an_anchor
+PASSED tests/test_fc_trust_retrieval.py::test_word_overlap_only_pack_is_not_evidence_end_to_end
+PASSED tests/test_fc_trust_retrieval.py::test_low_overlap_pack_returns_instead_of_hard_failure
+PASSED tests/test_fc_trust_retrieval.py::test_all_providers_failed_still_raises
+PASSED tests/test_fc_trust_retrieval.py::test_provider_date_is_structured_and_not_in_support
+PASSED tests/test_fc_trust_retrieval.py::test_missing_date_is_unknown_and_never_invented
+PASSED tests/test_fc_trust_retrieval.py::test_stale_provider_date_drops_candidate
+PASSED tests/test_fc_trust_retrieval.py::test_claim_specific_passage_not_first_paragraph
+PASSED tests/test_fc_trust_retrieval.py::test_unmatched_document_is_marked_not_claim_passage
+PASSED tests/test_fc_trust_retrieval.py::test_fetched_page_reports_full_text_and_date_source
+PASSED tests/test_fc_trust_retrieval.py::test_evidence_version_is_stable_and_content_bound
+PASSED tests/test_fc_trust_retrieval.py::test_gov_press_digest_is_not_original
+PASSED tests/test_fc_trust_retrieval.py::test_gov_own_statement_without_attribution_is_original
+PASSED tests/test_fc_trust_retrieval.py::test_secondary_without_markers_stays_unknown
+PASSED tests/test_fc_trust_retrieval.py::test_successful_fetch_does_not_upgrade_material_role
+PASSED tests/test_fc_trust_retrieval.py::test_copies_share_independence_group
+PASSED tests/test_fc_trust_retrieval.py::test_one_quality_primary_suffices_and_copies_are_not_independent
+PASSED tests/test_fc_trust_retrieval.py::test_rejected_candidate_absent_when_others_accepted
+PASSED tests/test_fc_trust_retrieval.py::test_off_topic_candidates_do_not_reach_model_or_evidence
+PASSED tests/test_fc_trust_retrieval.py::test_low_overlap_candidate_is_typed_non_evidence_section
+PASSED tests/test_fc_trust_retrieval.py::test_query_journal_has_claim_intent_purpose_and_outcome
+PASSED tests/test_fc_trust_retrieval.py::test_provider_timeout_is_distinct_from_provider_error
+PASSED tests/test_fc_trust_retrieval.py::test_rate_limit_is_distinct_from_provider_error
+PASSED tests/test_fc_trust_retrieval.py::test_provider_error_stays_provider_error
+PASSED tests/test_fc_trust_retrieval.py::test_resource_limit_is_not_claim_not_searched
+PASSED tests/test_fc_trust_retrieval.py::test_claim_with_evidence_keeps_status_under_run_limit
+PASSED tests/test_fc_trust_retrieval.py::test_global_deadline_is_distinct_and_honest
+PASSED tests/test_fc_trust_retrieval.py::test_cancelled_run_is_reported_as_cancelled
+PASSED tests/test_fc_trust_retrieval.py::test_unreadable_source_is_counted_and_not_marked_opened
+PASSED tests/test_fc_trust_retrieval.py::test_source_unreadable_code_is_reachable
+PASSED tests/test_fc_trust_retrieval.py::test_level_failure_reason_rate_limit_is_distinct
+PASSED tests/test_fc_trust_retrieval.py::test_new_status_details_map_only_to_existing_reason_codes
+PASSED tests/test_fc_trust_retrieval.py::test_fetch_cap_is_shared_between_claims_not_eaten_by_first
+PASSED tests/test_fc_trust_retrieval.py::test_query_length_keeps_anchor_and_period_on_word_boundary
+PASSED tests/test_fc_trust_retrieval.py::test_short_query_composition_is_unchanged
+PASSED tests/test_fc_trust_retrieval.py::test_limits_resolve_existing_keys_with_provenance
+PASSED tests/test_fc_trust_retrieval.py::test_identical_query_text_is_not_repeated
+PASSED tests/test_fc_trust_retrieval.py::test_assertion_type_comes_from_passage_not_claim
+PASSED tests/test_fc_trust_retrieval.py::test_displayable_relation_always_has_basis
+PASSED tests/test_fc_trust_retrieval.py::test_assertion_type_from_passage_in_pipeline
+PASSED tests/test_fc_trust_retrieval.py::test_background_and_unrelated_are_distinct
+PASSED tests/test_fc_trust_retrieval.py::test_evidence_refs_from_search_keeps_public_shape
+PASSED tests/test_fc_trust_retrieval.py::test_run_retrieval_never_raises_on_broken_aggregator
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds0-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds1-rate_limit-rate_limit-\u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0438\u043b \u0447\u0430\u0441\u0442\u043e\u0442\u0443]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds2-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds3-provider_timeout-provider_timeout-\u043d\u0435 \u043e\u0442\u0432\u0435\u0442\u0438\u043b \u0432\u043e\u0432\u0440\u0435\u043c\u044f]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds4-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439]
+FAILED tests/test_fc_trust_retrieval.py::test_mixed_attempts_keep_technical_claim_outcome[kinds5-provider_error-providers_unavailable-\u0442\u0435\u0445\u043d\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u0431\u043e\u0439]
+FAILED tests/test_fc_trust_retrieval.py::test_technical_attempt_outranks_irrelevant_attempt
+7 failed, 45 passed in 3.62s

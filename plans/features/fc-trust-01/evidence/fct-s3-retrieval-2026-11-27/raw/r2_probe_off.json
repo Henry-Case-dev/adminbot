@@ -1,0 +1,34 @@
+{
+ "off_empty_429": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "stop": "rate_limit",
+  "attempts": 2,
+  "budget_exhausted": false,
+  "sum_stop": "rate_limit"
+ },
+ "off_429_empty": {
+  "detail": "rate_limit",
+  "outcome": "not_checked_technical",
+  "stop": "rate_limit",
+  "attempts": 2,
+  "budget_exhausted": false,
+  "sum_stop": "rate_limit"
+ },
+ "off_pure_empty": {
+  "detail": "no_relevant_sources",
+  "outcome": "insufficient_evidence",
+  "stop": "no_progress",
+  "attempts": 2,
+  "budget_exhausted": false,
+  "sum_stop": "no_progress"
+ },
+ "off_empty_timeout": {
+  "detail": "provider_timeout",
+  "outcome": "not_checked_technical",
+  "stop": "provider_timeout",
+  "attempts": 2,
+  "budget_exhausted": false,
+  "sum_stop": "provider_timeout"
+ }
+}
