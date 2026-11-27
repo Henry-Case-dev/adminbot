@@ -1,0 +1,170 @@
+{
+ "artifact_kind": "reviewer_p_oldrow_r2",
+ "created_utc": "2026-11-27T12:28:51.139539+00:00",
+ "role": "Reviewer",
+ "candidate": "77350314752882da1c718e20fa14d5484c42adb2",
+ "parent": "e1c70d58f926ceb923594ee9bcf551e663ccb964",
+ "base": "9516c912554bb1062f62a63b6689f418c1cb5425",
+ "contract_sha256": "bcce78bb31cec83f703031270af3a52ec2eb30a9a7421e726e45f0297b2e50fc",
+ "corrective_sha256": "daaffa93bbc6e5c5b12c075668eb4e6ac887fee8ddd9442a7b9a919dc9ce9793",
+ "manifest_all_ok": true,
+ "snapshot_sha256": "450604f133ee790eb989c06d186a5fcc24f2709000a50596a8200e479da9a89e",
+ "tests": {
+  "new_candidate": "19 passed",
+  "impacted_candidate": "211 passed / 4 failed",
+  "preexisting_failures": [
+   "tests/test_vmq_mem_slice_b.py::TestHistoricalMeaningSelection::test_quota_is_bounded_by_slots_and_never_adds_current_year",
+   "tests/test_mem_time_l1_scope.py::TestPlanScopeReachesRagBlock::test_historical_plan_rebuilds_block_with_plan_scope",
+   "tests/test_mem_time_l1_scope.py::TestPlanScopeReachesRagBlock::test_operative_plan_narrows_block",
+   "tests/test_mem_time_l1_scope.py::TestPlanScopeReachesRagBlock::test_t16_research_plan_rebuilds_rag_block"
+  ],
+  "broader": "171 passed (test_direct_chat+test_ur_c_3_real_fts); 245 passed in unified/retrieval set (pytest exit 1 only from leaked-aiosqlite warning)"
+ },
+ "mutations_reviewer": [
+  {
+   "id": "M1_remove_R1",
+   "killed": true
+  },
+  {
+   "id": "M2_R1_threshold",
+   "killed": true,
+   "test": "test_single_soft_row_does_not_reserve"
+  },
+  {
+   "id": "F1_REVERT",
+   "killed": true,
+   "tests": [
+    "test_subject_scope_does_not_drop_base_tail",
+    "test_auto_person_reaches_old_row_without_replacing_base"
+   ]
+  },
+  {
+   "id": "M3_operative",
+   "killed": true
+  },
+  {
+   "id": "M4a_append",
+   "killed": true
+  },
+  {
+   "id": "M5_unattributed",
+   "killed": true
+  },
+  {
+   "id": "M7_current_window",
+   "killed": true
+  },
+  {
+   "id": "M8a_no_bound",
+   "killed": true
+  },
+  {
+   "id": "M8b_no_priority",
+   "killed": true
+  }
+ ],
+ "fixture_f1": {
+  "base_ids": [
+   8000,
+   8001,
+   8002,
+   8003,
+   8004,
+   8005,
+   8006,
+   8007,
+   8008,
+   8009
+  ],
+  "prev_ids": [
+   8000,
+   8001,
+   8002,
+   8003,
+   8004,
+   8005,
+   8006,
+   8007,
+   9100,
+   9201
+  ],
+  "fixed_ids": [
+   8000,
+   8001,
+   8002,
+   8003,
+   8004,
+   8005,
+   8006,
+   8007,
+   8008,
+   8009,
+   9100,
+   9201
+  ],
+  "fixed_missing_base": [],
+  "len_fixed": 12,
+  "stats": {
+   "replace_allowed": 0,
+   "breadth_reason": "subject_scope",
+   "breadth_used": 2,
+   "base_rows_dropped": 0,
+   "subject_scope_no_replace": 1,
+   "reserved_old": 1,
+   "period_skipped": "auto_full_slice"
+  }
+ },
+ "real_snapshot": {
+  "P1_current_auto": {
+   "base_rows": 5,
+   "delivered_rows": 7,
+   "delivered_years": {
+    "2026": 7
+   },
+   "base_rows_preserved": 5,
+   "base_missing": [],
+   "author_window": 0,
+   "reserved_old": 0
+  },
+  "P1_operative": {
+   "base_rows": 5,
+   "delivered_rows": 5,
+   "delivered_years": {
+    "2026": 5
+   },
+   "base_rows_preserved": 5,
+   "base_missing": [],
+   "author_window": 0,
+   "reserved_old": 0
+  },
+  "P1_auto_person": {
+   "base_rows": 5,
+   "delivered_rows": 6,
+   "delivered_years": {
+    "2026": 6
+   },
+   "base_rows_preserved": 5,
+   "base_missing": [],
+   "base_rows_dropped": 0,
+   "subject_scope_no_replace": 1,
+   "author_window": 1,
+   "reserved_old": 0,
+   "note": "base total 7 (profile rows 44445/44443) vs fixed 6 (period row 32945); pre-existing e1c70 subject_scope behavior, not F1"
+  },
+  "A1_historical": {
+   "base_rows": 5,
+   "delivered_rows": 7,
+   "delivered_years": {
+    "2025": 1,
+    "2026": 6
+   },
+   "base_rows_preserved": 5,
+   "base_missing": [],
+   "base_rows_dropped": 0,
+   "reserved_old": 1,
+   "author_window": 0
+  }
+ },
+ "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+ "remaining": "F3/F4 backlog; MEM-04 unchanged; profile-parity observation backlog"
+}
