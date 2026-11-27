@@ -1,0 +1,6 @@
+﻿== mod_acl_ux_m4a_w2a_tabs_freshness_test.js
+MOD-ACL-UX-M4A-W2A-TABS-FRESHNESS-OK — 142 проверок
+== mod_acl_ux_m4_catalog_test.js
+MOD-ACL-UX-01 M4A CATALOG OK — 207 проверок
+== round1025_f4_module_store_test.js
+MODULE-STORE-OK

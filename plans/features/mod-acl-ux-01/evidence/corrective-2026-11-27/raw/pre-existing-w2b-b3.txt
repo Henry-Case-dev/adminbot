@@ -1,0 +1,10 @@
+﻿node : AssertionError [ERR_ASSERTION]: B3 не-админ: ни одного запроса к oversight API
+строка:1 знак:548
++ ... uites.txt"; node tests\js\mod_acl_ux_m4a_w2b_history_test.js 2>&1 | S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (AssertionError ...к oversight API:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+1 !== 0
+

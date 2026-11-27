@@ -1,0 +1,28 @@
+﻿node : MOD-ACL-UX-01 CORRECTIVE unit FAILED: 18 / 43
+строка:1 знак:262
++ ... | Out-Null; node tests\js\mod_acl_ux_m5c_corrective_test.js 2>&1 | Ou ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (MOD-ACL-UX-01 C...FAILED: 18 / 43:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  FAIL: D1: шапка модуля не рендерит вторую копию описания
+  FAIL: D1: шапка не выводит workspaceModule.subtitle
+  FAIL: D2: count=1 печатается как 1 запись журнала | got="уроков: 1 / implemented" want="записей в журнале: 1 (есть за
+писи)"
+  FAIL: D2: count=100 печатается как 100 записей журнала | got="уроков: 100 / implemented" want="записей в журнале: 100
+ (есть записи)"
+  FAIL: D2: сырой англ. код состояния не печатается
+  FAIL: D2: not_run → «записей нет»
+  FAIL: D2: disabled → «функция выключена»
+  FAIL: D2: неизвестный код назван как состояние, а не выдуман
+  FAIL: D2: счётчик журнала присутствует в строке «Сейчас»
+  FAIL: D2: шаблон ставит разделитель перед счётчиком журнала
+  FAIL: D5: effective — самодостаточная подпись без «label:»
+  FAIL: D5: ready — standalone
+  FAIL: D5: observed — standalone
+  FAIL: D5: чип effective не дублирует подпись: Исполняется: Исполняется
+  FAIL: D5: чип ready не дублирует подпись: Готовность: Готовность не проверяется
+  FAIL: D5: чип observed не дублирует подпись: Измерение: Измерение не подтверждено
+  FAIL: D5: при observed=null шапка не утверждает «работа …» | got="Включено · работа ещё не подтверждена" want="Включе
+но · измерение не подтверждено"
+  FAIL: D4: под prefers-reduced-motion .spinner имеет animation: none
