@@ -1,0 +1,324 @@
+{
+ "empty": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c1",
+    "origin": "",
+    "source": ""
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨Ю╨┤╨╕╨╜╨╛╤З╨╜╤Л╨╣ ╤В╨╡╨╖╨╕╤Б ╨▒╨╡╨╖ ╤З╨░╤Б╤В╨╡╨╣.",
+    [],
+    [],
+    "",
+    "fact"
+   ]
+  ],
+  "queries": [
+   [
+    "╨╛╨┤╨╕╨╜╨╛╤З╨╜╤Л╨╣ ╤В╨╡╨╖╨╕╤Б ╨▒╨╡╨╖ ╤З╨░╤Б╤В╨╡╨╣",
+    "entity_check",
+    "c1"
+   ]
+  ]
+ },
+ "material_anchor": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c1",
+    "origin": "",
+    "source": "literal"
+   },
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c2",
+    "origin": "",
+    "source": ""
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨в╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б ╨╜╨░ 7%.",
+    [],
+    [
+     "7%"
+    ],
+    "",
+    "change"
+   ],
+   [
+    "c2",
+    "╨Р╨▒╨╖╨░╤Ж ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨░.",
+    [],
+    [],
+    "╨╖╨░╤Ж ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨░.",
+    "fact"
+   ]
+  ],
+  "queries": [
+   [
+    "╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б 7 ╤А╨╛╤Б╤В",
+    "entity_check",
+    "c1"
+   ],
+   [
+    "╨░╨▒╨╖╨░╤Ж ╨╝╨░╤В╨╡╤А╨╕╨░╨╗╨░",
+    "entity_check",
+    "c2"
+   ],
+   [
+    "╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б 7 ╤А╨╛╤Б╤В 7%",
+    "numeric_verification",
+    "c1"
+   ]
+  ]
+ },
+ "mixed": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": 66,
+    "author": "╨С╨╛╨▒",
+    "claim_id": "c1",
+    "origin": "material",
+    "source": "literal"
+   },
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c2",
+    "origin": "",
+    "source": ""
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨в╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б ╨╜╨░ 7%.",
+    [],
+    [
+     "7%"
+    ],
+    "",
+    "change"
+   ],
+   [
+    "c2",
+    "╨Я╤А╨░╨▓╨┤╨░ ╨╗╨╕ ╤Н╤В╨╛?",
+    [],
+    [],
+    "",
+    "fact"
+   ]
+  ],
+  "queries": [
+   [
+    "╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б 7 ╤А╨╛╤Б╤В",
+    "entity_check",
+    "c1"
+   ],
+   [
+    "╨┐╤А╨░╨▓╨┤╨░",
+    "entity_check",
+    "c2"
+   ],
+   [
+    "╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б 7 ╤А╨╛╤Б╤В 7%",
+    "numeric_verification",
+    "c1"
+   ]
+  ]
+ },
+ "numbers": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c1",
+    "origin": "",
+    "source": "literal"
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨Т╤Л╤А╤Г╤З╨║╨░ ╤Б╨╛╤Б╤В╨░╨▓╨╕╨╗╨░ 2,1 ╨╝╨╗╤А╨┤ ╤А╤Г╨▒╨╗╨╡╨╣ ╨╖╨░ 2025 ╨│╨╛╨┤.",
+    [],
+    [
+     "2,1 ╨╝╨╗╤А╨┤"
+    ],
+    "2025",
+    "number"
+   ]
+  ],
+  "queries": [
+   [
+    "╨▓╤Л╤А╤Г╤З╨║╨░ ╤Б╨╛╤Б╤В╨░╨▓╨╕╨╗╨░ 2 1 ╨╝╨╗╤А╨┤ ╤А╤Г╨▒╨╗╨╡╨╣ 2025 ╨│╨╛╨┤",
+    "entity_check",
+    "c1"
+   ],
+   [
+    "╨▓╤Л╤А╤Г╤З╨║╨░ ╤Б╨╛╤Б╤В╨░╨▓╨╕╨╗╨░ 2 1 ╨╝╨╗╤А╨┤ ╤А╤Г╨▒╨╗╨╡╨╣ 2025 ╨│╨╛╨┤ 2,1 ╨╝╨╗╤А╨┤",
+    "numeric_verification",
+    "c1"
+   ],
+   [
+    "╨▓╤Л╤А╤Г╤З╨║╨░ ╤Б╨╛╤Б╤В╨░╨▓╨╕╨╗╨░ 2 1 ╨╝╨╗╤А╨┤ ╤А╤Г╨▒╨╗╨╡╨╣ 2025 ╨│╨╛╨┤ 2025",
+    "temporal_context",
+    "c1"
+   ]
+  ]
+ },
+ "quote": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": 88,
+    "author": "╨С╨╛╨▒",
+    "claim_id": "c1",
+    "origin": "material",
+    "source": "quote"
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨У╨╗╨░╨▓╨░ ╤Б╨║╨░╨╖╨░╨╗, ╤З╤В╨╛ ╨╜╨░╨╗╨╛╨│ ╤Б╨╜╨╕╨╖╤П╤В.",
+    [],
+    [],
+    "",
+    "fact"
+   ]
+  ],
+  "queries": [
+   [
+    "╨│╨╗╨░╨▓╨░ ╤Б╨║╨░╨╖╨░╨╗ ╨╜╨░╨╗╨╛╨│ ╤Б╨╜╨╕╨╖╤П╤В",
+    "entity_check",
+    "c1"
+   ]
+  ]
+ },
+ "request": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": 55,
+    "author": "╨Р╨╜╤П",
+    "claim_id": "c1",
+    "origin": "user_request",
+    "source": "user_request"
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨Я╤А╨░╨▓╨┤╨░ ╨╗╨╕, ╤З╤В╨╛ ╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б?",
+    [],
+    [],
+    "",
+    "change"
+   ]
+  ],
+  "queries": [
+   [
+    "╨┐╤А╨░╨▓╨┤╨░ ╤В╨░╤А╨╕╤Д ╨▓╤Л╤А╨╛╤Б ╤А╨╛╤Б╤В",
+    "entity_check",
+    "c1"
+   ]
+  ]
+ },
+ "simple": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": null,
+    "author": "",
+    "claim_id": "c1",
+    "origin": "",
+    "source": "literal"
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨ж╨╡╨╜╨░ ╨▓╤Л╤А╨╛╤Б╨╗╨░ ╨╜╨░ 5% ╨▓ ╨╝╨░╨╡.",
+    [],
+    [
+     "5%"
+    ],
+    "% ╨▓ ╨╝╨░╨╡.",
+    "change"
+   ]
+  ],
+  "queries": [
+   [
+    "╤Ж╨╡╨╜╨░ ╨▓╤Л╤А╨╛╤Б╨╗╨░ 5 ╨╝╨░╨╡",
+    "entity_check",
+    "c1"
+   ],
+   [
+    "╤Ж╨╡╨╜╨░ ╨▓╤Л╤А╨╛╤Б╨╗╨░ 5 ╨╝╨░╨╡ 5%",
+    "numeric_verification",
+    "c1"
+   ]
+  ]
+ },
+ "two_items": {
+  "anchors": [
+   {
+    "anchor_tg_message_id": 10,
+    "author": "╨Р╨╜╤П",
+    "claim_id": "c1",
+    "origin": "material",
+    "source": "literal"
+   },
+   {
+    "anchor_tg_message_id": 11,
+    "author": "╨С╨╛╨▒",
+    "claim_id": "c2",
+    "origin": "material",
+    "source": "literal"
+   }
+  ],
+  "claims": [
+   [
+    "c1",
+    "╨Ъ╨╛╨╗╨╕╤З╨╡╤Б╤В╨▓╨╛ ╨▓╤Л╤А╨╛╤Б╨╗╨╛.",
+    [],
+    [],
+    "2024",
+    "change"
+   ],
+   [
+    "c2",
+    "╨Я╤А╨╕╨▒╤Л╨╗╤М ╤Б╨╜╨╕╨╖╨╕╨╗╨░╤Б╤М ╨▓ 2024 ╨│╨╛╨┤╤Г.",
+    [],
+    [],
+    "2024",
+    "change"
+   ]
+  ],
+  "queries": [
+   [
+    "╨║╨╛╨╗╨╕╤З╨╡╤Б╤В╨▓╨╛ ╨▓╤Л╤А╨╛╤Б╨╗╨╛",
+    "entity_check",
+    "c1"
+   ],
+   [
+    "╨┐╤А╨╕╨▒╤Л╨╗╤М ╤Б╨╜╨╕╨╖╨╕╨╗╨░╤Б╤М 2024 ╨│╨╛╨┤╤Г",
+    "entity_check",
+    "c2"
+   ],
+   [
+    "╨║╨╛╨╗╨╕╤З╨╡╤Б╤В╨▓╨╛ ╨▓╤Л╤А╨╛╤Б╨╗╨╛ 2024",
+    "temporal_context",
+    "c1"
+   ]
+  ]
+ }
+}

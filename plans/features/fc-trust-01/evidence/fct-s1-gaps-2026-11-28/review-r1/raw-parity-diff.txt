@@ -1,0 +1,4 @@
+﻿request ANCHOR DIFF
+  base {'anchor_tg_message_id': 55, 'author': 'тХи╨атХитХЬтХд╨Я', 'claim_id': 'c1', 'origin': 'user_request', 'source': 'user_request'}
+  cand {'anchor_chat_id': None, 'anchor_tg_message_id': 55, 'author': 'тХи╨атХитХЬтХд╨Я', 'claim_id': 'c1', 'origin': 'user_request', 'source': ''}
+done

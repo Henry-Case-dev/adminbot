@@ -1,0 +1,9 @@
+A plain/literal | kind= unknown | signal= no | verdict= supported | warn= False
+B quote/no-attribution | kind= unknown | signal= yes | verdict= insufficient_evidence | warn= True
+C quote/attribution-tool | kind= public_statement_attribution | signal= yes | verdict= supported | warn= False
+D ocr image | kind= image_content | signal= yes | verdict= supported | warn= False
+E mixed unit kinds: [('c1', '╨ж╨╡╨╜╤Л ╨▓╤Л╤А╨╛╤Б╨╗╨╕ ╨╜╨░ 5% ╨▓ ╨╝╨░╨╡.', 'image_content'), ('c2', '╨Я╤А╨░╨▓╨┤╨░ ╨╗╨╕ ╤Н╤В╨╛?', 'image_content')]
+F anchors==projection: True | keys: ['anchor_chat_id', 'anchor_tg_message_id', 'author', 'claim_id', 'origin', 'source'] | text leaked: False
+G as_dict old keys ok: False
+H no-lexicon: ╨Я╤А╨░╨▓╨╕╤В╨╡╨╗╤М╤Б╤В╨▓╨╛ ╨┐╤А╨╕╨╜╤П╨╗╨╛ ╤А╨╡╤И╨╡╨╜╨╕╨╡  -> unknown
+H no-lexicon: ╨Ч╨░╨║╨╛╨╜ ╨┤╨╡╨╣╤Б╤В╨▓╨╛╨▓╨░╨╗ ╨╜╨░ 1 ╨╝╨░╤П 2025 -> unknown
