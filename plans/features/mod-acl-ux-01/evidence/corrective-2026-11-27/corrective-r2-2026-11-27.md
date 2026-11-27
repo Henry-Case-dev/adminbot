@@ -1,5 +1,7 @@
 # MOD-ACL-UX-01 — корректив по ревью r2 (F1–F3), 2026-11-27/28
 
+> **Актуальность:** пороги карточки возвращены к контракту 132–164, карточка 161 px — см. `corrective-r3-2026-11-28.md` (кандидат `d51b1afc5`).
+
 - **Ветка:** `fix/mod-acl-corrective-2.58.258` (та же), родитель — `5be35bcf5`, база — выложенный `9516c9125` (2.58.257).
 - **Кандидат:** `9c327dab2860c2e25aef052d05736b77465c25bd` (`origin` = тот же SHA, push без force).
 - **Scope:** `web/app.js`, `web/static/app.css`, `tests/js/mod_acl_ux_m5c_corrective_test.js`, `tests/test_mod_acl_ux_m5c_corrective_e2e.py`, `tools/ui_mod_acl_m4_catalog_e2e.py` (только пороги высоты карточки под новый 44-px контрол). D1/D4/D5/D6 не трогались; карты/progress не менялись; деплоя не было; прод — только read-only GET.
