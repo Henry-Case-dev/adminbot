@@ -267,9 +267,25 @@ C:\Code\Python\adminbot\.venv\Scripts\python.exe -m pytest tests\test_fc_trust_t
 # (все tests/*factcheck*.py) + test_fc_trust_target.py + test_rc_target_media_evidence.py + test_cfg07_guard_tail.py + test_round1025_f8_registry.py
 
 # RED на базе и мутации
-C:\Code\Python\adminbot\.venv\Scripts\python.exe raw\mutate.py
-# узкая проверка scope для services/factcheck_service.py
-C:\Code\Python\adminbot\.venv\Scripts\python.exe raw\scope_check.py
+# (харнессы исполнялись как <worktree>/.fct_evidence/*.py; архивные копии
+#  байт-идентичны — их ROOT = parents[1] от скрипта, поэтому перед запуском
+#  скопируйте их в <worktree>/.fct_evidence/)
+Copy-Item raw\mutate.py <worktree>\.fct_evidence\mutate.py
+C:\Code\Python\adminbot\.venv\Scripts\python.exe <worktree>\.fct_evidence\mutate.py
+Copy-Item raw\scope_check.py <worktree>\.fct_evidence\scope_check.py
+C:\Code\Python\adminbot\.venv\Scripts\python.exe <worktree>\.fct_evidence\scope_check.py
+```
+
+Артефакты прогонов (`raw/`, sha256):
+
+```
+baseline.txt         cf9c4863cfac4815d52eda6895fbb2afe20fb608b660e72f6ad3d55b8ac766c6
+final.txt            6aeb016f82e1c9d6950e5d0dc7aafa2acd431e75d78c93001b08df1124ac6592
+red_base_trimmed.txt b6058fb3de0346958cfc074ae8505a49a9b66398bbf80f6352d640deb777bd63
+mutations.json       d92b8035ea2c9828a6cbccce62f3957d77c47c6057108c2c223f21f922220e18
+mutations.txt        dc59e6877f9a7c96dec40628c84b7185e5c62c2ab7fb8eb1691dbb0e2da36586
+mutate.py            a8389ff0800fe8d31d8d58d9381442a1e0cab970b9afda4e58da832fcf254016
+scope_check.py       346c445afa9180ec1629ba80d6847b88a5980ac9a193ff0c377936721d42520a
 ```
 
 ## 8. Машиночитаемый блок
@@ -355,6 +371,15 @@ C:\Code\Python\adminbot\.venv\Scripts\python.exe raw\scope_check.py
     "implementation: descriptions stay material when all OCR blocks collapse",
     "implementation: claim_anchor_author left as requester_name (out of S2 rows)"
   ],
-  "evidence_scratch": "raw/ in this directory: baseline.txt (adjacent set at base, 343 passed), final.txt (778 passed run), red_base_trimmed.txt (base RED, 17 failed / 10 passed), mutations.json + mutations.txt (14/14 killed), scope_check.py + mutate.py (reproducible harnesses)"
+  "evidence_scratch": "raw/ in this directory: baseline.txt (adjacent set at base, 343 passed), final.txt (778 passed run), red_base_trimmed.txt (base RED, 17 failed / 10 passed), mutations.json + mutations.txt (14/14 killed), scope_check.py + mutate.py (byte-identical harness copies; run from <worktree>/.fct_evidence/)",
+  "evidence_artifact_sha256": {
+    "baseline.txt": "cf9c4863cfac4815d52eda6895fbb2afe20fb608b660e72f6ad3d55b8ac766c6",
+    "final.txt": "6aeb016f82e1c9d6950e5d0dc7aafa2acd431e75d78c93001b08df1124ac6592",
+    "red_base_trimmed.txt": "b6058fb3de0346958cfc074ae8505a49a9b66398bbf80f6352d640deb777bd63",
+    "mutations.json": "d92b8035ea2c9828a6cbccce62f3957d77c47c6057108c2c223f21f922220e18",
+    "mutations.txt": "dc59e6877f9a7c96dec40628c84b7185e5c62c2ab7fb8eb1691dbb0e2da36586",
+    "mutate.py": "a8389ff0800fe8d31d8d58d9381442a1e0cab970b9afda4e58da832fcf254016",
+    "scope_check.py": "346c445afa9180ec1629ba80d6847b88a5980ac9a193ff0c377936721d42520a"
+  }
 }
 ```
