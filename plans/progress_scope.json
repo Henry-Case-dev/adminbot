@@ -7627,9 +7627,11 @@
    "title": "Целостность FTS5-индекса базы: устранение рассогласования docsize и восстановление",
    "source_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
    "source_sha256": "B9D2CD369D02E809EACD51784060AE95F38ECA0F0D237E5492B7E3F769ECB8DC",
-   "maps": [],
-   "coverage_complete": false,
-   "source_note": "Defect found by the 2.58.259 post-deploy integrity check (not caused by that release): PRAGMA integrity_check returns \"malformed inverted index for FTS5 table main.graph_facts_fts\"; graph_facts has 44 196 rows, the FTS view 44 196, but graph_facts_fts_docsize has 44 216 - 20 stale docsize entries, i.e. deletes on graph_facts are not mirrored into the external-content FTS index. MATCH queries work today and no FTS error is logged for 7 days, so the harm is latent: deleted facts can still be matched and the index can degrade further. Bounded scope: prove the leak with a reproducible delete/insert probe, fix the actual cause instead of only rebuilding, add an idempotent maintenance/verify path usable by the existing disk/maintenance tooling, rebuild once on production under DevOps with a verified before/after count and rollback-by-backup, and add a targeted regression test. No schema rewrite, no mass data migration, no new subsystem.",
+   "maps": [
+    "plans/features/p0-fts-index-integrity-01/requirements-map.json"
+   ],
+   "coverage_complete": true,
+   "source_note": "Defect found by the 2.58.259 post-deploy integrity check (not caused by that release): PRAGMA integrity_check returns \"malformed inverted index for FTS5 table main.graph_facts_fts\"; graph_facts has 44 196 rows, the FTS view 44 196, but graph_facts_fts_docsize has 44 216 - 20 stale docsize entries, i.e. deletes on graph_facts are not mirrored into the external-content FTS index. MATCH queries work today and no FTS error is logged for 7 days, so the harm is latent: deleted facts can still be matched and the index can degrade further. Bounded scope: prove the leak with a reproducible delete/insert probe, fix the actual cause instead of only rebuilding, add an idempotent maintenance/verify path usable by the existing disk/maintenance tooling, rebuild once on production under DevOps with a verified before/after count and rollback-by-backup, and add a targeted regression test. No schema rewrite, no mass data migration, no new subsystem. Plan gate PASS (inventory=12 required=10 scoped=0 errors=0).",
    "updated": "2026-11-28",
    "queue_position": 51,
    "priority": "P1",
