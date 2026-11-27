@@ -6755,7 +6755,7 @@
   {
    "id": "p0-history-coverage-temporal-egress-01",
    "ticket": "P0-CORRECTIVE-HISTORY-COVERAGE-TEMPORAL-EGRESS",
-   "title": "P0 corrective: history coverage, temporal evidence, Telegram rendering",
+   "title": "Полнота истории, время событий и отображение в Telegram",
    "status": "WAITING_EXTERNAL",
    "source_path": "plans/owner_inputs/2026-11-21-p0-history-coverage-temporal-egress.md",
    "source_sha256": "961e81d4048386b63c7fbe2d99ac5bf5ba972427869c1b904ad2c16870356285",
