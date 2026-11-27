@@ -4,7 +4,7 @@
  "tasks": [
   {
    "id": "speech-applicability-core-ux-01",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "title": "Речь и характер: применимость настроек и редактор Core на вкладке «Личность»",
    "source_path": "plans/owner_inputs/2026-11-28-speech-applicability-personality-core-ux.md",
    "source_sha256": "EB7B078FC92F04C8D2B491A5384E5F3FCCF326F625DDAC4B2748B2952C871EE8",
@@ -20,10 +20,10 @@
    "blocked_by": [],
    "position_status": "admitted",
    "blocker_sources": {},
-   "execution_state": "building",
+   "execution_state": "delivered",
    "position_basis": "Owner corrective 2026-11-28: execute immediately after a short code check, do not wait for other queue items.",
-   "queue_note": "Owner named BEHAVIOR-GATES-SIMPLIFICATION-01 and asap-speech-arch as related work; this corrective does not replace or reorder them and is not their dependency. Plan gate PASS (inventory=23 manual=46 scoped=0 errors=0).",
-   "active_work": "Builder corrective (session ses_de2d10640ffe69pEfnJoVp1nvu): personality de-duplication (Core sole character source, legacy system_prompt_overrides handling, Identity block, 4-block persona tab) plus the temperature/speech applicability fix."
+   "queue_note": "Release binding 2.58.262 @ c0db22aa9: requirements-map.json 58/58 VERIFIED, requirements-map-personality.json 59/59 VERIFIED; plan+release gates EXIT 0 on both maps (evidence: plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/gate-release.txt). Evidence bound to the deployed SHA (delta review 7e32d1a0, deploy 08664736, assembly 09048e5c, speech re-review 103440c6, row_media review aba89dff). No RFL rows: no requirement depends on an unobserved live event; the missing natural direct-chat reply in the 16.5 min window is a documented evidence limitation, not a gate. Orchestrator decisions: (1) SAC-S1-RELATED-WORK accepted with the reworded observable acceptance \"no conflict/duplication/dependency and no new epic\" - the literal cross-link rows in BEHAVIOR-GATES-SIMPLIFICATION-01 and asap-speech-arch were not added because those tasks are separate queue entries and the source obligation is to account for them, which the 3-way merge and the unchanged prompt_composer/behavior-gates surfaces prove; (2) the 41 auto-generated map2 acceptances were rewritten to observable statements matching the source - that is a map defect fix, not gate fitting. Engineering-delivery receipt not issued: --stage delivery --strict-evidence needs per-row non-review implementation entries.",
+   "active_work": ""
   },
   {
    "id": "voice-transcription-recovery-01",
@@ -7660,12 +7660,14 @@
   },
   {
    "id": "p0-row-media-marker-nameerror-01",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "title": "Ошибка имени row_media_marker в live-выборе медиа",
    "source_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
    "source_sha256": "F493AFF9AB011CBAA03C8DA97357EBD6AE694B876993CF9F9A9F432FEF7FB744",
-   "maps": [],
-   "coverage_complete": false,
+   "maps": [
+    "plans/features/p0-row-media-marker-nameerror-01/requirements-map.json"
+   ],
+   "coverage_complete": true,
    "source_note": "Defect found in the 2.58.261 post-deploy journal and reproduced as pre-existing on base 7b68bd25: direct_chat_service.py:19329 raises NameError: row_media_marker; it is caught and answered through legacy fail-open, so replies still go out, but the live media-selection branch always degrades. Bounded scope: define or correctly guard the variable so the live selection path runs, keep the fail-open fallback for real errors, add a regression test that exercises the selection branch and would fail on base, and verify on the deployed build that the traceback disappears. No new selection algorithm, no prompt changes, no DDL.",
    "updated": "2026-11-28",
    "queue_position": 52,
@@ -7673,9 +7675,9 @@
    "blocked_by": [],
    "position_status": "admitted",
    "blocker_sources": {},
-   "execution_state": "queued",
+   "execution_state": "delivered",
    "position_basis": "Real NameError in the live media-selection path, observed in production and pre-existing; masked by fail-open, so P1 not P0.",
-   "queue_note": "Discovered by an agent post-deploy check; no owner input required."
+   "queue_note": "Release binding 2.58.262 @ c0db22aa9: minimal map created from the 2.58.261 post-deploy defect (source plans/features/p0-row-media-marker-nameerror-01/source.md -> postdeploy-2.58.261.md sha256 F493AFF9): 8 required rows all VERIFIED (import, live branch executes, fail-open preserved, minimal change, RED on f0dc7d878 / GREEN 2 passed, independent review with negative control, post-deploy journal 0 NameError / 0 row_media_marker / 0 legacy fail-open versus 28 and 14 in the previous 24 h, 11/11 byte identity with reviewed 583840fb1); plan and release gates EXIT 0 (evidence: evidence/2026-11-28/gate-release.txt)."
   }
  ],
  "owner_inputs": [

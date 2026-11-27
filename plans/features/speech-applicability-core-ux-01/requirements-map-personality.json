@@ -2,8 +2,8 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "C:\\Code\\Python\\adminbot\\plans\\owner_inputs\\2026-11-28-unified-personality-architecture.md",
  "source_sha256": "5132ee5a3ecc218e7da9ef93a419bfda27d09ace6d8e6da8bdcdaa98008a537d",
- "candidate_commit": "",
- "deployed_commit": "",
+ "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+ "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
  "strict_evidence": false,
  "slice_graph_path": "",
  "additional_requirements": [
@@ -18,8 +18,29 @@
    "acceptance": "Используется существующий глобальный переключатель области в верхней части интерфейса.",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Используется существующий глобальный переключатель области в шапке; внутри блоков своего глобального переключателя нет."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: селектор области = «Киберконфа ЧАТ ▾»."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-250",
@@ -32,8 +53,29 @@
    "acceptance": "Для каждого блока видно, в какой области идёт работа и откуда взято действующее значение (глобальное, чатовое, унаследованное).",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "В каждом блоке видна область и источник: бейдж «ЧАТ», «Источник: переопределено для чата «Чат A»», строка «сейчас: этот чат …» (review-r1 §4, r2 §5)."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: селектор области показывает чат; строки источника на месте."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-252",
@@ -46,8 +88,19 @@
    "acceptance": "Внутри блоков нет конкурирующих переключателей области.",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Конкурирующих переключателей области внутри блоков нет: единственный селектор — «Куда сохранить», он согласован с областью страницы."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-254",
@@ -60,8 +113,19 @@
    "acceptance": "Отдельный выбор области сохранения согласован с областью страницы; последствия сохранения однозначны.",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Цель сохранения согласована с областью страницы: дефолт = фактическая область (speechScopeDefault), явный выбор владельца не перетирается (S5), e2e scope-сценарии зелёные."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-256",
@@ -74,8 +138,19 @@
    "acceptance": "Чатовая редакция не записывается в глобальную область и наоборот (проверено e2e).",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Изоляция подтверждена поведенческим JS-тестом (A/B/E: POST scope='chat' в чате, 'global' в глобальной области) и e2e scope-изоляцией (failures=0, POST=21)."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-258",
@@ -88,8 +163,19 @@
    "acceptance": "Правила наследования не изменены; наследуемые значения не материализуются в overrides при открытии страницы.",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Открытие страницы ничего не материализует: 0 POST/PUT/DELETE, наследование не превращается в overrides (review-r1 §4/§5)."
+    }
+   ]
   },
   {
    "source_id": "MAN-SAC2-260",
@@ -102,8 +188,19 @@
    "acceptance": "Существующие значения, редакции, права и возврат к наследованию сохранены.",
    "live_required": false,
    "verification_tier": "engineering",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Значения, редакции, права и возврат к наследованию сохранены: history 1, readonly при can_edit=false, prompts md5 before=after."
+    }
+   ]
   }
  ],
  "items": [
@@ -129,14 +226,24 @@
    "source_text_sha256": "b201e85ed913c134231e9788a53df5fb00bd3651515ce16163374169f86fad34",
    "source_excerpt": "- Personality Core — основной постоянный промпт характера.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L015",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Personality Core — основной постоянный промпт характера» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Personality Core остаётся основным постоянным промптом характера и единственным редактируемым источником текста характера.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Core — единственный редактируемый источник постоянного характера: legacy-поле выведено из основного UI, второго редактора/хранилища/API нет."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -145,14 +252,24 @@
    "source_text_sha256": "ad49ebc47c262f14a53bfa7aec30d8bc5b12410d107495abc6a91d80fef05b62",
    "source_excerpt": "- Отдельная сущность Persona, отображаемая в интерфейсе как «Личность».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L016",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Отдельная сущность Persona, отображаемая в интерфейсе как «Личность»» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Persona сохранена как отдельная сущность и отвечает за идентичность («Личность»).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Persona сохранена и отвечает за Identity: PUT /api/persona {name, biography, is_aware_ai, updated_at}; отдельного конкурирующего блока личности нет."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -161,14 +278,34 @@
    "source_text_sha256": "53f0b1adab61ec84d47145e12123745a00f3cdcf778087733a332da4581b42eb",
    "source_excerpt": "- Дополнительное текстовое поле «Характер» внутри Persona.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L017",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Дополнительное текстовое поле «Характер» внутри Persona» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Отдельное поле «Характер» выведено из основного интерфейса; второго источника текста характера нет.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Поле «Характер» отсутствует в основном интерфейсе: charLabels=0 на 1280/390/320, заменяющего поля нет; legacy-механизм сохранён отдельно (review-r1 §3)."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: на вкладке «Личность» поля «Характер» нет (labels: Имя, Биография, Осознаёт себя ИИ)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -177,14 +314,24 @@
    "source_text_sha256": "ebcd47fd1dfa406bd58b3fe4de666b317119c2b2bde4ea0ba81db6f48d407877",
    "source_excerpt": "- Динамические черты личности, Self Model и приобретённый опыт.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L018",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Динамические черты личности, Self Model и приобретённый опыт» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Динамические черты, Self Model и приобретённый опыт продолжают работать отдельными механизмами.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Динамические черты, Self Model и опыт не изменялись: их код вне дифа; на вкладке — ссылка на существующий раздел, второй системы редактирования нет."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -193,14 +340,24 @@
    "source_text_sha256": "30aab09424ae417292e72939b9aa375f44acb6e0474aee4195fc6e0c9b5c0e33",
    "source_excerpt": "- Настройки речи, стиля, выражения и речевые примеры.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L019",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Настройки речи, стиля, выражения и речевые примеры» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Настройки речи, стиля, выражения и речевые примеры сохранены и не объединены с Core.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Речевые настройки, стиль, выражение и примеры сохранены отдельными блоками/вкладками, с Core не объединены и не переписаны."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -225,14 +382,34 @@
    "source_text_sha256": "47e3caf73fd53f78c3460141d0a564b6a489d8fd3ebaaa6483d5a93f0b38afac",
    "source_excerpt": "- Таблица `personas` хранит `name`, `biography`, `system_prompt_overrides` и `is_aware_ai`.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L035",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Таблица `personas` хранит `name`, `biography`, `system_prompt_overrides` и `is_aware_ai`» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Таблица personas по-прежнему хранит name, biography, system_prompt_overrides, is_aware_ai; схема не изменена.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Схема personas не изменена: name, biography, system_prompt_overrides, is_aware_ai на месте."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "DDL Δ=0, user_version=49 на проде, 131 sqlite-таблица."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -241,14 +418,24 @@
    "source_text_sha256": "3e756a62d1766aaadb9c5bfd8c461d8aaf75ea598dd3790029e91949ff879c56",
    "source_excerpt": "- Поле `system_prompt_overrides` отображается в интерфейсе как «Характер».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L036",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Поле `system_prompt_overrides` отображается в интерфейсе как «Характер»» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "system_prompt_overrides больше не отображается отдельным редактором «Характер», значение сохраняется по прежнему контракту.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "system_prompt_overrides больше не отображается отдельным редактором «Характер»; значение сохраняется и передаётся по прежнему контракту (partial-PUT не затирает legacy)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -257,14 +444,24 @@
    "source_text_sha256": "d40bd16e3b55a591b1af42ce31a24192a28cd842db3d365121f953d7b692333b",
    "source_excerpt": "- `build_persona_prompt_block()` передаёт это поле модели в качестве текстового описания характера.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L037",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «`build_persona_prompt_block()` передаёт это поле модели в качестве текстового описания характера» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "build_persona_prompt_block() передаёт непустое legacy-значение модели; пустое значение не формирует блок характера.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "build_persona_prompt_block() сохранён: непустое legacy уходит в system («Характер: …»), пустое (54 символа) блока не формирует (review-r1 §3)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -273,14 +470,24 @@
    "source_text_sha256": "93d9c2e4d9bbc4d88d0bc6de1062dd8d54ba3bd1ccdc40b7fd0483afc3316a38",
    "source_excerpt": "- Отдельно подключаются приобретённые черты личности.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L038",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Отдельно подключаются приобретённые черты личности» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Приобретённые черты личности подключаются отдельно, без изменения алгоритма.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Приобретённые черты подключаются отдельно, алгоритмы динамической личности не изменены (их файлы вне дифа)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -289,14 +496,24 @@
    "source_text_sha256": "aa94ea9649030e668e3f44243df51719f13e58d6adfa7c91904e0c0585e41b67",
    "source_excerpt": "- Personality Core подключается отдельным слоем `LAYER_CORE`.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L042",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Personality Core подключается отдельным слоем `LAYER_CORE`» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Personality Core подключается отдельным слоем LAYER_CORE и рендерится в payload.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Core подключается слоем LAYER_CORE и рендерится в payload (Core rendered=True, текст в system)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -305,14 +522,24 @@
    "source_text_sha256": "a08b8fd5ba1a0be2d2af0db5587245c31c77edead80cd286c35b7e57c6129f64",
    "source_excerpt": "- Persona подключается через `LAYER_IDENTITY`.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L043",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Persona подключается через `LAYER_IDENTITY`» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Persona подключается через LAYER_IDENTITY и рендерится в payload.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Identity подключается слоем LAYER_IDENTITY и рендерится в payload («Имя: Бот» в system)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -321,14 +548,24 @@
    "source_text_sha256": "74ace0a95dd7149b6e1040c4fd120080a40e518b94a29774b98abf803b479119",
    "source_excerpt": "- Существует `_duplicate_character_segment()`, предназначенный для устранения дублирующегося текста характера.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L044",
    "slice": "P2-ARCH",
-   "acceptance": "Вкладка «Существует `_duplicate_character_segment()`, предназначенный для устранения дублирующегося текста характера» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "_duplicate_character_segment() сохранён и снимает дублирующийся текст характера без поломки сборки.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "_duplicate_character_segment() сохранён: дубль снимается один раз, сборка не ломается (identity conflict duplicate_owner_character в fixture)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -369,14 +606,24 @@
    "source_text_sha256": "f99ce46079f0f10c14d447baff5e3d300f43372adaaeb4f37399440274458cb0",
    "source_excerpt": "- Биографию.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L069",
    "slice": "P2-IDENTITY",
-   "acceptance": "Вкладка «Биографию» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Биография редактируется и сохраняется через существующий механизм Identity.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Биография сохраняется через существующий механизм Identity (PUT /api/persona), Core при этом не переписывается."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -385,14 +632,34 @@
    "source_text_sha256": "2ddbb937812f02bfe4b3c09e6e71a96721fc2781fd16bb3fb789ddcb1af4e14f",
    "source_excerpt": "- Режим самопредставления, включая существующую настройку «Осознаёт себя ИИ».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L070",
    "slice": "P2-IDENTITY",
-   "acceptance": "Вкладка «Режим самопредставления, включая существующую настройку «Осознаёт себя ИИ»» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Режим самопредставления, включая настройку «Осознаёт себя ИИ», доступен и сохраняется через механизм Identity.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Настройка «Осознаёт себя ИИ» сохраняется через существующий механизм Identity."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: label «Осознаёт себя ИИ» присутствует в блоке идентичности."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -465,14 +732,24 @@
    "source_text_sha256": "1cc2081f26beaeb71363d7ba9699eb751561e2701aed2d1aeb58a5cf38957abf",
    "source_excerpt": "- Личность.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L140",
    "slice": "P2-UI",
-   "acceptance": "Вкладка «Личность» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Вкладка «Личность» присутствует и является основным интерфейсом управления личностью.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Вкладка «Личность» присутствует, доступна и является основным интерфейсом личности (Core первым блоком)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -481,14 +758,24 @@
    "source_text_sha256": "60eaeae77e9fe818470009504a3c47efb5c7a539ca6ab362c7cf33fc5fd804f7",
    "source_excerpt": "- Речь и стиль.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L141",
    "slice": "P2-UI",
-   "acceptance": "Вкладка «Речь и стиль» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Вкладка «Речь и стиль» сохранена и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Вкладка «Речь и стиль» сохранена и доступна, её настройки не тронуты."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -497,14 +784,24 @@
    "source_text_sha256": "8a88cc058ebb1fd3f2e2b4fa505b22481a795359e43c80d9e1b3e906f626f778",
    "source_excerpt": "- Примеры.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L143",
    "slice": "P2-UI",
-   "acceptance": "Вкладка «Примеры» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Вкладка «Примеры» сохранена и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Вкладка «Примеры» сохранена и доступна, речевые примеры не переписаны."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -513,14 +810,24 @@
    "source_text_sha256": "9ecae4beedbadd5095a7a0528df891ab1129fe36f2cebe12a0a3fa9cf92248a2",
    "source_excerpt": "- Правила и источники.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L144",
    "slice": "P2-UI",
-   "acceptance": "Вкладка «Правила и источники» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Вкладка «Правила и источники» сохранена; инспектор эффективного промпта и диагностика доступны.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Вкладка «Правила и источники», инспектор эффективного промпта и диагностика сохранены."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -545,14 +852,34 @@
    "source_text_sha256": "31b48ea84de6ed884a508594b2c7363255b1d1872a4b729110eb3c0691c9cf34",
    "source_excerpt": "- Основной текстовый редактор Core, доступный сразу без дополнительных переходов.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L170",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Основной текстовый редактор Core, доступный сразу без дополнительных переходов» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Основной текстовый редактор Core доступен сразу при открытии вкладки, без дополнительных переходов.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Редактор Core доступен сразу при открытии «Личности», без переходов и раскрытия меню."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: Ядро личности — первый блок вкладки «Личность»."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -561,14 +888,34 @@
    "source_text_sha256": "2d2e1b2d6e6560dd94e9aa19ec9637fece83fb1d6b48ffb393484cd87382a907",
    "source_excerpt": "- Существующая настройка включения Core.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L171",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Существующая настройка включения Core» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Существующая настройка включения Core доступна в блоке Ядра.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Настройка включения Core доступна в блоке Ядра (checkbox «включено в речь»)."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: пометка «включено в речь» видна в блоке Ядра."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -577,14 +924,24 @@
    "source_text_sha256": "dded3108bcbfcf95bf18d72b378a579c0dd7836ccf04ab292f603e6e6372141a",
    "source_excerpt": "- Понятная информация о действующей области и редакции.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L172",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Понятная информация о действующей области и редакции» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Понятная информация о действующей области и редакции видна в блоке.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Действующая область и редакция видны: бейдж области, строка «Действует: … редакция», «Источник: …» (review-r1 §4)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -593,14 +950,24 @@
    "source_text_sha256": "70e691b34ff0e4ea22d4e3850882213e77e196dbaf38f7ef107b7e44f43c74fb",
    "source_excerpt": "- Кнопка сохранения.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L173",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Кнопка сохранения» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Кнопка сохранения доступна рядом с редактором.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Кнопка сохранения доступна рядом с редактором; Save disabled только без can_edit."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -609,14 +976,24 @@
    "source_text_sha256": "f17d5c052998cf93f4b99cdf3250d705632149c54fb133c75559f6493e4d6fd1",
    "source_excerpt": "- История версий.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L174",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «История версий» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "История версий доступна из блока Ядра.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "История версий доступна из блока Ядра (1 запись в измерении, review-r1 §4)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -625,14 +1002,24 @@
    "source_text_sha256": "ead60d1deac8e7b44a590ea07a74ed85af1869a1a838579b8ad41ec849fd7eda",
    "source_excerpt": "- Существующая возможность полноэкранного редактирования, если она предусмотрена редактором.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L175",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Существующая возможность полноэкранного редактирования, если она предусмотрена редактором» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Существующая возможность полноэкранного редактирования сохранена.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Полноэкранное редактирование сохранено: кнопка «Развернуть» (openSpeechEditorFull) присутствует и в дельте не изменялась."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -641,14 +1028,24 @@
    "source_text_sha256": "277a43a52a0d0c0adf6959ceda678b3cbcf5c0435a2f669b56b1df33e4fc0e03",
    "source_excerpt": "- Доступ к восстановлению предыдущих и заводских редакций.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L176",
    "slice": "P2-B1",
-   "acceptance": "Вкладка «Доступ к восстановлению предыдущих и заводских редакций» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Доступ к восстановлению предыдущих и заводских редакций сохранён.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Восстановление предыдущих и заводских редакций доступно: кнопка «Вернуть заводской» в блоке Ядра, e2e проверяет её во всех layout-сценариях."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -673,14 +1070,24 @@
    "source_text_sha256": "ff02cab64fffde00204dcc0756a2b56553e8d655fa13a2f414076fbe12176713",
    "source_excerpt": "- Биография.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L205",
    "slice": "P2-B2",
-   "acceptance": "Вкладка «Биография» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Биография доступна в блоке «Идентичность» и сохраняется существующим действием.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Биография доступна в блоке «Идентичность» и сохраняется существующим действием."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -689,14 +1096,24 @@
    "source_text_sha256": "eccc141656bb24a58faa1175ded72f5a17bfc52f4a8e2af9a49ba5528997bc6c",
    "source_excerpt": "- Настройка «Осознаёт себя ИИ».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L206",
    "slice": "P2-B2",
-   "acceptance": "Вкладка «Настройка «Осознаёт себя ИИ»» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Настройка «Осознаёт себя ИИ» доступна в блоке «Идентичность».",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "«Осознаёт себя ИИ» доступна в блоке «Идентичность»."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -705,14 +1122,24 @@
    "source_text_sha256": "7f918e50540bdfa7fe3d31d8dfe866f85c10b58fdeed47351c2e70723e2f0fa3",
    "source_excerpt": "- Существующие действия сохранения и управления наследованием, применимые к этим данным.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L207",
    "slice": "P2-B2",
-   "acceptance": "Вкладка «Существующие действия сохранения и управления наследованием, применимые к этим данным» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Существующие действия сохранения и управления наследованием идентичности работают.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Сохранение и наследование идентичности работают существующими действиями (PUT /api/persona; наследование не материализуется при открытии)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -753,14 +1180,24 @@
    "source_text_sha256": "95b06e55e784613b95cf71ca52076c2ab155243194306df82834d7a1ec45a5e7",
    "source_excerpt": "- Выбор полной или компактной runtime-редакции.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L237",
    "slice": "P2-B4",
-   "acceptance": "Вкладка «Выбор полной или компактной runtime-редакции» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Выбор полной или компактной runtime-редакции доступен и не меняет действующий выбор владельца незаметно.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Выбор полной/компактной runtime-редакции доступен в дополнительных настройках; просмотр другой редакции не меняет runtime-выбор (select остаётся compact)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -769,14 +1206,24 @@
    "source_text_sha256": "56a720e8e47c4b69258e80063b2b46b1d0d0cacf222dd0eadef29a07f5b835d5",
    "source_excerpt": "- Второстепенные параметры подключения и применения личности, если они уже существуют.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L238",
    "slice": "P2-B4",
-   "acceptance": "Вкладка «Второстепенные параметры подключения и применения личности, если они уже существуют» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Второстепенные параметры подключения и применения личности доступны в дополнительных настройках.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Второстепенные параметры подключения/применения доступны в дополнительных настройках (редакции/runtime, техинфо, ссылки)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -785,14 +1232,24 @@
    "source_text_sha256": "289bdafebefab20e5a78a5478f2ea7893b168766e1c6c1c585d23252f5307306",
    "source_excerpt": "- Техническая информация и диагностика.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L239",
    "slice": "P2-B4",
-   "acceptance": "Вкладка «Техническая информация и диагностика» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Техническая информация и диагностика доступны в дополнительных настройках.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Техническая информация и диагностика доступны в дополнительных настройках (ссылки на инспектор и «Все инструкции»)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -801,14 +1258,24 @@
    "source_text_sha256": "c67f9f4dadade3a4230a4e980c1e911a669a474d0698262e0c811ab085f4f9cf",
    "source_excerpt": "- Информация о legacy-переопределении характера только при его фактическом наличии.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L240",
    "slice": "P2-B4",
-   "acceptance": "Вкладка «Информация о legacy-переопределении характера только при его фактическом наличии» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Информация о legacy-переопределении характера показывается только при его фактическом наличии.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Информация о legacy-переопределении показывается только при собственном непустом значении; при унаследованном глобальном в чате скрыта (banner 0/1, review-r1 §3)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -865,14 +1332,24 @@
    "source_text_sha256": "d3ce8146e831dbfa54603e524338fbacc62129895de86326d692be8e78e1dd6e",
    "source_excerpt": "- Жидкое стекло, прозрачность, преломление, анимации и полигональный фон.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L278",
    "slice": "P2-VIS",
-   "acceptance": "Вкладка «Жидкое стекло, прозрачность, преломление, анимации и полигональный фон» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Визуальный стиль (жидкое стекло, прозрачность, преломление, анимации, полигональный фон) сохранён.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Визуальный стиль сохранён: глобальных изменений CSS-дизайна нет, добавлены только стили блока; реальный Chrome отрисовал страницу без ошибок консоли."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -881,14 +1358,24 @@
    "source_text_sha256": "c62b341880b0dacc771088e24d94783728da1c170fc83f7b482bd67372208878",
    "source_excerpt": "- Действующую систему навигации.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L279",
    "slice": "P2-VIS",
-   "acceptance": "Вкладка «Действующую систему навигации» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Действующая система навигации сохранена.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Система навигации не менялась: sidebar/drawer и маршруты те же (shellNavTo/applyRoute)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -897,14 +1384,24 @@
    "source_text_sha256": "b4f84b8f0f12fe4be8064fefba610b07f14592e4a6e867690fab7c080831dea5",
    "source_excerpt": "- Существующие компоненты кнопок, карточек, текстовых полей и меню.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L280",
    "slice": "P2-VIS",
-   "acceptance": "Вкладка «Существующие компоненты кнопок, карточек, текстовых полей и меню» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Использованы существующие компоненты кнопок, карточек, текстовых полей и меню.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Использованы существующие компоненты (кнопки, карточки, textarea, меню); новых UI-компонентов не вводилось."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -913,14 +1410,24 @@
    "source_text_sha256": "12f06a4ae084a9df43be00ae10d19b2f93afee2770b9f9593ff0b9ecdc58748c",
    "source_excerpt": "- Desktop, mobile и fullscreen-режимы.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L281",
    "slice": "P2-VIS",
-   "acceptance": "Вкладка «Desktop, mobile и fullscreen-режимы» присутствует в разделе «Речь и характер» и доступна.",
+   "acceptance": "Desktop и mobile работают без горизонтального переполнения; fullscreen-режим сохранён.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Desktop/mobile измерены (1280/390/320, overflowX=0); fullscreen-режим оболочки и кнопка «Развернуть» сохранены — openSpeechEditorFull в дельте не менялась."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -961,14 +1468,34 @@
    "source_text_sha256": "35db859cbf8ac1a36dfe345d38b21a8121358d1a3e6db5e7d7d0ce41c65c59ca",
    "source_excerpt": "1. Personality Core является единственным основным редактируемым источником постоянного характера.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-01",
    "slice": "P2-ACC",
    "acceptance": "1. Personality Core является единственным основным редактируемым источником постоянного характера.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Core — единственный основной редактируемый источник постоянного характера: legacy-поле выведено из основного UI, второго постоянного источника нет."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: Ядро личности первым блоком; поля «Характер» нет."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -977,14 +1504,34 @@
    "source_text_sha256": "cd75965e409ae42750abeca2182591de9839faa3bf4335a8ef30be9b42337fd8",
    "source_excerpt": "2. Отдельное поле «Характер» отсутствует в основном интерфейсе.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-02",
    "slice": "P2-ACC",
    "acceptance": "2. Отдельное поле «Характер» отсутствует в основном интерфейсе.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Поле «Характер» отсутствует в основном интерфейсе (charLabels=0 на 1280/390/320)."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: на вкладке «Личность» нет поля «Характер»."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -993,14 +1540,34 @@
    "source_text_sha256": "19adc9efc1b41a41a1c6dbc749f94cbd95aa9bc34c9df362a634c23d8dc8d21d",
    "source_excerpt": "3. Существующие непустые legacy-значения не потеряны и не отключены незаметно.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-03",
    "slice": "P2-ACC",
    "acceptance": "3. Существующие непустые legacy-значения не потеряны и не отключены незаметно.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Непустые legacy не потеряны и не отключены незаметно: значение передаётся в prompt, partial-PUT сохраняет, UI-плашка только при наличии."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: оба ряда personas с пустым legacy (md5 d41d8cd9…) — потерь нет, механизм сохранён."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1009,14 +1576,24 @@
    "source_text_sha256": "aa9efd0be694dd275ad4c15f568d73274b2307cfe479f07f345ad716153551c4",
    "source_excerpt": "4. Имя, биография и режим самопредставления продолжают работать через существующий механизм Identity.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-04",
    "slice": "P2-ACC",
    "acceptance": "4. Имя, биография и режим самопредставления продолжают работать через существующий механизм Identity.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Имя, биография и «Осознаёт себя ИИ» работают через существующий механизм Identity (PUT /api/persona)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1025,14 +1602,24 @@
    "source_text_sha256": "0fe8c6032d4520afd4b301dfaa0362a9531676fff345af9570d7fbacff5f1684",
    "source_excerpt": "5. Динамические черты, опыт, отношения и речевые настройки сохраняют существующую функциональность.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-05",
    "slice": "P2-ACC",
    "acceptance": "5. Динамические черты, опыт, отношения и речевые настройки сохраняют существующую функциональность.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Динамические черты, опыт, отношения и речевые настройки не менялись; профильные регрессионные наборы зелёные (68 и 242 passed, review-r2 §5), их файлы вне дифа."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1041,14 +1628,34 @@
    "source_text_sha256": "4b3308de14d729609b70fb2d70c69983f4fb1d6307c75bff612e1501d15940cd",
    "source_excerpt": "6. Редактор Core расположен первым на вкладке «Личность» и доступен без дополнительных переходов.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-06",
    "slice": "P2-ACC",
    "acceptance": "6. Редактор Core расположен первым на вкладке «Личность» и доступен без дополнительных переходов.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Редактор Core — первый блок вкладки «Личность», доступен без переходов."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Прод: Ядро личности — первый блок."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1057,14 +1664,34 @@
    "source_text_sha256": "d6a4c236f69d25c9c139292e232f80972724a8350113bbc91c08b411c9a8a0a6",
    "source_excerpt": "7. История версий, восстановление, области применения, права доступа и пользовательские редакции сохранены.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-07",
    "slice": "P2-ACC",
    "acceptance": "7. История версий, восстановление, области применения, права доступа и пользовательские редакции сохранены.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "История версий, восстановление, области применения, права доступа и пользовательские редакции сохранены (review-r1 §4)."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "prompts и bot_settings md5 before=after."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1073,14 +1700,24 @@
    "source_text_sha256": "6a57e8fd12462e52dd0af4d67064df98356db0d863be97f8e5038e1cf5ed4e9d",
    "source_excerpt": "8. Полная и компактная редакции доступны, а действующий выбор владельца не изменён автоматически.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-08",
    "slice": "P2-ACC",
    "acceptance": "8. Полная и компактная редакции доступны, а действующий выбор владельца не изменён автоматически.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Полная и компактная редакции доступны; selection.level=compact сохранён, переключение просмотра runtime-выбор не меняет."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1089,14 +1726,24 @@
    "source_text_sha256": "4e66a701cd0c4dc9d71b92274a3a97ed719c9b2f9288d3eeada4884622a7d9c1",
    "source_excerpt": "9. Сохранение Core и идентичности не перезаписывает данные друг друга.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-09",
    "slice": "P2-ACC",
    "acceptance": "9. Сохранение Core и идентичности не перезаписывает данные друг друга.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Сохранение Core и Identity изолировано: POST /api/speech/block vs PUT /api/persona, взаимных записей нет (review-r1 §5)."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1105,14 +1752,34 @@
    "source_text_sha256": "7010952f249aa5b3d20f0030e0af8a0cab527995f2d88e6ee6cc3bcd0bd14dd5",
    "source_excerpt": "10. Поддержка temperature не определяет применимость личности и текстовых речевых инструкций.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-10",
    "slice": "P2-ACC",
    "acceptance": "10. Поддержка temperature не определяет применимость личности и текстовых речевых инструкций.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "temperature не определяет применимость: пометка только у float-ключей, payload с reasoning-моделью содержит Core/Identity/речь."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "/api/config прода: пресет без status/reason_inactive."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1121,14 +1788,24 @@
    "source_text_sha256": "4f0ccd951b92472e62e15255a8525fcc0f16d48ff7919330750fee3842041621",
    "source_excerpt": "11. Интерфейс корректно работает на desktop и mobile без дублирующих редакторов и основных полей.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-ACC-11",
    "slice": "P2-ACC",
    "acceptance": "11. Интерфейс корректно работает на desktop и mobile без дублирующих редакторов и основных полей.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+     "observation": "Desktop/mobile: 1280/390/320 без горизонтального переполнения, один редактор, поле «Характер» отсутствует."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1137,14 +1814,31 @@
    "source_text_sha256": "7817093c530211a41805fd13ae284362f394ed6f6656685a9b03ec1427ae99e3",
    "source_excerpt": "- Как устранено задвоение Personality Core и поля «Характер».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L379",
    "slice": "P2-ACC",
    "acceptance": "Вкладка «Как устранено задвоение Personality Core и поля «Характер»» присутствует в разделе «Речь и характер» и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Релизное evidence фиксирует устранение задвоения: legacy-поле выведено, Core — единственный источник характера."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/workflow_state.md",
+     "ref": "plans/workflow_state.md",
+     "observation": "Опубликованная итоговая строка 28.11 сообщает владельцу: дублирующее поле «Характер» убрано, редактор ядра первым на вкладке «Личность»."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1153,14 +1847,24 @@
    "source_text_sha256": "ac96eeb3bb978b028a007e33a63c6d57a0fd29465080939ccee40808fb77eb3d",
    "source_excerpt": "- Какие существующие компоненты личности сохранены.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L380",
    "slice": "P2-ACC",
    "acceptance": "Вкладка «Какие существующие компоненты личности сохранены» присутствует в разделе «Речь и характер» и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Релизное evidence перечисляет сохранённые компоненты: Identity (имя/биография/ИИ), динамические черты, речевые настройки, история и области применения."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1169,14 +1873,24 @@
    "source_text_sha256": "a78ccb5f0982787c371764cc9ac2a39819966aed36c28d86e88b922094f8c5b7",
    "source_excerpt": "- Обнаружены ли непустые legacy-значения и как обеспечена их сохранность.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L381",
    "slice": "P2-ACC",
    "acceptance": "Вкладка «Обнаружены ли непустые legacy-значения и как обеспечена их сохранность» присутствует в разделе «Речь и характер» и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Релизное evidence фиксирует legacy: непустых значений нет (2 ряда пусты, md5 d41d8cd9…), механизм сохранён для обратной совместимости."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1185,14 +1899,24 @@
    "source_text_sha256": "0fa06ede7973726a20fe2aaef90622dd544beb61c082b95efce5a27ca919abd9",
    "source_excerpt": "- Как теперь организована вкладка «Личность».",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L382",
    "slice": "P2-ACC",
    "acceptance": "Вкладка «Как теперь организована вкладка «Личность»» присутствует в разделе «Речь и характер» и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Релизное evidence описывает вкладку: Ядро → Идентичность → Приобретённые черты → Дополнительные настройки."
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -1201,15 +1925,55 @@
    "source_text_sha256": "70cc9e98eaf91d76eb04c4afdc6ade6c14b6080c384dad0ceddfb11ab4f6b916",
    "source_excerpt": "- Была ли неприменимость речи только ошибкой интерфейса либо обнаружено реальное runtime-ограничение.",
    "disposition": "required",
-   "reason": "",
    "req_id": "SAC2-L383",
    "slice": "P2-ACC",
    "acceptance": "Вкладка «Была ли неприменимость речи только ошибкой интерфейса либо обнаружено реальное runtime-ограничение» присутствует в разделе «Речь и характер» и доступна.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "release": "2.58.262",
+     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+     "observation": "Релизное evidence указывает: неприменимость речи была ошибкой индикации, реального runtime-гейта не найдено (review-r1 §1)."
+    }
+   ],
    "verification_tier": "engineering"
+  }
+ ],
+ "deployed_version": "2.58.262",
+ "release_binding": {
+  "release": "2.58.262",
+  "product_sha": "9d592ac6ffb0f05f0b6eb7b918903f8e0c15166b",
+  "deployed_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+  "previous_sha": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+  "previous_version": "2.58.261",
+  "deployed_at": "2026-11-27T19:12:28Z",
+  "ddl_delta": 0,
+  "rollback": "code-only",
+  "evidence_dir": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/",
+  "reviews": {
+   "delta_deploy": "review-r1/review-r1.md sha256 7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237 (APPROVED_FOR_DEPLOY)",
+   "speech_rereview": "review-r3/review-r1.md sha256 103440c60b3b633765d63d1ffab1d5af486694ea20cd3e7d91b3953a54c70c8c (APPROVED_FOR_RELEASE_PREPARATION, b404d7b1f)",
+   "row_media": "p0-row-media-marker-nameerror-01/evidence/2026-11-28/review-r1/review-r1.md sha256 aba89dff2b6e5cab36f327878f503da20e006c8b7f9a62e3241d41ca073d29db (APPROVED_FOR_RELEASE_PREPARATION, 583840fb1)"
+  },
+  "note": "Строки привязаны к фактически выложенному c0db22aa9; продуктовые байты равны reviewed-кандидатам (assembly §2, delta-ревью §2-3)."
+ },
+ "delivery_evidence": [
+  {
+   "type": "production",
+   "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "release": "2.58.262",
+   "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+   "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+   "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+   "observation": "Deploy 2.58.262 at deployed SHA c0db22aa9: HEAD == deployed_sha, product tip 9d592ac6f with 0 delta files, version 2.58.262 from three sources, unit active NRestarts 0, routes sha256 b8f63355 == ROUTES_SHA256_F11, user_version 49 / DDL 0, bot_settings 549 and prompts 29 unchanged before/after, /api/config preset without inactive status, live UI (Core first, no «Характер», chat scope), journal 0 NameError / 0 row_media_marker / 0 legacy fail-open, rollback dry-run rc 0 to f0dc7d878, 43 GB free."
   }
  ]
 }

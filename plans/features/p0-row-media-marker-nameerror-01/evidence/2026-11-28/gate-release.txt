@@ -1,0 +1,20 @@
+# requirements_gate.py — P0-ROW-MEDIA-MARKER-01 (релиз 2.58.262)
+
+- deployed_sha: `c0db22aa957da51ea39e75b24de3e0dbdc8c1509`; reviewed candidate `583840fb1527d281cd5d9ab625e88d03f1fc5775`
+
+## plan
+
+$ python requirements_gate.py check --map plans/features/p0-row-media-marker-nameerror-01/requirements-map.json --stage plan
+```
+stage=plan inventory=9 manual=0 scoped=0 errors=0
+exit=0
+```
+
+## release
+$ python requirements_gate.py check --map plans/features/p0-row-media-marker-nameerror-01/requirements-map.json --stage release --candidate c0db22aa957da51ea39e75b24de3e0dbdc8c1509 --deployed-commit c0db22aa957da51ea39e75b24de3e0dbdc8c1509
+```
+stage=release inventory=9 manual=0 scoped=8 errors=0
+exit=0
+```
+
+8 required-строк VERIFIED: импорт, исполнение live-ветки, сохранённый fail-open, минимальность изменения, RED/GREEN теста, независимое ревью, чистый журнал после выката, байтовая идентичность релиза reviewed-коду.

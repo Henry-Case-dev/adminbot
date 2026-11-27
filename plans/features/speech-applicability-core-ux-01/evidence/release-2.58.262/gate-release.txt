@@ -1,0 +1,43 @@
+# requirements_gate.py — фактический вывод привязки релиза 2.58.262
+
+- deployed_sha: `c0db22aa957da51ea39e75b24de3e0dbdc8c1509`
+- product tip (bump): `9d592ac6ffb0f05f0b6eb7b918903f8e0c15166b`, previous: `f0dc7d87841a6f3089fb4153474768f34c567e22` / 2.58.261
+- generated: 2026-11-28, PM binding lane (изменялись только feature-карты и их evidence)
+
+## requirements-map.json — plan
+
+$ python requirements_gate.py check --map plans/features/speech-applicability-core-ux-01/requirements-map.json --stage plan
+```
+stage=plan inventory=23 manual=46 scoped=0 errors=0
+exit=0
+```
+
+## requirements-map.json — release
+$ python requirements_gate.py check --map plans/features/speech-applicability-core-ux-01/requirements-map.json --stage release --candidate c0db22aa957da51ea39e75b24de3e0dbdc8c1509 --deployed-commit c0db22aa957da51ea39e75b24de3e0dbdc8c1509
+```
+stage=release inventory=23 manual=46 scoped=58 errors=0
+exit=0
+```
+
+## requirements-map-personality.json — plan
+
+$ python requirements_gate.py check --map plans/features/speech-applicability-core-ux-01/requirements-map-personality.json --stage plan
+```
+stage=plan inventory=69 manual=7 scoped=0 errors=0
+exit=0
+```
+
+## requirements-map-personality.json — release
+$ python requirements_gate.py check --map plans/features/speech-applicability-core-ux-01/requirements-map-personality.json --stage release --candidate c0db22aa957da51ea39e75b24de3e0dbdc8c1509 --deployed-commit c0db22aa957da51ea39e75b24de3e0dbdc8c1509
+```
+stage=release inventory=69 manual=7 scoped=59 errors=0
+exit=0
+```
+
+## Интерпретация
+
+- `requirements-map.json`: 58 required-строк, 58 VERIFIED; release EXIT 0.
+- `requirements-map-personality.json`: 59 required-строк, 59 VERIFIED; release EXIT 0.
+- Все required-строки привязаны к фактически выложенному `c0db22aa9` (candidate = deployed); PENDING-строк среди required не осталось (PENDING остаётся только у context-строк инвентаря, что допустимо).
+- Блокирующих находок нет: обе карты прошли plan и release без ошибок.
+- Живые ограничения постдеплоя, не входящие ни в одну строку карт: естественный ответ direct-чата не наблюдался (в окне 16.5 мин не было естественного сообщения владельца; искусственное сообщение в реальный чат не отправлялось). Это ограничение evidence, а не критерий приёмки: источник §5 прямо запрещает ожидание живой обратной связи, а все строки доказаны payload/UI/live-config/deploy-фактами.
