@@ -1,0 +1,3839 @@
+{
+ "window_since": "2026-11-24T16:07:06Z",
+ "since_epoch": 1795536426,
+ "host": "vps159032-gqg",
+ "server_utc": "2026-11-27T02:44:48Z",
+ "git_head": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+ "git_branch": "HEAD",
+ "unit": "MainPID=753466\nNRestarts=0\nExecMainStartTimestamp=Fri 2026-11-27 01:09:05 UTC\nActiveEnterTimestamp=Fri 2026-11-27 01:09:05 UTC",
+ "web_port": "8000",
+ "health": "{\"status\":\"ok\",\"version\":\"2.58.255\"}",
+ "db_bytes": "6717272064",
+ "df_tmp": "/dev/vda1        99G   50G   44G  54% /",
+ "df_root": "/dev/vda1        99G   50G   44G  54% /",
+ "mem": "total        used        free      shared  buff/cache   available\nMem:            3916        1140         142          11        2898        2775",
+ "sqlite": {
+  "user_version": 49,
+  "tables": 131,
+  "mca_events_total": 629967,
+  "mca_events_max_ts": "2026-11-27T02:44:08Z"
+ },
+ "turn_event_names": [
+  {
+   "event_name": "direct_turn_writer",
+   "n": 46
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "n": 46
+  },
+  {
+   "event_name": "direct_turn_context",
+   "n": 46
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "n": 45
+  }
+ ],
+ "turn_events": [
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "ef5aaeaa2c82437b90dae1dfa08fd964",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T02:02:06Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "ef5aaeaa2c82437b90dae1dfa08fd964",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T02:02:06Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "ef5aaeaa2c82437b90dae1dfa08fd964",
+   "outcome": "skipped",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T02:02:06Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "02f89c099eca4b7c94bf9cd39de1c23e",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:44:23Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "02f89c099eca4b7c94bf9cd39de1c23e",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:44:23Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "02f89c099eca4b7c94bf9cd39de1c23e",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:44:23Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "02f89c099eca4b7c94bf9cd39de1c23e",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:44:23Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "b35f8b4989fc4df69e6561ca9a26b524",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:46:00Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "b35f8b4989fc4df69e6561ca9a26b524",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:46:00Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "b35f8b4989fc4df69e6561ca9a26b524",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:46:00Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "b35f8b4989fc4df69e6561ca9a26b524",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T03:46:00Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:13:39Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:13:39Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:13:39Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:13:39Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "7db42228bb6f4721ba9196944a39c83e",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:14:53Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "7db42228bb6f4721ba9196944a39c83e",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:14:53Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "7db42228bb6f4721ba9196944a39c83e",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:14:53Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "7db42228bb6f4721ba9196944a39c83e",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:14:53Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "1f73044fffef48f1a6ed0e43eaddbe5b",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:16:24Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "1f73044fffef48f1a6ed0e43eaddbe5b",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:16:24Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "1f73044fffef48f1a6ed0e43eaddbe5b",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:16:24Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "1f73044fffef48f1a6ed0e43eaddbe5b",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:16:24Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "50e7d79065a344528ef9d71e631ca4ed",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:50:45Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "50e7d79065a344528ef9d71e631ca4ed",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:50:45Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "50e7d79065a344528ef9d71e631ca4ed",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:50:45Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "50e7d79065a344528ef9d71e631ca4ed",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T04:50:45Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "ae499ba8ca424d4bba469c8a49ddbd12",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T07:15:09Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "ae499ba8ca424d4bba469c8a49ddbd12",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T07:15:09Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "ae499ba8ca424d4bba469c8a49ddbd12",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T07:15:09Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "ae499ba8ca424d4bba469c8a49ddbd12",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T07:15:09Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "3f4e04990f764c4d9d824cc1062bc6f0",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T08:32:58Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "3f4e04990f764c4d9d824cc1062bc6f0",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T08:32:59Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "3f4e04990f764c4d9d824cc1062bc6f0",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T08:32:59Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "3f4e04990f764c4d9d824cc1062bc6f0",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T08:32:59Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "944991f1c521448cae3b8cbdd75df6c0",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:27:13Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "944991f1c521448cae3b8cbdd75df6c0",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:27:13Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "944991f1c521448cae3b8cbdd75df6c0",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:27:13Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "944991f1c521448cae3b8cbdd75df6c0",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:27:13Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "3c16ad79d6074348a0952c58de24dd50",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:28:38Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "3c16ad79d6074348a0952c58de24dd50",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "3c16ad79d6074348a0952c58de24dd50",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "3c16ad79d6074348a0952c58de24dd50",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "7cdc05786327483cb4819dde113f9382",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:08Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "7cdc05786327483cb4819dde113f9382",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:08Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "7cdc05786327483cb4819dde113f9382",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:09Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "7cdc05786327483cb4819dde113f9382",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:09Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "7a3c464dbba54317a17653e8de548955",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:35Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "7a3c464dbba54317a17653e8de548955",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:36Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "7a3c464dbba54317a17653e8de548955",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:36Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "7a3c464dbba54317a17653e8de548955",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:36Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:52Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:52Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:52Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:33:52Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "5280d1e951cb4f3885f0ae7f4fcc0f41",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:38:42Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "5280d1e951cb4f3885f0ae7f4fcc0f41",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:38:42Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "5280d1e951cb4f3885f0ae7f4fcc0f41",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:38:42Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "5280d1e951cb4f3885f0ae7f4fcc0f41",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:38:42Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "4a6e936029ee474b914c494fd6a5eaaa",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:39:53Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "4a6e936029ee474b914c494fd6a5eaaa",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:39:54Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "4a6e936029ee474b914c494fd6a5eaaa",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:39:54Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "4a6e936029ee474b914c494fd6a5eaaa",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T09:39:54Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "1093442b9fe9424e9d08f9f7a9c180c6",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:53:52Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "1093442b9fe9424e9d08f9f7a9c180c6",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:53:52Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "1093442b9fe9424e9d08f9f7a9c180c6",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:53:52Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "1093442b9fe9424e9d08f9f7a9c180c6",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:53:52Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:57:49Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:57:49Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:57:49Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T11:57:49Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "93d5b66ad525434b8f5c703ad04e465f",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:21:24Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "93d5b66ad525434b8f5c703ad04e465f",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:21:24Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "93d5b66ad525434b8f5c703ad04e465f",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:21:24Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "93d5b66ad525434b8f5c703ad04e465f",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:21:24Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "91e0b153ee814f9da994b1cfff338930",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:26Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "91e0b153ee814f9da994b1cfff338930",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:26Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "91e0b153ee814f9da994b1cfff338930",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:26Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "91e0b153ee814f9da994b1cfff338930",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:26Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "9e9f104f592346579c9dd04b2d697c81",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:28Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "9e9f104f592346579c9dd04b2d697c81",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:28Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "9e9f104f592346579c9dd04b2d697c81",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:28Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "9e9f104f592346579c9dd04b2d697c81",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:28Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "f0142c736590498d86dbf0f32d1fb7d7",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:37Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "f0142c736590498d86dbf0f32d1fb7d7",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:37Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "f0142c736590498d86dbf0f32d1fb7d7",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:37Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "f0142c736590498d86dbf0f32d1fb7d7",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:26:37Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:28:39Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "e35cc4b393b84e2fab55b58615d20996",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:37:39Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "e35cc4b393b84e2fab55b58615d20996",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:37:40Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "e35cc4b393b84e2fab55b58615d20996",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:37:40Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "e35cc4b393b84e2fab55b58615d20996",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:37:40Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "67513999abf241efa834ab7210a707df",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:40:55Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "67513999abf241efa834ab7210a707df",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:40:56Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "67513999abf241efa834ab7210a707df",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:40:56Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "67513999abf241efa834ab7210a707df",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T12:40:56Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:10Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:10Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:10Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:10Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "5543708ab2914d528ef0456beb21bf4d",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:42Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "5543708ab2914d528ef0456beb21bf4d",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:42Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "5543708ab2914d528ef0456beb21bf4d",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:42Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "5543708ab2914d528ef0456beb21bf4d",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T13:43:42Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "7e8f2891bcd0405d9301150d9bc74610",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T16:17:05Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "7e8f2891bcd0405d9301150d9bc74610",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T16:17:05Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "7e8f2891bcd0405d9301150d9bc74610",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T16:17:05Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "7e8f2891bcd0405d9301150d9bc74610",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T16:17:05Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "0a411a75d87841cba11423264d88aa81",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T19:51:08Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "0a411a75d87841cba11423264d88aa81",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T19:51:09Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "0a411a75d87841cba11423264d88aa81",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T19:51:09Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "0a411a75d87841cba11423264d88aa81",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-25T19:51:09Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "00285fc7cab840dab477c1ec86b44439",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T04:20:10Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "00285fc7cab840dab477c1ec86b44439",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T04:20:11Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "00285fc7cab840dab477c1ec86b44439",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T04:20:11Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "00285fc7cab840dab477c1ec86b44439",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T04:20:11Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "2fc142ab7ad4491594ff2c32b0c3b88a",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T06:25:32Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "2fc142ab7ad4491594ff2c32b0c3b88a",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T06:25:32Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "2fc142ab7ad4491594ff2c32b0c3b88a",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T06:25:32Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "2fc142ab7ad4491594ff2c32b0c3b88a",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T06:25:32Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "5a771d8e2b7a4c94a760374c5ff95f18",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:19Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "5a771d8e2b7a4c94a760374c5ff95f18",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:19Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "5a771d8e2b7a4c94a760374c5ff95f18",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:19Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "5a771d8e2b7a4c94a760374c5ff95f18",
+   "outcome": "skipped",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:19Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": 5885953495,
+   "trace_id": "10396f190f8e4c0cb1d9b258811005b9",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:21Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": 5885953495,
+   "trace_id": "10396f190f8e4c0cb1d9b258811005b9",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:21Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": 5885953495,
+   "trace_id": "10396f190f8e4c0cb1d9b258811005b9",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:21Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": 5885953495,
+   "trace_id": "10396f190f8e4c0cb1d9b258811005b9",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T08:32:21Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:12:11Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:12:12Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:12:12Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:12:12Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "6c89624c018a4cf4b0a0d35457d79bc2",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:14:13Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "6c89624c018a4cf4b0a0d35457d79bc2",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:14:13Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6c89624c018a4cf4b0a0d35457d79bc2",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:14:13Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "6c89624c018a4cf4b0a0d35457d79bc2",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:14:13Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "f972870d0f474a02ba992bb0d050aed4",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:14:59Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "f972870d0f474a02ba992bb0d050aed4",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:15:00Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "f972870d0f474a02ba992bb0d050aed4",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:15:00Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "f972870d0f474a02ba992bb0d050aed4",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:15:00Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:17:48Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:17:50Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:17:50Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:17:50Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:18:33Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:18:33Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:18:33Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:18:33Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "7e214bae21224d7c88f51994f85d44cf",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:19:10Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "7e214bae21224d7c88f51994f85d44cf",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:19:10Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "7e214bae21224d7c88f51994f85d44cf",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:19:10Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "7e214bae21224d7c88f51994f85d44cf",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:19:10Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "0a4ad176fc6749f0b2f18ace416e2e87",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:21:32Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "0a4ad176fc6749f0b2f18ace416e2e87",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:21:33Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "0a4ad176fc6749f0b2f18ace416e2e87",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:21:33Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "0a4ad176fc6749f0b2f18ace416e2e87",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:21:33Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:26:57Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:26:57Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:26:57Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:26:57Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:27:57Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:27:57Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:27:57Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T12:27:57Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:14:24Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:14:24Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:14:24Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:14:24Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:26:46Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:26:47Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:26:47Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T15:26:47Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:07:13Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:07:14Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:07:14Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:07:14Z"
+  },
+  {
+   "event_name": "direct_turn_writer",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "outcome": "success",
+   "stage": "l2_writer",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:33:23Z"
+  },
+  {
+   "event_name": "direct_turn_delivery",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "outcome": "success",
+   "stage": "delivery",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:33:23Z"
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "outcome": "success",
+   "stage": "turn_selection",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:33:23Z"
+  },
+  {
+   "event_name": "direct_turn_context",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "outcome": "success",
+   "stage": "turn_context",
+   "level": "INFO",
+   "ts_iso": "2026-11-26T20:33:23Z"
+  }
+ ],
+ "turn_events_n": 183,
+ "turn_traces": [
+  "00285fc7cab840dab477c1ec86b44439",
+  "02f89c099eca4b7c94bf9cd39de1c23e",
+  "05c1285e66cc45da8f3c12c7c59e7fc1",
+  "0a411a75d87841cba11423264d88aa81",
+  "0a4ad176fc6749f0b2f18ace416e2e87",
+  "10396f190f8e4c0cb1d9b258811005b9",
+  "1093442b9fe9424e9d08f9f7a9c180c6",
+  "167a93953da34fc497eedad2c07f5250",
+  "1956e9a4fa614b038f008e7199d42750",
+  "1f73044fffef48f1a6ed0e43eaddbe5b",
+  "20a7711ebc60403ca0aaed4a480e5ac9",
+  "20b38ce78f774effb696b2996a60211d",
+  "2fc142ab7ad4491594ff2c32b0c3b88a",
+  "3c16ad79d6074348a0952c58de24dd50",
+  "3f4e04990f764c4d9d824cc1062bc6f0",
+  "4a6e936029ee474b914c494fd6a5eaaa",
+  "50e7d79065a344528ef9d71e631ca4ed",
+  "5280d1e951cb4f3885f0ae7f4fcc0f41",
+  "5543708ab2914d528ef0456beb21bf4d",
+  "5a771d8e2b7a4c94a760374c5ff95f18",
+  "5b83205622174d59843691385da4c9c6",
+  "67513999abf241efa834ab7210a707df",
+  "6a40366146ec40bebf5075cf2aa4f7c4",
+  "6c89624c018a4cf4b0a0d35457d79bc2",
+  "6e11f67d82844f2a906f551798541ad3",
+  "7a3c464dbba54317a17653e8de548955",
+  "7cdc05786327483cb4819dde113f9382",
+  "7db42228bb6f4721ba9196944a39c83e",
+  "7e214bae21224d7c88f51994f85d44cf",
+  "7e8f2891bcd0405d9301150d9bc74610",
+  "871ea5a489ef4800b4191db3800f64b8",
+  "91e0b153ee814f9da994b1cfff338930",
+  "93d5b66ad525434b8f5c703ad04e465f",
+  "944991f1c521448cae3b8cbdd75df6c0",
+  "9e9f104f592346579c9dd04b2d697c81",
+  "a61bf6d6e3094c50b51876df6ec1b733",
+  "aae8275ead7c4810a71ef5f5f7f4e083",
+  "ae499ba8ca424d4bba469c8a49ddbd12",
+  "b35f8b4989fc4df69e6561ca9a26b524",
+  "c80a995ce4bd489c9f74108474c576f4",
+  "e35cc4b393b84e2fab55b58615d20996",
+  "e50c1f8be93a45dab2f2d3178007c454",
+  "ea88e2e3323b4eed827275b0a3747478",
+  "ef5aaeaa2c82437b90dae1dfa08fd964",
+  "f0142c736590498d86dbf0f32d1fb7d7",
+  "f972870d0f474a02ba992bb0d050aed4"
+ ],
+ "turn_traces_n": 46,
+ "turn_events_by_kind_span": {
+  "direct_turn_delivery": {
+   "n": 46,
+   "first": "2026-11-25T02:02:06Z",
+   "last": "2026-11-26T20:33:23Z"
+  },
+  "direct_turn_context": {
+   "n": 46,
+   "first": "2026-11-25T02:02:06Z",
+   "last": "2026-11-26T20:33:23Z"
+  },
+  "direct_turn_writer": {
+   "n": 46,
+   "first": "2026-11-25T02:02:06Z",
+   "last": "2026-11-26T20:33:23Z"
+  },
+  "direct_turn_selection": {
+   "n": 45,
+   "first": "2026-11-25T03:44:23Z",
+   "last": "2026-11-26T20:33:23Z"
+  }
+ },
+ "period_fill_rows_window": [
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "02f89c099eca4b7c94bf9cd39de1c23e",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T03:44:23Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "b35f8b4989fc4df69e6561ca9a26b524",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T03:46:00Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T04:12:55Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 19,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 19,
+     "lexical": 6
+    },
+    "fts_words_total": 10,
+    "fts_words_kept": 7,
+    "fts_words_dropped": 3,
+    "knn_ms": 173.94,
+    "fts_ms": 6.425,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "20b38ce78f774effb696b2996a60211d",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T04:13:39Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "7db42228bb6f4721ba9196944a39c83e",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T04:14:53Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "1f73044fffef48f1a6ed0e43eaddbe5b",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T04:16:24Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "50e7d79065a344528ef9d71e631ca4ed",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T04:50:21Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 4
+    },
+    "fts_words_total": 6,
+    "fts_words_kept": 4,
+    "fts_words_dropped": 2,
+    "knn_ms": 164.913,
+    "fts_ms": 1.519,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "ae499ba8ca424d4bba469c8a49ddbd12",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T07:15:09Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "3f4e04990f764c4d9d824cc1062bc6f0",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T08:32:59Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "944991f1c521448cae3b8cbdd75df6c0",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:26:45Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1,
+     "lexical": 15
+    },
+    "fts_words_total": 11,
+    "fts_words_kept": 9,
+    "fts_words_dropped": 2,
+    "knn_ms": 1551.339,
+    "fts_ms": 15.889,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "3c16ad79d6074348a0952c58de24dd50",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:28:02Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 14,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 14,
+     "lexical": 6
+    },
+    "fts_words_total": 7,
+    "fts_words_kept": 5,
+    "fts_words_dropped": 2,
+    "knn_ms": 160.146,
+    "fts_ms": 6.906,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "7a3c464dbba54317a17653e8de548955",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:32:11Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 6,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 6,
+     "lexical": 13
+    },
+    "fts_words_total": 19,
+    "fts_words_kept": 13,
+    "fts_words_dropped": 6,
+    "knn_ms": 183.685,
+    "fts_ms": 9.997,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:32:28Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 1
+    },
+    "fts_words_total": 3,
+    "fts_words_kept": 2,
+    "fts_words_dropped": 1,
+    "knn_ms": 150.773,
+    "fts_ms": 2.44,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "7cdc05786327483cb4819dde113f9382",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:32:35Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 3,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 3,
+     "lexical": 14
+    },
+    "fts_words_total": 59,
+    "fts_words_kept": 38,
+    "fts_words_dropped": 21,
+    "knn_ms": 292.137,
+    "fts_ms": 115.228,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "a61bf6d6e3094c50b51876df6ec1b733",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:32:53Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 1
+    },
+    "fts_words_total": 3,
+    "fts_words_kept": 2,
+    "fts_words_dropped": 1,
+    "knn_ms": 146.244,
+    "fts_ms": 0.585,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "5280d1e951cb4f3885f0ae7f4fcc0f41",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:38:02Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 7,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 7,
+     "lexical": 11
+    },
+    "fts_words_total": 38,
+    "fts_words_kept": 22,
+    "fts_words_dropped": 16,
+    "knn_ms": 143.323,
+    "fts_ms": 8.921,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "4a6e936029ee474b914c494fd6a5eaaa",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T09:39:16Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 5,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 5,
+     "lexical": 13
+    },
+    "fts_words_total": 25,
+    "fts_words_kept": 11,
+    "fts_words_dropped": 14,
+    "knn_ms": 146.337,
+    "fts_ms": 7.289,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "1093442b9fe9424e9d08f9f7a9c180c6",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T11:53:23Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1,
+     "lexical": 10
+    },
+    "fts_words_total": 6,
+    "fts_words_kept": 4,
+    "fts_words_dropped": 2,
+    "knn_ms": 852.366,
+    "fts_ms": 4.247,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T11:57:23Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 21,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 21,
+     "lexical": 5
+    },
+    "fts_words_total": 8,
+    "fts_words_kept": 3,
+    "fts_words_dropped": 5,
+    "knn_ms": 144.876,
+    "fts_ms": 6.505,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "20a7711ebc60403ca0aaed4a480e5ac9",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T11:57:49Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "93d5b66ad525434b8f5c703ad04e465f",
+   "outcome": "silent",
+   "ts_iso": "2026-11-25T12:21:02Z",
+   "period_fill": {
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "vector_pool_miss": 0,
+    "subject_proxy": {},
+    "fts_words_total": 0,
+    "fts_words_kept": 0,
+    "fts_words_dropped": 0,
+    "knn_ms": 9.698,
+    "fts_ms": null,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "error",
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    },
+    "fts_ms_reason": "not_executed"
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "f0142c736590498d86dbf0f32d1fb7d7",
+   "outcome": "silent",
+   "ts_iso": "2026-11-25T12:26:08Z",
+   "period_fill": {
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "vector_pool_miss": 0,
+    "subject_proxy": {},
+    "fts_words_total": 0,
+    "fts_words_kept": 0,
+    "fts_words_dropped": 0,
+    "knn_ms": 0.884,
+    "fts_ms": null,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "error",
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    },
+    "fts_ms_reason": "not_executed"
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "91e0b153ee814f9da994b1cfff338930",
+   "outcome": "silent",
+   "ts_iso": "2026-11-25T12:26:09Z",
+   "period_fill": {
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "vector_pool_miss": 0,
+    "subject_proxy": {},
+    "fts_words_total": 0,
+    "fts_words_kept": 0,
+    "fts_words_dropped": 0,
+    "knn_ms": 379.09,
+    "fts_ms": null,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "error",
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    },
+    "fts_ms_reason": "not_executed"
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "9e9f104f592346579c9dd04b2d697c81",
+   "outcome": "silent",
+   "ts_iso": "2026-11-25T12:26:09Z",
+   "period_fill": {
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "vector_pool_miss": 0,
+    "subject_proxy": {},
+    "fts_words_total": 0,
+    "fts_words_kept": 0,
+    "fts_words_dropped": 0,
+    "knn_ms": 98.476,
+    "fts_ms": null,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "error",
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    },
+    "fts_ms_reason": "not_executed"
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T12:27:51Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 23,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 23,
+     "lexical": 4
+    },
+    "fts_words_total": 9,
+    "fts_words_kept": 7,
+    "fts_words_dropped": 2,
+    "knn_ms": 1598.384,
+    "fts_ms": 6.614,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "1956e9a4fa614b038f008e7199d42750",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T12:28:39Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "e35cc4b393b84e2fab55b58615d20996",
+   "outcome": "silent",
+   "ts_iso": "2026-11-25T12:37:27Z",
+   "period_fill": {
+    "vector_leg": "error",
+    "vector_rows": 0,
+    "vector_pool_miss": 0,
+    "subject_proxy": {},
+    "fts_words_total": 0,
+    "fts_words_kept": 0,
+    "fts_words_dropped": 0,
+    "knn_ms": 1.48,
+    "fts_ms": null,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "error",
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    },
+    "fts_ms_reason": "not_executed"
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "67513999abf241efa834ab7210a707df",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T12:40:30Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 16
+    },
+    "fts_words_total": 16,
+    "fts_words_kept": 10,
+    "fts_words_dropped": 6,
+    "knn_ms": 989.853,
+    "fts_ms": 12.75,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T13:42:48Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 23,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 23,
+     "lexical": 4
+    },
+    "fts_words_total": 9,
+    "fts_words_kept": 6,
+    "fts_words_dropped": 3,
+    "knn_ms": 163.35,
+    "fts_ms": 4.781,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "167a93953da34fc497eedad2c07f5250",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T13:43:10Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "5543708ab2914d528ef0456beb21bf4d",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T13:43:42Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "7e8f2891bcd0405d9301150d9bc74610",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T16:16:41Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 6,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 6,
+     "lexical": 12
+    },
+    "fts_words_total": 8,
+    "fts_words_kept": 5,
+    "fts_words_dropped": 3,
+    "knn_ms": 158.415,
+    "fts_ms": 4.568,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "0a411a75d87841cba11423264d88aa81",
+   "outcome": "success",
+   "ts_iso": "2026-11-25T19:50:49Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1
+    },
+    "fts_words_total": 5,
+    "fts_words_kept": 2,
+    "fts_words_dropped": 3,
+    "knn_ms": 1913.001,
+    "fts_ms": 4.024,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "00285fc7cab840dab477c1ec86b44439",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T04:19:55Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 3,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 3,
+     "lexical": 14
+    },
+    "fts_words_total": 12,
+    "fts_words_kept": 9,
+    "fts_words_dropped": 3,
+    "knn_ms": 216.711,
+    "fts_ms": 16.76,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "2fc142ab7ad4491594ff2c32b0c3b88a",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T06:25:32Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "5a771d8e2b7a4c94a760374c5ff95f18",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T08:30:39Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1
+    },
+    "fts_words_total": 3,
+    "fts_words_kept": 2,
+    "fts_words_dropped": 1,
+    "knn_ms": 227.042,
+    "fts_ms": 3.676,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:11:40Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 26,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 26,
+     "lexical": 3
+    },
+    "fts_words_total": 23,
+    "fts_words_kept": 20,
+    "fts_words_dropped": 3,
+    "knn_ms": 1589.448,
+    "fts_ms": 33.347,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "ea88e2e3323b4eed827275b0a3747478",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:12:12Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6c89624c018a4cf4b0a0d35457d79bc2",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:14:13Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "f972870d0f474a02ba992bb0d050aed4",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:15:00Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:16:18Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 19,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 19,
+     "lexical": 6
+    },
+    "fts_words_total": 34,
+    "fts_words_kept": 19,
+    "fts_words_dropped": 15,
+    "knn_ms": 156.512,
+    "fts_ms": 6.59,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:17:36Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 25,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 25,
+     "lexical": 3
+    },
+    "fts_words_total": 12,
+    "fts_words_kept": 8,
+    "fts_words_dropped": 4,
+    "knn_ms": 149.935,
+    "fts_ms": 4.796,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6e11f67d82844f2a906f551798541ad3",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:17:50Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "c80a995ce4bd489c9f74108474c576f4",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:18:33Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "7e214bae21224d7c88f51994f85d44cf",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:19:10Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "0a4ad176fc6749f0b2f18ace416e2e87",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:21:33Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:26:28Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 20,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 20,
+     "lexical": 6
+    },
+    "fts_words_total": 5,
+    "fts_words_kept": 1,
+    "fts_words_dropped": 4,
+    "knn_ms": 157.07,
+    "fts_ms": 0.631,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "e50c1f8be93a45dab2f2d3178007c454",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:26:57Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "component": "direct_chat",
+   "stage": "turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T12:27:57Z",
+   "period_fill": null,
+   "usage_keys": [
+    "blocks",
+    "budget",
+    "counts",
+    "grounds_summary",
+    "memory_grounds",
+    "policy_version",
+    "truncated"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T15:13:57Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1,
+     "lexical": 15
+    },
+    "fts_words_total": 4,
+    "fts_words_kept": 3,
+    "fts_words_dropped": 1,
+    "knn_ms": 167.116,
+    "fts_ms": 1.365,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T15:26:16Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 16
+    },
+    "fts_words_total": 5,
+    "fts_words_kept": 3,
+    "fts_words_dropped": 2,
+    "knn_ms": 153.619,
+    "fts_ms": 4.586,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T20:06:36Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 5,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 5,
+     "lexical": 13
+    },
+    "fts_words_total": 7,
+    "fts_words_kept": 4,
+    "fts_words_dropped": 3,
+    "knn_ms": 152.086,
+    "fts_ms": 18.302,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "component": "retrieval_context",
+   "stage": "retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "outcome": "success",
+   "ts_iso": "2026-11-26T20:32:49Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 4,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 4,
+     "lexical": 14
+    },
+    "fts_words_total": 12,
+    "fts_words_kept": 7,
+    "fts_words_dropped": 5,
+    "knn_ms": 921.354,
+    "fts_ms": 14.503,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   },
+   "usage_keys": [
+    "excluded",
+    "period_fill",
+    "policy",
+    "subject_proxy",
+    "years"
+   ]
+  }
+ ],
+ "period_fill_rows_window_n": 53,
+ "period_fill_last5_alltime": [
+  {
+   "event_name": "mca07_retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "05c1285e66cc45da8f3c12c7c59e7fc1",
+   "ts_iso": "2026-11-26T20:32:49Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 4,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 4,
+     "lexical": 14
+    },
+    "fts_words_total": 12,
+    "fts_words_kept": 7,
+    "fts_words_dropped": 5,
+    "knn_ms": 921.354,
+    "fts_ms": 14.503,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   }
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "aae8275ead7c4810a71ef5f5f7f4e083",
+   "ts_iso": "2026-11-26T20:06:36Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 5,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 5,
+     "lexical": 13
+    },
+    "fts_words_total": 7,
+    "fts_words_kept": 4,
+    "fts_words_dropped": 3,
+    "knn_ms": 152.086,
+    "fts_ms": 18.302,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   }
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "871ea5a489ef4800b4191db3800f64b8",
+   "ts_iso": "2026-11-26T15:26:16Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 0,
+    "vector_pool_miss": 1,
+    "subject_proxy": {
+     "lexical": 16
+    },
+    "fts_words_total": 5,
+    "fts_words_kept": 3,
+    "fts_words_dropped": 2,
+    "knn_ms": 153.619,
+    "fts_ms": 4.586,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   }
+  },
+  {
+   "event_name": "mca07_retrieval",
+   "chat_id": -1004482340693,
+   "trace_id": "5b83205622174d59843691385da4c9c6",
+   "ts_iso": "2026-11-26T15:13:57Z",
+   "period_fill": {
+    "vector_leg": "ok",
+    "vector_rows": 1,
+    "vector_pool_miss": 0,
+    "subject_proxy": {
+     "knn": 1,
+     "lexical": 15
+    },
+    "fts_words_total": 4,
+    "fts_words_kept": 3,
+    "fts_words_dropped": 1,
+    "knn_ms": 167.116,
+    "fts_ms": 1.365,
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "rows_in_target": 0,
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "vector_unavailable": 0,
+    "vector_unavailable_reason": null,
+    "vector_admission": {
+     "state": "compatible",
+     "class": "ADMITTED_COMPATIBLE",
+     "reason_code": "",
+     "action": "none",
+     "admitted": true,
+     "proven": true
+    }
+   }
+  },
+  {
+   "event_name": "direct_turn_selection",
+   "chat_id": -1002661910336,
+   "trace_id": "6a40366146ec40bebf5075cf2aa4f7c4",
+   "ts_iso": "2026-11-26T12:27:57Z",
+   "period_fill": null
+  }
+ ],
+ "journal": {
+  "raw": "ERR:Command 'journalctl -u admin_bot --since '2026-11-24 16:07:06' --no-pager -o short-iso 2>/dev/null | python3 -c \"\\nimport sys, json\\nrag, rag_absent, not_accepted, unified_failed, block_inserted = [], 0, 0, 0, 0\\nfor line in sys.stdin:\\n    line = line.rstrip(\\\"\\\\n\\\")\\n    if \\\"direct: rag block |\\\" in line:\\n        rag.append(line)\\n    elif \\\"direct: rag block absent\\\" in line:\\n        rag_absent += 1\\n    elif \\\"period vector leg not accepted\\\" in line:\\n        not_accepted += 1\\n    elif \\\"unified rag retrieval failed\\\" in line:\\n        unified_failed += 1\\n    elif \\\"direct: rag block inserted\\\" in line:\\n        block_inserted += 1\\nprint(json.dumps({\\\"rag_lines_n\\\": len(rag), \\\"rag_absent\\\": rag_absent,\\n                  \\\"vector_leg_not_accepted\\\": not_accepted,\\n                  \\\"unified_rag_failed\\\": unified_failed,\\n                  \\\"block_inserted\\\": block_inserted,\\n                  \\\"rag_lines\\\": rag[:80]}, ensure_ascii=False))\\n\"' returned non-zero exit status 1."
+ }
+}

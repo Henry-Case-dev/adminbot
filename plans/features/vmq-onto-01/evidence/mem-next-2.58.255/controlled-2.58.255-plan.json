@@ -1,0 +1,1414 @@
+{
+ "meta": {
+  "code_root": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\self-diag-01-0ccfa8fbf52b-fbaf7c20",
+  "src_db": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\accept\\p0-hc\\snapshot-2.58.225.db",
+  "deriv": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\runs\\c742e4de9e92c489\\vmq-onto-01-3689dd92710d\\probe-29870f9e3d\\deriv-258255.db",
+  "env_file": "C:\\Code\\Python\\adminbot\\.env",
+  "channels": [
+   "vector"
+  ],
+  "period_channels": [
+   "lexical",
+   "vector"
+  ],
+  "period_pool": 32,
+  "min_stems": 2,
+  "slot_div": 5,
+  "limit": 10,
+  "cap": 2000,
+  "plan_act": "research",
+  "selection_mode": true,
+  "embed_stub": "unavailable",
+  "reuse_deriv": true,
+  "started": "2026-11-27T03:03:16Z",
+  "git_head": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+  "blob_dcs": "2af124d1cbd30175792ce2477a1ccd081d19144f",
+  "blob_mca": "47c9104975a2b06c0fe9b6d9c2d72dd740f3f6cd",
+  "blob_sm": "6ebe96e8b955d44a36cb22c2e331cb35d4d1e338",
+  "finished": "2026-11-27T03:04:32Z"
+ },
+ "src": {
+  "bytes": 4721844224,
+  "sha256": "b907d4c1e24321fffa48e3719974fd2293b1b1ff721ad21661446d22033e06e7"
+ },
+ "deriv": {
+  "seconds": 0.0,
+  "bytes": 4721844224,
+  "reused": true,
+  "quick_check": "ok",
+  "user_version": 49,
+  "tables": 131,
+  "graph_facts": 34867,
+  "mca_events": 455705,
+  "graph_facts_vec": 31704
+ },
+ "vec": {
+  "available": true,
+  "dim": 3072,
+  "off_reason": null,
+  "period_guard": "",
+  "identity_fp": "2d0efab0e8179490f357cc1257461c614d44dd088497be9372cab0988fa0a7c1"
+ },
+ "config": {
+  "rerank_flag_settings_default": true,
+  "typed_reranker": true,
+  "llm_model": "deepseek/deepseek-v4.1-flash",
+  "embed_model": "gemini-embedding-001",
+  "llm_base_host": "https://nano-gpt.com/api/v1"
+ },
+ "blocks": [
+  {
+   "query": "Что сейчас с работой?",
+   "policy": "auto",
+   "seam_calls": 1,
+   "sha_block": "52a9bb795574df44d6162789d6f13f1540eb1ee5e3db4ef1f79bd45885050b51",
+   "block_len": 494,
+   "block_empty": false,
+   "block": "<RAG_Memory>\n[чат] [11.2026 | дата записи | fact:26758]: (предположение) Диана рассказала, что муж умный мужик, в юности работал с автомобилями, сейчас ковыряет свои машины муж дианы\n[убеждение] [11.2026 | дата записи | fact:27669]: (не подтверждено) Леха Крейсер недоволен работой: называет ее помойкой, делится опытом терпения и обсуждает тихий уход вместо конфликта\n[чат] [11.2026 | дата записи | fact:30528]: (не подтверждено) dark snek обещал работу по дому прямо сейчас Ярик\n</RAG_Memory>",
+   "block_ids": [
+    "26758",
+    "27669",
+    "30528"
+   ],
+   "block_rows": 3,
+   "block_years": {
+    "2026": 3
+   },
+   "retrieval_calls": [
+    {
+     "channels": [
+      "vector"
+     ],
+     "limit": 10,
+     "policy": "auto",
+     "period_fill": false,
+     "lexical_stem": false,
+     "include_archived": false,
+     "exclude_years": [],
+     "pool_rows": 10,
+     "pool_years": {
+      "2026": 10
+     },
+     "period_meta": null,
+     "ms": 186
+    },
+    {
+     "channels": [
+      "vector"
+     ],
+     "limit": 32,
+     "policy": "auto",
+     "period_fill": false,
+     "lexical_stem": false,
+     "include_archived": false,
+     "exclude_years": [],
+     "pool_rows": 32,
+     "pool_years": {
+      "2026": 32
+     },
+     "period_meta": null,
+     "ms": 32
+    },
+    {
+     "channels": [
+      "lexical",
+      "vector"
+     ],
+     "limit": 32,
+     "policy": "auto",
+     "period_fill": true,
+     "lexical_stem": true,
+     "include_archived": true,
+     "exclude_years": [],
+     "pool_rows": 16,
+     "pool_years": {
+      "2023": 2,
+      "2026": 12,
+      "2025": 1,
+      "2024": 1
+     },
+     "period_meta": {
+      "vector_leg": "embed_unavailable",
+      "vector_rows": 0,
+      "vector_pool_miss": 0,
+      "subject_proxy": {
+       "lexical": 16
+      },
+      "fts_words_total": 4,
+      "fts_words_kept": 2,
+      "fts_words_dropped": 2,
+      "knn_ms": 0.198,
+      "fts_ms": 2.476,
+      "period_intent": {
+       "kind": "none",
+       "years": [],
+       "source": ""
+      },
+      "rows_in_target": 0,
+      "dropped_out_of_target_year": 0,
+      "dropped_unknown_year": 0,
+      "vector_unavailable": 1,
+      "vector_unavailable_reason": "embed_unavailable",
+      "vector_admission": {
+       "state": "compatible",
+       "class": "ADMITTED_COMPATIBLE",
+       "reason_code": "",
+       "action": "none",
+       "admitted": true,
+       "proven": true
+      }
+     },
+     "ms": 750
+    }
+   ],
+   "rows_returned_n": 10,
+   "rows_returned": [
+    {
+     "id": 18261,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 12655,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 20680,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 29551,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 34757,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 28300,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 31466,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 26758,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 30528,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 27669,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    }
+   ],
+   "period_rows": [],
+   "period_protected_n": 0,
+   "period_protected_in_block": [],
+   "period_pool_n": 16,
+   "period_pool_rows": [
+    {
+     "id": 3208,
+     "year": 2023,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 29551,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 6269,
+     "year": 2025,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 34757,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 17864,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 2949,
+     "year": 2023,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 12655,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 14283,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 31466,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 34636,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 30528,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 23881,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 24324,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 19560,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 3258,
+     "year": 2024,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 35463,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    }
+   ],
+   "period_stats_service": {
+    "policy": "auto",
+    "replace_allowed": 0,
+    "period_skipped": "auto_full_slice",
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "intent_source": "",
+    "breadth_allowed": 1,
+    "breadth_reason": "plan_research",
+    "breadth_cap": 2,
+    "base_out_of_year_dropped": 0,
+    "base_out_of_year_candidates": 0,
+    "base_year_fallback": 0,
+    "current_leg_calls": 1,
+    "current_leg_rows": 32,
+    "current_leg_used": 3,
+    "breadth_used": 0,
+    "rejected_subject": 15,
+    "vector_pool_miss": 0,
+    "vector_leg": "embed_unavailable",
+    "vector_rows": 0,
+    "vector_kept": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "embed_unavailable",
+    "kept_in_target": 0,
+    "soft_fallback": 0,
+    "historical_quota": 0,
+    "multi_year_quota": 0,
+    "dropped_status": 0,
+    "dropped_budget": 0,
+    "pool_status": {
+     "confirmed": 16,
+     "archived": 0,
+     "other": 0
+    },
+    "pool_expired": 2,
+    "age_policy": "not_applied",
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "dropped_pool_cap": 0,
+    "selection_rows": 16,
+    "selection_kept": 1,
+    "period_leg_reused": 0,
+    "period_message_candidates": 16,
+    "period_message_candidates_used": 12,
+    "period_message_candidates_reason": ""
+   },
+   "rag_log": "services.direct_chat_service::direct: rag block | facts=3 | period_kept=0 | period_rejected_subject=15 | period_kept_despite_empty=3 | vector_pool_miss=0 | period_vector_knn=0 | period_vector_leg=embed_unavailable | subject_proxy= | memory_policy=auto | replace_allowed=0 | period_skipped=auto_full_slice | intent_source=- | period_historical=0 | period_multi_year=0 | period_dropped_budget=0 | period_dropped_status=0 | period_pool_expired=2 | period_age_policy=not_applied | rag_years={2026: 3} | chat=-1002661910336",
+   "rag_counts": {
+    "facts": "3",
+    "period_kept": "0",
+    "period_rejected_subject": "15",
+    "period_kept_despite_empty": "3",
+    "vector_pool_miss": "0",
+    "period_vector_knn": "0",
+    "period_vector_leg": "embed_unavailable",
+    "subject_proxy": "",
+    "memory_policy": "auto",
+    "replace_allowed": "0",
+    "period_skipped": "auto_full_slice",
+    "intent_source": "-",
+    "period_historical": "0",
+    "period_multi_year": "0",
+    "period_dropped_budget": "0",
+    "period_dropped_status": "0",
+    "period_pool_expired": "2",
+    "period_age_policy": "not_applied",
+    "rag_years": "{2026: 3}",
+    "chat": "-1002661910336"
+   },
+   "typed_empty_log": [],
+   "rerank_calls": 0,
+   "rerank_raw": [],
+   "cp_g_calls": [
+    {
+     "chat": -1002661910336,
+     "key": "flags.chat_rag_rerank_enabled",
+     "default": true,
+     "resolved": true
+    }
+   ],
+   "rendered_items": 3,
+   "elapsed_ms": 968,
+   "error": null,
+   "item_key": "Q_CTRL"
+  },
+  {
+   "query": "Какие сейчас планы на выходные?",
+   "policy": "auto",
+   "seam_calls": 1,
+   "sha_block": "328708f0de9eaa514d53621d5e8e763e0c099f37454f5e607c1a522984742461",
+   "block_len": 513,
+   "block_empty": false,
+   "block": "<RAG_Memory>\n[убеждение] [10.2026 | дата записи | fact:21027]: (не подтверждено) Амалия любит эпатажные советы и планы: поссать на язык, ХГЧ, алкоголь 3 ноября\n[чат] [10.2026 | дата записи | fact:21922]: (не подтверждено) Вася отметил жопки на заднем плане («какие сочные жопки»)\n[чат] [11.2026 | дата записи | fact:26182]: (архив, 2026) (предположение) Оля имеет выходной и планы бильярд и концерт (завтра выходной, планирует бильярд, концерт и заказ в Золотом Яблоке) (Внимание: возможно устарело)\n</RAG_Memory>",
+   "block_ids": [
+    "21027",
+    "21922",
+    "26182"
+   ],
+   "block_rows": 3,
+   "block_years": {
+    "2026": 3
+   },
+   "retrieval_calls": [
+    {
+     "channels": [
+      "vector"
+     ],
+     "limit": 10,
+     "policy": "auto",
+     "period_fill": false,
+     "lexical_stem": false,
+     "include_archived": false,
+     "exclude_years": [],
+     "pool_rows": 10,
+     "pool_years": {
+      "2026": 10
+     },
+     "period_meta": null,
+     "ms": 15
+    },
+    {
+     "channels": [
+      "vector"
+     ],
+     "limit": 32,
+     "policy": "auto",
+     "period_fill": false,
+     "lexical_stem": false,
+     "include_archived": false,
+     "exclude_years": [],
+     "pool_rows": 32,
+     "pool_years": {
+      "2026": 32
+     },
+     "period_meta": null,
+     "ms": 16
+    },
+    {
+     "channels": [
+      "lexical",
+      "vector"
+     ],
+     "limit": 32,
+     "policy": "auto",
+     "period_fill": true,
+     "lexical_stem": true,
+     "include_archived": true,
+     "exclude_years": [],
+     "pool_rows": 16,
+     "pool_years": {
+      "2026": 11,
+      "2023": 1,
+      "2025": 2,
+      "2022": 1,
+      "2024": 1
+     },
+     "period_meta": {
+      "vector_leg": "embed_unavailable",
+      "vector_rows": 0,
+      "vector_pool_miss": 0,
+      "subject_proxy": {
+       "lexical": 16
+      },
+      "fts_words_total": 5,
+      "fts_words_kept": 4,
+      "fts_words_dropped": 1,
+      "knn_ms": 0.244,
+      "fts_ms": 3.355,
+      "period_intent": {
+       "kind": "none",
+       "years": [],
+       "source": ""
+      },
+      "rows_in_target": 0,
+      "dropped_out_of_target_year": 0,
+      "dropped_unknown_year": 0,
+      "vector_unavailable": 1,
+      "vector_unavailable_reason": "embed_unavailable",
+      "vector_admission": {
+       "state": "compatible",
+       "class": "ADMITTED_COMPATIBLE",
+       "reason_code": "",
+       "action": "none",
+       "admitted": true,
+       "proven": true
+      }
+     },
+     "ms": 375
+    }
+   ],
+   "rows_returned_n": 10,
+   "rows_returned": [
+    {
+     "id": 11923,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 18175,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 12668,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 12284,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 29533,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 21329,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 27348,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 21027,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 21922,
+     "year": 2026,
+     "period_fill": true,
+     "proxy": "stems",
+     "stems_shared": 2
+    },
+    {
+     "id": 26182,
+     "year": 2026,
+     "period_fill": true,
+     "proxy": "stems",
+     "stems_shared": 2
+    }
+   ],
+   "period_rows": [
+    {
+     "id": 21922,
+     "year": 2026,
+     "proxy": "stems",
+     "protected": true,
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied"
+    },
+    {
+     "id": 26182,
+     "year": 2026,
+     "proxy": "stems",
+     "protected": true,
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied"
+    }
+   ],
+   "period_protected_n": 2,
+   "period_protected_in_block": [
+    "21922",
+    "26182"
+   ],
+   "period_pool_n": 16,
+   "period_pool_rows": [
+    {
+     "id": 21922,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 33358,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 21329,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 14174,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 15243,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 2048,
+     "year": 2023,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 26182,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 17819,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 30745,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 6959,
+     "year": 2025,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 1764,
+     "year": 2022,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 9589,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 35247,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 3374,
+     "year": 2024,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 7462,
+     "year": 2025,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 13123,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    }
+   ],
+   "period_stats_service": {
+    "policy": "auto",
+    "replace_allowed": 0,
+    "period_skipped": "auto_full_slice",
+    "period_intent": {
+     "kind": "none",
+     "years": [],
+     "source": ""
+    },
+    "intent_source": "",
+    "breadth_allowed": 1,
+    "breadth_reason": "plan_research",
+    "breadth_cap": 2,
+    "base_out_of_year_dropped": 0,
+    "base_out_of_year_candidates": 0,
+    "base_year_fallback": 0,
+    "current_leg_calls": 1,
+    "current_leg_rows": 32,
+    "current_leg_used": 3,
+    "breadth_used": 2,
+    "rejected_subject": 13,
+    "vector_pool_miss": 0,
+    "vector_leg": "embed_unavailable",
+    "vector_rows": 0,
+    "vector_kept": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "embed_unavailable",
+    "kept_in_target": 0,
+    "soft_fallback": 0,
+    "historical_quota": 0,
+    "multi_year_quota": 0,
+    "dropped_status": 0,
+    "dropped_budget": 0,
+    "pool_status": {
+     "confirmed": 16,
+     "archived": 0,
+     "other": 0
+    },
+    "pool_expired": 3,
+    "age_policy": "not_applied",
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "dropped_pool_cap": 0,
+    "selection_rows": 16,
+    "selection_kept": 3,
+    "period_leg_reused": 0,
+    "period_message_candidates": 16,
+    "period_message_candidates_used": 12,
+    "period_message_candidates_reason": ""
+   },
+   "rag_log": "services.direct_chat_service::direct: rag block | facts=3 | period_kept=2 | period_rejected_subject=13 | period_kept_despite_empty=3 | vector_pool_miss=0 | period_vector_knn=0 | period_vector_leg=embed_unavailable | subject_proxy=stems=2 | memory_policy=auto | replace_allowed=0 | period_skipped=auto_full_slice | intent_source=- | period_historical=0 | period_multi_year=0 | period_dropped_budget=0 | period_dropped_status=0 | period_pool_expired=3 | period_age_policy=not_applied | rag_years={2026: 3} | chat=-1002661910336",
+   "rag_counts": {
+    "facts": "3",
+    "period_kept": "2",
+    "period_rejected_subject": "13",
+    "period_kept_despite_empty": "3",
+    "vector_pool_miss": "0",
+    "period_vector_knn": "0",
+    "period_vector_leg": "embed_unavailable",
+    "subject_proxy": "stems=2",
+    "memory_policy": "auto",
+    "replace_allowed": "0",
+    "period_skipped": "auto_full_slice",
+    "intent_source": "-",
+    "period_historical": "0",
+    "period_multi_year": "0",
+    "period_dropped_budget": "0",
+    "period_dropped_status": "0",
+    "period_pool_expired": "3",
+    "period_age_policy": "not_applied",
+    "rag_years": "{2026: 3}",
+    "chat": "-1002661910336"
+   },
+   "typed_empty_log": [],
+   "rerank_calls": 0,
+   "rerank_raw": [],
+   "cp_g_calls": [
+    {
+     "chat": -1002661910336,
+     "key": "flags.chat_rag_rerank_enabled",
+     "default": true,
+     "resolved": true
+    }
+   ],
+   "rendered_items": 3,
+   "elapsed_ms": 406,
+   "error": null,
+   "item_key": "Q_C2"
+  },
+  {
+   "query": "напиши юмористический рассказ об основных шизах конфы",
+   "policy": "auto",
+   "seam_calls": 1,
+   "sha_block": "d70083cc250188699bdc87fa273250170dbaa71e1403cb429143e240da822e9b",
+   "block_len": 316,
+   "block_empty": false,
+   "block": "<RAG_Memory>\n[история] [03.2026 | fact:9552]: (не подтверждено) Глеб был торжественно посвящён в шизы конфы и получил корону Vasek (от лица автора сообщения) (Внимание: возможно устарело)\n[чат] [11.2026 | дата записи | fact:30524]: (не подтверждено) Никита предлагал добавить её в конфу ради шизни шиза\n</RAG_Memory>",
+   "block_ids": [
+    "9552",
+    "30524"
+   ],
+   "block_rows": 2,
+   "block_years": {
+    "2026": 2
+   },
+   "retrieval_calls": [
+    {
+     "channels": [
+      "vector"
+     ],
+     "limit": 10,
+     "policy": "auto",
+     "period_fill": false,
+     "lexical_stem": false,
+     "include_archived": false,
+     "exclude_years": [],
+     "pool_rows": 10,
+     "pool_years": {
+      "2026": 10
+     },
+     "period_meta": null,
+     "ms": 655
+    },
+    {
+     "channels": [
+      "lexical",
+      "vector"
+     ],
+     "limit": 32,
+     "policy": "auto",
+     "period_fill": true,
+     "lexical_stem": true,
+     "include_archived": true,
+     "exclude_years": [],
+     "pool_rows": 16,
+     "pool_years": {
+      "2026": 14,
+      "2025": 1,
+      "2024": 1
+     },
+     "period_meta": {
+      "vector_leg": "embed_unavailable",
+      "vector_rows": 0,
+      "vector_pool_miss": 0,
+      "subject_proxy": {
+       "lexical": 16
+      },
+      "fts_words_total": 7,
+      "fts_words_kept": 6,
+      "fts_words_dropped": 1,
+      "knn_ms": 0.277,
+      "fts_ms": 3.004,
+      "period_intent": {
+       "kind": "historical",
+       "years": [],
+       "source": "query_marker"
+      },
+      "rows_in_target": 0,
+      "dropped_out_of_target_year": 0,
+      "dropped_unknown_year": 0,
+      "vector_unavailable": 1,
+      "vector_unavailable_reason": "embed_unavailable",
+      "vector_admission": {
+       "state": "compatible",
+       "class": "ADMITTED_COMPATIBLE",
+       "reason_code": "",
+       "action": "none",
+       "admitted": true,
+       "proven": true
+      }
+     },
+     "ms": 140
+    }
+   ],
+   "rows_returned_n": 10,
+   "rows_returned": [
+    {
+     "id": 12664,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 30508,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 31123,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 21330,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 27812,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 23738,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 27457,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 30157,
+     "year": 2026,
+     "period_fill": false,
+     "proxy": null,
+     "stems_shared": null
+    },
+    {
+     "id": 30524,
+     "year": 2026,
+     "period_fill": true,
+     "proxy": "stems",
+     "stems_shared": 2
+    },
+    {
+     "id": 9552,
+     "year": 2026,
+     "period_fill": true,
+     "proxy": "stems",
+     "stems_shared": 2
+    }
+   ],
+   "period_rows": [
+    {
+     "id": 30524,
+     "year": 2026,
+     "proxy": "stems",
+     "protected": true,
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied"
+    },
+    {
+     "id": 9552,
+     "year": 2026,
+     "proxy": "stems",
+     "protected": true,
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied"
+    }
+   ],
+   "period_protected_n": 2,
+   "period_protected_in_block": [
+    "30524",
+    "9552"
+   ],
+   "period_pool_n": 16,
+   "period_pool_rows": [
+    {
+     "id": 30508,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 14969,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 10737,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 26500,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 24927,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 5880,
+     "year": 2025,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 31123,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 9552,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 11084,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 9842,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 24934,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 27812,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 32903,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 1,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 1
+    },
+    {
+     "id": 30524,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 3775,
+     "year": 2024,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    },
+    {
+     "id": 21891,
+     "year": 2026,
+     "proxy": "stems",
+     "stems_shared": 2,
+     "stems_shared_reason": "lexical_threshold_applied",
+     "recheck_shared": 2
+    }
+   ],
+   "period_stats_service": {
+    "policy": "auto",
+    "replace_allowed": 0,
+    "period_skipped": "auto_full_slice",
+    "period_intent": {
+     "kind": "historical",
+     "years": [],
+     "source": "query_marker"
+    },
+    "intent_source": "query_marker",
+    "breadth_allowed": 1,
+    "breadth_reason": "plan_research",
+    "breadth_cap": 2,
+    "base_out_of_year_dropped": 0,
+    "base_out_of_year_candidates": 0,
+    "base_year_fallback": 0,
+    "current_leg_calls": 0,
+    "current_leg_rows": 0,
+    "current_leg_used": 0,
+    "breadth_used": 2,
+    "rejected_subject": 12,
+    "vector_pool_miss": 0,
+    "vector_leg": "embed_unavailable",
+    "vector_rows": 0,
+    "vector_kept": 0,
+    "vector_unavailable": 1,
+    "vector_unavailable_reason": "embed_unavailable",
+    "kept_in_target": 0,
+    "soft_fallback": 0,
+    "historical_quota": 0,
+    "multi_year_quota": 0,
+    "dropped_status": 0,
+    "dropped_budget": 0,
+    "pool_status": {
+     "confirmed": 16,
+     "archived": 0,
+     "other": 0
+    },
+    "pool_expired": 2,
+    "age_policy": "not_applied",
+    "dropped_out_of_target_year": 0,
+    "dropped_unknown_year": 0,
+    "dropped_pool_cap": 0,
+    "selection_rows": 16,
+    "selection_kept": 4,
+    "period_leg_reused": 0,
+    "period_message_candidates": 16,
+    "period_message_candidates_used": 12,
+    "period_message_candidates_reason": ""
+   },
+   "rag_log": "services.direct_chat_service::direct: rag block | facts=2 | period_kept=2 | period_rejected_subject=12 | period_kept_despite_empty=2 | vector_pool_miss=0 | period_vector_knn=0 | period_vector_leg=embed_unavailable | subject_proxy=stems=2 | memory_policy=auto | replace_allowed=0 | period_skipped=auto_full_slice | intent_source=query_marker | period_historical=0 | period_multi_year=0 | period_dropped_budget=0 | period_dropped_status=0 | period_pool_expired=2 | period_age_policy=not_applied | rag_years={2026: 2} | chat=-1002661910336",
+   "rag_counts": {
+    "facts": "2",
+    "period_kept": "2",
+    "period_rejected_subject": "12",
+    "period_kept_despite_empty": "2",
+    "vector_pool_miss": "0",
+    "period_vector_knn": "0",
+    "period_vector_leg": "embed_unavailable",
+    "subject_proxy": "stems=2",
+    "memory_policy": "auto",
+    "replace_allowed": "0",
+    "period_skipped": "auto_full_slice",
+    "intent_source": "query_marker",
+    "period_historical": "0",
+    "period_multi_year": "0",
+    "period_dropped_budget": "0",
+    "period_dropped_status": "0",
+    "period_pool_expired": "2",
+    "period_age_policy": "not_applied",
+    "rag_years": "{2026: 2}",
+    "chat": "-1002661910336"
+   },
+   "typed_empty_log": [],
+   "rerank_calls": 0,
+   "rerank_raw": [],
+   "cp_g_calls": [
+    {
+     "chat": -1002661910336,
+     "key": "flags.chat_rag_rerank_enabled",
+     "default": true,
+     "resolved": true
+    }
+   ],
+   "rendered_items": 2,
+   "elapsed_ms": 796,
+   "error": null,
+   "item_key": "Q_A1"
+  }
+ ],
+ "rc4": {
+  "a2_short_stem": {
+   "old_match": "\"напиши\"* OR \"напиш\"* OR \"юмористический\"* OR \"юмористическ\"* OR \"рассказ\"* OR \"основных\"* OR \"основн\"* OR \"шизах\"* OR \"конфы\"* OR \"конф\"*",
+   "new_match": "\"напиши\"* OR \"напиш\"* OR \"юмористический\"* OR \"юмористическ\"* OR \"рассказ\"* OR \"основных\"* OR \"основн\"* OR \"шизах\"* OR \"шиз\"* OR \"конфы\"* OR \"конф\"*",
+   "32": {
+    "old": {
+     "count": 32,
+     "years": {},
+     "shared": {
+      "1": 31,
+      "2": 1
+     },
+     "shared_ge_2": 1
+    },
+    "new": {
+     "count": 32,
+     "years": {},
+     "shared": {
+      "1": 28,
+      "2": 4
+     },
+     "shared_ge_2": 4
+    }
+   },
+   "64": {
+    "old": {
+     "count": 64,
+     "years": {},
+     "shared": {
+      "0": 2,
+      "1": 61,
+      "2": 1
+     },
+     "shared_ge_2": 1
+    },
+    "new": {
+     "count": 64,
+     "years": {},
+     "shared": {
+      "0": 1,
+      "1": 58,
+      "2": 5
+     },
+     "shared_ge_2": 5
+    }
+   },
+   "shizah_total": {
+    "old": 2,
+    "new": 103
+   },
+   "accept_historical": {
+    "policy": "historical",
+    "fact_rows": 32,
+    "accepted": 4,
+    "accepted_years": {
+     "2024": 1,
+     "2026": 3
+    },
+    "accepted_ids": [
+     9552,
+     30524,
+     3775,
+     21891
+    ],
+    "accepted_shared": {
+     "0": 4
+    },
+    "strict_passed": 4,
+    "soft_fallback": 0,
+    "pool_shared": {
+     "0": 32
+    },
+    "pool_rows": 32
+   },
+   "accept_auto": {
+    "policy": "auto",
+    "fact_rows": 32,
+    "accepted": 4,
+    "accepted_years": {
+     "2024": 1,
+     "2026": 3
+    },
+    "accepted_ids": [
+     9552,
+     30524,
+     3775,
+     21891
+    ],
+    "accepted_shared": {
+     "0": 4
+    },
+    "strict_passed": 4,
+    "soft_fallback": 0,
+    "pool_shared": {
+     "0": 32
+    },
+    "pool_rows": 32
+   }
+  },
+  "d4_year_tokens": {
+   "old_match": "\"известно\"* OR \"известн\"* OR \"конфликте\"* OR \"конфликт\"* OR \"корсара\"* OR \"корсар\"* OR \"олей\"* OR \"2025\"* OR \"году\"*",
+   "new_match": "\"известно\"* OR \"известн\"* OR \"конфликте\"* OR \"конфликт\"* OR \"корсара\"* OR \"корсар\"* OR \"олей\"*",
+   "old_has_2025": true,
+   "new_has_2025": false,
+   "old_has_godu": true,
+   "new_has_godu": false,
+   "new_pool_64": {
+    "count": 64,
+    "years": {},
+    "shared": {
+     "0": 2,
+     "1": 57,
+     "2": 5
+    },
+    "shared_ge_2": 5
+   }
+  },
+  "explicit_year_no_leak": {
+   "candidates": 32,
+   "years": {
+    "2025": 32
+   },
+   "has_2024": false,
+   "has_2026": false
+  }
+ },
+ "provider_calls": {
+  "rerank": 0,
+  "embed": 0,
+  "embed_errors": 0
+ }
+}
