@@ -1,0 +1,319 @@
+{
+ "assets": {
+  "latest_image": [
+   {
+    "asset_id": "be2810138425e8c1d081a7878021e696",
+    "chat_id": -1002661910336,
+    "tg_message_id": 1245328,
+    "asset_kind": "photo",
+    "file_id": "AgACAgIAAyEFAASeqYdAAAETAAGQawlh98UiWtft8CbPcOnmva5mxEEAAm4laxtZpUlIpW49YlYjE60BAAMCAAN3AAM9BA",
+    "mime": "image/jpeg",
+    "byte_size": 555889,
+    "width": 1920,
+    "height": 2560,
+    "media_group_id": null,
+    "content_hash": "3439f6745ebff2f8d165f8772d4abdad7cab20bd5a332f492ae3eb3e372f6357"
+   },
+   {
+    "asset_id": "fe5f19025e39854bf3076f56faba9020",
+    "chat_id": -1002661910336,
+    "tg_message_id": 1245321,
+    "asset_kind": "photo",
+    "file_id": "AgACAgIAAyEFAASeqYdAAAES1uBrA_Vpncilxo3xX-zHwieyhnbP2gACOx5rG3ImIEgD2zk1Y0eTKwEAAwIAA3kAAz0E",
+    "mime": "image/jpeg",
+    "byte_size": 237315,
+    "width": 960,
+    "height": 1280,
+    "media_group_id": null,
+    "content_hash": "d03511ffbc1dd50e44e83754bb485c4fb3057f09b0ff3dba1a36d25a380c3478"
+   },
+   {
+    "asset_id": "38910ee42764abb6045f657328b552ad",
+    "chat_id": -1004482340693,
+    "tg_message_id": 16928,
+    "asset_kind": "photo",
+    "file_id": "AgACAgIAAyEFAAMBCysXVQACQiBrCWD3IGMD4XOvF10UmfX-Kpy5EAACgyVrG7QBSEhu0OpbOmk0DQEAAwIAA3kAAz0E",
+    "mime": "image/jpeg",
+    "byte_size": 69585,
+    "width": 1182,
+    "height": 802,
+    "media_group_id": null,
+    "content_hash": "3f78c84e803d1f589941838efa5d4a92f6873fe55b597274337b80293eb204e7"
+   }
+  ],
+  "album": [
+   {
+    "asset_id": "1116ff65d48ac24e2664be03cc6747bb",
+    "chat_id": -1002661910336,
+    "tg_message_id": 1245300,
+    "file_id": "AAMCAgADIQUAAwELKxdVAAJCG2sJVKklr_4OtWEZ4fCYFtBU707OAAKtrgACbwJISHuUcBRAeij4AQAHbQADPQQ",
+    "mime": "image/jpeg",
+    "byte_size": 8976,
+    "media_group_id": "14366189057681138"
+   },
+   {
+    "asset_id": "a9620e121f6bbc725c5f32c6c9cb550d",
+    "chat_id": -1002661910336,
+    "tg_message_id": 1245299,
+    "file_id": "AAMCAgADIQUAAwELKxdVAAJCGmsJVKkhh7ZYS-qmEvypixfOkaNpAAKsrgACbwJISMPVm6cM7mvaAQAHbQADPQQ",
+    "mime": "image/jpeg",
+    "byte_size": 11184,
+    "media_group_id": "14366189057681138"
+   },
+   {
+    "asset_id": "4dec27d3597731fe6daad141bd67d541",
+    "chat_id": -1004482340693,
+    "tg_message_id": 16922,
+    "file_id": "AAMCAgADIQUAAwELKxdVAAJCGmsJVKkhh7ZYS-qmEvypixfOkaNpAAKsrgACbwJISMPVm6cM7mvaAQAHbQADPQQ",
+    "mime": "image/jpeg",
+    "byte_size": 11184,
+    "media_group_id": "14366188874352986"
+   },
+   {
+    "asset_id": "3623fd62f33dae2a5aad3e763fcb913a",
+    "chat_id": -1004482340693,
+    "tg_message_id": 16923,
+    "file_id": "AAMCAgADIQUAAwELKxdVAAJCG2sJVKklr_4OtWEZ4fCYFtBU707OAAKtrgACbwJISHuUcBRAeij4AQAHbQADPQQ",
+    "mime": "image/jpeg",
+    "byte_size": 8976,
+    "media_group_id": "14366188874352986"
+   },
+   {
+    "asset_id": "6ac9e44e0906f4f080b566c7d7abaded",
+    "chat_id": -1004482340693,
+    "tg_message_id": 16917,
+    "file_id": "AgACAgIAAyEFAAMBCysXVQACQhVrCMXt_0XynnwZ0DCZtEe-l7r3AQACXiNrG28CQEiajOurw_ve1QEAAwIAA3kAAz0E",
+    "mime": "image/jpeg",
+    "byte_size": 130452,
+    "media_group_id": "14365896559805450"
+   },
+   {
+    "asset_id": "e379f96d25b4de1d8d2a402325802da1",
+    "chat_id": -1004482340693,
+    "tg_message_id": 16916,
+    "file_id": "AgACAgIAAyEFAAMBCysXVQACQhRrCMXtngX4-IBoJmNYPGATpPmopgACXSNrG28CQEibE8To8EDxzgEAAwIAA3kAAz0E",
+    "mime": "image/jpeg",
+    "byte_size": 208050,
+    "media_group_id": "14365896559805450"
+   }
+  ],
+  "analyses_96h": [
+   {
+    "status": "failed",
+    "n": 36
+   },
+   {
+    "status": "ready",
+    "n": 1191
+   },
+   {
+    "status": "running",
+    "n": 3
+   },
+   {
+    "status": "unavailable",
+    "n": 1
+   }
+  ],
+  "analyses_ready_recent": [
+   {
+    "id": 11473,
+    "asset_id": "be2810138425e8c1d081a7878021e696",
+    "status": "ready",
+    "analyzer_model": "nvidia/nemotron-3.5-super-vl:free",
+    "analyzer_provider": "dedicated",
+    "revision": 2,
+    "completed_at": 1795777033
+   },
+   {
+    "id": 11472,
+    "asset_id": "38910ee42764abb6045f657328b552ad",
+    "status": "ready",
+    "analyzer_model": "nvidia/nemotron-3.5-super-vl:free",
+    "analyzer_provider": "dedicated",
+    "revision": 2,
+    "completed_at": 1795776787
+   },
+   {
+    "id": 11471,
+    "asset_id": "de000cce56364958b402d4feffec4f3e",
+    "status": "ready",
+    "analyzer_model": "nvidia/nemotron-3.5-super-vl:free",
+    "analyzer_provider": "dedicated",
+    "revision": 2,
+    "completed_at": 1795776750
+   },
+   {
+    "id": 11470,
+    "asset_id": "c79fda7d9a41dae19692efadb6eef187",
+    "status": "ready",
+    "analyzer_model": "nvidia/nemotron-3.5-super-vl:free",
+    "analyzer_provider": "dedicated",
+    "revision": 2,
+    "completed_at": 1795776394
+   },
+   {
+    "id": 11469,
+    "asset_id": "1f33e32fc497dc70120ad823aef51194",
+    "status": "ready",
+    "analyzer_model": "nvidia/nemotron-3.5-super-vl:free",
+    "analyzer_provider": "dedicated",
+    "revision": 2,
+    "completed_at": 1795775679
+   }
+  ],
+  "vision_job_errors": [
+   {
+    "reason_code": "capability_check_pending",
+    "error_code": null,
+    "n": 4,
+    "last": 1792332694
+   },
+   {
+    "reason_code": "vision_disabled",
+    "error_code": null,
+    "n": 1,
+    "last": 1793091188
+   },
+   {
+    "reason_code": "vision_failed",
+    "error_code": null,
+    "n": 371,
+    "last": 1795758503
+   },
+   {
+    "reason_code": "vision_failed",
+    "error_code": "timeout",
+    "n": 13,
+    "last": 1795759438
+   },
+   {
+    "reason_code": "vision_missing_source",
+    "error_code": "invalid_file_id",
+    "n": 7,
+    "last": 1794980053
+   },
+   {
+    "reason_code": "vision_rate_limited",
+    "error_code": null,
+    "n": 32,
+    "last": 1792365358
+   },
+   {
+    "reason_code": "vision_unavailable",
+    "error_code": null,
+    "n": 544,
+    "last": 1795587274
+   },
+   {
+    "reason_code": "vision_unreadable",
+    "error_code": null,
+    "n": 63,
+    "last": 1794806207
+   },
+   {
+    "reason_code": "vision_unreadable",
+    "error_code": "unreadable_raster",
+    "n": 45,
+    "last": 1795745071
+   }
+  ],
+  "download_events": []
+ },
+ "bot_api_mode": {
+  "mode": "local",
+  "session": true,
+  "infra": true,
+  "mismatch": false,
+  "reason": ""
+ },
+ "download_real": {
+  "ok": true,
+  "bytes": 555889,
+  "sha256": "3439f6745ebff2f8d165f8772d4abdad7cab20bd5a332f492ae3eb3e372f6357",
+  "diagnostics": {
+   "stage": "",
+   "attempt": 1,
+   "outcome": "local_read"
+  },
+  "elapsed_s": 0.0,
+  "declared_byte_size": 555889,
+  "byte_size_match": true
+ },
+ "concurrent_same_id": {
+  "both_ok": true,
+  "same_sha": true,
+  "bytes": [
+   555889,
+   555889
+  ]
+ },
+ "nonexistent_id_local": {
+  "ok": false,
+  "stage": "cloud_download",
+  "error_class": "invalid_file_id",
+  "retryable": false,
+  "detail": "cloud_download:invalid_file_id",
+  "diagnostics": {
+   "stage": "cloud_download",
+   "error_class": "invalid_file_id",
+   "attempt": 1,
+   "outcome": "failed"
+  },
+  "elapsed_s": 0.37
+ },
+ "cloud_session_mode": {
+  "mode": "cloud",
+  "session": false,
+  "infra": true,
+  "mismatch": true,
+  "reason": "session_vs_infra"
+ },
+ "nonexistent_id_cloud": {
+  "ok": false,
+  "stage": "get_file",
+  "error_class": "invalid_file_id",
+  "retryable": false,
+  "detail": "get_file:invalid_file_id",
+  "diagnostics": {
+   "stage": "get_file",
+   "error_class": "invalid_file_id",
+   "outcome": "failed"
+  },
+  "elapsed_s": 0.28
+ },
+ "album_pair": {
+  "media_group_id": "14366189057681138",
+  "results": [
+   {
+    "ok": true,
+    "bytes": 8976,
+    "sha256": "3026e6a881202792bc6d28fea045b798970e8836d54e23f3b2fedb7499d4ace5",
+    "diagnostics": {
+     "stage": "",
+     "attempt": 1,
+     "outcome": "local_read"
+    },
+    "elapsed_s": 0.01
+   },
+   {
+    "ok": true,
+    "bytes": 11184,
+    "sha256": "49e561cf9ef54233440466e0e4316d9c3e5d60e45136698d057b287a0879f8ce",
+    "diagnostics": {
+     "stage": "",
+     "attempt": 1,
+     "outcome": "local_read"
+    },
+    "elapsed_s": 0.0
+   }
+  ]
+ },
+ "validate": {
+  "mime": "image/jpeg",
+  "width": 1920,
+  "height": 2560,
+  "byte_size": 555889
+ },
+ "analysis": "ERR VisionError: http_401"
+}

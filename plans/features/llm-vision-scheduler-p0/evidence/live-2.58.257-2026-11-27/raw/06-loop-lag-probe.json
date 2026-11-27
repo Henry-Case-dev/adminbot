@@ -1,0 +1,1 @@
+{"url": "http://127.0.0.1:8000/healthz", "probe": {"n": 294, "ok": 294, "failed": [], "window_s": 60, "interval_sleep_s": 0.2, "min_ms": 1.17, "p50_ms": 4.36, "p95_ms": 6.4, "p99_ms": 7.82, "max_ms": 8.24, "spikes_over_100ms": []}}

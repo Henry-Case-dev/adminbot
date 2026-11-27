@@ -1,0 +1,959 @@
+{
+ "db_path": "local_database.db",
+ "schema_user_version": 49,
+ "task_jobs_by_status": [
+  {
+   "owner": "asap8b01",
+   "kind": "initiative.observe",
+   "status": "completed",
+   "reason_code": null,
+   "n": 9140,
+   "first": 1795430562,
+   "last": 1795776035
+  },
+  {
+   "owner": "qnd.event",
+   "kind": "initiative.event",
+   "status": "completed",
+   "reason_code": null,
+   "n": 8118,
+   "first": 1795430562,
+   "last": 1795776021
+  },
+  {
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "completed",
+   "reason_code": null,
+   "n": 1499,
+   "first": 1795430733,
+   "last": 1795776022
+  },
+  {
+   "owner": "mca16",
+   "kind": "experience.review",
+   "status": "completed",
+   "reason_code": null,
+   "n": 198,
+   "first": 1795503194,
+   "last": 1795775435
+  },
+  {
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "n": 34,
+   "first": 1795456011,
+   "last": 1795759344
+  },
+  {
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "n": 29,
+   "first": 1795431996,
+   "last": 1795745068
+  },
+  {
+   "owner": "meme.initiative",
+   "kind": "meme.pending_publish",
+   "status": "completed",
+   "reason_code": "sent",
+   "n": 19,
+   "first": 1795437952,
+   "last": 1795770703
+  },
+  {
+   "owner": "summary",
+   "kind": "cover_base",
+   "status": "completed",
+   "reason_code": null,
+   "n": 15,
+   "first": 1795439713,
+   "last": 1795763489
+  },
+  {
+   "owner": "image",
+   "kind": "media_job",
+   "status": "completed",
+   "reason_code": "succeeded",
+   "n": 14,
+   "first": 1795439607,
+   "last": 1795763406
+  },
+  {
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unavailable",
+   "n": 11,
+   "first": 1795550463,
+   "last": 1795587265
+  },
+  {
+   "owner": "summary",
+   "kind": "cover_style",
+   "status": "completed",
+   "reason_code": null,
+   "n": 9,
+   "first": 1795439713,
+   "last": 1795699228
+  },
+  {
+   "owner": "random.uses",
+   "kind": "exploration.belief_review",
+   "status": "succeeded",
+   "reason_code": "exploration_stored_only",
+   "n": 5,
+   "first": 1795470918,
+   "last": 1795739433
+  },
+  {
+   "owner": "summary",
+   "kind": "cover_style",
+   "status": "completed",
+   "reason_code": "bad_json",
+   "n": 5,
+   "first": 1795526329,
+   "last": 1795763489
+  },
+  {
+   "owner": "vision.readiness",
+   "kind": "vision.pending_intent",
+   "status": "completed",
+   "reason_code": "stage_queued",
+   "n": 5,
+   "first": 1795609257,
+   "last": 1795610243
+  },
+  {
+   "owner": "vision.readiness",
+   "kind": "vision.media",
+   "status": "completed",
+   "reason_code": null,
+   "n": 3,
+   "first": 1795609360,
+   "last": 1795610708
+  },
+  {
+   "owner": "random.source",
+   "kind": "refill",
+   "status": "completed",
+   "reason_code": null,
+   "n": 2,
+   "first": 1795501392,
+   "last": 1795529370
+  },
+  {
+   "owner": "random.uses",
+   "kind": "exploration.archive_sample",
+   "status": "succeeded",
+   "reason_code": "exploration_stored_only",
+   "n": 2,
+   "first": 1795564477,
+   "last": 1795687038
+  },
+  {
+   "owner": "vision.backfill",
+   "kind": "vision.backfill",
+   "status": "completed",
+   "reason_code": null,
+   "n": 2,
+   "first": 1795435152,
+   "last": 1795678835
+  },
+  {
+   "owner": "image",
+   "kind": "media_job",
+   "status": "failed",
+   "reason_code": "payment_required",
+   "n": 1,
+   "first": 1795676665,
+   "last": 1795676665
+  },
+  {
+   "owner": "mca16",
+   "kind": "experience.review",
+   "status": "interrupted",
+   "reason_code": "cancelled",
+   "n": 1,
+   "first": 1795727945,
+   "last": 1795727945
+  }
+ ],
+ "task_jobs_active": [],
+ "task_jobs_generation": [
+  {
+   "generation": 0,
+   "n": 19112
+  }
+ ],
+ "task_jobs_failed_recent": [
+  {
+   "job_id": "dbd5f60786b84bd69559ad646af1d884",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": "timeout",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795759344,
+   "finished_at": 1795759438
+  },
+  {
+   "job_id": "848767a9a89e420a90409492cea70bc8",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": "timeout",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795758826,
+   "finished_at": 1795758917
+  },
+  {
+   "job_id": "eb6741d4062d4f28b611067b07f3e62d",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": "timeout",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795758718,
+   "finished_at": 1795758813
+  },
+  {
+   "job_id": "dc5fb184520645e28d22d9bf84e283a3",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795758430,
+   "finished_at": 1795758503
+  },
+  {
+   "job_id": "f4d8942732134c26838503d4eef7b016",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795745068,
+   "finished_at": 1795745071
+  },
+  {
+   "job_id": "756e59e840894a86bde540050336eb7b",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795738987,
+   "finished_at": 1795738989
+  },
+  {
+   "job_id": "ef46ee68a349476ba64ec9e369b6dcd1",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": "timeout",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795733097,
+   "finished_at": 1795733188
+  },
+  {
+   "job_id": "f091a2cab27e4001bb7ae65086a50174",
+   "owner": "mca16",
+   "kind": "experience.review",
+   "status": "interrupted",
+   "reason_code": "cancelled",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795727945,
+   "finished_at": 1795728082
+  },
+  {
+   "job_id": "10e949f66ce94a65824f48ad7da8b199",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795719533,
+   "finished_at": 1795719534
+  },
+  {
+   "job_id": "18236c5766344e5ea32a9e32a84a3328",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795687986,
+   "finished_at": 1795687987
+  },
+  {
+   "job_id": "93a8a4d202d647738322f00cdca49d2f",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795687749,
+   "finished_at": 1795687753
+  },
+  {
+   "job_id": "d97a47fb86fc4b639fb34d168415eef5",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795679438,
+   "finished_at": 1795679440
+  },
+  {
+   "job_id": "med_0288e60e7c24418d9c06266cbb5cfad1",
+   "owner": "image",
+   "kind": "media_job",
+   "status": "failed",
+   "reason_code": "payment_required",
+   "error_code": null,
+   "attempt": 0,
+   "generation": 0,
+   "created_at": 1795676665,
+   "finished_at": 1795676665
+  },
+  {
+   "job_id": "81ddf2a592414442aa650253b72212c9",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795676059,
+   "finished_at": 1795676061
+  },
+  {
+   "job_id": "c03aac7e6146454a88d8a09500a4da4c",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795675972,
+   "finished_at": 1795675975
+  },
+  {
+   "job_id": "01ce89029db2418cb2119be816c83b15",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795675942,
+   "finished_at": 1795675945
+  },
+  {
+   "job_id": "2fd49375480a47a68cab7b28bdba81cb",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": "timeout",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795634144,
+   "finished_at": 1795634240
+  },
+  {
+   "job_id": "5891a597d25342e1a1334f79d340ad2f",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795598211,
+   "finished_at": 1795598218
+  },
+  {
+   "job_id": "948e9459ef8a4036b734db6c33255293",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795598208,
+   "finished_at": 1795598214
+  },
+  {
+   "job_id": "6c48b0556fc7448fa03170c8e0bc1811",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795598206,
+   "finished_at": 1795598209
+  },
+  {
+   "job_id": "b5e88251e72c4805a8241b8a7fbbea4d",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795592655,
+   "finished_at": 1795592659
+  },
+  {
+   "job_id": "d98b3807363047c39414e5da770e1e35",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795592641,
+   "finished_at": 1795592644
+  },
+  {
+   "job_id": "ca1ac8ccbaaf4d79bd5ee2390ea17324",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795591889,
+   "finished_at": 1795591934
+  },
+  {
+   "job_id": "824eade193a94e02942653b7115fcdf4",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795591863,
+   "finished_at": 1795591932
+  },
+  {
+   "job_id": "757d5ddea761436ca3e21a2808eae03f",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795591722,
+   "finished_at": 1795591724
+  },
+  {
+   "job_id": "567ac931d89340dc951a49b9821680ec",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795589867,
+   "finished_at": 1795589869
+  },
+  {
+   "job_id": "b3063e79eebd487e911c10d5c443beb1",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795589405,
+   "finished_at": 1795589463
+  },
+  {
+   "job_id": "fcb6d1575f2f4102ac05a85a239cc1cb",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795588256,
+   "finished_at": 1795588258
+  },
+  {
+   "job_id": "8518e02926b44eb0a4ffc22faa6b370a",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unavailable",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795587265,
+   "finished_at": 1795587274
+  },
+  {
+   "job_id": "50c422965445479193ab01b96e945ab0",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unavailable",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795587265,
+   "finished_at": 1795587268
+  },
+  {
+   "job_id": "305509e93ff8441e96245a0135ef2f43",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unavailable",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795587265,
+   "finished_at": 1795587268
+  },
+  {
+   "job_id": "fa4d7d3b27bd48e29187103ccd2fc380",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unavailable",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795587216,
+   "finished_at": 1795587218
+  },
+  {
+   "job_id": "931be9b171de4051949ed5152f645fa4",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795585677,
+   "finished_at": 1795585682
+  },
+  {
+   "job_id": "cf34ebc34cd0455eac792be3d2ed936b",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795584209,
+   "finished_at": 1795584212
+  },
+  {
+   "job_id": "b9cbf4e494b6419fb99a8499c4e8602c",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795581571,
+   "finished_at": 1795581572
+  },
+  {
+   "job_id": "dd2f892debe7497a87731a66b4f242da",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795581540,
+   "finished_at": 1795581542
+  },
+  {
+   "job_id": "61a78c23947349feb4f6ec4c5cb191b6",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795581490,
+   "finished_at": 1795581492
+  },
+  {
+   "job_id": "7f47b7188ddf4520a77fc2bb6a325af1",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_unreadable",
+   "error_code": "unreadable_raster",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795568291,
+   "finished_at": 1795568291
+  },
+  {
+   "job_id": "29506c4e862d406fb4e9145997abf489",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795555547,
+   "finished_at": 1795555552
+  },
+  {
+   "job_id": "8e28f5ab3f3f4c63a277fefa5bf32eb3",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "failed",
+   "reason_code": "vision_failed",
+   "error_code": null,
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795555398,
+   "finished_at": 1795555402
+  }
+ ],
+ "task_jobs_stall_window": [
+  {
+   "job_id": "5565cbe2931f49809936e22a16826d9b",
+   "owner": "asap8b01",
+   "kind": "initiative.observe",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795745465,
+   "updated_at": 1795745466,
+   "heartbeat_at": 1795745466,
+   "finished_at": 1795745466
+  },
+  {
+   "job_id": "837ef9a31b324b8ebedc4b448bb58eac",
+   "owner": "asap8b01",
+   "kind": "initiative.observe",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795745766,
+   "updated_at": 1795745777,
+   "heartbeat_at": 1795745766,
+   "finished_at": 1795745777
+  },
+  {
+   "job_id": "8c414411a6f84ca8af96969fed0ed03b",
+   "owner": "mca16",
+   "kind": "experience.review",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795745766,
+   "updated_at": 1795746737,
+   "heartbeat_at": 1795745766,
+   "finished_at": 1795746737
+  },
+  {
+   "job_id": "4862ae7b158946e79a143146b4bd43e2",
+   "owner": "qnd.event",
+   "kind": "initiative.event",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795746737,
+   "updated_at": 1795746743,
+   "heartbeat_at": 1795746737,
+   "finished_at": 1795746743
+  },
+  {
+   "job_id": "a716527f399440528393a6e72fdf93a3",
+   "owner": "asap8b01",
+   "kind": "initiative.observe",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795746737,
+   "updated_at": 1795746743,
+   "heartbeat_at": 1795746738,
+   "finished_at": 1795746743
+  },
+  {
+   "job_id": "079de2aa9893484788094f852b82c2d6",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795746743,
+   "updated_at": 1795746767,
+   "heartbeat_at": 1795746759,
+   "finished_at": 1795746767
+  },
+  {
+   "job_id": "c3faba4641b74c458d8ed0f21746e5a0",
+   "owner": "asap8b01",
+   "kind": "initiative.observe",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795746965,
+   "updated_at": 1795746967,
+   "heartbeat_at": 1795746966,
+   "finished_at": 1795746967
+  },
+  {
+   "job_id": "e14f328cce2d4c4ea2f4afde73b8008f",
+   "owner": "vision.media",
+   "kind": "vision.media",
+   "status": "completed",
+   "attempt": 1,
+   "generation": 0,
+   "created_at": 1795747119,
+   "updated_at": 1795747133,
+   "heartbeat_at": 1795747119,
+   "finished_at": 1795747133
+  }
+ ],
+ "slot_claims_kinds": [
+  {
+   "kind": "goodmorning",
+   "fired": 0,
+   "reason_code": "missed_slot_expired",
+   "n": 1,
+   "first": 1793844000,
+   "last": 1793844000
+  },
+  {
+   "kind": "goodmorning",
+   "fired": 1,
+   "reason_code": "",
+   "n": 22,
+   "first": 1793930400,
+   "last": 1795744800
+  },
+  {
+   "kind": "summary",
+   "fired": 0,
+   "reason_code": "missed_slot_expired",
+   "n": 1,
+   "first": 1793905200,
+   "last": 1793905200
+  },
+  {
+   "kind": "summary",
+   "fired": 1,
+   "reason_code": "",
+   "n": 86,
+   "first": 1793926800,
+   "last": 1795762800
+  }
+ ],
+ "slot_claims_2026_11_27": [
+  {
+   "kind": "summary",
+   "chat_id": -1002661910336,
+   "local_date": "2026-11-27",
+   "local_slot": "00:00",
+   "slot_utc_instant": 1795719600,
+   "claimed_at": 1795719604,
+   "fired": 1,
+   "reason_code": ""
+  },
+  {
+   "kind": "summary",
+   "chat_id": -1002661910336,
+   "local_date": "2026-11-27",
+   "local_slot": "06:00",
+   "slot_utc_instant": 1795741200,
+   "claimed_at": 1795741232,
+   "fired": 1,
+   "reason_code": ""
+  },
+  {
+   "kind": "goodmorning",
+   "chat_id": -1002661910336,
+   "local_date": "2026-11-27",
+   "local_slot": "07:00",
+   "slot_utc_instant": 1795744800,
+   "claimed_at": 1795744819,
+   "fired": 1,
+   "reason_code": ""
+  },
+  {
+   "kind": "summary",
+   "chat_id": -1002661910336,
+   "local_date": "2026-11-27",
+   "local_slot": "12:00",
+   "slot_utc_instant": 1795762800,
+   "claimed_at": 1795762857,
+   "fired": 1,
+   "reason_code": ""
+  }
+ ],
+ "summary_slots_without_single_run_partial": [
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-20 07:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-20 01:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-19 19:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-19 13:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-19 07:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-19 01:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-18 19:00:00",
+   "win": 21600,
+   "runs": 0
+  },
+  {
+   "chat_id": -1002661910336,
+   "slot_utc": "2026-11-18 13:00:00",
+   "win": 21600,
+   "runs": 0
+  }
+ ],
+ "rows_0200_0340": {
+  "embedding_cache": 3,
+  "graph_facts": 2,
+  "task_jobs": 41,
+  "mca_events": 1617,
+  "message_revisions": 87,
+  "mca_source_refs": 166,
+  "mca_evidence_links": 176,
+  "mca_pipeline_runs": 4,
+  "mca_bot_outputs": 3,
+  "mca_random_draws": 31,
+  "mca_experience_episodes": 177,
+  "mca_experience_feedback": 177,
+  "mca_lessons": 92,
+  "mca_media_assets": 8,
+  "mca_media_analyses": 4,
+  "meme_initiative_reservation": 2,
+  "meme_initiative_attempt": 96,
+  "mca_community_members": 80648,
+  "mca_lessons_semantic_templates": 4,
+  "self_diag_samples": 17
+ },
+ "coalesce_key_multiplicity_top": [
+  {
+   "coalesce_key": "initiative.observe:global",
+   "rows_96h": 9140,
+   "first": 1795430562,
+   "last": 1795776035
+  },
+  {
+   "coalesce_key": "initiative.event:-1002661910336",
+   "rows_96h": 6895,
+   "first": 1795430562,
+   "last": 1795773810
+  },
+  {
+   "coalesce_key": "initiative.event:-1004482340693",
+   "rows_96h": 1222,
+   "first": 1795432480,
+   "last": 1795776021
+  },
+  {
+   "coalesce_key": "experience.review:global",
+   "rows_96h": 199,
+   "first": 1795503194,
+   "last": 1795775435
+  },
+  {
+   "coalesce_key": "meme:pending_publish:-1004482340693",
+   "rows_96h": 10,
+   "first": 1795437952,
+   "last": 1795770703
+  },
+  {
+   "coalesce_key": "meme:pending_publish:-1002661910336",
+   "rows_96h": 9,
+   "first": 1795440257,
+   "last": 1795770549
+  }
+ ]
+}
