@@ -1,0 +1,18 @@
+{
+  "cleanup_retained": [
+    {
+      "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\p0-hc-accept2-a1a35c9386b3-c34033d3",
+      "owner": "Builder (p0-hc accept-live lane, evidence commit e8f40ada8)",
+      "reason": "exact deployed 2.58.257 checkout 9516c9125 used for the real-text runs; clean, detached, kept so the Reviewer can re-run the documented commands",
+      "evidence": "plans/features/p0-history-coverage-temporal-egress/evidence/accept-live-2026-11-27/index.md",
+      "next_event": "Reviewer verdict on HC-ACC-NO-OBJECTIVITY / HC-ACC-FREE-SPEECH"
+    },
+    {
+      "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\p0-hc-accept2-harness-fb063e10271c-69f0af99",
+      "owner": "Builder (p0-hc accept-live lane, evidence commit e8f40ada8)",
+      "reason": "existing p0/hc-accept harness checkout f0406347a; supplies BANNED_FREE_SPEECH oracle and the blocked-run artifact; clean, kept for review",
+      "evidence": "plans/features/p0-history-coverage-temporal-egress/evidence/accept-live-2026-11-27/raw/harness-blocked-2.58.257/p0-hc-acceptance-blocked.json",
+      "next_event": "Reviewer verdict on HC-ACC-NO-OBJECTIVITY / HC-ACC-FREE-SPEECH"
+    }
+  ]
+}

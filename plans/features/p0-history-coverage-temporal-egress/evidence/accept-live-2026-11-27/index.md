@@ -118,4 +118,4 @@ RED/GREEN и негативные контроли:
 ## 8. Гигиена
 
 - На проде: временный `/tmp/hc_persona_probe.py` и его вывод удалялись в каждой команде (`rm -f`); фоновых процессов и временных юнитов не создавалось; запись в БД запрещена (`SET default_transaction_read_only = on`, только SELECT).
-- Локально: `__pycache__` в каталоге evidence отсутствует; worktree `9516c9125` (`p0-hc-accept2-a1a35c9386b3-c34033d3`) и harness-worktree зарегистрированы и оставлены для ревью.
+- Локально: `__pycache__` в каталоге evidence отсутствует; worktree `9516c9125` (`p0-hc-accept2-a1a35c9386b3-c34033d3`) и harness-worktree зарегистрированы, чисты и оставлены для ревью; их удержание объявлено в `retention.json` (`unit-check … --retention-file` → `handoff_accounted=true` для обоих юнитов).
