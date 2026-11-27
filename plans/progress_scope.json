@@ -9,10 +9,11 @@
    "source_path": "plans/owner_inputs/2026-11-28-speech-applicability-personality-core-ux.md",
    "source_sha256": "EB7B078FC92F04C8D2B491A5384E5F3FCCF326F625DDAC4B2748B2952C871EE8",
    "maps": [
-    "plans/features/speech-applicability-core-ux-01/requirements-map.json"
+    "plans/features/speech-applicability-core-ux-01/requirements-map.json",
+    "plans/features/speech-applicability-core-ux-01/requirements-map-personality.json"
    ],
    "coverage_complete": true,
-   "source_note": "Owner corrective 28.11.2026 (bounded, no new epic). Two obligations: (1) reasoning-family / provider temperature support must not mark personality and speech instructions inapplicable - seperate the mechanisms, keep the temperature note only next to its own setting, change no saved model/provider/temperature values; (2) move the existing Personality Core editor to the first block of the \"Личность\" tab of \"Речь и характер\", same editor/storage/versioning, keep history, scopes, factory revision, full and compact modes, permissions and the \"Правила и источники\" diagnostics. Explicit exclusions: LLM prompt content rewrite, speech quality study, new model allowlists, mass generations, new acceptance cycles.",
+   "source_note": "Two owner messages of 28.11.2026, the second supersedes where they conflict and widens the scope to the whole personality architecture: Core is the only editable permanent-character source; Persona becomes Identity (name, biography, is_aware_ai); the separate \"Характер\" editor over system_prompt_overrides is removed from the main UI with read-only legacy check and non-destructive handling; the persona tab is rebuilt as Core / Identity / acquired traits / advanced settings; temperature support no longer marks speech inapplicable. Exclusions: prompt content rewrite, speech-quality study, mass generations, new model allowlists, new acceptance cycles, destructive column drop or mass data migration, new epic.",
    "updated": "2026-11-28",
    "queue_position": 1,
    "priority": "P0",
@@ -22,7 +23,7 @@
    "execution_state": "building",
    "position_basis": "Owner corrective 2026-11-28: execute immediately after a short code check, do not wait for other queue items.",
    "queue_note": "Owner named BEHAVIOR-GATES-SIMPLIFICATION-01 and asap-speech-arch as related work; this corrective does not replace or reorder them and is not their dependency. Plan gate PASS (inventory=23 manual=46 scoped=0 errors=0).",
-   "active_work": "Builder corrective on base 886d11073: separate temperature support from speech applicability (routes group-wide inactive), move the existing Core editor to the first block of the persona tab, keep every editor capability."
+   "active_work": "Builder corrective (session ses_de2d10640ffe69pEfnJoVp1nvu): personality de-duplication (Core sole character source, legacy system_prompt_overrides handling, Identity block, 4-block persona tab) plus the temperature/speech applicability fix."
   },
   {
    "id": "voice-transcription-recovery-01",
@@ -11763,6 +11764,81 @@
    "recorded_in": "",
    "received": "2026-11-28",
    "origin": "owner chat message"
+  },
+  {
+   "id": "OI-2026-11-28-UNIFIED-PERSONALITY-ARCHITECTURE",
+   "source_path": "plans/owner_inputs/2026-11-28-unified-personality-architecture.md",
+   "source_sha256": "5132ee5a3ecc218e7da9ef93a419bfda27d09ace6d8e6da8bdcdaa98008a537d",
+   "kind": "correction",
+   "target_task_ids": [
+    "speech-applicability-core-ux-01"
+   ],
+   "reconciled": true,
+   "note": "Owner corrective 28.11.2026 (second message of the day, supersedes the narrower speech/Core one where they conflict): remove the architectural duplication of permanent character (Personality Core vs Persona system_prompt_overrides shown as \"Характер\"), keep Core as the only editable source through the existing prompt registry and versioning, turn Persona into Identity (name, biography, is_aware_ai), preserve dynamic traits, Self Model and speech settings unchanged, rebuild the persona tab as Core / Identity / acquired traits link / advanced settings with Core first and full width, keep the rules tab and diagnostics pointing to the same canonical editor, and stop deriving speech applicability from provider temperature support. Legacy non-empty values must be preserved and never auto-merged into Core; no destructive column drop; legacy presence does not block engineering completion.",
+   "coverage_refs": [
+    {
+     "task_id": "speech-applicability-core-ux-01",
+     "map": "plans/features/speech-applicability-core-ux-01/requirements-map-personality.json",
+     "req_ids": [
+      "SAC2-L015",
+      "SAC2-L016",
+      "SAC2-L017",
+      "SAC2-L018",
+      "SAC2-L019",
+      "SAC2-L035",
+      "SAC2-L036",
+      "SAC2-L037",
+      "SAC2-L038",
+      "SAC2-L042",
+      "SAC2-L043",
+      "SAC2-L044",
+      "SAC2-L069",
+      "SAC2-L070",
+      "SAC2-L140",
+      "SAC2-L141",
+      "SAC2-L143",
+      "SAC2-L144",
+      "SAC2-L170",
+      "SAC2-L171",
+      "SAC2-L172",
+      "SAC2-L173",
+      "SAC2-L174",
+      "SAC2-L175",
+      "SAC2-L176",
+      "SAC2-L205",
+      "SAC2-L206",
+      "SAC2-L207",
+      "SAC2-L237",
+      "SAC2-L238",
+      "SAC2-L239",
+      "SAC2-L240",
+      "SAC2-L278",
+      "SAC2-L279",
+      "SAC2-L280",
+      "SAC2-L281",
+      "SAC2-ACC-01",
+      "SAC2-ACC-02",
+      "SAC2-ACC-03",
+      "SAC2-ACC-04",
+      "SAC2-ACC-05",
+      "SAC2-ACC-06",
+      "SAC2-ACC-07",
+      "SAC2-ACC-08",
+      "SAC2-ACC-09",
+      "SAC2-ACC-10",
+      "SAC2-ACC-11",
+      "SAC2-L379",
+      "SAC2-L380",
+      "SAC2-L381",
+      "SAC2-L382",
+      "SAC2-L383"
+     ]
+    }
+   ],
+   "recorded_in": "",
+   "received": "2026-11-28",
+   "origin": "owner chat message",
+   "supersedes": "OI-2026-11-28-SPEECH-APPLICABILITY-CORE-UX"
   }
  ],
  "source_inventory": {
