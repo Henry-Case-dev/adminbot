@@ -1,0 +1,6 @@
+Release gate 2.58.261 / P0-FTS-INDEX-INTEGRITY-01
+command: python <GLOBAL_CONFIG>/tools/requirements_gate.py check --map plans/features/p0-fts-index-integrity-01/requirements-map.json --stage release --candidate c0db22aa957da51ea39e75b24de3e0dbdc8c1509 --deployed-commit c0db22aa957da51ea39e75b24de3e0dbdc8c1509 --repo <canonical-root>
+recorded: 2026-11-27T20:29:10Z
+exit_code: 0
+
+stage=release inventory=12 manual=0 scoped=10 errors=0

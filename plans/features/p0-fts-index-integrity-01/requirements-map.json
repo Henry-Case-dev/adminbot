@@ -2,8 +2,8 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "C:\\Code\\Python\\adminbot\\plans\\features\\p0-fts-index-integrity-01\\source-2026-11-28.md",
  "source_sha256": "0019377a617ce174156b54b23fd252193ab53c17018b13259e4b60fec1d27670",
- "candidate_commit": "",
- "deployed_commit": "",
+ "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+ "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
  "strict_evidence": true,
  "slice_graph_path": "",
  "additional_requirements": [],
@@ -36,8 +36,29 @@
    "acceptance": "- `PRAGMA integrity_check` по боевой базе возвращает `malformed inverted index for FTS5 table main.graph_facts_fts`.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "Прод 2.58.261. До ремонта: fts-check ok=False, facts=44247, fts_docs=44247, docsize=44267, orphan_docsize=20 (на 2.58.259 было 44196/44196/44216 — те же 20 рассогласованных записей; +51 факт — живые записи бота). После однократного fts-repair: 44249/44249/44249, orphan=0, missing=0, fts_integrity=ok, db_integrity=ok; PRAGMA integrity_check=ok. Честно: read-only прогон до ремонта не показал текст 'malformed inverted index', дефект проявился как orphan_docsize=20 (зафиксировано в postdeploy §FTS).",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта включает исправление FTS-целостности; после выкладки 2.58.261 ремонт подтверждён на проде.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -52,8 +73,29 @@
    "acceptance": "- `graph_facts` = 44 196 строк, FTS-вид = 44 196, `graph_facts_fts_docsize` = 44 216: 20 устаревших записей.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "Те же прод-счётчики 2.58.261: расхождение docsize−facts=20 воспроизведено до ремонта (44247/44247/44267, orphan=20), после rebuild счётчики равны (44249/44249/44249, orphan=0, missing=0). На 2.58.259 источник фиксировал 44196/44196/44216; разница в абсолютных числах — живые записи бота между наблюдениями, класс расхождения тот же (20).",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта включает исправление FTS-целостности; после выкладки 2.58.261 ремонт подтверждён на проде.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -68,8 +110,27 @@
    "acceptance": "- Таблица `graph_facts_fts` — external-content FTS5 над `graph_facts`; удаления в `graph_facts` не отражаются в индексе.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/builder-2026-11-28.md",
+     "artifact_sha256": "232952886021216ca2ac17f4aab907714335fee147a8006b571fdf907152da35",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/builder-2026-11-28.md#sha256=232952886021216ca2ac17f4aab907714335fee147a8006b571fdf907152da35",
+     "observation": "Независимое ревью среза (ревьюер — отдельный Reviewer): финальный tip afaac3e5845c3c6f96c9d7b10a03e0e81da147ee, продуктовый код 954a9734e/534c3c5c5; те же blob'ы входят в c0db22aa9. Итоговый вердикт артефакта — APPROVED_FOR_RELEASE_PREPARATION; финальный VERIFIED ревьюер оставлял за production-этапом, который выполнен в 2.58.261. §1/§5: схемное чтение services/database.py (external-content FTS5) и аудит всех путей мутации показали, что индекс должен синхронизироваться явно; удаления в content-таблице FTS5 не наблюдает."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта включает исправление FTS-целостности; после выкладки 2.58.261 ремонт подтверждён на проде.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -84,8 +145,37 @@
    "acceptance": "- `MATCH`-запросы сейчас работают (0.00 с), за 7 дней в журнале 0 упоминаний ошибок FTS. Вред латентный: удалённые факты могут находиться поиском, рассогласование может расти.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "MATCH-смоук после ремонта: match_rows_fts=304, joined=266; в журнале за окно 16:13:46–16:28:46 UTC ошибок graph_facts_fts — 0. Латентный вред подтверждён тестом: на старом коде MATCH возвращал удалённую строку по старой формулировке (assert [1] == []); после фикса такие токены удаляются.",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    },
+    {
+     "type": "test",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md",
+     "artifact_sha256": "bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md#sha256=bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "observation": "tests/test_fts_index_integrity_floor.py (7 тестов): на базе 1defb4e05 — 6 failed / 1 passed (assert 2 == 1 для docsize; assert [1] == [] для stale MATCH; docsize 0 у портрета; ImportError/argparse для inspect/repair/CLI), на кандидате 954a9734e — 7 passed; единственный проходящий на базе — негативный контроль чистой БД. Тест проверяет поведение (счётчики, MATCH, rc CLI), а не реализацию. Этот же тест доказывает латентный вред: до фикса MATCH находил удалённую/заменённую строку."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d878, 2.58.261); FTS-файлы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py побайтово подтверждены ревьюером и не менялись в c0db22aa9 (2.58.262).",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -116,8 +206,36 @@
    "acceptance": "1. Воспроизвести утечку детерминированным тестом: вставка факта + удаление + проверка, что `graph_facts_fts_docsize` и MATCH соответствуют таблице; на текущем коде тест должен падать (RED).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md",
+     "artifact_sha256": "bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md#sha256=bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "observation": "Детерминированный RED на текущем (старом) коде: 6 failed / 1 passed на 1defb4e05, в т.ч. поведенческие assert 2 == 1 (docsize больше facts) и assert [1] == [] (старый текст находится MATCH после удаления/замены); негативный контроль проходит и на базе. GREEN: 7 passed на кандидате 954a9734e."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md",
+     "artifact_sha256": "a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md#sha256=a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "observation": "Независимое ревью среза (ревьюер — отдельный Reviewer): финальный tip afaac3e5845c3c6f96c9d7b10a03e0e81da147ee, продуктовый код 954a9734e/534c3c5c5; те же blob'ы входят в c0db22aa9. Итоговый вердикт артефакта — APPROVED_FOR_RELEASE_PREPARATION; финальный VERIFIED ревьюер оставлял за production-этапом, который выполнен в 2.58.261. §2: RED воспроизведён независимо на базе, GREEN — на кандидате.",
+     "reviewer_role": "Reviewer"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d878, 2.58.261); FTS-файлы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py побайтово подтверждены ревьюером и не менялись в c0db22aa9 (2.58.262).",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -132,8 +250,36 @@
    "acceptance": "2. Устранить причину: удаления/обновления `graph_facts` должны отражаться в FTS штатным механизмом (триггеры синхронизации или явная команда в существующем пути записи), без ручных rebuild в горячем коде.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md",
+     "artifact_sha256": "a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md#sha256=a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "observation": "Независимое ревью среза (ревьюер — отдельный Reviewer): финальный tip afaac3e5845c3c6f96c9d7b10a03e0e81da147ee, продуктовый код 954a9734e/534c3c5c5; те же blob'ы входят в c0db22aa9. Итоговый вердикт артефакта — APPROVED_FOR_RELEASE_PREPARATION; финальный VERIFIED ревьюер оставлял за production-этапом, который выполнен в 2.58.261. §3–§5: второй путь утечки (прямой INSERT портрета) найден и исправлен; аудит писателей полный.",
+     "reviewer_role": "Reviewer"
+    },
+    {
+     "type": "test",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md",
+     "artifact_sha256": "bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md#sha256=bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "observation": "tests/test_fts_index_integrity_floor.py (7 тестов): на базе 1defb4e05 — 6 failed / 1 passed (assert 2 == 1 для docsize; assert [1] == [] для stale MATCH; docsize 0 у портрета; ImportError/argparse для inspect/repair/CLI), на кандидате 954a9734e — 7 passed; единственный проходящий на базе — негативный контроль чистой БД. Тест проверяет поведение (счётчики, MATCH, rc CLI), а не реализацию. Поведенческий тест портрета: на базе docsize=0, на кандидате facts==docsize==1 и MATCH находит."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md",
+     "artifact_sha256": "2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md#sha256=2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта-ревью подтвердило: 'rebuild' только в maintenance, в hot-path его нет.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -148,8 +294,37 @@
    "acceptance": "3. Идемпотентный путь проверки/починки в существующей maintenance-обвязке (`manage.py`/`services`), который сообщает расхождение, чинит его и не требует нового демона, планировщика или подсистемы.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md",
+     "artifact_sha256": "bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md#sha256=bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "observation": "inspect_graph_facts_fts / repair_graph_facts_fts в services/memory_rebuild.py + manage.py memory fts-check|fts-repair: без нового демона/планировщика/подсистемы. На проде repair #1 rebuilt=yes, repair #2 rebuilt=no, счётчики не изменились; fts-check rc=1 при расхождении и rc=0 после ремонта."
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "Однократный rebuild на production выполнен DevOps после независимого ревью: before 44249/44249/44269 orphan=20 → after 44249/44249/44249 orphan=0/missing=0; повторный fts-repair — rebuilt=no (идемпотентность). Пользовательские данные не тронуты: graph_facts COUNT=44249, MAX(id)=45040, SUM(LENGTH(fact))=3027629 до и после; PRAGMA integrity_check=ok; MATCH 304/266. DDL Δ=0, user_version=49 без изменений.",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md",
+     "artifact_sha256": "2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md#sha256=2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта-ревью независимо проверило CLI rc и идемпотентность.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -164,8 +339,29 @@
    "acceptance": "4. Однократный rebuild на production выполняется DevOps после ревью; до/после фиксируются счётчики `graph_facts`, FTS-вида и `docsize`, `integrity_check` = ok, MATCH-запросы работают, пользовательские данные не затронуты.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "Однократный rebuild на production выполнен DevOps после независимого ревью: before 44249/44249/44269 orphan=20 → after 44249/44249/44249 orphan=0/missing=0; повторный fts-repair — rebuilt=no (идемпотентность). Пользовательские данные не тронуты: graph_facts COUNT=44249, MAX(id)=45040, SUM(LENGTH(fact))=3027629 до и после; PRAGMA integrity_check=ok; MATCH 304/266. DDL Δ=0, user_version=49 без изменений.",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md",
+     "artifact_sha256": "2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md#sha256=2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта-ревью подтвердило code-only откат и DDL 0 для production-этапа.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -180,8 +376,36 @@
    "acceptance": "5. Регрессионный тест покрывает причину и не является тавтологией: он падает на старом коде и проходит на исправленном; отдельно проверяется негативный контроль (нет расхождения при чистой базе).",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md",
+     "artifact_sha256": "bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/audit-followup.md#sha256=bcf933d10d74b2fe09d0cf114c21be296d1b885cdc82d2bf665b9af443d0a63a",
+     "observation": "tests/test_fts_index_integrity_floor.py (7 тестов): на базе 1defb4e05 — 6 failed / 1 passed (assert 2 == 1 для docsize; assert [1] == [] для stale MATCH; docsize 0 у портрета; ImportError/argparse для inspect/repair/CLI), на кандидате 954a9734e — 7 passed; единственный проходящий на базе — негативный контроль чистой БД. Тест проверяет поведение (счётчики, MATCH, rc CLI), а не реализацию."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md",
+     "artifact_sha256": "a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md#sha256=a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "observation": "Ревьюер независимо воспроизвёл RED/GREEN: 6 failed / 1 passed на базе 1defb4e05 и 7 passed на afaac3e58; подтверждены два разных класса расхождения (счётчики/orphan и токены/MATCH) и негативный контроль; 25 профильных файлов база→кандидат дали 6 новых поведенческих проверок без смены статуса посторонних тестов.",
+     "reviewer_role": "Reviewer"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md",
+     "artifact_sha256": "84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md#sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d878, 2.58.261); FTS-файлы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py побайтово подтверждены ревьюером и не менялись в c0db22aa9 (2.58.262).",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    }
+   ],
    "verification_tier": "engineering"
   },
   {
@@ -196,9 +420,59 @@
    "acceptance": "6. Никаких массовых миграций, удаления столбцов, переписывания схемы и новых метрик/гейтов; объём ограничен FTS-целостностью и её проверкой.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md",
+     "artifact_sha256": "a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md#sha256=a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5",
+     "observation": "Независимое ревью среза (ревьюер — отдельный Reviewer): финальный tip afaac3e5845c3c6f96c9d7b10a03e0e81da147ee, продуктовый код 954a9734e/534c3c5c5; те же blob'ы входят в c0db22aa9. Итоговый вердикт артефакта — APPROVED_FOR_RELEASE_PREPARATION; финальный VERIFIED ревьюер оставлял за production-этапом, который выполнен в 2.58.261. §1: в diff 1defb4e05..afaac3e58 нет CREATE/ALTER/DROP TABLE, CREATE INDEX, PRAGMA user_version.",
+     "reviewer_role": "Reviewer"
+    },
+    {
+     "type": "review",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md",
+     "artifact_sha256": "2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md#sha256=2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517",
+     "observation": "Фактический вердикт артефакта — APPROVED_FOR_DEPLOY по продуктовому дереву 534c3c5c53c183ebbd43894aaf5fdf489f300cd7 (= f0dc7d87841a6f3089fb4153474768f34c567e22, 2.58.261). Ревьюер побайтово подтвердил blob'ы manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py и tests/test_fts_index_integrity_floor.py; в c0db22aa9 эти файлы не менялись (diff f0dc7d878..c0db22aa9 затрагивает только config/settings.py среди FTS-файлов). Дельта-ревью независимо: git diff migrations/ и services/pg_db.py = 0 файлов.",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved for controlled deployment"
+    },
+    {
+     "type": "production",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md",
+     "artifact_sha256": "f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "ref": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md#sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+     "observation": "Прод подтвердил DDL Δ=0: user_version=49 до/после, tables 131 / indexes 196, changed_migrations_or_pg_db=[]; откат code-only. Массовых миграций и переписывания схемы не было.",
+     "deployed_commit": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+     "release": "2.58.261"
+    }
+   ],
    "verification_tier": "engineering"
   }
- ]
+ ],
+ "deployed_version": "2.58.262",
+ "release_binding": {
+  "release": "2.58.261",
+  "deployed_sha": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+  "deployed_version": "2.58.261",
+  "product_sha": "534c3c5c53c183ebbd43894aaf5fdf489f300cd7",
+  "previous_sha": "7b68bd25d6f35df23695090c9a049c1173210987",
+  "previous_version": "2.58.260",
+  "current_production_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+  "current_production_version": "2.58.262",
+  "current_production_contains_fix": true,
+  "candidate_binding_note": "candidate_commit/deployed_commit карты = c0db22aa9 (текущий прод 2.58.262, содержит фикс). Фикс выложен в 2.58.261 @ f0dc7d878; FTS-файлы (manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py, tests/test_fts_index_integrity_floor.py) побайтово идентичны в f0dc7d878 и c0db22aa9 — единственное изменение среди этих файлов в 2.58.262 — строка APP_VERSION в config/settings.py; поэтому candidate-bound evidence ревью и прод-проверок применимо к c0db22aa9.",
+  "reviews": {
+   "slice_review": "plans/features/p0-fts-index-integrity-01/evidence/2026-11-28/review/review-r1.md sha256=a9f57fa6b1e4d39cbd9d7cf4ad89c0f258dfc0eabcea9ae805e01f29e96959d5 (APPROVED_FOR_RELEASE_PREPARATION)",
+   "deploy_delta_r1b": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1b/review-r1.md sha256=84c5cddfcc2bc994f43db15b42fed33d8b20f047f46adffbc3ef18ebf3a377d8 (APPROVED_FOR_DEPLOY)",
+   "deploy_delta_r1c": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/review-r1c/review-r1.md sha256=2a63f1fbfe659a8157699fbd90c164f76e8bdab829ea0e43a76b9892a20cc517 (APPROVED_FOR_DEPLOY)"
+  },
+  "postdeploy_evidence": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
+  "note": "Фикс выложен релизом 2.58.261 (f0dc7d878); текущий прод c0db22aa9 = 2.58.262 содержит его без изменений FTS-файлов."
+ }
 }

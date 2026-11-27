@@ -7639,7 +7639,7 @@
   },
   {
    "id": "p0-fts-index-integrity-01",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "title": "Целостность FTS5-индекса базы: устранение рассогласования docsize и восстановление",
    "source_path": "plans/features/fc-trust-01/evidence/release-2.58.259/postdeploy-2.58.259.md",
    "source_sha256": "B9D2CD369D02E809EACD51784060AE95F38ECA0F0D237E5492B7E3F769ECB8DC",
@@ -7654,9 +7654,18 @@
    "blocked_by": [],
    "position_status": "admitted",
    "blocker_sources": {},
-   "execution_state": "queued",
+   "execution_state": "completed",
    "position_basis": "Latent data-integrity defect in the memory/RAG search path found by the 2.58.259 post-deploy check; P1 because MATCH still works and no user-visible failure is proven yet.",
-   "queue_note": "Discovered by an agent check; no owner input required and no owner QA assigned."
+   "queue_note": "2026-11-28: 10/10 required rows VERIFIED with candidate-bound evidence; release gate stage=release inventory=12 manual=0 scoped=10 errors=0 (evidence plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/gate-release.txt). The fix shipped in 2.58.261 @ f0dc7d878 and the current production c0db22aa9 (2.58.262) contains it unchanged (git diff f0dc7d878..c0db22aa9 over manage.py, services/database.py, services/dossier_rebuild_jobs.py, services/memory_rebuild.py and the FTS test is empty). Required proof: deterministic RED on 1defb4e05 (6 failed / 1 passed), GREEN 7 passed on the candidate, one-off production rebuild before 44249/44249/44269 orphan=20 -> after 44249/44249/44249 orphan=0 with integrity_check=ok and an idempotent second repair rebuilt=no, graph_facts COUNT/MAX/SUM unchanged, DDL 0. Honest limitation: the read-only run before the repair reported orphan_docsize=20 rather than the literal malformed-inverted-index text, and the historical 20 rows are not retrospectively attributed; they were closed by the one-off rebuild.",
+   "progress": {
+    "verified_rows": 10,
+    "review_rows": 0,
+    "ready_for_live_rows": 0,
+    "pending_rows": 0,
+    "total_rows": 10,
+    "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+    "deployed_version": "2.58.262"
+   }
   },
   {
    "id": "p0-row-media-marker-nameerror-01",

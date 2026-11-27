@@ -1601,8 +1601,8 @@
       "req_id": "FCT-022",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Явный `фактчек` по Reply, пересылке, caption, ссылке, видео, альбому или связанной реплике восстанавливает реальный предмет проверки и не отказывает из-за поверхностного отсутствия подходящего текста.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2080,8 +2080,8 @@
       "req_id": "FCT-101",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Целевая публикация разбирается по реальным Telegram-якорям (chat_id, tg_message_id, reply_to, forwarded origin, URL, caption, альбом, provenance медиа-элемента), а не по ближайшей новости с общими словами.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2132,8 +2132,8 @@
       "req_id": "FCT-102",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Явная команда `фактчек` работает как раньше, а произвольная человеческая просьба о проверке обрабатывается смысловым L1 без новых обязательных слов и без нового набора регулярок.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2184,8 +2184,8 @@
       "req_id": "FCT-103",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Reply на реплику с намёком или местоимением разрешается в оригинальную публикацию через существующий контекст, и ответ о чужом видео/цели не воспроизводится.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2229,8 +2229,8 @@
       "req_id": "FCT-104",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Если тезис содержится в caption или теле пересылки, сбой распознавания картинки ограничивает только медиа-часть, а текстовая атрибуция проверяется.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2281,8 +2281,8 @@
       "req_id": "FCT-105",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Отсутствие подписи не превращается в отсутствие тезиса, пока Media Ready/Vision не завершены: ожидающее намерение сохраняется, при окончательной недоступности отказ честный и относится только к медиа-части.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -2326,8 +2326,8 @@
       "req_id": "FCT-106",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Публичная персона и одноимённый участник чата различаются: участник сопоставляется по UID, совпадение строки имени не создаёт связь, и ник не становится подтверждением публичного заявления.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -3596,8 +3596,8 @@
       "req_id": "FCT-701",
       "slice": "FCT-S2-TARGET",
       "acceptance": "Учитывается весь альбом с индивидуальными якорями и порядком сообщений, а текст, скрин или изображение с повтором одного тезиса считается одним claim, а не тремя независимыми доказательствами.",
-      "live_required": false,
-      "live_when": "preprod",
+      "live_required": true,
+      "live_when": "postdeploy",
       "status": "READY_FOR_LIVE",
       "evidence": [
         {
@@ -5358,4 +5358,4 @@
     "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
     "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
   }
-}
+}

@@ -1,0 +1,43 @@
+# FC-TRUST-01 — починка схемы postrelease_wait и plan gate (2026-11-28)
+
+Исправлены только метаданные 8 строк S2, у которых уже был объект `postrelease_wait`
+и статус READY_FOR_LIVE, но `live_required=false` / `live_when=preprod`, из-за чего
+`future_observation()` не признавал их пост-релизными и гейт выдавал `invalid postrelease_wait`:
+`FCT-022`, `FCT-101`, `FCT-102`, `FCT-103`, `FCT-104`, `FCT-105`, `FCT-106`, `FCT-701`
+
+Изменено в каждой строке: `live_required: false -> true`, `live_when: "preprod" -> "postdeploy"`.
+Смысл требования, acceptance, evidence, status, postrelease_wait (reason/trigger/next_check/owner/contract_ref),
+слайс и зависимости не менялись. Map-level `candidate_commit` (1defb4e05, S3 evidence) не перепривязан:
+перепривязка к master HEAD без S4-кандидата обесценила бы уже привязанные S3-доказательства.
+
+## plan gate BEFORE
+
+```
+command: python <GLOBAL_CONFIG>/tools/requirements_gate.py check --map plans/features/fc-trust-01/requirements-map.json --stage plan --repo <canonical-root>
+exit_code: 1
+FAIL: FCT-022: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-101: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-102: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-103: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-104: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-105: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-106: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+FAIL: FCT-701: invalid postrelease_wait; only explicit postdeploy observations may be deferred
+stage=plan inventory=161 manual=47 scoped=0 errors=8
+```
+
+## plan gate AFTER
+
+```
+command: python <GLOBAL_CONFIG>/tools/requirements_gate.py check --map plans/features/fc-trust-01/requirements-map.json --stage plan --repo <canonical-root>
+exit_code: 0
+stage=plan inventory=161 manual=47 scoped=0 errors=0
+```
+
+## S4 dispatch facts (read-only)
+
+- S4 `FCT-S4-EVIDENCE-VERDICT`: 15 required-строк, все PENDING (плюс дубли по req_id в additional_requirements).
+- Зависимости графа: S4 depends_on FCT-S2-TARGET и FCT-S3-RETRIEVAL; транзитивно через них — FCT-S1-CONTRACT.
+- Открыто в зависимостях: S2 — FCT-314, FCT-191 PENDING (+8 строк READY_FOR_LIVE с пост-релизным наблюдением);
+  S3 — FCT-301, FCT-303, FCT-013, FCT-192 PENDING; S1 — 14 contract-строк PENDING.
+- Поэтому S4 пока НЕ диспатчится: сначала должны быть закрыты контракт S1 и оставшиеся строки S2/S3.
