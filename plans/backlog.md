@@ -3142,3 +3142,13 @@ From `plans/features/unified-reply/evidence/p0-goal-media-review-r2.md` (sha256 
 - `SFC-13-03` evidence cites `provider_unavailable=28` and `budget_exhausted=0` which are absent from its own `journal-7d.md`; the counts must be confirmed or removed. BACKLOG until reconciled.
 - `SXR-L8-01` evidence has an internal rollup contradiction and a 134668 vs 134672 count difference for I1; the I4 wording "zero unmapped in window" must be scoped to the two I4 events because 9 unmapped came from other producers.
 - Production holds no real saved numeric `limits.factcheck_*` overrides (all `sources=default`), so any check that depends on "a saved budget exists but is not enforced" cannot be observed in production without writing settings. This is a structural limitation of evidence-only verification for SFC-5-10 and SFC-12-07, to be recorded honestly rather than simulated.
+
+## Self-diag D6 implementation notes (2026-11-27)
+
+- Browser Use MCP was unavailable during the UI check (no automation Chrome on CDP 9222); Playwright with the installed Chrome channel plus a
+  manual Brave read were used instead. Not a defect of the candidate; note for the UI-verification tooling.
+- Windows env-flake `WinError 6` in subprocess-based tests appears when mixed suites run together; isolated per-file runs of base and candidate
+  are identical. Treat as a harness artifact, not a regression.
+- The D6-19 hypothesis share has no producer anywhere in the codebase (the collector only emits observed/correlated/not_checked); it is an honest
+  park until someone decides to classify Writer output. Do not fabricate it.
+
