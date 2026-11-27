@@ -168,3 +168,24 @@ Windows `WinError 6` (невалидный унаследованный stdin). 
 
 Авторство восстановительного хвоста — Orchestrator, поэтому независимое ревью обязательно: ревьюер не
 является автором изменения.
+
+## Проверки Builder после восстановления (итоговый tip `815087f78`)
+
+Оригинальная сессия Builder возобновлена; ниже — фактически выполненные на итоговом tip проверки,
+закрывающие то, что в дополнении выше помечено как не перепроверенное.
+
+- **Итоговый tip:** `815087f784a3a3c3988a8c33d041342d91ef5705` (`fix/selfdiag-golden-cli`), worktree
+  чистый (`git status --porcelain` пуст), база `aa4e9098a`.
+- **RED на финальной редакции теста** (дискриминирующая проверка в одноразовом detached-worktree на
+  `aa4e9098a` с побайтно скопированным тестом, без правки бутстрапа):
+  `1 failed in 5.63s`, `assert 2 == 0`, stderr `self-diag golden: metadata error: golden set import
+  failed: ModuleNotFoundError`.
+- **GREEN на `815087f78`:** четыре затронутых набора (`test_record_self_diag_golden.py`,
+  `test_self_diag_golden.py`, `test_self_diag_analytics_sources.py`, `test_self_diag_samples.py`) —
+  `59 passed in 10.69s`; отдельно `test_record_self_diag_golden.py` — 4 passed.
+- **Base-red parity на `815087f78`** (те же 8 файлов из `d6-implementation-2026-11-27/base-red-compare.json`):
+  `10 failed, 170 passed in 16.07s`; все 10 имён входят в зафиксированные 12, новых красных нет.
+  Два `TestTelegramSendWrappers::test_send_rich_message_*` в этом окружении проходят — environment-
+  зависимость исходного base-red, не связанная с правкой (см. раздел выше).
+- **Сквозной CLI на `815087f78`:** те же три формы запуска (plain-путь из чужого cwd, plain-путь из
+  корня, `-m`) — `rc=0`, `cases=37 passed=37 failed=0 ... false_diagnosis=0`.
