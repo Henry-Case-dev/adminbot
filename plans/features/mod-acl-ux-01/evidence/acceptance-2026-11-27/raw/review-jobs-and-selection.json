@@ -1,0 +1,411 @@
+{
+ "observed_at_utc": "2026-11-27T08:38:44Z",
+ "restart_epoch": 1795764632,
+ "jobs": [
+  {
+   "job_id": "924a61b3",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795768235,
+   "finished_at": 1795768486,
+   "before_restart": false,
+   "cursor_feedback_rowid": 9200,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113772,
+   "semantic_watermark": 2441533,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 153269,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 3,
+    "semantic_selected": 1028,
+    "semantic_extracted": 118,
+    "semantic_candidates": 62,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 1,
+    "lesson_candidates": 18
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "bd39d58c",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795767335,
+   "finished_at": 1795767356,
+   "before_restart": false,
+   "cursor_feedback_rowid": 9138,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113672,
+   "semantic_watermark": 2441530,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 152189,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 6,
+    "semantic_selected": 5,
+    "semantic_extracted": 2,
+    "semantic_candidates": 1,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 0,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 0,
+    "lesson_candidates": 3
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "47258345",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795766435,
+   "finished_at": 1795766460,
+   "before_restart": false,
+   "cursor_feedback_rowid": 9137,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113572,
+   "semantic_watermark": 2441524,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 152189,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 5,
+    "semantic_selected": 110,
+    "semantic_extracted": 1,
+    "semantic_candidates": 0,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 0,
+    "lesson_candidates": 3
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "f0f0fffe",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795765535,
+   "finished_at": 1795766062,
+   "before_restart": false,
+   "cursor_feedback_rowid": 9074,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113472,
+   "semantic_watermark": 2441519,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 152189,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 13,
+    "semantic_selected": 2913,
+    "semantic_extracted": 321,
+    "semantic_candidates": 162,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 3,
+    "lesson_candidates": 46
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "cc07f49a",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795763817,
+   "finished_at": 1795764155,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8974,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113372,
+   "semantic_watermark": 2441506,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 148949,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 2,
+    "semantic_selected": 1187,
+    "semantic_extracted": 155,
+    "semantic_candidates": 70,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 3,
+    "lesson_candidates": 22
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "a7c5aca1",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795762917,
+   "finished_at": 1795762926,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8902,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113272,
+   "semantic_watermark": 2441504,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 147629,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 5,
+    "semantic_selected": 5,
+    "semantic_extracted": 2,
+    "semantic_candidates": 1,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 0,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 0,
+    "lesson_candidates": 2
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "ce641c7f",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795762017,
+   "finished_at": 1795762491,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8869,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113172,
+   "semantic_watermark": 2441499,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 147629,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 2,
+    "semantic_selected": 2370,
+    "semantic_extracted": 245,
+    "semantic_candidates": 132,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 2,
+    "lesson_candidates": 50
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "9545115f",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795761117,
+   "finished_at": 1795761201,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8769,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 113072,
+   "semantic_watermark": 2441497,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 145108,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 6,
+    "semantic_selected": 223,
+    "semantic_extracted": 11,
+    "semantic_candidates": 6,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 0,
+    "lesson_candidates": 5
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "b1bde1fa",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795760217,
+   "finished_at": 1795760421,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8763,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 112972,
+   "semantic_watermark": 2441491,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 144988,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 15,
+    "semantic_selected": 621,
+    "semantic_extracted": 73,
+    "semantic_candidates": 33,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 1,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 1,
+    "lesson_candidates": 11
+   },
+   "stage": "partial",
+   "reasons": null
+  },
+  {
+   "job_id": "06f694e9",
+   "status": "completed",
+   "reason_code": null,
+   "error_code": null,
+   "attempt": 1,
+   "created_at": 1795759317,
+   "finished_at": 1795759328,
+   "before_restart": true,
+   "cursor_feedback_rowid": 8730,
+   "cursor_event_rowid": 575211,
+   "cursor_message_rowid": 112872,
+   "semantic_watermark": 2441476,
+   "semantic_cursors": {
+    "semantic_cursor:-1002661910336": 144388,
+    "semantic_cursor:5885953495": 2415180,
+    "semantic_cursor:-1004482340693": 2441365,
+    "semantic_cursor:1313107079": 2409611
+   },
+   "counters": {
+    "capture_write_failures": 0,
+    "semantic_scanned": 17,
+    "semantic_selected": 11,
+    "semantic_extracted": 2,
+    "semantic_candidates": 0,
+    "semantic_llm_unavailable": 0,
+    "semantic_parse_invalid": 0,
+    "semantic_write_failures": 0,
+    "semantic_truncated": 0,
+    "lesson_candidates": 1
+   },
+   "stage": "partial",
+   "reasons": null
+  }
+ ],
+ "chats": [
+  {
+   "chat_id": -1002661910336,
+   "c": 2103046,
+   "last_ts": 1795768686
+  },
+  {
+   "chat_id": -1004482340693,
+   "c": 16043,
+   "last_ts": 1795740657
+  },
+  {
+   "chat_id": 5885953495,
+   "c": 203,
+   "last_ts": 1794984708
+  },
+  {
+   "chat_id": 1313107079,
+   "c": 9,
+   "last_ts": 1794737934
+  },
+  {
+   "chat_id": 42115912,
+   "c": 4,
+   "last_ts": 1788254828
+  },
+  {
+   "chat_id": 134812796,
+   "c": 3,
+   "last_ts": 1792853429
+  }
+ ],
+ "messages_after_restart": [
+  {
+   "chat_id": -1002661910336,
+   "c": 32
+  }
+ ],
+ "max_message_rowid": [
+  {
+   "m": 2441545
+  }
+ ],
+ "selection_probe": {
+  "chats": [
+   {
+    "chat_id": -1002661910336,
+    "selected": 0,
+    "reason_code": "retrieval_empty",
+    "excluded_reasons": {
+     "no_relevant_memory": 21
+    },
+    "block_chars": 0,
+    "block_has_header": false
+   }
+  ],
+  "candidate_lessons": [
+   {
+    "lesson_id": "85770c2c147c4d7b877c3c1d049ff350",
+    "status": "candidate"
+   }
+  ],
+  "candidate_in_active_pool": false
+ },
+ "process_check": "1"
+}

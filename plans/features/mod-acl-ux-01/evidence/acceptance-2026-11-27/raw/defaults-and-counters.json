@@ -1,0 +1,35 @@
+{
+ "observed_at_utc": "2026-11-27T08:51:28Z",
+ "initdata_no_rights": "<redacted:245 bytes>",
+ "initdata_len": 245,
+ "hot": {
+  "memory.experience_learning_enabled": "<default>",
+  "memory.experience_review_cadence": "<default>",
+  "flags.summary_enabled": "<default>",
+  "memory.dream_enabled": "<default>",
+  "memory.nostalgia_enabled": "<default>",
+  "random.primary_provider": "<default>",
+  "random.fallback_enabled": "<default>",
+  "flags.initiative_enabled": "<default>"
+ },
+ "user_version": [
+  {
+   "user_version": 49
+  }
+ ],
+ "lessons_active_by_chat": [
+  {
+   "scope_chat_id": -1002661910336,
+   "c": 174
+  },
+  {
+   "scope_chat_id": -1004482340693,
+   "c": 1
+  }
+ ],
+ "apps": [
+  {
+   "c": 0
+  }
+ ]
+}
