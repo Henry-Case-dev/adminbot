@@ -3183,3 +3183,6 @@ Non-blocking, recorded after the independent NEXT-03 confirmation:
 - `N03-F4`: `MANIFEST.sha256` in that evidence directory is stale for `index.md` after later appends.
 - `N03-F5`: the claim that the controlled artifacts contain no message/fact texts is false — both JSONs include `block` with fact texts (1323/2227 chars). A correction note was appended to the evidence; treat those files as containing conversation fragments.
 
+## Golden CLI defect resolved (2026-11-27, release 2.58.256)
+
+`python scripts/record_self_diag_golden.py` now runs from the repo root, from an unrelated directory and via `-m` (all rc=0, 37/37, no extra production event). The bootstrap and the Windows-stable test are deployed; the finding above stays as history only.

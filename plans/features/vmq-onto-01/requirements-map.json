@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
  "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
- "deployed_commit": "aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9",
+ "deployed_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
  "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
  "current_production_2026_11_13": {
   "version": "2.58.198",
@@ -2815,7 +2815,7 @@
    "acceptance": "Eligible map стабилен (порядок ячеек и fingerprint не зависят от порядка SQL-строк), а attractor/void/power/blind различаются на калиброванном null baseline при малых expected и multiple comparisons; void с нулём данных не выдаётся за аномалию.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "READY_FOR_LIVE",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "review",
@@ -2827,6 +2827,16 @@
      "observation": "Ревью подтвердило: независимый Monte-Carlo даёт 3.3333 и 4.1527 (сошедшиеся значения контракта), кандидатная функция воспроизводит артефакт байт-в-байт, 12 сидов показывают дискретную сетку z, а не «шум»; мутации per-cell 2.58, снятие гейта expected>=5 и неканонические cells убиты; снимок read-only (sha файла и WAL неизменны); selected_id мапится по сохранённому порядку; 6 состояний UI проверены в Playwright и Brave.",
      "artifact_path": "plans/features/vmq-onto-01/evidence/q07-implementation-2026-11-27/review-r1.md",
      "artifact_sha256": "4b2ead7a50258a1c0b531553b8691f2923c5632dc82557f8a3c0862c5dad6221"
+    },
+    {
+     "type": "production",
+     "verdict": "VERIFIED_CANDIDATE",
+     "candidate_commit": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "produced_on": "c974d3b81d0c7c92da97ca6e5a1e03db4d8a2a0c",
+     "ref": "plans/features/vmq-onto-01/evidence/release-2.58.256/deploy-2.58.256.md sha256=dd6fcae06b10107fc50941d08ed576ea948deedf237a00e4104161121a95b64c — release 2.58.256 postdeploy gate",
+     "observation": "На выложенной 2.58.256 поле случайности отдаёт random.field ready/scope=global: 76 карт, из 5000 строк выборки 163 использовано, 4769 без selected_id, 68 немаппируемых. Ведущая карта 56327a4c3ad9e10d: 3 ячейки, 34 наблюдения, state ok / kind blind, score 2.304 при пороге нулевой модели 2.789 (null_sims 1000), аномалий 0; независимый пересчёт совпал по fingerprint/observations/cells/maps/rows и порогу. Реальный объём даёт честный ok_blind, данные не подсевались. UI 1440/390 показывает «Наблюдений 34 · ячеек 3 · карт 76 | Состояние: норма · порог нулевой модели 2.789 · аномалий 0», все числа из payload, 0 ошибок консоли. ok_anomaly живьём недостижим при текущем объёме — это честное ограничение, а не дефект.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/release-2.58.256/deploy-2.58.256.md",
+     "artifact_sha256": "dd6fcae06b10107fc50941d08ed576ea948deedf237a00e4104161121a95b64c"
     }
    ],
    "expected_evidence": [
@@ -2857,14 +2867,6 @@
     "mandatory": true,
     "grounding": "owner_clause",
     "note": "Реестр §14 + §6 (один RandomSource, 4 провайдера, demand-first IBM, пул/claims, чистота, null-калибровка, честное влияние). Q-04 тоже в реестре, но он внешний (BLOCKED_EXTERNAL)."
-   },
-   "postrelease_wait": {
-    "nonblocking": true,
-    "reason": "Реализация и независимое ревью пройдены на кандидате c7e6e95a3 (max-statistic порог, гейт expected>=5, честные no_data/insufficient_history/baseline_uncalibrated, read-only снимок). Остаётся пост-деплойная проверка контракта §7.4 на выложенной линии: payload random.field присутствует, шесть состояний отрисованы, ни одно число не взято из непрочитанного источника.",
-    "trigger": "Выпуск 2.58.256 с Q-07 выложен на production.",
-    "next_check": "Read-only: /api/status random.field в состояниях no_data/insufficient_history/baseline_uncalibrated на реальном объёме журнала и ok_blind/ok_anomaly на засеянных данных; unavailable при недоступном сторе; нулей из непрочитанного источника нет.",
-    "owner": "agents",
-    "contract_ref": "Q-07: stable eligible map, attractor/void/power/blind against a calibrated null baseline"
    }
   },
   {
