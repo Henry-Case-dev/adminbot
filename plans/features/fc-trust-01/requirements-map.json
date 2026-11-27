@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+ "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
  "deployed_commit": "4cdd72e17ef418c3901497dcce717d53bda1a62f",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -907,21 +907,28 @@
    "source_excerpt": "В каждой существенной части `ClaimUnit` сохранять **утверждение, субъект, действие/отношение, объект, количественную метрику и единицу, отрицание, временной период, предполагаемого автора, тип утверждения, anchor источника и provenance**. П",
    "current_task_line": 10828,
    "disposition": "required",
-   "reason": "Contract gap: ClaimUnit lacks subject/predicate/object/negation/author/anchor/provenance; anchors live separately in RetrievalPlan",
    "req_id": "FCT-112",
    "slice": "FCT-S1-CONTRACT",
    "acceptance": "ClaimUnit каждой существенной части содержит утверждение, субъект, действие/отношение, объект, метрику с единицей, отрицание, временной период, предполагаемого автора, тип утверждения, anchor источника и provenance; неизвестное остаётся unknown.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
+     "type": "test",
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "artifact_sha256": "f2e2e6431e206979e2c385e8bbe87f9aef7347a7eed249e7cb2d72468a6145d5",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "observation": "Builder evidence including the RV-S1-01 narrow fix: anchor source is carried from the anchor map, literal tests, RED on 56e3d1240 (assert \"\" == \"user_request\"), GREEN on the candidate."
+    },
+    {
      "type": "review",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "artifact_sha256": "699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "observation": "Architect contract freeze on the deployed product c0db22aa9 (2.58.262): the actual call chain, the shared contract types and the single-stream invariants were inspected against the deployed blobs (master product files are older and were not used). Contract gap recorded with the exact location and the minimal additive fix for the S4 builder."
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings."
     }
    ],
    "covered_by": [
@@ -1933,7 +1940,7 @@
    "source_text_sha256": "e7f26cf7e1c856eafa843601f7875e8192d07e7a58a886fafe854f0f40aef2db",
    "source_excerpt": "- «Политик предложил X» (проверка атрибуции публичного заявления).",
    "disposition": "required",
-   "reason": "Contract gap: no single assertion-kind axis across the four owner assertion types; only partial mechanisms exist",
+   "reason": "Structural axis (closed set, structural assignment, propagation to <claim_parts> and parts[], downgrade on unknown) is implemented and reviewed; automatic decision_status/normative_state_on_date needs a semantic source, which the owner forbids deriving from words or names, so it stays REVIEW for S4.",
    "req_id": "FCT-113",
    "slice": "FCT-S1-CONTRACT",
    "acceptance": "Четыре типа утверждения различаются и не смешиваются: атрибуция публичного заявления, статус решения, нормативное состояние на дату и содержимое изображения.",
@@ -1942,12 +1949,20 @@
    "status": "REVIEW",
    "evidence": [
     {
+     "type": "test",
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "artifact_sha256": "f2e2e6431e206979e2c385e8bbe87f9aef7347a7eed249e7cb2d72468a6145d5",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "observation": "Builder evidence including the RV-S1-01 narrow fix: anchor source is carried from the anchor map, literal tests, RED on 56e3d1240 (assert \"\" == \"user_request\"), GREEN on the candidate."
+    },
+    {
      "type": "review",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "artifact_sha256": "699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "observation": "Architect contract freeze on the deployed product c0db22aa9 (2.58.262): the actual call chain, the shared contract types and the single-stream invariants were inspected against the deployed blobs (master product files are older and were not used). Contract gap recorded with the exact location and the minimal additive fix for the S4 builder."
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
     }
    ],
    "current_task_line": 10830,
@@ -1967,7 +1982,7 @@
    "source_text_sha256": "24472f83fb386d589a20567077f2321c3d7a4d0a77b4b973f2d5ff9a2fd79c7e",
    "source_excerpt": "- «X одобрено» (проверка статуса решения).",
    "disposition": "required",
-   "reason": "Contract gap: no single assertion-kind axis across the four owner assertion types; only partial mechanisms exist",
+   "reason": "Structural axis (closed set, structural assignment, propagation to <claim_parts> and parts[], downgrade on unknown) is implemented and reviewed; automatic decision_status/normative_state_on_date needs a semantic source, which the owner forbids deriving from words or names, so it stays REVIEW for S4.",
    "req_id": "FCT-113",
    "slice": "FCT-S1-CONTRACT",
    "acceptance": "Четыре типа утверждения различаются и не смешиваются: атрибуция публичного заявления, статус решения, нормативное состояние на дату и содержимое изображения.",
@@ -1976,12 +1991,20 @@
    "status": "REVIEW",
    "evidence": [
     {
+     "type": "test",
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "artifact_sha256": "f2e2e6431e206979e2c385e8bbe87f9aef7347a7eed249e7cb2d72468a6145d5",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "observation": "Builder evidence including the RV-S1-01 narrow fix: anchor source is carried from the anchor map, literal tests, RED on 56e3d1240 (assert \"\" == \"user_request\"), GREEN on the candidate."
+    },
+    {
      "type": "review",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "artifact_sha256": "699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "observation": "Architect contract freeze on the deployed product c0db22aa9 (2.58.262): the actual call chain, the shared contract types and the single-stream invariants were inspected against the deployed blobs (master product files are older and were not used). Contract gap recorded with the exact location and the minimal additive fix for the S4 builder."
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
     }
    ],
    "current_task_line": 10831,
@@ -2001,7 +2024,7 @@
    "source_text_sha256": "d15f2a9a869eb125f3e75318b3059570535c2dee0ef612ef6337f2319a483ad7",
    "source_excerpt": "- «Сейчас действует правило Y» (проверка нормативного состояния на дату).",
    "disposition": "required",
-   "reason": "Contract gap: no single assertion-kind axis across the four owner assertion types; only partial mechanisms exist",
+   "reason": "Structural axis (closed set, structural assignment, propagation to <claim_parts> and parts[], downgrade on unknown) is implemented and reviewed; automatic decision_status/normative_state_on_date needs a semantic source, which the owner forbids deriving from words or names, so it stays REVIEW for S4.",
    "req_id": "FCT-113",
    "slice": "FCT-S1-CONTRACT",
    "acceptance": "Четыре типа утверждения различаются и не смешиваются: атрибуция публичного заявления, статус решения, нормативное состояние на дату и содержимое изображения.",
@@ -2010,12 +2033,20 @@
    "status": "REVIEW",
    "evidence": [
     {
+     "type": "test",
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "artifact_sha256": "f2e2e6431e206979e2c385e8bbe87f9aef7347a7eed249e7cb2d72468a6145d5",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "observation": "Builder evidence including the RV-S1-01 narrow fix: anchor source is carried from the anchor map, literal tests, RED on 56e3d1240 (assert \"\" == \"user_request\"), GREEN on the candidate."
+    },
+    {
      "type": "review",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "artifact_sha256": "699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "observation": "Architect contract freeze on the deployed product c0db22aa9 (2.58.262): the actual call chain, the shared contract types and the single-stream invariants were inspected against the deployed blobs (master product files are older and were not used). Contract gap recorded with the exact location and the minimal additive fix for the S4 builder."
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
     }
    ],
    "current_task_line": 10832,
@@ -2035,7 +2066,7 @@
    "source_text_sha256": "78e198523446c1d0c21b3dc36674cef0a89b21cba03f38836cbdbdbdfbeb332a",
    "source_excerpt": "- «Картинка показывает расписание Z» (проверка содержимого изображения).",
    "disposition": "required",
-   "reason": "Contract gap: no single assertion-kind axis across the four owner assertion types; only partial mechanisms exist",
+   "reason": "Structural axis (closed set, structural assignment, propagation to <claim_parts> and parts[], downgrade on unknown) is implemented and reviewed; automatic decision_status/normative_state_on_date needs a semantic source, which the owner forbids deriving from words or names, so it stays REVIEW for S4.",
    "req_id": "FCT-113",
    "slice": "FCT-S1-CONTRACT",
    "acceptance": "Четыре типа утверждения различаются и не смешиваются: атрибуция публичного заявления, статус решения, нормативное состояние на дату и содержимое изображения.",
@@ -2044,12 +2075,20 @@
    "status": "REVIEW",
    "evidence": [
     {
+     "type": "test",
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "artifact_sha256": "f2e2e6431e206979e2c385e8bbe87f9aef7347a7eed249e7cb2d72468a6145d5",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/implementation.md",
+     "observation": "Builder evidence including the RV-S1-01 narrow fix: anchor source is carried from the anchor map, literal tests, RED on 56e3d1240 (assert \"\" == \"user_request\"), GREEN on the candidate."
+    },
+    {
      "type": "review",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "artifact_sha256": "699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md",
-     "observation": "Architect contract freeze on the deployed product c0db22aa9 (2.58.262): the actual call chain, the shared contract types and the single-stream invariants were inspected against the deployed blobs (master product files are older and were not used). Contract gap recorded with the exact location and the minimal additive fix for the S4 builder."
+     "candidate_commit": "c55b0ddb4ac4ec17ecb1acb195557bb9919f5142",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
     }
    ],
    "current_task_line": 10833,
