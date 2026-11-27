@@ -1,0 +1,5 @@
+﻿# pre-existing red comparison (same 33 files, base c0db22aa9 vs candidate a50bcaf6a)
+base_failed=42
+candidate_failed=42
+new_on_candidate:
+fixed_on_candidate:
