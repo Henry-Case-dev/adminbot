@@ -1,0 +1,24 @@
+{
+ "schema": "openworkflow-registry-snapshot-v1",
+ "captured_at": "2026-11-27T22:05:00+12:00",
+ "source": "plans/progress_scope.json#tasks[embed-identity-compat]",
+ "task": {
+  "id": "embed-identity-compat",
+  "status": "PENDING",
+  "execution_state": "active",
+  "queue_position": 8,
+  "priority": "P0",
+  "blocked_by": [],
+  "updated": "2026-11-27T22:05:00+12:00"
+ },
+ "progress": {
+  "verified_rows": 66,
+  "needs_evidence_rows": 4,
+  "blocked_rows": 0,
+  "total_required": 70,
+  "deployed_commit": "e3467ccb787709650af3f493a88861e60ac51684",
+  "deployed_version": "2.58.245",
+  "note": "2026-11-27: 66 rows bound to candidate e3467ccb7 from review 5a394f09 and run-log 06e4f523; IDENT-05/06/CANARY-02 reformulated per owner input 2026-11-24 §1 (6631186c), DEC-07 superseded; remaining: ACC-13 addendum, GOV-07 fresh registry snapshot, MODEL-SWAP-01/02 visual run."
+ },
+ "note": "Read-only snapshot of the live registry entry for EMBED-IDENTITY-COMPAT GOV-07; no product or queue mutation."
+}
