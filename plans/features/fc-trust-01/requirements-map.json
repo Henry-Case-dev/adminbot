@@ -2,8 +2,8 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
- "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+ "candidate_commit": "a50bcaf6ab394d66de40513e64525a748b8729a3",
+ "deployed_commit": "4cdd72e17ef418c3901497dcce717d53bda1a62f",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
  "task_id": "fc-trust-01",
@@ -5466,7 +5466,7 @@
   "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
   "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
  },
- "deployed_version": "2.58.262",
+ "deployed_version": "2.58.263",
  "release_binding": [
   {
    "release": "2.58.262",
@@ -5474,6 +5474,15 @@
    "product_sha": "9d592ac6f",
    "previous": "f0dc7d878",
    "note": "S1 contract freeze bound to the deployed product (evidence plans/features/fc-trust-01/evidence/fct-s1-contract-2026-11-28/contract-freeze.md sha256 699110c81a1e7396b4856c0b5ee110ae7528499f0c5a8351bd659e3c760c9f80). 9 rows VERIFIED, 5 rows REVIEW with a recorded gap; S3 evidence stays bound to its own candidate 1defb4e05 (2.58.259) and the product code is unchanged since then (only APP_VERSION differs)."
+  },
+  {
+   "release": "2.58.263",
+   "deployed_sha": "4cdd72e17",
+   "product_sha": "ed935443e",
+   "product_candidate": "a50bcaf6a",
+   "previous": "c0db22aa9",
+   "version": "2.58.263",
+   "note": "S3/S2 slice released: 4 product files byte-identical to the reviewed a50bcaf6a, bump 29 files/34 occurrences, DDL 0, settings 549->558 (9 new limits.factcheck_* only), tests 201 passed, rollback dry-run rc 0."
   }
  ]
 }

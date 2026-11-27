@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "owner ordered it after both quantum and self-diagnostics",
+   "queue_note": "2026-11-28 2.58.263 @ 4cdd72e17 (product ed935443e): S3/S2 slice released - FCT-301/303/013/314/191 VERIFIED by independent review (216d1d76), FCT-192 stays REVIEW for S4 semantics; 4 product files byte-identical to the reviewed a50bcaf6a, 201 tests, DDL 0, settings 549->558 with only new limits.factcheck_* rows; S1 contract freeze bound 9 VERIFIED / 5 REVIEW (FCT-112 ClaimUnit fields, FCT-113 assertion-kind axis). Release gate for the slice still lists older rows bound to their own candidates and FCT-192 REVIEW; the deployment basis is the independent delta review plus byte identity, recorded in evidence/release-2.58.263/gate-release-s3.txt.",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6494,13 +6494,13 @@
     "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
    },
    "progress": {
-    "verified_rows": 13,
-    "review_rows": 0,
+    "verified_rows": 27,
+    "review_rows": 6,
     "ready_for_live_rows": 8,
-    "pending_rows": 120,
+    "pending_rows": 100,
     "total_rows": 141,
-    "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-    "deployed_version": "2.58.259"
+    "deployed_commit": "4cdd72e17ef418c3901497dcce717d53bda1a62f",
+    "deployed_version": "2.58.263"
    }
   },
   {
