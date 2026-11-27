@@ -1,0 +1,253 @@
+﻿FFFFF.F                                                                  [100%]
+================================== FAILURES ===================================
+____________ test_restore_unique_conflict_leaves_no_orphan_docsize ____________
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_restore_unique_conflict_l0')
+
+    @pytest.mark.asyncio
+    async def test_restore_unique_conflict_leaves_no_orphan_docsize(tmp_path):
+        """FTSI-ACC-01/02 (RED ╨╜╨░ ╨▒╨░╨╖╨╡): ╤Б╨║╤А╤Л╤В╤Л╨╣ DELETE ╨╛╤В `INSERT OR REPLACE`
+        ╨┐╨╛ ╤З╨░╤Б╤В╨╕╤З╨╜╨╛╨╝╤Г UNIQUE `(chat_id, fact, message_timestamp)` ╨╜╨╡ ╨┤╨╛╨╗╨╢╨╡╨╜
+        ╨╛╤Б╤В╨░╨▓╨╗╤П╤В╤М docsize-╤Б╤В╤А╨╛╨║╤Г ╤Г╨┤╨░╨╗╤С╨╜╨╜╨╛╨│╨╛ id."""
+        db = await _db(tmp_path)
+        try:
+            old_id = await db.insert_graph_fact(
+                CHAT, "╨╕╨╝╨┐╨╛╤А╤В╨╜╤Л╨╣ ╤Д╨░╨║╤В ╨┐╤А╨╛ ╤А╨░╨║╨╡╤В╨╛╨╜╨╛╤Б╨╡╤Ж", "history_import", None,
+                message_timestamp=TS)
+            row = await _snapshot_row(db, old_id)
+            row["id"] = 900001          # ╨╜╨╛╨▓╤Л╨╣ id, ╤В╨╛╤В ╨╢╨╡ UNIQUE-╨║╨╗╤О╤З
+            path = tmp_path / "snap_unique.jsonl"
+            _write_snapshot(path, row)
+    
+            restored = await drj.restore_user_snapshot(db, path)
+            assert restored == 1
+    
+            facts = await _scalar(db, "SELECT COUNT(*) FROM graph_facts")
+            docsize = await _scalar(
+                db, "SELECT COUNT(*) FROM graph_facts_fts_docsize")
+            orphan = await _scalar(
+                db, "SELECT COUNT(*) FROM graph_facts_fts_docsize "
+                    "WHERE rowid NOT IN (SELECT id FROM graph_facts)")
+            assert facts == 1
+>           assert docsize == facts            # RED ╨╜╨░ ╨▒╨░╨╖╨╡: 2 != 1
+            ^^^^^^^^^^^^^^^^^^^^^^^
+E           assert 2 == 1
+
+tests\test_fts_index_integrity_floor.py:92: AssertionError
+_______________ test_restore_text_replacement_drops_old_tokens ________________
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_restore_text_replacement_0')
+
+    @pytest.mark.asyncio
+    async def test_restore_text_replacement_drops_old_tokens(tmp_path):
+        """FTSI-ACC-01/02 (RED ╨╜╨░ ╨▒╨░╨╖╨╡): ╨╖╨░╨╝╨╡╨╜╨░ ╤В╨╡╨║╤Б╤В╨░ ╨┐╨╛ PK ╨╜╨╡ ╨┤╨╛╨╗╨╢╨╜╨░ ╨╛╤Б╤В╨░╨▓╨╗╤П╤В╤М
+        ╤Б╤В╨░╤А╤Л╨╡ ╤В╨╛╨║╨╡╨╜╤Л; ╨┐╨╛╤Б╨╗╨╡ ╤Г╨┤╨░╨╗╨╡╨╜╨╕╤П ╤Б╤В╤А╨╛╨║╨╕ ╤Б╤В╨░╤А╤Л╨╣ ╤В╨╡╨║╤Б╤В ╨╜╨╡ ╨╜╨░╤Е╨╛╨┤╨╕╤В╤Б╤П MATCH'╨╡╨╝."""
+        db = await _db(tmp_path)
+        try:
+            fid = await db.insert_graph_fact(
+                CHAT, "╤Б╤В╨░╤А╤Л╨╣ ╤Д╨░╨║╤В ╨┐╤А╨╛ ╤В╤А╨░╨║╤В╨╛╤А", "chat_history", None)
+            row = await _snapshot_row(db, fid)
+            row["fact"] = "╨╜╨╛╨▓╤Л╨╣ ╤Д╨░╨║╤В ╨┐╤А╨╛ ╨║╨╛╨╝╨▒╨░╨╣╨╜"
+            path = tmp_path / "snap_replace.jsonl"
+            _write_snapshot(path, row)
+    
+            await drj.restore_user_snapshot(db, path)
+>           assert await _match_ids(db, "╤В╤А╨░╨║╤В╨╛╤А") == []   # RED ╨╜╨░ ╨▒╨░╨╖╨╡: [fid]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           assert [1] == []
+E             
+E             Left contains one more item: 1
+E             Use -v to get more diff
+
+tests\test_fts_index_integrity_floor.py:114: AssertionError
+_________________ test_clean_database_has_no_fts_discrepancy __________________
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_clean_database_has_no_fts0')
+
+    @pytest.mark.asyncio
+    async def test_clean_database_has_no_fts_discrepancy(tmp_path):
+        """FTSI-ACC-05 (╨╜╨╡╨│╨░╤В╨╕╨▓╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤А╨╛╨╗╤М): ╤И╤В╨░╤В╨╜╤Л╨╡ insert/delete ╨╜╨╡ ╤Б╨╛╨╖╨┤╨░╤О╤В
+        ╤А╨░╤Б╤Е╨╛╨╢╨┤╨╡╨╜╨╕╨╣ тАФ ╤Б╤З╤С╤В╤З╨╕╨║╨╕ ╤Б╤Е╨╛╨┤╤П╤В╤Б╤П, ╨▓╨╕╤Б╤П╤З╨╕╤Е/╨┐╤А╨╛╨┐╤Г╤Й╨╡╨╜╨╜╤Л╤Е ╨╖╨░╨┐╨╕╤Б╨╡╨╣ ╨╜╨╡╤В."""
+>       from services.memory_rebuild import inspect_graph_facts_fts
+E       ImportError: cannot import name 'inspect_graph_facts_fts' from 'services.memory_rebuild' (C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\p0-fts-index-integrity-01-base-2ede1b732db1-fd1d800c\services\memory_rebuild.py)
+
+tests\test_fts_index_integrity_floor.py:132: ImportError
+_________________ test_dossier_portrait_insert_is_fts_indexed _________________
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_dossier_portrait_insert_i0')
+
+    @pytest.mark.asyncio
+    async def test_dossier_portrait_insert_is_fts_indexed(tmp_path):
+        """FTSI-ACC-01 (RED ╨╜╨░ ╨▒╨░╨╖╨╡): ╨┐╤А╤П╨╝╨╛╨╣ INSERT ╨┐╨╛╤А╤В╤А╨╡╤В╨░ ╨▓
+        `activate_dossier_generation` ╨╛╨▒╤Е╨╛╨┤╨╕╨╗ `insert_graph_fact` ╨╕ ╨╜╨╡ ╨┐╨╕╤Б╨░╨╗
+        FTS-╤Б╤В╤А╨╛╨║╤Г тАФ ╤Д╨░╨║╤В ╨╛╤Б╤В╨░╨▓╨░╨╗╤Б╤П ╨▓╨╜╨╡ ╨╕╨╜╨┤╨╡╨║╤Б╨░ (`missing_docsize`, MATCH ╨┐╤Г╤Б╤В)
+        ╨┤╨╛ ╤Б╨╗╨╡╨┤╤Г╤О╤Й╨╡╨╣ ╨░╨║╤В╨╕╨▓╨░╤Ж╨╕╨╕ ╨╕╨╗╨╕ rebuild."""
+        db = await _db(tmp_path)
+        try:
+            await db.db.execute(
+                "INSERT INTO mca_dossier_generations (generation_id, chat_id, "
+                "subject_ref_id, state, extractor_version, created_at) "
+                "VALUES (?,?,?,?,?,?)",
+                ("gen-fts-1", CHAT, 555, "building", "test", TS))
+            await db.db.commit()
+            await db.insert_dossier_staging_item(
+                "gen-fts-1", "portrait", subject_ref_id=555,
+                payload={"target_user": "╨Ь╨░╤А╨╕╤П",
+                         "portrait": "╨Ь╨░╤А╨╕╤П ╨╗╤О╨▒╨╕╤В ╤Г╤В╤А╨╡╨╜╨╜╨╕╨╣ ╨║╨╛╤Д╨╡"},
+                now=TS)
+            out = await db.activate_dossier_generation("gen-fts-1", now=TS)
+            assert out["applied"] == 1
+    
+            fact_id = await _scalar(db, "SELECT id FROM graph_facts")
+            facts = await _scalar(db, "SELECT COUNT(*) FROM graph_facts")
+            docsize = await _scalar(
+                db, "SELECT COUNT(*) FROM graph_facts_fts_docsize")
+>           assert facts == docsize == 1          # RED ╨╜╨░ ╨▒╨░╨╖╨╡: docsize 0 != 1
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           assert 1 == 0
+
+tests\test_fts_index_integrity_floor.py:181: AssertionError
+__________ test_fts_repair_heals_artificial_orphan_and_is_idempotent __________
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_fts_repair_heals_artifici0')
+
+    @pytest.mark.asyncio
+    async def test_fts_repair_heals_artificial_orphan_and_is_idempotent(tmp_path):
+        """FTSI-ACC-03: maintenance ╨╜╨░╤Е╨╛╨┤╨╕╤В ╨╕╤Б╨║╤Г╤Б╤Б╤В╨▓╨╡╨╜╨╜╤Г╤О ╨┐╨╛╤А╤З╤Г, ╤З╨╕╨╜╨╕╤В ╤И╤В╨░╤В╨╜╤Л╨╝
+        `'rebuild'` ╨╕ ╨╜╨╡ ╨┤╨╡╨╗╨░╨╡╤В ╨╜╨╕╤З╨╡╨│╨╛ ╨┐╤А╨╕ ╨┐╨╛╨▓╤В╨╛╤А╨╜╨╛╨╝ ╨╖╨░╨┐╤Г╤Б╨║╨╡."""
+>       from services.memory_rebuild import (
+            inspect_graph_facts_fts,
+            repair_graph_facts_fts,
+        )
+E       ImportError: cannot import name 'inspect_graph_facts_fts' from 'services.memory_rebuild' (C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\p0-fts-index-integrity-01-base-2ede1b732db1-fd1d800c\services\memory_rebuild.py)
+
+tests\test_fts_index_integrity_floor.py:191: ImportError
+________________________ test_cli_fts_check_and_repair ________________________
+
+self = ArgumentParser(prog='manage.py memory', usage=None, description='╨Ф╨╡╤Б╤В╤А╤Г╨║╤В╨╕╨▓╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤Г╤А ╨┐╨░╨╝╤П╤В╨╕: ╨┐╨╡╤А╨╡╤Б╨▒╨╛╤А╨║╨░ ╨┤╨╛╤Б╤М╨╡ (╨┤╨▓╤Г╤Е╤Б╨╗...╨╛ DELETE; ╨▒╨╡╨╖ ╨░╨▓╤В╨╛-╨║╤А╨╛╨╜╨╛╨▓.', formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+args = ['fts-check', '--db', 'C:\\Users\\main\\.config\\opencode\\WorkspaceData\\temp\\intelligence\\adminbot-ccef72c25768\\tmp\\pytest-of-main\\pytest-1829\\test_cli_fts_check_and_repair0\\cli_fts.db']
+namespace = Namespace(memory_command=None)
+
+    def parse_known_args(self, args=None, namespace=None):
+        if args is None:
+            # args default to the system args
+            args = _sys.argv[1:]
+        else:
+            # make sure that args are mutable
+            args = list(args)
+    
+        # default Namespace built from parser defaults
+        if namespace is None:
+            namespace = Namespace()
+    
+        # add any action defaults that aren't present
+        for action in self._actions:
+            if action.dest is not SUPPRESS:
+                if not hasattr(namespace, action.dest):
+                    if action.default is not SUPPRESS:
+                        setattr(namespace, action.dest, action.default)
+    
+        # add any parser defaults that aren't present
+        for dest in self._defaults:
+            if not hasattr(namespace, dest):
+                setattr(namespace, dest, self._defaults[dest])
+    
+        # parse the arguments and exit if there are any errors
+        if self.exit_on_error:
+            try:
+>               namespace, args = self._parse_known_args(args, namespace)
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1924: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2118: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2095: in consume_positionals
+    take_action(action, args)
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1984: in take_action
+    argument_values = self._get_values(action, argument_strings)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2532: in _get_values
+    self._check_value(action, value[0])
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ArgumentParser(prog='manage.py memory', usage=None, description='╨Ф╨╡╤Б╤В╤А╤Г╨║╤В╨╕╨▓╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤Г╤А ╨┐╨░╨╝╤П╤В╨╕: ╨┐╨╡╤А╨╡╤Б╨▒╨╛╤А╨║╨░ ╨┤╨╛╤Б╤М╨╡ (╨┤╨▓╤Г╤Е╤Б╨╗...╨╛ DELETE; ╨▒╨╡╨╖ ╨░╨▓╤В╨╛-╨║╤А╨╛╨╜╨╛╨▓.', formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+action = _SubParsersAction(option_strings=[], dest='memory_command', nargs='A...', const=None, default=None, type=None, choices...'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)}, required=True, help=None, metavar='<╨┐╨╛╨┤╨║╨╛╨╝╨░╨╜╨┤╨░>')
+value = 'fts-check'
+
+    def _check_value(self, action, value):
+        # converted value must be one of the choices (if specified)
+        if action.choices is not None and value not in action.choices:
+            args = {'value': value,
+                    'choices': ', '.join(map(repr, action.choices))}
+            msg = _('invalid choice: %(value)r (choose from %(choices)s)')
+>           raise ArgumentError(action, msg % args)
+E           argparse.ArgumentError: argument <╨┐╨╛╨┤╨║╨╛╨╝╨░╨╜╨┤╨░>: invalid choice: 'fts-check' (choose from 'rebuild-dossiers', 'sanitize-beliefs', 'consolidate', 'audit')
+
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2578: ArgumentError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/main/.config/opencode/WorkspaceData/temp/intelligence/adminbot-ccef72c25768/tmp/pytest-of-main/pytest-1829/test_cli_fts_check_and_repair0')
+capsys = <_pytest.capture.CaptureFixture object at 0x000001D19212CA40>
+
+    def test_cli_fts_check_and_repair(tmp_path, capsys):
+        """FTSI-ACC-03: ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨░╤П maintenance-╨╛╨▒╨▓╤П╨╖╨║╨░ `manage.py memory`.
+        `fts-check` тАФ read-only (rc=1 ╨┐╤А╨╕ ╤А╨░╤Б╤Е╨╛╨╢╨┤╨╡╨╜╨╕╨╕), `fts-repair` тАФ ╨┐╨╛╤З╨╕╨╜╨║╨░
+        (rc=0), ╨┐╨╛╨▓╤В╨╛╤А╨╜╤Л╨╣ `fts-check` тАФ ok, ╨┐╨╛╨▓╤В╨╛╤А╨╜╤Л╨╣ `fts-repair` тАФ no-op."""
+        path = tmp_path / "cli_fts.db"
+        _prepare_cli_db(path)
+    
+>       rc = manage.main(["memory", "fts-check", "--db", str(path)])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_fts_index_integrity_floor.py:273: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+manage.py:1989: in main
+    args = build_parser().parse_args(argv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1891: in parse_args
+    args, argv = self.parse_known_args(args, namespace)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1924: in parse_known_args
+    namespace, args = self._parse_known_args(args, namespace)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2118: in _parse_known_args
+    positionals_end_index = consume_positionals(start_index)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2095: in consume_positionals
+    take_action(action, args)
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2000: in take_action
+    action(self, namespace, argument_values, option_string)
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1263: in __call__
+    subnamespace, arg_strings = parser.parse_known_args(arg_strings, None)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:1926: in parse_known_args
+    self.error(str(err))
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2655: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = ArgumentParser(prog='manage.py memory', usage=None, description='╨Ф╨╡╤Б╤В╤А╤Г╨║╤В╨╕╨▓╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤Г╤А ╨┐╨░╨╝╤П╤В╨╕: ╨┐╨╡╤А╨╡╤Б╨▒╨╛╤А╨║╨░ ╨┤╨╛╤Б╤М╨╡ (╨┤╨▓╤Г╤Е╤Б╨╗...╨╛ DELETE; ╨▒╨╡╨╖ ╨░╨▓╤В╨╛-╨║╤А╨╛╨╜╨╛╨▓.', formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+status = 2
+message = "manage.py memory: error: argument <╨┐╨╛╨┤╨║╨╛╨╝╨░╨╜╨┤╨░>: invalid choice: 'fts-check' (choose from 'rebuild-dossiers', 'sanitize-beliefs', 'consolidate', 'audit')\n"
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+>       _sys.exit(status)
+E       SystemExit: 2
+
+C:\Users\main\AppData\Local\Python\pythoncore-3.12-64\Lib\argparse.py:2642: SystemExit
+---------------------------- Captured stderr call -----------------------------
+usage: manage.py memory [-h] <╨┐╨╛╨┤╨║╨╛╨╝╨░╨╜╨┤╨░> ...
+manage.py memory: error: argument <╨┐╨╛╨┤╨║╨╛╨╝╨░╨╜╨┤╨░>: invalid choice: 'fts-check' (choose from 'rebuild-dossiers', 'sanitize-beliefs', 'consolidate', 'audit')
+=========================== short test summary info ===========================
+FAILED tests/test_fts_index_integrity_floor.py::test_restore_unique_conflict_leaves_no_orphan_docsize
+FAILED tests/test_fts_index_integrity_floor.py::test_restore_text_replacement_drops_old_tokens
+FAILED tests/test_fts_index_integrity_floor.py::test_clean_database_has_no_fts_discrepancy
+FAILED tests/test_fts_index_integrity_floor.py::test_dossier_portrait_insert_is_fts_indexed
+FAILED tests/test_fts_index_integrity_floor.py::test_fts_repair_heals_artificial_orphan_and_is_idempotent
+FAILED tests/test_fts_index_integrity_floor.py::test_cli_fts_check_and_repair
+6 failed, 1 passed in 7.08s
