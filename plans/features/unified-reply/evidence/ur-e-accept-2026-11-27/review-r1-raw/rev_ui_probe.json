@@ -1,0 +1,244 @@
+{
+ "1440x900": {
+  "tabs": [
+   [
+    "overview",
+    "Как бот отвечает",
+    40
+   ],
+   [
+    "inspector",
+    "Что бот видел",
+    40
+   ],
+   [
+    "settings",
+    "Дополнительные настройки",
+    40
+   ],
+   [
+    "synthesizer",
+    "Синтезатор",
+    40
+   ],
+   [
+    "verbalizer",
+    "Вербализатор",
+    40
+   ],
+   [
+    "models",
+    "Модели",
+    40
+   ],
+   [
+    "limits",
+    "Лимиты",
+    40
+   ],
+   [
+    "testing",
+    "Тестирование",
+    40
+   ]
+  ],
+  "tab_count": 8,
+  "overview_cfg_keys": 0,
+  "overflow": [
+   1440,
+   1440
+  ],
+  "strip": [
+   1158,
+   1158,
+   "auto"
+  ],
+  "status_contains": {
+   "Исполняется": true,
+   "Источник: заводское значение": true,
+   "Проверено:": true
+  },
+  "settings": {
+   "cfg_keys": 3,
+   "groups": 2,
+   "text_len": 2366,
+   "overflow": [
+    1440,
+    1440
+   ],
+   "legacy_tz_visible": false
+  },
+  "inspector": {
+   "cfg_keys": 0,
+   "groups": 0,
+   "text_len": 1483,
+   "overflow": [
+    1440,
+    1440
+   ],
+   "legacy_tz_visible": false
+  },
+  "limits": {
+   "cfg_keys": 4,
+   "groups": 1,
+   "text_len": 1931,
+   "overflow": [
+    1440,
+    1440
+   ],
+   "legacy_tz_visible": false
+  },
+  "pageerrors": [],
+  "api_4xx_5xx": [
+   [
+    403,
+    "http://127.0.0.1:8871/api/analytics/viz/activity"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/factcheck/temporal/runs"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/memory/embedding-change"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/oversight/dossier_feed"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/persona/self-model"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/vision/state"
+   ],
+   [
+    503,
+    "http://127.0.0.1:8871/api/chat_lore/chats"
+   ]
+  ]
+ },
+ "390x844": {
+  "tabs": [
+   [
+    "overview",
+    "Как бот отвечает",
+    44
+   ],
+   [
+    "inspector",
+    "Что бот видел",
+    44
+   ],
+   [
+    "settings",
+    "Дополнительные настройки",
+    44
+   ],
+   [
+    "synthesizer",
+    "Синтезатор",
+    44
+   ],
+   [
+    "verbalizer",
+    "Вербализатор",
+    44
+   ],
+   [
+    "models",
+    "Модели",
+    44
+   ],
+   [
+    "limits",
+    "Лимиты",
+    44
+   ],
+   [
+    "testing",
+    "Тестирование",
+    44
+   ]
+  ],
+  "tab_count": 8,
+  "overview_cfg_keys": 0,
+  "overflow": [
+   390,
+   390
+  ],
+  "strip": [
+   936,
+   340,
+   "auto"
+  ],
+  "status_contains": {
+   "Исполняется": true,
+   "Источник: заводское значение": true,
+   "Проверено:": true
+  },
+  "settings": {
+   "cfg_keys": 3,
+   "groups": 2,
+   "text_len": 2406,
+   "overflow": [
+    390,
+    390
+   ],
+   "legacy_tz_visible": false
+  },
+  "inspector": {
+   "cfg_keys": 0,
+   "groups": 0,
+   "text_len": 1401,
+   "overflow": [
+    390,
+    390
+   ],
+   "legacy_tz_visible": false
+  },
+  "limits": {
+   "cfg_keys": 4,
+   "groups": 1,
+   "text_len": 1849,
+   "overflow": [
+    390,
+    390
+   ],
+   "legacy_tz_visible": false
+  },
+  "pageerrors": [],
+  "api_4xx_5xx": [
+   [
+    403,
+    "http://127.0.0.1:8871/api/analytics/viz/activity"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/factcheck/temporal/runs"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/memory/embedding-change"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/oversight/dossier_feed"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/persona/self-model"
+   ],
+   [
+    403,
+    "http://127.0.0.1:8871/api/vision/state"
+   ],
+   [
+    503,
+    "http://127.0.0.1:8871/api/chat_lore/chats"
+   ]
+  ]
+ }
+}

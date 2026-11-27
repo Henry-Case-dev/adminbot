@@ -1,0 +1,13 @@
+### independent mutation controls (candidate files copied to %TEMP%; product untouched)
+=== mutation: mod_direct tab order overview<->inspector ===
+  throw new AssertionError(obj);
+AssertionError [ERR_ASSERTION]: UR-20.1/UR-BAN-08: ¦¬¦¦TÀ¦-TË¦¦ TÂTÀ¦¬ TÃTÀ¦-¦-¦-TÏ ¦-¦-¦+TÃ¦¬TÏ ¦-¦-TÏ¦¬¦-¦-TË ¦-TËTÂTÌ overview òÆÒ inspector òÆÒ settings, ¦¬¦-¦¬TÃTÇ¦¦¦-¦-: inspector,overview,settings
+exit=1
+=== mutation: label 'Êàê áîò îòâå÷àåò' -> 'Îòâåòû áîòà' (line 1192) ===
+  throw new AssertionError(obj);
+AssertionError [ERR_ASSERTION]: ¦¬¦-¦+¦¬¦¬TÁTÌ TÃTÀ¦-¦-¦-TÏ Të¦+¦¦¦¦TÁTÂ¦-¦¬¦¦T¬ ¦¬¦¬¦-¦¦¦-¦¦¦-¦-
+exit=1
+=== mutation: fixture reply edge m13 addressed_to u5 -> u2 ===
+FAILED tests/test_ur_17_historical_dialog.py::test_reply_edges_resolve_to_the_real_target_author
+FAILED tests/test_ur_17_historical_dialog.py::test_reply_never_targets_the_sender_himself
+2 failed, 6 passed, 2 warnings in 3.23s

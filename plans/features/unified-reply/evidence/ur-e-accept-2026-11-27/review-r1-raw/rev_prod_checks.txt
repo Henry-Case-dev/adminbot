@@ -1,0 +1,12 @@
+=== HOST/RELEASE ===
+9516c912554bb1062f62a63b6689f418c1cb5425
+APP_VERSION = "2.58.257"
+healthz_unreachable
+=== /tmp/ur-e9-* leftover check (P0-PROD-DISK-01) ===
+none
+COUNT=0
+/dev/vda1        99G   51G   44G  54% /
+=== UR-17 fixture provenance vs prod DB (metadata only) ===
+messages: 23 distinct_human_senders: 5 media: {'text': 16, 'video': 3, 'photo': 4}
+reply_edges: within_window=8 to_pre_window=5 total=13
+bot_outputs: [('initiative_reply', 1)]

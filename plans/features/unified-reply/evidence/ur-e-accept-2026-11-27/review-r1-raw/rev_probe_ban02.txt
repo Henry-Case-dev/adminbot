@@ -1,0 +1,15 @@
+### independent probe: endless fresh-material orchestrator; injected window=131072 via resolve_orchestrator_budget; budgets forced via resolve_chain_limits_for
+=== CANDIDATE aeac505b4 ===
+budgetsON/env-unset/window131072 -> {"calls": 8, "dispatched": 8, "reason": "max_steps", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 8, "ctx_facts": 8}
+budgetsON/env25/window131072 -> {"calls": 25, "dispatched": 25, "reason": "max_steps", "degraded": true, "meta_max_steps": 25, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 25, "ctx_facts": 25}
+budgetsON/env3/window131072 -> {"calls": 3, "dispatched": 3, "reason": "max_steps", "degraded": true, "meta_max_steps": 3, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 3, "ctx_facts": 3}
+budgetsOFF/env3/window131072 -> {"calls": 8, "dispatched": 8, "reason": "max_steps", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": false, "evidence": 8, "ctx_facts": 8}
+budgetsOFF/env25/window131072 -> {"calls": 8, "dispatched": 8, "reason": "max_steps", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": false, "evidence": 8, "ctx_facts": 8}
+budgetsOFF/env-unset/window0(resolver-down) -> {"calls": 4, "dispatched": 4, "reason": "max_steps", "degraded": true, "meta_max_steps": 4, "window": 0, "window_source": "fallback_default", "limits_enforced": false, "evidence": 4, "ctx_facts": 4}
+=== BASE 9516c9125 ===
+budgetsON/env-unset/window131072 -> {"calls": 121, "dispatched": 120, "reason": "orchestrator_llm_error", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 120, "ctx_facts": 120}
+budgetsON/env25/window131072 -> {"calls": 25, "dispatched": 25, "reason": "max_steps", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 25, "ctx_facts": 25}
+budgetsON/env3/window131072 -> {"calls": 3, "dispatched": 3, "reason": "max_steps", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": true, "evidence": 3, "ctx_facts": 3}
+budgetsOFF/env3/window131072 -> {"calls": 121, "dispatched": 120, "reason": "orchestrator_llm_error", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": false, "evidence": 120, "ctx_facts": 120}
+budgetsOFF/env25/window131072 -> {"calls": 121, "dispatched": 120, "reason": "orchestrator_llm_error", "degraded": true, "meta_max_steps": 8, "window": 131072, "window_source": "", "limits_enforced": false, "evidence": 120, "ctx_facts": 120}
+budgetsOFF/env-unset/window0(resolver-down) -> {"calls": 121, "dispatched": 120, "reason": "orchestrator_llm_error", "degraded": true, "meta_max_steps": 4, "window": 0, "window_source": "fallback_default", "limits_enforced": false, "evidence": 120, "ctx_facts": 120}

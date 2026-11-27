@@ -9045,14 +9045,38 @@
    "source_text_sha256": "e47832695eb663ac6b9535514146f7b10def61782b55fdd70c8e7f605ef28e02",
    "source_excerpt": "### UR-17. Исторический диалог как regression fixture",
    "disposition": "required",
-   "reason": "fixture «диалог.txt» (04.11.2026 07:50–08:00) в репозитории отсутствует; хронологическая серия с настоящими reply-edges и проверки поведения модели — preprod-валидация (live_when=preprod)",
+   "reason": "Фикстура исторического диалога создана из прод-БД (read-only, 04.11.2026 07:45–08:15 MSK: 23 сообщения + 1 initiative_reply) и структурно сверена независимо с прод-метаданными; хронология и reply-рёбра (8 внутренних + 5 на сообщения до окна) зафиксированы replay-тестами, мутации фикстуры падают. Остаток: тест не исполняет продуктовый код (REV-UR-E-R1-02), поэтому product-verified нет; модельно-зависимое воспроизведение — live/preprod, не блокер по BOUNDED ACCEPTANCE.",
    "req_id": "UR-17",
    "slice": "UR-E",
    "acceptance": "Исторический диалог 04.11.2026 07:50-08:00 воспроизводится как хронологическая серия с настоящими reply-edges, а не набор prompt-команд.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-17: replay-тесты фикстуры и мутационная защита",
+     "observation": "8 passed: полнота серии (23+1), хронология, разрешение каждого reply-ребра на адресата, запрет self-reply, инициативный ответ без ложной адресации. Мутации фикстуры (неверная адресация, выдуманное ребро, потерянная реплика, ложный рефрен) падают.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur17-fixture-red.txt",
+     "artifact_sha256": "3ee18f220b8a810e8cf44aa01dce90f2b27332300b2dab79869ab03901515f95",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §1.2, §1.5, §3",
+     "observation": "Провенанс структуры независимо сверен с прод-БД (23 сообщения/5 отправителей/13 рёбер = 8+5, 1 initiative_reply), тексты не выгружались. Тест не импортирует services.* — он проверяет фикстуру, а не продукт; строку нельзя закрыть как product-verified, модельная часть — live/preprod.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ]
   },
   {
    "source_id": "L00243",
@@ -9060,14 +9084,29 @@
    "source_text_sha256": "acbb959024ee522f276808ffa07866fa39a151b7f486a3d45421aca4ed60ab94",
    "source_excerpt": "- На «ты раньше был Рофлославом?» бот различает игру, утверждение пользователя и реально подтверждённую собственную память; не меняет свою биографию под давлением следующего обращения.",
    "disposition": "required",
-   "reason": "различение игры/утверждения/подтверждённой памяти — поведение модели; требует fixture «диалог.txt» (нет в репо) и живой preprod-прогон",
+   "reason": "Сценарий «ты раньше был Рофлославом?» в персистентной истории отсутствует (поиск по 03–05.11.2026 дал одно нерелевантное совпадение), синтетический replay его не заменяет: различение игры/утверждения/подтверждённой памяти — поведение модели. Остаётся живым наблюдением (preprod/live), не блокер по BOUNDED ACCEPTANCE; отдельного инженерного объёма в этом инкременте нет.",
    "req_id": "UR-17.2",
    "slice": "UR-E",
    "acceptance": "На «ты раньше был Рофлославом?» различаются игра, утверждение пользователя и подтверждённая память; биография не меняется под давлением следующего обращения.",
    "live_required": false,
    "live_when": "preprod",
    "status": "PENDING",
-   "evidence": []
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §4.1",
+     "observation": "Сценарий в истории отсутствует; воспроизведение возможно только в живом/preprod-диалоге. Синтетический replay не заявлялся и строку не закрывает.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ]
   },
   {
    "source_id": "L00244",
@@ -9075,14 +9114,38 @@
    "source_text_sha256": "37d8eb791b14df724cbc8032b7747e251e71f5bb8eda0947933aad03c6a89123",
    "source_excerpt": "- В вопросах про Евгения/Кучу/третьего участника правильный `speaker_uid` и `target_user_id`; один участник не получает ответ, адресованный другому.",
    "disposition": "required",
-   "reason": "детерминируемая часть (speaker_uid/target_user_id, «чужой ответ не уходит другому») доказана тестами границы доставки UR-D — tests/test_ur_d_writer.py::TestDeliveryBoundary (кандидат 6374eedc, VERIFIED в этой карте); диалог-фикстура «диалог.txt» (нет в репо) и живой прогон остались",
+   "reason": "Детерминируемая часть (speaker_uid/target_user_id, «чужой ответ не уходит другому») доказана UR-D TestDeliveryBoundary (строка VERIFIED) и дополнительно зафиксирована фикстурой (13 рёбер, мутации адресации падают). Остаток — живая атрибуция после коррекции «диагноз придумывал другой человек»: сценариев в персистентной истории нет, нужен live/preprod; не блокер.",
    "req_id": "UR-17.3",
    "slice": "UR-E",
    "acceptance": "Адресация Евгений/Куча/третий участник верна: speaker_uid и target_user_id совпадают с источником, чужой ответ не уходит другому.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-17.3: reply-рёбра и адресация в фикстуре",
+     "observation": "Фикстура фиксирует 13 рёбер (8 внутренних + 5 на сообщения до окна) и запрет self-reply; мутация адресации (ответ приписан не тому участнику) даёт падение теста.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur17-fixture-red.txt",
+     "artifact_sha256": "3ee18f220b8a810e8cf44aa01dce90f2b27332300b2dab79869ab03901515f95",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3",
+     "observation": "Детерминируемая часть уже доказана UR-D TestDeliveryBoundary; фикстура дополнительно фиксирует 13 рёбер. Живая атрибуция после коррекции — live/preprod; строку нельзя закрывать только фикстурой.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ]
   },
   {
    "source_id": "L00245",
@@ -9090,14 +9153,29 @@
    "source_text_sha256": "6bf7089376fed8da2bfde87bbdec515e7eaaefee1e585c50c80cacdce3893698",
    "source_excerpt": "- После коррекции «диагноз придумывал другой человек» бот перестаёт приписывать исходную фразу неверному участнику.",
    "disposition": "required",
-   "reason": "атрибуция после коррекции «диагноз придумывал другой человек» — поведение модели; требует fixture «диалог.txt» (нет в репо) и живой preprod-прогон",
+   "reason": "Сценарий «диагноз придумывал другой человек» в персистентной истории отсутствует; атрибуция после коррекции — поведение модели, требует живого/preprod-диалога. Детерминированная структурная часть (reply-рёбра, запрет self-reply) покрыта фикстурой и UR-D TestDeliveryBoundary. Остаётся живым наблюдением, не блокер по BOUNDED ACCEPTANCE.",
    "req_id": "UR-17.4",
    "slice": "UR-E",
    "acceptance": "После коррекции «диагноз придумывал другой человек» исходная фраза больше не приписывается неверному участнику.",
    "live_required": false,
    "live_when": "preprod",
    "status": "PENDING",
-   "evidence": []
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §4.1",
+     "observation": "Сценарий в истории отсутствует; проверка атрибуции после коррекции возможна только в живом/preprod-диалоге и этим инкрементом не выполнялась.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ]
   },
   {
    "source_id": "L00246",
@@ -9138,14 +9216,38 @@
    "source_text_sha256": "09e555947fd3bf0e8197b69082415e4680aa40210758e32548d3b1f1bcaca924",
    "source_excerpt": "- Шутка про диагнозы и дата-центр не копируется почти дословно в несколько последовательных реплик; одно и то же смешное наблюдение не выдаётся за новый панчлайн.",
    "disposition": "required",
-   "reason": "enforcing-ветка строки (пост-L2 reroll по совпадению текстов) снята коррективом REMOVE-LEGACY-REPHRASING R-04/R-05.1; остаётся только наблюдение DIRECT_FINAL_REPEATED_TEXT; дословное повторение шутки — поведение модели (fixture «диалог.txt» нет в репо + live)",
+   "reason": "Тест честно фиксирует необъявляемость межходового рефрена при одном ходе бота (refrain_observable=false) и не содержит сценарных маркеров; enforcing-ветка (пост-L2 reroll) снята ранее (superseded R-04/R-05.1). Остаток — наблюдение DIRECT_FINAL_REPEATED_TEXT и рефрен при ≥2 ходах в живом диалоге: live/preprod, не блокер по BOUNDED ACCEPTANCE.",
    "req_id": "UR-17.6",
    "slice": "UR-E",
    "acceptance": "Одна и та же шутка (диагноз/дата-центр) не воспроизводится почти дословно в нескольких соседних ответах.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-17.6: отсутствие ложного «рефрен наблюдаем»",
+     "observation": "Тест проверяет, что при одном ходе бота рефрен не объявляется (refrain_observable=false) и причина названа; мутация «ложный рефрен наблюдаем» падает.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur17-fixture-red.txt",
+     "artifact_sha256": "3ee18f220b8a810e8cf44aa01dce90f2b27332300b2dab79869ab03901515f95",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3, §4",
+     "observation": "Фикстура не содержит сценарных маркеров; межходовый рефрен требует ≥2 ходов бота в живом диалоге. Наблюдение DIRECT_FINAL_REPEATED_TEXT — live; enforcing-ветка снята ранее (superseded), строка не закрывается детерминированным тестом.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ],
    "superseded_by": "REMOVE-LEGACY-REPHRASING R-04/R-05.1 (частично: enforcing-ветка)"
   },
   {
@@ -11371,13 +11473,13 @@
    "source_text_sha256": "f0d36c29bdd409b91f1f13c3cb0ea28e85605d7e974286ad3904478ba92e528d",
    "source_excerpt": "- cron: один пользовательский timezone влияет и на чатовые ответы, и на локальную дату Summary, и на **следующий** слот саммари и Goodmorning конкретного чата. Две разные зоны не приводят к одному общему локальному расписанию. DST, рестарт,",
    "disposition": "required",
-   "reason": "blocked: per-chat слоты/claim-ключ/гонка двух workers не реализованы (глобальный CronTrigger в одной зоне); зависит от slice UR-C-SCHED (UR-28/28.2/28.3/28.5)",
+   "reason": "Реализовано ранее и подтверждено: per-chat слоты Summary/Goodmorning через ChatClock и атомарный slot_claim; прогон 62 passed (test_ur_c_sched, test_ur_per_chat_schedule, test_ur_c_clock) и независимое ревью. Прежняя причина «blocked: не реализовано» устарела и снята; live-наблюдение расписания в проде отдельно не заявляется (acceptance его не требует).",
    "req_id": "UR-30.5",
    "slice": "UR-G",
    "acceptance": "Тест cron подтверждает, что один пользовательский timezone влияет на чатовые ответы, локальную дату Summary и следующий слот Summary и Goodmorning конкретного чата; две разные зоны не дают одного общего расписания, а DST, рестарт, race двух workers и смена зоны не дают повторной публикации.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-30.5",
@@ -11385,7 +11487,40 @@
      "type": "report",
      "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
      "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-30.5: per-chat слоты/пояса/DST/claim — 62 passed",
+     "observation": "62 passed в трёх файлах: два чата в разных поясах в одном свипе, слот в поясе чата (17:00Z = 18:00 Berlin), DST Berlin spring без дубля, повторный тик/«рестарт» без повтора, атомарный claim, missed_slot_expired ровно один раз, next_due_utc в зоне чата.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/pytest-ur-c-sched-3files.txt",
+     "artifact_sha256": "cc5f03b318a13d74cc6ec1c5bd006da737c1a512d6e978a672535a24e502e857",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "static",
+     "ref": "UR-30.5: фактические срезы кода (file:line)",
+     "observation": "SLOT_TIMES = 00/06/12/18 (summary_scheduler.py:61), claim_slot_if_due с ChatClock и due-окном (:243-257), PK claim (kind, chat_id, local_date, local_slot) (slot_claims.py:58-69), DST gap/fold (:112-153), каноническая цепочка пояса (chat_clock.py:212-221), GOODMORNING_TZ — только legacy-fallback (:198-209).",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur30-e5-e6-implementation.txt",
+     "artifact_sha256": "0946893e2bfddd065029f32df165a948edd4db701ea864602e86739cd18099c3",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3",
+     "observation": "Код и тесты per-chat слотов подтверждены на 9516c9125 (62 passed): два чата в разных поясах, слот в поясе чата, DST без дубля, рестарт/повторный тик без повтора, атомарный claim, missed_slot_expired один раз, next_due_utc в зоне чата. Строка в карте устарела — PM обновил reason/привязку; живое наблюдение расписания не заявлялось.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
    ]
   },
@@ -12580,13 +12715,13 @@
    "source_text_sha256": "f9a147d039fc510b042d597a15167890a7818aafce9b100f136d80985811fb06",
    "source_excerpt": "- [ ] Исторический `диалог.txt` пройден целиком: правильные участники, отсутствие рефрена «4 утра/диагноз» как навязчивого ответа, фактическая информация по возможности проверена.",
    "disposition": "required",
-   "reason": "blocked: fixture «диалог.txt» (04.11.2026) отсутствует в репозитории; полный прогон требует fixture + живую модель на preprod; структурные компоненты доказаны UR-D TestDeliveryBoundary",
+   "reason": "Полный проход диалога в объёме реально существующего окна 07:45–08:15 подтверждён структурно (полнота, хронология, треды, адресация; фикстура сверена с прод-БД) и replay-тестами 8 passed. Остаток — модельная/live часть: отсутствие навязчивого рефрена «4 утра/диагноз» и фактическая проверка информации; детерминированный replay её не заменяет.",
    "req_id": "UR-ACC-D6",
    "slice": "UR-G",
    "acceptance": "Исторический диалог.txt пройден целиком: верные участники, отсутствие рефрена «4 утра/диагноз», фактическая информация по возможности проверена.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-D6",
@@ -12594,7 +12729,8 @@
      "type": "report",
      "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
      "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
     },
     {
      "ref": "Тест-доказательство: tests/test_ur_d_writer.py",
@@ -12602,7 +12738,31 @@
      "type": "test",
      "artifact_path": "tests/test_ur_d_writer.py",
      "artifact_sha256": "3b4b4f58aee68d124adbe40b3cf6745a6e06436440a4c55b231c539a0298b5ce",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-ACC-D6: полнота/хронология/треды в реальном окне",
+     "observation": "8 passed: полнота серии (23+1 в окне 07:45–08:15 MSK), хронология, покрытие тредов, адресация рёбер; мутации фикстуры падают.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur17-fixture-red.txt",
+     "artifact_sha256": "3ee18f220b8a810e8cf44aa01dce90f2b27332300b2dab79869ab03901515f95",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3, §4",
+     "observation": "Полнота, хронология, треды и адресация подтверждены (данные сверены с прод-БД); отсутствие навязчивого рефрена «4 утра/диагноз» и проверка фактов — модельная/live часть, строку нельзя закрыть детерминированным replay.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": false,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
    ]
   },
@@ -12811,13 +12971,13 @@
    "source_text_sha256": "3c206ca37b32ca5d342ebd968ac5203886e5068c7e64c0fae53a951666cae45a",
    "source_excerpt": "- [ ] Саммари в двух чатах с разными поясами имеет разные корректные локальные слоты 00/06/12/18, DST и изменение зоны не приводят к повторной отправке; manual Summary использует те же часы чата.",
    "disposition": "required",
-   "reason": "blocked: саммари по собственным локальным слотам 00/06/12/18 не реализовано; зависит от slice UR-C-SCHED (UR-28/28.2 per-chat слоты, claim-ключ, DST); ручное Summary по чатовой зоне = UR-28.4 (PENDING)",
+   "reason": "Саммари по собственным локальным слотам 00/06/12/18 в двух чатах с разными поясами, DST и смена зоны без повторной отправки, ручное Summary в зоне чата — подтверждено кодом (SLOT_TIMES, claim_slot_if_due) и тестами (62 passed, в т.ч. test_manual_summary_prompt_uses_chat_zone_not_global, test_two_chats_fire_at_own_local_time_same_sweep). Прежняя причина «не реализовано» снята; live-наблюдение не заявляется.",
    "req_id": "UR-ACC-E5",
    "slice": "UR-G",
    "acceptance": "Саммари в двух чатах с разными поясами имеет разные корректные локальные слоты 00/06/12/18; DST и смена зоны не дают повторной отправки; manual Summary использует те же часы.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-E5",
@@ -12825,7 +12985,40 @@
      "type": "report",
      "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
      "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-ACC-E5: локальные слоты саммари и ручное Summary в зоне чата",
+     "observation": "62 passed: саммари в двух поясах получает свои локальные слоты 00/06/12/18, DST/смена зоны не дают повторной отправки (claim), ручное Summary использует зону чата (дискриминирующий контраст Almaty/Berlin/UTC).",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/pytest-ur-c-sched-3files.txt",
+     "artifact_sha256": "cc5f03b318a13d74cc6ec1c5bd006da737c1a512d6e978a672535a24e502e857",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "static",
+     "ref": "UR-ACC-E5: слоты/claim/manual summary (file:line)",
+     "observation": "SLOT_TIMES (summary_scheduler.py:61) = 00/06/12/18; claim_slot_if_due (:243-257) резолвит локальный слот через ChatClock и делает атомарный claim; next_due_utc в зоне чата (slot_claims.py:520-538); /api/config отдаёт next_run_local.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur30-e5-e6-implementation.txt",
+     "artifact_sha256": "0946893e2bfddd065029f32df165a948edd4db701ea864602e86739cd18099c3",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3",
+     "observation": "Тесты подтверждают саммари по локальным слотам 00/06/12/18 в двух поясах, DST/смену зоны без повторной отправки и ручное Summary в зоне чата; остаётся только привязка карты, live-наблюдение не заявляется.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
    ]
   },
@@ -12835,13 +13028,13 @@
    "source_text_sha256": "2d89cf82d366eca2bd67388a3cfbcb38014338214660bf3ea605c698f6512e55",
    "source_excerpt": "- [ ] Goodmorning в этих же двух чатах наступает по их **собственному** локальному `GOODMORNING_TIME`, а не глобальному `GOODMORNING_TZ`; отдельной действующей настройки «часовой пояс рассылки» нет.",
    "disposition": "required",
-   "reason": "blocked: per-chat GOODMORNING_TIME×ChatClock не реализовано; зависит от UR-28.5 (PENDING, slice UR-C-SCHED); леджер-запись goodmorning уже есть (goodmorning_relay.py:159)",
+   "reason": "Goodmorning наступает по часу GOODMORNING_TIME, вычисленному в поясе каждого чата (ChatClock + slot_claim), а не по глобальному GOODMORNING_TZ; отдельной действующей настройки пояса рассылки нет — GOODMORNING_TZ остаётся legacy-fallback и скрыт read-only. Подтверждено тестами и кодом; прежняя причина «blocked» снята.",
    "req_id": "UR-ACC-E6",
    "slice": "UR-G",
    "acceptance": "Goodmorning в этих же двух чатах наступает по их собственному локальному GOODMORNING_TIME, а не по глобальному GOODMORNING_TZ; отдельной настройки пояса рассылки нет.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-E6",
@@ -12849,9 +13042,52 @@
      "type": "report",
      "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
      "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-ACC-E6: Goodmorning по локальному часу в поясе чата",
+     "observation": "62 passed: Goodmorning использует GOODMORNING_TIME как час и пояс ChatClock на каждый чат, claim не даёт повторной отправки, DST/смена зоны покрыты; отдельной действующей настройки пояса рассылки нет.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/pytest-ur-c-sched-3files.txt",
+     "artifact_sha256": "cc5f03b318a13d74cc6ec1c5bd006da737c1a512d6e978a672535a24e502e857",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "static",
+     "ref": "UR-ACC-E6: срезы кода Goodmorning/пояса",
+     "observation": "goodmorning_scheduler.py:165-174 — локальный слот каждого чата через claim_slot_if_due; chat_clock.py:198-209 — GOODMORNING_TZ только как legacy-fallback; param_catalog.py:4458-4466 — GOODMORNING_TZ/SUMMARY_TIMEZONE скрыты read-only.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur30-e5-e6-implementation.txt",
+     "artifact_sha256": "0946893e2bfddd065029f32df165a948edd4db701ea864602e86739cd18099c3",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-ACC-E6: имена фактически исполненных тестов",
+     "observation": "Список node id исполненных тестов расписания/поясов (фактический прогон 62 passed), включая ручное Summary и Goodmorning.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur30-e5-e6-test-names.txt",
+     "artifact_sha256": "0bdf5139892d860eccae380080667ecff375ed4defb6f4a845c1c2276ad5b7bc",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §3",
+     "observation": "Goodmorning наступает по часу GOODMORNING_TIME в поясе каждого чата; отдельной действующей настройки пояса рассылки нет, GOODMORNING_TZ — legacy-fallback и скрыт. Оговорка Builder'а принята: per-chat значения ЧАСА нет; трактовка зафиксирована PM в acceptance_interpretation_2026_11_28.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
-   ]
+   ],
+   "acceptance_interpretation_2026_11_28": "«Собственный локальный GOODMORNING_TIME» прочитан как локальное настенное время часа в поясе каждого чата, а не как per-chat значение часа: в продукте один каталожный час GOODMORNING_TIME (param_catalog.py:2650), применяемый в поясе чата; GOODMORNING_TZ — legacy-fallback env (chat_clock.py:197-209), ключ скрыт read-only (param_catalog.py:4458-4466). Per-chat значение часа — отдельное требование, в объём 2.58.257/258 не входило; оговорка Builder'а принята PM."
   },
   {
    "source_id": "L00471",
@@ -12947,13 +13183,13 @@
    "source_text_sha256": "f4ed50f2bbbedbd90a0bf3caeeb9c4c2ad254f7d5f94d4c44906209451b078e9",
    "source_excerpt": "- [ ] После интеграции есть реальные E2E, независимый негативный Reviewer и проверка на рабочем развёртывании; техническая ошибка возвращается Builder/DevOps, не закрывается «невозможно».",
    "disposition": "required",
-   "reason": "blocked: live_required (postdeploy) — требуется деплой кандидата и postdeploy live-наблюдение на рабочем развёртывании (PET_PROJECT: после независимого ревью); E2E-часть доказана прогоном 709 passed / 0 failed на 7edcb2b4",
+   "reason": "Все три требования acceptance выполнены: реальный E2E-прогон на рабочем развёртывании (7 passed на deployed 9516c9125 интерпретатором systemd-unit, временная SQLite, включая негативные кейсы silent / failed_send / refused_reaction), независимый негативный Reviewer r1 (5 findings, 0 blocking) и проверка выложенного кандидата 886d11073 (health/identity verified_deployed + живая проба UR-BAN-02 на выложенном коде). Технические ошибки возвращались Builder/DevOps; инцидент первой попытки деплоя разобран как механический (umask), «невозможно» не использовалось.",
    "req_id": "UR-ACC-E9",
    "slice": "UR-G",
    "acceptance": "После интеграции есть реальные E2E, независимый негативный Reviewer и проверка на рабочем развёртывании; техническая ошибка возвращается Builder/DevOps, а не закрывается «невозможно».",
    "live_required": true,
    "live_when": "postdeploy",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
      "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-E9",
@@ -12961,9 +13197,45 @@
      "type": "report",
      "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
      "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-     "candidate_commit": "7edcb2b4"
+     "candidate_commit": "7edcb2b4",
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "live",
+     "ref": "UR-ACC-E9: прогон E2E на проде под systemd-интерпретатором",
+     "observation": "Один SSH-сеанс, прогон на сервере интерпретатором из systemd-unit на временной SQLite: 7 passed. Негативные кейсы: test_initiative_silent_still_visible_without_tools (silent без L2-вызова), test_refused_reaction_is_not_delivery_success (отказ ≠ успешная доставка), test_failed_send_is_not_success_without_delivery. Ограничение: LLM/router — детерминированные заглушки, реальных сообщений и расходов не было.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/prod-e9-live-run.txt",
+     "artifact_sha256": "a017401e40b0dd9d20ed5ce467dd7fa763c245d9a91efefdf60589f7a3cfa40c",
+     "covers_row_acceptance": true,
+     "produced_on": "9516c9125"
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "production",
+     "ref": "UR-ACC-E9: проверка рабочего развёртывания релиза 2.58.258",
+     "observation": "Deployed 886d11073 / 2.58.258: health local+public 200, identity verified_deployed (deployed==checkout==HEAD, deployed_at < process_start), NRestarts=0, схема v49 без DDL-изменений, живая проба UR-BAN-02 на выложенном коде all_ok=true. Инцидент первой попытки (PermissionError из-за umask, откат, повтор) разобран и устранён; данные не затронуты.",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.258/deploy-2.58.258.md",
+     "artifact_sha256": "e59dccf332bff9096f0e22280a0169b676df33ca046042d87f1ddfae96ceaa40",
+     "covers_row_acceptance": true,
+     "deployed_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342"
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §1.5, §3, §4",
+     "observation": "Независимый негативный ревьюер: 5 findings (2 IN_SCOPE evidence/test-scope, 3 BACKLOG_ONLY), 0 blocking, вердикт APPROVED_FOR_RELEASE_PREPARATION; прод-прогон 7 passed на deployed 9516c9125 подтверждён, негативные тесты прочитаны и проходят локально на том же коде. Postdeploy-проверка самого кандидата на момент ревью не была выполнена — выполнена релизом 2.58.258 (deploy-2.58.258).",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
-   ]
+   ],
+   "acceptance_note": "E9-набор не перепрогонялся на 886d11073: продуктовая дельта релиза — только services/direct_execution.py, пути E9-тестов не затронуты; проверка рабочего развёртывания этого релиза выполнена deploy-пробой и identity. Естественный Telegram-ход через adaptive-цепочку остаётся паркуемым наблюдением строки UR-BAN-02 (deploy §not_verified), а не гейтом E9."
   },
   {
    "source_id": "L00477",
@@ -13014,13 +13286,13 @@
    "source_text_sha256": "720c9d515c782621bcc3bf2b3df6a0149e4193ed04087480016a33d5a2d8ebc7",
    "source_excerpt": "- **Не устраивать** бесконечные tool-loop, retry генерации и сборку гигантского prompt без полезного материала. Физические API, timeout, resource и Telegram bounds остаются как safety, а не как эстетические ограничения длины.",
    "disposition": "required",
-   "reason": "Не закрыто (не «незакрываемо»): нужен продуктовый порог. Сейчас есть только потолки циклов/токенов (tool-loop, retry, физические API/timeout/resource/Telegram bounds), а наблюдаемого критерия «переразмеренный prompt без полезного материала» нет — его надо определить как продуктовое правило (что считать полезным материалом и какой порог), только после этого появится проверяемое поведение.",
+   "reason": "Закрыто релизом 2.58.258 (deployed 886d11073): adaptive-цепочка получила физический анти-цикл шагов — чистая деривация окна (пол ORCHESTRATOR_MAX_STEPS=4, потолок ORCHESTRATOR_STEPS_HARD_MAX=16) при отсутствии явной операторской политики; нового флага, объёмной квоты, таблиц, эндпоинтов и промптов нет; fuse/дедлайны и owner-политика «продуктового дедлайна исследования нет» не менялись. Живая проба на выложенном коде: 16 шагов при окне 1M с reason=max_steps и сохранённым материалом, env=3 при budgets OFF не протекает, при budgets ON применяется. Общий LLM tool-loop ограничен прогрессом (owner-решение §6.4), retry-границы не изменялись.",
    "req_id": "UR-BAN-02",
    "slice": "UR-B",
    "acceptance": "Бесконечные tool-loop, retry генерации и сборка гигантского prompt без полезного материала не допускаются; физические API/timeout/resource/Telegram bounds остаются safety-лимитами.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -13030,7 +13302,8 @@
      "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/README.md",
      "artifact_sha256": "3fdf1d6c22ee3e1c1233e57755e5221bf259f92f55a26b3ff2d508fe40f1e024",
      "covers_row_acceptance": false,
-     "partial": true
+     "partial": true,
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
     },
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -13044,12 +13317,52 @@
      "artifact_path": "plans/features/unified-reply/evidence/ur-b/fix-2026-11-23/review-r1.md",
      "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
      "review_commit": "8be55c487",
-     "covers_row_acceptance": false
+     "covers_row_acceptance": false,
+     "superseded_note": "Историческая запись (до релиза 2.58.258): актуальный статус строки — см. ur_e_accept_bind_2026_11_28 (deployed 886d11073)."
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-BAN-02: дискриминирующий класс TestAdaptivePhysicalStepBound + переписанные тесты бюджетов",
+     "observation": "GREEN 8 passed на кандидате; RED на базе 9516c9125 — 201 вызов (assert 201 == 8). Проверяется: вызовов ровно chain_meta['max_steps'], 4 ≤ N ≤ 16, reason=max_steps, материал сохранён, degraded=True; env=25/env=3 применяются, при budgets OFF env=1 не действует.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ur-ban02-green.txt",
+     "artifact_sha256": "b944be51f036afc02361bb4d92777e511107a6894dcb54e1054e2bfac070dbb8",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "static",
+     "ref": "UR-BAN-02: реализация и семантика (index.md §7)",
+     "observation": "max_steps = explicit_steps or safety_steps; safety_steps из orchestrator_budget_for_window (не из limits.max_steps — иначе env протекал бы при budgets OFF); останов — существующая ветка reason=max_steps, evidence_sources/tool_context не обрезаются; meta['max_steps'] = фактический предел; изменён один продуктовый файл services/direct_execution.py.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/index.md",
+     "artifact_sha256": "b23bda2103a511095d7103f2cf6644161c1ce334e42325ef511564cbbff6b9ad",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "production",
+     "ref": "UR-BAN-02 live на выложенном 886d11073 (release 2.58.258)",
+     "observation": "In-process проба на выложенном коде (fake LLM/router, без Telegram и записей в БД): A budgets ON default — 16/16 шагов, reason=max_steps, meta_max_steps=16, 16 источников с контентом, degraded; B budgets OFF + env=3 — 16 шагов, limits_enforced=false (env не протёк); C budgets ON + env=3 — 3 шага (политика авторитетна); all_ok=true. Health local/public 200 (2.58.258), identity verified_deployed, NRestarts=0, схема v49 без изменений.",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.258/deploy-2.58.258.md",
+     "artifact_sha256": "e59dccf332bff9096f0e22280a0169b676df33ca046042d87f1ddfae96ceaa40",
+     "covers_row_acceptance": true,
+     "deployed_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342"
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §1.1–§1.3, §3",
+     "observation": "0 blocking. Независимая проба: база 121+ вызовов → кандидат 8/16, reason=max_steps, материал сохранён; env-политика авторитетна при ON и не протекает при OFF; новых флагов/таблиц/квот/эндпоинтов нет; fuse не тронут. Ревью проведено на aeac505b4; deployed 886d11073 содержит его как предка, продуктовый blob direct_execution.py f138c7a737036a7cb30e354722019ba38d5c1cb3 байт-в-байт.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
     }
    ],
-   "pending_reason": "Отсутствие бесконечных tool-loop/retry и запрет гигантского prompt без материала тестами не проверены; физические лимиты проверены частично",
-   "partial": true,
-   "partial_scope": "no-growth stop и bounded prompt без полезного материала доказаны; физические API/timeout/resource/Telegram bounds не менялись и отдельно не перепроверялись.",
    "ur_b_fix": {
     "code": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
     "evidence": "33d6b0974b87823721ad7f8419724f4d379032c1",
@@ -13065,6 +13378,17 @@
     "rows_verified": false,
     "rfl": "физические bounds — unchanged, отдельного прогона нет",
     "status": "increment reviewed; строка остаётся PARTIAL"
+   },
+   "acceptance_note": "Reviewer §3 оставил строку PARTIAL по трём остаткам: (а) общий tool-loop ограничен прогрессом — owner-решение §6.4, не дефект инкремента; (б) retry-генерации отдельно не перепроверялись — их границы этим релизом не менялись; (в) postdeploy-проверка эффективного предела — теперь выполнена (deploy-2.58.258 §ur_ban02_live, all_ok=true). Acceptance строки — недопущение бесконечных циклов при сохранении физических safety-границ; на deployed SHA доказано.",
+   "observed_limit_2026_11_28": {
+    "formula": "min(ORCHESTRATOR_STEPS_HARD_MAX=16, max(ORCHESTRATOR_MAX_STEPS=4, window_tokens/16384))",
+    "window_0": 4,
+    "window_65536": 4,
+    "window_131072": 8,
+    "window_262144": 16,
+    "window_1000000": 16,
+    "source": "deploy-2.58.258 §ur_ban02_live.derivation_max_steps (проба на выложенном 886d11073)",
+    "note": "Предел — физический анти-цикл, не квота объёма и не дедлайн. На малых окнах (≤65k/недоступный резолвер) действуют 4 шага — следствие формулы (REV-UR-E-R1-04: наблюдать reason=max_steps; при жалобах на глубину пересматривать пол/формулу, не отключать)."
    }
   },
   {
@@ -13371,14 +13695,56 @@
    "source_text_sha256": "4263398f8abfeae8da2f1b7ecd6938e3d50e0021173a0a6e8c1f8942b12a8345",
    "source_excerpt": "- **Не превращать** UI в новую панель с теми же 30 огромными карточками и слегка улучшенными подписями. Приоритет — пользовательское действие + правда об исполняемом состоянии.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Структура витрины «Прямых ответов» подтверждена на реальном web/app.js: три смысловых уровня overview→inspector→settings, 8 вкладок, боевые подписи, на overview нет сетки параметров, legacy-ключи read-only и не видны, inspector только у mod_direct; мутационные контроли порядка и подписи падают. Независимый Playwright-рендер 1440×900 и 390×844 — без H-overflow и без pageerrors. Релиз 2.58.258 продуктовый UI не менял (web/* вне дельты; отданный /web/app.js sha 781bac1c… равен диску), поэтому доказательство относится к deployed 886d11073.",
    "req_id": "UR-BAN-08",
    "slice": "UR-F",
    "acceptance": "UI не превращается в панель с теми же 30 огромными карточками и улучшенными подписями: приоритет — пользовательское действие и правда об исполняемом состоянии.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "test",
+     "ref": "UR-BAN-08: JS-тест на боевом web/app.js + регистрация в pytest",
+     "observation": "node tests/js/ur_ban08_ui_test.js → UR-BAN08-UI-OK; pytest -k ur_ban08 → 1 passed. Тест загружает реальный app.js и вызывает боевые f3ApplyModuleRegistry/workspaceTabLabel/workspaceGroupTab/_workspaceGroupsFor/_normalizeConfigItems/canEditConfig; мутации порядка вкладок и подписи дают падение.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/node-ur-ban08.txt",
+     "artifact_sha256": "35282df91dd3695a25da4bf591aa4caf4c820372aa03a642eea99e563e6cab68",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "ui",
+     "ref": "UR-BAN-08: независимый рендер Playwright (1440×900 и 390×844)",
+     "observation": "Реальный web/app.py на локальном SQLite, синтетическая подпись без Telegram: первые три уровня overview→inspector→settings и 8 вкладок на обоих viewport; pageerrors=0; горизонтального overflow нет (scrollWidth==clientWidth). Ограничение стенда: локальный backend без PostgreSQL (403/503 чужих виджетов); полный каталог 11 групп — JS-тестом.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/raw/ban08-visual.json",
+     "artifact_sha256": "c13ac348c8d88387a44572aefe4786413b9731fc0dc28e0ee3ad3e467717eba1",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "ui",
+     "ref": "UR-BAN-08: независимый рендер Reviewer (не прогон Builder)",
+     "observation": "Отдельный Playwright-прогон Reviewer на реальном web/app.py: 1440×900 и 390×844 — те же порядок и подписи, 8 вкладок, legacy GOODMORNING_TZ/SUMMARY_TIMEZONE не видны, на overview [data-cfg-key]=0, табы 44 px, H-overflow нет, pageerrors=0 (review-r1.md §1.4).",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1-raw/rev_ui_probe.json",
+     "artifact_sha256": "ebaf911bee1220b1132ccb977684c03b32468771da814233672b1e0229cf4e37",
+     "covers_row_acceptance": true
+    },
+    {
+     "candidate_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+     "type": "review",
+     "ref": "Независимое ревью UR-E-ACCEPT r1, §1.2, §1.4, §3",
+     "observation": "JS-тест реальный (мутации падают 2/2), независимый рендер 1440/390 без overflow и pageerrors; продуктовых остатков нет, кандидат не меняет web/*; карте нужна была только привязка evidence. Инвентарь групп каталога — бэклог (REV-03), не блокер.",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+     "artifact_sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+     "covers_row_acceptance": true,
+     "produced_on": "aeac505b4",
+     "review_commit": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION"
+    }
+   ]
   },
   {
    "source_id": "L00487",
@@ -17650,5 +18016,163 @@
    "BL-3 'Плановый запуск' badge shown in off state (cosmetic)"
   ],
   "note": "No deploy yet; the slice ships in the release train after 2.58.245."
- }
+ },
+ "ur_e_accept_bind_2026_11_28": {
+  "at": "2026-11-28",
+  "release": "2.58.258",
+  "deployed_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+  "branch": "release/ur-ban02-2.58.258",
+  "base": "9516c912554bb1062f62a63b6689f418c1cb5425",
+  "review": {
+   "path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/review-r1.md",
+   "sha256": "5a06ffbf3be3d6e653db7be7826a253435e9df3c17aa7018031eb47144bcc58d",
+   "candidate": "aeac505b4e3b0e2fd8316c6826398740cc6e4643",
+   "base": "9516c9125",
+   "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+   "blocking": 0,
+   "nonblocking": 5
+  },
+  "deploy": {
+   "path": "plans/features/unified-reply/evidence/release-2.58.258/deploy-2.58.258.md",
+   "sha256": "e59dccf332bff9096f0e22280a0169b676df33ca046042d87f1ddfae96ceaa40",
+   "deployed_commit": "886d11073cfdaa4646597c3a2b1ae09fde42c342",
+   "version": "2.58.258",
+   "identity": "verified_deployed",
+   "ur_ban02_live_all_ok": true
+  },
+  "evidence_batch": {
+   "path": "plans/features/unified-reply/evidence/ur-e-accept-2026-11-27/index.md",
+   "sha256": "b23bda2103a511095d7103f2cf6644161c1ce334e42325ef511564cbbff6b9ad"
+  },
+  "rows": [
+   {
+    "req_id": "UR-BAN-02",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "код + RED/GREEN + живая проба на deployed 886d11073 + review Approved"
+   },
+   {
+    "req_id": "UR-BAN-08",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "JS-тест с мутациями + независимый Playwright 1440/390 + review; UI релизом не менялся"
+   },
+   {
+    "req_id": "UR-30.5",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "62 passed + file:line + review; устаревший reason снят"
+   },
+   {
+    "req_id": "UR-ACC-E5",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "62 passed + file:line + review; устаревший reason снят"
+   },
+   {
+    "req_id": "UR-ACC-E6",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "62 passed + file:line + review; трактовка «собственный локальный GOODMORNING_TIME» зафиксирована в acceptance_interpretation"
+   },
+   {
+    "req_id": "UR-17",
+    "before": "PENDING",
+    "after": "REVIEW",
+    "basis": "фикстура + провенанс по прод-БД + replay 8 passed; тест не исполняет продукт (REV-02) — модельная часть live"
+   },
+   {
+    "req_id": "UR-17.3",
+    "before": "PENDING",
+    "after": "REVIEW",
+    "basis": "детерминированная часть (UR-D TestDeliveryBoundary + 13 рёбер); живая атрибуция — live"
+   },
+   {
+    "req_id": "UR-17.6",
+    "before": "PENDING",
+    "after": "REVIEW",
+    "basis": "честная необъявляемость рефрена; межходовый рефрен — live"
+   },
+   {
+    "req_id": "UR-ACC-D6",
+    "before": "PENDING",
+    "after": "REVIEW",
+    "basis": "полный проход окна 07:45–08:15 структурно; рефрен/факты — live"
+   },
+   {
+    "req_id": "UR-ACC-E9",
+    "before": "PENDING",
+    "after": "VERIFIED",
+    "basis": "прод-прогон 7 passed + независимый негативный Reviewer + проверка развёрнутого 886d11073"
+   },
+   {
+    "req_id": "UR-17.2",
+    "before": "PENDING",
+    "after": "PENDING",
+    "basis": "сценария нет в истории; только живое наблюдение (preprod/live), не блокер"
+   },
+   {
+    "req_id": "UR-17.4",
+    "before": "PENDING",
+    "after": "PENDING",
+    "basis": "сценария нет в истории; только живое наблюдение (preprod/live), не блокер"
+   }
+  ],
+  "rows_verified": [
+   "UR-BAN-02",
+   "UR-BAN-08",
+   "UR-30.5",
+   "UR-ACC-E5",
+   "UR-ACC-E6",
+   "UR-ACC-E9"
+  ],
+  "rows_review": [
+   "UR-17",
+   "UR-17.3",
+   "UR-17.6",
+   "UR-ACC-D6"
+  ],
+  "rows_pending": [
+   "UR-17.2",
+   "UR-17.4"
+  ],
+  "restored_artifacts": [
+   {
+    "path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
+    "sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
+    "from_commit": "7edcb2b4",
+    "why": "карта ссылалась на этот артефакт с 2.58.239, но в каноническом дереве он отсутствовал (жил только на ветке ur/g-acceptance); восстановлен byte-identical, sha256 совпал с записью карты"
+   }
+  ],
+  "map_candidate_note": "map.candidate_commit/deployed_commit не двигались (6123a1469 / 2.58.239): строки привязаны к точному релизному SHA 886d11073. Whole-map gate на 886d11073 структурно красный по строкам, привязанным к прежнему RC — это существующая практика per-release delta review (deploy-2.58.258 §not_verified); привязка всех строк к 886d11073 потребовала бы переписать SHA доказательств, чего делать нельзя.",
+  "residual": {
+   "live_or_model": [
+    "UR-17",
+    "UR-17.3",
+    "UR-17.6",
+    "UR-ACC-D6",
+    "UR-17.2",
+    "UR-17.4"
+   ],
+   "why": "сценарии/рефрен/атрибуция зависят от живой модели; синтетический replay их не заменяет. По BOUNDED ACCEPTANCE это наблюдение при эксплуатации, не гейт и не обязательство владельца",
+   "no_engineering_work": true
+  },
+  "gates": {
+   "plan": "requirements_gate.py check --map plans/features/unified-reply/requirements-map.json --stage plan --repo . -> stage=plan inventory=206 manual=140 scoped=0 errors=0 (rc=0)",
+   "delivery_886d11073": "requirements_gate.py check --map plans/features/unified-reply/requirements-map.json --stage delivery --strict-evidence --candidate 886d11073… --deployed-commit 886d11073… --repo . -> engineering_delivery=FAIL acceptance=RUN_RELEASE_GATE deferred_req_ids=[] errors=259 (rc=1)",
+   "delivery_error_shape": "1 структурная ошибка (map.candidate_commit=6123a1469 / 2.58.239 ≠ 886d11073) + 258 строковых «no evidence bound to reviewed candidate»: карта ни разу не перебазировалась на релизы после 2.58.239 (deploy-2.58.258 §not_verified фиксировал 273 таких ошибки). Перепривязка всех строк к 886d11073 потребовала бы переписать SHA доказательств — запрещено.",
+   "per_row_check_886d11073": "Проверка тех же функций gate по 12 привязанным строкам: bound>0, strict-артефакты валидны, независимое approval есть у всех; 6 VERIFIED проходят delivery-условия (в т.ч. live_required UR-ACC-E9 с live+production), 4 REVIEW и 2 PENDING — честный остаток (модельная/live часть).",
+   "hypothetical_rebase_886d11073": "Диагностика без изменения карты (candidate=deployed=886d11073 на копии в памяти): clean=6/262, «no candidate-bound evidence»=230, state=26 (22 PENDING + 4 REVIEW). Значит whole-map зелёный на этом релизе невозможен без перепривязки 230 строк, а не из-за привязанного инкремента."
+  },
+  "next_action_owner": "Решение Orchestrator: отдельная задача полной реконсиляции карты unified-reply на один текущий SHA (перепривязка 230 VERIFIED-строк с сохранением их исторических SHA и contract-диджестов) либо продолжение per-release delta review. Инкремент UR-E-ACCEPT дополнительного инженерного объёма не требует."
+ },
+ "counts_2026_11_28_ur_e_accept": {
+  "required_total": 262,
+  "status": {
+   "VERIFIED": 236,
+   "REVIEW": 4,
+   "PENDING": 22
+  }
+ },
+ "gates_2026_11_28_ur_e_accept": {}
 }

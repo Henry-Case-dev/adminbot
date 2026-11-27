@@ -1,0 +1,33 @@
+### candidate aeac505b4 (base 9516c9125) | py 3.12, project pytest.ini
+=== pytest tests/test_unified_reply_ur_b_search_first.py -k AdaptivePhysicalStepBound ===
+8 passed, 60 deselected, 2 warnings in 2.93s
+=== pytest tests/test_bgs05_budgets.py tests/test_ur_17_historical_dialog.py ===
+29 passed, 2 warnings in 3.05s
+=== pytest tests/test_ur_c_sched.py tests/test_ur_per_chat_schedule.py tests/test_ur_c_clock.py ===
+62 passed, 3 warnings in 11.85s
+=== pytest tests/test_ur_acceptance_trace.py ===
+7 passed, 2 warnings in 14.18s
+=== pytest tests/test_smart_exec_ab_round1114.py tests/test_tool_chains_round1026.py tests/test_smart_corrective_budget_policy.py ===
+83 passed, 2 warnings in 4.06s
+=== pytest tests/test_webapp_js_unit.py ===
+7 failed, 42 passed, 2 warnings in 8.75s
+FAILED tests/test_webapp_js_unit.py::test_js_unit_routing_and_scope_guard - A...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1024_image_key - Asser...
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix7_shell_glass_heartbeat
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix8_shell_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix9_shell_flex_glass_aurora
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_hotfix10_glass_geometry_bg
+FAILED tests/test_webapp_js_unit.py::test_js_unit_round1025_f7_permsoc_local
+=== node tests/js/ur_ban08_ui_test.js ===
+UR-BAN08-UI-OK
+=== pytest tests/test_addtr_tools_minifix.py tests/test_direct_fallback_recompose_asap32.py tests/test_selfdiag_corrective_research.py tests/test_ur_f_inspector_step1.py (candidate) ===
+FAILED tests/test_addtr_tools_minifix.py::test_l1_seam_announce_then_execute_once
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_recomposed_under_fallback_budget_tools_kept
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_no_adapter_primary_sized_payload_fallback
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateChatRecompose::test_chat_adapter_failure_loud_oversized_diagnostic
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_error_loud_and_payload_intact
+FAILED tests/test_direct_fallback_recompose_asap32.py::TestGenerateStrengthenedDiagnostics::test_generate_adapter_invalid_shape_loud
+FAILED tests/test_selfdiag_corrective_research.py::TestContinuationContext::test_continuation_plan_uses_real_ledger_report_and_reads_code
+FAILED tests/test_selfdiag_corrective_research.py::test_direct_l1_addendum_and_outage_keeps_previous_decision
+FAILED tests/test_ur_f_inspector_step1.py::test_identical_quotes_credit_only_the_surviving_item
+9 failed, 101 passed, 2 warnings in 25.86s
