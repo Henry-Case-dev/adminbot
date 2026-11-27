@@ -1,0 +1,11 @@
+{
+  "cleanup_retained": [
+    {
+      "path": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\self-diag-01-0ccfa8fbf52b-3aa8ffd0",
+      "owner": "Reviewer / Orchestrator (self-diag-01 golden-cli-fix)",
+      "reason": "clean worktree on fix/selfdiag-golden-cli at c7d8e59c1 holds the candidate for independent review and the merge decision; ignored pytest/__pycache__ artefacts are regenerable but needed for reruns",
+      "evidence": "plans/features/self-diag-01/evidence/golden-cli-fix-2026-11-27/index.md",
+      "next_event": "after the independent review verdict and the integration (or abandon) decision on fix/selfdiag-golden-cli"
+    }
+  ]
+}

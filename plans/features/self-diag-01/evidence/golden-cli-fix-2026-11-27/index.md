@@ -135,3 +135,12 @@ cd <path>
 python scripts/record_self_diag_golden.py --dry-run          # было: rc=2 metadata error
 python -m pytest tests/test_record_self_diag_golden.py -q    # 4 passed
 ```
+
+## Рабочие артефакты
+
+- Worktree с кандидатом оставлен для независимого ревью; удержание зафиксировано
+  в `cleanup_retained.json` рядом с этим файлом (`unit-check`:
+  `handoff_accounted=true`, `unaccounted_count=0`). Событие освобождения — вердикт
+  ревью и решение об интеграции ветки.
+- Временный run-каталог с логами прогонов закрыт (`run-close --apply`,
+  `removed=1`); результаты сохранены в этом файле.
