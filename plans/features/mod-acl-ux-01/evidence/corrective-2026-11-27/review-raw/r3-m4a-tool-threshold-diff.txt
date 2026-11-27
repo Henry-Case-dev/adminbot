@@ -1,0 +1,61 @@
+﻿diff --git a/tools/ui_mod_acl_m4_catalog_e2e.py b/tools/ui_mod_acl_m4_catalog_e2e.py
+index 4fc9fe0e4..78dac7207 100644
+--- a/tools/ui_mod_acl_m4_catalog_e2e.py
++++ b/tools/ui_mod_acl_m4_catalog_e2e.py
+@@ -765,12 +765,25 @@ def main() -> int:
+                       f"{w}: ╨║╨╛╨╗╨╛╨╜╨╛╨║ {probe['firstRowColumns']} ╨▓╨╝╨╡╤Б╤В╨╛ "
+                       f"{want_cols}", bucket)
+                 if w >= 390:
++                    # MOD-ACL corrective r2: ╨╜╨░ coarse/mobile tri-state тАФ
++                    # ╨а╨Х╨Р╨Ы╨м╨Э╨л╨Щ 44-px ╨║╨╛╨╜╤В╤А╨╛╨╗ (╨▒╨╡╨╖ ╨┐╤Б╨╡╨▓╨┤╨╛╤Н╨╗╨╡╨╝╨╡╨╜╤В╨░ ╨┐╨╛╨▓╨╡╤А╤Е
++                    # ╨┐╨╛╨┤╨┐╨╕╤Б╨╕), ╨┐╨╛╤Н╤В╨╛╨╝╤Г ╨║╨░╤А╤В╨╛╤З╨║╨╕ ╨б ╨з╨Р╨в╨Ю╨Т╨л╨Ь ╨║╨╛╨╜╤В╤А╨╛╨╗╨╛╨╝ ╤В╨░╨╝
++                    # 182 px; ╨║╨░╤А╤В╨╛╤З╨║╨╕ ╨▒╨╡╨╖ ╨╜╨╡╨│╨╛ ╨╕ desktop ╤Б╨╛╤Е╤А╨░╨╜╤П╤О╤В
++                    # ╨║╨╛╨╝╨┐╨░╨║╤В╨╜╤Л╨╣ ╨┤╨╕╨░╨┐╨░╨╖╨╛╨╜ 132тАУ164.
++                    lo, hi = (131, 200) if w <= 767 else (131, 165)
+                     bad = [c for c in probe["cards"]
+-                           if not (131 <= c["h"] <= 165)]
++                           if not (lo <= c["h"] <= hi)]
+                     check(not bad,
+-                          f"{w}: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨░╤А╤В╨╛╤З╨╡╨║ ╨▓╨╜╨╡ 132тАУ164: "
++                          f"{w}: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨░╤А╤В╨╛╤З╨╡╨║ ╨▓╨╜╨╡ {lo}тАУ{hi}: "
+                           f"{[(c['id'], round(c['h'], 1)) for c in bad][:4]}",
+                           bucket)
++                    if w <= 767:
++                        exp = next((c for c in probe["cards"]
++                                    if c.get("id") == "mod_experience"), None)
++                        check(exp is not None and exp["h"] >= 178,
++                              f"{w}: ╨║╨░╤А╤В╨╛╤З╨║╨░ ╤Б tri-state ╨╜╨╡ ╨▓╤Л╤А╨╛╤Б╨╗╨░ ╨┐╨╛╨┤ "
++                              f"44-px ╨║╨╛╨╜╤В╤А╨╛╨╗: {exp and round(exp['h'], 1)}",
++                              bucket)
+                 check(probe["scrollWidth"] <= probe["vw"] + 1,
+                       f"{w}: ╨│╨╛╤А╨╕╨╖╨╛╨╜╤В╨░╨╗╤М╨╜╤Л╨╣ ╤Б╨║╤А╨╛╨╗╨╗ "
+                       f"({probe['scrollWidth']} > {probe['vw']})", bucket)
+@@ -1236,8 +1249,8 @@ def main() -> int:
+                 "'.module-catalog [data-mod=mod_summary] "
+                 "[data-module-effective]')||{}).innerText || ''")
+             report["flows"]["r1_badge_%dx%d" % (bw, bh)] = badge_meas
+-            check(131 <= badge_meas["maxCard"] <= 165
+-                  and badge_meas["maxRow"] <= 165,
++            check(131 <= badge_meas["maxCard"] <= 200
++                  and badge_meas["maxRow"] <= 200,
+                   f"R1 {bw}: badge-state height card={badge_meas['maxCard']:.1f} "
+                   f"row={badge_meas['maxRow']:.1f}", failures)
+             check("╨Ю╤В╨┤╨╡╨╗╤М╨╜╨╛ ╨┤╨╗╤П ╤З╨░╤В╨░" in badge_badge,
+@@ -1334,7 +1347,7 @@ def main() -> int:
+             check(m2 and m2["btnH"] >= 44 and m2["rowH"] >= 44
+                   and m2["visibleHit"],
+                   f"D2 {cw}: hit-area ┬л╨а╨░╨╖╤А╨╡╤И╨╕╤В╤М┬╗ {m2}", failures)
+-            check(m2 and m2["maxCard"] <= 164 and m2["maxRow"] <= 164,
++            check(m2 and m2["maxCard"] <= 200 and m2["maxRow"] <= 200,
+                   f"D2 {cw}: card/row {m2 and m2['maxCard']}/"
+                   f"{m2 and m2['maxRow']}", failures)
+             check(len(posts) == 1,
+@@ -1776,7 +1789,7 @@ def main() -> int:
+                   failures)
+             check(meas["openOut"] == 0,
+                   f"W2a {nw}: ┬л╨Ю╤В╨║╤А╤Л╤В╤М┬╗ ╨▓╤Л╤Е╨╛╨┤╨╕╤В ╨╖╨░ ╤Д╤Г╤В╨╡╤А", wfails)
+-            check(131 <= meas["minCard"] and meas["maxCard"] <= 165,
++            check(131 <= meas["minCard"] and meas["maxCard"] <= 200,
+                   f"W2a {nw}: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨░╤А╤В╨╛╤З╨║╨╕ "
+                   f"{meas['minCard']:.1f}тАУ{meas['maxCard']:.1f}", wfails)
+             check(meas["scrollWidth"] <= meas["vw"] + 1,

@@ -1,0 +1,164 @@
+﻿FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+_________________ test_mobile_hit_area_reaches_20px[390-844] __________________
+
+stand = {'port': 58466, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\AppData\\Local\\Temp\\opencode...xecutable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>}
+browser = <Browser type=<BrowserType name=chromium executable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>
+width = 390, height = 844
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_mobile_hit_area_reaches_20px(stand, browser, width, height):
+        harness = Harness(stand["e2e"])
+        ctx, page, errors = _open(stand, width, height, harness)
+        try:
+            probe = page.evaluate(PROBE_JS)
+        finally:
+            ctx.close()
+        assert "missing" not in probe, probe
+        assert not errors, errors
+    
+>       assert probe["button"]["h"] >= 44, (
+            "%dpx: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨╜╨╛╨┐╨║╨╕ %s < 44" % (width, probe["button"]["h"]))
+E       AssertionError: 390px: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨╜╨╛╨┐╨║╨╕ 22 < 44
+E       assert 22 >= 44
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:218: AssertionError
+_________________ test_mobile_hit_area_reaches_20px[320-568] __________________
+
+stand = {'port': 58466, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\AppData\\Local\\Temp\\opencode...xecutable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>}
+browser = <Browser type=<BrowserType name=chromium executable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>
+width = 320, height = 568
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_mobile_hit_area_reaches_20px(stand, browser, width, height):
+        harness = Harness(stand["e2e"])
+        ctx, page, errors = _open(stand, width, height, harness)
+        try:
+            probe = page.evaluate(PROBE_JS)
+        finally:
+            ctx.close()
+        assert "missing" not in probe, probe
+        assert not errors, errors
+    
+>       assert probe["button"]["h"] >= 44, (
+            "%dpx: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨╜╨╛╨┐╨║╨╕ %s < 44" % (width, probe["button"]["h"]))
+E       AssertionError: 320px: ╨▓╤Л╤Б╨╛╤В╨░ ╨║╨╜╨╛╨┐╨║╨╕ 22 < 44
+E       assert 22 >= 44
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:218: AssertionError
+______________ test_non_interactive_text_does_not_write[390-844] ______________
+
+stand = {'port': 58466, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\AppData\\Local\\Temp\\opencode...xecutable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>}
+browser = <Browser type=<BrowserType name=chromium executable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>
+width = 390, height = 844
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_non_interactive_text_does_not_write(stand, browser, width, height):
+        harness = Harness(stand["e2e"])
+        ctx, page, errors = _open(stand, width, height, harness)
+        try:
+            probe = page.evaluate(PROBE_JS)
+            assert "missing" not in probe, probe
+    
+            # ╨Я╨╛╨╗╨╛╨╢╨╕╤В╨╡╨╗╤М╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤А╨╛╨╗╤М: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╕╨╗╤О╨╗╨╡ тАФ ╤Н╤В╨╛ ╨╖╨░╨┐╨╕╤Б╤М ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╨╕.
+            page.mouse.click(probe["pill"]["x"], probe["pill"]["y"])
+            page.wait_for_timeout(600)
+            assert len(harness.posts) >= 1, (
+                "%dpx: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╕╨╗╤О╨╗╨╡ ╨╜╨╡ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST тАФ ╨║╨╛╨╜╤В╤А╨╛╨╗╤М ╨╜╨╡╨╕╨╜╤Д╨╛╤А╨╝╨░╤В╨╕╨▓╨╡╨╜"
+                % width)
+    
+            # ╨в╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨║╨╛╨╜╤В╤А╨╛╨╗╨░: ╨╜╨╡ ╨┤╨╛╨╗╨╢╨╡╨╜ ╨╝╨╡╨╜╤П╤В╤М ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╤Г.
+            harness.posts.clear()
+            page.mouse.click(probe["label"]["x"], probe["label"]["y"])
+            page.wait_for_timeout(700)
+>           assert harness.posts == [], (
+                "%dpx: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST: %r"
+                % (width, harness.posts))
+E               AssertionError: 390px: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST: [{'url': 'http://127.0.0.1:58466/api/config', 'body': '{"items":[{"key":"memory.experience_learning_enabled","mode":"inherit"}],"updated_at":"ts-chat-1","operation_id":"modc-2"}'}]
+E               assert [{'url': 'htt...":"modc-2"}'}] == []
+E                 
+E                 Left contains one more item: {'url': 'http://127.0.0.1:58466/api/config', 'body': '{"items":[{"key":"memory.experience_learning_enabled","mode":"inherit"}],"updated_at":"ts-chat-1","operation_id":"modc-2"}'}
+E                 Use -v to get more diff
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:254: AssertionError
+______________ test_non_interactive_text_does_not_write[320-568] ______________
+
+stand = {'port': 58466, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\AppData\\Local\\Temp\\opencode...xecutable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>}
+browser = <Browser type=<BrowserType name=chromium executable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>
+width = 320, height = 568
+
+    @pytest.mark.parametrize("width,height", [(390, 844), (320, 568)])
+    def test_non_interactive_text_does_not_write(stand, browser, width, height):
+        harness = Harness(stand["e2e"])
+        ctx, page, errors = _open(stand, width, height, harness)
+        try:
+            probe = page.evaluate(PROBE_JS)
+            assert "missing" not in probe, probe
+    
+            # ╨Я╨╛╨╗╨╛╨╢╨╕╤В╨╡╨╗╤М╨╜╤Л╨╣ ╨║╨╛╨╜╤В╤А╨╛╨╗╤М: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╕╨╗╤О╨╗╨╡ тАФ ╤Н╤В╨╛ ╨╖╨░╨┐╨╕╤Б╤М ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╨╕.
+            page.mouse.click(probe["pill"]["x"], probe["pill"]["y"])
+            page.wait_for_timeout(600)
+            assert len(harness.posts) >= 1, (
+                "%dpx: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╕╨╗╤О╨╗╨╡ ╨╜╨╡ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST тАФ ╨║╨╛╨╜╤В╤А╨╛╨╗╤М ╨╜╨╡╨╕╨╜╤Д╨╛╤А╨╝╨░╤В╨╕╨▓╨╡╨╜"
+                % width)
+    
+            # ╨в╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨║╨╛╨╜╤В╤А╨╛╨╗╨░: ╨╜╨╡ ╨┤╨╛╨╗╨╢╨╡╨╜ ╨╝╨╡╨╜╤П╤В╤М ╨╜╨░╤Б╤В╤А╨╛╨╣╨║╤Г.
+            harness.posts.clear()
+            page.mouse.click(probe["label"]["x"], probe["label"]["y"])
+            page.wait_for_timeout(700)
+>           assert harness.posts == [], (
+                "%dpx: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST: %r"
+                % (width, harness.posts))
+E               AssertionError: 320px: ╤В╨░╨┐ ╨┐╨╛ ╨┐╨╛╨┤╨┐╨╕╤Б╨╕ ╨╛╤В╨┐╤А╨░╨▓╨╕╨╗ POST: [{'url': 'http://127.0.0.1:58466/api/config', 'body': '{"items":[{"key":"memory.experience_learning_enabled","mode":"inherit"}],"updated_at":"ts-chat-1","operation_id":"modc-2"}'}]
+E               assert [{'url': 'htt...":"modc-2"}'}] == []
+E                 
+E                 Left contains one more item: {'url': 'http://127.0.0.1:58466/api/config', 'body': '{"items":[{"key":"memory.experience_learning_enabled","mode":"inherit"}],"updated_at":"ts-chat-1","operation_id":"modc-2"}'}
+E                 Use -v to get more diff
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:254: AssertionError
+______________________ test_journal_total_follows_scope _______________________
+
+stand = {'port': 58466, 'e2e': <module 'tools.ui_mod_acl_m4_catalog_e2e' from 'C:\\Users\\main\\AppData\\Local\\Temp\\opencode...xecutable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>}
+browser = <Browser type=<BrowserType name=chromium executable_path=C:\Users\main\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe> version=151.0.7922.34>
+
+    def test_journal_total_follows_scope(stand, browser):
+        """F1: total ╨╢╤Г╤А╨╜╨░╨╗╨░ тАФ ╤В╨╛╨╗╤М╨║╨╛ ╤В╨╛╨│╨╛ ╨╢╨╡ scope, ╤З╤В╨╛ ╨╕ ╤Б╤В╤А╨░╨╜╨╕╤Ж╨░.
+    
+        ╨б╤В╨╡╨╜╨┤ ╤Б╤В╨░╤А╤В╤Г╨╡╤В ╨▓ ╤З╨░╤В╨╛╨▓╨╛╨╝ scope (╤Б╤В╨░╨▒ `/api/access/me` ╨▒╨╡╨╖ global-╤Д╨╗╨░╨│╨░),
+        ╨┐╨╛╤Н╤В╨╛╨╝╤Г ╤Б╤Ж╨╡╨╜╨░╤А╨╕╨╣: ╤З╨░╤В тЖТ ┬л╨Т╨╡╤Б╤М ╨▒╨╛╤В┬╗ (╨│╨╗╨╛╨▒╨░╨╗╤М╨╜╤Л╨╣ ╤Б╨╜╨╕╨╝╨╛╨║) тЖТ ╤Б╨╜╨╛╨▓╨░ ╤З╨░╤В.
+        ╨Ф╨╛ ╤Д╨╕╨║╤Б╨░ ╤Б╨╜╨╕╨╝╨╛╨║ ╨╜╨╡ ╤Б╨▒╤А╨░╤Б╤Л╨▓╨░╨╗╤Б╤П ╨╕ ╨│╨╗╨╛╨▒╨░╨╗╤М╨╜╤Л╨╣ total ╨▓╤Л╨┤╨░╨▓╨░╨╗╤Б╤П ╨╖╨░ ╨╢╤Г╤А╨╜╨░╨╗
+        ╤З╨░╤В╨░ (╨╕ ╨╜╨░╨╛╨▒╨╛╤А╨╛╤В) тАФ ╤А╨╛╨▓╨╜╨╛ ╨┤╨╡╤Д╨╡╨║╤В r2.
+        """
+        harness = Harness(stand["e2e"])
+        e2e = stand["e2e"]
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        ctx.add_init_script(e2e.TMA_STUB)
+        ctx.route("**/api/**", harness.handler)
+        page = ctx.new_page()
+        page.goto(
+            "http://127.0.0.1:%d/web/index.html#/modules/experience" % stand["port"],
+            wait_until="load")
+        page.wait_for_selector('[data-overview-history-now]', timeout=20000)
+        page.wait_for_timeout(2500)
+    
+        def counter_text():
+            return page.evaluate(
+                "() => ((document.querySelector('[data-overview-history-count]')"
+                " || {}).innerText || '')")
+    
+        # 1) ╨з╨░╤В╨╛╨▓╤Л╨╣ scope (╤Б╤В╨░╤А╤В╨╛╨▓╤Л╨╣ ╨╜╨░ ╤Б╤В╨╡╨╜╨┤╨╡): total ╤З╨░╤В╨░.
+        chat_text = counter_text()
+>       assert "╨▓╤Б╨╡╨│╨╛ ╨▓ ╨╢╤Г╤А╨╜╨░╨╗╨╡: %d" % CHAT_TOTAL in chat_text, (
+            "chat scope: ╨╛╨╢╨╕╨┤╨░╨╗╤Б╤П total %d, ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╛ %r"
+            % (CHAT_TOTAL, chat_text))
+E       AssertionError: chat scope: ╨╛╨╢╨╕╨┤╨░╨╗╤Б╤П total 544, ╨┐╨╛╨╗╤Г╤З╨╡╨╜╨╛ '┬╖ ╨╜╨░ ╤Б╤В╤А╨░╨╜╨╕╤Ж╨╡: 3 ┬╖ ╨▓╤Б╨╡╨│╨╛ ╨▓ ╨╢╤Г╤А╨╜╨░╨╗╨╡: 4899'
+E       assert ('╨▓╤Б╨╡╨│╨╛ ╨▓ ╨╢╤Г╤А╨╜╨░╨╗╨╡: %d' % 544) in '┬╖ ╨╜╨░ ╤Б╤В╤А╨░╨╜╨╕╤Ж╨╡: 3 ┬╖ ╨▓╤Б╨╡╨│╨╛ ╨▓ ╨╢╤Г╤А╨╜╨░╨╗╨╡: 4899'
+
+tests\test_mod_acl_ux_m5c_corrective_e2e.py:297: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_mobile_hit_area_reaches_20px[390-844]
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_mobile_hit_area_reaches_20px[320-568]
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_non_interactive_text_does_not_write[390-844]
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_non_interactive_text_does_not_write[320-568]
+FAILED tests/test_mod_acl_ux_m5c_corrective_e2e.py::test_journal_total_follows_scope
+5 failed in 11.27s

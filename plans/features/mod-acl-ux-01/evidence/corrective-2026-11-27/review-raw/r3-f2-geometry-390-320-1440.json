@@ -1,0 +1,407 @@
+﻿{
+  "390": {
+    "vw": 390,
+    "scrollW": 390,
+    "card": {
+      "top": 386.7,
+      "bottom": 568.7,
+      "left": 8,
+      "right": 382,
+      "h": 182.1,
+      "w": 374
+    },
+    "btn": {
+      "top": 465.7,
+      "bottom": 509.7,
+      "left": 107.3,
+      "right": 176.5,
+      "h": 44,
+      "w": 69.2
+    },
+    "wrap": {
+      "top": 465.7,
+      "bottom": 509.7,
+      "left": 21,
+      "right": 253.5,
+      "h": 44,
+      "w": 232.5
+    },
+    "wrapBefore": {
+      "h": "24px",
+      "top": "22px",
+      "border": "1px",
+      "pointer": "none"
+    },
+    "btnBefore": {
+      "h": "auto",
+      "top": "auto",
+      "bg": "rgba(0, 0, 0, 0)",
+      "z": "auto"
+    },
+    "label": {
+      "top": 451.5,
+      "bottom": 464.7,
+      "left": 21,
+      "right": 164,
+      "h": 13.2,
+      "w": 143
+    },
+    "state": {
+      "top": 513.7,
+      "bottom": 529.7,
+      "left": 21,
+      "right": 369,
+      "h": 16,
+      "w": 348
+    },
+    "open": {
+      "top": 533.7,
+      "bottom": 557.7,
+      "left": 304.5,
+      "right": 369,
+      "h": 24,
+      "w": 64.5
+    },
+    "gaps": {
+      "labelToBtn": 1,
+      "btnToState": 4
+    },
+    "pillCenter": {
+      "x": 141.921875,
+      "y": 487.71875
+    },
+    "hits": {
+      "m20": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "p20": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "m22": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "p22": {
+        "tag": "DIV",
+        "tri": null,
+        "open": false,
+        "cls": "module-card-body"
+      },
+      "labelCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "labelBottom": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "stateCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "stateTop": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "openCenter": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      },
+      "openTop": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      }
+    },
+    "errors": []
+  },
+  "320": {
+    "vw": 320,
+    "scrollW": 320,
+    "card": {
+      "top": 248.7,
+      "bottom": 430.7,
+      "left": 8,
+      "right": 312,
+      "h": 182.1,
+      "w": 304
+    },
+    "btn": {
+      "top": 327.7,
+      "bottom": 371.7,
+      "left": 107.3,
+      "right": 176.5,
+      "h": 44,
+      "w": 69.2
+    },
+    "wrap": {
+      "top": 327.7,
+      "bottom": 371.7,
+      "left": 21,
+      "right": 253.5,
+      "h": 44,
+      "w": 232.5
+    },
+    "wrapBefore": {
+      "h": "24px",
+      "top": "22px",
+      "border": "1px",
+      "pointer": "none"
+    },
+    "btnBefore": {
+      "h": "auto",
+      "top": "auto",
+      "bg": "rgba(0, 0, 0, 0)",
+      "z": "auto"
+    },
+    "label": {
+      "top": 313.5,
+      "bottom": 326.7,
+      "left": 21,
+      "right": 164,
+      "h": 13.2,
+      "w": 143
+    },
+    "state": {
+      "top": 375.7,
+      "bottom": 391.7,
+      "left": 21,
+      "right": 299,
+      "h": 16,
+      "w": 278
+    },
+    "open": {
+      "top": 395.7,
+      "bottom": 419.7,
+      "left": 234.5,
+      "right": 299,
+      "h": 24,
+      "w": 64.5
+    },
+    "gaps": {
+      "labelToBtn": 1,
+      "btnToState": 4
+    },
+    "pillCenter": {
+      "x": 141.921875,
+      "y": 349.71875
+    },
+    "hits": {
+      "m20": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "p20": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "m22": {
+        "tag": "BUTTON",
+        "tri": "on",
+        "open": false,
+        "cls": "module-tristate-btn"
+      },
+      "p22": {
+        "tag": "DIV",
+        "tri": null,
+        "open": false,
+        "cls": "module-card-body"
+      },
+      "labelCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "labelBottom": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "stateCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "stateTop": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "openCenter": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      },
+      "openTop": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      }
+    },
+    "errors": []
+  },
+  "1440": {
+    "vw": 1440,
+    "scrollW": 1440,
+    "card": {
+      "top": 398.9,
+      "bottom": 561,
+      "left": 534,
+      "right": 820,
+      "h": 162.1,
+      "w": 286
+    },
+    "btn": {
+      "top": 479,
+      "bottom": 501,
+      "left": 628.3,
+      "right": 692.5,
+      "h": 22,
+      "w": 64.2
+    },
+    "wrap": {
+      "top": 478,
+      "bottom": 502,
+      "left": 547,
+      "right": 765.5,
+      "h": 24,
+      "w": 218.5
+    },
+    "wrapBefore": {
+      "h": "auto",
+      "top": "auto",
+      "border": "0px",
+      "pointer": "auto"
+    },
+    "btnBefore": {
+      "h": "auto",
+      "top": "auto",
+      "bg": "rgba(0, 0, 0, 0)",
+      "z": "auto"
+    },
+    "label": {
+      "top": 463.8,
+      "bottom": 477,
+      "left": 547,
+      "right": 690,
+      "h": 13.2,
+      "w": 143
+    },
+    "state": {
+      "top": 506,
+      "bottom": 522,
+      "left": 547,
+      "right": 807,
+      "h": 16,
+      "w": 260
+    },
+    "open": {
+      "top": 526,
+      "bottom": 550,
+      "left": 742.5,
+      "right": 807,
+      "h": 24,
+      "w": 64.5
+    },
+    "gaps": {
+      "labelToBtn": 2,
+      "btnToState": 5
+    },
+    "pillCenter": {
+      "x": 660.421875,
+      "y": 489.984375
+    },
+    "hits": {
+      "m20": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "p20": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "m22": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "p22": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "labelCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "labelBottom": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-control-row__label"
+      },
+      "stateCenter": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "stateTop": {
+        "tag": "SPAN",
+        "tri": null,
+        "open": false,
+        "cls": "module-state-value"
+      },
+      "openCenter": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      },
+      "openTop": {
+        "tag": "BUTTON",
+        "tri": null,
+        "open": true,
+        "cls": "btn-ghost module-params-btn text-xs shri"
+      }
+    },
+    "errors": []
+  }
+}

@@ -1,0 +1,124 @@
+﻿{
+  "390": {
+    "geo": {
+      "cardH": 182.1,
+      "btn": {
+        "x": 141.921875,
+        "y": 497.71875,
+        "h": 44
+      },
+      "label": {
+        "x": 92.5,
+        "y": 468.125,
+        "bottom": 473.71875
+      },
+      "state": {
+        "x": 195,
+        "y": 531.71875,
+        "top": 524.71875
+      }
+    },
+    "steps": [
+      {
+        "at": "pill center (positive control)",
+        "posts": 1,
+        "body": [
+          "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"value\":true}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-1\"}"
+        ]
+      },
+      {
+        "at": "label center",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "label bottom edge",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "state center",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "state top edge",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "pill center -18 (inside 44)",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "pill center +18 (inside 44)",
+        "posts": 0,
+        "body": []
+      }
+    ],
+    "errors": []
+  },
+  "320": {
+    "geo": {
+      "cardH": 182.1,
+      "btn": {
+        "x": 141.921875,
+        "y": 359.71875,
+        "h": 44
+      },
+      "label": {
+        "x": 92.5,
+        "y": 330.125,
+        "bottom": 335.71875
+      },
+      "state": {
+        "x": 160,
+        "y": 393.71875,
+        "top": 386.71875
+      }
+    },
+    "steps": [
+      {
+        "at": "pill center (positive control)",
+        "posts": 1,
+        "body": [
+          "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"value\":true}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-1\"}"
+        ]
+      },
+      {
+        "at": "label center",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "label bottom edge",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "state center",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "state top edge",
+        "posts": 0,
+        "body": []
+      },
+      {
+        "at": "pill center -18 (inside 44)",
+        "posts": 1,
+        "body": [
+          "{\"items\":[{\"key\":\"memory.experience_learning_enabled\",\"value\":true}],\"updated_at\":\"ts-chat-1\",\"operation_id\":\"modc-2\"}"
+        ]
+      },
+      {
+        "at": "pill center +18 (inside 44)",
+        "posts": 0,
+        "body": []
+      }
+    ],
+    "errors": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "source": "authenticated production Mini App page, read-only GET with the page's own X-Telegram-Init-Data (deployed 2.58.257), 2026-11-28",
+  "chat_pipeline": {
+    "chat_id": -1004482340693,
+    "counters": {
+      "active": 8,
+      "suspended": 462,
+      "superseded": 81
+    },
+    "learning_analytics_total": 551
+  },
+  "global_pipeline": {
+    "chat_id": null,
+    "counters": {
+      "active": 202,
+      "suspended": 3937,
+      "superseded": 828,
+      "candidate": 1
+    },
+    "learning_analytics_total": 4968
+  },
+  "builder_evidence_snapshot": {
+    "chat_total": 548,
+    "global_total": 4920
+  },
+  "note": "Totals drift as new lessons are written; the builder's 548/4920 is a build-time snapshot. The scope-lock behavior is verified with deterministic stubs 548/4920 in r3-f1-scope-delayed.json."
+}
