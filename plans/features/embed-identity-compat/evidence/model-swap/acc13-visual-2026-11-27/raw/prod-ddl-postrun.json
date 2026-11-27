@@ -1,0 +1,100 @@
+{
+  "base": "/var/www/admin_bot",
+  "candidates": [
+    "/var/www/admin_bot/local_database.db",
+    "/var/www/admin_bot/data/local_database.db",
+    "/var/www/admin_bot/admin_bot.db",
+    "/var/www/admin_bot/data/admin_bot.db"
+  ],
+  "path": "/var/www/admin_bot/local_database.db",
+  "bytes": 6803365888,
+  "user_version": 49,
+  "ddl_objects": 327,
+  "ddl_sha16": "dafa7ef289ec02cd",
+  "ddl_sha16_empty": "22958e92ebcce684",
+  "tables": 130,
+  "table_names_hash": "318ba366e5e03766",
+  "table_names_hash_empty": "987bb2d59c37635d",
+  "tables_sample": [
+    "bot_replies",
+    "bot_reply_parents",
+    "channel_state",
+    "chat_id_migrations",
+    "chat_publish_claim",
+    "chat_running_summary",
+    "chat_summary_levels",
+    "dead_page_posts"
+  ],
+  "schema_migrations": 38,
+  "generations": [
+    {
+      "index_name": "graph_facts_vec",
+      "generation": 1,
+      "status": "active",
+      "model": "gemini-embedding-001",
+      "dims": 3072,
+      "fp12": "96f80838f683",
+      "cfg": "adopt1:e540d4ad890e121d:a93485483697c3c3:12:1.000000:1.000000:1.0000:1792734815"
+    },
+    {
+      "index_name": "smart_archive",
+      "generation": 1,
+      "status": "superseded",
+      "model": "gemini-embedding-001",
+      "dims": 3072,
+      "fp12": "96f80838f683",
+      "cfg": null
+    },
+    {
+      "index_name": "smart_archive",
+      "generation": 2,
+      "status": "superseded",
+      "model": "gemini-embedding-001",
+      "dims": 3072,
+      "fp12": "2d0efab0e817",
+      "cfg": null
+    },
+    {
+      "index_name": "smart_archive",
+      "generation": 3,
+      "status": "superseded",
+      "model": "gemini-embedding-001",
+      "dims": 3072,
+      "fp12": "7f6d610cc4ed",
+      "cfg": null
+    }
+  ],
+  "model_swap_rows": 0,
+  "task_jobs_by_status": [
+    {
+      "status": "cancelled",
+      "c": 34
+    },
+    {
+      "status": "completed",
+      "c": 79920
+    },
+    {
+      "status": "failed",
+      "c": 1104
+    },
+    {
+      "status": "finished",
+      "c": 643
+    },
+    {
+      "status": "interrupted",
+      "c": 35
+    },
+    {
+      "status": "succeeded",
+      "c": 46
+    },
+    {
+      "status": "validation_failed",
+      "c": 1
+    }
+  ],
+  "service": "active",
+  "head": "9516c912554bb1062f62a63b6689f418c1cb5425"
+}

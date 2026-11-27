@@ -1,0 +1,182 @@
+{
+  "status_config": 200,
+  "status_change": 200,
+  "status_emb": 200,
+  "embedding_config": {
+    "models.embedding_fallback1_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_fallback1_quota_group": "",
+    "models.embedding_fallback1_model": "gemini-embedding-001",
+    "models.embedding_fallback2_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_fallback2_quota_group": "",
+    "models.embedding_fallback2_model": "gemini-embedding-001",
+    "models.embedding_fallback_base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "models.embedding_base_url": "https://api.nano-gpt.com/api/v1",
+    "models.embedding_fallback_model": "gemini-embedding-001",
+    "models.embedding_model_name": "gemini-embedding-001",
+    "models.embedding_fallback2_display_name": "",
+    "models.embedding_fallback_display_name": "",
+    "models.embedding_display_name": "",
+    "models.embedding_dim": 3072
+  },
+  "embedding_change": {
+    "configured": {
+      "model": "gemini-embedding-001",
+      "dims": 3072
+    },
+    "active_index": {
+      "index": "graph_facts_vec",
+      "model": "gemini-embedding-001",
+      "dims": 3072,
+      "generation": 1
+    },
+    "same_space": true,
+    "pending": null,
+    "fallback_channels": [
+      "FTS",
+      "графовые связи",
+      "эпизоды",
+      "архив",
+      "оперативный контекст"
+    ]
+  },
+  "embeddings_generation": {
+    "current_fp": "7f6d610cc4ed",
+    "current_dims": 3072,
+    "indexes": [
+      {
+        "index": "graph_facts_vec",
+        "state": "active",
+        "reason_code": "",
+        "reindex_required": false,
+        "serviceable": true,
+        "compat_class": "ADMITTED_COMPATIBLE",
+        "action": "none",
+        "needs_probe": false,
+        "compat": {
+          "state": "compatible",
+          "reason_code": "",
+          "space": "e540d4ad890e121d",
+          "conn": "eb7dbfb05d5fd042",
+          "admission": {
+            "space": "e540d4ad890e121d",
+            "conn": "a93485483697c3c3",
+            "checked": 12,
+            "mean": 1,
+            "min": 1,
+            "hit5": 1,
+            "at": 1792734815
+          },
+          "canary": {
+            "verdict": "compatible",
+            "source": "admission",
+            "checked": 12,
+            "mean": 1,
+            "min": 1,
+            "hit5": 1,
+            "at": 1792734815,
+            "reason_code": null,
+            "runs": 1
+          }
+        },
+        "current_fp": "7f6d610cc4ed",
+        "dim_mismatch": false,
+        "source_empty": false,
+        "latest": {
+          "generation": 1,
+          "status": "active",
+          "fingerprint": "96f80838f683",
+          "dims": 3072,
+          "pause_reason": "rate_limit:quota_group",
+          "next_allowed_at": 1792713900,
+          "attempts_total": 592
+        },
+        "active": {
+          "generation": 1,
+          "status": "active",
+          "fingerprint": "96f80838f683",
+          "dims": 3072,
+          "pause_reason": "rate_limit:quota_group",
+          "next_allowed_at": 1792713900,
+          "attempts_total": 592
+        }
+      },
+      {
+        "index": "smart_archive",
+        "state": "build_failed",
+        "reason_code": "superseded",
+        "reindex_required": true,
+        "serviceable": false,
+        "compat_class": "COMPATIBILITY_UNKNOWN",
+        "action": "none",
+        "needs_probe": false,
+        "compat": {
+          "state": "source_empty",
+          "reason_code": "source_empty",
+          "space": "e540d4ad890e121d",
+          "conn": "eb7dbfb05d5fd042",
+          "admission": null,
+          "canary": {
+            "verdict": null,
+            "source": null,
+            "checked": 0,
+            "mean": null,
+            "min": null,
+            "hit5": null,
+            "at": null,
+            "reason_code": null,
+            "runs": 0
+          }
+        },
+        "current_fp": "7f6d610cc4ed",
+        "dim_mismatch": false,
+        "source_empty": true,
+        "latest": {
+          "generation": 3,
+          "status": "superseded",
+          "fingerprint": "7f6d610cc4ed",
+          "dims": 3072,
+          "pause_reason": null,
+          "next_allowed_at": null,
+          "attempts_total": 0
+        },
+        "active": null
+      }
+    ]
+  },
+  "embeddings_compat": {
+    "adoption_enabled": true,
+    "serviceable": false,
+    "state": null,
+    "class": null,
+    "reason_code": null,
+    "action": null,
+    "canary": null,
+    "indexes": {}
+  },
+  "embeddings_rebuild": {
+    "7ed322e68a0d433b": {
+      "coalesce_key": "graphrag_rebuild:graph_facts_vec:96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d",
+      "status": "cancelled",
+      "reason_code": "cancelled",
+      "progress_at": 1792628105,
+      "heartbeat_at": 1792628105,
+      "created_at": 1790807059,
+      "updated_at": 1792734816,
+      "index": null,
+      "generation": null,
+      "fingerprint": ""
+    },
+    "168adb2314164824": {
+      "coalesce_key": "graphrag_rebuild:smart_archive:96f80838f683e1cbca00fa20a396852952bcc42fdde8b631383f501a6214337d",
+      "status": "validation_failed",
+      "reason_code": "knn_source_empty",
+      "progress_at": 1790871720,
+      "heartbeat_at": 1790807059,
+      "created_at": 1790807059,
+      "updated_at": 1791329331,
+      "index": null,
+      "generation": null,
+      "fingerprint": ""
+    }
+  }
+}

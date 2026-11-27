@@ -1,0 +1,12 @@
+﻿candidate_commit=e3467ccb787709650af3f493a88861e60ac51684 (2.58.245)
+prod_commit=9516c912554bb1062f62a63b6689f418c1cb5425 (healthz 2.58.257)
+merge_base_is_ancestor_exit=0
+memory_agi_blob_candidate=f8e17e8774bc7f474a342503172858e64b73a082
+memory_agi_blob_prod=f8e17e8774bc7f474a342503172858e64b73a082
+embedding_control_plane_blob_candidate=9704c9bcb4e381cfe2fc0f6b0d5d6c5f71a9f253
+embedding_control_plane_blob_prod=9704c9bcb4e381cfe2fc0f6b0d5d6c5f71a9f253
+embed_swap_ui_diff=NONE
+graphrag_rebuild_blob_candidate=63f63a94bba3a435ffa4764c2042a0ff8aefa571
+graphrag_rebuild_blob_prod=63f63a94bba3a435ffa4764c2042a0ff8aefa571
+summary_memory_diff_hunks=3400,3821,3907,5752,6372,7141,7970
+summary_memory_gate_functions=2945-3037 (untouched by the 2.58.245->2.58.257 diff)

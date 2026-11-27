@@ -241,3 +241,157 @@ DEC-05: `test_new_write_after_adopt_is_searchable` — новая запись �
 5. **Совместимость с `5877810d`:** A→B→A (реальная смена модели) и честный
    `build_failed` сохранены (тесты обновлены под новую семантику: смена только
    шлюза больше не rebuild).
+
+---
+
+## Addendum 2026-11-27 — фактическая SIMPL-семантика на `e3467ccb7`
+
+Датированное дополнение к §1–§3. Исторический текст выше **не переписывается**.
+Ниже описано то, что фактически исполняется на deployed-кандидате
+`e3467ccb787709650af3f493a88861e60ac51684` (`2.58.245`, 2026-11-25), по коду
+`services/embedding_control_plane.py`, `services/summary_memory.py`,
+`services/graphrag_rebuild.py` на этом SHA, а не по редакции ТЗ от 23.10.2026.
+
+Актуальность на текущем проде: `2.58.257` (`9516c9125`) содержит `e3467ccb7`
+как предка; `web/api/memory_agi.py` на этих SHA байт-идентичен, а embedding-раздел
+`web/app.js`/`web/index.html` между `e3467ccb7` и `9516c9125` не менялся
+(`git diff -- web/app.js web/index.html` не содержит `embed-swap`/`embedding-change`).
+Семантика control plane в дельте `2.58.245 → 2.58.257` не менялась.
+
+### A1. Что входит в пространство (MSI), а что нет
+
+`model_space_identity()` (`embedding_control_plane.py:3047-3073`) — `sha256[:16]`
+канонического JSON из полей:
+
+| Поле | Входит в MSI |
+|---|---|
+| `model` (через `_canonical_model_name`, `:3576-3587`) | да |
+| `revision` | да |
+| `dimension` (фактическая размерность) | да |
+| `task_mode` (`text-embedding/retrieval.v1`) | да |
+| `normalization` (`as-returned-v1`) | да |
+| `preprocessing_version` (`casefold-strip-v1`) | да |
+| материальные `params` (сортированные) | да |
+| provider family, endpoint/URL, API-ключ, credential alias, quota group, маршрут | **нет** |
+
+`_canonical_model_name` снимает регистр/пробелы и провайдерный namespace:
+`google/gemini-embedding-001`, `models/gemini-embedding-001` и
+`gemini-embedding-001` — одна модель. Разные базовые имена остаются разными.
+`connection_identity()` (PCI) — только провенанс подключения, не критерий
+совместимости.
+
+### A2. Admission валиден по MSI, а не по PCI
+
+`admission_valid(admission, *, space_now, conn_now)` (`:3257-3277`):
+
+1. требует непустой `space_now`;
+2. требует `admission["space"] == space_now` (MSI);
+3. требует `checked >= COMPAT_PROBE_MIN_SAMPLE` (8);
+4. **не сравнивает** `conn` с `conn_now`; параметр `conn_now` оставлен только
+   для совместимости сигнатуры и диагностики.
+
+`conn16` в durable-допуске (`adopt1:<space16>:<conn16>:<checked>:…`) — провенанс
+того, кто дал probed-доказательство; смена провайдера/ключа/URL/alias его не
+инвалидирует. Мусорный/отсутствующий admission → `False` (fail-closed adopt).
+
+Поэтому утверждение §2 «допуск валиден только при `space16==space_now` и
+`conn16==conn_now`» **устарело**. Фактически: `space16==space_now` и
+`checked>=8`; `conn16` — провенанс.
+
+### A3. Как выносится вердикт совместимости
+
+`classify_identity_compatibility()` (`:2812-2856`) в порядке приоритета:
+
+| Условие | Вердикт |
+|---|---|
+| размерности расходятся | `INCOMPATIBLE_DIMENSION` |
+| canary = DRIFT | `REINDEX_REQUIRED` |
+| валидный durable-допуск по MSI | `ADMITTED_COMPATIBLE` |
+| MSI переданы и совпадают | `INSTANT_COMPATIBLE` — **проба не нужна** |
+| MSI переданы и расходятся (модель/revision/dims/preprocessing/params) | `REINDEX_REQUIRED` |
+| MSI нет (legacy-вызов): fingerprint совпал + canary STABLE | `INSTANT_COMPATIBLE` |
+| MSI нет, fingerprint отличается | `REINDEX_REQUIRED` |
+| MSI нет, canary не STABLE | `COMPATIBILITY_UNKNOWN` |
+
+Совпадение одной размерности само по себе никогда не даёт `INSTANT`; PCI сам по
+себе индекс не закрывает.
+
+`resolve_index_compat()` (`:3870-4089`, read-only, без сети) для ACTIVE-строки:
+
+* fingerprint ACTIVE совпал с текущим → `compatible`/`INSTANT`;
+* MSI ACTIVE выводится и совпал с текущим → `compatible`:
+  `class=ADMITTED_COMPATIBLE` при валидном admission, иначе
+  `class=INSTANT_COMPATIBLE`; **сеть/проба не вызываются**;
+* MSI ACTIVE выводится и разошёлся → `incompatible`
+  (`dimension_changed`/`identity_changed`), `action=controlled_migration`;
+* MSI ACTIVE не выводится: если модель/размерность доказуемо другие →
+  `incompatible`; иначе при наличии live-строк → `insufficient` /
+  `msi_unavailable` с `needs_probe=true`; `ensure_index_compat` выполняет
+  ровно одну ограниченную пробу старых векторов, повтор — не чаще
+  `COMPAT_PROBE_REPEAT_COOLDOWN_S = 900 c`.
+
+`ensure_index_compat()` (`:4249-4427`) при `compatible` выполняет adopt и
+отменяет ненужную сборку; при `incompatible` снимает устаревшую compat-паузу и
+передаёт управление существующему контролируемому пути миграции.
+
+### A4. `insufficient` больше не паузит сборку
+
+`ensure_index_compat()` (`:4358-4368`): при `insufficient` **пауза не
+ставится**, прежний провайдер не ожидается; фиксируется только
+`note_compat_pending(True)`, повторная проба идёт штатным тиком (cooldown 900 c).
+
+`MemoryManager._generation_gate()` (`summary_memory.py:2960-3037`):
+`insufficient` + ACTIVE-поколение + совпадающая живая размерность →
+`(reads=True, writes=False)`: чтение существующего индекса открыто, новые
+векторы временно пишутся text-only; FTS остаётся страховочным каналом, но не
+единственным. `_index_generation_ok` (`:2945-2954`) отражает именно чтение;
+запись проверяется отдельно `_index_generation_writable`.
+
+Поэтому утверждения §2 «insufficient → запущенная сборка под новый fp ставится
+на паузу», «`serviceable=false`», «поиск — FTS» **устарели**. Фактически:
+паузы нет, чтение ACTIVE открыто при равной размерности, запись text-only,
+FTS — fallback, а не единственный канал.
+
+### A5. Что именно проверяется при реальной смене model-space
+
+Реальная смена пространства — это изменение MSI (каноническая модель,
+revision, размерность, task_mode, normalization, preprocessing или материальные
+параметры). Тогда вердикт `incompatible` и работает существующий
+контролируемый путь:
+
+1. регистрируется target-поколение (`building`) для нового пространства;
+2. новые векторы пишутся только в shadow-таблицу нового поколения;
+3. `_validate` проверяет shadow, `_activate` атомарно переключает live;
+4. старый ACTIVE-индекс продолжает обслуживать память до готовности нового;
+5. конфиг модели переключается только после готовности **всех** target-индексов
+   (MODEL-SWAP-03/04/05), исходные факты/история не изменяются;
+6. смена размерности пересоздаёт DDL shadow на новую размерность; смешивание
+   векторов разных пространств запрещено.
+
+Смена только провайдера/ключа/URL/alias/quota при той же модели MSI не меняет:
+вердикт `compatible` (`class=ADMITTED_COMPATIBLE` при валидном допуске, иначе
+`INSTANT_COMPATIBLE`), проба не запускается, поколение/rebuild не создаются.
+Это и есть поправка владельца 2026-11-24 §1.
+
+### A6. Остаточный риск, который аддендум не устраняет
+
+Если новый шлюз отдаёт **другую фактическую ревизию модели под тем же именем и с
+той же размерностью**, MSI совпадёт (revision в конфиге не задан), пробы не
+будет, и смешение пространств не обнаружится. Это сценарий L20 исходного ТЗ;
+он зафиксирован в `evidence/model-swap/review-delivery-2026-11-27.md` §6/F1 как
+остаточный риск. Аддендум не меняет продукт и не «закрывает» L20 — он приводит
+описание отчёта в соответствие с фактическим поведением SIMPL.
+
+### A7. Чем подтверждено
+
+Независимый прогон Reviewer 2026-11-27 на `e3467ccb7`: **267 passed / 0 failed**
+(`evidence/model-swap/review-run-2026-11-27.txt`, sha256 `06e4f523…`), в том
+числе `test_same_space_without_canary_is_instant_compatible`,
+`test_simpl01_provider_endpoint_change_keeps_index_serviceable`,
+`test_simpl02_insufficient_active_equal_dims_serves_reads`,
+`test_simpl03_missing_provenance_is_not_incompatible`,
+`test_insufficient_does_not_pause_rebuild_until_verdict`,
+`test_b1_restart_then_insufficient_keeps_job_running_without_rebuild`,
+`test_garbage_admission_fails_closed`,
+`test_model_swap_01_provider_only_no_generation`. Код-факты A1–A5 проверены
+чтением перечисленных функций на `e3467ccb7`.

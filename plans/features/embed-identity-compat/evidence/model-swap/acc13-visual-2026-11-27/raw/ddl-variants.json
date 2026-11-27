@@ -1,0 +1,17 @@
+﻿{
+ "ddl_none_nl": "dafa7ef289ec02cd",
+ "ddl_none_nl_full": "dafa7ef289ec02cd2d0cef01f54cc0dad78eef606849a2f518cafd1f9e5dc1f2",
+ "ddl_none_empty": "22958e92ebcce684",
+ "ddl_none_empty_full": "22958e92ebcce684047edaf536adaaaaf7d6c1202074396eb57bdbdfd30bead4",
+ "ddl_none_pipe": "bfa1b96412a51eb1",
+ "ddl_none_pipe_full": "bfa1b96412a51eb1e780b87329931b01f83e01ac31715de152e2cfa17dbfdfc5",
+ "ddl_empty_nl": "9b3fba48bfc4dde7",
+ "ddl_empty_nl_full": "9b3fba48bfc4dde764824d0014a5319d672de8313cc5da1096881d4344a96286",
+ "ddl_empty_empty": "33b9530665fc09f5",
+ "ddl_empty_empty_full": "33b9530665fc09f5bad09cb8503071a8d0e981b8e7c8c38a8fbe5f644208a2a4",
+ "ddl_empty_pipe": "731c65061399a46c",
+ "ddl_empty_pipe_full": "731c65061399a46cf6898ab3baa55293057606b6218197b65bb72e7aa9e5b245",
+ "ddl_json_none": "46d6f5201f5c59a2",
+ "ddl_json_empty": "ad6bac7e3b6e724e",
+ "rows": 327
+}

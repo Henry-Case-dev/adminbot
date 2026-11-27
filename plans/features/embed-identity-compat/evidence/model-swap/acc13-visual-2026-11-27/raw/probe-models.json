@@ -1,0 +1,1 @@
+{"text-embedding-3-small":{"status":200,"dims":1536,"ok":true,"error":null,"alias":"primary","latency_ms":945,"attempts":null},"text-embedding-3-large":{"status":200,"dims":3072,"ok":true,"error":null,"alias":"primary","latency_ms":1282,"attempts":null}}

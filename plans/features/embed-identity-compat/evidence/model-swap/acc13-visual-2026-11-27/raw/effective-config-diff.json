@@ -1,0 +1,18 @@
+{
+  "baseline": "raw/prod-baseline.json",
+  "postrun": "raw/prod-postrun.json",
+  "baseline_sha256": "8b95c44138b5ec3f9df5c58819b5411b3d9e7811fbcb9ff1f2948e833bab6577",
+  "postrun_sha256": "b9a779cced096ba35c3e1e3f2ae3280d6b99d49cb15608ce45ffb032e2b920c2",
+  "config_equal": true,
+  "change_equal": true,
+  "generation_equal": true,
+  "pending": null,
+  "active_model": "gemini-embedding-001",
+  "active_dims": 3072,
+  "active_generation": 1,
+  "compat_classes": {
+    "graph_facts_vec": "ADMITTED_COMPATIBLE",
+    "smart_archive": "COMPATIBILITY_UNKNOWN"
+  },
+  "all_equal": true
+}
