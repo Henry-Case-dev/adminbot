@@ -1599,14 +1599,14 @@
    ],
    "queue_after_note": "Владелец 2026-11-12: сразу после самодиагностики. Уточнение владельца: «квантовые рандомы» — это именно VMQ-ONTO-01, не goodmorning-quantum-media.",
    "progress": {
-    "verified_rows": 15,
+    "verified_rows": 25,
     "review_rows": 8,
     "ready_for_live_rows": 7,
     "failed_rows": 0,
-    "pending_rows": 39,
-    "total_rows": 69,
-    "deployed_commit": "d03027b1bc3811a0614c5a2e38342eb9e77c4ea5",
-    "deployed_version": "2.58.220",
+    "pending_rows": 33,
+    "total_rows": 73,
+    "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+    "deployed_version": "2.58.259",
     "note": "2026-11-20: production 2.58.220 deployed at d03027b1 (content 8e05e9a4, branch release/time03-natural-2.58.220, base/rollback 0fce97a14/2.58.219; deploy-2.58.220.md b0355e563); health local+public 200, schema 48/DDL 0, identity verified_deployed, NRestarts 0, 130 tables, quick_check ok; backup ee8f773a… integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal 0 ERROR/Traceback; disk freed 3.9 GiB, free 61.95 GB. TIME-03 RELEASE_WITH_BACKLOG delivered: S2/S3 not_executed/reference_unreachable; S1/S4/S5/S6/vector residuals BL-TIME03-* backlog; RFL retained, verified=false. Counts unchanged 15/8/7/39. Research queued 45/P3. Next queue work available; no VERIFIED."
    },
    "slice_status": {
@@ -6485,6 +6485,15 @@
     "last_review_ref": "plans/features/fc-trust-01/evidence/fct-s2-target-implementation-2026-11-27/review-r2.md#sha256=cea97295f1cde8232e3bf80a6eb97f94b63709ea74f6541b49fcb4d8329973ce",
     "open_blockers": 0,
     "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
+   },
+   "progress": {
+    "verified_rows": 13,
+    "review_rows": 0,
+    "ready_for_live_rows": 8,
+    "pending_rows": 120,
+    "total_rows": 141,
+    "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+    "deployed_version": "2.58.259"
    }
   },
   {
