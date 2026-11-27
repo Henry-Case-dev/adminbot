@@ -1,15 +1,5 @@
-VOICE-TRANSCRIPTION-RECOVERY-01 - delivery gate 2.58.216 (whole-map strict delivery)
-Deployed SHA: 5046090c7 (2.58.216); candidate: 5046090c7.
-Map: plans/features/voice-transcription-recovery-01/requirements-map.json
-delivery_evidence: type=production, candidate_commit=5046090c7, deployed_commit=5046090c7,
-artifact_path=plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md
-Statuses: 21 VERIFIED / 1 READY_FOR_LIVE (VT-AMEND-INCOMING-UPDATE, approved nonblocking postdeploy wait).
-Prior pre-v3.5.6 run (no delivery_receipt_v1 line) is preserved byte-identically in
-delivery-gate-2.58.216-history.txt; only the full current gate output below is authoritative.
-
-$ python <OPENCODE_CONFIG>/tools/requirements_gate.py check --map plans/features/voice-transcription-recovery-01/requirements-map.json --stage delivery --candidate 5046090c7 --deployed-commit 5046090c7 --repo C:\Code\Python\adminbot --strict-evidence
-delivery_receipt_v1={"candidate": "5046090c7", "deferred_req_ids": ["VT-AMEND-INCOMING-UPDATE"], "deployed": "5046090c7", "inputs": {"plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md": "6b75b788d06c852c546a55cf85f904d02dad90ad3c06187272996e479637bdd7", "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md": "735d20375f3b1250b2a1f6cc873f0adad9fab234df5493df02311e180cdc8aec", "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md": "586b1dc698f3e7f44948e3d619d1096ca9d8ffa7b8ff6c4e7c366ba19f7df292", "plans/features/voice-transcription-recovery-01/requirements-map.json": "a76359fe52b36a77969121c53575ac8add43fc1c477e555547eba30e3f348dc1", "plans/features/voice-transcription-recovery-01/slice-graph.json": "07b6a89794f70a549e4661fefce8bd9c06db48c3b2754735cffad87839e07c77", "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md": "86024562d5f6e8f630d35ded5604557a8bc546103bda74e352b9832df62fa314"}, "kind": "deployment", "map": "plans/features/voice-transcription-recovery-01/requirements-map.json"}
+﻿delivery_receipt_v1={"candidate": "5046090c7", "deferred_req_ids": [], "deployed": "5046090c7", "inputs": {"plans/features/voice-transcription-recovery-01/evidence/diagnosis-2026-11-18.md": "6b75b788d06c852c546a55cf85f904d02dad90ad3c06187272996e479637bdd7", "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md": "735d20375f3b1250b2a1f6cc873f0adad9fab234df5493df02311e180cdc8aec", "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md": "586b1dc698f3e7f44948e3d619d1096ca9d8ffa7b8ff6c4e7c366ba19f7df292", "plans/features/voice-transcription-recovery-01/requirements-map.json": "7c9f884817532aa70ecb44d83c6feceeff0ff55ec73952fc4bd2cfb68a245264", "plans/features/voice-transcription-recovery-01/slice-graph.json": "07b6a89794f70a549e4661fefce8bd9c06db48c3b2754735cffad87839e07c77", "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md": "86024562d5f6e8f630d35ded5604557a8bc546103bda74e352b9832df62fa314", "plans/owner_inputs/2026-11-27-owner-voice-live-confirmation.md": "0a387854fd8e68724033b03c75754b24dfaeec421e9ce2c6e6deed4a98d5a896"}, "kind": "deployment", "map": "plans/features/voice-transcription-recovery-01/requirements-map.json"}
 engineering_delivery=PASS
-acceptance=PENDING_FUTURE_EVIDENCE
-deferred_req_ids=["VT-AMEND-INCOMING-UPDATE"]
+acceptance=RUN_RELEASE_GATE
+deferred_req_ids=[]
 stage=delivery inventory=34 manual=7 scoped=22 errors=0

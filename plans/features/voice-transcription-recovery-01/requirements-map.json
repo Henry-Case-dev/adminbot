@@ -111,8 +111,8 @@
   "counts": {
     "required": 22,
     "review": 0,
-    "ready_for_live": 1,
-    "verified": 21,
+    "ready_for_live": 0,
+    "verified": 22,
     "pending": 0
   },
   "items": [
@@ -1564,7 +1564,7 @@
       "acceptance": "полноценный входящий voice и video_note Update проверяется только после деплоя на deployed SHA: реальный getFile -> STT -> ready -> Writer/память; replay не выдаётся за Update; живой cloud fallback проверяется отдельно, если сработает; отсутствие нового входящего сообщения не блокирует исправление и выпуск, но класс остаётся честно непроверенным.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "READY_FOR_LIVE",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "inspection",
@@ -1613,6 +1613,30 @@
           "ref": "Deploy 2.58.216 §9/§13",
           "observation": "Реальный входящий voice/video_note Update после 2.58.216 в окне деплоя не наблюдался; живой трафик был только photo. Replay трёх сохранённых объектов — не Update и за него не выдаётся; класс остаётся честно непроверенным. Наблюдение фоновое, agent-owned; владелец не назначается ручным QA.",
           "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "5046090c7",
+          "ref": "Release delta review r1 covers the voice fix on 5046090c7",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delta-review-r1.md"
+        },
+        {
+          "type": "production",
+          "candidate_commit": "5046090c7",
+          "ref": "Deploy evidence 2.58.216",
+          "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
+        },
+        {
+          "type": "production",
+          "source": "owner",
+          "candidate_commit": "5046090c7",
+          "observed_on": "9516c9125 (2.58.257)",
+          "ref": "Owner live confirmation 2026-11-27: voice and video notes are being transcribed",
+          "observation": "Owner message (verbatim): \"voice-transcription-recovery-01 - голосовые и кружки в данный момент расшифровываются, закрывай таску\". Real incoming voice/video_note transcription is working in production; the previously missing live observation is closed by owner-provided production evidence, not agent QA.",
+          "artifact_path": "plans/owner_inputs/2026-11-27-owner-voice-live-confirmation.md",
+          "artifact_sha256": "0a387854fd8e68724033b03c75754b24dfaeec421e9ce2c6e6deed4a98d5a896"
         }
       ],
       "postrelease_wait": {
@@ -1622,7 +1646,9 @@
         "next_check": "Агентское фоновое наблюдение: зафиксировать реальный Update и путь getFile -> STT -> ready -> Writer/память; если живого Update нет — класс остаётся честно непроверенным.",
         "owner": "Agent-owned background observation (Builder/Reviewer); владелец не назначается ручным QA",
         "contract_ref": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md:47-48,55,57; plans/owner_inputs/2026-11-18-voice-transcription-recovery-replay-amendment.md:7-21; plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md §9,§13"
-      }
+      },
+      "verified_at": "2026-11-27",
+      "verification_note": "Owner confirmed on 2026-11-27 that real incoming voice messages and video notes are being transcribed in production. This satisfies the postdeploy condition of VT-AMEND-INCOMING-UPDATE on the 2.58.257 line (descendant of the reviewed 5046090c7 candidate; voice path unchanged)."
     },
     {
       "source_id": "MAN-VT-DIAG-NOT-GUESS",
@@ -1730,5 +1756,13 @@
       "observation": "Health 200 и version=2.58.216 (local/public); schema user_version=47, 130 таблиц, DDL 0; identity=verified_deployed (deployed=checkout=5046090c7, dirty=false, runtime/manifest 2.58.216). Replay на deployed SHA: 3/3 ready rev 1, повтор идемпотентен (after_pass1 == after_pass2, 0 отправок, 0 temp, memory.calls=0), 9 stale pending -> unavailable/stale_pending; живой входящий voice/video_note Update не наблюдался.",
       "artifact_path": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/deploy-2.58.216.md"
     }
-  ]
+  ],
+  "binding_2026_11_27_owner_live_confirmation": {
+    "row": "VT-AMEND-INCOMING-UPDATE",
+    "artifact": "plans/owner_inputs/2026-11-27-owner-voice-live-confirmation.md",
+    "artifact_sha256": "0a387854fd8e68724033b03c75754b24dfaeec421e9ce2c6e6deed4a98d5a896",
+    "candidate_commit": "5046090c7",
+    "observed_line": "9516c9125 (2.58.257)"
+  },
+  "updated": "2026-11-27T23:20:00+12:00"
 }

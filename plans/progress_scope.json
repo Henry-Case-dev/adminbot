@@ -1,10 +1,10 @@
 {
  "schema": "openworkflow-progress-scope-v1",
- "updated": "2026-11-27T23:00:00+12:00",
+ "updated": "2026-11-27T23:22:00+12:00",
  "tasks": [
   {
    "id": "voice-transcription-recovery-01",
-   "status": "WAITING_EXTERNAL",
+   "status": "VERIFIED",
    "source_path": "plans/owner_inputs/2026-11-18-voice-transcription-recovery.md",
    "source_sha256": "86024562D5F6E8F630D35DED5604557A8BC546103BDA74E352B9832DF62FA314",
    "maps": [
@@ -12,27 +12,27 @@
    ],
    "coverage_complete": true,
    "source_note": "Owner P0 (2026-11-18): production voice/video_note transcription broken at Telegram file download (TelegramBadRequest, 3 retries, generic except, WARNING 27 / ERROR 0), with an indefinite pending status. Narrow corrective: reuse the single media_download transport, fix the transcript lifecycle and stale pending, make the Bot API mode a single verifiable source of truth, surface the failure in diagnostics. No new epic, no second HTTP client.",
-   "updated": "2026-11-27T20:45:00+12:00",
+   "updated": "2026-11-27T23:22:00+12:00",
    "queue_position": 9,
    "priority": "P0",
    "blocked_by": [],
    "position_status": "closed_engineering",
    "blocker_sources": {},
-   "execution_state": "delivered_awaiting_evidence",
-   "deferred_req_ids": [
-    "VT-AMEND-INCOMING-UPDATE"
-   ],
+   "execution_state": "completed",
+   "deferred_req_ids": [],
    "delivery_gate_ref": "plans/features/voice-transcription-recovery-01/evidence/release-2.58.216/delivery-gate-2.58.216.txt",
    "active_work": "DELIVERED 2.58.216 @ 5046090c7 (content faa2125c7, previous f20645f13; schema 47, DDL 0). PM binding: 21 VERIFIED / 1 READY_FOR_LIVE (VT-AMEND-INCOMING-UPDATE: real incoming voice/video_note after 2.58.216 not observed, nonblocking agent-owned wait); release gate red only on that row. Deploy evidence: replay 3/3 ready (321/355/10, attempt=1, memorize skipped, memory.calls=0, sends=0, idempotent), 9 stale pending -> unavailable/stale_pending. | Read-only production diagnosis (Bot API mode/local file/bind mount/identity, sanitized TelegramBadRequest, fresh voice and video_note trace) plus a narrow Builder fix on top of 2.58.215. No STT/prompt/downstream changes. Amendment: replay existing saved voice/video_note messages (message_id/file_id) through real getFile/download -> real ASR -> status/text -> Writer context; no owner resend, no bot-forwarded Update, no duplicate transcripts/messages/memory; sequential two voices + one video_note; evidence must separate real network/ASR, replay and a full incoming Update (the last only if actually received). | 2026-11-18: local Bot API ACL fixed on production (uid 101 rwx, owner/mode unchanged, getfacl snapshot for rollback); local getFile writes again, 7 files materialised. Voice builder continues on fix/voice-transcription-recovery from 63ba702b2 with saved-message replay (voice 235, voice 1222542, video_note 17.11 11:26), idempotent and reply-free; evidence separates network/ASR, replay and incoming Update (last not claimed).",
    "position_basis": "owner instruction 2026-11-27: engineering closed, live observations parked; placed after active work so the queue head reflects real unfinished engineering",
    "queue_note": "Urgent production fix, parallel to the 2.58.215 deploy. Base must include the Vision media transport; no second download implementation; no manual flag enablement.",
    "progress": {
-    "rows": 22,
-    "verified": 21,
-    "review": 0,
-    "ready_for_live": 1,
-    "pending": 0,
-    "note": "22 обязательные строки (VT-A 6 / VT-B 4 / VT-ACC 9 / VT-LIVE 3) привязаны к кандидату 6a3e7ba2f: 19 REVIEW, 3 READY_FOR_LIVE с approved postrelease wait (deploy 2.58.216 + replay трёх сохранённых объектов + живой входящий voice/video_note), 0 VERIFIED, деплой не выполнен. Гейты: plan 0, review по слайсам 0, deploy 0; evidence/gates-2026-11-18.txt. Non-blocking F1-F5 — BACKLOG_ONLY в карте."
+    "verified_rows": 22,
+    "ready_for_live_rows": 0,
+    "review_rows": 0,
+    "pending_rows": 0,
+    "total_required": 22,
+    "deployed_commit": "5046090c7",
+    "deployed_version": "2.58.216",
+    "note": "2026-11-27: owner confirmed real incoming voice and video_note transcription in production; VT-AMEND-INCOMING-UPDATE closed by owner-provided production evidence (plans/owner_inputs/2026-11-27-owner-voice-live-confirmation.md, sha256 0a387854…). Delivery gate on the whole map: engineering_delivery=PASS, errors=0, deferred=[]; 22/22 rows VERIFIED."
    },
    "title": "Восстановление расшифровки голосовых и видеосообщений",
    "status_note": "2026-11-27: инженерное поручение закрыто по прямому указанию владельца. Оставшиеся строки — READY_FOR_LIVE/REVIEW живые наблюдения или внешние условия; они не помечены VERIFIED и не являются незавершённой инженерией. Задача остаётся в статусе WAITING_EXTERNAL только потому, что эти строки фактуально не подтверждены.",
