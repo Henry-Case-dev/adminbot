@@ -11,7 +11,7 @@ Base for every unit: the deployed `9709b14af` (2.58.267). These are dispatch dec
   schema check, not bundled with a rendering or aggregation change.
 - **D-S6-2 — accepted.** The five missing counters (`snippet_only`, `date_unknown`, `entity_collision`, `media_partial`,
   `verdict_mismatch`) are derived from signals that already exist; no new metric system, no new table, no LLM judge.
-- **D-S6-3 — open until the S6 dispatch.** The boundary between the private trace and the R17 public surface needs the actual R17
+- **D-S6-3 — resolved.** The R17 requirement in the owner source is the event surface: events carry ids and stable codes only (R17-safe), while passage/claim texts stay in mca_factcheck_runs visible to global admins. S6 units must keep that split; no new public endpoint exposes texts. The boundary between the private trace and the R17 public surface needs the actual R17
   row text; it will be resolved with a targeted lookup before that unit starts, not guessed now.
 - **D-S8-1 — accepted at S8.** Reconciling the old maps against the delivered evidence happens in the release slice, with the
   existing receipts, not by rewriting history.
