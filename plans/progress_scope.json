@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "2026-11-28 2.58.267 @ 9709b14af (product 718fe0a82): S4 U3 published - technical failure and partial verdicts get honest wording, publication kinds are labelled in Russian with press-release/interpretation marked as not direct proof, per-part unverified media carries its own caveat, and article/news URLs are no longer labelled as journal articles; 6 render rows VERIFIED after independent review. 3 files byte-identical, settings 558 unchanged, DDL 0. Backlog RV-S4U3-01. Remaining: S5/S6/S7/S8 mapping and acceptance.",
+   "queue_note": "2026-11-28 2.58.268 @ e46aa0696 (product a0a34dcd3): S5-U1 released - the Writer text now carries evidence dates (original publication, published_at, claim period, retrieved_at, timezone, humanised source/confidence) built only from existing fields, unknown stays unknown and the prompt canon is byte-identical; FCT-801/304/804 VERIFIED, FCT-802/803/805 REVIEW for the live prose. Next: S6 observability (correlation id as its own schema release).",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6494,13 +6494,13 @@
     "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
    },
    "progress": {
-    "verified_rows": 37,
-    "review_rows": 8,
+    "verified_rows": 40,
+    "review_rows": 11,
     "ready_for_live_rows": 8,
-    "pending_rows": 88,
+    "pending_rows": 82,
     "total_rows": 141,
-    "deployed_commit": "9709b14af6d87a9de18a53825542f7c60c2ffe1f",
-    "deployed_version": "2.58.267"
+    "deployed_commit": "e46aa0696769a5e2b3caa2c0074c7de209dbb597",
+    "deployed_version": "2.58.268"
    }
   },
   {

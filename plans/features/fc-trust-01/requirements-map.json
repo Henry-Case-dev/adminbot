@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
  "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
- "deployed_commit": "9709b14af6d87a9de18a53825542f7c60c2ffe1f",
+ "deployed_commit": "e46aa0696769a5e2b3caa2c0074c7de209dbb597",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
  "task_id": "fc-trust-01",
@@ -5808,7 +5808,7 @@
   "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
   "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
  },
- "deployed_version": "2.58.267",
+ "deployed_version": "2.58.268",
  "release_binding": [
   {
    "release": "2.58.262",
@@ -5862,6 +5862,14 @@
    "previous": "cd2245fdb",
    "version": "2.58.267",
    "note": "S4 U3 released: renderer/orchestrator/aggregator byte-identical to reviewed 718fe0a82, settings 558 unchanged, DDL 0, 3 usable backups."
+  },
+  {
+   "release": "2.58.268",
+   "deployed_sha": "e46aa0696",
+   "product_sha": "a0a34dcd3",
+   "previous": "9709b14af",
+   "version": "2.58.268",
+   "note": "S5-U1 released: service+test byte-identical to reviewed a0a34dcd3, prompt canon unchanged, settings 558 unchanged, DDL 0."
   }
  ]
 }
