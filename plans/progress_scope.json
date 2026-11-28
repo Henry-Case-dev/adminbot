@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "2026-11-28 2.58.264 @ c67683dd6 (product 0118dc081): S1 contract gaps released - FCT-112 VERIFIED, FCT-113 REVIEW (semantic source deferred to S4); 3 product files byte-identical to reviewed c55b0ddb4; settings 558 unchanged; effective production factcheck flags recorded (pipeline_v2=true, suitability_gate=false, wide_context=true); S4 design frozen with decisions D1-D8; map now 28 verified / 5 review / 8 ready-for-live / 100 pending of 141 required. The slice release gate still lists not-yet-shipped S2-S8 rows and the REVIEW row, recorded honestly.",
+   "queue_note": "2026-11-28 2.58.265 @ 55178d5bd (product 6ab3b718a): S4 U2 released - execution_status/execution_cause and proof basis on CheckedVerdict, the false PARTIAL->mixed verdict fixed (FCT-601 and FCT-315 VERIFIED, 7 further rows REVIEW for U3/live), RAG moved to a typed chat-context block; 3 files byte-identical to the reviewed candidate, settings 558 unchanged, DDL 0. Backlog RV-S4U2-01/02 recorded. Next: U1 evidence and dates.",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6494,13 +6494,13 @@
     "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
    },
    "progress": {
-    "verified_rows": 28,
-    "review_rows": 5,
+    "verified_rows": 30,
+    "review_rows": 12,
     "ready_for_live_rows": 8,
-    "pending_rows": 100,
+    "pending_rows": 91,
     "total_rows": 141,
-    "deployed_commit": "c67683dd68dc4e2e3d48bff06c6568b3448cbc20",
-    "deployed_version": "2.58.264"
+    "deployed_commit": "55178d5bd1c7f21f2c4966195df7cb7a93096503",
+    "deployed_version": "2.58.265"
    }
   },
   {
