@@ -12020,15 +12020,33 @@
       "kind": "correction",
       "summary": "One-time reconciliation of delivery accounting (25 tasks), removal of repeated mechanical test/release barriers (whole-file hash pins, duplicated version constants, full-suite-after-commit rule), and separation of current vs historical state sources in the registry and the Reporter. Not a new epic; applies to the whole durable queue and the FC-TRUST-01 epic in flight.",
       "target_task_ids": [
-        "fc-trust-01",
-        "unified-reply",
-        "mod-acl-ux-01",
-        "vmq-onto-01",
-        "self-diag-01"
+        "fc-trust-01"
       ],
       "reconciled": true,
       "source_path": "plans/owner_inputs/2026-11-28-delivery-reconciliation-and-release-overhead.md",
-      "source_sha256": "6f5b959b5e4c945ff1354da1be6635e5300b4706840280e0c2b1036b8209157e"
+      "source_sha256": "6f5b959b5e4c945ff1354da1be6635e5300b4706840280e0c2b1036b8209157e",
+      "coverage_refs": [
+        {
+          "task_id": "fc-trust-01",
+          "map": "plans/features/fc-trust-01/requirements-map.json",
+          "req_ids": [
+            "FCT-220",
+            "FCT-221",
+            "FCT-222",
+            "FCT-223",
+            "FCT-224",
+            "FCT-225",
+            "FCT-226",
+            "FCT-227",
+            "FCT-195",
+            "FCT-196",
+            "FCT-197",
+            "FCT-198",
+            "FCT-208"
+          ]
+        }
+      ],
+      "note": "Corrective governs the S8 release/accounting rows of FC-TRUST-01 plus the shared registry and test/release mechanics; it creates no new queue row."
     }
   ],
   "source_inventory": {
