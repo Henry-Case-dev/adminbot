@@ -7697,10 +7697,11 @@
    "priority": "P0",
    "queue_position": 53,
    "blocked_by": [],
-   "source": "plans/features/p0-dream-loop-block-01/source-2026-11-28.md",
    "created": "2026-11-28",
    "updated": "2026-11-28",
-   "queue_note": "2026-11-28 incident: production HTTP and Telegram frozen ~13 min (loop_lag 728994 ms) while dream_worker deep run executed summary_memory._mmr_select/_cosine on the event loop; service restarted 05:32:30Z and health returned 200 immediately. The path predates 2.58.269 (summary_memory/dream_worker not in its diff). Fix: run the CPU-bound selection off the loop and bound it honestly, without changing what is selected."
+   "queue_note": "2026-11-28 incident: production HTTP and Telegram frozen ~13 min (loop_lag 728994 ms) while dream_worker deep run executed summary_memory._mmr_select/_cosine on the event loop; service restarted 05:32:30Z and health returned 200 immediately. The path predates 2.58.269 (summary_memory/dream_worker not in its diff). Fix: run the CPU-bound selection off the loop and bound it honestly, without changing what is selected.",
+   "source_path": "plans/features/p0-dream-loop-block-01/source-2026-11-28.md",
+   "source_sha256": "0B8D4618EEB4E962F1F25D353E117E1FB2567CE09ACC9453DB1517419384FC02"
   }
  ],
  "owner_inputs": [
