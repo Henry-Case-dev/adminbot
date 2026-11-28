@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+ "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
  "deployed_commit": "e46aa0696769a5e2b3caa2c0074c7de209dbb597",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -4341,14 +4341,31 @@
    "source_text_sha256": "d5f2c0f6c08c255d33c476cda915969ad0cfd9a033af8e3b11321eb3ac0003a2",
    "source_excerpt": "- Переиспользовать существующий `pipeline_run_id`/`correlation_id`, события и UI, не создавать новый большой раздел. В **Статусе/Аналитике фактчека** показывать последние фактические прогоны и агрегаты: сколько тезисов извлечено/проверено/н",
    "disposition": "required",
-   "reason": "",
+   "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
    "req_id": "FCT-901",
    "slice": "FCT-S6-OBSERVABILITY",
    "acceptance": "В существующих Статусе и Аналитике фактчека видны последние фактические прогоны и агрегаты: извлечено/проверено/непроверено тезисов, запросы по каждому, провайдеры, причины отказов, открытые и прочитанные страницы, принятые и отвергнутые доказательства с причинами, итоговый coverage, latency и расходы API/токенов при наличии измерений.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "eb6580ece163d84eb252432653431ed633571789e4d084803faa988515e0e66b",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: schema migration v49 -> v50 with nullable columns and an index, idempotent and revert-tested; envelope run carries pipeline_run_id, legacy writes a real run, manual self-links, evidence provenance and the deliver stage are recorded; 7 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "e48b2abd600fc67c5b70f5bf5441d61cde8e518ca1ca091f0cc71495eba93e80",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: migration is additive, idempotent and revertible with a tested rollback, correlation/provenance/deliver verified, no public text change, no new tables/metrics/flags; two BACKLOG_ONLY notes (single-run assumption per correlation id, implicit DDL commit)."
+    }
+   ],
    "current_task_line": 10920,
    "covered_by": [
     {
@@ -4373,14 +4390,31 @@
    "source_text_sha256": "37e1c844c4a444c339c2a6614102c55cd860812ff6da44b4eb78025c6b0a070b",
    "source_excerpt": "- Прослеживаемая трасса: `target → claim_id → query → search candidate → fetched passage → semantic relation → evidence_id → part verdict → final verdict → Writer payload → фактически отправленный текст`.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
    "req_id": "FCT-902",
    "slice": "FCT-S6-OBSERVABILITY",
    "acceptance": "Трасса прослеживается целиком: target → claim_id → query → search candidate → fetched passage → semantic relation → evidence_id → part verdict → final verdict → Writer payload → фактически отправленный текст.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "eb6580ece163d84eb252432653431ed633571789e4d084803faa988515e0e66b",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: schema migration v49 -> v50 with nullable columns and an index, idempotent and revert-tested; envelope run carries pipeline_run_id, legacy writes a real run, manual self-links, evidence provenance and the deliver stage are recorded; 7 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "e48b2abd600fc67c5b70f5bf5441d61cde8e518ca1ca091f0cc71495eba93e80",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: migration is additive, idempotent and revertible with a tested rollback, correlation/provenance/deliver verified, no public text change, no new tables/metrics/flags; two BACKLOG_ONLY notes (single-run assumption per correlation id, implicit DDL commit)."
+    }
+   ],
    "current_task_line": 10921,
    "covered_by": [
     {
@@ -4421,14 +4455,31 @@
    "source_text_sha256": "68ed929464f8592aec4df7bce5e3dbd38e4dfe6eeaf95923e35e4719f88b6601",
    "source_excerpt": "- В приватной диагностике доступна разборка конкретного run. Публичный Telegram-ответ не содержит trace id, chain-of-thought, системные промпты, внутренние конфиги и технические поля.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
    "req_id": "FCT-904",
    "slice": "FCT-S6-OBSERVABILITY",
    "acceptance": "В приватной диагностике доступна разборка конкретного run, а публичный Telegram-ответ не содержит trace id, chain-of-thought, системных промптов, внутренних конфигов и технических полей.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "eb6580ece163d84eb252432653431ed633571789e4d084803faa988515e0e66b",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: schema migration v49 -> v50 with nullable columns and an index, idempotent and revert-tested; envelope run carries pipeline_run_id, legacy writes a real run, manual self-links, evidence provenance and the deliver stage are recorded; 7 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "e48b2abd600fc67c5b70f5bf5441d61cde8e518ca1ca091f0cc71495eba93e80",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s6-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: migration is additive, idempotent and revertible with a tested rollback, correlation/provenance/deliver verified, no public text change, no new tables/metrics/flags; two BACKLOG_ONLY notes (single-run assumption per correlation id, implicit DDL commit)."
+    }
+   ],
    "current_task_line": 10923,
    "covered_by": [
     {
