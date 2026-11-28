@@ -2316,7 +2316,10 @@
         "last_review_ref": "plans/features/vmq-onto-01/evidence/mem07-fix-2026-11-27/review-r1.md#sha256=ed359a35caee96fa7d70e0bb8eb8ad9d13078f37a84e71f4e2c9005a2f7e7de0",
         "open_blockers": 0
       },
-      "title": "Онтология памяти и управление провайдерами"
+      "title": "Онтология памяти и управление провайдерами",
+      "owner_input_refs": [
+        "OI-2026-11-28-DELIVERY-RECONCILIATION"
+      ]
     },
     {
       "id": "self-diag-01",
@@ -2558,7 +2561,10 @@
         "last_verdict": "APPROVED_FOR_RELEASE",
         "last_review_ref": "plans/features/self-diag-01/evidence/golden-cli-fix-2026-11-27/review-r1.md#sha256=2b110ea9fcc71ec672ee231834912ba6c5c570e54833867b7cc599ad26ac83e2",
         "open_blockers": 0
-      }
+      },
+      "owner_input_refs": [
+        "OI-2026-11-28-DELIVERY-RECONCILIATION"
+      ]
     },
     {
       "id": "smart-module-semantic-routing-p0",
@@ -4113,7 +4119,10 @@
       },
       "acceptance_state": "Epic 181 VERIFIED / 31 REVIEW / 12 READY_FOR_LIVE / 64 PENDING of 288; M5A 23 V/0 R/1 P; M5B MAC-EXP-08 REVIEW/RFL; M5C 15 V/6 REVIEW/0 P (write-dependent RFL 407/408/451/454/S15-1-07/AC-17); MAC-M5-01 PENDING; M6 gated; 2.58.238 live; no whole-epic DONE.",
       "release_state": "Production 2.58.234 @ 56e2450d2 (M4C C3, content 3b18ca1dd, rollback f232a3a3/2.58.233; DDL-compatible rollback be23f5ef for access rows>0); PG DDL 1 CHECK applied, SQLite 48, identity verified, health 200, single process, PG+SQLite backups.",
-      "title": "Доступы к модулям: понятный интерфейс и права"
+      "title": "Доступы к модулям: понятный интерфейс и права",
+      "owner_input_refs": [
+        "OI-2026-11-28-DELIVERY-RECONCILIATION"
+      ]
     },
     {
       "id": "EPIC-ADMINBOT-CORRECTIVE-YM-NOST-20261108",
@@ -6142,7 +6151,10 @@
         ]
       },
       "tags": [],
-      "title": "Единый ответ: маршруты, время и расписание"
+      "title": "Единый ответ: маршруты, время и расписание",
+      "owner_input_refs": [
+        "OI-2026-11-28-DELIVERY-RECONCILIATION"
+      ]
     },
     {
       "id": "pvr-fc-corrective-01",
@@ -6574,7 +6586,10 @@
         "total_rows": 141,
         "deployed_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
         "deployed_version": "2.58.271"
-      }
+      },
+      "owner_input_refs": [
+        "OI-2026-11-28-DELIVERY-RECONCILIATION"
+      ]
     },
     {
       "id": "web-search-quality-01",
@@ -11995,6 +12010,25 @@
       "received": "2026-11-28",
       "origin": "owner chat message",
       "supersedes": "OI-2026-11-28-SPEECH-APPLICABILITY-CORE-UX"
+    },
+    {
+      "id": "OI-2026-11-28-DELIVERY-RECONCILIATION",
+      "date": "2026-11-28",
+      "path": "plans/owner_inputs/2026-11-28-delivery-reconciliation-and-release-overhead.md",
+      "sha256": "6f5b959b5e4c945ff1354da1be6635e5300b4706840280e0c2b1036b8209157e",
+      "measurable": true,
+      "kind": "correction",
+      "summary": "One-time reconciliation of delivery accounting (25 tasks), removal of repeated mechanical test/release barriers (whole-file hash pins, duplicated version constants, full-suite-after-commit rule), and separation of current vs historical state sources in the registry and the Reporter. Not a new epic; applies to the whole durable queue and the FC-TRUST-01 epic in flight.",
+      "target_task_ids": [
+        "fc-trust-01",
+        "unified-reply",
+        "mod-acl-ux-01",
+        "vmq-onto-01",
+        "self-diag-01"
+      ],
+      "reconciled": true,
+      "source_path": "plans/owner_inputs/2026-11-28-delivery-reconciliation-and-release-overhead.md",
+      "source_sha256": "6f5b959b5e4c945ff1354da1be6635e5300b4706840280e0c2b1036b8209157e"
     }
   ],
   "source_inventory": {
