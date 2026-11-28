@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
   "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
   "candidate_commit": "936bc31a76971e47e7f101bcddc1e7656d7c7270",
-  "deployed_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+  "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "fc-trust-01",
@@ -1386,11 +1386,21 @@
         },
         {
           "type": "unit",
-          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
-          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
+          "artifact_sha256": "29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here. §7 records the F1 corrective (0fc7201ea, parent 45313f3fb): a 4-digit amount is not read as a year (parity with base a2195fe3f, a real other year still conflicts); the fix is byte-identical to the reviewed candidate.",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md",
+          "artifact_sha256": "2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md sha256=2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "observation": "Address review r2 APPROVED_FOR_RELEASE_PREPARATION: FCT-U1-R1-F1 closed (amount is not a year, parity with base a2195fe3f, a real other year still conflicts), tests and both mutations reproduced independently; FCT-113/FCT-192 stay REVIEW because the observable semantic axis / claim<->passage binding is U2/S4."
         }
       ],
       "covered_by": [
@@ -1410,7 +1420,7 @@
       },
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
+      "next_execution": "U1 review r2 is APPROVED_FOR_RELEASE_PREPARATION and shipped in 2.58.273 at 74ef57ef4 (FCT-U1-R1-F1 closed: a 4-digit amount is no longer a year). The row stays REVIEW: the semantic axis and the claim<->passage essence binding are U2/S4, not delivered by U1."
     },
     {
       "source_id": "MAN-FCT-40",
@@ -1931,6 +1941,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10780,
@@ -1981,6 +2000,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10781,
@@ -2342,11 +2370,21 @@
         },
         {
           "type": "unit",
-          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
-          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
+          "artifact_sha256": "29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here. §7 records the F1 corrective (0fc7201ea, parent 45313f3fb): a 4-digit amount is not read as a year (parity with base a2195fe3f, a real other year still conflicts); the fix is byte-identical to the reviewed candidate.",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md",
+          "artifact_sha256": "2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md sha256=2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "observation": "Address review r2 APPROVED_FOR_RELEASE_PREPARATION: FCT-U1-R1-F1 closed (amount is not a year, parity with base a2195fe3f, a real other year still conflicts), tests and both mutations reproduced independently; FCT-113/FCT-192 stay REVIEW because the observable semantic axis / claim<->passage binding is U2/S4."
         }
       ],
       "current_task_line": 10830,
@@ -2361,7 +2399,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
+      "next_execution": "U1 review r2 is APPROVED_FOR_RELEASE_PREPARATION and shipped in 2.58.273 at 74ef57ef4 (FCT-U1-R1-F1 closed: a 4-digit amount is no longer a year). The row stays REVIEW: the semantic axis and the claim<->passage essence binding are U2/S4, not delivered by U1."
     },
     {
       "source_id": "L00093",
@@ -2403,11 +2441,21 @@
         },
         {
           "type": "unit",
-          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
-          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
+          "artifact_sha256": "29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here. §7 records the F1 corrective (0fc7201ea, parent 45313f3fb): a 4-digit amount is not read as a year (parity with base a2195fe3f, a real other year still conflicts); the fix is byte-identical to the reviewed candidate.",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md",
+          "artifact_sha256": "2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md sha256=2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "observation": "Address review r2 APPROVED_FOR_RELEASE_PREPARATION: FCT-U1-R1-F1 closed (amount is not a year, parity with base a2195fe3f, a real other year still conflicts), tests and both mutations reproduced independently; FCT-113/FCT-192 stay REVIEW because the observable semantic axis / claim<->passage binding is U2/S4."
         }
       ],
       "current_task_line": 10831,
@@ -2422,7 +2470,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
+      "next_execution": "U1 review r2 is APPROVED_FOR_RELEASE_PREPARATION and shipped in 2.58.273 at 74ef57ef4 (FCT-U1-R1-F1 closed: a 4-digit amount is no longer a year). The row stays REVIEW: the semantic axis and the claim<->passage essence binding are U2/S4, not delivered by U1."
     },
     {
       "source_id": "L00094",
@@ -2464,11 +2512,21 @@
         },
         {
           "type": "unit",
-          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
-          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
+          "artifact_sha256": "29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here. §7 records the F1 corrective (0fc7201ea, parent 45313f3fb): a 4-digit amount is not read as a year (parity with base a2195fe3f, a real other year still conflicts); the fix is byte-identical to the reviewed candidate.",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md",
+          "artifact_sha256": "2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md sha256=2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "observation": "Address review r2 APPROVED_FOR_RELEASE_PREPARATION: FCT-U1-R1-F1 closed (amount is not a year, parity with base a2195fe3f, a real other year still conflicts), tests and both mutations reproduced independently; FCT-113/FCT-192 stay REVIEW because the observable semantic axis / claim<->passage binding is U2/S4."
         }
       ],
       "current_task_line": 10832,
@@ -2483,7 +2541,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
+      "next_execution": "U1 review r2 is APPROVED_FOR_RELEASE_PREPARATION and shipped in 2.58.273 at 74ef57ef4 (FCT-U1-R1-F1 closed: a 4-digit amount is no longer a year). The row stays REVIEW: the semantic axis and the claim<->passage essence binding are U2/S4, not delivered by U1."
     },
     {
       "source_id": "L00095",
@@ -2525,11 +2583,21 @@
         },
         {
           "type": "unit",
-          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
-          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
-          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
+          "artifact_sha256": "29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=29022aaed2e51d9adad742985bb9464f0cae7ded8bd5ee765c9c820e3191a886",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here. §7 records the F1 corrective (0fc7201ea, parent 45313f3fb): a 4-digit amount is not read as a year (parity with base a2195fe3f, a real other year still conflicts); the fix is byte-identical to the reviewed candidate.",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f"
+        },
+        {
+          "type": "review",
+          "candidate_commit": "0fc7201ea1bcf7a9b74dbe7f5febf260442d8da1",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md",
+          "artifact_sha256": "2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r2-f1.md sha256=2e3a285260ea0b480246914e0492732de71413319f949a593879abe7bb8b7c4b",
+          "observation": "Address review r2 APPROVED_FOR_RELEASE_PREPARATION: FCT-U1-R1-F1 closed (amount is not a year, parity with base a2195fe3f, a real other year still conflicts), tests and both mutations reproduced independently; FCT-113/FCT-192 stay REVIEW because the observable semantic axis / claim<->passage binding is U2/S4."
         }
       ],
       "current_task_line": 10833,
@@ -2544,7 +2612,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
+      "next_execution": "U1 review r2 is APPROVED_FOR_RELEASE_PREPARATION and shipped in 2.58.273 at 74ef57ef4 (FCT-U1-R1-F1 closed: a 4-digit amount is no longer a year). The row stays REVIEW: the semantic axis and the claim<->passage essence binding are U2/S4, not delivered by U1."
     },
     {
       "source_id": "L00099",
@@ -5494,6 +5562,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10957,
@@ -5528,6 +5605,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10958,
@@ -5562,6 +5648,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10959,
@@ -5596,6 +5691,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10960,
@@ -5630,6 +5734,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10961,
@@ -5664,6 +5777,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10962,
@@ -5698,6 +5820,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10963,
@@ -5732,6 +5863,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10964,
@@ -5766,6 +5906,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10965,
@@ -5800,6 +5949,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10966,
@@ -5834,6 +5992,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10967,
@@ -5868,6 +6035,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10968,
@@ -5902,6 +6078,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10969,
@@ -5936,6 +6121,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10970,
@@ -5970,6 +6164,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10971,
@@ -6004,6 +6207,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10972,
@@ -6038,6 +6250,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10973,
@@ -6072,6 +6293,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10974,
@@ -6140,6 +6370,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10976,
@@ -6174,6 +6413,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10977,
@@ -6208,6 +6456,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10978,
@@ -6242,6 +6499,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10979,
@@ -6344,6 +6610,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays READY_FOR_LIVE per review r2 §7 (the sent Telegram text is a post-deploy observation); no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10982,
@@ -6378,6 +6653,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10983,
@@ -6412,6 +6696,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10984,
@@ -6446,6 +6739,15 @@
           "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md",
+          "artifact_sha256": "22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.273/assembly.md sha256=22f99b32b919516736b6b0e1d70b4890ff95f6939121cda102cb5b4e9994ddb0; plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+          "observation": "The S7 harness is test-only and shipped in 2.58.273 at 74ef57ef4 (merged tip 57ba095b5, verified byte-identical in assembly §2). Row status stays REVIEW per review r2 §7; no VERIFIED claim is made."
         }
       ],
       "current_task_line": 10985,
@@ -6527,9 +6829,29 @@
       "acceptance": "Техническая неполнота, содержательное опровержение, конфликт источников, логическое доказательство и неизвестность различаются во всех стадиях — от хранения до пользовательского текста.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 11019
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "eab570fe0a5b6d361dc477a270d4249689b8776e",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s8-insufficient-evidence-2026-11-28/diagnosis.md",
+          "artifact_sha256": "990b3355f8231391f021d42f9f19916628f418ab63c8f459cf39185fed1c2bcd",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s8-insufficient-evidence-2026-11-28/diagnosis.md sha256=990b3355f8231391f021d42f9f19916628f418ab63c8f459cf39185fed1c2bcd",
+          "observation": "Classified (b) stale test expectation, not a product defect: the v2 factory flip (f6cd011e0) made the offline admission double return provider_error, so the published text was the honest technical headline. The fix is test-only and adds a negative assertion that a technical failure cannot masquerade as \"insufficient data\" (raw: red on c3c0e1cb3, green scenario 7 / whole file / related suites, user-visible A/B texts)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "eab570fe0a5b6d361dc477a270d4249689b8776e",
+          "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+          "artifact_path": "plans/features/release-test-barriers-2026-11-28/review-r1.md",
+          "artifact_sha256": "8ae9344e7b1de209142497cb85de8fd6a80912f1b29d430ac1cbde90c70f9315",
+          "ref": "plans/features/release-test-barriers-2026-11-28/review-r1.md sha256=8ae9344e7b1de209142497cb85de8fd6a80912f1b29d430ac1cbde90c70f9315 §6",
+          "observation": "Independent review r1 (B) APPROVED_FOR_RELEASE_PREPARATION: assertions not weakened (a negative assert was added), product untouched, the execution_status -> headline mapping covered separately, branch mergeable into the next release; merged into 2.58.273. Only the technical-vs-content pair at the user-text stage is proven here, so the row is REVIEW, not VERIFIED."
+        }
+      ],
+      "current_task_line": 11019,
+      "next_execution": "Technical-vs-content insufficiency is REVIEW-bound by the diagnosis and the independent review and shipped test-only in 2.58.273; the rest of the S8 acceptance (independent replay of the original case, provider E2E, regression sweep, map/deploy reconciliation) stays open."
     },
     {
       "source_id": "L00282",
@@ -7013,7 +7335,7 @@
     "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
     "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
   },
-  "deployed_version": "2.58.271",
+  "deployed_version": "2.58.273",
   "release_binding": [
     {
       "release": "2.58.262",
@@ -7092,6 +7414,23 @@
       "previous": "438ad790e",
       "version": "2.58.271",
       "note": "S6-U2 released: temporal_factcheck and the new test byte-identical to the reviewed 936bc31a7, routes pin b8f63355 intact, schema stayed v50, settings 558 unchanged, public healthz 200."
+    },
+    {
+      "release": "2.58.273",
+      "deployed_sha": "74ef57ef469220627207603ae133da308f37866f",
+      "tree": "2d0918e7c13fef5e61ed260355499eecca785f21",
+      "previous": "a2195fe3f",
+      "branch": "release/2.58.273",
+      "version": "2.58.273",
+      "schema": "50 -> 50 (no DDL)",
+      "composition": {
+        "S7 acceptance harness": "57ba095b5 (18 files, tests + evidence only)",
+        "S8 admission fix": "eab570fe0 (8 files, test only)",
+        "U1 year-conflict fix": "10652fea4 (code 0fc7201ea; 47 files)",
+        "version bump": "5e38d9b72 (version-only, 29 files / 34 occurrences)"
+      },
+      "evidence": "plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
+      "note": "DEPLOYED_AND_VERIFIED: HEAD 74ef57ef4 tree 2d0918e7c, version 2.58.273 in three sources, healthz 200 locally and publicly, unit active with NRestarts 0, schema 50 -> 50 quick_check ok, settings 558 unchanged, prompts 29 with 0 empty, routes/app.js/index.html byte-identical to 2.58.272, journal clean after restart, 44G free, deploy_backup keep=2, rollback dry-run rc 0 on a2195fe3f. The only product change is the U1 year-conflict guard; the S7 harness and the admission fix are test-only."
     }
   ]
 }
