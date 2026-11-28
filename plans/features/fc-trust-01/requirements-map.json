@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+ "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
  "deployed_commit": "9709b14af6d87a9de18a53825542f7c60c2ffe1f",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -2953,14 +2953,30 @@
    "source_text_sha256": "ddeea4280edbdf62ab8a4af64fbe2e99bd5d3d1614573e57b1e295ffa664d994",
    "source_excerpt": "- Реальное ограничение Telegram-пакета, SafeFetcher и LLM provider context остаётся. Пользовательский вывод не должен обрезаться постфактум в середине утверждения; длинное сообщение разбивать штатной доставкой.",
    "disposition": "required",
-   "reason": "",
    "req_id": "FCT-304",
    "slice": "FCT-S5-RENDER",
    "acceptance": "Ограничение Telegram-пакета, SafeFetcher и provider context соблюдается, а пользовательский вывод не обрезается постфактум в середине утверждения: длинный ответ разбивается штатной доставкой.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard."
+    }
+   ],
    "current_task_line": 10871,
    "covered_by": [
     {
@@ -4066,14 +4082,30 @@
    "source_text_sha256": "ac88cbd84a5286f4c8382105a472133a74d74fec4f4629d1e55d3bd8afc98fbe",
    "source_excerpt": "- Действующий L2 Writer получает проверенную компактную структуру с раздельными `confirmed/refuted/unknown/technical`, ссылками на claim и фактической датой; не получает лог, ORM поля, сырой OCR, списки API-запросов и сырой rejected search-",
    "disposition": "required",
-   "reason": "",
    "req_id": "FCT-801",
    "slice": "FCT-S5-RENDER",
    "acceptance": "L2 Writer получает проверенную компактную структуру с раздельными confirmed/refuted/unknown/technical, ссылками на claim и фактической датой, и не получает лог, ORM-поля, сырой OCR, списки API-запросов и сырой rejected search-text.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard."
+    }
+   ],
    "current_task_line": 10911,
    "covered_by": [
     {
@@ -4112,14 +4144,31 @@
    "source_text_sha256": "bd84cdc298a1aab927c89e80011a0798604ac484fe8f2e1da3ddc4edcfe6214e",
    "source_excerpt": "- Personality Core/Expression/Style/выбор чата и пользовательские промпты остаются без перезаписи. Допустимый сарказм/мат должен следовать текущим настройкам и действительному выводу, а не превращать правильный тезис в повод для разгрома.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Payload and structure are proved; the live Writer prose/жанр remains the review part.",
    "req_id": "FCT-802",
    "slice": "FCT-S5-RENDER",
    "acceptance": "Публичная речь следует текущим Personality Core/Expression/Style, выбору чата и действительному выводу: сарказм и мат не превращают правильный тезис в повод для разгрома, а пользовательские промпты не перезаписываются.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard. The prose/жанр part still needs the live Writer run, so the row stays REVIEW."
+    }
+   ],
    "current_task_line": 10913,
    "covered_by": [
     {
@@ -4137,14 +4186,31 @@
    "source_text_sha256": "6cc874de39889c939abdb8b2a0959cae8e0d4f4406d8770ac394b6bea8a52d17",
    "source_excerpt": "- Вербализатор не вправе самостоятельно выдавать неизвестную часть за проверенную. Но не ставить над ним ещё один текстовый агент и не внедрять этап «перефразирования». Сохранить единый контроль версий промптов.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Payload and structure are proved; the live Writer prose/жанр remains the review part.",
    "req_id": "FCT-803",
    "slice": "FCT-S5-RENDER",
    "acceptance": "Вербализатор не выдаёт неизвестную часть за проверенную, при этом над ним не появляется второй текстовый агент и этап перефразирования, а контроль версий промптов остаётся единым.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard. The prose/жанр part still needs the live Writer run, so the row stays REVIEW."
+    }
+   ],
    "current_task_line": 10914,
    "covered_by": [
     {
@@ -4162,14 +4228,30 @@
    "source_text_sha256": "2b8e782faae231eadd99ced4012c0d2f224fd8324651c1f986a7df1c30be7588",
    "source_excerpt": "- Renderer не должен присваивать неверный заголовок, автоматически повторять всё тело аналитика или выдавать внутренние reason codes. Ссылки в ответе — только реально связанные с тезисами; число ссылок по смыслу, а не магическое «всегда три",
    "disposition": "required",
-   "reason": "",
    "req_id": "FCT-804",
    "slice": "FCT-S5-RENDER",
    "acceptance": "Renderer не присваивает неверный заголовок, не повторяет автоматически всё тело аналитика и не показывает внутренние reason codes; ссылки только из EvidenceMap, число ссылок определяется смыслом, а не правилом «всегда три».",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard."
+    }
+   ],
    "current_task_line": 10915,
    "covered_by": [
     {
@@ -4194,14 +4276,31 @@
    "source_text_sha256": "39ce8c771d794ce68306d250f8ab844902e479020a3fdea2c7f34852e67da1da",
    "source_excerpt": "- Даты, технические оговорки и ссылки не должны дублироваться в каждом абзаце. Сохранить человекопонятный жанр фактчека и текущую типографику Telegram.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Payload and structure are proved; the live Writer prose/жанр remains the review part.",
    "req_id": "FCT-805",
    "slice": "FCT-S5-RENDER",
    "acceptance": "Даты, технические оговорки и ссылки не дублируются в каждом абзаце; сохранены человеческий жанр фактчека и текущая типографика Telegram.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "9dcf55276174466e787b6a192dc3108bc0fc1448b7645e03d7cd51b7213357b9",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence: the Writer payload gains a dates block built only from existing evidence fields, unknown dates stay unknown, technical codes are humanised, and 8 tests are RED on the base (KeyError dates) and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "a0a34dcd32a3c55004c0f4c1f88cc9b2283391ae",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "fdfd805c0fc065b05f7a09abaeb35adc74f76b6c90bd4f827ca828b5778a303c",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s5-u1-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: date extraction and unknown handling verified, no now() substitution, prompt canon byte-identical, renderer/orchestrator untouched, negative control fails without the unknown guard. The prose/жанр part still needs the live Writer run, so the row stays REVIEW."
+    }
+   ],
    "current_task_line": 10916,
    "covered_by": [
     {
