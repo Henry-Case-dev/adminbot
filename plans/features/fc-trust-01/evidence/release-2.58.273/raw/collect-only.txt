@@ -1,0 +1,4 @@
+﻿
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+23754 tests collected in 13.48s
+rc=0

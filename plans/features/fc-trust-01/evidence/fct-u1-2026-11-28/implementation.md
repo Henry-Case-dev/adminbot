@@ -181,3 +181,87 @@ Python 3.12 (`C:\Code\Python\adminbot\.venv`), pytest 9.1.1, cwd — worktree
 Флаги/настройки не менялись; поведение проверено при заводских значениях
 (`FACTCHECK_PIPELINE_V2_ENABLED` в тестах включается фикстурой существующего
 S1-файла). DDL/миграций нет; версия продукта не менялась (база уже 2.58.272).
+
+## 7. corrective r1: F1 (`FCT-U1-R1-F1`, 28.11.2026)
+
+Продуктовая правка — только `services/search_aggregator.py` (year-guard) и тесты U1;
+`factcheck_service.py`, `temporal_factcheck.py`, рендер, DDL, флаги, `prompt_registry.py`
+не тронуты. Fix-коммит `0fc7201ea` (родитель — `45313f3fb`), ветка
+`feat/fct-u1-assertion-binding-2026-11-28`.
+
+### 7.1 Finding и root cause
+
+Ревью r1 §4 F1: `_EXPLICIT_YEAR_RE` + `_year_conflict` считали годом любой 4-значный токен
+`(19|20)\d{2}`, не отличая дату от суммы/количества. `strip_publication_labels` такие токены
+не убирает. Пассаж «Билет на выставку стоит 2025 рублей, выбросы ЭкоПром снизились на 12%»
+при тезисе «…в 2024 году» получал `time:year_conflict`, роль `qualifies`/`indirect`, и merge
+понижал валидный вердикт `supported` → `insufficient_evidence` при пустом `gap_note`
+(`status_detail="verified"`): регрессия относительно базы `a2195fe3f` и нарушение контроля
+«пассаж без явного года → конфликта нет» (решения §2.1 п.1, §2.4).
+
+### 7.2 Что изменено в guard'е
+
+`_explicit_years` теперь пропускает токен, если `_year_is_quantity` признал его числом:
+
+* **единица/валюта/масштаб сразу после числа** (`_YEAR_QUANTITY_TAIL_RE`):
+  `тыс…`, `млн`, `млрд`, `трлн`, `миллион…`, `миллиард…`, `рубл…`, `руб.`, `₽`, `$`, `€`,
+  `евро`, `долл…`, `процент…`, `%`, `тонн…`, `человек…`, `чел…`, `кг`, `шт` —
+  с обязательной границей слова/числа после единицы;
+* **валюта/масштаб перед числом** (`$`, `€`, `₽`) — кейс `$2025 млн`, `₽2025`.
+
+Список — единицы и валюты, а не «слова-годы»: годовые маркеры (`2025 году`, `2025 г.`,
+`с 2023 по 2024`) в него не входят, поэтому настоящие годы ведут себя как раньше, а реальный
+другой год по-прежнему даёт `time:year_conflict`. Фильтр применяется симметрично к тезису и
+пассажу (сумма в `timeframe` — тоже не год). Docstring `_year_conflict` дополнен.
+
+Diff: `raw/f1-corrective-diff.txt`; blob `search_aggregator.py` — `59632eb02`
+(до правки `628abdde2`). Строк: +36/−3.
+
+### 7.3 Тесты (добавлено 6 кейсов в `tests/test_fc_trust_relation_binding.py`)
+
+| Кейс | Что доказывает |
+|---|---|
+| `test_amount_instead_of_year_behaves_like_no_year` (4 параметра: «2025 рублей» из repro, «2025 млн рублей», `$2025 млн`, «2025 тыс. тонн») | на реальном пути `claim_relevance(require_anchor=True)`: роль `supports`, `direct`, нет `time:year_conflict` |
+| `test_amount_instead_of_year_keeps_supported_verdict` | сквозь `merge_claim_coverage`: merged и part `factual_verdict=supported` (наблюдаемая регрессия закрыта) |
+| `test_amount_and_real_other_year_still_conflict` | сумма не маскирует настоящий другой год в том же пассаже: `qualifies`/`indirect` + `time:year_conflict` |
+
+Результаты (кандидат `0fc7201ea`): файл — **32 passed**; два U1-файла — **51 passed**
+(45 прежних + 6); обязательный набор `s1_contract`+`retrieval`+`verdict`+`render`+2 U1 —
+**207 passed**; широкий прогон 62 файлов — **1506 passed, 3 failed**, все три падения
+предсуществующие и те же, что в независимом прогоне ревью. Точные команды и списки файлов —
+`raw/f1-runs.md`, `raw/broad-f1-files.txt`, `raw/broad-f1-part{1..4}-files.txt`.
+
+### 7.4 Мутации
+
+| # | Мутация | Факт |
+|---|---|---|
+| A | `_year_conflict`: `return False` | **6 failed, 45 passed** — 5 ожидаемых ревью + новый conflict-кейс (`raw/mutation-f1-a-no-year-conflict.txt`) |
+| B | Вернуть старое поведение: убрать фильтр сумм из `_explicit_years` | **5 failed, 46 passed** — ровно новые amount-кейсы и merge-тест (`raw/mutation-f1-b-amounts-as-years.txt`) |
+
+### 7.5 Repro до/после и RED на базе
+
+* до правки: `raw/probe-f1-before.txt` — `qualifies/indirect` + `time:year_conflict`,
+  merged `insufficient_evidence`, `gap_note=""`;
+* база `a2195fe3f`: `raw/probe-f1-base.txt` — `supports/direct`, merged `supported`;
+* после правки: `raw/probe-f1-after.txt` — amount-кейсы как на базе, `real_other_year`
+  и `amount_plus_other_year` — конфликт (функция U1 сохранена).
+
+RED на базе: `tests/test_fc_trust_relation_binding.py` → **6 failed, 26 passed**
+(`raw/red-f1-new-tests-on-base.txt`). Честно: amount-кейсы на базе проходят, потому что
+проверяют паритет с поведением «без года»; RED даёт кейс «сумма + реальный другой год»
+(и прежние conflict-тесты U1). Скрипт воспроизведения — `raw/probe_f1_repro.py`
+(скрипты ревью `repro/` в репозитории отсутствуют, сценарий воспроизведён независимо).
+
+### 7.6 F2 / F3 и честные ограничения
+
+* **F2** (NON-BLOCKING): не реализован; строка добавлена в `plans/backlog.md`
+  (прокинуть `allowed_refs` в `apply_validator`).
+* **F3** (NON-BLOCKING): закрыт гигиеной evidence — для каждого широкого прогона записаны
+  точная команда и список файлов (`raw/f1-runs.md`); единый прогон 62 файлов дважды прерван
+  перезапуском сервера инструментов, поэтому выполнен 4 частями с суммой 1506/3 (не падения
+  тестов, а инфраструктурный обрыв).
+* Guard распознаёт количество по форме записи рядом с числом: суммы без единицы/валюты
+  (`USD 2025`, `2025 единиц`) по-прежнему могут считаться годом — консервативное ложное
+  ослабление, не ложное подтверждение; суммы с разделителем разрядов (`2 024`) годом не
+  считаются и раньше. Живой LLM-прогон и UI не выполнялись: изменение детерминированное,
+  рендер/публикация не затронуты.
