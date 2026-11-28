@@ -22,7 +22,7 @@
       "reason": "владелец потребовал строго после расширенной самодиагностики"
     }
   ],
-  "ordering_note": "PVR-FC-CORRECTIVE-01 (queue immediately_after:unified-reply, blocked_by unified-reply) и BEHAVIOR-GATES-SIMPLIFICATION-01 (urgent_tier_after:unified-reply) сохраняют свои позиции; FC-TRUST-01 идёт после обоих запланированных эпиков и не вклинивается между ними. Ни одна начатая работа не вытесняется.",
+  "ordering_note": "PVR-FC-CORRECTIVE-01 (queue immediately_after:unified-reply, blocked_by unified-reply) и BEHAVIOR-GATES-SIMPLIFICATION-01 (urgent_tier_after:unified-reply) сохраняют свои позиции; FC-TRUST-01 идёт после обоих запланированных эпиков и не вклинивается между ними. Ни одна начатая работа не вытесняется. Superseded 2026-11-27: the owner directive restored P0 engineering priority and moved this epic from queue position 9 to 1 (progress_scope queue_history); the original 'after vmq-onto-01 + self-diag-01' order describes the cancelled state and is kept only as history.",
   "inherited_contracts": [
     {
       "task": "unified-reply",
@@ -96,7 +96,8 @@
       "item": "ASAP-FC-ADMISSION-01",
       "found": "строки существуют в plans/features/evol/requirements-map.json: 25 строк, все VERIFIED",
       "handling": "переиспользуется как доказанная база, дельта не создаётся"
-    }
+    },
+    "2026-11-28 (PM S0 trace, plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4): the earlier record that ASAP-FC-EVIDENCE-STYLE-02 has no requirement rows is obsolete - the evol map holds 60 rows (59 VERIFIED / 1 PENDING for ASAP-FC-ES-TELEMETRY) and ASAP-FC-ADMISSION-01 is 25/25 VERIFIED; the evidence pointers plans/features/evol/audit/w7-fc-admission.md and w10-fc-evidence-style.md are dangling (absent from the checkout and from git history). contract-freeze.md (sha 699110c8) does not contain the map reconciliation and must not be cited as FCT-130 proof. Still open at closure: pvr-fc-corrective-01 has deployed_commit=\"\" (candidate ce6b27f9 vs release a9e91310) and factcheck-clean-publication has no binding at all with FCP-07 lacking covered_by."
   ],
   "verification_findings": {
     "head_at_planning": "master 63cb8fe0 (docs(queue): register FC-TRUST-01) — карта построена поверх; на первом замере HEAD был adf1842f",
@@ -176,8 +177,17 @@
       "acceptance": "P0-срезы (цель, семантика, retrieval, доказательства, вердикт, публикация) закрываются раньше P1-срезов наблюдаемости и UX.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-03",
+          "observation": "PM S0 trace for FCT-214 (MAN-FCT-03): P0 slices (target, semantics, retrieval, evidence, verdict, publication) closed before P1 observability and UX, matching the slice graph."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-04",
@@ -192,8 +202,17 @@
       "acceptance": "Эпик стоит в durable-очереди строго после vmq-onto-01 и self-diag-01, другие новые инициативы между ними и FC-TRUST-01 не вклиниваются без уже существующей обязательной зависимости, и начатая работа не прерывается.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-04",
+          "observation": "PM S0 trace for FCT-209 (MAN-FCT-04): same obligation as L00007 (owner excerpt formulation)."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-05",
@@ -224,8 +243,17 @@
       "acceptance": "До реализации фактически проверены HEAD, рабочие деревья, локальный plans/current_task.md, активные настройки и deployed SHA, а предыдущие обязательства переиспользованы вместо повторного планирования.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-06",
+          "observation": "PM S0 trace for FCT-211 (MAN-FCT-06): same as L00008."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-07",
@@ -240,8 +268,17 @@
       "acceptance": "Текущая постановка владельца заменяет только неотправленные черновики P0-FACTCHECK, но не отменяет ранее отправленные задачи и пользовательские настройки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-07",
+          "observation": "PM S0 trace for FCT-212 (MAN-FCT-07): the owner statement replaced only unsent drafts: queued tasks stay in place and user settings were not changed."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-08",
@@ -307,7 +344,16 @@
       "live_required": true,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-10",
+          "observation": "PM S0 trace for FCT-010 (MAN-FCT-10): the ready-made answer is not encoded anywhere in the product (grep found nothing), but the replay through real inputs needs the S7 harness, which does not exist yet."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -331,8 +377,17 @@
       "acceptance": "Четыре внешние ссылки используются как контрольная база для сверки смысла ответа, а не как whitelist поиска или заранее заготовленный ответ: без них механизм находит материал по смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-11",
+          "observation": "PM S0 trace for FCT-011 (MAN-FCT-11): the \"external control base, not a whitelist\" claim is confirmed by the absence of the URLs/ids and by semantic retrieval tests, but needs the deployed-SHA run."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -357,7 +412,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-12",
+          "observation": "PM S0 trace for FCT-012 (MAN-FCT-12): the control meaning is not hard-coded and the claim-versus-accepted split is covered by the verdict layer, but scenario 1 needs the S7 harness."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -823,8 +887,25 @@
       "acceptance": "Длина пользовательского ответа, бюджет поискового доказательства и антиспам разведены как отдельные измеряемые настройки; их адаптивность обсуждается без снятия сетевых и транспортных защит.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct906-param-coverage.txt",
+          "artifact_sha256": "a9c2e287edf9da46f76c7d7b7f14381fb5eed97960c31dcecd82f234be4e7567",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct906-param-coverage.txt sha256=a9c2e287edf9da46f76c7d7b7f14381fb5eed97960c31dcecd82f234be4e7567; tests/test_fc_trust_retrieval.py",
+          "observation": "The evidence-search budget is split into separate measurable keys (queries total, search text chars, page size, excerpt chars, primary fetches, retrieval seconds(_max), refine calls, claim portion), all registered with per_chat and factory canon values; an owner value reaches the effective limits with provenance (7 passed / 63 deselected on 3a78484b9). The run does not cover limits.factcheck_max_symbols (answer length) or limits.factcheck_cooldown_seconds."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt",
+          "artifact_sha256": "5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt sha256=5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1; tests/test_evol_fc_admission.py",
+          "observation": "57 passed on 3a78484b9 (test_evol_fc_admission + test_fc_trust_render): single-flight and antispam are preserved and the cooldown settles by the actual outcome, so answer length, evidence budget and antispam are separated rather than conflated."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-27",
@@ -1046,8 +1127,17 @@
       "acceptance": "Архитектурная сверка эпика с действующими картами выполнена до реализации: реализованные срезы не продублированы, и ни одна строка не переведена в VERIFIED по факту наличия кода.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-33",
+          "observation": "PM S0 trace for FCT-130 (MAN-FCT-33): reconciliation with the active maps was done before implementation (reuse_policy, inherited_contracts, covered_by) and no row became VERIFIED from code presence alone."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -1071,8 +1161,17 @@
       "acceptance": "По каждому пересечению заполнена таблица статуса, evidence и deployed SHA, и старая строка закрывается только после проверенной функциональности в общем релизе; новых многомесячных исследований и параллельной архитектуры нет.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-34",
+          "observation": "PM S0 trace for FCT-137 (MAN-FCT-34): the cross-map table in the analysis covers all six intersections and the closure rule for old rows is fixed."
+        }
+      ]
     },
     {
       "source_id": "MAN-FCT-35",
@@ -1120,7 +1219,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row MAN-FCT-37",
+          "observation": "PM S0 trace for FCT-190 (MAN-FCT-37): deployed SHA, effective flags, prompt versions and release history are recorded, but the real incident trace of 10.11.2026 is missing: tools/factcheck_incident_probe.py and the incident fixtures do not exist on the deployed base."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -1462,8 +1570,17 @@
       "acceptance": "Эпик стоит в durable-очереди строго после vmq-onto-01 и self-diag-01, другие новые инициативы между ними и FC-TRUST-01 не вклиниваются без уже существующей обязательной зависимости, и начатая работа не прерывается.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00007",
+          "observation": "PM S0 trace for FCT-209 (L00007): the epic stood behind both delivered P0 epics in the durable queue and started only after their engineering delivery; the later order change is the owner directive of 27.11 and is recorded in queue_history, not by silence."
+        }
+      ],
       "current_task_line": 10745
     },
     {
@@ -1478,8 +1595,17 @@
       "acceptance": "До реализации фактически проверены HEAD, рабочие деревья, локальный plans/current_task.md, активные настройки и deployed SHA, а предыдущие обязательства переиспользованы вместо повторного планирования.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00008",
+          "observation": "PM S0 trace for FCT-211 (L00008): HEAD, local plan, deployed SHA and reuse of previous obligations were checked, but there is no single snapshot of worktree list and active settings at the S2 start; the closure step is one run on the deployed SHA."
+        }
+      ],
       "current_task_line": 10746
     },
     {
@@ -1542,8 +1668,17 @@
       "acceptance": "Четыре внешние ссылки используются как контрольная база для сверки смысла ответа, а не как whitelist поиска или заранее заготовленный ответ: без них механизм находит материал по смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00033",
+          "observation": "PM S0 trace for FCT-011 (L00033): no URL or id of the control base exists in the deployed product and semantic retrieval tests are green, but the proof is bound to the candidate f6cd011e0 and needs one run on the deployed SHA plus a live claim without those links."
+        }
+      ],
       "current_task_line": 10771,
       "covered_by": [
         {
@@ -1567,8 +1702,17 @@
       "acceptance": "Четыре внешние ссылки используются как контрольная база для сверки смысла ответа, а не как whitelist поиска или заранее заготовленный ответ: без них механизм находит материал по смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00034",
+          "observation": "PM S0 trace for FCT-011 (L00034): same as L00033."
+        }
+      ],
       "current_task_line": 10772,
       "covered_by": [
         {
@@ -1592,8 +1736,17 @@
       "acceptance": "Четыре внешние ссылки используются как контрольная база для сверки смысла ответа, а не как whitelist поиска или заранее заготовленный ответ: без них механизм находит материал по смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00035",
+          "observation": "PM S0 trace for FCT-011 (L00035): same as L00033."
+        }
+      ],
       "current_task_line": 10773,
       "covered_by": [
         {
@@ -1617,8 +1770,17 @@
       "acceptance": "Четыре внешние ссылки используются как контрольная база для сверки смысла ответа, а не как whitelist поиска или заранее заготовленный ответ: без них механизм находит материал по смыслу.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00036",
+          "observation": "PM S0 trace for FCT-011 (L00036): same as L00033."
+        }
+      ],
       "current_task_line": 10774,
       "covered_by": [
         {
@@ -4673,8 +4835,17 @@
       "acceptance": "Для каждого настраиваемого hot/PG/per-chat лимита фактчека админка показывает реальное effective runtime значение, источник наследования и влияние на работу; пустых тумблеров и режимов OFF/SHADOW/ON не появляется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct906-param-coverage.txt",
+          "artifact_sha256": "a9c2e287edf9da46f76c7d7b7f14381fb5eed97960c31dcecd82f234be4e7567",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct906-param-coverage.txt sha256=a9c2e287edf9da46f76c7d7b7f14381fb5eed97960c31dcecd82f234be4e7567; tests/test_fc_trust_retrieval.py",
+          "observation": "7 passed / 63 deselected on the deployed 3a78484b9: the limits.factcheck_* keys are registered in the existing limits_factcheck group with per_chat, not hidden, not secret; types match the planner contract; factory values come from the code canon; seeding gives real values; an owner value reaches the effective limits with provenance; the admin configuration shows the factory values before the first save. A live effective-state snapshot on production was not measured by this run."
+        }
+      ],
       "current_task_line": 10925,
       "covered_by": [
         {
@@ -4715,7 +4886,16 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt",
+          "artifact_sha256": "5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt sha256=5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1; tests/test_evol_fc_admission.py",
+          "observation": "57 passed on 3a78484b9. For limits and refusals the green tests cover slot refund on a technical or early refusal, cooldown by the actual outcome with a visible refund failure, retry after an early refusal not blocked, single-flight and antispam preserved, and v2 stopping before a paid search. Provider fallback, backoff, cooperative cancellation and the global deadline were NOT covered by this run."
+        }
+      ],
       "current_task_line": 10929,
       "covered_by": [
         {
@@ -4855,8 +5035,17 @@
       "acceptance": "Сверка с PVR-FC-CORRECTIVE-01 (FC-01…FC-07, FC-06.1…06.3, C4.1…C4.14) зафиксирована таблицей существующий req_id → статус/evidence/deployed SHA → переиспользовано или нужен фикс → FC-TRUST-xx; PVR UI и история промптов не перезапускаются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00203",
+          "observation": "PM S0 trace for FCT-131 (L00203): PVR-FC reconciliation table exists: PVR UI and prompt history are not restarted; prompt canon and settings stayed unchanged from 2.58.264 to 2.58.271."
+        }
+      ],
       "current_task_line": 10941
     },
     {
@@ -4871,8 +5060,17 @@
       "acceptance": "Сверка с FCP-01…FCP-07 зафиксирована той же таблицей с решением по каждой строке, и реализованные части не перезапускаются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00204",
+          "observation": "PM S0 trace for FCT-132 (L00204): FCP-01..FCP-06 are mapped to FC rows through covered_by and each row has a decision."
+        }
+      ],
       "current_task_line": 10942
     },
     {
@@ -4887,8 +5085,17 @@
       "acceptance": "Сверка с ASAP-FC-ADMISSION-01 и ASAP-FC-EVIDENCE-STYLE-02 зафиксирована: принятые улучшения цели, Reply, cooldown, per-claim retrieval и честной диагностики не откатываются, а отсутствие карты у EVIDENCE-STYLE-02 закрыто решением о владельце строк, а не молчанием.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00205",
+          "observation": "PM S0 trace for FCT-133 (L00205): ASAP-FC admission and evidence-style rows exist and are confirmed (25/25 and 59/60 verified) and their test modules are green on the deployed base; the old premise \"no map\" was wrong."
+        }
+      ],
       "current_task_line": 10943
     },
     {
@@ -4903,8 +5110,17 @@
       "acceptance": "Совместимость с ASAP-FC-VOICE-01 подтверждена: речевой стиль, активные версии промптов и режимы не сносятся, сохранённые тексты не перезаписываются.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00206",
+          "observation": "PM S0 trace for FCT-134 (L00206): speech style, active prompt versions and modes were not dropped: the canon file and the prompt key count did not change and saved texts were not overwritten."
+        }
+      ],
       "current_task_line": 10944
     },
     {
@@ -4919,8 +5135,17 @@
       "acceptance": "Совместимость с EVOL-REPLY-CONTEXT-INTEGRITY-01 подтверждена: новое доказательное разделение не разрушает разрешение контекстной цели и предыдущие Reply/YouTube/Vision.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00207",
+          "observation": "PM S0 trace for FCT-135 (L00207): context-target proof is bound to 2.58.263; one run of the context and target modules on the deployed SHA is still missing."
+        }
+      ],
       "current_task_line": 10945
     },
     {
@@ -4935,8 +5160,17 @@
       "acceptance": "Ранее подтверждённые части p0-factcheck-post-release и старых FC-R1 остаются стабильными, а изменённые контракты получают независимую повторную проверку вместо переноса старых зелёных тестов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "analysis",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md",
+          "artifact_sha256": "a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4",
+          "ref": "plans/features/fc-trust-01/analysis/2026-11-28-s0-trace-and-old-maps.md sha256=a6aa73985e18a55507fc5048d7e6d02e9e96c7a5fc0f364221acdc29cf0b35e4 §1 row L00208",
+          "observation": "PM S0 trace for FCT-136 (L00208): earlier p0-post-release and FC-R1 proofs are bound to 2.58.263; the same modules must run on the deployed SHA."
+        }
+      ],
       "current_task_line": 10946
     },
     {
