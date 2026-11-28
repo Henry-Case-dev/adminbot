@@ -841,8 +841,18 @@
           "artifact_sha256": "5d142070e97c0bd62c6e8efbbba7d97097b76ce0293fd82c66d30d2b8647b8bb",
           "ref": "plans/features/fc-trust-01/evidence/fct-s6-u3-2026-11-28/review-r2.md",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: product tree unchanged since r1, the only corrective is the stale routes-pin constant in tests/test_mca23_planned_vs_actual.py, the guard stays a literal byte freeze (fails on the base, passes on the candidate), routes.py sha256 5c20750a matches the pin, prompts untouched, 108 passed / 0 failed; RV-S6U3-01 resolved, non-blocking B-1 (live Mini App render) and B-2 (storage-level secret test, FCT-905) unchanged."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
-      ]
+      ],
+      "next_execution": "effective configuration on production is confirmed (factory True, saved hot/PG True, no env override); the remaining live part is one real factcheck run through the v2 path, which agents can trigger without owner involvement"
     },
     {
       "source_id": "MAN-FCT-25",
@@ -1395,8 +1405,18 @@
       "acceptance": "Реальный effective конфиг, провенанс, доступы и панели Статуса/Аналитики фактчека показывают фактические прогоны и агрегаты без нового пустого раздела, бизнес-логика в UI не копируется.",
       "live_required": true,
       "live_when": "postdeploy",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/unified-reply/requirements-map.json",
@@ -1405,7 +1425,8 @@
           "sufficiency": "partial",
           "delta": "UR-20.4-20.8 описывают инспектор хода Direct; панель Статуса/Аналитики фактчека со своими агрегатами — дельта."
         }
-      ]
+      ],
+      "next_execution": "deploy evidence bound; closing needs the live panel/aggregate read against production data"
     },
     {
       "source_id": "MAN-FCT-42",
@@ -4630,6 +4651,15 @@
           "artifact_sha256": "5d142070e97c0bd62c6e8efbbba7d97097b76ce0293fd82c66d30d2b8647b8bb",
           "ref": "plans/features/fc-trust-01/evidence/fct-s6-u3-2026-11-28/review-r2.md",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: product tree unchanged since r1, the only corrective is the stale routes-pin constant in tests/test_mca23_planned_vs_actual.py, the guard stays a literal byte freeze (fails on the base, passes on the candidate), routes.py sha256 5c20750a matches the pin, prompts untouched, 108 passed / 0 failed; RV-S6U3-01 resolved, non-blocking B-1 (live Mini App render) and B-2 (storage-level secret test, FCT-905) unchanged."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
       ],
       "current_task_line": 10920,
@@ -4703,6 +4733,15 @@
           "artifact_sha256": "5d142070e97c0bd62c6e8efbbba7d97097b76ce0293fd82c66d30d2b8647b8bb",
           "ref": "plans/features/fc-trust-01/evidence/fct-s6-u3-2026-11-28/review-r2.md",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: product tree unchanged since r1, the only corrective is the stale routes-pin constant in tests/test_mca23_planned_vs_actual.py, the guard stays a literal byte freeze (fails on the base, passes on the candidate), routes.py sha256 5c20750a matches the pin, prompts untouched, 108 passed / 0 failed; RV-S6U3-01 resolved, non-blocking B-1 (live Mini App render) and B-2 (storage-level secret test, FCT-905) unchanged."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
       ],
       "current_task_line": 10921,
@@ -4776,6 +4815,15 @@
           "artifact_sha256": "5d142070e97c0bd62c6e8efbbba7d97097b76ce0293fd82c66d30d2b8647b8bb",
           "ref": "plans/features/fc-trust-01/evidence/fct-s6-u3-2026-11-28/review-r2.md",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: product tree unchanged since r1, the only corrective is the stale routes-pin constant in tests/test_mca23_planned_vs_actual.py, the guard stays a literal byte freeze (fails on the base, passes on the candidate), routes.py sha256 5c20750a matches the pin, prompts untouched, 108 passed / 0 failed; RV-S6U3-01 resolved, non-blocking B-1 (live Mini App render) and B-2 (storage-level secret test, FCT-905) unchanged."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
       ],
       "current_task_line": 10922
@@ -4833,6 +4881,15 @@
           "artifact_sha256": "5d142070e97c0bd62c6e8efbbba7d97097b76ce0293fd82c66d30d2b8647b8bb",
           "ref": "plans/features/fc-trust-01/evidence/fct-s6-u3-2026-11-28/review-r2.md",
           "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: product tree unchanged since r1, the only corrective is the stale routes-pin constant in tests/test_mca23_planned_vs_actual.py, the guard stays a literal byte freeze (fails on the base, passes on the candidate), routes.py sha256 5c20750a matches the pin, prompts untouched, 108 passed / 0 failed; RV-S6U3-01 resolved, non-blocking B-1 (live Mini App render) and B-2 (storage-level secret test, FCT-905) unchanged."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "deployed_commit": "a2195fe3f9289d75461f27c7278d52779e2b812a",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md",
+          "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
+          "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
       ],
       "current_task_line": 10923,
