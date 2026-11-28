@@ -7692,16 +7692,17 @@
    "id": "p0-dream-loop-block-01",
    "title": "Глубокий сон памяти блокирует бота: вынести тяжёлый отбор из event loop",
    "summary": "Глубокий ночной проход памяти считает косинусы и MMR прямо в event loop, из-за чего бот перестаёт отвечать на HTTP и Telegram на минуты.",
-   "status": "PENDING",
-   "execution_state": "queued",
+   "status": "VERIFIED",
+   "execution_state": "delivered",
    "priority": "P0",
    "queue_position": 53,
    "blocked_by": [],
    "created": "2026-11-28",
    "updated": "2026-11-28",
-   "queue_note": "2026-11-28 incident: production HTTP and Telegram frozen ~13 min (loop_lag 728994 ms) while dream_worker deep run executed summary_memory._mmr_select/_cosine on the event loop; service restarted 05:32:30Z and health returned 200 immediately. The path predates 2.58.269 (summary_memory/dream_worker not in its diff). Fix: run the CPU-bound selection off the loop and bound it honestly, without changing what is selected.",
+   "queue_note": "2026-11-28: released as 2.58.270 @ 438ad790e (product e30ae12bf). The CPU-bound MMR/cosine selection in summary_memory._knn_graph_facts now runs via asyncio.to_thread with a 5 s honest budget (partial top-by-rel and stats[\"mmr_budget_exhausted\"] on exhaustion); the selected set is byte-identical to the synchronous version. Independent review reproduced the mechanism (185 loop ticks vs 1 while the same selection runs) and approved; after deploy local and public healthz stayed 200 at T+6 s, T+8 min, T+12 min (0.001-0.09 s), unit NRestarts 0, schema stayed v50, settings 558 and prompts 29 unchanged, journal 12.4 min with 0 traceback and 0 to_thread/executor errors. Honest limitation: the real nightly deep-sleep pass did not run in the window; the first live pass is the natural observation, and the budget bounds waiting rather than the work itself (backlog RV-DREAM-B1/B2).",
    "source_path": "plans/features/p0-dream-loop-block-01/source-2026-11-28.md",
-   "source_sha256": "0B8D4618EEB4E962F1F25D353E117E1FB2567CE09ACC9453DB1517419384FC02"
+   "source_sha256": "0B8D4618EEB4E962F1F25D353E117E1FB2567CE09ACC9453DB1517419384FC02",
+   "coverage_complete": true
   }
  ],
  "owner_inputs": [
