@@ -7786,7 +7786,9 @@
       "blocker_sources": {},
       "execution_state": "delivered",
       "position_basis": "Real NameError in the live media-selection path, observed in production and pre-existing; masked by fail-open, so P1 not P0.",
-      "queue_note": "Release binding 2.58.262 @ c0db22aa9: minimal map created from the 2.58.261 post-deploy defect (source plans/features/p0-row-media-marker-nameerror-01/source.md -> postdeploy-2.58.261.md sha256 F493AFF9): 8 required rows all VERIFIED (import, live branch executes, fail-open preserved, minimal change, RED on f0dc7d878 / GREEN 2 passed, independent review with negative control, post-deploy journal 0 NameError / 0 row_media_marker / 0 legacy fail-open versus 28 and 14 in the previous 24 h, 11/11 byte identity with reviewed 583840fb1); plan and release gates EXIT 0 (evidence: evidence/2026-11-28/gate-release.txt)."
+      "queue_note": "Release binding 2.58.262 @ c0db22aa9: minimal map created from the 2.58.261 post-deploy defect (source plans/features/p0-row-media-marker-nameerror-01/source.md -> postdeploy-2.58.261.md sha256 F493AFF9): 8 required rows all VERIFIED (import, live branch executes, fail-open preserved, minimal change, RED on f0dc7d878 / GREEN 2 passed, independent review with negative control, post-deploy journal 0 NameError / 0 row_media_marker / 0 legacy fail-open versus 28 and 14 in the previous 24 h, 11/11 byte identity with reviewed 583840fb1); plan and release gates EXIT 0 (evidence: evidence/2026-11-28/gate-release.txt).",
+      "delivery_gate_ref": "plans/features/p0-row-media-marker-nameerror-01/evidence/delivery-receipt-2026-11-28.txt",
+      "engineering_closed_at": "2026-11-28"
     },
     {
       "id": "p0-dream-loop-block-01",

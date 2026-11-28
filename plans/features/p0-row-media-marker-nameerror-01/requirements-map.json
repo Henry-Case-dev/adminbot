@@ -1,331 +1,343 @@
 {
- "schema": "openworkflow-coverage-v1",
- "source_path": "C:\\Code\\Python\\adminbot\\plans\\features\\p0-row-media-marker-nameerror-01\\source.md",
- "source_sha256": "25e2ba58986bb43a45f4c2f897135b8cba57e732bad9fe2f95dd9d291fd917f4",
- "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
- "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
- "strict_evidence": true,
- "slice_graph_path": "",
- "additional_requirements": [],
- "items": [
-  {
-   "source_id": "L00012",
-   "source_line": 12,
-   "source_text_sha256": "46eaf5c89c511c6041da5f2d407f537404de5833b9c88edd8ad2a056d2174f96",
-   "source_excerpt": "## Требования",
-   "disposition": "context",
-   "reason": "Раздел-заголовок «Требования», требований не содержит.",
-   "req_id": "",
-   "slice": "",
-   "acceptance": "",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": []
-  },
-  {
-   "source_id": "L00014",
-   "source_line": 14,
-   "source_text_sha256": "cf3f2bc80150eaae8fe170ae2df415100107c35919d8fd67911b5881d4627d2d",
-   "source_excerpt": "- `row_media_marker` импортируется в `services/direct_chat_service.py` из её единственного дома `services/media_marker.py`.",
-   "disposition": "required",
-   "req_id": "RMM-01",
-   "slice": "RMM",
-   "acceptance": "row_media_marker импортируется в direct_chat_service из services/media_marker; других изменений в модуле нет.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "C:\\Code\\Python\\adminbot\\plans\\features\\p0-row-media-marker-nameerror-01\\source.md",
+  "source_sha256": "25e2ba58986bb43a45f4c2f897135b8cba57e732bad9fe2f95dd9d291fd917f4",
+  "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+  "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+  "strict_evidence": true,
+  "slice_graph_path": "",
+  "additional_requirements": [],
+  "items": [
     {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Delta-ревью §2: в services/direct_chat_service.py относительно f0dc7d878 ровно один импорт — row_media_marker добавлен к существующему блоку импорта из services.media_marker (её единственный дом, media_marker.py:126); иных изменений нет."
+      "source_id": "L00012",
+      "source_line": 12,
+      "source_text_sha256": "46eaf5c89c511c6041da5f2d407f537404de5833b9c88edd8ad2a056d2174f96",
+      "source_excerpt": "## Требования",
+      "disposition": "context",
+      "reason": "Раздел-заголовок «Требования», требований не содержит.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
     },
     {
-     "type": "production",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "release": "2.58.262",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "observation": "Выложенный checkout: services/direct_chat_service.py blob e74b9bda2f2beb… равен 449e9ee34 и 583840fb1 (11/11 файлов среза побайтово)."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00015",
-   "source_line": 15,
-   "source_text_sha256": "023b40d0863417f9044580370da82f959089d8bab165902a5729b27c24f7180d",
-   "source_excerpt": "- Live-ветка `_context_row_line` (`projection is not None` и `speech_projection_enabled()`) исполняется без NameError и формирует маркер `[медиа: photo <label>]` в payload.",
-   "disposition": "required",
-   "req_id": "RMM-02",
-   "slice": "RMM",
-   "acceptance": "Live-ветка _context_row_line исполняется без NameError и формирует маркер [медиа: photo <label>] в payload.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Delta-ревью §7: независимый негативный контроль (временный плагин удалял row_media_marker) падает ровно с NameError в direct_chat_service.py:19330 (_context_row_line) — live-ветка исполняется и маркер формируется; тест слайса 2 passed на выложенном коде."
+      "source_id": "L00014",
+      "source_line": 14,
+      "source_text_sha256": "cf3f2bc80150eaae8fe170ae2df415100107c35919d8fd67911b5881d4627d2d",
+      "source_excerpt": "- `row_media_marker` импортируется в `services/direct_chat_service.py` из её единственного дома `services/media_marker.py`.",
+      "disposition": "required",
+      "req_id": "RMM-01",
+      "slice": "RMM",
+      "acceptance": "row_media_marker импортируется в direct_chat_service из services/media_marker; других изменений в модуле нет.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Delta-ревью §2: в services/direct_chat_service.py относительно f0dc7d878 ровно один импорт — row_media_marker добавлен к существующему блоку импорта из services.media_marker (её единственный дом, media_marker.py:126); иных изменений нет."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "release": "2.58.262",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+          "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "observation": "Выложенный checkout: services/direct_chat_service.py blob e74b9bda2f2beb… равен 449e9ee34 и 583840fb1 (11/11 файлов среза побайтово)."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "production",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "release": "2.58.262",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "observation": "Журнал прода после рестарта (16.5 мин): 0 вхождений row_media_marker и 0 NameError (до деплоя за 24 ч — 28 записей NameError)."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00016",
-   "source_line": 16,
-   "source_text_sha256": "979632aa65d306a5971313cb8fd1bdbd1c3ed0c5da426680a1a445b276d86975",
-   "source_excerpt": "- Fail-open сохранён: настоящая ошибка allocator'а по-прежнему уводит ход в legacy-контекст с warning `live selection failed`.",
-   "disposition": "required",
-   "req_id": "RMM-03",
-   "slice": "RMM",
-   "acceptance": "Настоящая ошибка allocator'а по-прежнему уходит в legacy fail-open с warning live selection failed.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Fail-open не менялся: тест 2 (test_genuine_live_failure_still_falls_back) проходит и на базе, и на кандидате; delta-ревью подтвердило отсутствие изменений fail-open-ветки."
+      "source_id": "L00015",
+      "source_line": 15,
+      "source_text_sha256": "023b40d0863417f9044580370da82f959089d8bab165902a5729b27c24f7180d",
+      "source_excerpt": "- Live-ветка `_context_row_line` (`projection is not None` и `speech_projection_enabled()`) исполняется без NameError и формирует маркер `[медиа: photo <label>]` в payload.",
+      "disposition": "required",
+      "req_id": "RMM-02",
+      "slice": "RMM",
+      "acceptance": "Live-ветка _context_row_line исполняется без NameError и формирует маркер [медиа: photo <label>] в payload.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Delta-ревью §7: независимый негативный контроль (временный плагин удалял row_media_marker) падает ровно с NameError в direct_chat_service.py:19330 (_context_row_line) — live-ветка исполняется и маркер формируется; тест слайса 2 passed на выложенном коде."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "release": "2.58.262",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+          "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "observation": "Журнал прода после рестарта (16.5 мин): 0 вхождений row_media_marker и 0 NameError (до деплоя за 24 ч — 28 записей NameError)."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "integration",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md",
-     "artifact_sha256": "09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md#sha256=09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
-     "observation": "На выложенном checkout tests/test_p0_row_media_marker_live_selection.py — 2 passed; журнал прода: 0 'legacy fail-open' после рестарта (до деплоя 14 за 24 ч)."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00017",
-   "source_line": 17,
-   "source_text_sha256": "d992b600f322b6d23bc98d92896a19d0f451a4d786980f2d1b13bf0cfff3d3c4",
-   "source_excerpt": "- Изменение минимально: нет новых алгоритмов выбора, правок промптов, DDL, флагов, версий и других файлов продукта.",
-   "disposition": "required",
-   "req_id": "RMM-04",
-   "slice": "RMM",
-   "acceptance": "Изменение ограничено импортом и тестом: нет новых алгоритмов, промптов, DDL, флагов и версий.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Изменение минимально: только services/direct_chat_service.py (+2/−1) и новый тест; ни промптов, ни DDL, ни флагов, ни версий в кандидате (delta-ревью §2); bump 2.58.262 version-only."
+      "source_id": "L00016",
+      "source_line": 16,
+      "source_text_sha256": "979632aa65d306a5971313cb8fd1bdbd1c3ed0c5da426680a1a445b276d86975",
+      "source_excerpt": "- Fail-open сохранён: настоящая ошибка allocator'а по-прежнему уводит ход в legacy-контекст с warning `live selection failed`.",
+      "disposition": "required",
+      "req_id": "RMM-03",
+      "slice": "RMM",
+      "acceptance": "Настоящая ошибка allocator'а по-прежнему уходит в legacy fail-open с warning live selection failed.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Fail-open не менялся: тест 2 (test_genuine_live_failure_still_falls_back) проходит и на базе, и на кандидате; delta-ревью подтвердило отсутствие изменений fail-open-ветки."
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md",
+          "artifact_sha256": "09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md#sha256=09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
+          "observation": "На выложенном checkout tests/test_p0_row_media_marker_live_selection.py — 2 passed; журнал прода: 0 'legacy fail-open' после рестарта (до деплоя 14 за 24 ч)."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "production",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "release": "2.58.262",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "observation": "DDL Δ=0, user_version=49; состав релиза — reviewed-код + version-only bump + evidence."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00018",
-   "source_line": 18,
-   "source_text_sha256": "bbddbc48f182e0711c3609378f9a4424176dee29d84eb647c5f633e8f004958c",
-   "source_excerpt": "- Регрессионный тест `tests/test_p0_row_media_marker_live_selection.py` зелёный на кандидате (2 passed) и даёт RED на базе `f0dc7d878` первым тестом.",
-   "disposition": "required",
-   "req_id": "RMM-05",
-   "slice": "RMM",
-   "acceptance": "Тест live-выбора зелёный на кандидате (2 passed) и падает RED на базе f0dc7d878 первым тестом.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "RED/GREEN воспроизведены независимо: база f0dc7d878 → 1 failed, 1 passed с 'NameError: name row_media_marker is not defined' в direct_chat_service.py:19329; кандидат → 2 passed; в delta-ревью — собственный негативный контроль плагином (§7)."
+      "source_id": "L00017",
+      "source_line": 17,
+      "source_text_sha256": "d992b600f322b6d23bc98d92896a19d0f451a4d786980f2d1b13bf0cfff3d3c4",
+      "source_excerpt": "- Изменение минимально: нет новых алгоритмов выбора, правок промптов, DDL, флагов, версий и других файлов продукта.",
+      "disposition": "required",
+      "req_id": "RMM-04",
+      "slice": "RMM",
+      "acceptance": "Изменение ограничено импортом и тестом: нет новых алгоритмов, промптов, DDL, флагов и версий.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Изменение минимально: только services/direct_chat_service.py (+2/−1) и новый тест; ни промптов, ни DDL, ни флагов, ни версий в кандидате (delta-ревью §2); bump 2.58.262 version-only."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "release": "2.58.262",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+          "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "observation": "DDL Δ=0, user_version=49; состав релиза — reviewed-код + version-only bump + evidence."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "integration",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md",
-     "artifact_sha256": "09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md#sha256=09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
-     "observation": "На релизном дереве tests/test_p0_row_media_marker_live_selection.py — 2 passed (assembly §6)."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00019",
-   "source_line": 19,
-   "source_text_sha256": "f61216662b34ad4353dd8a3126300149f8201dc7ea69abab0e09f2bcb2334b9b",
-   "source_excerpt": "- Независимое ревью подтверждает причину, дискриминацию теста и целостность evidence (импорт как единственный продуктовый хунк, AST-проба функции без undefined names, SHA256SUMS 9/9).",
-   "disposition": "required",
-   "req_id": "RMM-06",
-   "slice": "RMM",
-   "acceptance": "Независимое ревью подтвердило причину, дискриминацию теста и целостность evidence (SHA256SUMS 9/9).",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Независимое ревью слайса (583840fb1, APPROVED_FOR_RELEASE_PREPARATION) прочитало ассерты и провело AST-пробу _context_row_line (undefined names = []), SHA256SUMS 9/9; delta-ревью подтвердило те же выводы на c0db22aa9 (identity 11/11, SHA256SUMS 21/21)."
+      "source_id": "L00018",
+      "source_line": 18,
+      "source_text_sha256": "bbddbc48f182e0711c3609378f9a4424176dee29d84eb647c5f633e8f004958c",
+      "source_excerpt": "- Регрессионный тест `tests/test_p0_row_media_marker_live_selection.py` зелёный на кандидате (2 passed) и даёт RED на базе `f0dc7d878` первым тестом.",
+      "disposition": "required",
+      "req_id": "RMM-05",
+      "slice": "RMM",
+      "acceptance": "Тест live-выбора зелёный на кандидате (2 passed) и падает RED на базе f0dc7d878 первым тестом.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "RED/GREEN воспроизведены независимо: база f0dc7d878 → 1 failed, 1 passed с 'NameError: name row_media_marker is not defined' в direct_chat_service.py:19329; кандидат → 2 passed; в delta-ревью — собственный негативный контроль плагином (§7)."
+        },
+        {
+          "type": "integration",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md",
+          "artifact_sha256": "09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/assembly.md#sha256=09048e5c3abec81e4bb1f1e333ebfe3b9e04dfea11c83f3bb018434e91912b18",
+          "observation": "На релизном дереве tests/test_p0_row_media_marker_live_selection.py — 2 passed (assembly §6)."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "inspection",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS",
-     "artifact_sha256": "27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
-     "ref": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS#sha256=27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
-     "observation": "Манифест 9 артефактов среза; Reviewer §6 пересчитал все 9 на кандидате (ok=9 bad=0), AST-проба raw/static-check.txt дала undefined names = []. Манифест и файлы среза побайтово совпадают в reviewed 583840fb1 и выложенном c0db22aa9 (git diff по evidence/ и services/direct_chat_service.py между этими коммитами пуст)."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00020",
-   "source_line": 20,
-   "source_text_sha256": "0748c356ae3c73170ab4fde9fea5f11aadbdce1d905287bf190d538f90ca5314",
-   "source_excerpt": "- После выката 2.58.262 в журнале прода за окно после рестарта 0 `NameError`, 0 `row_media_marker`, 0 `legacy fail-open` (за предыдущие 24 ч было 28 и 14).",
-   "disposition": "required",
-   "req_id": "RMM-07",
-   "slice": "RMM",
-   "acceptance": "После выката 2.58.262 в журнале прода 0 NameError, 0 row_media_marker, 0 legacy fail-open.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "production",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "release": "2.58.262",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "observation": "Журнал прода после рестарта: NameError 0, row_media_marker 0, legacy fail-open 0, Traceback 0, HTTP 5xx 0; за предыдущие 24 ч было 28 и 14 — регрессия снята на выложенном 2.58.262."
-    }
-   ],
-   "verification_tier": "engineering"
-  },
-  {
-   "source_id": "L00021",
-   "source_line": 21,
-   "source_text_sha256": "57cde2393aceae6aae261112490823b9c7005c888383fc736a3f16e4c3c0aa44",
-   "source_excerpt": "- Состав релиза 2.58.262 байтово содержит reviewed-код `583840fb1` (11/11 файлов) и выложен как `deployed_sha c0db22aa9`.",
-   "disposition": "required",
-   "req_id": "RMM-08",
-   "slice": "RMM",
-   "acceptance": "Релиз 2.58.262 содержит reviewed-код 583840fb1 (11/11 файлов) и выложен как c0db22aa9.",
-   "live_required": false,
-   "live_when": "preprod",
-   "status": "VERIFIED",
-   "evidence": [
-    {
-     "type": "review",
-     "reviewer_role": "Reviewer",
-     "verdict": "Approved for controlled deployment",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
-     "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
-     "observation": "Delta-ревью §2: 11/11 файлов среза побайтово равны reviewed 583840fb1 (services/direct_chat_service.py = 449e9ee34 = 583840fb1); дельта-ревью APPROVED_FOR_DEPLOY для c0db22aa9."
+      "source_id": "L00019",
+      "source_line": 19,
+      "source_text_sha256": "f61216662b34ad4353dd8a3126300149f8201dc7ea69abab0e09f2bcb2334b9b",
+      "source_excerpt": "- Независимое ревью подтверждает причину, дискриминацию теста и целостность evidence (импорт как единственный продуктовый хунк, AST-проба функции без undefined names, SHA256SUMS 9/9).",
+      "disposition": "required",
+      "req_id": "RMM-06",
+      "slice": "RMM",
+      "acceptance": "Независимое ревью подтвердило причину, дискриминацию теста и целостность evidence (SHA256SUMS 9/9).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Независимое ревью слайса (583840fb1, APPROVED_FOR_RELEASE_PREPARATION) прочитало ассерты и провело AST-пробу _context_row_line (undefined names = []), SHA256SUMS 9/9; delta-ревью подтвердило те же выводы на c0db22aa9 (identity 11/11, SHA256SUMS 21/21)."
+        },
+        {
+          "type": "inspection",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS",
+          "artifact_sha256": "27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
+          "ref": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS#sha256=27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
+          "observation": "Манифест 9 артефактов среза; Reviewer §6 пересчитал все 9 на кандидате (ok=9 bad=0), AST-проба raw/static-check.txt дала undefined names = []. Манифест и файлы среза побайтово совпадают в reviewed 583840fb1 и выложенном c0db22aa9 (git diff по evidence/ и services/direct_chat_service.py между этими коммитами пуст)."
+        }
+      ],
+      "verification_tier": "engineering"
     },
     {
-     "type": "production",
-     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-     "release": "2.58.262",
-     "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-     "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-     "observation": "Фактический deployed_sha = c0db22aa9 (product tip 9d592ac6f, 0 файлов дельты), version 2.58.262 из трёх источников, unit active, NRestarts=0."
+      "source_id": "L00020",
+      "source_line": 20,
+      "source_text_sha256": "0748c356ae3c73170ab4fde9fea5f11aadbdce1d905287bf190d538f90ca5314",
+      "source_excerpt": "- После выката 2.58.262 в журнале прода за окно после рестарта 0 `NameError`, 0 `row_media_marker`, 0 `legacy fail-open` (за предыдущие 24 ч было 28 и 14).",
+      "disposition": "required",
+      "req_id": "RMM-07",
+      "slice": "RMM",
+      "acceptance": "После выката 2.58.262 в журнале прода 0 NameError, 0 row_media_marker, 0 legacy fail-open.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "production",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "release": "2.58.262",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+          "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "observation": "Журнал прода после рестарта: NameError 0, row_media_marker 0, legacy fail-open 0, Traceback 0, HTTP 5xx 0; за предыдущие 24 ч было 28 и 14 — регрессия снята на выложенном 2.58.262."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/review-postdeploy-r1.md",
+          "artifact_sha256": "0cd5ddee8eca56ebd5102b147d9ce9706cd2d2a326a77384d4a46fe381dff14d",
+          "ref": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/review-postdeploy-r1.md#sha256=0cd5ddee8eca56ebd5102b147d9ce9706cd2d2a326a77384d4a46fe381dff14d",
+          "observation": "Independent post-deploy review of RMM-07: the deploy window carried 0 row_media_marker, 0 NameError and 0 legacy fail-open, an independent read-only journal read covered 58 528 lines across 2.58.262-2.58.272 with the same zeros and 6 '[direct] reply sent' entries, so the branch really executed; the reviewed code is an ancestor of current production.",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "reviewer_session": "ses_ddea8a1f7ffeu3oty6xnXf2rVH"
+        }
+      ],
+      "verification_tier": "engineering",
+      "next_execution": ""
+    },
+    {
+      "source_id": "L00021",
+      "source_line": 21,
+      "source_text_sha256": "57cde2393aceae6aae261112490823b9c7005c888383fc736a3f16e4c3c0aa44",
+      "source_excerpt": "- Состав релиза 2.58.262 байтово содержит reviewed-код `583840fb1` (11/11 файлов) и выложен как `deployed_sha c0db22aa9`.",
+      "disposition": "required",
+      "req_id": "RMM-08",
+      "slice": "RMM",
+      "acceptance": "Релиз 2.58.262 содержит reviewed-код 583840fb1 (11/11 файлов) и выложен как c0db22aa9.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved for controlled deployment",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md",
+          "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
+          "observation": "Delta-ревью §2: 11/11 файлов среза побайтово равны reviewed 583840fb1 (services/direct_chat_service.py = 449e9ee34 = 583840fb1); дельта-ревью APPROVED_FOR_DEPLOY для c0db22aa9."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+          "release": "2.58.262",
+          "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+          "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+          "observation": "Фактический deployed_sha = c0db22aa9 (product tip 9d592ac6f, 0 файлов дельты), version 2.58.262 из трёх источников, unit active, NRestarts=0."
+        }
+      ],
+      "verification_tier": "engineering"
     }
-   ],
-   "verification_tier": "engineering"
-  }
- ],
- "deployed_version": "2.58.262",
- "delivery_kind": "deployment",
- "release_binding": {
-  "release": "2.58.262",
-  "deployed_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-  "product_sha": "9d592ac6ffb0f05f0b6eb7b918903f8e0c15166b",
-  "previous_sha": "f0dc7d87841a6f3089fb4153474768f34c567e22",
-  "previous_version": "2.58.261",
-  "deployed_at": "2026-11-27T19:12:28Z",
-  "ddl_delta": 0,
-  "rollback": "code-only",
-  "reviewed_candidate": "583840fb1527d281cd5d9ab625e88d03f1fc5775",
-  "implementation_commit": "449e9ee34",
-  "evidence_dir": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/",
-  "reviews": {
-   "slice_review": "evidence/2026-11-28/review-r1/review-r1.md sha256 aba89dff2b6e5cab36f327878f503da20e006c8b7f9a62e3241d41ca073d29db (APPROVED_FOR_RELEASE_PREPARATION)",
-   "delta_deploy": "speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md sha256 7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237 (APPROVED_FOR_DEPLOY)"
+  ],
+  "deployed_version": "2.58.262",
+  "delivery_kind": "deployment",
+  "release_binding": {
+    "release": "2.58.262",
+    "deployed_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+    "product_sha": "9d592ac6ffb0f05f0b6eb7b918903f8e0c15166b",
+    "previous_sha": "f0dc7d87841a6f3089fb4153474768f34c567e22",
+    "previous_version": "2.58.261",
+    "deployed_at": "2026-11-27T19:12:28Z",
+    "ddl_delta": 0,
+    "rollback": "code-only",
+    "reviewed_candidate": "583840fb1527d281cd5d9ab625e88d03f1fc5775",
+    "implementation_commit": "449e9ee34",
+    "evidence_dir": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/",
+    "reviews": {
+      "slice_review": "evidence/2026-11-28/review-r1/review-r1.md sha256 aba89dff2b6e5cab36f327878f503da20e006c8b7f9a62e3241d41ca073d29db (APPROVED_FOR_RELEASE_PREPARATION)",
+      "delta_deploy": "speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md sha256 7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237 (APPROVED_FOR_DEPLOY)"
+    },
+    "note": "Строки привязаны к фактически выложенному c0db22aa9; код среза побайтово равен reviewed 583840fb1."
   },
-  "note": "Строки привязаны к фактически выложенному c0db22aa9; код среза побайтово равен reviewed 583840fb1."
- },
- "delivery_evidence": [
-  {
-   "type": "production",
-   "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-   "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
-   "release": "2.58.262",
-   "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-   "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
-   "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
-   "observation": "Deploy 2.58.262 at deployed SHA c0db22aa9: HEAD == deployed_sha, product tip 9d592ac6f with 0 delta files, version 2.58.262 from three sources, unit active NRestarts 0, routes sha256 b8f63355 == ROUTES_SHA256_F11, user_version 49 / DDL 0, bot_settings 549 and prompts 29 unchanged before/after, /api/config preset without inactive status, live UI (Core first, no «Характер», chat scope), journal 0 NameError / 0 row_media_marker / 0 legacy fail-open, rollback dry-run rc 0 to f0dc7d878, 43 GB free."
-  }
- ]
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+      "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+      "release": "2.58.262",
+      "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+      "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+      "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+      "observation": "Deploy 2.58.262 at deployed SHA c0db22aa9: HEAD == deployed_sha, product tip 9d592ac6f with 0 delta files, version 2.58.262 from three sources, unit active NRestarts 0, routes sha256 b8f63355 == ROUTES_SHA256_F11, user_version 49 / DDL 0, bot_settings 549 and prompts 29 unchanged before/after, /api/config preset without inactive status, live UI (Core first, no «Характер», chat scope), journal 0 NameError / 0 row_media_marker / 0 legacy fail-open, rollback dry-run rc 0 to f0dc7d878, 43 GB free."
+    }
+  ]
 }
