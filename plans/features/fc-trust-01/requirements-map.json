@@ -1311,6 +1311,14 @@
           "artifact_sha256": "216d1d76cd4c504d40749734687b259cff2f8b6cd44ff5a0e78f175a94cf4814",
           "ref": "plans/features/fc-trust-01/evidence/fct-s3-retrieval-remaining-2026-11-28/review-r1/review-r1.md",
           "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: no rollback of the deployed product, no DDL, no new gates, per-row checks pass; 4 BACKLOG_ONLY notes recorded."
+        },
+        {
+          "type": "contract",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md",
+          "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "observation": "Architect decision 2026-11-28: claim<->passage evidence is deterministic binding (normalised terms, units, explicit year conflict -> qualifies) plus a mandatory verbatim evidence_quotes {evidence_id: phrase} check by the server, combined with the existing Analyst judgement; supported/refuted without a valid binding degrade to insufficient_evidence, snippet-only rows cannot serve as binding, and memory relation_evidence.py stays untouched. No new LLM stage; only additive Analyst fields."
         }
       ],
       "covered_by": [
@@ -1327,7 +1335,10 @@
         "deployed_sha": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
         "covers_row_acceptance": false,
         "remaining": "«связка claim↔passage оценена по существу» — смысловая (LLM) оценка остаётся S4 (парк P-S3-1); S3 даёт детерминированное claim-aware отношение с basis, которое семантическим не называется."
-      }
+      },
+      "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+      "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
+      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
     },
     {
       "source_id": "MAN-FCT-40",
@@ -2201,6 +2212,14 @@
           "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
           "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
+        },
+        {
+          "type": "contract",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md",
+          "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
         }
       ],
       "current_task_line": 10830,
@@ -2212,7 +2231,10 @@
           "sufficiency": "partial",
           "delta": "FC-01.2 разбирает конкретное изображение, но не задаёт четыре типа утверждения как контракт."
         }
-      ]
+      ],
+      "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+      "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
+      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
     },
     {
       "source_id": "L00093",
@@ -2243,6 +2265,14 @@
           "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
           "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
+        },
+        {
+          "type": "contract",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md",
+          "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
         }
       ],
       "current_task_line": 10831,
@@ -2254,7 +2284,10 @@
           "sufficiency": "partial",
           "delta": "FC-01.2 разбирает конкретное изображение, но не задаёт четыре типа утверждения как контракт."
         }
-      ]
+      ],
+      "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+      "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
+      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
     },
     {
       "source_id": "L00094",
@@ -2285,6 +2318,14 @@
           "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
           "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
+        },
+        {
+          "type": "contract",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md",
+          "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
         }
       ],
       "current_task_line": 10832,
@@ -2296,7 +2337,10 @@
           "sufficiency": "partial",
           "delta": "FC-01.2 разбирает конкретное изображение, но не задаёт четыре типа утверждения как контракт."
         }
-      ]
+      ],
+      "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+      "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
+      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
     },
     {
       "source_id": "L00095",
@@ -2327,6 +2371,14 @@
           "artifact_sha256": "80fba4064fcdca98bd4c687ea291385cae40538e6fae7cae778527e60a9e697e",
           "ref": "plans/features/fc-trust-01/evidence/fct-s1-gaps-2026-11-28/review-r2/review-r2.md",
           "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: delta only in _units_with_anchor_fields (+10 lines), service/orchestrator unchanged, parity 0 diffs across 8 scenarios, projection test now literal, RV-S1-01 and B-2 resolved, no new findings. FCT-113 keeps REVIEW until S4 supplies the semantic source."
+        },
+        {
+          "type": "contract",
+          "candidate_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md",
+          "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+          "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
         }
       ],
       "current_task_line": 10833,
@@ -2338,7 +2390,10 @@
           "sufficiency": "partial",
           "delta": "FC-01.2 разбирает конкретное изображение, но не задаёт четыре типа утверждения как контракт."
         }
-      ]
+      ],
+      "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
+      "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
+      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
     },
     {
       "source_id": "L00099",
