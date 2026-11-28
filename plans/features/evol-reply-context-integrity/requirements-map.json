@@ -25,14 +25,17 @@
           "kind": "production_trace",
           "candidate_commit": "a563ee31d216ed3fd526fdc75b6253f806bb12a2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Reconstructed from production data, chat -1002661910336, 2026-11-06: photo 'зацените хуйню построил', then video + youtube.com/shorts/Jl-KVNhnMjo (verified via YouTube oEmbed as a Minecraft builder short), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Events factcheck_admission pipeline_path=v2_gate:ambiguous reason_code=multiple_dispute_candidates, deliver skipped. Of 12 factcheck triggers since 29.10 this is the only one with no mca_factcheck_runs row."
+          "observation": "Reconstructed from production data, chat -1002661910336, 2026-11-06: photo 'зацените хуйню построил', then video + youtube.com/shorts/Jl-KVNhnMjo (verified via YouTube oEmbed as a Minecraft builder short), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Events factcheck_admission pipeline_path=v2_gate:ambiguous reason_code=multiple_dispute_candidates, deliver skipped. Of 12 factcheck triggers since 29.10 this is the only one with no mca_factcheck_runs row.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         },
         {
           "type": "live",
           "kind": "production_trace",
           "candidate_commit": "428259e2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Real production trace reconstructed from the project database: chat -1002661910336, 2026-11-06, target tg:1201663, trigger tg:1201664, admission v2_gate:ambiguous with multiple_dispute_candidates, no run row. Read-only, no messages sent."
+          "observation": "Real production trace reconstructed from the project database: chat -1002661910336, 2026-11-06, target tg:1201663, trigger tg:1201664, admission v2_gate:ambiguous with multiple_dispute_candidates, no run row. Read-only, no messages sent.",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         }
       ]
     },
@@ -55,32 +58,44 @@
           "candidate_commit": "428259e2",
           "ref": "services/factcheck_orchestrator.py",
           "artifact_sha256": "53375295A34BDBC9B8482F83F113B64B29A269AEF955F619A3C92E820430EE93",
-          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself."
+          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "test",
           "candidate_commit": "428259e2",
           "ref": "tests/test_factcheck_orchestrator_cfg06.py",
           "artifact_sha256": "60E3EC41D4604B91CA13056375EBA349307078734D0877DC46A571544B3BB8FB",
-          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case."
+          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case.",
+          "type": "test",
+          "artifact_path": "tests/test_factcheck_orchestrator_cfg06.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "production_trace",
           "candidate_commit": "428259e2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran."
+          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         },
         {
           "kind": "production_trace",
           "candidate_commit": "a563ee31d216ed3fd526fdc75b6253f806bb12a2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Reconstructed from production data, chat -1002661910336, 2026-11-06: photo 'зацените хуйню построил', then video + youtube.com/shorts/Jl-KVNhnMjo (verified via YouTube oEmbed as a Minecraft builder short), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Events factcheck_admission pipeline_path=v2_gate:ambiguous reason_code=multiple_dispute_candidates, deliver skipped. Of 12 factcheck triggers since 29.10 this is the only one with no mca_factcheck_runs row."
+          "observation": "Reconstructed from production data, chat -1002661910336, 2026-11-06: photo 'зацените хуйню построил', then video + youtube.com/shorts/Jl-KVNhnMjo (verified via YouTube oEmbed as a Minecraft builder short), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Events factcheck_admission pipeline_path=v2_gate:ambiguous reason_code=multiple_dispute_candidates, deliver skipped. Of 12 factcheck triggers since 29.10 this is the only one with no mca_factcheck_runs row.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         },
         {
           "kind": "code",
           "candidate_commit": "a563ee31d216ed3fd526fdc75b6253f806bb12a2",
           "ref": "services/factcheck_orchestrator.py",
-          "observation": "Loss stage: the ambiguous branch discards the already-built ConversationContext, render_feed and decision.claim_items; the single short_reply call receives only the bare target text."
+          "observation": "Loss stage: the ambiguous branch discards the already-built ConversationContext, render_feed and decision.claim_items; the single short_reply call receives only the bare target text.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py"
         }
       ]
     },
@@ -103,26 +118,36 @@
           "candidate_commit": "428259e2",
           "ref": "services/factcheck_orchestrator.py",
           "artifact_sha256": "53375295A34BDBC9B8482F83F113B64B29A269AEF955F619A3C92E820430EE93",
-          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself."
+          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "test",
           "candidate_commit": "428259e2",
           "ref": "tests/test_factcheck_orchestrator_cfg06.py",
           "artifact_sha256": "60E3EC41D4604B91CA13056375EBA349307078734D0877DC46A571544B3BB8FB",
-          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case."
+          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case.",
+          "type": "test",
+          "artifact_path": "tests/test_factcheck_orchestrator_cfg06.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "production_trace",
           "candidate_commit": "428259e2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran."
+          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         },
         {
           "kind": "test",
           "candidate_commit": "1703ff46",
           "ref": "tests/test_factcheck_orchestrator_cfg06.py",
-          "observation": "Regression scenario 'Reply to a short phrase while the topic exists above' added to the existing suite: earlier YouTube/Minecraft topic reaches the short-reply input, no topic auto-selected."
+          "observation": "Regression scenario 'Reply to a short phrase while the topic exists above' added to the existing suite: earlier YouTube/Minecraft topic reaches the short-reply input, no topic auto-selected.",
+          "type": "test",
+          "artifact_path": "tests/test_factcheck_orchestrator_cfg06.py"
         }
       ]
     },
@@ -145,26 +170,36 @@
           "candidate_commit": "428259e2",
           "ref": "services/factcheck_orchestrator.py",
           "artifact_sha256": "53375295A34BDBC9B8482F83F113B64B29A269AEF955F619A3C92E820430EE93",
-          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself."
+          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "test",
           "candidate_commit": "428259e2",
           "ref": "tests/test_factcheck_orchestrator_cfg06.py",
           "artifact_sha256": "60E3EC41D4604B91CA13056375EBA349307078734D0877DC46A571544B3BB8FB",
-          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case."
+          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case.",
+          "type": "test",
+          "artifact_path": "tests/test_factcheck_orchestrator_cfg06.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "production_trace",
           "candidate_commit": "428259e2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran."
+          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         },
         {
           "kind": "implementation",
           "candidate_commit": "1703ff46",
           "ref": "services/factcheck_orchestrator.py",
-          "observation": "Deterministic candidate summary from claim_items or up to 3 significant ctx messages with author/date attribution; one short_reply call; speech_owner_block stays last; raw context dumps stripped from the model reply. 22 tests in file, 581 in the wide run."
+          "observation": "Deterministic candidate summary from claim_items or up to 3 significant ctx messages with author/date attribution; one short_reply call; speech_owner_block stays last; raw context dumps stripped from the model reply. 22 tests in file, 581 in the wide run.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py"
         }
       ]
     },
@@ -187,20 +222,28 @@
           "candidate_commit": "428259e2",
           "ref": "services/factcheck_orchestrator.py",
           "artifact_sha256": "53375295A34BDBC9B8482F83F113B64B29A269AEF955F619A3C92E820430EE93",
-          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself."
+          "observation": "Ambiguous branch builds a deterministic candidate summary from claim_items or up to three significant context messages with author/date attribution, keeps a single short_reply call, keeps the owner speech block last, and strips raw context dumps from the model reply; it never selects a topic itself.",
+          "type": "static",
+          "artifact_path": "services/factcheck_orchestrator.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "test",
           "candidate_commit": "428259e2",
           "ref": "tests/test_factcheck_orchestrator_cfg06.py",
           "artifact_sha256": "60E3EC41D4604B91CA13056375EBA349307078734D0877DC46A571544B3BB8FB",
-          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case."
+          "observation": "22 tests in file; reverting the fix makes 4 of the 6 new tests fail (verified independently on this line), including the earlier-topic propagation case and the clean-publication negative case.",
+          "type": "test",
+          "artifact_path": "tests/test_factcheck_orchestrator_cfg06.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "production_trace",
           "candidate_commit": "428259e2",
           "ref": "plans/features/evol-reply-context-integrity/evidence/case-trace.md",
-          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran."
+          "observation": "Chat -1002661910336, 2026-11-06: photo, then video + youtube.com/shorts/Jl-KVNhnMjo (Minecraft builder, confirmed via oEmbed), WorldEdit discussion, target tg:1201663 'возможно... ФЕЙК', trigger tg:1201664 'фактчек'. Admission pipeline_path=v2_gate:ambiguous, reason_code=multiple_dispute_candidates, deliver skipped, no mca_factcheck_runs row. The topic was present; the orchestrator dropped it before the single short-reply call, so Analyst and Verbalizer never ran.",
+          "type": "inspection",
+          "artifact_path": "plans/features/evol-reply-context-integrity/evidence/case-trace.md"
         }
       ]
     },
@@ -223,14 +266,20 @@
           "candidate_commit": "428259e2",
           "ref": "services/mca_events.py",
           "artifact_sha256": "E0A420499E8521939ED8DA67ACB28ECFC290C0CA52CF32B65E341D355039FBF4",
-          "observation": "Whitelist covers every literal reason_code emitted on the factcheck stage_event path; an unknown code is persisted as a stable unmapped:<sha8> marker with a WARN that carries only the marker and length, and never raises into the request path."
+          "observation": "Whitelist covers every literal reason_code emitted on the factcheck stage_event path; an unknown code is persisted as a stable unmapped:<sha8> marker with a WARN that carries only the marker and length, and never raises into the request path.",
+          "type": "static",
+          "artifact_path": "services/mca_events.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "code",
           "candidate_commit": "428259e2",
           "ref": "services/bot_output_ledger.py",
           "artifact_sha256": "9AF0543CE4B0C1A266EBD1ABCAE8014D4276446A9B0366510F47D4FB9430319B",
-          "observation": "The short clarify reply is written to mca_bot_outputs only when delivery returned a message id: direct_reply + source_feature='factcheck', real tg id, parent ref, correlation id, no HTML or technical fields; a misbehaving send (None id or exception) leaves zero rows."
+          "observation": "The short clarify reply is written to mca_bot_outputs only when delivery returned a message id: direct_reply + source_feature='factcheck', real tg id, parent ref, correlation id, no HTML or technical fields; a misbehaving send (None id or exception) leaves zero rows.",
+          "type": "static",
+          "artifact_path": "services/bot_output_ledger.py",
+          "artifact_sha256_note": "Записанный artifact_sha256 относится к блобу кандидата 428259e2; текущий planning-checkout ушёл вперёд, поэтому strict-гейт потребует сверки перед любым receipt. Хеш не переписывался."
         },
         {
           "kind": "review",
@@ -242,7 +291,9 @@
           "kind": "defect_found",
           "candidate_commit": "a563ee31d216ed3fd526fdc75b6253f806bb12a2",
           "ref": "services/mca_events.py",
-          "observation": "REASON_CODES whitelist silently nulls 'ambiguous_needs_clarification', so the deliver event is written with reason_code=null and the branch is only findable through neighbouring entity_ids. Short-branch replies are also absent from mca_bot_outputs/bot_replies, so the published text cannot be audited after the fact."
+          "observation": "REASON_CODES whitelist silently nulls 'ambiguous_needs_clarification', so the deliver event is written with reason_code=null and the branch is only findable through neighbouring entity_ids. Short-branch replies are also absent from mca_bot_outputs/bot_replies, so the published text cannot be audited after the fact.",
+          "type": "inspection",
+          "artifact_path": "services/mca_events.py"
         }
       ]
     }
@@ -254,14 +305,22 @@
       "source_text_sha256": "ed938b0468b9b733f78fcb7ffcd373018839240c2125b4fd5b9785a06a4d8b65",
       "source_excerpt": "# Owner input — production context integrity and FactCheck clean publication",
       "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "reason": "Заголовок входного задания; сам срез RCI-01..06 разложен в additional_requirements (строки 6 и 8).",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "linked_req_ids": [
+        "RCI-01",
+        "RCI-02",
+        "RCI-03",
+        "RCI-04",
+        "RCI-05",
+        "RCI-06"
+      ]
     },
     {
       "source_id": "L00003",
@@ -269,14 +328,22 @@
       "source_text_sha256": "fdc376e56529d4757e03d6d42b954f82b0d78aa6d975fc2e9bff1559d94a4aca",
       "source_excerpt": "Date: 2026-11-07",
       "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "reason": "Дата входного задания; не требование.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "linked_req_ids": [
+        "RCI-01",
+        "RCI-02",
+        "RCI-03",
+        "RCI-04",
+        "RCI-05",
+        "RCI-06"
+      ]
     },
     {
       "source_id": "L00004",
@@ -284,14 +351,22 @@
       "source_text_sha256": "15390fddd00d1b65c30762c650c179809ceaa6088cf493884d15e62139e52865",
       "source_excerpt": "Origin: root user instruction",
       "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "reason": "Источник задания (root user instruction); не требование.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "linked_req_ids": [
+        "RCI-01",
+        "RCI-02",
+        "RCI-03",
+        "RCI-04",
+        "RCI-05",
+        "RCI-06"
+      ]
     },
     {
       "source_id": "L00006",
@@ -299,14 +374,19 @@
       "source_text_sha256": "36db32830e96bd81589b055e15c2ab5542aaacb544f97f5508f73ace7a4352ba",
       "source_excerpt": "Проверь новый production-кейс для EVOL-REPLY-CONTEXT-INTEGRITY-01: пользователь отправляет «фактчек» через Reply на «возможно... ФЕЙК», которое относится к обсуждению более раннего YouTube Shorts о строительстве в Minecraft. Бот отвечает об",
       "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "reason": "Описание production-кейса; обязательство «воспроизвести кейс по реальным Telegram ID» выражено в RCI-01..03 (строка 6).",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "linked_req_ids": [
+        "RCI-01",
+        "RCI-02",
+        "RCI-03"
+      ]
     },
     {
       "source_id": "L00008",
@@ -314,120 +394,254 @@
       "source_text_sha256": "f113108c54c77cbd046e9c99db2ed295b1fcff97422f78c39d7404c92c967901",
       "source_excerpt": "Воспроизведи цепочку по реальным Telegram ID, проверь восстановление Reply, семантического контекста, исходной YouTube-публикации и передачу данных в FactCheck/Direct. Определи точную стадию потери смысла. Добавь регрессионный сценарий в су",
       "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "reason": "Основной абзац обязательств (восстановить цепочку, найти стадию потери, регрессионный сценарий, исправить причину, независимая проверка Reviewer, без отдельного движка) — разложен в RCI-02..06.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "linked_req_ids": [
+        "RCI-02",
+        "RCI-03",
+        "RCI-04",
+        "RCI-05",
+        "RCI-06"
+      ]
     },
     {
       "source_id": "L00010",
       "source_line": 10,
       "source_text_sha256": "f2a70a26b25551a380c6507abb5bb8dc4a4468bfbb5bcee7b6d69d36f2cfc505",
       "source_excerpt": "Дополнение к FactCheck: чистая смысловая публикация",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Заголовок второй части входного задания (чистая смысловая публикация FactCheck). Эта часть уже принадлежит задаче factcheck-clean-publication (FCP-01..07); здесь помечена duplicate, чтобы не задваивать владение.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-01",
+          "FCP-02",
+          "FCP-03",
+          "FCP-04",
+          "FCP-05",
+          "FCP-06",
+          "FCP-07"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-01",
+        "FCP-02",
+        "FCP-03",
+        "FCP-04",
+        "FCP-05",
+        "FCP-06",
+        "FCP-07"
+      ]
     },
     {
       "source_id": "L00012",
       "source_line": 12,
       "source_text_sha256": "f16ff35897ef3866d59c2c816542279b272bfddadb6d652e306c1f310256ba8f",
       "source_excerpt": "Запретить превращение пользовательского ответа в дамп промежуточных данных. OCR, Vision, транскрипции, извлечённые тезисы и диагностические поля должны оставаться доступными аналитическим стадиям, но в Telegram передаваться только как содер",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательство о недопустимости дампа промежуточных данных принадлежит factcheck-clean-publication (FCP-01, строка 12). Здесь duplicate; владение и статус — в карте провайдера (PENDING).",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-01"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-01"
+      ]
     },
     {
       "source_id": "L00014",
       "source_line": 14,
       "source_text_sha256": "6b83634de10470747395c67395b78d109e85ac119b10d0dc0a1ffde076a345d2",
       "source_excerpt": "Устранить дубли между исходным текстом, OCR и результатами анализа. Не объявлять мемные подписи самостоятельными научными утверждениями без смыслового основания.",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательства «убрать дубли исходного текста/OCR/анализа» и «мемные подписи не научные утверждения» принадлежат factcheck-clean-publication (FCP-02/FCP-03, строка 14). Здесь duplicate.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-02",
+          "FCP-03"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-02",
+        "FCP-03"
+      ]
     },
     {
       "source_id": "L00016",
       "source_line": 16,
       "source_text_sha256": "3e5be7c1ca9e608aaffd7f00e64da703567e83014958f59ee28f2b65eaac3e36",
       "source_excerpt": "Проверять календарную корректность периодов фактчека: не выдавать будущие даты за уже проверенный интервал. Различать дату публикации, дату события, время поиска и период применимости утверждения.",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательство календарной корректности периода фактчека принадлежит factcheck-clean-publication (FCP-04, строка 16). Здесь duplicate.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-04"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-04"
+      ]
     },
     {
       "source_id": "L00018",
       "source_line": 18,
       "source_text_sha256": "dd02ad73ddfa0bbd8323298c68ac1823c9cf49c1a11b5563a862291cd24bc633",
       "source_excerpt": "Для научных новостей различать первичную публикацию исследования, университетский пресс-релиз, вторичный пересказ и неподтверждённую интерпретацию. Отсутствие первоисточника отражать в доказательности вердикта.",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательство различать первоисточник/пресс-релиз/пересказ принадлежит factcheck-clean-publication (FCP-05, строка 18). Здесь duplicate.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-05"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-05"
+      ]
     },
     {
       "source_id": "L00020",
       "source_line": 20,
       "source_text_sha256": "b21ff0b31336b92382591f7c7cd61c20e6b979d8edec8aeac29f7f650caa9aad",
       "source_excerpt": "Сохранить существующий L1 Analyst → L2 Verbalizer → Renderer. Не добавлять отдельного редактора, дополнительных обязательных LLM-вызовов, жёсткого лимита длины или фиксированного шаблона ответа.",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательство сохранить L1 Analyst → L2 Verbalizer → Renderer принадлежит factcheck-clean-publication (FCP-06, строка 20). Здесь duplicate.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-06"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-06"
+      ]
     },
     {
       "source_id": "L00022",
       "source_line": 22,
       "source_text_sha256": "cd8b0b8425ec0d2900d14fb2b9174045acf285703abeb29a23efee948377c074",
       "source_excerpt": "Reviewer должен проверить фактический вход Verbalizer, его выход и опубликованный Telegram-текст на данном кейсе. Приёмка требует связного содержательного ответа без технического мусора, повторов и фиктивных дат.",
-      "disposition": "context",
-      "reason": "Строка источника: обязательства разложены в additional_requirements карты.",
+      "disposition": "duplicate",
+      "reason": "Обязательство Reviewer-проверки входа/выхода Verbalizer и опубликованного текста принадлежит factcheck-clean-publication (FCP-07, строка 22). Здесь duplicate.",
       "req_id": "",
       "slice": "",
       "acceptance": "",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [],
+      "covered_by": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-07"
+        ]
+      },
+      "linked_req_ids": [
+        "FCP-07"
+      ]
     }
   ],
-  "binding_note": "Bound on release/2.58.162, where the production commit a563ee31 is an ancestor, so the reconstructed production trace is valid evidence. RCI-01..03 = production case and loss stage; RCI-04/05 = the ported fix 428259e2 and its independent review; RCI-06 = observability candidate d8feb2a0."
+  "binding_note": "Bound on release/2.58.162, where the production commit a563ee31 is an ancestor, so the reconstructed production trace is valid evidence. RCI-01..03 = production case and loss stage; RCI-04/05 = the ported fix 428259e2 and its independent review; RCI-06 = observability candidate d8feb2a0.",
+  "identity_decision_2026_11_28": {
+    "kind": "registration_alias_without_own_delivery",
+    "decided_by": "PM (delivery-reconciliation corrective, 2026-11-28); recorded in the map, registry untouched",
+    "why_this_id_exists": "Owner input plans/owner_inputs/2026-11-07-context-integrity-factcheck-clean-publication.md amends two existing epics and never asked for an independent epic. The id was registered separately only because the near-identical id evol-reply-context-integrity-01 is already taken by the 285-row EVOL epic in the canonical line; both histories must stay intact, so the RCI-01..06 slice keeps its own id.",
+    "what_the_rows_are": "Lines 6 and 8 of the input (the RCI case and its acceptance) are owned by this id: RCI-01..03 reconstruct the production defect and loss stage on release 2.58.162 (production commit a563ee31 is an ancestor there); RCI-04/05 record the minimal fix (branch fix/factcheck-ambiguous-context 1703ff46c, port 428259e2 on the planning line) and its engineering proof; RCI-06 records the ambiguity-observability candidate d8feb2a0. Lines 10-22 (clean FactCheck publication) belong to factcheck-clean-publication and are marked duplicate here with its exact req_ids FCP-01..07.",
+    "verified_git_facts_2026_11_28": [
+      "git branch -a --contains 1703ff46c -> only fix/factcheck-ambiguous-context (never a release branch).",
+      "git merge-base --is-ancestor 1703ff46c release/2.58.162 -> false (2.58.162 deployed 8af1b10a, rollback a563ee31).",
+      "git merge-base --is-ancestor 428259e2 master -> true: the port lives on the planning line, in no release branch checked.",
+      "No release branch contains the RCI-04/05 fix, so no production deployment of this behavior exists."
+    ],
+    "no_separate_release_reason": "The input never produced its own release and the fix never entered a release branch; the production trace used by RCI-01..03 predates the fix. deployed_commit therefore stays empty: this id does not claim a deployment and must not be reported as delivered.",
+    "coverage_by_provider": {
+      "facts": "Part of the same owner input (L10-L22) is already owned by factcheck-clean-publication (FCP-01..07, plans/features/factcheck-clean-publication/requirements-map.json), whose rows are still PENDING; this map now marks those source lines duplicate instead of an unbound context row.",
+      "factcheck-clean-publication": {
+        "task_id": "factcheck-clean-publication",
+        "map": "plans/features/factcheck-clean-publication/requirements-map.json",
+        "req_ids": [
+          "FCP-01",
+          "FCP-02",
+          "FCP-03",
+          "FCP-04",
+          "FCP-05",
+          "FCP-06",
+          "FCP-07"
+        ],
+        "status": "PENDING (0/19 verified) — ownership is clear, delivery is not claimed anywhere"
+      },
+      "evol-reply-context-integrity-01": {
+        "task_id": "evol-reply-context-integrity-01",
+        "map": "plans/features/evol-reply-context-integrity-01/requirements-map.json",
+        "status": "PENDING, paused_with_branch (285-row parent epic)"
+      }
+    },
+    "delivery_kind_decision": "delivery_kind is deliberately NOT set to non_deployment. RCI-01 carries a genuine live requirement (production trace) and the six rows are reconstruction/engineering proofs without a preserved candidate-bound Reviewer approval (see open_evidence_gaps). A --non-deployment receipt would have to waive that live requirement and misstate the evidence. The honest state is \"registration alias without its own delivery\": no delivery receipt is claimable, and none is claimed.",
+    "open_evidence_gaps": [
+      "RCI-05 claims an independent review, but its review evidence points at this map itself (circular) and no Reviewer artifact for 428259e2/1703ff46c exists in the repository (checked 2026-11-28).",
+      "The fixed behavior is not in production: only branch fix/factcheck-ambiguous-context contains it. If the behavior is still wanted it needs a real release under a provider task.",
+      "RCI-01..03 live evidence is a post-hoc read-only reconstruction from the production database proving the defect era, not the fixed behavior; the legacy type \"live\" on RCI-01 evidence[1] must not be read as a post-fix live check.",
+      "RCI-01..03 recorded artifact_sha256 values belong to the 428259e2/a563ee31 blobs; the planning checkout has moved on (APP_VERSION 2.58.111), so a strict gate would need reconciliation before any receipt."
+    ],
+    "not_decided_here": "No task merge, no row deletion, no status rewrite and no hash rewrite. progress_scope.json stays as is; Orchestrator decides whether to keep this id as a documented registration alias or to return the behavior to a provider queue."
+  }
 }

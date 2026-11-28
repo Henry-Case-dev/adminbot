@@ -1,0 +1,18 @@
+# P0-DREAM-LOOP-BLOCK-01 — delivery receipt (2026-11-28)
+#
+# Сколько записей: 1 карта (plans/features/p0-dream-loop-block-01/requirements-map.json).
+# Кандидат и деплой: 438ad790e (2.58.270); reviewed product e30ae12bf, release re-commit 344d6126b
+# (byte-identical), см. identity_binding_2026_11_28 в карте.
+# 
+# Вывод гейтов приведён verbatim, без правок.
+
+### command: python <GLOBAL_CONFIG>/tools/requirements_gate.py check --stage delivery --map plans/features/p0-dream-loop-block-01/requirements-map.json --candidate 438ad790eb998d1af6d6731be4392ea1d6179b4e --deployed-commit 438ad790eb998d1af6d6731be4392ea1d6179b4e --repo C:\Code\Python\adminbot --strict-evidence
+delivery_receipt_v1={"candidate": "438ad790eb998d1af6d6731be4392ea1d6179b4e", "deferred_req_ids": [], "deployed": "438ad790eb998d1af6d6731be4392ea1d6179b4e", "inputs": {"plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-final-set.txt": "911d240afd7c2074dfc8b44f85e7a7a42250787e8ac7bcb048fa05c6dd2cfa9a", "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-memory-dream-set.txt": "0a4c563f1ba0f2dc12d2dd87e22aac043f6336647b5df5e88579e98db30d8786", "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-timing-candidate.txt": "2d391b702c14998f131269e5591d9dbde986490b0d0a4af4c81762091e0dc578", "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/red-base-6d97c02d8.txt": "067761a44c19363a7fceb0465f4f39f890cf41d366b8f8855157c6d133b4177a", "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a", "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/assembly.md": "2b94de625f518eca4890e995525808e04c152cedc6754d658b13ac12d733f8c6", "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/deploy-2.58.270.md": "ce9b87e2d94180d7399239b0142d624ab8adb60cd156a47ae96356bcff39585d", "plans/features/p0-dream-loop-block-01/requirements-map.json": "37d08a7786add677b343da3274fefdb25b6c7f81eafce6f9315834bb2f841e0f", "plans/features/p0-dream-loop-block-01/source-2026-11-28.md": "0b8d4618eeb4e962f1f25d353e117e1fb2567ce09acc9453db1517419384fc02"}, "kind": "deployment", "map": "plans/features/p0-dream-loop-block-01/requirements-map.json"}
+engineering_delivery=PASS
+acceptance=RUN_RELEASE_GATE
+deferred_req_ids=[]
+stage=delivery inventory=8 manual=5 scoped=5 errors=0
+
+### command: python <GLOBAL_CONFIG>/tools/requirements_gate.py check --stage release --map plans/features/p0-dream-loop-block-01/requirements-map.json --candidate 438ad790eb998d1af6d6731be4392ea1d6179b4e --deployed-commit 438ad790eb998d1af6d6731be4392ea1d6179b4e --repo C:\Code\Python\adminbot --strict-evidence
+stage=release inventory=8 manual=5 scoped=5 errors=0
+

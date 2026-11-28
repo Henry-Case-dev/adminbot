@@ -1,0 +1,414 @@
+{
+  "schema": "openworkflow-coverage-v1",
+  "source_path": "plans/features/p0-dream-loop-block-01/source-2026-11-28.md",
+  "source_sha256": "0b8d4618eeb4e962f1f25d353e117e1fb2567ce09acc9453db1517419384fc02",
+  "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+  "deployed_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+  "strict_evidence": true,
+  "slice_graph_path": "",
+  "identity_binding_2026_11_28": {
+    "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+    "reviewed_product_commit": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+    "release_fix_commit": "344d6126b9aeec4cc1d6b1d5c685f78e607ae50c",
+    "base_deployed": "6d97c02d8a4830c5824cc9c39db311373f953b6d",
+    "release": "2.58.270",
+    "why_candidate_is_the_release_sha": "candidate_commit/deployed_commit = фактический HEAD прода 438ad790e (2.58.270), зафиксированный в deploy-2.58.270.md (manifest deployed_sha) и в progress_scope queue_note. Ревью проведено на продуктовом коммите e30ae12bf; на релизной линии он переналожен коммитом 344d6126b, чьи два файла побайтово равны кандидату (assembly.md §0/§7, raw/identity.txt, raw/identity-committed.txt), а деплой-проверка сверила HEAD-блобы на хосте с блобами кандидата. Поэтому доказательства привязаны к 438ad790e на основании проверенной идентичности содержимого, а исходные SHA сохранены в каждом observation (produced_on).",
+    "identity_artifacts": [
+      {
+        "path": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/raw/identity.txt",
+        "sha256": "50bf4840158691808b4eddc974516fae9bb3f3628c0902e1dd9eb83cb6022d1e"
+      },
+      {
+        "path": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/raw/identity-committed.txt",
+        "sha256": "5fb8eb5b46000cc5b37e76f7d0a87f544cdd7bb8bbd2ad7ae2c47154692708d0"
+      },
+      {
+        "path": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/raw/review-pin.txt",
+        "sha256": "8a1e025d11196eb8da029405da096cca5954727e1a72395f540d1a291d4e623c"
+      }
+    ]
+  },
+  "evidence_provenance_2026_11_28": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/ был закоммичен на релизной ветке (63f6d4422 assembly, 438ad790e identity sums, ba757f423 deploy evidence) и отсутствовал в каноническом planning-checkout (master). При сверке доставки 2026-11-28 файлы восстановлены побайтово из ba757f423 (25 файлов, sha256 сверены с коммитом, расхождений 0) — это существующие доказательства задачи, перенесённые в канонический checkout, а не новые проверки.",
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "kind": "deployment",
+      "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+      "deployed_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+      "ref": "Deploy 2.58.270 — HEAD 438ad790e live, version/healthz/schema/unit/rollback",
+      "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/deploy-2.58.270.md",
+      "artifact_sha256": "ce9b87e2d94180d7399239b0142d624ab8adb60cd156a47ae96356bcff39585d",
+      "observation": "deploy-2.58.270.md (DevOps, 2026-11-28): checkout 438ad790e, restart 06:09:31Z, deployed_sha=438ad790e, previous 6d97c02d8/2.58.269; APP_VERSION=2.58.270 и healthz {\"status\":\"ok\",\"version\":\"2.58.270\"} локально и публично; 4 замера 200 (T+6 s 0.230/0.046 s, T+8.3 min 0.0013/0.070 s, T+12.4 min 0.0055/0.090 s, T+12.7 min 0.0013/0.086 s); user_version 50 до и после (DDL 0), bot_settings 558 и prompts 29 с тем же md5 набора, unit active NRestarts=0; журнал 12.4 min: 905 строк, tracebacks=0, ошибок to_thread/executor/mmr 0, mmr_budget_exhausted 0; rollback dry-run rc=0 (code-only к 6d97c02d8); диск 44G свободно, временные файлы на проде удалены. Честное ограничение из документа: реальный ночной deep-sleep проход в окно деплоя не запускался — первый живой проход остаётся естественным наблюдением при обычной эксплуатации, а не блокирующим гейтом."
+    }
+  ],
+  "verification_note_2026_11_28": "Полномочий на новый прогон тестов у этой сверки не было (и он не нужен): строки опираются на существующие RED/GREEN и review-артефакты кандидата e30ae12bf и на деплой-доказательство 2.58.270. Природное наблюдение первого ночного прохода не является обязательным инженерным критерием (owner decision 2026-11-25).",
+  "items": [
+    {
+      "source_id": "L00003",
+      "source_line": 3,
+      "source_text_sha256": "d8d15d5e1402796a4bdb3d2651aa53ac03b4296fbd14ec44c4e0cb07048739c6",
+      "source_excerpt": "## What happened",
+      "disposition": "context",
+      "reason": "Заголовок раздела инцидента. Обязательства сформулированы в прозе source L18 (причина) и L33-34 (фикс, бюджет, сохранение выбора) и перенесены в DLB-INCIDENT / DLB-OFFLOOP / DLB-BUDGET / DLB-IDENTITY.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00021",
+      "source_line": 21,
+      "source_text_sha256": "282bc59fa73844d1e7c94659017eee89924b0389f5604601aa3bb8eef84b95e9",
+      "source_excerpt": "## Not caused by the just-released 2.58.269",
+      "disposition": "context",
+      "reason": "Уточнение, что блокировка не связана с релизом 2.58.269 (его диф не трогал summary_memory/dream_worker/mca_dream_history). Пояснение причины, отдельного обязательства не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00025",
+      "source_line": 25,
+      "source_text_sha256": "e1118598da1ddaebe70a04fbbf6be3c9af40f7c66b8647c95b2b97e713f26b1d",
+      "source_excerpt": "## Mitigation",
+      "disposition": "context",
+      "reason": "Оперативная мера инцидента: restart 05:32:30Z и восстановление health 200. Действие выполнено, кодового обязательства не создаёт.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00030",
+      "source_line": 30,
+      "source_text_sha256": "59dc29f963c86d7133c36b98bf816756a2aa214d222c351399c73fdd97df64db",
+      "source_excerpt": "## Why this is a real defect",
+      "disposition": "context",
+      "reason": "Заголовок раздела «почему это реальный дефект». Сами обязательства — в прозе L32-34, строки DLB-OFFLOOP / DLB-BUDGET / DLB-IDENTITY / DLB-NOREGRESSION.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00036",
+      "source_line": 36,
+      "source_text_sha256": "7886129112aee29e7dfd69c7fbdb1dac248582ddeba93fea21d08472519e5f8e",
+      "source_excerpt": "## Evidence",
+      "disposition": "context",
+      "reason": "Заголовок раздела с доказательствами инцидента.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00037",
+      "source_line": 37,
+      "source_text_sha256": "093ad91c8a52cd65b7bf6bef5c56c0b7c758ffc6a69cf8afad489c7044ddf1a0",
+      "source_excerpt": "- Stack dump: journal of unit `admin_bot`, 05:29–05:30 UTC (kept in this folder as `stack-0530.txt`).",
+      "disposition": "context",
+      "reason": "Ссылка на снятый стек. Файла `stack-0530.txt` в каталоге задачи нет (проверено 2026-11-28): стек воспроизведён в source L11-16, а механизм подтверждён RED-прогоном и probe Reviewer. Пробел честно зафиксирован в отчёте и искусственно не воссоздавался.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00038",
+      "source_line": 38,
+      "source_text_sha256": "885af24bf36098d0e75769b9e23646499afca953ba121381aaaed447e24a69e2",
+      "source_excerpt": "- Timing: workstation timeouts from ~05:19 UTC; watchdog lag 728 994 ms; restart 05:32:30Z; health 200 immediately after.",
+      "disposition": "context",
+      "reason": "Числа инцидента (таймауты с ~05:19 UTC, lag 728 994 мс, restart, health 200). Операционные факты наблюдения, не отдельное требование.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "source_id": "L00039",
+      "source_line": 39,
+      "source_text_sha256": "83f738eb1169ae3538b99b5bb0e921ea6a05b831eadae814e225f3853fa0a260",
+      "source_excerpt": "- Host facts: app pid 1223380, `ss` listening on 127.0.0.1:8000, Caddy active, disk 44 G free.",
+      "disposition": "context",
+      "reason": "Хост-факты инцидента (pid 1223380, ss на 127.0.0.1:8000, Caddy active, диск 44 G). Контекст диагностики, не требование.",
+      "req_id": "",
+      "slice": "",
+      "acceptance": "",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "PENDING",
+      "evidence": []
+    }
+  ],
+  "additional_requirements": [
+    {
+      "source_id": "M-DLB-INCIDENT",
+      "source_line": 18,
+      "source_text_sha256": "16203f5b039ba809571494b75e616455f785dfc6d91673256db78317e8abba57",
+      "disposition": "required",
+      "reason": "Прямое утверждение источника о причине инцидента (чистый CPU-цикл MMR/cosine прямо в asyncio loop). Корректирующее требование = подтвердить и снять причину; подтверждение доказывается RED-прогоном.",
+      "req_id": "DLB-INCIDENT",
+      "slice": "DREAM-OFFLOOP",
+      "acceptance": "На базе 2.58.269 (6d97c02d8) тяжёлый отбор через реальный _knn_graph_facts блокирует event loop: loop_ticks=1 за окно 400 мс и 4 failed в tests/p0_dream_loop; независимый probe Reviewer фиксирует INLINE ticks=1. Причина воспроизведена, а не описана прозой.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "RED на базе 6d97c02d8: tests/p0_dream_loop/test_no_event_loop_block.py — 4 failed",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/red-base-6d97c02d8.txt",
+          "artifact_sha256": "067761a44c19363a7fceb0465f4f39f890cf41d366b8f8855157c6d133b4177a",
+          "observation": "На неисправленной базе 6d97c02d8 новый файл даёт 4 failed; первый тест печатает \"loop_ticks=1\" — пока синхронный MMR считает, loop не тикает вовсе. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "inspection",
+          "kind": "inspection",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Независимый probe Reviewer: INLINE отбор = 1 тик",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer вызывал тот же отбор синхронно: \"INLINE | ticks=1 (loop blocked by sync MMR)\" — механизм инцидента воспроизведён независимо от тестов Builder. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "review",
+          "kind": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Reviewer R1, literal verdict APPROVED_FOR_RELEASE_PREPARATION (B-1/B-2 BACKLOG_ONLY)",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer R1 independently inspected the two-file delta and reproduced the mechanism with its own probe (SYNC 5.67 s / OFFLOOP 5.77 s with 185 loop ticks / BUDGET partial top-by-rel with stats={'mmr_budget_exhausted': 1} / INLINE 1 tick) on product candidate e30ae12bf0a6fff5f7eac7bfaea400175dd55c52 (branch fix/p0-dream-loop-block-2026-11-28, tip 028dcf637). Literal verdict in the artifact: \"VERDICT: APPROVED_FOR_RELEASE_PREPARATION\" — recorded here as Approved in the gate vocabulary. The same product content was re-committed byte-identically as 344d6126b9aeec4cc1d6b1d5c685f78e607ae50c on release/2.58.270 (assembly.md §0/§7, raw/identity.txt: index_eq_product=True, bytes_equal_product=True) and shipped as 2.58.270 at 438ad790eb998d1af6d6731be4392ea1d6179b4e; the approval is bound to that deployed SHA on that documented identity basis, not by rewriting the reviewed SHA. B-1/B-2 stay BACKLOG_ONLY (backlog RV-DREAM-B1/B2)."
+        }
+      ]
+    },
+    {
+      "source_id": "M-DLB-OFFLOOP",
+      "source_line": 33,
+      "source_text_sha256": "00805aba168ead887cd8e87418c69cb95342207c2e3bc022e6183e09e9a4fa73",
+      "disposition": "required",
+      "reason": "Обязательство источника: «run the CPU-bound selection off the event loop (executor)».",
+      "req_id": "DLB-OFFLOOP",
+      "slice": "DREAM-OFFLOOP",
+      "acceptance": "CPU-bound отбор исполняется вне event loop (asyncio.to_thread через _mmr_select_offloop) в обоих местах _knn_graph_facts: на кандидате loop тикает — 14 тиков в тесте Builder и 185 тиков в независимом probe Reviewer при том же результате.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "GREEN на кандидате: tests/p0_dream_loop — 4 passed, loop_ticks=14",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-timing-candidate.txt",
+          "artifact_sha256": "2d391b702c14998f131269e5591d9dbde986490b0d0a4af4c81762091e0dc578",
+          "observation": "На кандидате тот же тест печатает \"loop_ticks=14\" и \"4 passed\"; на базе было 1 и 4 failed. Оба вызова выбора (historical и operative) переведены на обёртку, сам _mmr_select не изменён. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "inspection",
+          "kind": "inspection",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Probe Reviewer: OFFLOOP 185 тиков за 5.77 c",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Независимая синтетика 1200×48: \"OFFLOOP | dur=5.77s | ticks=185 | identical=True\" против \"INLINE | ticks=1\". Reviewer также проверил, что других вызовов _mmr_select в сервисах нет (grep), т.е. deep-путь идёт через обёртку. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "review",
+          "kind": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Reviewer R1, literal verdict APPROVED_FOR_RELEASE_PREPARATION (B-1/B-2 BACKLOG_ONLY)",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer R1 independently inspected the two-file delta and reproduced the mechanism with its own probe (SYNC 5.67 s / OFFLOOP 5.77 s with 185 loop ticks / BUDGET partial top-by-rel with stats={'mmr_budget_exhausted': 1} / INLINE 1 tick) on product candidate e30ae12bf0a6fff5f7eac7bfaea400175dd55c52 (branch fix/p0-dream-loop-block-2026-11-28, tip 028dcf637). Literal verdict in the artifact: \"VERDICT: APPROVED_FOR_RELEASE_PREPARATION\" — recorded here as Approved in the gate vocabulary. The same product content was re-committed byte-identically as 344d6126b9aeec4cc1d6b1d5c685f78e607ae50c on release/2.58.270 (assembly.md §0/§7, raw/identity.txt: index_eq_product=True, bytes_equal_product=True) and shipped as 2.58.270 at 438ad790eb998d1af6d6731be4392ea1d6179b4e; the approval is bound to that deployed SHA on that documented identity basis, not by rewriting the reviewed SHA. B-1/B-2 stay BACKLOG_ONLY (backlog RV-DREAM-B1/B2)."
+        }
+      ]
+    },
+    {
+      "source_id": "M-DLB-BUDGET",
+      "source_line": 34,
+      "source_text_sha256": "59ac971816e8093003940af8ff5d729ad68a793590f63f31240af17919ddce10",
+      "disposition": "required",
+      "reason": "Обязательство источника: «and/or bound it by a budget with an honest partial result».",
+      "req_id": "DLB-BUDGET",
+      "slice": "DREAM-OFFLOOP",
+      "acceptance": "Ожидание ограничено честным бюджетом _MMR_SELECT_TIMEOUT_SECONDS=5.0: при исчерпании возвращается детерминированный частичный результат (top-by-rel, прежний non-MMR порядок), в stats пишется mmr_budget_exhausted=1 и WARNING без текстов фактов; возврат мгновенный, поток не имеет side effects.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Тест бюджета: медленный MMR → частичный top-by-rel + явная пометка",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-final-set.txt",
+          "artifact_sha256": "911d240afd7c2074dfc8b44f85e7a7a42250787e8ac7bcb048fa05c6dd2cfa9a",
+          "observation": "Финальный набор кандидата: 473 passed, включая тест бюджета (частичный top-by-rel, stats[\"mmr_budget_exhausted\"]=1, возврат <0.3 c вместо ожидания MMR). produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "inspection",
+          "kind": "inspection",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Probe Reviewer: BUDGET мгновенный возврат с пометкой",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Probe Reviewer: \"BUDGET | dur=0.000s | ticks=2 | n=60 | partial_by_rel=True | stats={'mmr_budget_exhausted': 1}\"; WARNING без текстов фактов, векторы не мутируются (_mmr_select работает с list(sims)). produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "review",
+          "kind": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Reviewer R1, literal verdict APPROVED_FOR_RELEASE_PREPARATION (B-1/B-2 BACKLOG_ONLY)",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer R1 independently inspected the two-file delta and reproduced the mechanism with its own probe (SYNC 5.67 s / OFFLOOP 5.77 s with 185 loop ticks / BUDGET partial top-by-rel with stats={'mmr_budget_exhausted': 1} / INLINE 1 tick) on product candidate e30ae12bf0a6fff5f7eac7bfaea400175dd55c52 (branch fix/p0-dream-loop-block-2026-11-28, tip 028dcf637). Literal verdict in the artifact: \"VERDICT: APPROVED_FOR_RELEASE_PREPARATION\" — recorded here as Approved in the gate vocabulary. The same product content was re-committed byte-identically as 344d6126b9aeec4cc1d6b1d5c685f78e607ae50c on release/2.58.270 (assembly.md §0/§7, raw/identity.txt: index_eq_product=True, bytes_equal_product=True) and shipped as 2.58.270 at 438ad790eb998d1af6d6731be4392ea1d6179b4e; the approval is bound to that deployed SHA on that documented identity basis, not by rewriting the reviewed SHA. B-1/B-2 stay BACKLOG_ONLY (backlog RV-DREAM-B1/B2)."
+        }
+      ]
+    },
+    {
+      "source_id": "M-DLB-IDENTITY",
+      "source_line": 34,
+      "source_text_sha256": "59ac971816e8093003940af8ff5d729ad68a793590f63f31240af17919ddce10",
+      "disposition": "required",
+      "reason": "Обязательство источника: «without changing what is selected».",
+      "req_id": "DLB-IDENTITY",
+      "slice": "DREAM-OFFLOOP",
+      "acceptance": "Выбранный набор и порядок совпадают с синхронным _mmr_select (same=True; probe identical=True), _mmr_select, лимиты, данные и порядок не изменены — «without changing what is selected» выполнено.",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Тест идентичности выбора на кандидате",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-timing-candidate.txt",
+          "artifact_sha256": "2d391b702c14998f131269e5591d9dbde986490b0d0a4af4c81762091e0dc578",
+          "observation": "4 passed в tests/p0_dream_loop, включая тест идентичности выбранного набора синхронному _mmr_select; сборка подтверждает неизменность самого селектора (диф — только обёртка и два места вызова). produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "inspection",
+          "kind": "inspection",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Probe Reviewer: identical=True побайтово",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer: off-loop результат побайтово равен синхронному \"_mmr_select\" (тот же код в потоке), сам селектор не изменён. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "review",
+          "kind": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Reviewer R1, literal verdict APPROVED_FOR_RELEASE_PREPARATION (B-1/B-2 BACKLOG_ONLY)",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer R1 independently inspected the two-file delta and reproduced the mechanism with its own probe (SYNC 5.67 s / OFFLOOP 5.77 s with 185 loop ticks / BUDGET partial top-by-rel with stats={'mmr_budget_exhausted': 1} / INLINE 1 tick) on product candidate e30ae12bf0a6fff5f7eac7bfaea400175dd55c52 (branch fix/p0-dream-loop-block-2026-11-28, tip 028dcf637). Literal verdict in the artifact: \"VERDICT: APPROVED_FOR_RELEASE_PREPARATION\" — recorded here as Approved in the gate vocabulary. The same product content was re-committed byte-identically as 344d6126b9aeec4cc1d6b1d5c685f78e607ae50c on release/2.58.270 (assembly.md §0/§7, raw/identity.txt: index_eq_product=True, bytes_equal_product=True) and shipped as 2.58.270 at 438ad790eb998d1af6d6731be4392ea1d6179b4e; the approval is bound to that deployed SHA on that documented identity basis, not by rewriting the reviewed SHA. B-1/B-2 stay BACKLOG_ONLY (backlog RV-DREAM-B1/B2)."
+        }
+      ]
+    },
+    {
+      "source_id": "M-DLB-NOREGRESSION",
+      "source_line": 32,
+      "source_text_sha256": "e85dae773cf482095485f2150d52d1c7884b8b0415c2ca4f7e4cd7bce49ba957",
+      "disposition": "required",
+      "reason": "Источник (L32) фиксирует риск повторного замораживания бота; обязательство корректировки — устранить его, не внося регрессий в существующее поведение памяти/dream и в публичные контракты.",
+      "req_id": "DLB-NOREGRESSION",
+      "slice": "DREAM-OFFLOOP",
+      "acceptance": "Исправление не воссоздаёт блокировку и не меняет несвязанное поведение: целевой набор памяти/dream 445 passed, финальный 473 passed; сборка 2.58.270 не меняет DDL (v50), флаги, LLM-вызовы и публичные маршруты (routes-пин прежний).",
+      "live_required": false,
+      "live_when": "preprod",
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Целевой набор памяти/dream на кандидате: 445 passed",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-memory-dream-set.txt",
+          "artifact_sha256": "0a4c563f1ba0f2dc12d2dd87e22aac043f6336647b5df5e88579e98db30d8786",
+          "observation": "11 наборов памяти/dream/factcheck (summary_memory, dream_worker, graphrag, belief_decay, history_relevance и др.) — 445 passed на кандидате. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "test",
+          "kind": "test",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Финальный набор: 473 passed",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/raw/green-final-set.txt",
+          "artifact_sha256": "911d240afd7c2074dfc8b44f85e7a7a42250787e8ac7bcb048fa05c6dd2cfa9a",
+          "observation": "Финальный набор кандидата (новый файл + целевые наборы + test_fc_trust_verdict) — 473 passed, 0 failed. produced_on=e30ae12bf0a6fff5f7eac7bfaea400175dd55c52; identity bound to 438ad790eb998d1af6d6731be4392ea1d6179b4e: 344d6126b re-committed the two product files byte-identically (assembly.md §0/§7; raw/identity.txt index_eq_product=True bytes_equal_product=True; raw/identity-committed.txt summary_memory_blob_eq_product=True test_blob_eq_product=True), and deploy-2.58.270.md verified on the host that HEAD:services/summary_memory.py and HEAD:tests/p0_dream_loop/test_no_event_loop_block.py equal the candidate blobs."
+        },
+        {
+          "type": "inspection",
+          "kind": "inspection",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "344d6126b9aeec4cc1d6b1d5c685f78e607ae50c",
+          "ref": "Сборка 2.58.270: DDL 0, routes-пин и бандл не менялись",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/release-2.58.270/assembly.md",
+          "artifact_sha256": "2b94de625f518eca4890e995525808e04c152cedc6754d658b13ac12d733f8c6",
+          "observation": "assembly.md: продуктовая дельта — ровно services/summary_memory.py (+43/−3) и новый тест; ddl_relevant_changed=(none), bump version-only, routes.py sha256 b8f63355 и web/ без изменений; на собранном дереве 132 passed (3 прогона) и 86 pins passed."
+        },
+        {
+          "type": "review",
+          "kind": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "438ad790eb998d1af6d6731be4392ea1d6179b4e",
+          "produced_on": "e30ae12bf0a6fff5f7eac7bfaea400175dd55c52",
+          "ref": "Reviewer R1, literal verdict APPROVED_FOR_RELEASE_PREPARATION (B-1/B-2 BACKLOG_ONLY)",
+          "artifact_path": "plans/features/p0-dream-loop-block-01/evidence/fix-2026-11-28/review-r1/review-r1.md",
+          "artifact_sha256": "4abee23f31b777af5f3abcbc8c6ca72dbfd50a3b7995d93cce1c4c5df6ef660a",
+          "observation": "Reviewer R1 independently inspected the two-file delta and reproduced the mechanism with its own probe (SYNC 5.67 s / OFFLOOP 5.77 s with 185 loop ticks / BUDGET partial top-by-rel with stats={'mmr_budget_exhausted': 1} / INLINE 1 tick) on product candidate e30ae12bf0a6fff5f7eac7bfaea400175dd55c52 (branch fix/p0-dream-loop-block-2026-11-28, tip 028dcf637). Literal verdict in the artifact: \"VERDICT: APPROVED_FOR_RELEASE_PREPARATION\" — recorded here as Approved in the gate vocabulary. The same product content was re-committed byte-identically as 344d6126b9aeec4cc1d6b1d5c685f78e607ae50c on release/2.58.270 (assembly.md §0/§7, raw/identity.txt: index_eq_product=True, bytes_equal_product=True) and shipped as 2.58.270 at 438ad790eb998d1af6d6731be4392ea1d6179b4e; the approval is bound to that deployed SHA on that documented identity basis, not by rewriting the reviewed SHA. B-1/B-2 stay BACKLOG_ONLY (backlog RV-DREAM-B1/B2)."
+        }
+      ]
+    }
+  ]
+}
