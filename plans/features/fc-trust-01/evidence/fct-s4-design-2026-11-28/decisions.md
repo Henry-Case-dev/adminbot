@@ -24,3 +24,10 @@ These are dispatch decisions, not new acceptance criteria; the owner-backed rows
 
 The P0 defect noted in the design (`CLAIM_OUTCOME_PARTIAL` mapped to `mixed`, so a one-sided partial produces a false
 top-level `mixed`) is the first U2 unit and must be fixed before any publication-facing change.
+
+
+## D6 addendum 2026-11-28 (release 2.58.272)
+
+- S6-U3 flips the factory value of `FACTCHECK_PIPELINE_V2_ENABLED` from False to True (project rule of 09.11.2026: a ready, reviewed feature ships enabled; saved user values are not overwritten). The candidate `f6cd011e0` therefore carries a real effective-configuration change, not only the aggregate endpoint.
+- Consequence for evidence: a run on the candidate or on the pre-2.58.272 deployed tree executes a different configuration than production before 2.58.272 (factory OFF). Every S4-S7 run must state which contour it belongs to; "GREEN on 3a78484b9" and "GREEN on f6cd011e0" are not the same configuration.
+- After 2.58.272 the production effective value must be read from the running instance (factory vs saved override) and recorded in `evidence/release-2.58.272/`, together with a parity check in the opposite state where that is deterministic.
