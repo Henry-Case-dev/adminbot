@@ -586,7 +586,7 @@
    "acceptance": "Права и состояние поисковых провайдеров вычисляются до планирования; для двух режимов действует одна структура ToolEvidence с dedup, ошибками, источником, временем и tool trace.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -611,9 +611,33 @@
      "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
      "review_commit": "8be55c487",
      "covers_row_acceptance": false
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "type": "test",
+     "ref": "UR-B tests-only 2026-11-28: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md; прогоны plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/new-tests-green.txt, мутации plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/mutations-r1.txt",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md",
+     "artifact_sha256": "7456c1ba844b5566208b48ca8ff6562fff15a32092c44c63d3081d368153af3c",
+     "covers_row_acceptance": true,
+     "observation": "Тесты на неизменённом продукте (10 passed, 9/9 мутаций RED): TestProviderStateBeforePlanning — _resolve_turn_tool_state/TurnRequest до планировщика берут search_available и capabilities из фактического active_tools_for_chat (slim-набор → False), новый кейс фиксирует порядок «state → TurnRequest → planner»; TestOneToolEvidenceStructure на реальном run_tool_phase/ToolRouter — одна структура ToolEvidence: source_ids == id sources, tool_events == raw.tool_results, точный набор ключей события, без data/args_fingerprint, tool_trace там же; duplicate (провайдер вызван 1 раз, duplicate=True, attempt=2) и error (status=error, error_code=tool_error, error_type, duration_ms, claim_policy≠claim_allowed)."
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "review_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "ref": "Независимое пере-ревью UR-B tests-only r2: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
+     "covers_row_acceptance": true,
+     "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: остаток до VERIFIED — pre-planning provider health остаётся capability-snapshot + execution-time rate limit (UR-B-NB-03 — архитектурное решение, не тест); cached-дубль по-прежнему добавляет EvidenceSource в ToolEvidence.source_ids/source_count (F4, защитный путь: живая derive_simple_steps дублей не даёт). live_required=false — живого прогона для preprod-контракта не требуется."
     }
    ],
-   "pending_reason": "Права/состояние провайдеров до планирования (direct_capabilities) срезом не менялись; dedup/времена/ошибки в одной ToolEvidence тестами не проверены",
+   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — остаток: pre-planning provider health остаётся capability-snapshot + execution-time rate limit (UR-B-NB-03 — архитектурное решение, не тест); cached-дубль по-прежнему добавляет EvidenceSource в ToolEvidence.source_ids/source_count (F4, защитный путь: живая derive_simple_steps дублей не даёт). live_required=false — живого прогона для preprod-контракта не требуется.",
    "partial": true,
    "partial_scope": "ToolEvidence.tool_events и общий run_tool_phase для direct/initiative доказаны тестами; pre-planning provider health остаётся capability-snapshot + execution-time rate limit — решение по live-пробе не принято.",
    "ur_b_fix": {
@@ -717,9 +741,34 @@
    "acceptance": "L1 и L2 разделяют один набор выбранных источников, но подаются в разных форматах в пределах своей модельной ёмкости, а не получают одинаковый объём текста принудительно.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
-   "pending_reason": "Ассерта об идентичности набора источников L1/L2 в кандидате нет: test_initiative_window_from_shared_selection_no_hard_cap инспектирует только payload l2_writer (уникальные маркеры «реплика номер N»: >12 при полном бюджете, <=12 при effective_input_budget=40); L1-план в тесте инжектирован фикстурой, контекст/payload L1 не проверяется, сравнение наборов источников между стадиями отсутствует. По источнику (L113: «разделяют один набор выбранных источников и ссылок, но подаются в разных форматах») нужен тест одного хода, где payload и L1, и L2 собираются из одного ContextSelection, с ассертом на совпадение множества source_ids/маркеров в обеих стадиях при разных форматах; подключение ContextSelection к живому L1 — незакрытые строки UR-C."
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "type": "test",
+     "ref": "UR-B tests-only 2026-11-28: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md; прогоны plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/new-tests-green.txt, мутации plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/mutations-r1.txt",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md",
+     "artifact_sha256": "7456c1ba844b5566208b48ca8ff6562fff15a32092c44c63d3081d368153af3c",
+     "covers_row_acceptance": true,
+     "observation": "Один и тот же набор кандидатных строк проецируется двумя живыми потребителями: L1 (allocate_window_projection + build_l1_context, ссылки [msg:<id>], бюджет 10^6) и L2 (_build_l2_selection_candidates + _materialize_selection, <Global_Context>, ссылки tg:<id>). Ассерт: множества source refs совпадают и равны исходным строкам, форматы и бюджеты стадий разные — принудительного равенства объёма нет. Мутация L1 source_id msg:<tg> → win:<index> даёт RED."
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "review_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "ref": "Независимое пере-ревью UR-B tests-only r2: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
+     "covers_row_acceptance": true,
+     "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: доказан контракт на шве. Живой L1 ещё не принимает объект ContextSelection (открытые строки UR-C), поэтому VERIFIED не выставляется; строка принадлежит срезу UR-D и здесь не переоткрывается и не переносится."
+    }
+   ],
+   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — доказан контракт на шве. Живой L1 ещё не принимает объект ContextSelection (открытые строки UR-C), поэтому VERIFIED не выставляется; строка принадлежит срезу UR-D и здесь не переоткрывается и не переносится."
   },
   {
    "source_id": "M-00117",
@@ -883,7 +932,7 @@
    "acceptance": "SILENT/REACT без текста не запускают поиск ради отчётности, а Observer не выполняет постоянный поиск по каждому окну до решения об участии.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
+   "status": "REVIEW",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -908,9 +957,33 @@
      "artifact_sha256": "d4784070d8d1292dd2010ed956498fd0bb25c299cbceb6f5b08e72a18accea99",
      "review_commit": "8be55c487",
      "covers_row_acceptance": false
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "type": "test",
+     "ref": "UR-B tests-only 2026-11-28: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md; прогоны plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/new-tests-green.txt, мутации plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/mutations-r1.txt",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md",
+     "artifact_sha256": "7456c1ba844b5566208b48ca8ff6562fff15a32092c44c63d3081d368153af3c",
+     "covers_row_acceptance": true,
+     "observation": "SILENT/REACT: живой _l1_tool_phase на silent/react с осью open_world/required и capability web_search → 0 вызовов провайдера, raw is None; мутация снятия early-return — RED. Observer: перенесённый TestObserverCheckMakesNoSearch исполняет реальные observe_tick/plan_initiative_decision/generate_initiative_reply/_l2_write_answer, 0 поисков по двум каналам (провайдер роутера и SearchAggregator.search), _dx.run_tool_phase не вызывался, status=completed, отправка есть; контр-мутации r2 с поиском в реальных plan_initiative_decision / generate_initiative_reply / observe_tick — все RED."
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "review_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "ref": "Независимое пере-ревью UR-B tests-only r2: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
+     "covers_row_acceptance": true,
+     "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: остаток до VERIFIED — живой production-observer не запускался (UR-B-NB-02 — preprod-наблюдение, live_required=false); R2-O1 (нет ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверен) остаются backlog, не блокеры."
     }
    ],
-   "pending_reason": "SILENT/REACT покрыты (test_silent_react_zero_tool_calls), но утверждение про Observer (нет постоянного поиска по каждому окну) тестами не проверено",
+   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — остаток: живой production-observer не запускался (UR-B-NB-02 — preprod-наблюдение, live_required=false); R2-O1 (нет ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверен) остаются backlog, не блокеры.",
    "partial": true,
    "partial_scope": "Observer source не содержит search/tool-пути (source-token тест), SILENT/REACT тесты существуют; живой observer tick не наблюдался.",
    "ur_b_fix": {
@@ -2438,9 +2511,35 @@
    "acceptance": "Собственные сообщения бота остаются полноценными участниками хронологической истории и доступны по chat_id, tg_message_id, sent_at, reply-parent, ревизии и correlation_id как source=bot_output.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
-   "note": "Читаемость истории доказана UR-E; владение строкой — UR-C/UR-23."
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "type": "test",
+     "ref": "UR-B tests-only 2026-11-28: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md; прогоны plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/new-tests-green.txt, мутации plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/raw/mutations-r1.txt",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/implementation.md",
+     "artifact_sha256": "7456c1ba844b5566208b48ca8ff6562fff15a32092c44c63d3081d368153af3c",
+     "covers_row_acceptance": true,
+     "observation": "Через настоящий write-path (bot_output_ledger.record_delivered_output) и read-path (list_bot_output_history/collect_self_output_fragments): chat_id, tg_message_id, sent_at, parent_message_ref, ревизия, correlation_id, delivery_status='delivered'; маркер source=bot_output_ledger, source_id=bot_output:<id>, thread_chain.source_kind == 'bot_output'; фрагмент KIND_BOT_STATEMENT/ROLE_SELF_OUTPUT; живой _build_l2_selection_candidates + _materialize_selection кладёт ответ бота в общий <Global_Context> рядом с сообщением человека, без style-anchor семантики. Мутация bot_output: → self_output: — RED."
+    },
+    {
+     "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "produced_on": "ffeaab2450b1ec806126ba041800fbc09d8a76b6",
+     "review_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "ref": "Независимое пере-ревью UR-B tests-only r2: plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+     "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
+     "covers_row_acceptance": true,
+     "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: у ContextFragment нет отдельного поля chat_id — принадлежность чату доказывается ledger-строкой и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и bot_output:<id>. Живой ход — UR-C/UR-23 (строка среза UR-E), здесь не переоткрывается."
+    }
+   ],
+   "note": "Читаемость истории доказана UR-E; владение строкой — UR-C/UR-23.",
+   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — у ContextFragment нет отдельного поля chat_id — принадлежность чату доказывается ledger-строкой и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и bot_output:<id>. Живой ход — UR-C/UR-23 (строка среза UR-E), здесь не переоткрывается."
   },
   {
    "source_id": "M-00223",
