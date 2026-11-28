@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "2026-11-28 2.58.265 @ 55178d5bd (product 6ab3b718a): S4 U2 released - execution_status/execution_cause and proof basis on CheckedVerdict, the false PARTIAL->mixed verdict fixed (FCT-601 and FCT-315 VERIFIED, 7 further rows REVIEW for U3/live), RAG moved to a typed chat-context block; 3 files byte-identical to the reviewed candidate, settings 558 unchanged, DDL 0. Backlog RV-S4U2-01/02 recorded. Next: U1 evidence and dates.",
+   "queue_note": "2026-11-28 2.58.266 @ cd2245fdb (product 282151269): S4 U1 released - evidence dates (claim valid window, retrieved_at, original posted at, timezone, timestamp source/confidence), publication_kind (preprint/journal/press-release/interpretation) with non-direct demotion on both the snippet and opened-page paths, and a per-part unverified_media flag; FCT-501 VERIFIED, FCT-023 and FCT-702 REVIEW for the U3 labels, backlog RV-S4U1-B1 (article paths). 5 files byte-identical to the reviewed candidate, settings 558 unchanged, DDL 0. Next: U3 publication.",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6494,13 +6494,13 @@
     "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
    },
    "progress": {
-    "verified_rows": 30,
-    "review_rows": 12,
+    "verified_rows": 31,
+    "review_rows": 14,
     "ready_for_live_rows": 8,
-    "pending_rows": 91,
+    "pending_rows": 88,
     "total_rows": 141,
-    "deployed_commit": "55178d5bd1c7f21f2c4966195df7cb7a93096503",
-    "deployed_version": "2.58.265"
+    "deployed_commit": "cd2245fdbc50b764843aa1f6128cae824f054af7",
+    "deployed_version": "2.58.266"
    }
   },
   {
