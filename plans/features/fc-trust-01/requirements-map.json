@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
   "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
   "candidate_commit": "936bc31a76971e47e7f101bcddc1e7656d7c7270",
-  "deployed_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+  "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "fc-trust-01",
@@ -7395,7 +7395,7 @@
     "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
     "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
   },
-  "deployed_version": "2.58.274",
+  "deployed_version": "2.58.275",
   "release_binding": [
     {
       "release": "2.58.262",
@@ -7508,5 +7508,80 @@
       "evidence": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md sha256=3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
       "note": "DEPLOYED_AND_VERIFIED at 731a7e51c, tree 16d79f70, previous 74ef57ef4/2.58.273: the three product files and the new test file are byte-identical to the reviewed dc6703a8f, routes/app.js/index.html unchanged, version 2.58.274 in AST/import/manifest, healthz 200 locally and publicly, unit active NRestarts 0, settings 558 with md5 unchanged, prompts 29/0 empty, schema 50 with quick_check ok, journal without new error classes (only the pre-existing anticliche refresh ERROR, 23 occurrences before the deploy), 44G free with deploy pool keep=2 satisfied, rollback dry-run rc 0. Live Telegram/provider factcheck traffic was not driven; REV-FCT-S4-01 is a documented LOW limitation and REV-FCT-S4-02..04 sit in plans/backlog.md."
     }
-  ]
+  ],
+  "binding_2026_11_29_2_58_275_triage": {
+    "at": "2026-11-29",
+    "release": "2.58.275",
+    "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+    "deployed_version": "2.58.275",
+    "tree": "087b8888614fff3b3fb6f4027f66230d193fd579",
+    "branch": "release/2.58.275",
+    "previous_deployed": "731a7e51cdb747fb3c0507ec80b885e4217766b0 / 2.58.274",
+    "scope": "bounded triage 54 REVIEW required-строк против фактического прода 2.58.275; привязка только механически доказуемого, без новых циклов ревью",
+    "candidate_commit_note": "map-level candidate_commit не переносился (936bc31a76971e47e7f101bcddc1e7656d7c7270 — последняя map-level привязка, 2.58.271): ни одна VERIFIED-строка не привязана к нему напрямую, все 52 доказаны на более ранних кандидатах (1defb4e05/2.58.259 и др.), а байтовая эквивалентность всех 52 строк на 8daef97c8 не доказана; 2.58.275 не содержит ревью FC-TRUST. Перенос дал бы ложное «reviewed on 8daef97c8».",
+    "fct_product_bytes": {
+      "check": "git diff <sha> 8daef97c8 -- services/factcheck_service.py services/factcheck_prompts.py services/evidence_policy.py services/relation_evidence.py services/factcheck_renderer.py services/system2_handoff.py services/usage_events.py services/pipeline_analytics.py services/param_catalog.py services/factcheck_orchestrator.py services/factcheck_planner.py services/search_aggregator.py web/api/routes.py web/app.js",
+      "2.58.274 (731a7e51c)": "пусто — продуктовые байты FC-TRUST в 2.58.275 те же",
+      "2.58.273 (74ef57ef4)": "пусто — продуктовые байты FC-TRUST в 2.58.275 те же"
+    },
+    "deploy_evidence": {
+      "path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+      "sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+      "facts": "HEAD 8daef97c8 == deployed, dirty_tracked=0; healthz 200 local+public version 2.58.275; unit active NRestarts 0; schema 50/quick_check ok/DDL 0; settings 558; canon 64a80fb8c4ff == код; SHA256SUMS 39/39; 43G free."
+    },
+    "triage": {
+      "artifact_path": "plans/features/fc-trust-01/evidence/triage-2.58.275-2026-11-29.md",
+      "artifact_sha256": "9e9b1181d2996636f585c8ad63be022dc35885cd5a602409c78519fecd79d0b3",
+      "review_rows": 54,
+      "promoted_to_verified": 0,
+      "by_reason": {
+        "NO_APPROVED_VERDICT": 12,
+        "CANDIDATE_NOT_ANCESTOR": 14,
+        "SLICE_ACCEPTANCE_PENDING": 27,
+        "ACCEPTANCE_NOT_COVERED": 1
+      },
+      "method": "4 механические проверки: Approved-вердикт в evidence; git merge-base --is-ancestor <candidate> 8daef97c8; покрытие acceptance evidence; live_required + фактическое live-условие."
+    },
+    "counts": {
+      "total": 141,
+      "before": {
+        "VERIFIED": 52,
+        "REVIEW": 54,
+        "PENDING": 25,
+        "READY_FOR_LIVE": 10
+      },
+      "after": {
+        "VERIFIED": 52,
+        "REVIEW": 54,
+        "PENDING": 25,
+        "READY_FOR_LIVE": 10
+      },
+      "items": {
+        "VERIFIED": 35,
+        "REVIEW": 49,
+        "READY_FOR_LIVE": 9,
+        "PENDING": 13
+      },
+      "additional_requirements": {
+        "VERIFIED": 17,
+        "REVIEW": 5,
+        "PENDING": 12,
+        "READY_FOR_LIVE": 1
+      },
+      "changed_rows": 0
+    },
+    "gate": {
+      "command": "python C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/fc-trust-01/requirements-map.json --stage review --repo C:\\Code\\Python\\adminbot",
+      "rc": 1,
+      "summary": "stage=review inventory=161 manual=47 scoped=141 errors=144",
+      "note": "До и после триажа одинаково (ни одна строка не меняла статус). Легаси-шум формы вызова: review stage requires --slice, candidate mismatch (--candidate не передан), плюс VERIFIED-строки, доказанные на более ранних SHA."
+    },
+    "not_claimed": [
+      "Ни одна REVIEW-строка не закрыта: 0 VERIFIED-привязок в этом проходе.",
+      "READY_FOR_LIVE (10) и PENDING (25) не трогались.",
+      "Продукт, тесты, вердикты не менялись; новых Reviewer-сессий не запускалось.",
+      "S7-харнесс не объявляется приёмкой §5: реальные провайдеры/целевой вход и регресс direct/vision/summary/search не прогонялись (review r2 §7–§8).",
+      "Байт-идентичность продуктовых кандидатов, не являющихся предками 8daef97c8, зафиксирована как факт доставки, но не выдаётся за пройденное условие «кандидат — предок»."
+    ]
+  }
 }
