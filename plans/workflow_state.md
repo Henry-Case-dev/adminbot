@@ -5,13 +5,13 @@ Task source: plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md; 
 Status: in_progress
 Primary phase: **durable queue** — пауза владельца от 28.11 снята поручением «resume + cleanup + continuous execution»; FC-TRUST-01 (P0) продолжается с фактической точки: два узких исправления по ревью, затем релиз 2.58.273 и дальнейшие S1/S4-строки
 Active feature: достоверный фактчек — проверка утверждений и доказательный вердикт
-Active lanes: Reviewer barriers r2 (`ses_dde7d8417ffeMIjSb7l45cKZ6T`) по кандидату `222ad0046`/tip `2e76c6570`; Reviewer U1 F1 r2 (`ses_dde80a6acffea3PsCuJ2e6RpXh`) по кандидату `0fc7201ea`/tip `49d8a5111`; оба Builder'а закончили, worktree чистые
+Active lanes: Reviewer barriers r2 (`ses_dde7d8417ffeMIjSb7l45cKZ6T`) по кандидату `222ad0046`/tip `2e76c6570`; Reviewer U1 F1 r2 (`ses_dde80a6acffea3PsCuJ2e6RpXh`) по кандидату `0fc7201ea`/tip `49d8a5111`; Builder S4-reliability (`ses_dde7afd38ffelKGwNVYfwdpSRF`, worktree ...fc-trust-s4-reliability-4488c81af065-d034fef8, ветка feat/fct-s4-reliability-2026-11-28)
 Join barriers: нет
 Last completed: релиз с достоверным фактчеком выкачен и проверен на сервере — сводка доказательств и компактная панель работают, откат возможен | evidence: plans/features/fc-trust-01/evidence/release-2.58.272/
 Last verified: **2.58.272 @ `a2195fe3f`** (см. выше); 6 старых bump-line тестовых падений идентичны на базе и закрыты barriers-кандидатом (6/6 green на кандидате)
 Acceptance: задач 26/65 done (очередь 39 открытых); требований 5388/7675; срезов 388/642; delivery certified 26/65 (legacy); FC-TRUST map: 33 VERIFIED / 49 REVIEW / 9 READY_FOR_LIVE / 70 PENDING из 161; S7-строки — 27 REVIEW, 7 PENDING, 1 READY_FOR_LIVE по отчёту r2
 Next unlocks: после адресных проверок выпустить харнесс приёмки с исправлением допуска и защитой контрактов, затем закрыть контракт утверждений и доказательный вердикт
-Next execution: awaiting_children (barriers F-BAR fix + U1 F1 re-review)
+Next execution: awaiting_children (barriers r2 + U1 F1 r2 + S4 reliability builder)
 Review: S7-харнесс r2 = APPROVED_FOR_RELEASE_PREPARATION (`plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md`, 165 passed/7 skipped по 9 файлам, RV-S7-01..08 закрыты); admission-fix r1 = APPROVED_FOR_RELEASE_PREPARATION (`plans/features/release-test-barriers-2026-11-28/review-r1.md` §6, eab570fe0); barriers r1 = NEEDS_FIXES (F-BAR-01 shadow-route, F-BAR-02 неполный GUARD_CALLS, F-BAR-03 нет CLI; F-BAR-04/05/06 — backlog-only); U1 r1 = NEEDS_FIXES (FCT-U1-R1-F1: `time:year_conflict` на денежной сумме «2025 рублей» → ложный insufficient_evidence). U1 corrective выполнен (`0fc7201ea`, tip `49d8a5111`, `_year_is_quantity` фильтр сумм, 207 passed, мутации A/B RED, RED на базе), идёт адресное r2 (F2/F3 non-blocking, F2 в backlog)
 Production: 2.58.272 — Достоверный фактчек со сводкой доказательств и компактной панелью, проверка включена по умолчанию | evidence: deployed a2195fe3f; healthz/identity/schema проверены, откат на 3a78484b9, plans/features/fc-trust-01/evidence/release-2.58.272/
 Human gate: none
