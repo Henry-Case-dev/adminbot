@@ -8,6 +8,19 @@
   "source_note": "Immutable excerpt of user-owned plans/current_task.md lines 11423-11552. owner_inputs id OI-2026-11-11-P0-INIT-MEME-UX-DIAG (registration is Orchestrator's single-writer job).",
   "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
   "deployed_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+  "delivery_kind": "deployment",
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+      "deployed_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+      "release": "2.58.197",
+      "ref": "release-258197/deploy.md — DEPLOY_SOURCE 25876167, healthz 2.58.197, NRestarts=0, схема 47/DDL 0",
+      "observation": "Выложен точный коммит 2587616759de31283585ffc105c91e7193c2e89e (release-258197/deploy.md §1 DEPLOY_SOURCE, §3 рестарт 2026-11-12T09:41:37Z, unit active NRestarts=0, healthz 2.58.197, схема 47 / DDL 0). Продуктовый код побайтово равен одобренному 895764e2 (git diff 895764e2..25876167 -- services handlers web пусто). Запись подтверждает только факт выкладки: персонального candidate-bound Reviewer-вердикта по каждой из 114 строк карты в репозитории нет.",
+      "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/deploy.md",
+      "artifact_sha256": "312c7496d9f57f0c62db493d5ed551d3bd301153976ca47bdbcebd883ee084a8"
+    }
+  ],
   "production_baseline": {
     "release": "2.58.193",
     "commit": "7a7cd0ce959a320cef1c70a76a4483ffe5817d9a",
@@ -240,6 +253,18 @@
           "observation": "Одно окно: A checked 323 / decided 323 / generated 1 / published 12 / delivered 13 / pending 5 / deferred 5; B 354/354/1/25/26/13. considered не считается публикацией, deferred не считается доставленным; правило generated — по доказанной картинке (review-5d599ca1, test_generated_is_not_considered_and_not_published).",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "generated считается только при доказанной генерации в той же попытке (image_generation + терминал не failed, либо факты готового/отложенного артефакта, либо исход published); голая историческая publish/skipped без фактов не увеличивает generated; мутация старого правила красит новый тест (4 вместо 1).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -350,6 +375,18 @@
           "observation": "Живой состав после рестарта: DDL 0, новых таблиц/колонок/флагов/настроек/промптов/моделей/маршрутов/планировщиков 0; сохранённые настройки и промпты обоих чатов совпали побайтово. Новых панелей/дублирующих полей в живых ответах нет.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/deploy.md",
           "artifact_sha256": "312c7496d9f57f0c62db493d5ed551d3bd301153976ca47bdbcebd883ee084a8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "диф к c134f93d — 7 продуктовых файлов + тесты/evidence; новых таблиц/колонок/миграций, флагов/настроек/промптов/моделей/эндпоинтов, планировщика/второго пайплайна/логического хардкода нет; реестр удержания, spool и схема не тронуты.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ]
     },
@@ -480,6 +517,18 @@
           "observation": "Одно окно: A checked 323 / decided 323 / generated 1 / published 12 / delivered 13 / pending 5 / deferred 5; B 354/354/1/25/26/13. considered не считается публикацией, deferred не считается доставленным; правило generated — по доказанной картинке (review-5d599ca1, test_generated_is_not_considered_and_not_published).",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "generated считается только при доказанной генерации в той же попытке (image_generation + терминал не failed, либо факты готового/отложенного артефакта, либо исход published); голая историческая publish/skipped без фактов не увеличивает generated; мутация старого правила красит новый тест (4 вместо 1).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "pending_reason": null
@@ -1516,6 +1565,18 @@
           "observation": "5 строк на чат: метка «автоматически» у всех, тип «Мемы», время, итог «Пропуск · пропущено · кулдаун», ссылка «Все публикации →»; «способ не записан» — 0 из 5; ручных попыток в окне 0 (метка «вручную (/meme)» покрыта JS-тестом живой формы).",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-ov-list-2.58.197.json",
           "artifact_sha256": "62d3fa48bcdd91ce94a8d5d77dc812951e5d9a65848a970a407021f9074b0faf"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "manual/auto берётся только из attempt_mode терминальной строки, ключ стадии прикола mode (бюджет длины) не используется; историческая строка — «способ не записан»; правка только app.js/index.html.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -1933,6 +1994,18 @@
           "observation": "duration_ms=null + duration_reason=\"step_timing_not_recorded\" (не 0), request_id из записи + request_id_source=\"journal_job_id\", llm {provider:null, model:null, slot:null, recorded_keys:[], reason:\"not_recorded_in_stage_record\"}, reason_label.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "у мема duration_ms = null с причиной, не ноль; у события текста записанная длительность сохраняется; без родителя request_id пуст.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2027,6 +2100,18 @@
           "artifact_sha256": "3c8aba1dd804436a8020201e9ee01f98e1ec5e6c7fe5ad79006d90cfab6dea2a",
           "reviewer_role": "Reviewer",
           "verdict": "Approved"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "identity provider/model (+slot null / slot_not_used либо honest custom_step_hook reason), prompt source/revision/sha12, Image API status/format/bytes только в stage detail; текстов сообщений/промптов в durable-журнале нет; промах кольца и исторические строки честные.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "verification_note": "Техническая часть подтверждена контролируемым прогоном на побайтово выложенном коде; естественная production-LLM-попытка не наблюдалась и вынесена в неблокирующее owner_live_check WO-258197-PB-LLM-LIVE (вне знаменателя)."
@@ -2052,6 +2137,18 @@
           "observation": "Живой маркер: manual_priority_until, active=false, expired=true, state=\"released\"; слияние факта снятия в ту же терминальную строку, повторное снятие = false, исторические — release_not_recorded (test_release_is_appended_to_the_same_terminal_attempt, test_detail_terminal_row_carries_manual_priority_release). Живой /meme запрещён владельцем 2026-11-12 §6 — live_required исправлен на false.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-extra-2.58.197.json",
           "artifact_sha256": "720ebfb4218d2de15b4efea47da7922a2f01e8c08ab1f55794a04da122d99841"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "priority_marker (ok/until) из рассмотренной строки; релиз-факт слит в ТУ ЖЕ терминальную строку (второй строки/попытки нет), повторный release ничего не пишет и возвращает false; TTL/адресация и finally на каждом терминальном исходе сохранены; исторические строки — release_not_recorded.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2083,6 +2180,18 @@
           "observation": "Обычный Inspector 200 с preview/hierarchy; correlation_id → not_recorded, messages=[], system=\"\", без preview/hierarchy, masked=true, retention «24 записи процесса»; не-админ → 403 на обоих чатах; «исторически не сохранялся» в full_text.storage. Положительный случай своей записи (маскировка секрета, чужой чат без текста, вытеснение 25-м вызовом) — проба Reviewer на побайтово том же коде.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-extra-2.58.197.json",
           "artifact_sha256": "720ebfb4218d2de15b4efea47da7922a2f01e8c08ab1f55794a04da122d99841"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "correlation-режим отдаёт только запись кольца или честное not_recorded; нет preview/hierarchy/skip_reasons/conflicts/sent и текста текущей сборки; RBAC и маскирование без изменений; ретенция названа «24 записи процесса».",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2147,6 +2256,18 @@
           "observation": "data_state=\"ok\", stale=false, поля stale_reason/stale_age_seconds/stale_window_seconds/stale_window_basis и no_data_reasons присутствуют; счётчики deferred 5 / unknown 0 / not_delivered 305 / delivered 13 раздельны; stale≠no_data — test_stale_snapshot_is_not_no_data_and_needs_a_recorded_window.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "stale не рисуется как no_data и наоборот; отсутствующее окно → window_not_recorded, порог не выдумывается, data_state=ok.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2177,6 +2298,18 @@
           "observation": "Раздельно: total, checked, decided, generated, published, delivered, pending, llm_calls 2, images 1, text 26, meme 297; considered не учтён публикацией; test_counts_carry_llm_calls_and_images_separately.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "неудачный вызов картинки при уже записанном image_generation увеличивает images, но не generated; подпись на экране шире вызовов (класс BACKLOG_ONLY, не блокер).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2253,6 +2386,18 @@
           "observation": "Одно окно: A checked 323 / decided 323 / generated 1 / published 12 / delivered 13 / pending 5 / deferred 5; B 354/354/1/25/26/13. considered не считается публикацией, deferred не считается доставленным; правило generated — по доказанной картинке (review-5d599ca1, test_generated_is_not_considered_and_not_published).",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "generated считается только при доказанной генерации в той же попытке (image_generation + терминал не failed, либо факты готового/отложенного артефакта, либо исход published); голая историческая publish/skipped без фактов не увеличивает generated; мутация старого правила красит новый тест (4 вместо 1).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "pending_reason": null
@@ -2455,6 +2600,18 @@
           "observation": "Удержание строки на процесс и перенос ровно один раз, полный JSON без усечения, потолок 200; 6 новых тестов + 4 мутации, выживших нет; на выложенном дереве 61 evol014 passed; живая попытка — одна связная строка.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/final-train/binding-durability-926b093a.md",
           "artifact_sha256": "3ddb74b5ed9f7c10c4ec677958a9cff41a6906bc1439310295313ec57f82611b"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "перенос удержанной строки ровно один раз при мёртвых носителях, дубля нет; файлы строк проходят (61 evol014 / 40 publications / 44 diagnostics).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "binding_16cdb3b8": "VERIFIED на одобренном кандидате 16cdb3b8 (ветка fix/meme-attempt-durability, база production 6c11fc08; кандидат не выложен). Acceptance закрывается пунктами 1–4 architecture-identity.md §1: содержание попытки больше не теряется бесследно. Остаток физического отказа каталога принят и записан в residual_windows[RW-D4-BOTH-WRITE-FAIL] как ACCEPTED_RESIDUAL."
@@ -2522,6 +2679,18 @@
           "observation": "10 удержаний двумя экземплярами в двух потоках → 10 строк без потерь и дублей, 5 прогонов без флака; повторная запись того же attempt_id — no-op; строки подтверждены Reviewer как действующие.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/final-train/binding-durability-926b093a.md",
           "artifact_sha256": "3ddb74b5ed9f7c10c4ec677958a9cff41a6906bc1439310295313ec57f82611b"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "два чата с одним ts не склеиваются; два держателя одного чата дают две терминальные строки с разными родителями; третьей псевдо-группы нет.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -2824,6 +2993,18 @@
           "observation": "configuration.layers содержит {gate:\"image_module\", layer:\"global\", enabled:true, source:\"image_module\"}; meme.image_provider {available:true, configured:true, module_enabled:true, model:\"qwen-image-3-pro\"}; heartbeat {ok:false, last_tick_ts:null} — честный null при отсутствии тика; новых панелей нет, сохранённые настройки не менялись.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "image_module всегда присутствует с layer=global и enabled из существующей image_dependency; image_provider и heartbeat — проекции существующих вычислений; оба чата прогнаны; новой панели нет.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -3067,6 +3248,18 @@
           "observation": "Живой состав после рестарта: DDL 0, новых таблиц/колонок/флагов/настроек/промптов/моделей/маршрутов/планировщиков 0; сохранённые настройки и промпты обоих чатов совпали побайтово. Новых панелей/дублирующих полей в живых ответах нет.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/deploy.md",
           "artifact_sha256": "312c7496d9f57f0c62db493d5ed551d3bd301153976ca47bdbcebd883ee084a8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "диф к c134f93d — 7 продуктовых файлов + тесты/evidence; новых таблиц/колонок/миграций, флагов/настроек/промптов/моделей/эндпоинтов, планировщика/второго пайплайна/логического хардкода нет; реестр удержания, spool и схема не тронуты.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ]
     },
@@ -3172,6 +3365,18 @@
           "observation": "Живьём: оба чата, enabled=true, ожидание сообщений и кулдаун — каждая карточка со своей причиной, unknown показывается как «неизвестно», а не «выключено». Жребий 100% и отсутствие повода у L1 проверены тестами; правило безусловное, новых acceptance-флагов нет.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-checks-2.58.197.json",
           "artifact_sha256": "e93179d6f65d05025b8ba41ff3b286ebd2aaa9326b349b1bd27d2fece1d59c15"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "новых acceptance-флагов нет, поведение безусловно; image_module ON и OFF ассертятся; test_probability_one_is_reported_as_no_draw и строки честности silent/no-draw проходят.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -3229,6 +3434,18 @@
           "observation": "Живьём наблюдаются честные исходы (skipped с причиной, deferred, not_delivered 305, failed 0). Обрыв после LLM A/B и пустое изображение в проде не провоцировались: они покрыты двумя новыми тестами на выложенном коде и остаются одной связной попыткой с честным исходом.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/deploy.md",
           "artifact_sha256": "312c7496d9f57f0c62db493d5ed551d3bd301153976ca47bdbcebd883ee084a8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "два новых реальных теста (отказ провайдера после LLM A/B; ok=True при content=None) плюс пять ранее привязанных проверок проходят.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [],
@@ -3327,6 +3544,18 @@
           "observation": "403 не-админу и 422 без чата, отсутствие смешения чатов; живой скан 68 414 символов = 0 утечек; живой 403 на Inspector обоих чатов; подтверждение сообщения Telegram — last_delivery.message_id 11112/1211393; конкурирующие держатели — test_two_workers_in_one_chat_publish_exactly_once.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/live-extra-2.58.197.json",
           "artifact_sha256": "720ebfb4218d2de15b4efea47da7922a2f01e8c08ab1f55794a04da122d99841"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "403 не-админу с correlation_id; секреты в кольце маскируются в exact и в detail payload; другой чат не получает ни строк, ни текста; тест конкурирующих держателей проходит.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -3983,6 +4212,18 @@
           "observation": "Живой состав после рестарта: DDL 0, новых таблиц/колонок/флагов/настроек/промптов/моделей/маршрутов/планировщиков 0; сохранённые настройки и промпты обоих чатов совпали побайтово. Новых панелей/дублирующих полей в живых ответах нет.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/release-258197/deploy.md",
           "artifact_sha256": "312c7496d9f57f0c62db493d5ed551d3bd301153976ca47bdbcebd883ee084a8"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "диф к c134f93d — 7 продуктовых файлов + тесты/evidence; новых таблиц/колонок/миграций, флагов/настроек/промптов/моделей/эндпоинтов, планировщика/второго пайплайна/логического хардкода нет; реестр удержания, spool и схема не тронуты.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -4501,6 +4742,18 @@
           "observation": "Удержание строки на процесс и перенос ровно один раз, полный JSON без усечения, потолок 200; 6 новых тестов + 4 мутации, выживших нет; на выложенном дереве 61 evol014 passed; живая попытка — одна связная строка.",
           "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/final-train/binding-durability-926b093a.md",
           "artifact_sha256": "3ddb74b5ed9f7c10c4ec677958a9cff41a6906bc1439310295313ec57f82611b"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "перенос удержанной строки ровно один раз при мёртвых носителях, дубля нет; файлы строк проходят (61 evol014 / 40 publications / 44 diagnostics).",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [
@@ -4735,6 +4988,18 @@
           "artifact_sha256": "3c8aba1dd804436a8020201e9ee01f98e1ec5e6c7fe5ad79006d90cfab6dea2a",
           "reviewer_role": "Reviewer",
           "verdict": "Approved"
+        },
+        {
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "candidate_commit": "2587616759de31283585ffc105c91e7193c2e89e",
+          "approved_code_commit": "895764e27f6597421ac4f496853474392c95b48a",
+          "identity_basis": "git diff 895764e2..25876167 -- services handlers web пусто (продуктовый код побайтово тот же); release-258197/deploy.md §1: кандидат 6f63e1a6 (код 895764e2, docs b5841bac) → deployed 25876167, дельта только bump 2.58.197 и пины тестов",
+          "ref": "review-3b1c4ba9.md — ledger «VERIFIED» этой строки; Approved (включая focused re-review до кода 895764e2)",
+          "observation": "identity provider/model (+slot null / slot_not_used либо honest custom_step_hook reason), prompt source/revision/sha12, Image API status/format/bytes только в stage detail; текстов сообщений/промптов в durable-журнале нет; промах кольца и исторические строки честные.",
+          "artifact_path": "plans/features/p0-init-meme-ux-diag/evidence/closure-train/review-3b1c4ba9.md",
+          "artifact_sha256": "5ce86583f2392ed02083fc9523d1afc532e377d9b6e674d0d6f735ff6a905f3c"
         }
       ],
       "covered_by": [

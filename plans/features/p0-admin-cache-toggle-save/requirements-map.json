@@ -2,9 +2,22 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/owner_inputs/2026-10-28-exact-match-cache-save-broken.md",
   "source_sha256": "b8ec2e211686bcc1bc436c9a969ea7562cc1400ef8a6d84851af260ea8cf5254",
-  "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+  "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
   "deployed_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
   "strict_evidence": true,
+  "delivery_kind": "deployment",
+  "delivery_evidence": [
+    {
+      "type": "production",
+      "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+      "deployed_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+      "release": "2.58.140",
+      "ref": "deploy-258140.md — DEPLOY_SOURCE 5c8bf35d, healthz 2.58.140, unit active NRestarts=0, схема/DDL 0",
+      "observation": "Выложен точный release-коммит 5c8bf35d (DEPLOY_SOURCE, detached checkout), ревью-кандидат a602aa61 — только bump-дельта 31 файл/33 строки, продуктовый код (services/web/handlers) побайтово равен кандидату (blob-пины 4/4). Postdeploy: loopback+внешний healthz 200 version=2.58.140, unit active NRestarts=0, registry --check OK, deltaDDL=0; живой зонд: chat-scope toggle ON/OFF → 200 с readback (баг владельца «Сохранено 0 из 1» исправлен), SmartCache ON→get_hit / OFF→get_miss, нетто-изменение прод-данных 0.",
+      "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md",
+      "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca"
+    }
+  ],
   "slice_graph_path": "",
   "items": [
     {
@@ -22,28 +35,36 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "test",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md (§1 root cause с файлом:строкой и локальным воспроизведением на реальном UI, §2 фикс write-path) + review.md §1-2 (независимое ревью — Approved)",
           "observation": "RED на чистой базе 9261565d: 3/3 root-cause тестов FAILED (stale-token, missing group profile, get↔hot) — ровно прод-симптом (POST /api/config → 409 {\"code\":\"conflict\"}, dirty:[flags.smart_cache_enabled]); на кандидате те же 9 тестов 9/9 GREEN. _write_chat_overrides_with_retry: ровно один ретрай на ChatParamsConflict; права/типизация проверены до записи; структурный 409 и D-409-1 idempotent short-circuit сохранены; set_gates_opt_in → NOTIFY тем же каналом, слушатель chat_params_updated подключён (bot.py:1276-1285,1356)",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md",
-          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07"
+          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "live",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md PART 3 — постдеплой-зонд на deployed 2.58.140 @ 5c8bf35d (= кандидат a602aa61 + bump 31-файл/33-строка proc/meta, blob-пины 4/4 fix-файлов routes/chat_params/smart_cache/settings идентичны кандидату)",
           "observation": "Chat-scope toggle ON → 200 (не 409!), updated=[flags.smart_cache_enabled], новый optimistic-токен выдан; readback ON → 200, value=true, chat_source=\"chat\" (override применён); toggle OFF → 200, readback value=false; journal 2 события \"[api] config chat updated | chat=5885953495 | keys=1\" 08:54:24 UTC — сохранения прошли через реальный deployed write-path; баг владельца «Сохранено 0 из 1» исправлен на проде",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md",
-          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca"
+          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
-          "type": "test",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+          "type": "review",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/review.md §5 леджер: root cause воспроизведён на базе VERIFIED, фикс write-path VERIFIED (метод ревьюера: воспроизведение, не доверие; прод/SSH/Telegram не использовались)",
           "observation": "Независимое ревью подтвердило root cause (RED-прогон на 9261565d: test_stale_token_toggle_still_applies_and_preserves_concurrent_write, test_missing_group_profile_first_write_ensures_and_saves, test_smart_cache_get_follows_hot_flag — FAILED) и корректность фикса чтением кода (один ретрай без цикла; повторная запись expected=None не может снова поймать stale-конфликт; перечит напрямую из PG минует _chat_params_cache)",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/review.md",
-          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a"
+          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
         }
       ]
     },
@@ -62,20 +83,26 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "test",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md §3 (аудит-матрица; артефакт Builder OPENCODE_WORKFLOW_SCRATCH/tgl-ui-probe/flags_audit.json — 106 строк, у каждой save_global=200, hot_after_global_save=true, save_chat=200, chat_override_applied=true; проверено PM: 0 нарушений)",
           "observation": "Реальный сервер-харнесс → на КАЖДЫЙ флаг POST /api/config глобально и chat-scope; потребители — grep pg_key/settings_field по services/+handlers/+filters/+bot.py/SmartModule; включая flags.smart_cache_enabled после фикса (строка в артефакте: save 200/200, hot=true, override=true); итог Builder: WORKS 106/106, BROKEN-followup 0",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md",
-          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07"
+          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
-          "type": "test",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+          "type": "review",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/review.md §3 (аудит-матрица воспроизведена НЕЗАВИСИМО: артефакты Builder утеряны при переносе scratch, поэтому заявление не принималось на веру) + §5 леджер",
           "observation": "Ревьюер воспроизвёл аудит сам на кандидате (реальный ConfigCache + реальный chat_params поверх sqlite-шима, реальный TMA-флоу): популяция 107 bool-спеков категории flags (106 WORKS + 1 BROKEN-fixed flags.smart_cache_enabled) — на КАЖДЫЙ global POST → 200 + hot + readback, chat POST → 200 через retry + override; результат 107/107 PASS, 0 отказов; спот-чек 5 случайных потребителей подтвердил реальных рантайм-потребителей (dream_worker.py:1322, filters/olya_video.py:92, summary_memory.py:3504, mca_vision.py:195→202, mca_process_registry.py:753)",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/review.md",
-          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a"
+          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
         }
       ]
     }
@@ -136,20 +163,36 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "test",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md §1 (read-side аудит) + §2 (smart_cache.py:316 get() → hot-рубильник + hot-TTL, паттерн как set/_sweep_ttl/get_dedup) + review.md §2 (тест двунаправленный: settings OFF + hot ON → отдаёт; settings ON + hot OFF → None, _read не вызывается; R51-3 сохранён; dedup-семантика не тронута)",
           "observation": "test_smart_cache_get_follows_hot_flag — RED на чистой базе 9261565d, GREEN на кандидате (root-cause блок 3/3 FAILED на базе); get() переведён на hot-рубильник и hot-TTL, потребители flags.smart_cache_enabled (handlers/search.py:140-168, handlers/youtube.py:1226-1293, handlers/web.py:171-197, services/smart_cache.py) получают согласованную цепочку get/set",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md",
-          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07"
+          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "live",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md PART 3 — live-зонд SmartCache на deployed 2.58.140 @ 5c8bf35d",
           "observation": "Global toggle ON → 200; SmartCache set + get: set_ok, get_hit=true (ON: запись+чтение работают); global toggle OFF → 200; SmartCache get: get_miss=true (OFF: get не отдаёт — направление починено в обе стороны); cleanup — синтетическая строка удалена, нетто-изменение прод-данных 0",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md",
-          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca"
+          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
+        },
+        {
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто",
+          "type": "review",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved",
+          "ref": "review.md — «Вердикт: Approved» по кандидату a602aa61 (§2 корректность фикса, §5 леджер приёмки)",
+          "observation": "Независимое ревью (воспроизведение, не доверие) подтвердило read-side фикс: get() читает hot flags.smart_cache_enabled + hot limits.smart_cache_ttl_seconds (settings — дефолт-фолбэк), паттерн как set()/_active()/get_dedup(); тест двунаправленный — settings OFF + hot ON отдаёт, settings ON + hot OFF → None и _read не вызывается; R51-3 env-аварийный рубильник сохранён, семантика chat_dedup_enabled не тронута.",
+          "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/review.md",
+          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a"
         }
       ]
     },
@@ -168,28 +211,36 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "test",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md §4 (тесты: 9 новых + регрессии затронутых швов 358 passed; пин-гигиена ROUTES_SHA256_F11 b63dab2a…; test_budget_overrides_merge_round1024 (e) strict-409-контракт обновлён как пин корневой причины; задокументированные предсуществующие падения soul1 ×2 / mca10a ×2 воспроизведены stash-прогоном на чистой 9261565d)",
           "observation": "Новый tests/test_p0_admin_cache_toggle_save.py: кандидат 9 passed; база 3 failed/6 passed — ровно root-cause блок; регресс-сьют затронутых швов 358 passed без новых падений; гварды: gen_param_registry_round1025.py --check OK (586==REGISTRY), compileall services+web changed rc=0, каталог не менялся",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/fix.md",
-          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07"
+          "artifact_sha256": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
-          "type": "test",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+          "type": "review",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/review.md §4 (независимые прогоны ревьюера на локальном харнессе) + §5 леджер",
           "observation": "Фокус-регрессии шире списка fix.md (25 файлов): 571 passed / 4 failed — все 4 воспроизведены 1-в-1 на чистой базе 9261565d (mca10a ×2 Settings 465 vs 466 — след fcpost; soul1_registry ×2 пины персоны) — не регрессии кандидата; fcpost/speech-смежные (10 файлов): 204 passed / 2 failed (DDG средозависимые, search_aggregator.py кандидатом не тронут); --check OK, Δroutes=0 подтверждён дифом",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/review.md",
-          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a"
+          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "test",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md PART 1 (guards на deployed SHA; blob-пины 4/4 deployed == candidate по fix-файлам)",
           "observation": "Пин-тесты на deployed SHA 5c8bf35d (локально, байты == deployed): 103 passed (toggle_save+budget+smart_cache 50; f8_registry+mca23 53); registry --check OK; compileall OK; deltaDDL=0 vs 95e6c7c9 — регрессионный контур пережил bump без изменений",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md",
-          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca"
+          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         }
       ]
     },
@@ -208,20 +259,26 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
           "type": "live",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md PART 2-3 (bounded-зонд, is_dm/is_global_admin подтверждены ответом API) + секция Cleanup + Journal (2 события config chat updated — только собственные API-сохранения зонда)",
           "observation": "Зонд выполнялся server-side с TMA initData/HMAC, токен не покидал память процесса; ни одного тестового сообщения в рабочие чаты владельца не отправлено; cleanup: синтетическая строка SmartCache удалена, chat/global флаги already-original — нетто-изменение прод-данных 0",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md",
-          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca"
+          "artifact_sha256": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто"
         },
         {
-          "candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
-          "type": "test",
+          "candidate_commit": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54",
+          "type": "review",
           "ref": "plans/features/p0-admin-cache-toggle-save/evidence/review.md §1 (метод ревьюера)",
           "observation": "Ревьюер: метод «воспроизведение, не доверие» — прод-сервер/SSH/Telegram не использовались; UI-проверки на реальном коде через локальный Playwright-харнесс с TMA initData-инъекцией",
           "artifact_path": "plans/features/p0-admin-cache-toggle-save/evidence/review.md",
-          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a"
+          "artifact_sha256": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a",
+          "reviewed_candidate_commit": "a602aa61874b4ae7a9b7cfe7da565fb769e1ae09",
+          "identity_basis": "deploy-258140.md PART 1: blob-пины deployed==candidate 4/4 (routes 1a18fec35293, chat_params 559d78748861, smart_cache 89f324ff6cf7, settings 7f0b37b2aabe); git diff a602aa61..5c8bf35d = 31 файл / 33 строки — только bump APP_VERSION и пины тестов, git diff a602aa61..5c8bf35d -- services web handlers пусто",
+          "reviewer_role": "Reviewer",
+          "verdict": "Approved"
         }
       ]
     }

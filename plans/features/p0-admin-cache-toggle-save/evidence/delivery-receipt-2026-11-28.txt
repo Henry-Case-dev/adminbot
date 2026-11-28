@@ -1,0 +1,5 @@
+delivery_receipt_v1={"candidate": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54", "deferred_req_ids": [], "deployed": "5c8bf35db07e49d1dae4ca5a543911bf6b56ed54", "inputs": {"plans/features/p0-admin-cache-toggle-save/evidence/deploy-258140.md": "022da02bc9f6ccd4fc0a46e4eea80ce6d174a66cbfcdd2242908fa46f25597ca", "plans/features/p0-admin-cache-toggle-save/evidence/fix.md": "b6775f0059b24ae8ab19f35a05226c0c752f6ef018fa0ef184a5cb66a20f7e07", "plans/features/p0-admin-cache-toggle-save/evidence/review.md": "a556a38359ff56ae0ed912afa78156ffb96d25c9914c72724ce0371301afd95a", "plans/features/p0-admin-cache-toggle-save/requirements-map.json": "0146a2e57bc1c055d6ae9fab662dd960764d314a1f8dac8bf8caa64be6828f0d", "plans/owner_inputs/2026-10-28-exact-match-cache-save-broken.md": "b8ec2e211686bcc1bc436c9a969ea7562cc1400ef8a6d84851af260ea8cf5254"}, "kind": "deployment", "map": "plans/features/p0-admin-cache-toggle-save/requirements-map.json"}
+engineering_delivery=PASS
+acceptance=RUN_RELEASE_GATE
+deferred_req_ids=[]
+stage=delivery inventory=2 manual=8 scoped=5 errors=0

@@ -1,0 +1,55 @@
+engineering_delivery=FAIL
+acceptance=RUN_RELEASE_GATE
+deferred_req_ids=[]
+FAIL: P0IM-OV-CARDS: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-ENABLED: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AC-SETTINGS: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-PERCHAT: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-CONFIG: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-READY: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-ATTEMPT: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-DELIVERY: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-NOETA: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-FALSEOFF: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-ID-MODE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-ID-CHILD: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-MM-MARKER: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-PERCHAT-CAUSE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-PERCHAT: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-PB-TRACE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-HEALTH: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-PB-ROW: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-CONFIG: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-HEALTH: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-READY: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-ATTEMPT: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-DELIVERY: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-NOETA: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-CARDS: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-ENABLED: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-ID-RUN: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-S6-EXPIRED: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-COMPARE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AC-UI-HOME: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-SOURCES: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-SEPARATE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-S6-SCOPE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-MEMECHAIN: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-GAP: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-R0-COMPARE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-SERVER: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-REUSE: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-ENABLED: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-AX-READY: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-FRESH: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-HEADER: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-CARDS: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-L1: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-L2: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-BAN-NOETA: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-L3: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-ACT: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-COORD: missing candidate-bound independent Reviewer approval
+FAIL: P0IM-OV-NODUMP: missing candidate-bound independent Reviewer approval
+... and 42 more
+stage=delivery inventory=42 manual=90 scoped=114 errors=92

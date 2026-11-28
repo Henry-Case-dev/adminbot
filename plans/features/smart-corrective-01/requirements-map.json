@@ -26252,6 +26252,7 @@
     "source_sha256": "11a12ab5a197d27ff44cf9b6fc6fd2626bc6dc9591e921cedcd8a292f26bad68",
     "note": "Label test-isolation fix merged (a73ddc7f); delta review approved; previous e650f2b8 blocker is cleared. Deploy gate rerun required."
   },
+  "delivery_kind": "deployment",
   "delivery_evidence": [
     {
       "type": "production",
