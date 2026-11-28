@@ -221,6 +221,14 @@
      "artifact_sha256": "7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
      "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/review-r1/review-r1.md#sha256=7e32d1a06c45ae6e8d87b77de9ba680bb538502f216c94ed4150c6ea74150237",
      "observation": "Независимое ревью слайса (583840fb1, APPROVED_FOR_RELEASE_PREPARATION) прочитало ассерты и провело AST-пробу _context_row_line (undefined names = []), SHA256SUMS 9/9; delta-ревью подтвердило те же выводы на c0db22aa9 (identity 11/11, SHA256SUMS 21/21)."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+     "artifact_path": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS",
+     "artifact_sha256": "27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
+     "ref": "plans/features/p0-row-media-marker-nameerror-01/evidence/2026-11-28/SHA256SUMS#sha256=27d4fbe0b7a62695f959513b38e12e34894b2ceaeb7ade4f591e45485de3b551",
+     "observation": "Манифест 9 артефактов среза; Reviewer §6 пересчитал все 9 на кандидате (ok=9 bad=0), AST-проба raw/static-check.txt дала undefined names = []. Манифест и файлы среза побайтово совпадают в reviewed 583840fb1 и выложенном c0db22aa9 (git diff по evidence/ и services/direct_chat_service.py между этими коммитами пуст)."
     }
    ],
    "verification_tier": "engineering"
@@ -289,6 +297,7 @@
   }
  ],
  "deployed_version": "2.58.262",
+ "delivery_kind": "deployment",
  "release_binding": {
   "release": "2.58.262",
   "deployed_sha": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",

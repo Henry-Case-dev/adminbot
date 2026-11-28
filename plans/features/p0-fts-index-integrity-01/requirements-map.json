@@ -456,6 +456,7 @@
   }
  ],
  "deployed_version": "2.58.262",
+ "delivery_kind": "deployment",
  "release_binding": {
   "release": "2.58.261",
   "deployed_sha": "f0dc7d87841a6f3089fb4153474768f34c567e22",
@@ -474,5 +475,17 @@
   },
   "postdeploy_evidence": "plans/features/p0-fts-index-integrity-01/evidence/release-2.58.261/postdeploy-2.58.261.md sha256=f493aff9ab011cbaa03c8da97357ebd6ae694b876993cf9f9a9f432fef7fb744",
   "note": "Фикс выложен релизом 2.58.261 (f0dc7d878); текущий прод c0db22aa9 = 2.58.262 содержит его без изменений FTS-файлов."
- }
+ },
+ "delivery_evidence": [
+  {
+   "type": "production",
+   "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "release": "2.58.262",
+   "ref": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md#sha256=08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+   "artifact_path": "plans/features/speech-applicability-core-ux-01/evidence/release-2.58.262/deploy-2.58.262.md",
+   "artifact_sha256": "08664736eee24fcf01863c82f2726a11d580be1831fa1ec0b8a7902f1275b6af",
+   "observation": "Фактический прод 2.58.262 @ c0db22aa9: deployed_sha = фактический HEAD c0db22aa9, product tip 9d592ac6f, дельта tip→HEAD 0 файлов, healthz 2.58.262 из трёх источников, unit active NRestarts=0 (deploy-2.58.262.md §Identity/§Version). FTS-фикс выложен раньше в 2.58.261 @ f0dc7d878 и проверен на проде (postdeploy-2.58.261.md: orphan 20→0, integrity ok); файлы FTS (manage.py, services/database.py, services/memory_rebuild.py, services/dossier_rebuild_jobs.py, tests/test_fts_index_integrity_floor.py) побайтово равны в f0dc7d878 и c0db22aa9 — git diff между этими коммитами затрагивает только APP_VERSION в config/settings.py, поэтому выложенный коммит содержит проверенный FTS-код."
+  }
+ ]
 }

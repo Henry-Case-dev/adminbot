@@ -728,6 +728,7 @@
     }
   ],
   "version": "2.58.230",
+  "delivery_kind": "deployment",
   "release": {
     "version": "2.58.230",
     "branch": "release/p0-embed-503-failover-2.58.230",
