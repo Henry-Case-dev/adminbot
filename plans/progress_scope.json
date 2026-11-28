@@ -6571,6 +6571,16 @@
                 "evidence_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304#RV-S7-04"
               }
             ]
+          },
+          {
+            "candidate": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+            "review_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+            "reviewer_session": "ses_dded1c480ffePyF9oP95oU5OA2",
+            "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b",
+            "verdict": "Approved",
+            "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
+            "scope": "FCT-S7-ACCEPT harness corrective (RV-S7-01..08 fixed) vs base c3c0e1cb3",
+            "blocking_findings": []
           }
         ],
         "last_verdict": "APPROVED_FOR_RELEASE",

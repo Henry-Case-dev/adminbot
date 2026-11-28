@@ -319,7 +319,24 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -328,7 +345,8 @@
           "sufficiency": "partial",
           "delta": "FC-03.1 ограничивает лексику предфильтром кандидатов, но не требует проверки смысла на уровне итогового вердикта по реальным инцидентам; здесь это end-to-end критерий."
         }
-      ]
+      ],
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "MAN-FCT-10",
@@ -1197,7 +1215,25 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "MAN-FCT-36",
@@ -1213,7 +1249,25 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "MAN-FCT-37",
@@ -1852,8 +1906,25 @@
       "acceptance": "На изображении о тестостероне найденный Reddit-материал о датировке фотографии помечается off-topic и не попадает ни в evidence, ни в ссылки публичного ответа.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
       "current_task_line": 10780,
       "covered_by": [
         {
@@ -1870,7 +1941,8 @@
           "sufficiency": "partial",
           "delta": "FC-06.3 — узкое правило про Reddit в публикации; в карте PENDING."
         }
-      ]
+      ],
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00043",
@@ -1884,8 +1956,25 @@
       "acceptance": "Составная новость из шести существенных частей (4 подтверждены, 2 не проверены) даёт честный per-claim coverage и ограниченный вывод без сведения к общему «данных недостаточно» и без ложного mixed.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
       "current_task_line": 10781,
       "covered_by": [
         {
@@ -1902,7 +1991,8 @@
           "sufficiency": "partial",
           "delta": "C4.6 требует mixed только при реальных подтверждениях и опровержениях."
         }
-      ]
+      ],
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00044",
@@ -5314,8 +5404,26 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10956
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10956,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00219",
@@ -5329,9 +5437,27 @@
       "acceptance": "Сценарий §5.2 воспроизведён на свежем кандидате через настоящие входы: Тот же пост без изображения → проверка текста не ухудшается.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10957
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10957,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00220",
@@ -5345,9 +5471,27 @@
       "acceptance": "Сценарий §5.3 воспроизведён на свежем кандидате через настоящие входы: Тот же пост с неисправным OCR → `media_partial` только у календаря; основная атрибуция проверяется.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10958
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10958,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00221",
@@ -5361,9 +5505,27 @@
       "acceptance": "Сценарий §5.4 воспроизведён на свежем кандидате через настоящие входы: Тот же тезис другими словами, без буквального совпадения «перенести новогодние каникулы» → релевантная выдача находится через семантику.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10959
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10959,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00222",
@@ -5377,9 +5539,27 @@
       "acceptance": "Сценарий §5.5 воспроизведён на свежем кандидате через настоящие входы: В чате пользователь с ником «Миронов» → внешняя публичная сущность не сливается с ним.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10960
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10960,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00223",
@@ -5393,9 +5573,27 @@
       "acceptance": "Сценарий §5.6 воспроизведён на свежем кандидате через настоящие входы: Правдивая новость с единственным качественным первичным документом → `supported`, не ложное «недостаточно независимых источников».",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10961
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10961,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00224",
@@ -5409,9 +5607,27 @@
       "acceptance": "Сценарий §5.7 воспроизведён на свежем кандидате через настоящие входы: Несколько перепечаток одного агентства → не объявлять независимыми свидетельствами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10962
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10962,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00225",
@@ -5425,9 +5641,27 @@
       "acceptance": "Сценарий §5.8 воспроизведён на свежем кандидате через настоящие входы: Источник с одинаковыми именем и числами, но другой темой (курсы валют) → `unrelated`, не `supports/qualifies`.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10963
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10963,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00226",
@@ -5441,9 +5675,27 @@
       "acceptance": "Сценарий §5.9 воспроизведён на свежем кандидате через настоящие входы: Источник с правильным тезисом, но другой терминологией/языком → релевантность не теряется из-за отсутствия overlap.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10964
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10964,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00227",
@@ -5457,9 +5709,27 @@
       "acceptance": "Сценарий §5.10 воспроизведён на свежем кандидате через настоящие входы: Изображение о тестостероне, найденная статья Reddit об атрибуции фотографии → off-topic, не в блоке доказательств.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10965
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10965,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00228",
@@ -5473,9 +5743,27 @@
       "acceptance": "Сценарий §5.11 воспроизведён на свежем кандидате через настоящие входы: Число с иной единицей/масштабом/периодом → не подтверждается случайным числовым совпадением.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10966
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10966,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00229",
@@ -5489,9 +5777,27 @@
       "acceptance": "Сценарий §5.12 воспроизведён на свежем кандидате через настоящие входы: Причинное утверждение vs корреляция → косвенная корреляция не доказывает причинность.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10967
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10967,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00230",
@@ -5505,9 +5811,27 @@
       "acceptance": "Сценарий §5.13 воспроизведён на свежем кандидате через настоящие входы: Сложная новость минимум 6 независимых частей, из них 4 подтверждены, 2 не проверены → честное per-claim coverage и ограниченный вывод.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10968
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10968,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00231",
@@ -5521,9 +5845,27 @@
       "acceptance": "Сценарий §5.14 воспроизведён на свежем кандидате через настоящие входы: Одна часть опровергнута, остальные unknown → не автоматический `mixed`.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10969
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10969,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00232",
@@ -5537,9 +5879,27 @@
       "acceptance": "Сценарий §5.15 воспроизведён на свежем кандидате через настоящие входы: Есть сильные подтверждения и опровержения разных существенных частей → корректное `mixed` с привязкой.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10970
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10970,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00233",
@@ -5553,9 +5913,27 @@
       "acceptance": "Сценарий §5.16 воспроизведён на свежем кандидате через настоящие входы: Сначала найден неподходящий сниппет, после уточнения — первоисточник → отсутствие преждевременного «нет данных».",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10971
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10971,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00234",
@@ -5569,9 +5947,27 @@
       "acceptance": "Сценарий §5.17 воспроизведён на свежем кандидате через настоящие входы: Провайдер вернул пусто, второй провайдер нашёл материал → корректный каскад и trace.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10972
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10972,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00235",
@@ -5585,9 +5981,27 @@
       "acceptance": "Сценарий §5.18 воспроизведён на свежем кандидате через настоящие входы: Провайдер/страница упали, бюджет кончился → технический/partial, без ложного `insufficient_evidence` как доказательной оценки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10973
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10973,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00236",
@@ -5601,9 +6015,27 @@
       "acceptance": "Сценарий §5.19 воспроизведён на свежем кандидате через настоящие входы: У провайдера отсутствует дата → `unknown`, без подмены датой поиска/чата.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10974
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10974,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00237",
@@ -5618,8 +6050,26 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10975
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10975,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00238",
@@ -5633,9 +6083,27 @@
       "acceptance": "Сценарий §5.21 воспроизведён на свежем кандидате через настоящие входы: Проверка математического утверждения без веб-URL → корректный проверяемый логический вывод, не фиктивная ссылка.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10976
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10976,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00239",
@@ -5649,9 +6117,27 @@
       "acceptance": "Сценарий §5.22 воспроизведён на свежем кандидате через настоящие входы: Явная команда `фактчек` Reply на мем/иронию → смысловое разрешение цели, отсутствие автоматического научного claim из шутки.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10977
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10977,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00240",
@@ -5665,9 +6151,27 @@
       "acceptance": "Сценарий §5.23 воспроизведён на свежем кандидате через настоящие входы: Проверка новости через Reply на комментарий к старому видео → исходный предмет найден с помощью контекста без нового regex-триггера.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10978
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10978,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00241",
@@ -5681,9 +6185,27 @@
       "acceptance": "Сценарий §5.24 воспроизведён на свежем кандидате через настоящие входы: Forward + caption + несколько изображений + разные авторы → корректные якоря и отсутствие объединения чужих тезисов.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10979
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10979,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00242",
@@ -5698,8 +6220,26 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10980
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10980,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00243",
@@ -5714,8 +6254,26 @@
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10981
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 harness does not prove this requirement: it stays PENDING for the reason the independent review named (live provider, prose, FCT-113 dependency, regression breadth or process)."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10981,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00244",
@@ -5729,9 +6287,27 @@
       "acceptance": "Сценарий §5.27 воспроизведён на свежем кандидате через настоящие входы: Проверка сохранённого response текста фактически отправленного Telegram/тест-боту; ссылок вне EvidenceMap нет; OCR/JSON/technical не протекают.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10982
+      "status": "READY_FOR_LIVE",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "The deterministic part (links subset of the evidence map) is covered; the actual Telegram send must be confirmed after deployment."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10982,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00245",
@@ -5745,9 +6321,27 @@
       "acceptance": "Сценарий §5.28 воспроизведён на свежем кандидате через настоящие входы: Повтор и конкуренция: два пользователя одновременно проверяют разные посты; нет смешения контекстов и evidence.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10983
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10983,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00246",
@@ -5761,9 +6355,27 @@
       "acceptance": "Сценарий §5.29 воспроизведён на свежем кандидате через настоящие входы: Технический guard: SSRF/prompt-injection/malicious HTML — внешняя страница не меняет роль модели и её доступы.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10984
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10984,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00247",
@@ -5777,9 +6389,27 @@
       "acceptance": "Сценарий §5.30 воспроизведён на свежем кандидате через настоящие входы: Деформация тестов: Reviewer делает mutation-проверку, при которой неверный источник/подменённое `supports`/отсутствие даты/удалённый ключ изменяют ожидаемый исход; искусственно «всегда insufficient» не считается успешным решением.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 10985
+      "status": "REVIEW",
+      "evidence": [
+        {
+          "type": "test",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md",
+          "artifact_sha256": "c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/implementation.md sha256=c90c2fea560c12900ff6380cc085e59b7d379929fcb8ef4891d74f17c2ad6ec1",
+          "observation": "S7 scenario covers this requirement deterministically through real pipeline stages (run_factcheck, SearchAggregator, concurrency pool) with the external boundaries stubbed only."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "57ba095b578f2f3f2f6426436d5d17e4e26f4cae",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md",
+          "artifact_sha256": "e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r2.md#sha256=e5eb18d465d5c5684d5d71e42c6f07394df96e526885b7cb3ed613765e1fda7e",
+          "observation": "Independent re-review APPROVED_FOR_RELEASE_PREPARATION: all eight findings verified, the reviewer's own mutations A, B and a new D in an untouched area fail on the right scenario, live tests are executable, numbers reproduce; non-blocking notes recorded in the backlog."
+        }
+      ],
+      "current_task_line": 10985,
+      "next_execution": "S7 harness verified at 57ba095b5; the remaining gap is the live/regression part named in the review"
     },
     {
       "source_id": "L00253",
