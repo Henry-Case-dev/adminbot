@@ -1,3 +1,7 @@
+# STALE — исторический документ (25.10.2026, paused_by_owner).
+# Не является текущим состоянием: актуальный чекпоинт — plans/workflow_state.md, очередь — plans/progress_scope.json.
+# Оставлен только для истории ссылок; решения отсюда не применять.
+
 # Runtime Task — P0 speech corrective (root chat 25.10.2026)
 
 Status: **paused_by_owner** (16:18 +12). No new agent dispatch; resume only by owner command.
