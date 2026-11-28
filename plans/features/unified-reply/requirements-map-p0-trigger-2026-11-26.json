@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-26-p0-direct-trigger-l1-media.md",
  "source_sha256": "528eac7f41c79373676df80f4b4dc32ddf7d4fb9d3ccf3debe9b2f731a2275b2",
  "candidate_commit": "",
- "deployed_commit": "",
+ "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
  "strict_evidence": true,
  "slice_graph_path": "",
  "epic": "UNIFIED-REPLY",
@@ -462,7 +462,7 @@
    "acceptance": "При доставке `reply_to_message_id` определяется фактическим смыслом ответа, а не автоматически событием, запустившим генерацию, последним сообщением окна или последним обработанным медиаматериалом; ответ не привязывается к сообщению, к которому его содержание не относится. Инициативность сохраняется: пересылки не исключаются из Observer, естественные комментарии к чужим сообщениям и ответ на несколько связанных сообщений остаются возможными. Проверка: детерминированный кейс с разными изображениями и аудио в окне — выбранная цель совпадает с предметом ответа.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
@@ -512,6 +512,25 @@
      "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
      "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
      "covers_row_acceptance": true
+    },
+    {
+     "type": "deploy",
+     "release": "2.58.275",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+     "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "ref": "release-2.58.275/deploy-2.58.275.md#sha256=82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "observation": "Выложен точный `8daef97c8` как 2.58.275 (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат dry-run rc 0): `/healthz` 200 локально и публично с `version=2.58.275`; identity HEAD==deployed, dirty_tracked=0, один процесс; unit `admin_bot` active, NRestarts=0; схема `user_version=50`/quick_check ok, DDL 0 (снимок до == после); settings 558 строк сохранены (штатно мигрирована ровно одна строка `prompts.direct_l1_planner_system_prompt` R3→R4, prompts 29/0 пустых); effective-канон sha12 64a80fb8c4ff == код (R4 present, R3/сужение R3 отсутствуют); журнал: 0 CRITICAL/SQL/402-403/DIRECT_ERRORS (единственный traceback — внешний LLM-обрыв truncated_reasoning, 76 таких же за 24 ч до выката); 43G свободно; SHA256SUMS релиза 39/39. P0T-scope в выложенном дереве побайтово равен ревьюированному кандидату (assembly §3: `git diff 1353a5131 HEAD -- services/chat_prompts.py services/direct_chat_service.py services/direct_l1.py services/prompt_migrations.py services/prompt_registry.py tests/test_p0t_reply_target.py` пусто; raw/manifest-predeploy.txt: p0t_code=cb387ee88, p0t_tip=65607f1a7, merge_p0t_r2=5c16e8e73, p0t_scope_identical_to_candidate=True)."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/assembly.md",
+     "artifact_sha256": "c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "ref": "release-2.58.275/assembly.md §3 (побайтовая идентичность кандидатов)#sha256=c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "observation": "Сверка байтов выложенного дерева с ревьюированными кандидатами: P0T-scope в выложенном дереве побайтово равен ревьюированному кандидату (assembly §3: `git diff 1353a5131 HEAD -- services/chat_prompts.py services/direct_chat_service.py services/direct_l1.py services/prompt_migrations.py services/prompt_registry.py tests/test_p0t_reply_target.py` пусто; raw/manifest-predeploy.txt: p0t_code=cb387ee88, p0t_tip=65607f1a7, merge_p0t_r2=5c16e8e73, p0t_scope_identical_to_candidate=True). Поэтому evidence, полученное на кандидате, относится к тем же байтам, что и прод."
     }
    ],
    "note": "Доставка/привязка ответа; принадлежность расшифровок — строка P0T-MEDIA-01 карты semantic routing.",
@@ -522,7 +541,12 @@
    "delta_neighbors": [
     "P0T-MEDIA-01"
    ],
-   "evidence_note": "Инженерная часть закрыта и выложена в 2.58.275 @ 8daef97c8 (канон R4 l1-planner-delivery-scope, sha12 64a80fb8c4ff активен в коде и в применённой настройке; predeploy-блокеры F-275-01/02 закрыты адресным ре-ревью r2). Строка остаётся REVIEW, а не VERIFIED: фактический выбор моделью цели reply в живом много-медиа ходе недетерминирован и не проверялся — это live-only наблюдение при естественном использовании (live_required=false, деплой не блокирует). Предыдущая медиа-диагностика (C3-якорь корректен, phantom-intent исправлен и выложен) сохраняется как контекст, не как доказательство этой строки."
+   "evidence_note": "Инженерная часть закрыта и выложена в 2.58.275 @ 8daef97c8 (канон R4 l1-planner-delivery-scope, sha12 64a80fb8c4ff активен в коде и в применённой настройке; P0T-scope байт-в-байт равен кандидату; F-275-01/02 закрыты адресным ре-ревью r2). Строка VERIFIED по явному условию reviewer r1; единственное ограничение — живой выбор модели, который по контракту строки (live_required=false) наблюдения не требует.",
+   "status_note": "Закрыта на выложенном 2.58.275 @ 8daef97c8. Условие закрытия reviewer r1 («оставить PENDING до записи релизного evidence: exact candidate + effective-канон l1-planner-delivery-scope / 64a80fb8c4ff после выката») выполнено: deploy evidence добавлен, канон R4 активен в коде и в применённой настройке. Детерминированная часть acceptance подтверждена (`test_plan_target_photo_in_audio_window` и 15 кейсов: цель из плана, fail-soft, паритет None/fallback, `[msg:id]` в контексте), мутации RED. Живой выбор моделью цели в много-медиа ходе не наблюдался — reviewer и deploy §6 прямо фиксируют его как не-блокер при `live_required=false`.",
+   "known_limitations_2026_11_29": [
+    "Фактический выбор моделью цели reply в живом много-медиа ходе недетерминирован и не наблюдался (детерминированно проверено исполнение подставленного решения); reviewer r1 и deploy-2.58.275 §6 фиксируют это как не-блокер при live_required=false.",
+    "R1-01 закрыт release-preparation коммитом (service-level кейс проброса with_ids), R1-03/R1-05 остаются наблюдениями/backlog не по acceptance этой строки."
+   ]
   }
  ],
  "items": [
@@ -1096,5 +1120,88 @@
    "status": "PENDING",
    "evidence": []
   }
- ]
+ ],
+ "deployed_version": "2.58.275",
+ "release_branch": "release/2.58.275",
+ "binding_2026_11_29_release_2_58_275": {
+  "at": "2026-11-29",
+  "release": "2.58.275",
+  "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+  "deployed_version": "2.58.275",
+  "tree": "087b8888614fff3b3fb6f4027f66230d193fd579",
+  "branch": "release/2.58.275",
+  "previous_deployed": "(шапка карты не имела привязки: candidate_commit/deployed_commit были пустыми)",
+  "candidate": {
+   "code": "cb387ee8846d733e2505870e0b364be7ef260ed1",
+   "tip": "65607f1a7b97d113de53c8bd17b963794f07a68e",
+   "role": "P0T-REPLY-01 (release-preparation tip; merge_p0t_r2=5c16e8e73)",
+   "bytes_in_release": "p0t_scope_identical_to_candidate=True (raw/manifest-predeploy.txt), assembly §3"
+  },
+  "ancestry_check": {
+   "cb387ee88": "ancestor of 8daef97c8: yes",
+   "65607f1a7": "ancestor of 8daef97c8: yes",
+   "8daef97c8": "deployed tip (release/2.58.275)"
+  },
+  "review": {
+   "r1": {
+    "path": "plans/features/unified-reply/evidence/p0t-reply-01-2026-11-28/review-r1.md",
+    "sha256": "6a8716cefdf89d723161af0cfd95f026ac075afb9f3e03458e36d9ac610a9269",
+    "verdict": "APPROVED_FOR_RELEASE_PREPARATION"
+   },
+   "r2": {
+    "path": "plans/features/unified-reply/evidence/p0t-reply-01-2026-11-28/review-r2.md",
+    "sha256": "007c030d3107137275c90eae9e2b0f3bf2c04c15eeec6d4a014c91ceca9ae9d5",
+    "verdict": "APPROVED_FOR_RELEASE_PREPARATION"
+   }
+  },
+  "changed_rows": {
+   "P0T-REPLY-01": "REVIEW→VERIFIED"
+  },
+  "promotion_basis": "reviewer r1 прямо назвал условие закрытия строки: запись релизного evidence (exact candidate + effective-канон) после выката; при этом live-наблюдение много-медиа выбора — не блокер (live_required=false). Deploy evidence добавлен (deploy-2.58.275.md + assembly §3), канон R4 подтверждён в проде. Новых циклов ревью не запускалось.",
+  "limitations": [
+   "Фактический выбор моделью цели reply в живом много-медиа ходе недетерминирован и не наблюдался (детерминированно проверено исполнение подставленного решения); reviewer r1 и deploy-2.58.275 §6 фиксируют это как не-блокер при live_required=false.",
+   "R1-01 закрыт release-preparation коммитом (service-level кейс проброса with_ids), R1-03/R1-05 остаются наблюдениями/backlog не по acceptance этой строки."
+  ],
+  "not_claimed": [
+   "Не заявляется живой выбор цели моделью в много-медиа ходе.",
+   "Не заявляется deploy-stage approval на 8daef97c8: ревью проведено на cb387ee88/65607f1a7, байтовая идентичность зафиксирована assembly §3.",
+   "Статусы остальных строк P0-TRIGGER не менялись (10 VERIFIED остаются на собственных привязках)."
+  ],
+  "gate": {
+   "requested": {
+    "command": "python C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/unified-reply/requirements-map-p0-trigger-2026-11-26.json --stage review --repo C:\\Code\\Python\\adminbot",
+    "rc": 1,
+    "summary": "stage=review inventory=38 manual=11 scoped=11 errors=3",
+    "before_this_binding": 4,
+    "note": "Остаток — только легаси формы вызова: `review stage requires --slice`, `candidate mismatch` (--candidate не передан), `candidate: not a Git commit hash` (map-level candidate_commit пуст). P0T-REPLY-01 ошибок не даёт."
+   },
+   "slice_p0_trigger": {
+    "command": "... check --stage review --slice P0-TRIGGER --candidate 8daef97c8... --repo ...",
+    "rc": 1,
+    "summary": "stage=review inventory=38 manual=11 scoped=11 errors=11",
+    "note": "1 — candidate mismatch (map candidate пуст); 10 — строки P0T-*, закрытые на 2.58.248 deploy-evidence без candidate_commit, законно не привязаны к 2.58.275. P0T-REPLY-01 проходит (в FAIL отсутствует)."
+   }
+  }
+ },
+ "counts_2026_11_29_release_2_58_275": {
+  "recorded_at": "2026-11-29",
+  "total": 11,
+  "before": {
+   "VERIFIED": 10,
+   "REVIEW": 1,
+   "PENDING": 0,
+   "READY_FOR_LIVE": 0
+  },
+  "after": {
+   "VERIFIED": 11,
+   "REVIEW": 0,
+   "PENDING": 0,
+   "READY_FOR_LIVE": 0
+  },
+  "changed_rows": {
+   "P0T-REPLY-01": "REVIEW→VERIFIED"
+  },
+  "why": "Строка закрыта по явному условию reviewer r1 (релизный evidence + effective-канон) и детерминированной приёмке; живой выбор модели — не блокер при live_required=false. Остальные 10 строк не менялись.",
+  "note": "items (38) — все context и в счёт required не входят; additional_requirements (11) — все required."
+ }
 }

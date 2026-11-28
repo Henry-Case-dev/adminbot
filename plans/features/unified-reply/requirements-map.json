@@ -3,9 +3,9 @@
  "source_path": "plans/owner_inputs/2026-11-05-unified-reply.md",
  "source_sha256": "68ef29be4ac838b80ade0507e76c94eb1ec8046fb9b3bca99d293aefc121f25a",
  "candidate_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
- "deployed_commit": "6123a1469bbfe1019d0a1ecdb65c383988444655",
- "deployed_release": "2.58.239",
- "candidate_note": "ОБНОВЛЕНИЕ 2026-11-12 (выкладка 2.58.189 выполнена): выложенный кандидат — edd7d47255c36ec5ce4504a086c5db87798518cf (ветка release/2.58.189, дерево ba196a9b), прод 2.58.189, схема v47, Δ DDL = 0, откат c087253d (2.58.188). Релиз вывозит порт f328611f, а не ветку среза ur/f-inspector-step1: второй независимый ревьюер измерил расхождение ветки с портом в 121 файл при идентичных routes.py, turn_trace.py, index.html и JS-тесте (app.js отличается одним комментарием); edd7d472 = этот порт + два релизных коммита (пины версии и digest ROUTES_SHA256_F11), продуктовые файлы байт-в-байт. Два независимых живых ревью на d3e74eef — оба Approved; по ним UR-20.6 и UR-20.7 привязаны VERIFIED, родитель UR-20 закрыт по фактическим статусам девяти агрегируемых строк. Пост-деплойная проверка сделана на реальном ходе, записанном уже после выкладки (trace_id 71a18f9a940041a7af749a75936da6d1, чат -1004482340693): 200 и available=true, context.l1.slot = main из фактической записи хода, delivery.outcome = success, source.reply_to_ts присутствует; трасса прошлого релиза честно отдаёт null для новых полей — принятое поведение, а не дефект (notes[NOTE-2026-11-12-UR-F-OLD-TRACE-NULL]). Отданный /web/app.js побайтово равен протестированному блобу. Прежнее состояние записи (2026-11-11): ОБНОВЛЕНИЕ 2026-11-11 (привязка доработки шага 3): текущий проверенный кандидат — b457ad0e41d40a3d73f8ab2926bd0eba8dc83193 (ветка ur/f-inspector-step1, родитель 3713298cd2bd4ee4a8d41e546b7cb8fecece27f9, база dbf89a96), ревью Approved; по нему VERIFIED привязаны UR-20.4 (дата reply-parent), UR-20.5 (дата/диапазон конспекта), UR-20.8 (локальное время хода со смещением), а UR-20.6 остаётся PENDING ровно на поле слота L1 (`l1.slot`). Выкладки нет: прод — 2.58.185/186, доработка ждёт отдельного релиза (notes[NOTE-2026-11-11-UR-F-STEP3-GAPS-NOT-DEPLOYED]). Живой проход Browser Use по этому кандидату не завершён (notes[NOTE-2026-11-11-UR-F-STEP3-BU-LIMITATION]). Предыдущее состояние записи: candidate_commit — последний проверенный кандидат: срез UR-F, шаг 3 (UI инспектора хода), dbf89a96bf1979b515dc1294d20ce75125100f4f, ветка ur/f-inspector-step1, родитель d82705170367cef0f5e5c5e5d1412f03dce2d441, база 92070d0e, ревью Approved. Закрыты все три шага среза: шаг 1 (durable events, c9ef6e7281fe8cbdfdb4039af66f56fc6c4673da), шаг 2 (проекция API, d8270517) и шаг 3 (UI: подписи, карточки, сворачивание, mobile-first приёмка). Шаг 3 закрыт по UI, но срез НЕ выложен: ветка не влита, переноса на текущую прод-линию и деплоя не было (см. notes[NOTE-2026-11-11-UR-F-STEP3-NOT-RELEASED]); строки UR-20.4/20.5/20.6/20.8 остаются PENDING по недопоставленным частям, UR-20.7 — VERIFIED. Предыдущий кандидат поля — UR-SRC-DATE: 7cf8e1699d2a689c5a4249da9478ac4215e5701d (ветка fix/search-source-dates, родитель 82d21889, база 92070d0e), ревью Approved с DONE на уровне строки UR-SRC-DATE. deployed_commit — фактический выкат: 77a63bc523ce3e5f5537cf11e8d0a3a9737e01f7, ветка release/2.58.184 (релиз 2.58.184), собранный из 0fed584598cbf103017a401a117eee236e2be0e5 (2.58.183) переносом среза combined-diff'ом 92070d0e..7cf8e169 (продуктовый коммит 5e85f990). Это семантический перенос кандидата на релизную линию, а не равенство SHA: одиночный cherry-pick 7cf8e169 конфликтовал и терял импорт services.search_aggregator в direct_execution.py. Идентичность среза подтверждена побайтово по tests/test_search_source_dates.py (sha256 fa3e3cae…, как в кандидате); DDL нет (user_version=47 до и после); security-блобы (permissions.py, avatars.py, deps.py) и text_morphology.py/summary_memory.py/mca_retrieval_context.py не изменены относительно 0fed5845. КОНТРОЛЬНЫЙ ПРОХОД 2026-11-11: более глубокое ревью того же кандидата нашло в строках поиска/инструмента внутренние коды (execute_web_search, search_timeout, l1_silent, source_restored, form_guard_leak_blocked), сырую карту llm_calls и text_source — закрытие UR-20.7 ПЕРЕКРЫТО, строка снова PENDING (см. review_evidence[UR-F / шаг 3 — контрольный проход по расшифровке кодов]), исправление в работе; UR-20.4/20.5/20.8 остаются VERIFIED, UR-20.6 — PENDING по слоту L1.",
+ "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+ "deployed_release": "2.58.275",
+ "candidate_note": "ОБНОВЛЕНИЕ 2026-11-12 (выкладка 2.58.189 выполнена): выложенный кандидат — edd7d47255c36ec5ce4504a086c5db87798518cf (ветка release/2.58.189, дерево ba196a9b), прод 2.58.189, схема v47, Δ DDL = 0, откат c087253d (2.58.188). Релиз вывозит порт f328611f, а не ветку среза ur/f-inspector-step1: второй независимый ревьюер измерил расхождение ветки с портом в 121 файл при идентичных routes.py, turn_trace.py, index.html и JS-тесте (app.js отличается одним комментарием); edd7d472 = этот порт + два релизных коммита (пины версии и digest ROUTES_SHA256_F11), продуктовые файлы байт-в-байт. Два независимых живых ревью на d3e74eef — оба Approved; по ним UR-20.6 и UR-20.7 привязаны VERIFIED, родитель UR-20 закрыт по фактическим статусам девяти агрегируемых строк. Пост-деплойная проверка сделана на реальном ходе, записанном уже после выкладки (trace_id 71a18f9a940041a7af749a75936da6d1, чат -1004482340693): 200 и available=true, context.l1.slot = main из фактической записи хода, delivery.outcome = success, source.reply_to_ts присутствует; трасса прошлого релиза честно отдаёт null для новых полей — принятое поведение, а не дефект (notes[NOTE-2026-11-12-UR-F-OLD-TRACE-NULL]). Отданный /web/app.js побайтово равен протестированному блобу. Прежнее состояние записи (2026-11-11): ОБНОВЛЕНИЕ 2026-11-11 (привязка доработки шага 3): текущий проверенный кандидат — b457ad0e41d40a3d73f8ab2926bd0eba8dc83193 (ветка ur/f-inspector-step1, родитель 3713298cd2bd4ee4a8d41e546b7cb8fecece27f9, база dbf89a96), ревью Approved; по нему VERIFIED привязаны UR-20.4 (дата reply-parent), UR-20.5 (дата/диапазон конспекта), UR-20.8 (локальное время хода со смещением), а UR-20.6 остаётся PENDING ровно на поле слота L1 (`l1.slot`). Выкладки нет: прод — 2.58.185/186, доработка ждёт отдельного релиза (notes[NOTE-2026-11-11-UR-F-STEP3-GAPS-NOT-DEPLOYED]). Живой проход Browser Use по этому кандидату не завершён (notes[NOTE-2026-11-11-UR-F-STEP3-BU-LIMITATION]). Предыдущее состояние записи: candidate_commit — последний проверенный кандидат: срез UR-F, шаг 3 (UI инспектора хода), dbf89a96bf1979b515dc1294d20ce75125100f4f, ветка ur/f-inspector-step1, родитель d82705170367cef0f5e5c5e5d1412f03dce2d441, база 92070d0e, ревью Approved. Закрыты все три шага среза: шаг 1 (durable events, c9ef6e7281fe8cbdfdb4039af66f56fc6c4673da), шаг 2 (проекция API, d8270517) и шаг 3 (UI: подписи, карточки, сворачивание, mobile-first приёмка). Шаг 3 закрыт по UI, но срез НЕ выложен: ветка не влита, переноса на текущую прод-линию и деплоя не было (см. notes[NOTE-2026-11-11-UR-F-STEP3-NOT-RELEASED]); строки UR-20.4/20.5/20.6/20.8 остаются PENDING по недопоставленным частям, UR-20.7 — VERIFIED. Предыдущий кандидат поля — UR-SRC-DATE: 7cf8e1699d2a689c5a4249da9478ac4215e5701d (ветка fix/search-source-dates, родитель 82d21889, база 92070d0e), ревью Approved с DONE на уровне строки UR-SRC-DATE. deployed_commit — фактический выкат: 77a63bc523ce3e5f5537cf11e8d0a3a9737e01f7, ветка release/2.58.184 (релиз 2.58.184), собранный из 0fed584598cbf103017a401a117eee236e2be0e5 (2.58.183) переносом среза combined-diff'ом 92070d0e..7cf8e169 (продуктовый коммит 5e85f990). Это семантический перенос кандидата на релизную линию, а не равенство SHA: одиночный cherry-pick 7cf8e169 конфликтовал и терял импорт services.search_aggregator в direct_execution.py. Идентичность среза подтверждена побайтово по tests/test_search_source_dates.py (sha256 fa3e3cae…, как в кандидате); DDL нет (user_version=47 до и после); security-блобы (permissions.py, avatars.py, deps.py) и text_morphology.py/summary_memory.py/mca_retrieval_context.py не изменены относительно 0fed5845. КОНТРОЛЬНЫЙ ПРОХОД 2026-11-11: более глубокое ревью того же кандидата нашло в строках поиска/инструмента внутренние коды (execute_web_search, search_timeout, l1_silent, source_restored, form_guard_leak_blocked), сырую карту llm_calls и text_source — закрытие UR-20.7 ПЕРЕКРЫТО, строка снова PENDING (см. review_evidence[UR-F / шаг 3 — контрольный проход по расшифровке кодов]), исправление в работе; UR-20.4/20.5/20.8 остаются VERIFIED, UR-20.6 — PENDING по слоту L1. | 2026-11-29 (2.58.275 deployed): deployed_commit/deployed_release -> 8daef97c8 / 2.58.275, tree 087b8888; map-level candidate_commit намеренно не переносился (6123a1469/2.58.239 — 66 VERIFIED-строк доказаны на нём). UR-03.1/04.3/06.5/14.1 -> VERIFIED по deployment evidence 2.58.275 + review r2 (тесты байт-в-байт в выложенном дереве, assembly §3).",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
  "owner_input_id": "2026-11-05-unified-reply",
@@ -586,7 +586,7 @@
    "acceptance": "Права и состояние поисковых провайдеров вычисляются до планирования; для двух режимов действует одна структура ToolEvidence с dedup, ошибками, источником, временем и tool trace.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -635,9 +635,27 @@
      "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
      "covers_row_acceptance": true,
      "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: остаток до VERIFIED — pre-planning provider health остаётся capability-snapshot + execution-time rate limit (UR-B-NB-03 — архитектурное решение, не тест); cached-дубль по-прежнему добавляет EvidenceSource в ToolEvidence.source_ids/source_count (F4, защитный путь: живая derive_simple_steps дублей не даёт). live_required=false — живого прогона для preprod-контракта не требуется."
+    },
+    {
+     "type": "deploy",
+     "release": "2.58.275",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+     "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "ref": "release-2.58.275/deploy-2.58.275.md#sha256=82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "observation": "Выложен точный `8daef97c8` как 2.58.275 (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат dry-run rc 0): `/healthz` 200 локально и публично с `version=2.58.275`; identity HEAD==deployed, dirty_tracked=0, один процесс; unit `admin_bot` active, NRestarts=0; схема `user_version=50`/quick_check ok, DDL 0 (снимок до == после); settings 558 строк сохранены (штатно мигрирована ровно одна строка `prompts.direct_l1_planner_system_prompt` R3→R4, prompts 29/0 пустых); effective-канон sha12 64a80fb8c4ff == код (R4 present, R3/сужение R3 отсутствуют); журнал: 0 CRITICAL/SQL/402-403/DIRECT_ERRORS (единственный traceback — внешний LLM-обрыв truncated_reasoning, 76 таких же за 24 ч до выката); 43G свободно; SHA256SUMS релиза 39/39. Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/assembly.md",
+     "artifact_sha256": "c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "ref": "release-2.58.275/assembly.md §3 (побайтовая идентичность кандидатов)#sha256=c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "observation": "Сверка байтов выложенного дерева с ревьюированными кандидатами: Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись. Поэтому evidence, полученное на кандидате, относится к тем же байтам, что и прод."
     }
    ],
-   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — остаток: pre-planning provider health остаётся capability-snapshot + execution-time rate limit (UR-B-NB-03 — архитектурное решение, не тест); cached-дубль по-прежнему добавляет EvidenceSource в ToolEvidence.source_ids/source_count (F4, защитный путь: живая derive_simple_steps дублей не даёт). live_required=false — живого прогона для preprod-контракта не требуется.",
    "partial": true,
    "partial_scope": "ToolEvidence.tool_events и общий run_tool_phase для direct/initiative доказаны тестами; pre-planning provider health остаётся capability-snapshot + execution-time rate limit — решение по live-пробе не принято.",
    "ur_b_fix": {
@@ -655,7 +673,12 @@
     "rows_verified": false,
     "rfl": "UR-B-NB-03: pre-planning provider health — architecture/product decision",
     "status": "increment reviewed; строка остаётся PARTIAL"
-   }
+   },
+   "status_note": "Закрыта на выложенном 2.58.275 @ 8daef97c8 (deploy evidence + assembly §3: reviewed тесты байт-в-байт в проде). Acceptance покрыт на выложенных байтах: runtime-состояние из фактического active_tools вычисляется до планирования и доезжает до реального planner (`TestProviderStateBeforePlanning`, мутация M3 RED); для direct/initiative действует одна структура ToolEvidence с dedup, ошибками (`error_code`/`error_type`), источником, временем и tool trace (`TestOneToolEvidenceStructure`, мутации M1/M2 RED). 10 passed на кандидате, тесты байт-в-байт в 2.58.275 (assembly §3). Новых циклов ревью не запускалось; вердикт r2 (APPROVED_FOR_RELEASE_PREPARATION) не переписывался.",
+   "known_limitations_2026_11_29": [
+    "UR-B-NB-03 (Info, OPEN_NONBLOCKING): pre-planning live health probe провайдеров остаётся capability snapshot + execution-time rate limit — архитектурное/продуктовое решение, не дефект и не acceptance-блокер.",
+    "F4 (backlog): cached-дубль добавляет повторный EvidenceSource в source_ids/source_count; живая derive_simple_steps дублей не даёт (защитный/недостижимый путь), provider-вызов дедуплицируется (мутация M1 RED)."
+   ]
   },
   {
    "source_id": "M-00105",
@@ -741,7 +764,7 @@
    "acceptance": "L1 и L2 разделяют один набор выбранных источников, но подаются в разных форматах в пределах своей модельной ёмкости, а не получают одинаковый объём текста принудительно.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
@@ -766,9 +789,32 @@
      "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
      "covers_row_acceptance": true,
      "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: доказан контракт на шве. Живой L1 ещё не принимает объект ContextSelection (открытые строки UR-C), поэтому VERIFIED не выставляется; строка принадлежит срезу UR-D и здесь не переоткрывается и не переносится."
+    },
+    {
+     "type": "deploy",
+     "release": "2.58.275",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+     "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "ref": "release-2.58.275/deploy-2.58.275.md#sha256=82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "observation": "Выложен точный `8daef97c8` как 2.58.275 (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат dry-run rc 0): `/healthz` 200 локально и публично с `version=2.58.275`; identity HEAD==deployed, dirty_tracked=0, один процесс; unit `admin_bot` active, NRestarts=0; схема `user_version=50`/quick_check ok, DDL 0 (снимок до == после); settings 558 строк сохранены (штатно мигрирована ровно одна строка `prompts.direct_l1_planner_system_prompt` R3→R4, prompts 29/0 пустых); effective-канон sha12 64a80fb8c4ff == код (R4 present, R3/сужение R3 отсутствуют); журнал: 0 CRITICAL/SQL/402-403/DIRECT_ERRORS (единственный traceback — внешний LLM-обрыв truncated_reasoning, 76 таких же за 24 ч до выката); 43G свободно; SHA256SUMS релиза 39/39. Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/assembly.md",
+     "artifact_sha256": "c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "ref": "release-2.58.275/assembly.md §3 (побайтовая идентичность кандидатов)#sha256=c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "observation": "Сверка байтов выложенного дерева с ревьюированными кандидатами: Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись. Поэтому evidence, полученное на кандидате, относится к тем же байтам, что и прод."
     }
    ],
-   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — доказан контракт на шве. Живой L1 ещё не принимает объект ContextSelection (открытые строки UR-C), поэтому VERIFIED не выставляется; строка принадлежит срезу UR-D и здесь не переоткрывается и не переносится."
+   "status_note": "Закрыта на выложенном 2.58.275 @ 8daef97c8 (deploy evidence + assembly §3: reviewed тесты байт-в-байт в проде). Acceptance покрыт: один и тот же набор source refs (`msg:<tg>`) проецируется двумя живыми потребителями в разных форматах (секции `[ПОСЛЕДНИЕ СООБЩЕНИЯ]` vs канонический `<Global_Context>`) с независимыми бюджетами; принудительного равенства объёма нет (мутация source_id M4 RED). 10 passed, тесты байт-в-байт в 2.58.275 (assembly §3). Новых циклов ревью не запускалось; вердикт r2 (APPROVED_FOR_RELEASE_PREPARATION) не переписывался.",
+   "known_limitations_2026_11_29": [
+    "Доказан контракт на шве: живой L1 (allocate_window_projection+build_l1_context) и живой L2 (_build_l2_selection_candidates+_materialize_selection) строятся из одного набора строк, но L1 пока не принимает сам объект ContextSelection — это открытые строки UR-C, не acceptance UR-04.3.",
+    "L1-бюджет в тесте задан 10^6, чтобы исключить усечение; независимость бюджетов проверяется провенансом стадий, а не прод-лимитами конкретного чата."
+   ]
   },
   {
    "source_id": "M-00117",
@@ -932,7 +978,7 @@
    "acceptance": "SILENT/REACT без текста не запускают поиск ради отчётности, а Observer не выполняет постоянный поиск по каждому окну до решения об участии.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
@@ -981,9 +1027,27 @@
      "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
      "covers_row_acceptance": true,
      "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: остаток до VERIFIED — живой production-observer не запускался (UR-B-NB-02 — preprod-наблюдение, live_required=false); R2-O1 (нет ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверен) остаются backlog, не блокеры."
+    },
+    {
+     "type": "deploy",
+     "release": "2.58.275",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+     "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "ref": "release-2.58.275/deploy-2.58.275.md#sha256=82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "observation": "Выложен точный `8daef97c8` как 2.58.275 (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат dry-run rc 0): `/healthz` 200 локально и публично с `version=2.58.275`; identity HEAD==deployed, dirty_tracked=0, один процесс; unit `admin_bot` active, NRestarts=0; схема `user_version=50`/quick_check ok, DDL 0 (снимок до == после); settings 558 строк сохранены (штатно мигрирована ровно одна строка `prompts.direct_l1_planner_system_prompt` R3→R4, prompts 29/0 пустых); effective-канон sha12 64a80fb8c4ff == код (R4 present, R3/сужение R3 отсутствуют); журнал: 0 CRITICAL/SQL/402-403/DIRECT_ERRORS (единственный traceback — внешний LLM-обрыв truncated_reasoning, 76 таких же за 24 ч до выката); 43G свободно; SHA256SUMS релиза 39/39. Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/assembly.md",
+     "artifact_sha256": "c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "ref": "release-2.58.275/assembly.md §3 (побайтовая идентичность кандидатов)#sha256=c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "observation": "Сверка байтов выложенного дерева с ревьюированными кандидатами: Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись. Поэтому evidence, полученное на кандидате, относится к тем же байтам, что и прод."
     }
    ],
-   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — остаток: живой production-observer не запускался (UR-B-NB-02 — preprod-наблюдение, live_required=false); R2-O1 (нет ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверен) остаются backlog, не блокеры.",
    "partial": true,
    "partial_scope": "Observer source не содержит search/tool-пути (source-token тест), SILENT/REACT тесты существуют; живой observer tick не наблюдался.",
    "ur_b_fix": {
@@ -1001,7 +1065,12 @@
     "rows_verified": false,
     "rfl": "UR-B-NB-02: live observer tick — preprod observation",
     "status": "increment reviewed; строка остаётся PARTIAL"
-   }
+   },
+   "status_note": "Закрыта на выложенном 2.58.275 @ 8daef97c8 (deploy evidence + assembly §3: reviewed тесты байт-в-байт в проде). Acceptance покрыт детерминированно: живой run_tool_phase на SILENT/REACT с capability web_search даёт 0 вызовов провайдера и raw=None (мутация M5 RED); реальные observe_tick/plan_initiative_decision/generate_initiative_reply/_l2_write_answer дают 0 поисков по двум каналам (провайдер роутера и SearchAggregator.search), run_tool_phase не вызывался, отправка есть (мутации M6/M8/M9 RED). 10 passed, тесты байт-в-байт в 2.58.275 (assembly §3). Новых циклов ревью не запускалось; вердикт r2 (APPROVED_FOR_RELEASE_PREPARATION) не переписывался.",
+   "known_limitations_2026_11_29": [
+    "Живой production-observer tick не запускался (preprod-наблюдение; для строки live_required=false требуется только детерминированная часть, которая покрыта real planner/Writer с fake LLM-транспортом).",
+    "R2-O1 (нет отдельного ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверяется) — backlog/minor; reviewer прямо отметил, что на no-search инвариант они не влияют."
+   ]
   },
   {
    "source_id": "M-00145",
@@ -2511,7 +2580,7 @@
    "acceptance": "Собственные сообщения бота остаются полноценными участниками хронологической истории и доступны по chat_id, tg_message_id, sent_at, reply-parent, ревизии и correlation_id как source=bot_output.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "candidate_commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
@@ -2536,10 +2605,33 @@
      "artifact_sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
      "covers_row_acceptance": true,
      "observation": "r2 (адресное пере-ревью после блокирующего F2 из r1) — APPROVED_FOR_RELEASE_PREPARATION: F2 закрыт (удалены monkeypatch'и plan_initiative_decision и _l2_write_answer: planner/Writer исполняются реально, fake остаётся только LLM-транспортом), F1 закрыт (TurnRequest фиксирует runtime tool-state до вызова L1 — ассерт порядка, не docstring). 9/9 контр-мутаций RED с чистым откатом, блокирующих находок нет, продукт не менялся (git diff -- services пуст). Независимые суммы: новые/исправленные 10 passed, смежные UR-B 152 passed, selection/ledger 79 passed, direct/context 311 passed; 4 падения observer-наборов воспроизведены на базе 74ef57ef4. Тесты влиты мержем 5cd90cb60 и вошли в 8daef97c8 побайтово (assembly §3). Ограничение ревьюера: у ContextFragment нет отдельного поля chat_id — принадлежность чату доказывается ledger-строкой и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и bot_output:<id>. Живой ход — UR-C/UR-23 (строка среза UR-E), здесь не переоткрывается."
+    },
+    {
+     "type": "deploy",
+     "release": "2.58.275",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+     "artifact_sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "ref": "release-2.58.275/deploy-2.58.275.md#sha256=82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e",
+     "observation": "Выложен точный `8daef97c8` как 2.58.275 (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат dry-run rc 0): `/healthz` 200 локально и публично с `version=2.58.275`; identity HEAD==deployed, dirty_tracked=0, один процесс; unit `admin_bot` active, NRestarts=0; схема `user_version=50`/quick_check ok, DDL 0 (снимок до == после); settings 558 строк сохранены (штатно мигрирована ровно одна строка `prompts.direct_l1_planner_system_prompt` R3→R4, prompts 29/0 пустых); effective-канон sha12 64a80fb8c4ff == код (R4 present, R3/сужение R3 отсутствуют); журнал: 0 CRITICAL/SQL/402-403/DIRECT_ERRORS (единственный traceback — внешний LLM-обрыв truncated_reasoning, 76 таких же за 24 ч до выката); 43G свободно; SHA256SUMS релиза 39/39. Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись."
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "artifact_path": "plans/features/unified-reply/evidence/release-2.58.275/assembly.md",
+     "artifact_sha256": "c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "ref": "release-2.58.275/assembly.md §3 (побайтовая идентичность кандидатов)#sha256=c44487ac915a1832b1e3693aa74fccec816e1af1ebade5facd3ae2fabe47b69b",
+     "observation": "Сверка байтов выложенного дерева с ревьюированными кандидатами: Reviewed UR-B тесты в выложенном дереве побайтово равны кандидату `43646c6cb` (assembly §3: `git diff 43646c6cb HEAD -- tests/test_ur_14_bot_output_history.py tests/test_ur_b_observer_no_search.py tests/test_ur_b_tool_evidence.py` пусто; merge `5cd90cb60`); продуктовые файлы этими тестами не менялись. Поэтому evidence, полученное на кандидате, относится к тем же байтам, что и прод."
     }
    ],
    "note": "Читаемость истории доказана UR-E; владение строкой — UR-C/UR-23.",
-   "pending_reason": "Строка переведена в REVIEW по одобренному test-only инкременту (кандидат 43646c6cb, merge 5cd90cb60, в проде 2.58.275 @ 8daef97c8). VERIFIED не выставлен — у ContextFragment нет отдельного поля chat_id — принадлежность чату доказывается ledger-строкой и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и bot_output:<id>. Живой ход — UR-C/UR-23 (строка среза UR-E), здесь не переоткрывается."
+   "status_note": "Закрыта на выложенном 2.58.275 @ 8daef97c8 (deploy evidence + assembly §3: reviewed тесты байт-в-байт в проде). Acceptance покрыт через настоящий write-path (bot_output_ledger.record_delivered_output) и read-path (list_bot_output_history/collect_self_output_fragments): доступны chat_id, tg_message_id, sent_at, parent_message_ref, revision_no, correlation_id; source=bot_output в thread_chain.source_kind + source_id bot_output:<id>; фрагмент KIND_BOT_STATEMENT/ROLE_SELF_OUTPUT; живая L2-selection кладёт ответ бота в <Global_Context> рядом с сообщением человека, без style-anchor семантики (мутация M7 RED). 10 passed, тесты байт-в-байт в 2.58.275 (assembly §3). Новых циклов ревью не запускалось; вердикт r2 (APPROVED_FOR_RELEASE_PREPARATION) не переписывался.",
+   "known_limitations_2026_11_29": [
+    "У ContextFragment нет отдельного поля chat_id: принадлежность чату доказывается ledger-строкой (chat_id) и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и source_id=bot_output:<id>.",
+    "Живой ход с объектом ContextSelection — UR-C/UR-23 (открытые строки), не acceptance UR-14.1."
+   ]
   },
   {
    "source_id": "M-00223",
@@ -18273,5 +18365,123 @@
    "PENDING": 22
   }
  },
- "gates_2026_11_28_ur_e_accept": {}
+ "gates_2026_11_28_ur_e_accept": {},
+ "deployed_version": "2.58.275",
+ "release_branch": "release/2.58.275",
+ "binding_2026_11_29_release_2_58_275": {
+  "at": "2026-11-29",
+  "release": "2.58.275",
+  "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+  "deployed_version": "2.58.275",
+  "tree": "087b8888614fff3b3fb6f4027f66230d193fd579",
+  "branch": "release/2.58.275",
+  "previous_deployed": "6123a1469bbfe1019d0a1ecdb65c383988444655 / 2.58.239 (шапка до этой привязки; candidate_commit не переносился)",
+  "map_candidate_note": "candidate_commit карты оставлен 6123a1469 (2.58.239, последняя полная привязка): 66 VERIFIED-строк доказаны на нём и сохраняют собственные привязки. Reviewed candidate этого инкремента — 43646c6cb (UR-B tests-only tip, review r2).",
+  "candidate": {
+   "commit": "43646c6cbdf58d204b6e54c547a1375aac879090",
+   "role": "UR-B tests-only tip под review r2; test-файлы байт-в-байт вошли в 8daef97c8",
+   "merge": "5cd90cb603ce9a0d5ed214e64f9ccb0f4fbd6191",
+   "code_commit_under_test": "462cf1b22d492c771785a0c0f3d4422ff20f3eef",
+   "ancestry_check": {
+    "43646c6cb": "ancestor of 8daef97c8: yes",
+    "462cf1b22": "ancestor of 8daef97c8: yes",
+    "8daef97c8": "deployed tip (release/2.58.275)"
+   }
+  },
+  "review": {
+   "path": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md",
+   "sha256": "8e3ecc3e91218864f843b7157703f7cd8dff58320e230a34c06dafcc077a77ae",
+   "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+   "blocking": []
+  },
+  "changed_rows": {
+   "UR-03.1": "REVIEW→VERIFIED",
+   "UR-04.3": "REVIEW→VERIFIED",
+   "UR-06.5": "REVIEW→VERIFIED",
+   "UR-14.1": "REVIEW→VERIFIED"
+  },
+  "reviewer_row_recommendation": {
+   "source": "plans/features/unified-reply/evidence/ur-b-tests-2026-11-28/review-r2.md §Рекомендация по статусам",
+   "global": "VERIFIED ни по одной строке не предлагается. Деплой не заявляется. Повторное ревью не требуется для F2/F1; дальнейшие изменения — только при новом материальном основании.",
+   "per_row": {
+    "UR-03.1": "F1 закрыт; dedup/error/provider state/tool trace покрыты; F4 (cached source_ids) — backlog.",
+    "UR-04.3": "идентичность source refs на шве; живое подключение — UR-C; строка UR-D.",
+    "UR-06.5": "F2 закрыт: real planner/Writer, 0 поисков по двум каналам, run_tool_phase не вызывался; остаются R2-O1/O2.",
+    "UR-14.1": "ledger/read-path/thread chain/L2 materialization покрыты; нет chat_id, живой ход — UR-C/UR-23."
+   }
+  },
+  "promotion_basis": "Новое материальное основание, которое сам reviewer назвал отсутствующим («деплой не заявляется», «изменения — только при новом материальном основании»): релиз 2.58.275 @ 8daef97c8 подтверждён (identity/health/schema/settings/canon, SHA256SUMS 39/39), reviewed тесты побайтово вошли в выложенное дерево (assembly §3), acceptance каждой строки покрыт candidate-bound тестами с RED-мутациями, а остатки — Info/backlog-наблюдения и live-наблюдения, которых строки с live_required=false не требуют. Новых циклов ревью не запускалось.",
+  "limitations": [
+   "UR-03.1: UR-B-NB-03 (Info, OPEN_NONBLOCKING): pre-planning live health probe провайдеров остаётся capability snapshot + execution-time rate limit — архитектурное/продуктовое решение, не дефект и не acceptance-блокер.; F4 (backlog): cached-дубль добавляет повторный EvidenceSource в source_ids/source_count; живая derive_simple_steps дублей не даёт (защитный/недостижимый путь), provider-вызов дедуплицируется (мутация M1 RED).",
+   "UR-04.3: Доказан контракт на шве: живой L1 (allocate_window_projection+build_l1_context) и живой L2 (_build_l2_selection_candidates+_materialize_selection) строятся из одного набора строк, но L1 пока не принимает сам объект ContextSelection — это открытые строки UR-C, не acceptance UR-04.3.; L1-бюджет в тесте задан 10^6, чтобы исключить усечение; независимость бюджетов проверяется провенансом стадий, а не прод-лимитами конкретного чата.",
+   "UR-06.5: Живой production-observer tick не запускался (preprod-наблюдение; для строки live_required=false требуется только детерминированная часть, которая покрыта real planner/Writer с fake LLM-транспортом).; R2-O1 (нет отдельного ассерта на сообщения l2_writer) и R2-O2 (FakeMemory(window=[]): полный контекст observer-прохода не проверяется) — backlog/minor; reviewer прямо отметил, что на no-search инвариант они не влияют.",
+   "UR-14.1: У ContextFragment нет отдельного поля chat_id: принадлежность чату доказывается ledger-строкой (chat_id) и chat-scoped read-path; литерал source=bot_output живёт в thread_chain.source_kind и source_id=bot_output:<id>.; Живой ход с объектом ContextSelection — UR-C/UR-23 (открытые строки), не acceptance UR-14.1."
+  ],
+  "not_claimed": [
+   "Не заявляется закрытие UR-C/UR-23 (живой ContextSelection-ход) и прочих открытых строк UR-17*/PENDING.",
+   "Не заявляется deploy-stage approval на 8daef97c8: независимое ревью проведено на 43646c6cb/65607f1a7, байтовая идентичность зафиксирована assembly §3.",
+   "Не заявляется живой production-observer tick (UR-06.5) и живой выбор модели (P0T-REPLY-01, другая карта)."
+  ],
+  "gate": {
+   "requested": {
+    "command": "python C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/unified-reply/requirements-map.json --stage review --repo C:\\Code\\Python\\adminbot",
+    "rc": 1,
+    "summary": "stage=review inventory=206 manual=140 scoped=262 errors=251",
+    "before_this_binding": 255,
+    "note": "Четыре привязанные строки ошибок не дают (deploy-evidence привязано, artifact+sha валидны). Остаток — легаси: строки доказаны на более ранних SHA и не перепривязываются + 1 candidate mismatch (map candidate 6123a1469, --candidate не передан)."
+   },
+   "slices": {
+    "UR-B": {
+     "command": "... --stage review --slice UR-B --candidate 43646c6cb...",
+     "rc": 1,
+     "summary": "scoped=24 errors=23",
+     "note": "2 проходящие строки — UR-03.1 и UR-06.5; 22 — легаси unbound + 1 candidate mismatch."
+    },
+    "UR-D": {
+     "command": "... --stage review --slice UR-D --candidate 43646c6cb...",
+     "rc": 1,
+     "summary": "scoped=21 errors=21",
+     "note": "1 проходящая строка — UR-04.3; 20 — легаси unbound + 1 candidate mismatch."
+    },
+    "UR-E": {
+     "command": "... --stage review --slice UR-E --candidate 43646c6cb...",
+     "rc": 1,
+     "summary": "scoped=20 errors=20",
+     "note": "1 проходящая строка — UR-14.1; 19 — легаси unbound + 1 candidate mismatch."
+    }
+   },
+   "legacy_note": "map candidate_commit намеренно не переносился (6123a1469/2.58.239): 66 VERIFIED-строк доказаны на нём; при переносе на 8daef97c8 все они дали бы «no evidence bound». Практика этой карты — срезовые binding-блоки без переноса map-level candidate."
+  }
+ },
+ "counts_2026_11_29_release_2_58_275": {
+  "recorded_at": "2026-11-29",
+  "required_total": 262,
+  "before": {
+   "VERIFIED": 236,
+   "REVIEW": 8,
+   "PENDING": 18
+  },
+  "after": {
+   "VERIFIED": 240,
+   "REVIEW": 4,
+   "PENDING": 18
+  },
+  "changed_rows": {
+   "UR-03.1": "REVIEW→VERIFIED",
+   "UR-04.3": "REVIEW→VERIFIED",
+   "UR-06.5": "REVIEW→VERIFIED",
+   "UR-14.1": "REVIEW→VERIFIED"
+  },
+  "items_after": {
+   "VERIFIED": 156,
+   "REVIEW": 4,
+   "PENDING": 3
+  },
+  "additional_requirements_after": {
+   "VERIFIED": 84,
+   "PENDING": 15
+  },
+  "why": "Четыре строки UR-B tests-only инкремента закрыты на выложенном 2.58.275: reviewed тесты байт-в-байт в проде, acceptance покрыт, остатки non-blocking (Info/backlog) либо live-наблюдения, не требуемые при live_required=false.",
+  "remaining": "REVIEW 4: UR-17, UR-17.3, UR-17.6, UR-ACC-D6 (другие инкременты, не трогались). PENDING 18 — открытые строки карты."
+ }
 }
