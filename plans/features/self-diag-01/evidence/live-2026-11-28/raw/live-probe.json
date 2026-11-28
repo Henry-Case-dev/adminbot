@@ -1,0 +1,559 @@
+{
+ "captured_utc": "2026-11-28T11:07:51Z",
+ "identity": {
+  "git_head": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+  "git_ref": "refs/heads/release/2.58.274",
+  "git_tree": "16d79f701767a932bf942c1b49a21650915559bd",
+  "git_dirty_tracked": "",
+  "manifest": {
+   "deployed_at": "2026-11-28T10:41:12.568353Z",
+   "deployed_sha": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+   "dirty_tracked": false,
+   "effect": "deploy",
+   "previous_sha": "74ef57ef469220627207603ae133da308f37866f",
+   "previous_version": "2.58.273",
+   "release_branch": "release/2.58.274",
+   "schema": 1,
+   "version": "2.58.274"
+  },
+  "unit": "active",
+  "nrestarts": "0",
+  "main_pid": "1335602",
+  "bot_procs": "2",
+  "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.274\"}",
+  "healthz_public": "{\"status\":\"ok\",\"version\":\"2.58.274\"}",
+  "disk": "/dev/vda1        99G   51G   44G  54% /",
+  "app_version": "2.58.274",
+  "admin_user_id_is_default": true
+ },
+ "settings_before": {
+  "rows": 558,
+  "md5": "6f6d6624f5f676a1f26dc4be75128aed",
+  "max_updated_at": "2026-11-27 21:48:55.892740+00:00",
+  "prompt_keys": 29
+ },
+ "http": {
+  "status": {
+   "http": 200,
+   "seconds": 3.21,
+   "bot": {
+    "version": "2.58.274",
+    "uptime_seconds": 1596.0,
+    "started_at": "2026-11-28T10:41:18.177981+00:00"
+   }
+  },
+  "self_diagnosis": {
+   "http": 200,
+   "seconds": 11.59,
+   "bytes": 88784,
+   "available": true,
+   "runtime": {
+    "app_version": "2.58.274",
+    "pid": 1335602,
+    "started_at": "2026-11-28T10:41:18.177981+00:00",
+    "uptime_seconds": 1596,
+    "deployed_sha": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+    "checkout_sha": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+    "runtime_type": "python"
+   },
+   "analytics": {
+    "window_hours": 24,
+    "incidents": {
+     "available": true,
+     "measured": true,
+     "reason": null,
+     "scope": "job_watchdog",
+     "active": 3,
+     "unacknowledged": 3,
+     "in_window": 6,
+     "by_subsystem": [
+      {
+       "subsystem": "qnd.event",
+       "active": 1,
+       "unacknowledged": 1,
+       "repeats": 20,
+       "worst_severity": "ERROR",
+       "last_ts": 1794646159
+      },
+      {
+       "subsystem": "summary",
+       "active": 1,
+       "unacknowledged": 1,
+       "repeats": 3,
+       "worst_severity": "ERROR",
+       "last_ts": 1794468375
+      },
+      {
+       "subsystem": "vision.media",
+       "active": 1,
+       "unacknowledged": 1,
+       "repeats": 12,
+       "worst_severity": "ERROR",
+       "last_ts": 1794598681
+      }
+     ],
+     "errors_by_component": [
+      {
+       "component": "incidents",
+       "errors": 4
+      },
+      {
+       "component": "summary",
+       "errors": 1
+      }
+     ],
+     "source": "mca_incidents+mca_events"
+    },
+    "observed_vs_hypothesis": {
+     "available": true,
+     "measured": false,
+     "reason": "no_diagnostic_runs_in_window",
+     "observed": null,
+     "correlated": null,
+     "not_checked": null,
+     "hypothesis": null,
+     "hypothesis_available": false,
+     "hypothesis_share": null,
+     "note": "no_hypothesis_producer",
+     "runs": 0,
+     "observed_share": null,
+     "source": "mca_events.source_ref_json.claims"
+    },
+    "golden_eval": {
+     "available": false,
+     "measured": false,
+     "reason": "no_golden_run_recorded",
+     "run_ts": null,
+     "case_total": null,
+     "passed": null,
+     "failed": null,
+     "false_diagnosis": null,
+     "false_diagnosis_ids": [],
+     "by_category": null,
+     "code_sha": null,
+     "schema": null
+    },
+    "code_checks": {
+     "available": true,
+     "measured": false,
+     "reason": "no_reads_in_window",
+     "window_hours": 24,
+     "reads": null,
+     "sha_verified_reads": null,
+     "sha_unproven_reads": null,
+     "wrong_sha_reads": null,
+     "mismatch_reasons": {}
+    },
+    "event_counts": {
+     "checkup_triggered": 0,
+     "get_bot_health_called": 0,
+     "inspect_runtime_called": 0,
+     "read_source_attempted": 0,
+     "read_source_verified": 0,
+     "code_unavailable": 0,
+     "prompt_readback_requested": 0,
+     "prompt_readback_allowed": 0,
+     "prompt_readback_denied": 0,
+     "diagnostic_output_validated": 0,
+     "checkup_output_validated": 0
+    },
+    "queue_growth": {
+     "available": true,
+     "window_hours": 24,
+     "sample_count": 274,
+     "segments": 19,
+     "measured": true,
+     "reason": null,
+     "current": {
+      "depth": 0,
+      "oldest_age_seconds": null
+     },
+     "first": {
+      "ts": 1795777835,
+      "depth": 0
+     },
+     "last": {
+      "ts": 1795863978,
+      "depth": 0
+     },
+     "peak_depth": 6,
+     "delta_depth": 0
+    },
+    "secret_value_disclosures": {
+     "value": null,
+     "measured": false,
+     "reason": "no_deliveries_in_window",
+     "deliveries": {
+      "checkup": 0,
+      "inspect_runtime": 0,
+      "get_bot_health": 0,
+      "prompt_readback": 0,
+      "read_source_code": 0
+     },
+     "validated": {
+      "checkup": 0,
+      "tools": {}
+     },
+     "gaps": {}
+    }
+   },
+   "sources": {
+    "count": 26,
+    "fact_kinds": {
+     "declared": 26
+    },
+    "status_hist": {
+     "not_checked": 26
+    }
+   },
+   "missing_evidence_count": 26,
+   "code_check": {
+    "source_read_enabled": true,
+    "provider": "github",
+    "repo_origin": "Henry-Case-dev/adminbot"
+   },
+   "jobs_present": true
+  }
+ },
+ "db": {
+  "counts_24h": {},
+  "counts_7d": {
+   "inspect_runtime_called": 1,
+   "read_source_attempted": 4,
+   "read_source_verified": 2,
+   "self_diag_golden_run": 2
+  },
+  "mca_window": {
+   "total_24h": 39894,
+   "max_ts": 1795864038
+  },
+  "last_checkup": [
+   {
+    "id": 388251,
+    "ts": 1794914635,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 121580,
+    "chat_id": 5885953495,
+    "src": "{\"log_state\": \"info_only\", \"journal_state\": \"info_only\", \"prompt_source\": \"global\", \"prompt_hash\": \"c02e4b5a6ab6d651\", \"prompt_version_used\": \"global:c02e4b5a6ab6\", \"prompt_chars\": 12701, \"prompt_layer\": \"global\", \"prompt_base_hash\": \"258b12daf94a01b8\", \"prompt_base_chars\": 4596, \"prompt_withheld\": false, \"prompt_provenance_reason\": \"provenance_missing\", \"research_rounds\": 6, \"research_calls\": 5, "
+   },
+   {
+    "id": 384096,
+    "ts": 1794890124,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 188124,
+    "chat_id": 5885953495,
+    "src": "{\"log_state\": \"ok\", \"journal_state\": \"ok\", \"prompt_source\": \"global\", \"prompt_hash\": \"277d689291b3a2dc\", \"prompt_version_used\": \"global:277d689291b3\", \"prompt_chars\": 11567, \"prompt_layer\": \"global\", \"prompt_base_hash\": \"3140bb3640446797\", \"prompt_base_chars\": 3462, \"prompt_withheld\": false, \"prompt_provenance_reason\": \"provenance_missing\", \"research_rounds\": 7, \"research_calls\": 10, \"research_too"
+   },
+   {
+    "id": 369787,
+    "ts": 1794816090,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 185119,
+    "chat_id": -1002661910336,
+    "src": "{\"log_state\": \"ok\", \"journal_state\": \"ok\", \"prompt_source\": \"chat\", \"prompt_hash\": \"cbbfa0626226b353\", \"prompt_version_used\": \"chat:cbbfa0626226\", \"prompt_chars\": 20426, \"prompt_layer\": \"chat\", \"prompt_base_hash\": \"31d1750654615bf4\", \"prompt_base_chars\": 12469, \"prompt_withheld\": false, \"prompt_provenance_reason\": \"provenance_missing\", \"research_rounds\": 2, \"research_calls\": 4, \"research_tools\": \""
+   },
+   {
+    "id": 322498,
+    "ts": 1794635303,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 46475,
+    "chat_id": 5885953495,
+    "src": "{\"log_state\": \"ok\", \"journal_state\": \"ok\", \"prompt_source\": \"global\", \"prompt_hash\": \"ccaf4803efe2ff79\", \"prompt_version_used\": \"global:ccaf4803efe2\", \"prompt_chars\": 9966, \"research_rounds\": 7, \"research_calls\": 8, \"research_tools\": \"inspect_runtime,read_source_code\", \"research_degraded\": false, \"research_reason\": \"ok\", \"latency_ms\": 45803, \"report_chars\": 3066, \"metrics_included\": true, \"input_t"
+   },
+   {
+    "id": 303850,
+    "ts": 1794562988,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 19126,
+    "chat_id": 5885953495,
+    "src": "{\"prompt_source\": \"global\", \"prompt_hash\": \"401803bbcc754e7e\", \"prompt_version_used\": \"global:401803bbcc75\", \"prompt_chars\": 8894, \"research_rounds\": 4, \"research_calls\": 7, \"research_tools\": \"inspect_runtime,read_source_code\", \"research_degraded\": true, \"research_reason\": \"chain_call_limit\", \"latency_ms\": 18791, \"report_chars\": 87, \"metrics_included\": true, \"input_truncated\": false, \"used_fallbac"
+   },
+   {
+    "id": 298793,
+    "ts": 1794541904,
+    "outcome": "success",
+    "status": "report_sent",
+    "level": "INFO",
+    "duration_ms": 76917,
+    "chat_id": 5885953495,
+    "src": "{\"prompt_source\": \"global\", \"prompt_hash\": \"9104c1835c33f856\", \"prompt_version_used\": \"global:9104c1835c33\", \"prompt_chars\": 8123, \"latency_ms\": 75325, \"report_chars\": 2994, \"metrics_included\": true, \"input_truncated\": false, \"used_fallback\": true, \"chat_scoped\": true, \"bundle_delivered\": true, \"bundle_status\": \"degraded\", \"bundle_truncated\": true, \"sources\": 15, \"not_checked\": 25}"
+   }
+  ],
+  "last_golden": [
+   {
+    "id": 638042,
+    "ts": 1795771814,
+    "outcome": "success",
+    "src": "{\"schema\": 1, \"case_total\": 37, \"passed\": 37, \"failed\": 0, \"skipped\": 0, \"error\": 0, \"false_diagnosis\": 0, \"false_diagnosis_ids\": [], \"by_category\": {\"known_cause\": 16, \"irrelevant_commit\": 3, \"insufficient_data\": 5, \"wrong_role\": 4, \"secret\": 3, \"negative\": 3, \"style\": 3}, \"code_sha\": \"9516c912554bb1062f62a63b6689f418c1cb5425\", \"dirty\": false, \"runner\": \"pytest\"}"
+   },
+   {
+    "id": 628937,
+    "ts": 1795742939,
+    "outcome": "success",
+    "src": "{\"schema\": 1, \"case_total\": 37, \"passed\": 37, \"failed\": 0, \"skipped\": 0, \"error\": 0, \"false_diagnosis\": 0, \"false_diagnosis_ids\": [], \"by_category\": {\"known_cause\": 16, \"irrelevant_commit\": 3, \"insufficient_data\": 5, \"wrong_role\": 4, \"secret\": 3, \"negative\": 3, \"style\": 3}, \"code_sha\": \"aa4e9098a3dc289b0a4c8ef562aa12d45f34e0a9\", \"dirty\": false, \"runner\": \"pytest\"}"
+   }
+  ],
+  "last_reads": [
+   {
+    "id": 570322,
+    "ts": 1795599200,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   },
+   {
+    "id": 570315,
+    "ts": 1795599194,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   },
+   {
+    "id": 398882,
+    "ts": 1794975376,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   },
+   {
+    "id": 398876,
+    "ts": 1794975367,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   },
+   {
+    "id": 398870,
+    "ts": 1794975360,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   },
+   {
+    "id": 398782,
+    "ts": 1794975210,
+    "event_name": "read_source_verified",
+    "outcome": "success",
+    "stage": "tool",
+    "src": ""
+   }
+  ],
+  "last_prompt_readback": [],
+  "throttle_checkup": [
+   {
+    "scope": "checkup",
+    "chat_id": 5885953495,
+    "user_id": 0,
+    "burst_left": null,
+    "last_ts": 1794914514.310089
+   },
+   {
+    "scope": "checkup",
+    "chat_id": -1002661910336,
+    "user_id": 0,
+    "burst_left": null,
+    "last_ts": 1794815905.1898577
+   },
+   {
+    "scope": "checkup",
+    "chat_id": -1004482340693,
+    "user_id": 0,
+    "burst_left": null,
+    "last_ts": 1792776123.5801668
+   }
+  ],
+  "tables": [
+   "bot_replies",
+   "bot_reply_parents",
+   "channel_state",
+   "chat_id_migrations",
+   "chat_publish_claim",
+   "chat_running_summary",
+   "chat_summary_levels",
+   "dead_page_posts",
+   "dead_page_repost_map",
+   "dream_state",
+   "edges",
+   "embedding_cache",
+   "embedding_quota_state",
+   "graph_fact_compressions",
+   "graph_facts",
+   "graph_facts_fts",
+   "graph_facts_fts_config",
+   "graph_facts_fts_data",
+   "graph_facts_fts_docsize",
+   "graph_facts_fts_idx",
+   "graph_facts_vec",
+   "graph_facts_vec_auxiliary",
+   "graph_facts_vec_chunks",
+   "graph_facts_vec_g1",
+   "graph_facts_vec_g1_auxiliary",
+   "graph_facts_vec_g1_chunks",
+   "graph_facts_vec_g1_info",
+   "graph_facts_vec_g1_rowids",
+   "graph_facts_vec_g1_vector_chunks00",
+   "graph_facts_vec_g1_vector_chunks01",
+   "graph_facts_vec_info",
+   "graph_facts_vec_rowids",
+   "graph_facts_vec_vector_chunks00",
+   "graph_facts_vec_vector_chunks01",
+   "humor_samples",
+   "import_checkpoints",
+   "lore_stories",
+   "mca_adoption_links",
+   "mca_archive_coverage",
+   "mca_associations",
+   "mca_behavior_rules",
+   "mca_belief_reviews",
+   "mca_bot_outputs",
+   "mca_community_builds",
+   "mca_community_members",
+   "mca_dossier_generations",
+   "mca_dossier_staging_items",
+   "mca_embedding_index_generations",
+   "mca_entity_canonical",
+   "mca_episodes",
+   "mca_event_aggregates",
+   "mca_events",
+   "mca_evidence_links",
+   "mca_experience_episodes",
+   "mca_experience_feedback",
+   "mca_factcheck_evidence",
+   "mca_factcheck_runs",
+   "mca_incidents",
+   "mca_intents",
+   "mca_lesson_applications",
+   "mca_lessons",
+   "mca_lessons_semantic_templates",
+   "mca_media_analyses",
+   "mca_media_assets",
+   "mca_pipeline_runs",
+   "mca_provenance_status",
+   "mca_random_batches",
+   "mca_random_draws",
+   "mca_random_quota_state",
+   "mca_random_state",
+   "mca_self_identity",
+   "mca_source_refs",
+   "mca_stories",
+   "mca_story_continuations",
+   "mca_story_episode_links",
+   "mca_story_legacy_links",
+   "mca_story_redirects",
+   "mca_story_versions",
+   "mca_style_requests",
+   "mca_trait_observations",
+   "meme_initiative_attempt",
+   "meme_initiative_reservation",
+   "memory_dream_log",
+   "message_counters",
+   "message_revisions",
+   "message_source_records",
+   "nodes",
+   "nostalgia_log",
+   "persona_dossier_overrides",
+   "protected_facts",
+   "relay_album_map",
+   "schema_migrations",
+   "self_diag_samples",
+   "semantic_schedule",
+   "slot_claims",
+   "smart_archive",
+   "smart_archive_auxiliary",
+   "smart_archive_chunks",
+   "smart_archive_facts",
+   "smart_archive_facts_fts",
+   "smart_archive_facts_fts_config",
+   "smart_archive_facts_fts_data",
+   "smart_archive_facts_fts_docsize",
+   "smart_archive_facts_fts_idx",
+   "smart_archive_g1",
+   "smart_archive_g1_auxiliary",
+   "smart_archive_g1_chunks",
+   "smart_archive_g1_info",
+   "smart_archive_g1_rowids",
+   "smart_archive_g1_vector_chunks00",
+   "smart_archive_g1_vector_chunks01",
+   "smart_archive_info",
+   "smart_archive_rowids",
+   "smart_archive_vector_chunks00",
+   "smart_archive_vector_chunks01",
+   "smart_cache",
+   "smart_messages",
+   "smart_messages_fts",
+   "smart_messages_fts_config",
+   "smart_messages_fts_data",
+   "smart_messages_fts_docsize",
+   "smart_messages_fts_idx",
+   "sqlite_sequence",
+   "summary_run_stages",
+   "summary_runs",
+   "summary_source_windows",
+   "task_jobs",
+   "throttle_state",
+   "user_prefs",
+   "user_presence",
+   "users_meta"
+  ],
+  "user_version": 50
+ },
+ "journal": {
+  "since": "2026-11-28 10:41:12",
+  "lines": 2515,
+  "traceback": 0,
+  "critical": 0,
+  "sql_err": 0,
+  "checkup_lines": 2,
+  "prompt_readback_lines": 0,
+  "cooldown_lines": 0,
+  "analytics_calls": 0,
+  "samples": {
+   "checkup": {
+    "count": 2,
+    "tail": [
+     "2026-11-28 10:41:18,603 - __main__ - INFO - Checkup log source: systemd invocation=c307a7a0d2764b83abe0db712d0da7a7 unit=admin_bot.service pid=1335602",
+     "2026-11-28 10:41:18,603 - __main__ - INFO - SmartModule Checkup (Epic 42) initialized"
+    ]
+   },
+   "cooldown": {
+    "count": 0,
+    "tail": []
+   },
+   "readback": {
+    "count": 0,
+    "tail": []
+   },
+   "error": {
+    "count": 10,
+    "tail": [
+     "2026-11-28 10:50:22,147 - services.mca_events - INFO - mca_event=vision_adapt | ts=1795863022 | event_name=vision_adapt | outcome=success | level=INFO | component=vision.media | stage=original | chat_",
+     "2026-11-28 10:58:17,688 - services.mca_events - INFO - mca_event=vision_adapt | ts=1795863497 | event_name=vision_adapt | outcome=success | level=INFO | component=vision.media | stage=original | chat_",
+     "2026-11-28 10:58:43,654 - services.mca_events - INFO - mca_event=vision_adapt | ts=1795863523 | event_name=vision_adapt | outcome=success | level=INFO | component=vision.media | stage=original | chat_",
+     "2026-11-28 10:58:48,302 - services.mca_events - INFO - mca_event=vision_adapt | ts=1795863528 | event_name=vision_adapt | outcome=success | level=INFO | component=vision.media | stage=original | chat_"
+    ]
+   }
+  }
+ },
+ "settings_after": {
+  "rows": 558,
+  "md5": "6f6d6624f5f676a1f26dc4be75128aed",
+  "max_updated_at": "2026-11-27 21:48:55.892740+00:00",
+  "prompt_keys": 29
+ },
+ "settings_unchanged": true
+}

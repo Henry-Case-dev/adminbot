@@ -1,0 +1,32 @@
+{
+ "app_version": "2.58.274",
+ "git_head": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+ "git_ref": "refs/heads/release/2.58.274",
+ "git_dirty_tracked": "",
+ "unit": "active",
+ "nrestarts": "0",
+ "healthz_local": "{\"status\":\"ok\",\"version\":\"2.58.274\"}",
+ "healthz_public": "{\"status\":\"ok\",\"version\":\"2.58.274\"}",
+ "disk": "/dev/vda1        99G   51G   44G  54% /",
+ "settings": {
+  "rows": 558,
+  "md5": "6f6d6624f5f676a1f26dc4be75128aed",
+  "max_updated_at": "2026-11-27 21:48:55.892740+00:00",
+  "prompt_keys": 29
+ },
+ "sqlite_user_version": 50,
+ "mca_max_id": 680132,
+ "mca_max_ts": 1795864218,
+ "mca_total": 680131,
+ "count_checkup_triggered": 6,
+ "count_inspect_runtime_called": 32,
+ "count_read_source_verified": 17,
+ "count_prompt_readback_requested": 0,
+ "count_self_diag_golden_run": 2,
+ "journal_since_11_00": {
+  "traceback": 0,
+  "critical": 0,
+  "lines": 1388
+ },
+ "tmp_leftovers": "0"
+}

@@ -1,0 +1,16 @@
+{
+ "captured_utc": "2026-11-28T11:09:40Z",
+ "source": "GET /api/direct/turn-diagnostics?include_text=1 (read-only), texts analysed in-process and NOT exported",
+ "chat_owner": {
+  "http": 200,
+  "available": true,
+  "turn_1": {"trace_id_present": true, "ts": 1795681941, "trigger": "turn_context",
+             "context_present": false, "selection_present": false,
+             "stages": {}, "user_text_available": false, "bot_text_available": false},
+  "turn_2": {"ts": 1794975356, "context_present": false, "selection_present": false,
+             "stages": {}, "user_text_available": false, "bot_text_available": false},
+  "note": "both traces predate the 2.58.274 deploy (2026-11-26 / 2026-11-18) and carry no context/selection/text projection"
+ },
+ "chat_group": {"http": 200, "available": false, "reason": "no_turn_traces"},
+ "conclusion": "no post-deploy direct-chat turn with text/selection exists -> SD1-SEM-08 cannot be judged from live samples today"
+}
