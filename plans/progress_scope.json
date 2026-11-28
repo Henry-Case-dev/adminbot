@@ -6510,6 +6510,55 @@
                 "evidence_ref": "review-r1.md#sha256=b33a13ea15b805020ada0214b4368d8653ce18d49c34e507530523c2c3c44d92#RV-S6U3-01"
               }
             ]
+          },
+          {
+            "candidate": "2ffa8623ccfa1992d1b06f25474a232b41b43ad6",
+            "review_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304",
+            "reviewer_session": "ses_dded1c480ffePyF9oP95oU5OA2",
+            "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "FCT-S7-ACCEPT harness candidate (12 deterministic scenarios + 7 live skips) vs base c3c0e1cb3",
+            "blocking_findings": [
+              {
+                "id": "RV-S7-01",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "FCT-152",
+                  "FCT-167"
+                ],
+                "summary": "run_factcheck is never called; the per-part media caveat step is duplicated inside the test helper, so the scenario is a tautology (mutation A keeps 12 passed).",
+                "evidence_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304#RV-S7-01"
+              },
+              {
+                "id": "RV-S7-02",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "FCT-160"
+                ],
+                "summary": "the unit check compares different numbers (21 vs 2,1), so disabling the unit-class logic keeps 12 passed; a same-number/different-unit case is required.",
+                "evidence_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304#RV-S7-02"
+              },
+              {
+                "id": "RV-S7-03",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "FCT-177"
+                ],
+                "summary": "two independent PackAgg objects with the chat id injected by the test: no shared state, so the scenario is tautological.",
+                "evidence_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304#RV-S7-03"
+              },
+              {
+                "id": "RV-S7-04",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "FCT-166",
+                  "FCT-165"
+                ],
+                "summary": "cascade+trace and irrelevant-snippet claims are wider than what the tests exercise; the testosterone/Reddit, Mironov 10.11.2026 and no-image cases are never reproduced.",
+                "evidence_ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/review-r1.md#sha256=ff7e7a52bab4daf8977ec10d3ffe655ee6751c3b46ea24384535b2745df52304#RV-S7-04"
+              }
+            ]
           }
         ],
         "last_verdict": "APPROVED_FOR_RELEASE",
