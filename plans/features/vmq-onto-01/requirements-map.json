@@ -2561,8 +2561,46 @@
    "acceptance": "Один RandomSourceService обслуживает все purpose; реестр содержит четыре провайдера (anu, lfdr, lizaonair, ibm_qiskit) с адаптерами под общим сервисом; memory.random_source, keys.random_quantum_* и существующие кредиты смаппированы без потери значений, второго источника энтропии нет.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "product_changed": false,
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/random-source-inventory.md sha256=449d1095f4ffe0f15b70dbae3a60daddb6d17f029e49a841bcdc00f3eaf038df — source audit Q-01 на базе 731a7e51c (2.58.274), продукт не менялся",
+     "observation": "Source audit закрыт по коду базы 2.58.274 без изменения продукта (git diff 731a7e51c HEAD -- services пуст): один RandomSourceService (единственный *Service в модуле, синглтон get_service/bind_db), реестр закрыт действующими id ibm_quantum/anu/lfdr (снятые lizaonair/ibm_qiskit не подменяются молча), у каждого провайдера есть конкретный адаптер и dispatch через один сервис подтверждён наблюдаемо на fake-транспорте, PRNG не провайдер и не ступень fallback, 8 legacy keys.random_quantum_* входят в allowlist, memory.random_source читается единым read-path chat→global→default, легаси-подпись партии ANU Quantum Numbers канонизируется без перезаписи истории. Кредиты/квоты: DDL mca_random_quota_state/mca_random_state не менялся, миграций нет, 4 существующих quota/state теста зелёные. Границы: живые сетевые вызовы ANU/LfDR/IBM и реальные прод-строки квот/состояния не читались и не сверялись.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/random-source-inventory.md",
+     "artifact_sha256": "449d1095f4ffe0f15b70dbae3a60daddb6d17f029e49a841bcdc00f3eaf038df"
+    },
+    {
+     "type": "test",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "product_changed": false,
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/mapping-property-tests.json Q01-AUDIT-1..6 sha256=6ac5b064c8cb92d0efe0184109004d0ad682b94b123da682e3330b0cd207812f",
+     "observation": "Тестовое подтверждение аудита: tests/test_vmq_q0_source_audit.py — 9 passed (закрытый реестр трёх id, отсутствие тихой подмены снятых провайдеров, адаптер и dispatch у каждого провайдера из одного сервиса, единственный сервис/синглтон, PRNG вне реестра и режимов quantum|pseudorandom, legacy-mapping настроек без потери значений, легаси-подпись партии). Суммарный прогон на кандидате: 13 passed (source_audit 9 + mapping_property 4), tmp SQLite, fake quantum client, без сети и прод-БД.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/mapping-property-tests.json",
+     "artifact_sha256": "6ac5b064c8cb92d0efe0184109004d0ad682b94b123da682e3330b0cd207812f"
+    },
+    {
+     "type": "review",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "reviewer_role": "Reviewer",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/review-r2.md sha256=91f5676a005d0ff0a48602412f6d605ec0df37054d929715534968129ecc25cd — независимое ре-ревью R2, F1/F2 закрыты",
+     "observation": "Reviewer проверил по коду: allowlist = 14 записей (keys.random_quantum_provider + 8 legacy keys.random_quantum_* + 5 keys.random_ibm_*), memory.random_source в PROVIDER_KEY_SETTINGS не входит; DDL mca_random_quota_state/mca_random_state (services/database.py:1111-1133) и legacy keys.random_quantum_plan → _account_key()='anu:<plan>' точны; продуктовый diff инкремента пуст, durable-строки не переписываются; 4 существующих quota/state теста — 4 passed. Вердикт APPROVED_FOR_RELEASE_PREPARATION: это одобрение подготовки релиза, а не разрешение на выкладку — deploy-approval по строке не заявляется. Неблокирующее O1 записано в plans/backlog.md (уточнение формулировки покрытия Paid/Custom).",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/review-r2.md",
+     "artifact_sha256": "91f5676a005d0ff0a48602412f6d605ec0df37054d929715534968129ecc25cd"
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "product_changed": false,
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/implementation.md sha256=73caf824e163fe7cceb6b1d8f6abcb7f565e685c3ef184451a8d08208ab1a5ca",
+     "observation": "Implementation-запись инкремента A: продукт не менялся (services/** diff пуст), мутации M1–M4 применялись к services/mca_random_source.py и откатывались git checkout, дерево после откатов чистое (services/mca_random_source.py = блоб базы c00d4d95); перечислены предсуществующие падения на базе (вне scope) и непокрытое — живые провайдеры, durable IBM job lifecycle, UI/RBAC запись снятого primary_provider.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/implementation.md",
+     "artifact_sha256": "73caf824e163fe7cceb6b1d8f6abcb7f565e685c3ef184451a8d08208ab1a5ca"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "test",
@@ -2592,7 +2630,8 @@
     "grounding": "owner_clause",
     "note": "Реестр §14 + §6 (один RandomSource, 4 провайдера, demand-first IBM, пул/claims, чистота, null-калибровка, честное влияние). Q-04 тоже в реестре, но он внешний (BLOCKED_EXTERNAL)."
    },
-   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr."
+   "status_note": "2026-11-27 amendment note (text not rewritten): the provider list in the acceptance is superseded by the owner exclusion of 2026-11-17; deployed registry is ibm_quantum / anu / lfdr.",
+   "binding_2026_11_28": "Q-01 → VERIFIED по test-only инкременту A на кандидате 0d4191227 (ветка feat/vmq-q0-2026-11-28, база 731a7e51c = 2.58.274): продукт не менялся (git diff 731a7e51c HEAD -- services пуст), доказаны единственный RandomSourceService, адаптеры и dispatch действующих провайдеров, закрытый реестр, mapping legacy-настроек и неизменность кредитов/квот по неизменности кода/схемы. Owner-текст приёмки не переписан; действующий реестр — ibm_quantum/anu/lfdr (owner exclusion 2026-11-17). Границы доказанного: живые провайдеры и их health, реальные прод-строки mca_random_quota_state/mca_random_state и живые расходы квот не проверялись; выкладка не выполнялась и не заявляется. O1 (LOW, формулировка покрытия Paid/Custom) — plans/backlog.md, неблокирующее."
   },
   {
    "source_id": "MAN-Q-02",
@@ -2881,8 +2920,38 @@
    "acceptance": "Одно поле имеет ровно один effective provider; mapping без modulo bias (rejection sampling), n=1 не расходует draw, фильтр chat scope применяется до генерации; property/stat-тесты подтверждают отсутствие смещения и отсутствие смешивания источников.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "product_changed": false,
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/mapping-property-tests.json Q08-T1..T4 + мутации M1–M4 sha256=6ac5b064c8cb92d0efe0184109004d0ad682b94b123da682e3330b0cd207812f",
+     "observation": "Property/stat-подтверждение на кандидате: T1 rejection sampling без modulo bias (limit=(256//3)*3=255, counts [85,85,85] против наивных [86,85,85], 256-е значение отвергнуто строкой selected_id=null) — 4 passed в mapping_property; T2 ровно один effective provider на draw, каждая запись ссылается на партию своего провайдера, после исчерпания PRNG честно подписан (source=pseudorandom, provider=python-random, entropy_class=null), смешивания нет; T3 n==1 → index=0 без вызова resolve_selection, без расхода и без записи; T4 scoped focus chat→global→default применяется до генерации, чужие chat_id не читаются. Мутации M1–M4 (снятие rejection, смешивание источников, игнор chat scope, удаление легаси-алиаса) дали RED и откачены. Суммарно 13 passed (4 mapping_property + 9 source_audit), без сети/прод-БД.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/mapping-property-tests.json",
+     "artifact_sha256": "6ac5b064c8cb92d0efe0184109004d0ad682b94b123da682e3330b0cd207812f"
+    },
+    {
+     "type": "review",
+     "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+     "reviewer_role": "Reviewer",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/review-r2.md sha256=91f5676a005d0ff0a48602412f6d605ec0df37054d929715534968129ecc25cd — независимое ре-ревью R2",
+     "observation": "Reviewer подтвердил, что T1–T4 и мутации R1 остаются в силе и новых изменений тестов с 996265152 нет (git diff 996265152 HEAD -- tests services пуст), JSON валиден (10 cases, 4 commands, evidence_revision=2), coverage_limits честно содержит «прод-строки не сверялись». Вердикт APPROVED_FOR_RELEASE_PREPARATION — одобрение подготовки релиза, не deploy-approval.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/review-r2.md",
+     "artifact_sha256": "91f5676a005d0ff0a48602412f6d605ec0df37054d929715534968129ecc25cd"
+    },
+    {
+     "type": "inspection",
+     "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+     "product_changed": false,
+     "ref": "plans/features/vmq-onto-01/evidence/vmq-q0/implementation.md sha256=73caf824e163fe7cceb6b1d8f6abcb7f565e685c3ef184451a8d08208ab1a5ca",
+     "observation": "Продукт не менялся: свойства mapping (rejection sampling, n==1 fast-path без store-операций, один effective provider на draw, честная маркировка PRNG, scoped-резолв) уже реализованы в 2.58.274 и подтверждены наблюдаемо на детерминированных фикстурах; product-диф инкремента пуст, мутации M1–M4 откачены (дерево чистое).",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-q0/implementation.md",
+     "artifact_sha256": "73caf824e163fe7cceb6b1d8f6abcb7f565e685c3ef184451a8d08208ab1a5ca"
+    }
+   ],
+   "binding_2026_11_28": "Q-08 → VERIFIED по test-only инкременту A на кандидате 0d4191227 (база 731a7e51c = 2.58.274), продукт не менялся. Доказанный объём: rejection sampling без modulo bias с журналом отказов, один effective provider на draw без смешивания, n=1 без расхода энтропии, scoped focus chat→global→default до генерации; мутации M1–M4 убиты. Границы: фикстуры fake-транспорта (tmp SQLite, fake quantum client); живые провайдеры/квоты и прод-строки не проверялись, выкладка не заявляется.",
    "expected_evidence": [
     {
      "type": "test",
@@ -8245,6 +8314,62 @@
    "статусы и acceptance старых строк (включая Q-01/QM-01: историческая формулировка сохранена)",
    "код, настройки production и текущая очередь"
   ]
+ },
+ "binding_2026_11_28_vmq_q0": {
+  "recorded_at": "2026-11-28",
+  "scope": "Q-01 + Q-08 — test-only инкремент A (VMQ-Q0)",
+  "candidate_commit": "0d4191227cb74d13d2444264bd9ade50a60d2e84",
+  "candidate_branch": "feat/vmq-q0-2026-11-28",
+  "base_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+  "base_version": "2.58.274",
+  "product_changed": false,
+  "product_identity": "git diff 731a7e51c HEAD -- services = пусто; services/mca_random_source.py = c00d4d95 (блоб базы). Изменения дерева кандидата — 2 новых test-файла и evidence. Выкладка не заявляется: версия и прод не менялись, 2.58.274 остаётся текущей.",
+  "review": {
+   "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+   "path": "plans/features/vmq-onto-01/evidence/vmq-q0/review-r2.md",
+   "sha256": "91f5676a005d0ff0a48602412f6d605ec0df37054d929715534968129ecc25cd",
+   "note": "Одобрение подготовки релиза, а не разрешение на выкладку: отдельного deploy-approval по строкам нет, deploy-стадия гейта этими evidence не закрывается."
+  },
+  "evidence_bundle": "plans/features/vmq-onto-01/evidence/vmq-q0/ — random-source-inventory.md, mapping-property-tests.json, implementation.md, review-r1.md, review-r2.md; байт-идентичны файлам кандидата, sha256 зафиксированы в строках Q-01/Q-08 и здесь",
+  "tests": {
+   "files": "tests/test_vmq_q0_source_audit.py (sha256 08b4f6d685b699d80e429d8a5f7a265cfb2d1b881bbeb1fb7ceff53c002d0300), tests/test_vmq_q0_mapping_property.py (sha256 48a82c00895ae8f89801b6c92cddf3f7006be0000861dbdbdb5c41e284d26818) — живут в кандидате 0d4191227, в planning-дерево не копировались",
+   "result": "13 passed (9 source_audit + 4 mapping_property); смежные наборы 139 passed / 1 deselected и 252 passed / 3 deselected, все deselected падают и на базе"
+  },
+  "nonblocking_observations": [
+   "O1 (LOW): в random-source-inventory.md §5 тест test_quota_global_estimate_not_per_chat описан как покрывающий Paid/Custom; фактически выставляется только Paid, Custom идёт той же веткой кода и отдельно не параметризован. Записано в plans/backlog.md 2026-11-28 (c32f73a0e). На приёмку Q-01/Q-08 не влияет."
+  ],
+  "proven_scope": "Q-01: source audit контура случайности — единственный RandomSourceService, адаптеры действующих провайдеров и dispatch через один сервис, закрытый реестр ibm_quantum/anu/lfdr, mapping legacy-настроек и легаси-подписи партии, неизменность кредитов/квот (код, DDL, миграции не менялись; 4 существующих quota/state теста зелёные). Q-08: property/stat-свойства mapping — rejection sampling без modulo bias, один effective provider на draw без смешивания, n=1 без расхода, scoped focus до генерации; мутации M1–M4 убивают целевые тесты.",
+  "honest_boundaries": [
+   "живые сетевые вызовы ANU/LfDR/IBM, их health и реальные расходы квот не проверялись (условие инкремента — без сети и провайдеров)",
+   "реальные прод-строки mca_random_quota_state/mca_random_state не читались и не сверялись; «без потери» обосновано неизменностью кода/схемы/миграций и зелёными существующими тестами",
+   "durable IBM job lifecycle и UI/RBAC запись снятого primary_provider покрыты существующими наборами, а не этими тестами",
+   "выкладка не выполнялась и не заявляется; версия/прод не проверялись"
+  ],
+  "status_effect": "Q-01 и Q-08: PENDING → VERIFIED. Ни одна другая строка карты не поднята."
+ },
+ "counts_2026_11_28_vmq_q0": {
+  "recorded_at": "2026-11-28",
+  "total_required": 73,
+  "statuses": {
+   "VERIFIED": 28,
+   "REVIEW": 7,
+   "READY_FOR_LIVE": 7,
+   "PENDING": 31
+  },
+  "delta": {
+   "Q-01": "PENDING → VERIFIED",
+   "Q-08": "PENDING → VERIFIED"
+  },
+  "remaining_pending_by_slice": {
+   "VMQ-Q0": 8,
+   "VMQ-Q1": 7,
+   "VMQ-Q0-IBM": 6,
+   "VMQ-R": 4,
+   "VMQ-O": 3,
+   "VMQ-U": 2,
+   "VMQ-MEM-TIME": 1
+  },
+  "basis": "пересчёт по всем 73 строкам с disposition=required после binding_2026_11_28_vmq_q0; REVIEW и READY_FOR_LIVE не двигались"
  },
  "items": [
   {
