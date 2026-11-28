@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "2026-11-28 2.58.269 @ 6d97c02d8 (product fa3cb0391): S6-U1 released - the first schema migration (v49 -> v50, additive nullable columns and an index), run-to-event-to-delivery linkage via correlation_id, a real legacy run row, evidence provenance (evidence_id/relation/opened/strength) and the deliver stage in the trace; migration applied by normal start, rows 57/435 unchanged, revert SQL tested on a copy, integrity ok, 4 usable backups. Next: S6-U2 aggregates (routes pin constraints) and S6-U3 effective config.",
+   "queue_note": "2026-11-28 2.58.271 @ 3a78484b9 (product 936bc31a7): S6-U2 released - deterministic aggregate counters over existing runs/evidence/events (status and cause distribution, snippet_only, date_unknown, verdict_mismatch; entity_collision and media_partial honestly None), read-only, no routes/web change (pin b8f63355 intact), schema v50, settings unchanged. FCT-903 REVIEW. Remaining in S6: panel/API wiring and the two missing signals; then S7 acceptance and S8 release.",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6495,12 +6495,12 @@
    },
    "progress": {
     "verified_rows": 40,
-    "review_rows": 14,
+    "review_rows": 15,
     "ready_for_live_rows": 8,
-    "pending_rows": 79,
+    "pending_rows": 78,
     "total_rows": 141,
-    "deployed_commit": "6d97c02d8a4830c5824cc9c39db311373f953b6d",
-    "deployed_version": "2.58.269"
+    "deployed_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
+    "deployed_version": "2.58.271"
    }
   },
   {
