@@ -7763,7 +7763,9 @@
         "total_rows": 10,
         "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
         "deployed_version": "2.58.262"
-      }
+      },
+      "delivery_gate_ref": "plans/features/p0-fts-index-integrity-01/evidence/delivery-receipt-2026-11-28.txt",
+      "engineering_closed_at": "2026-11-28"
     },
     {
       "id": "p0-row-media-marker-nameerror-01",
