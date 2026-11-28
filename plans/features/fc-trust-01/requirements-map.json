@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
+ "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
  "deployed_commit": "55178d5bd1c7f21f2c4966195df7cb7a93096503",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -1743,14 +1743,31 @@
    "source_text_sha256": "e89fb7992b23452bd1ac95d4f186efeddf4e3cabcfcd0956f5d24650800fd2eb",
    "source_excerpt": "- Проверка научной новости должна различать статью, препринт, пресс-релиз, пересказ и собственную интерпретацию автора.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Evidence-side implemented and reviewed; the user-facing labels (U3) and, for FCT-023, the article-path publication label (backlog RV-S4U1-B1) are still open.",
    "req_id": "FCT-023",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Для научной новости различаются статья, препринт, пресс-релиз, вторичный пересказ и авторская интерпретация, и это различие отражается в доказательности ответа.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "af23ff9bb93bb1c7622c15d7bdc86e0061e43ff5bfd3af43d5c34acfafccf1c8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence with the review r1 fixes: the non-direct publication demotion is applied on both the snippet and the opened-page path, the news-URL pattern is gone, claim dates stay unknown rather than now(), and 31 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "15b01429613e2cbfdb11d0f297ea105fda45fd254d4a32306f6185770dcb75b2",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: RV-S4U1-01 and RV-S4U1-02 resolved with independent repros (eurekalert qualifies/indirect even when opened, sec.gov primary stays direct, politico /news/ and /story/ parity), negative control fails without the demotion; FCT-023 stays REVIEW for the U3 labels and B-1."
+    }
+   ],
    "current_task_line": 10783,
    "covered_by": [
     {
@@ -3440,8 +3457,25 @@
    "acceptance": "Передаются раздельные поля published_at, event_at, claim_valid_from/to, retrieved_at, original_posted_at, timezone, timestamp_source, timestamp_confidence; неизвестные даты не заполняются датой запроса или текущим годом.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "af23ff9bb93bb1c7622c15d7bdc86e0061e43ff5bfd3af43d5c34acfafccf1c8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence with the review r1 fixes: the non-direct publication demotion is applied on both the snippet and the opened-page path, the news-URL pattern is gone, claim dates stay unknown rather than now(), and 31 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "15b01429613e2cbfdb11d0f297ea105fda45fd254d4a32306f6185770dcb75b2",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: RV-S4U1-01 and RV-S4U1-02 resolved with independent repros (eurekalert qualifies/indirect even when opened, sec.gov primary stays direct, politico /news/ and /story/ parity), negative control fails without the demotion; FCT-023 stays REVIEW for the U3 labels and B-1."
+    }
+   ],
    "current_task_line": 10886,
    "covered_by": [
     {
@@ -3927,14 +3961,31 @@
    "source_text_sha256": "b1c398397b878f72340bb9d30dc5254680188405e2dc9cc254523dc8965d15eb",
    "source_excerpt": "- При частичной ошибке media не обнулять текстовую проверку. Признак `unverified_media` относится только к затронутой части, и только реально существенное ограничение попадает в публичный ответ.",
    "disposition": "required",
-   "reason": "",
+   "reason": "Evidence-side implemented and reviewed; the user-facing labels (U3) and, for FCT-023, the article-path publication label (backlog RV-S4U1-B1) are still open.",
    "req_id": "FCT-702",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "При частичной ошибке media текстовая проверка не обнуляется: признак unverified_media относится только к затронутой части, и в публичный ответ попадает только реально существенное ограничение.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "REVIEW",
+   "evidence": [
+    {
+     "type": "test",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "artifact_sha256": "af23ff9bb93bb1c7622c15d7bdc86e0061e43ff5bfd3af43d5c34acfafccf1c8",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
+     "observation": "Builder evidence with the review r1 fixes: the non-direct publication demotion is applied on both the snippet and the opened-page path, the news-URL pattern is gone, claim dates stay unknown rather than now(), and 31 tests RED on the base and GREEN on the candidate."
+    },
+    {
+     "type": "review",
+     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "artifact_sha256": "15b01429613e2cbfdb11d0f297ea105fda45fd254d4a32306f6185770dcb75b2",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
+     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: RV-S4U1-01 and RV-S4U1-02 resolved with independent repros (eurekalert qualifies/indirect even when opened, sec.gov primary stays direct, politico /news/ and /story/ parity), negative control fails without the demotion; FCT-023 stays REVIEW for the U3 labels and B-1."
+    }
+   ],
    "current_task_line": 10905,
    "covered_by": [
     {
