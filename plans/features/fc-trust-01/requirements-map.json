@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
  "candidate_commit": "fa3cb0391f53728d1b64961b34d49cf8eee9174e",
- "deployed_commit": "e46aa0696769a5e2b3caa2c0074c7de209dbb597",
+ "deployed_commit": "6d97c02d8a4830c5824cc9c39db311373f953b6d",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
  "task_id": "fc-trust-01",
@@ -5859,7 +5859,7 @@
   "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
   "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
  },
- "deployed_version": "2.58.268",
+ "deployed_version": "2.58.269",
  "release_binding": [
   {
    "release": "2.58.262",
@@ -5921,6 +5921,15 @@
    "previous": "9709b14af",
    "version": "2.58.268",
    "note": "S5-U1 released: service+test byte-identical to reviewed a0a34dcd3, prompt canon unchanged, settings 558 unchanged, DDL 0."
+  },
+  {
+   "release": "2.58.269",
+   "deployed_sha": "6d97c02d8",
+   "product_sha": "fa3cb0391",
+   "previous": "e46aa0696",
+   "version": "2.58.269",
+   "schema": "49 -> 50 (factcheck_run_link_v50, additive nullable columns + index), migration applied by normal start, revert tested on a copy, rows 57/435 unchanged, integrity ok.",
+   "note": "S6-U1 released: 7 files byte-identical to reviewed fa3cb0391, prompt canon unchanged, settings 558 unchanged."
   }
  ]
 }

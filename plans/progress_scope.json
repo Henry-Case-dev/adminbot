@@ -6432,7 +6432,7 @@
    "blocker_sources": {},
    "execution_state": "building_corrective",
    "position_basis": "owner decision",
-   "queue_note": "2026-11-28 2.58.268 @ e46aa0696 (product a0a34dcd3): S5-U1 released - the Writer text now carries evidence dates (original publication, published_at, claim period, retrieved_at, timezone, humanised source/confidence) built only from existing fields, unknown stays unknown and the prompt canon is byte-identical; FCT-801/304/804 VERIFIED, FCT-802/803/805 REVIEW for the live prose. Next: S6 observability (correlation id as its own schema release).",
+   "queue_note": "2026-11-28 2.58.269 @ 6d97c02d8 (product fa3cb0391): S6-U1 released - the first schema migration (v49 -> v50, additive nullable columns and an index), run-to-event-to-delivery linkage via correlation_id, a real legacy run row, evidence provenance (evidence_id/relation/opened/strength) and the deliver stage in the trace; migration applied by normal start, rows 57/435 unchanged, revert SQL tested on a copy, integrity ok, 4 usable backups. Next: S6-U2 aggregates (routes pin constraints) and S6-U3 effective config.",
    "queue_history": [
     {
      "at": "2026-11-12",
@@ -6495,12 +6495,12 @@
    },
    "progress": {
     "verified_rows": 40,
-    "review_rows": 11,
+    "review_rows": 14,
     "ready_for_live_rows": 8,
-    "pending_rows": 82,
+    "pending_rows": 79,
     "total_rows": 141,
-    "deployed_commit": "e46aa0696769a5e2b3caa2c0074c7de209dbb597",
-    "deployed_version": "2.58.268"
+    "deployed_commit": "6d97c02d8a4830c5824cc9c39db311373f953b6d",
+    "deployed_version": "2.58.269"
    }
   },
   {
