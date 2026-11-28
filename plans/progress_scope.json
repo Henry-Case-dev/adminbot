@@ -7687,6 +7687,20 @@
    "execution_state": "delivered",
    "position_basis": "Real NameError in the live media-selection path, observed in production and pre-existing; masked by fail-open, so P1 not P0.",
    "queue_note": "Release binding 2.58.262 @ c0db22aa9: minimal map created from the 2.58.261 post-deploy defect (source plans/features/p0-row-media-marker-nameerror-01/source.md -> postdeploy-2.58.261.md sha256 F493AFF9): 8 required rows all VERIFIED (import, live branch executes, fail-open preserved, minimal change, RED on f0dc7d878 / GREEN 2 passed, independent review with negative control, post-deploy journal 0 NameError / 0 row_media_marker / 0 legacy fail-open versus 28 and 14 in the previous 24 h, 11/11 byte identity with reviewed 583840fb1); plan and release gates EXIT 0 (evidence: evidence/2026-11-28/gate-release.txt)."
+  },
+  {
+   "id": "p0-dream-loop-block-01",
+   "title": "Глубокий сон памяти блокирует бота: вынести тяжёлый отбор из event loop",
+   "summary": "Глубокий ночной проход памяти считает косинусы и MMR прямо в event loop, из-за чего бот перестаёт отвечать на HTTP и Telegram на минуты.",
+   "status": "PENDING",
+   "execution_state": "queued",
+   "priority": "P0",
+   "queue_position": 53,
+   "blocked_by": [],
+   "source": "plans/features/p0-dream-loop-block-01/source-2026-11-28.md",
+   "created": "2026-11-28",
+   "updated": "2026-11-28",
+   "queue_note": "2026-11-28 incident: production HTTP and Telegram frozen ~13 min (loop_lag 728994 ms) while dream_worker deep run executed summary_memory._mmr_select/_cosine on the event loop; service restarted 05:32:30Z and health returned 200 immediately. The path predates 2.58.269 (summary_memory/dream_worker not in its diff). Fix: run the CPU-bound selection off the loop and bound it honestly, without changing what is selected."
   }
  ],
  "owner_inputs": [
