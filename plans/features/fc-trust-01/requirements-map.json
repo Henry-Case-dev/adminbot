@@ -2,7 +2,7 @@
  "schema": "openworkflow-coverage-v1",
  "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
  "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
- "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
+ "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
  "deployed_commit": "cd2245fdbc50b764843aa1f6128cae824f054af7",
  "strict_evidence": true,
  "slice_graph_path": "slice-graph.json",
@@ -1203,29 +1203,28 @@
    "source_excerpt": "**S3 — согласование вердиктов и Writer/Renderer:** разделить factual status, execution status и coverage; доказать отсутствие ложного `mixed`, технических ошибок под маской «не найдено», убедительной лжи с off-topic источником. Убрать техни",
    "current_task_line": 10999,
    "disposition": "required",
-   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-193",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Разделены factual status, execution status и coverage; доказано отсутствие ложного mixed, технических ошибок под маской «не найдено» и убедительной лжи с off-topic источником; технический мусор убран, характер сохранён.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "covered_by": [
@@ -1236,7 +1235,8 @@
      "sufficiency": "partial",
      "delta": "FC-04 задаёт модель вердиктов; отдельный execution_status и доказательство отсутствия ложного mixed — дельта."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "MAN-FCT-41",
@@ -1743,29 +1743,28 @@
    "source_text_sha256": "e89fb7992b23452bd1ac95d4f186efeddf4e3cabcfcd0956f5d24650800fd2eb",
    "source_excerpt": "- Проверка научной новости должна различать статью, препринт, пресс-релиз, пересказ и собственную интерпретацию автора.",
    "disposition": "required",
-   "reason": "Evidence-side implemented and reviewed; the user-facing labels (U3) and, for FCT-023, the article-path publication label (backlog RV-S4U1-B1) are still open.",
    "req_id": "FCT-023",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Для научной новости различаются статья, препринт, пресс-релиз, вторичный пересказ и авторская интерпретация, и это различие отражается в доказательности ответа.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
-     "artifact_sha256": "af23ff9bb93bb1c7622c15d7bdc86e0061e43ff5bfd3af43d5c34acfafccf1c8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
-     "observation": "Builder evidence with the review r1 fixes: the non-direct publication demotion is applied on both the snippet and the opened-page path, the news-URL pattern is gone, claim dates stay unknown rather than now(), and 31 tests RED on the base and GREEN on the candidate."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
-     "artifact_sha256": "15b01429613e2cbfdb11d0f297ea105fda45fd254d4a32306f6185770dcb75b2",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
-     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: RV-S4U1-01 and RV-S4U1-02 resolved with independent repros (eurekalert qualifies/indirect even when opened, sec.gov primary stays direct, politico /news/ and /story/ parity), negative control fails without the demotion; FCT-023 stays REVIEW for the U3 labels and B-1."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "current_task_line": 10783,
@@ -1777,7 +1776,8 @@
      "sufficiency": "partial",
      "delta": "FCP-05 различает первичную публикацию, пресс-релиз, пересказ и интерпретацию; препринт как отдельный тип отсутствует."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "L00049",
@@ -2985,29 +2985,28 @@
    "source_text_sha256": "a7fbb87b0a6211a303c0c945ee6e5689334b8b0cb1c7faadb89f0562672edbf0",
    "source_excerpt": "- `budget_exhausted` должен проходить через Analyst→Verdict→Renderer и не превращаться в «источник отсутствует» или «факт опровергнут». Сравнить скорость и объём запросов до/после без выдуманных процентных обещаний.",
    "disposition": "required",
-   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-305",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "budget_exhausted проходит через Analyst→Verdict→Renderer и не превращается в «источник отсутствует» или «факт опровергнут»; скорость и объём запросов сравнены до и после без выдуманных процентных обещаний.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "current_task_line": 10872,
@@ -3019,7 +3018,8 @@
      "sufficiency": "partial",
      "delta": "FC-05.1 различает исходы; проход budget_exhausted через Analyst→Verdict→Renderer и замер до/после — дельта."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "L00135",
@@ -3741,29 +3741,28 @@
    "source_text_sha256": "5e14d323318e519614cc111c74e0e2a5391bd70d7a2af9b3d980ddd2980c510e",
    "source_excerpt": "- При технической недоступности или неполноте явно указывать это пользователю коротко и конкретно. Сохранять подтверждённые части, не стирать их общим «недостаточно данных». Отсутствие внешних свидетельств не является доказательством ложнос",
    "disposition": "required",
-   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-602",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Техническая недоступность и неполнота сообщаются пользователю коротко и конкретно; подтверждённые части сохраняются и не стираются общим «недостаточно данных», а отсутствие внешних свидетельств не выдаётся за доказательство ложности.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "current_task_line": 10897,
@@ -3782,7 +3781,8 @@
      "sufficiency": "partial",
      "delta": "C4.5 задаёт ограниченную формулировку для 1 подтверждённого пункта."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "L00160",
@@ -3790,29 +3790,28 @@
    "source_text_sha256": "6551aef05a26d672c34e80d54232ac2f50545bf7450fdc9c94c8f86aa6dc5778",
    "source_excerpt": "- `ClaimOutcomeTechnical→insufficient_evidence` нельзя использовать как потерю типа при рендере; сохранять и показывать реальную причину. При вынужденной совместимости enum `insufficient_evidence` обеспечить отдельный обязательный техническ",
    "disposition": "required",
-   "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
    "req_id": "FCT-603",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "Технический исход не теряет тип при рендере: реальная причина сохраняется и показывается, а при вынужденной совместимости enum существует отдельный обязательный технический статус, который renderer не может спутать с содержательной недостаточностью.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "artifact_sha256": "11b30459b03272542d0557c9817042c4b0f41637eb89a6a16103e58fe7c3c3b8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/implementation.md",
-     "observation": "Builder evidence: 24 new verdict tests RED on the 2.58.264 base (18 failed / 6 passed) and GREEN on the candidate; mandatory five files 215 passed; negative control restores the old PARTIAL->mixed mapping and fails."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "6ab3b718a665b6f61e2ab7e018f62d4d05040a66",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
-     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "current_task_line": 10898,
@@ -3824,7 +3823,8 @@
      "sufficiency": "partial",
      "delta": "FC-05.1 различает исходы; гарантия на уровне renderer и отдельный технический статус — дельта."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "L00161",
@@ -3961,29 +3961,28 @@
    "source_text_sha256": "b1c398397b878f72340bb9d30dc5254680188405e2dc9cc254523dc8965d15eb",
    "source_excerpt": "- При частичной ошибке media не обнулять текстовую проверку. Признак `unverified_media` относится только к затронутой части, и только реально существенное ограничение попадает в публичный ответ.",
    "disposition": "required",
-   "reason": "Evidence-side implemented and reviewed; the user-facing labels (U3) and, for FCT-023, the article-path publication label (backlog RV-S4U1-B1) are still open.",
    "req_id": "FCT-702",
    "slice": "FCT-S4-EVIDENCE-VERDICT",
    "acceptance": "При частичной ошибке media текстовая проверка не обнуляется: признак unverified_media относится только к затронутой части, и в публичный ответ попадает только реально существенное ограничение.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "REVIEW",
+   "status": "VERIFIED",
    "evidence": [
     {
      "type": "test",
-     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
-     "artifact_sha256": "af23ff9bb93bb1c7622c15d7bdc86e0061e43ff5bfd3af43d5c34acfafccf1c8",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/implementation.md",
-     "observation": "Builder evidence with the review r1 fixes: the non-direct publication demotion is applied on both the snippet and the opened-page path, the news-URL pattern is gone, claim dates stay unknown rather than now(), and 31 tests RED on the base and GREEN on the candidate."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "artifact_sha256": "dd995223a9760164bedee68ff2116f65e01d073b1947c9a336402c2a3f962e1d",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/implementation.md",
+     "observation": "Builder evidence: 35 render tests RED on the base (25 failed / 10 passed) and GREEN on the candidate; goldens for technical_unverified, partial with a confirmed part, a media part and the press-release label; no internal tokens in the visible text; article-path label fixed."
     },
     {
      "type": "review",
-     "candidate_commit": "282151269852c57c916e8fd26f2bffd00747fad8",
-     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
-     "artifact_sha256": "15b01429613e2cbfdb11d0f297ea105fda45fd254d4a32306f6185770dcb75b2",
-     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u1-2026-11-28/review-r2/review-r2.md",
-     "observation": "Re-review APPROVED_FOR_RELEASE_PREPARATION: RV-S4U1-01 and RV-S4U1-02 resolved with independent repros (eurekalert qualifies/indirect even when opened, sec.gov primary stays direct, politico /news/ and /story/ parity), negative control fails without the demotion; FCT-023 stays REVIEW for the U3 labels and B-1."
+     "candidate_commit": "718fe0a824522d68aa58605fc2b8ef1711e62534",
+     "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "artifact_sha256": "50ad6040fd29dc419c087a0ce43779a085e0016c94969bd1ee83703ed7872c51",
+     "ref": "plans/features/fc-trust-01/evidence/fct-s4-u3-2026-11-28/review-r1/review-r1.md",
+     "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: technical and partial wording verified, publication labels and per-part media caveat verified on a mixed case, article/press/journal classification re-checked independently, no rollback of production code, DDL 0, prompts untouched; one BACKLOG_ONLY note (RV-S4U3-01 notice merging)."
     }
    ],
    "current_task_line": 10905,
@@ -4002,7 +4001,8 @@
      "sufficiency": "partial",
      "delta": "FC-01.3 требует явного технического статуса при недоступном изображении."
     }
-   ]
+   ],
+   "status_note": "Render/publication contract implemented and independently reviewed. Not observed in a live Telegram turn: no test messages are sent to working chats, so the first real fact-check publication after this release is the honest observation point; the row itself is proved at the payload/text level."
   },
   {
    "source_id": "L00168",
