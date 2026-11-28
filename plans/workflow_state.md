@@ -5,13 +5,13 @@ Task source: plans/owner_inputs/2026-11-18-voice-transcription-recovery.md + rep
 Status: in_progress
 Primary phase: **durable queue** - the FC-TRUST S3/S2 slice is released and verified; the same builder continues with the S1 contract gaps (FCT-112 ClaimUnit fields, FCT-113 assertion-kind axis) and then S4 evidence/verdict
 Active feature: fc-trust-01 - release 2.58.272 (S6-U3 aggregate API, compact panel, factory v2 flag True, deliberate routes pin 5c20750a) is being assembled and deployed from the approved candidate
-Active lanes: finishing only the already dispatched work (no new dispatch) - Reviewer of the release-test-barrier refactor (ses_ddea66736ffemeVuiduSObqpcP); Reviewer of FCT U1 (ses_ddea4901effekUf6ezRncfpbBS); Builder of delivery-migration batch 2 (ses_ddea6b691ffeIevwlRfcm6caDL); Builder of the E503 final-report addendum (ses_ddea240edffeE8NAMQtc76k6Km). Owner asked to wait for them and then pause.
+Active lanes: none - every dispatched lane returned. Owner pause of 2026-11-28 20:56 is in force: no new work is dispatched.
 Join barriers: Reviewer read-only and does not edit product/tests; no Reviewer-role approval may be written without an actual independent review (an Orchestrator snapshot is inspection evidence only, GOV-07 reverted); no deploy without an independent delta review of the exact SHA; builders do not write to production; no C3/ACL files
 Last completed: релиз 2.58.272 выложен и проверен: сводка проверок фактов доступна через API и в компактной строке существующей вкладки, а новый путь фактчека включён по умолчанию без перезаписи сохранённых настроек | evidence: deployed `a2195fe3f`, `plans/features/fc-trust-01/evidence/release-2.58.272/`, review `5d142070…`
 Last verified: **2.58.272 @ `a2195fe3f`** deployed 2026-11-28T08:14Z: version 2.58.272 from three sources, unit active NRestarts 0, schema stayed v50 with quick_check ok, settings 558 with the same max(updated_at) and no deploy writes, prompts 29, routes 5c20750a and app.js 20e87aa8 identical on disk and in production, aggregate endpoint 401 without initData and no secrets in the body, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0 to 3a78484b9; 6 bump-line test failures are identical on the base.
 Acceptance: delivery certified 4/65; tasks VERIFIED 26/65; reconcile 25; queue 39 open; FC-TRUST map 50 verified / 26 review / 9 ready-for-live / 56 pending of 141 (S0 traced: 10 verified, 9 review, 3 pending; FCT-906/317 row-bound to the deployed base).
-Next unlocks: review and ship S6-U3, then build the S7 acceptance harness (12 scenarios) and the S8 release rows; FCT-113 and FCT-192 remain the honest epic blockers without a semantic source/owner.
-Next execution: awaiting_children
+Next unlocks: on owner instruction - fix F-BAR-01/F-BAR-02 in the routes contract, then release 2.58.273 (S7 harness + admission fix + barriers) and continue FC-TRUST U1 corrective F1 and U2.
+Next execution: none
 Review: MODEL-SWAP review r1 (`plans/features/embed-identity-compat/evidence/model-swap/review-r1.md`, sha `fdc8f6ee…`) = NEEDS_FIXES at `4aec98f13` (F1 provider-drift permanent failure / F2 old dimension reused, blocking). **Review r2 = APPROVED_FOR_RELEASE_PREPARATION** (`…/evidence/model-swap/review-r2.md`, sha `bee324f1…`, reviewer `ses_def0673f6ffexiKu658xKuyWTR`): F1-F4 resolved, rows 01..05 PASS, 19/19 new + 268/268 focused tests, RED on `4aec98f13` (6 tests), 4/4 mutations killed, 8 probes, DDL 0; non-blocking MS-R2-N1/N2, backlog MS-R2-B1 (deterministic failure reopens post-release without backoff). UR-28.4 review r1 NEEDS_FIXES (B-1 DM next-run, sha `eb81295e…`). Release 2.58.244 delta review `cd1818cd…` APPROVED_FOR_DEPLOY. QRNG IBM-01..03 remain REVIEW (IBM key/CRN unavailable).
 Production: 2.58.272 — сводка проверок фактов доступна в админке и через API, пустые сигналы остаются пустыми, а новый путь фактчека включён по умолчанию | evidence: deployed `a2195fe3f`, deploy-2.58.272.md
 Human gate: none
@@ -1388,3 +1388,10 @@ Procedural note: PM overwrote the untracked scratch file tmp_rows.txt in the rep
 
 - Owner instruction: wait for all currently running subagents to finish, then stop and wait for further instructions. No new work is dispatched; already returned results are recorded as before (delivery accounting 7/65, reconcile 22, production 2.58.272).
 - Completion of the four running lanes will be recorded without opening new tasks or releases; the next release (2.58.273: S7 harness + admission fix + test barriers) stays prepared but not started.
+
+## Owner pause settled 2026-11-28 21:06
+
+- All dispatched lanes returned and their results are recorded; the checkpoint is `Next execution: none` with no active child, per the owner instruction to stop and wait.
+- Ready but NOT started (no dispatch under the pause): release 2.58.273 assembled from the approved S7 harness (57ba095b5), the approved admission test fix (eab570fe0) and the barrier refactor AFTER F-BAR-01 (duplicate-route collapse) and F-BAR-02 (incomplete guard whitelist) are fixed and re-reviewed.
+- FC-TRUST open work: U1 corrective F1 (a four-digit amount like "2025 рублей" is treated as a year and downgrades a supported claim) plus U2 in `factcheck_service.py`; then the S7 rows already marked REVIEW can move on live evidence.
+- Delivery accounting at the pause: 8/65 certified, reconciliation 21 (from 25), two honest unbound rows kept (E503-REPORT-01 needs a narrow re-review of the new §5bis text; init-meme 22/114 with 92 rows lacking a real Reviewer verdict).
