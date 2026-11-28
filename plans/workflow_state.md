@@ -5,7 +5,7 @@ Task source: plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md; 
 Status: in_progress
 Primary phase: **durable queue** — пауза владельца от 28.11 снята поручением «resume + cleanup + continuous execution»; FC-TRUST-01 (P0) продолжается с фактической точки: два узких исправления по ревью, затем релиз 2.58.273 и дальнейшие S1/S4-строки
 Active feature: достоверный фактчек — выпуск исправления ложного года и доказательный вердикт
-Active lanes: PM binding S4 (`ses_dde31b351ffeL4SHASj9dl3Rsr`) по 2.58.274; Builder UR-B corrective (`ses_dde5121fdffesAU9qCcB55uAMV`, F2); Builder P0T-REPLY-01 (`ses_dde43e528ffeH0alwqVasFRHqi`); barriers r4 APPROVED — в следующий тестовый релиз; 2.58.274 в проде `731a7e51c`
+Active lanes: PM binding S4 (`ses_dde31b351ffeL4SHASj9dl3Rsr`) по 2.58.274; Builder UR-B corrective (`ses_dde5121fdffesAU9qCcB55uAMV`, F2); Builder P0T-REPLY-01 (`ses_dde43e528ffeH0alwqVasFRHqi`); DevOps self-diag live (`ses_dde497397ffeicthgG4ZJU1w09`, read-only прод); barriers r4 APPROVED — в следующий тестовый релиз; 2.58.274 в проде `731a7e51c`
 Join barriers: нет
 Last completed: релиз 2.58.274 выкачен и проверен: версия и схема совпадают, настройки и промпты не изменены, журнал чистый, откат проверен | evidence: plans/features/fc-trust-01/evidence/release-2.58.274/
 Last verified: **2.58.274 @ `731a7e51c`** (tree `16d79f701`): healthz 200 локально/публично 2.58.274, unit active NRestarts 0, schema 50 quick_check ok, throttle_state 126 строк (pre-existing), journal 903 строки 0 traceback/SQL/CRITICAL/402-403, anticliche wikipedia fetch_error предсуществующий (23 в прошлом периоде vs 1 после), 44G free, rollback rc 0 на 74ef57ef4, temp leftovers 0; 2.58.273 @ 74ef57ef4 остаётся целью отката
