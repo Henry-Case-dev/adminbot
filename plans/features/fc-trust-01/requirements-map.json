@@ -1383,6 +1383,14 @@
           "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "observation": "Architect decision 2026-11-28: claim<->passage evidence is deterministic binding (normalised terms, units, explicit year conflict -> qualifies) plus a mandatory verbatim evidence_quotes {evidence_id: phrase} check by the server, combined with the existing Analyst judgement; supported/refuted without a valid binding degrade to insufficient_evidence, snippet-only rows cannot serve as binding, and memory relation_evidence.py stays untouched. No new LLM stage; only additive Analyst fields."
+        },
+        {
+          "type": "unit",
+          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
+          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
         }
       ],
       "covered_by": [
@@ -1402,7 +1410,7 @@
       },
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
+      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
     },
     {
       "source_id": "MAN-FCT-40",
@@ -2331,6 +2339,14 @@
           "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
+        },
+        {
+          "type": "unit",
+          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
+          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
         }
       ],
       "current_task_line": 10830,
@@ -2345,7 +2361,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
+      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
     },
     {
       "source_id": "L00093",
@@ -2384,6 +2400,14 @@
           "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
+        },
+        {
+          "type": "unit",
+          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
+          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
         }
       ],
       "current_task_line": 10831,
@@ -2398,7 +2422,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
+      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
     },
     {
       "source_id": "L00094",
@@ -2437,6 +2461,14 @@
           "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
+        },
+        {
+          "type": "unit",
+          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
+          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
         }
       ],
       "current_task_line": 10832,
@@ -2451,7 +2483,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
+      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
     },
     {
       "source_id": "L00095",
@@ -2490,6 +2522,14 @@
           "artifact_sha256": "69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
           "observation": "Architect decision 2026-11-28: assertion_kind keeps the closed set public_statement_attribution / decision_status / normative_state_on_date / image_content / unknown; structural types (image_content from caption/ocr, public_statement_attribution from the fired attribution tool) are decided by structure and cannot be overridden by the model, decision_status and normative_state_on_date are set by the existing Analyst call as an additive per-part field, and merge_claim_coverage validates the closed set (out-of-set or non-string -> unknown). The measurable acceptance is four fixtures producing all four values plus the structural-precedence invariant; a lexical lexicon, a new LLM stage and renderer captions are explicitly out of scope."
+        },
+        {
+          "type": "unit",
+          "candidate_commit": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md",
+          "artifact_sha256": "8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/implementation.md sha256=8b2d61ed4425817b8b9842dcc70e31e34017651eca8ce81fd83616b9401d776b",
+          "observation": "U1 implementation of the Architect decision: the Analyst JSON carries an additive per-part assertion_kind, only decision_status and normative_state_on_date are accepted from the model (image_content and public_statement_attribution stay structural, out-of-set values fall to unknown with a log and no new reason code), the closed set comes from factcheck_planner.ASSERTION_KINDS; claim_relevance gets a narrow explicit-year conflict that cannot yield supports/contradicts; evidence_quotes shape is validated against the run allowlist. 45 new tests are RED on the base (28 failed / 17 passed) and GREEN on the candidate, 201 passed with the mandatory suites, 451 in the wider affected set, five mutations each caught. The observable four-value acceptance, verbatim-quote binding and downgrade are U2 work and are not claimed here."
         }
       ],
       "current_task_line": 10833,
@@ -2504,7 +2544,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "residual unit U1: temporal_factcheck Analyst fields + search_aggregator year conflict; U2: factcheck_service validation/downgrade; closes these rows to REVIEW/VERTIFIED only after the bound tests and the independent review"
+      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
     },
     {
       "source_id": "L00099",
