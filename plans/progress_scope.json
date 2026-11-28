@@ -1143,7 +1143,9 @@
         }
       ],
       "status_note": "2026-11-24 status-fix (queue reconciliation): map required rows 5/5 VERIFIED, deployed 2.58.140 @ 5c8bf35d (candidate a602aa61) is an ancestor of deployed 2.58.239 @ 6123a1469; plan+review gate exit 0. Remaining READY_FOR_LIVE rows are natural post-deploy observations, non-blocking per PET_PROJECT (same convention as cfg-01-07). Task-level status was stale PENDING.",
-      "updated": "2026-11-24"
+      "updated": "2026-11-24",
+      "delivery_gate_ref": "plans/features/p0-admin-cache-toggle-save/evidence/delivery-receipt-2026-11-28.txt",
+      "engineering_closed_at": "2026-11-28"
     },
     {
       "id": "p0-history-analysis",
