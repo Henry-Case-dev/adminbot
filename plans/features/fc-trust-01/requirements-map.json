@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
   "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
   "candidate_commit": "936bc31a76971e47e7f101bcddc1e7656d7c7270",
-  "deployed_commit": "74ef57ef469220627207603ae133da308f37866f",
+  "deployed_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "fc-trust-01",
@@ -5195,7 +5195,7 @@
       "acceptance": "Провайдерский fallback, backoff, кооперативная отмена, single-flight, cooldown и защита от бесконтрольных расходов сохранены, а ранние и технические отказы не расходуют пользовательский лимит без причины.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -5203,10 +5203,40 @@
           "artifact_path": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt",
           "artifact_sha256": "5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1",
           "ref": "plans/features/fc-trust-01/evidence/fct-s7-acceptance-2026-11-28/raw/green-fct1001-904-adjacent.txt sha256=5cd01a0bb6c4f1cebfce798d80d19340061886c7bdb50a701296e081ea68d6e1; tests/test_evol_fc_admission.py",
-          "observation": "57 passed on 3a78484b9. For limits and refusals the green tests cover slot refund on a technical or early refusal, cooldown by the actual outcome with a visible refund failure, retry after an early refusal not blocked, single-flight and antispam preserved, and v2 stopping before a paid search. Provider fallback, backoff, cooperative cancellation and the global deadline were NOT covered by this run."
+          "observation": "57 passed on 3a78484b9. For limits and refusals the green tests cover slot refund on a technical or early refusal, cooldown by the actual outcome with a visible refund failure, retry after an early refusal not blocked, single-flight and antispam preserved, and v2 stopping before a paid search. Provider fallback, backoff, cooperative cancellation and the global deadline were NOT covered by this run; the remaining coverage is supplied by the FCT-S4 reliability evidence below (candidate dc6703a8f, deployed in 2.58.274)."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "dc6703a8f77b11505f3fe8518960fadc9df806de",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/implementation.md",
+          "artifact_sha256": "fbca550ccc0860b0331acaf87969e8644fbef108e67c5f8cc793f575c7a9ec13",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/implementation.md sha256=fbca550ccc0860b0331acaf87969e8644fbef108e67c5f8cc793f575c7a9ec13",
+          "observation": "Builder reliability evidence on the candidate dc6703a8f: new tests/test_fc_trust_s4_reliability.py gives 11 passed on the candidate and 2 failed / 9 passed on the clean base fa4ba6292 (exactly the two repaired behaviours: cancel charged the user limit, persistent single-flight doubled the provider call); the broad factcheck/throttling profile gives 298 passed with the single pre-existing failure reproduced on the base; 10/10 mutations RED, including provider-leg parking, kind-aware spend parking, bounded transport backoff (1x/2x/4x, exactly 4 attempts), cancel refund, non-atomic claim, early-outcome refund, planner cancellation and the FCT-1002 cache/egress/coverage mutations. The contract->function->test table covers provider fallback, backoff, cooperative cancellation versus deadline, single-flight on the production persistent-tracker path, cooldown accounting and bounded spend."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "dc6703a8f77b11505f3fe8518960fadc9df806de",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/review-r1.md",
+          "artifact_sha256": "bfccce86bdcaafefec058dc798893d509255de1aca8224c430de83a10908c43a",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_RELEASE_PREPARATION",
+          "reviewer_role": "Reviewer",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/review-r1.md sha256=bfccce86bdcaafefec058dc798893d509255de1aca8224c430de83a10908c43a",
+          "observation": "Independent review r1: APPROVED_FOR_RELEASE_PREPARATION; scope confirmed by diff fa4ba6292..dc6703a8f (handlers/factcheck.py, services/persistent_throttling.py, services/smartmodule_throttling.py, 4 test seams, tests; search_aggregator/temporal_factcheck/prompt_registry/render/DDL/flags untouched); 11 passed, 2 RED on the clean base, 298 passed with one pre-existing failure; own mutations R-FCT1001-SPLIT-HANDLER / CLAIM-ALWAYS / CANCEL-NOREFUND RED; double-settle is idempotent; cooperative cancel propagates CancelledError and leaves no tasks. The reviewer recommends FCT-1001 VERIFIED and records REV-FCT-S4-01 as a LOW known limitation outside the row's acceptance text."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+          "deployed_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md",
+          "artifact_sha256": "3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md sha256=3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
+          "observation": "Release 2.58.274 DEPLOYED_AND_VERIFIED at 731a7e51c (tree 16d79f701, previous 74ef57ef4/2.58.273): handlers/factcheck.py sha256=6046df0c2f…, services/persistent_throttling.py sha256=0a4d0ee071…, services/smartmodule_throttling.py sha256=9021fe9ee5… are byte-identical to the reviewed candidate dc6703a8f; routes/app.js/index.html unchanged; version 2.58.274 in AST/import/manifest, local and public healthz 200, unit active NRestarts=0, settings 558 unchanged, prompts 29/0 empty, schema 50 with quick_check ok, journal without new error classes, rollback dry-run on 74ef57ef4 rc 0. Live Telegram/provider factcheck traffic was not driven (no synthetic traffic to real users), so cooldown behaviour under real user load stays unmeasured; the deterministic suites plus review carry this row."
         }
       ],
       "current_task_line": 10929,
+      "status_note": "Known limitation REV-FCT-S4-01 (LOW, not a blocker): cancelling in the window between a confirmed delivery and _settle_cooldown can refund a used slot, giving one extra factcheck inside the cooldown window (legacy probe delivered=1, remaining=0.0; the v2/temporal path has the same gap between deliver_factcheck and _settle_cooldown). No double spend, no delivery loss, no leak; the row's acceptance text ('early/technical refusals do not charge the limit without reason') is not violated, and implementation.md §3 is accurate only after settle. Accepted as a documented limitation, not an open requirement. REV-FCT-S4-02 (claim atomicity is single-process only), REV-FCT-S4-03 (_ACTIVE_SLOT.set(None) untested) and REV-FCT-S4-04 (roles test checks parts[0] only; misleading cancel-test name) are recorded in plans/backlog.md under 'FC-TRUST S4 reliability review r1 (2026-11-28)' with the review-r1.md pointer.",
+      "next_execution": "closed; optional follow-ups live in plans/backlog.md (REV-FCT-S4-01..04)",
       "covered_by": [
         {
           "map": "plans/features/pvr-fc-corrective-01/requirements-map.json",
@@ -5262,13 +5292,13 @@
       "source_text_sha256": "6a8d6a36555f79c067d604063878879f5e503db48c95f8f41ab80a639a363e64",
       "source_excerpt": "- В одновременных запросах нескольких чатов не смешивать доказательства, кэш, роли и источники; не раздавать участникам закрытые служебные данные.",
       "disposition": "required",
-      "reason": "Deterministic part implemented and reviewed; the user-facing wording/basis and the live behaviour are the U3/live part of the same row.",
+      "reason": "Product unchanged for this row: the isolation contract holds by construction and is now characterized by deterministic tests plus independent mutations, and the same contract is present in the deployed 2.58.274 (verified release).",
       "req_id": "FCT-1002",
       "slice": "FCT-S4-EVIDENCE-VERDICT",
       "acceptance": "Одновременные проверки в разных чатах не смешивают доказательства, кэш, роли и источники, и участники не получают закрытые служебные данные.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -5285,9 +5315,39 @@
           "artifact_sha256": "b8483a267f7ce971362f1a4b2cdd343865ad4da1ebca322192ad2e61cb717fc0",
           "ref": "plans/features/fc-trust-01/evidence/fct-s4-u2-2026-11-28/review-r1/review-r1.md",
           "observation": "Independent review APPROVED_FOR_RELEASE_PREPARATION: P0 false-mixed closed, execution_status/cause/proof_basis additive and closed, FCT-315 RAG moved to a typed <chat_context>, snippet-only still not direct support, planner changed only by the 9-line mapping; two BACKLOG_ONLY notes (RV-S4U2-01, RV-S4U2-02)."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "dc6703a8f77b11505f3fe8518960fadc9df806de",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/implementation.md",
+          "artifact_sha256": "fbca550ccc0860b0331acaf87969e8644fbef108e67c5f8cc793f575c7a9ec13",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/implementation.md sha256=fbca550ccc0860b0331acaf87969e8644fbef108e67c5f8cc793f575c7a9ec13",
+          "observation": "FCT-1002 characterization (product not changed for this row): four new deterministic tests plus the existing test_fc_trust_verdict.py::TestFCT1002ConcurrentChatsIsolation cover chat-scoped slice-cache identity (a slice written by chat A is never read by chat B), evidence/sources that stay within the current run, role and coverage that do not mix between runs, and an egress whitelist (no ev-*/claim_id/execution_cause/role, no foreign hosts) in the published payload; mutations M-FCT1002-CACHE, -EGRESS and -MIX are RED. All 11 reliability tests green on the candidate."
+        },
+        {
+          "type": "review",
+          "candidate_commit": "dc6703a8f77b11505f3fe8518960fadc9df806de",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/review-r1.md",
+          "artifact_sha256": "bfccce86bdcaafefec058dc798893d509255de1aca8224c430de83a10908c43a",
+          "verdict": "Approved",
+          "verdict_text": "APPROVED_FOR_RELEASE_PREPARATION",
+          "reviewer_role": "Reviewer",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/review-r1.md sha256=bfccce86bdcaafefec058dc798893d509255de1aca8224c430de83a10908c43a",
+          "observation": "Independent review r1 recommends FCT-1002 VERIFIED: the product was not modified for this row, and the reviewer's own mutations close the isolation claims — R-FCT1002-CACHE-CHATID (chat_id dropped from the slice-cache key), R-FCT1002-EGRESS-REFS (evidence refs written into published text) and R-FCT1002-MIX-REPLACE (shared coverage replaces the run coverage) are RED; R-FCT1002-MIX-ACCUM is GREEN only for the new roles test but RED on the existing test_two_chats_concurrently_do_not_share_evidence_or_parts, so the combined set catches it (REV-FCT-S4-04)."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+          "deployed_commit": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+          "artifact_path": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md",
+          "artifact_sha256": "3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
+          "ref": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md sha256=3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
+          "observation": "Release 2.58.274 DEPLOYED_AND_VERIFIED at 731a7e51c (previous 74ef57ef4/2.58.273). The deployed diff touches only the throttling/handler reliability code and tests, i.e. the isolation mechanisms this row characterizes (factcheck orchestrator, context slice cache, renderer, EvidenceMap) are byte-identical to the reviewed candidate and to 2.58.273; routes and the Mini App bundle are unchanged, settings 558 unchanged, schema 50, healthz 200, NRestarts=0, rollback dry-run rc 0. No live cross-chat race was driven against production (no synthetic user traffic), so the proof for this row stays deterministic plus review."
         }
       ],
       "current_task_line": 10932,
+      "status_note": "Closure rests on characterization, not on product change: the isolation contract already held. REV-FCT-S4-04 (INFO) remains as test-strength debt only — the new roles test inspects parts[0] and evidence_rows, so an accumulated foreign part is caught only by the existing test_two_chats_concurrently_do_not_share_evidence_or_parts; also test_cancel_before_slot_is_claimed_keeps_no_state does not actually cancel. Recorded in plans/backlog.md under 'FC-TRUST S4 reliability review r1 (2026-11-28)', not a blocker.",
+      "next_execution": "closed; test-strength follow-up in plans/backlog.md (REV-FCT-S4-04)",
       "covered_by": [
         {
           "map": "plans/features/evol-reply-context-integrity-01/requirements-map.json",
@@ -7335,7 +7395,7 @@
     "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
     "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
   },
-  "deployed_version": "2.58.273",
+  "deployed_version": "2.58.274",
   "release_binding": [
     {
       "release": "2.58.262",
@@ -7431,6 +7491,22 @@
       },
       "evidence": "plans/features/fc-trust-01/evidence/release-2.58.273/deploy-2.58.273.md sha256=4091280a399ec80241ba937bd821a7b2222f9e292dbd871174fc45619cad81c9",
       "note": "DEPLOYED_AND_VERIFIED: HEAD 74ef57ef4 tree 2d0918e7c, version 2.58.273 in three sources, healthz 200 locally and publicly, unit active with NRestarts 0, schema 50 -> 50 quick_check ok, settings 558 unchanged, prompts 29 with 0 empty, routes/app.js/index.html byte-identical to 2.58.272, journal clean after restart, 44G free, deploy_backup keep=2, rollback dry-run rc 0 on a2195fe3f. The only product change is the U1 year-conflict guard; the S7 harness and the admission fix are test-only."
+    },
+    {
+      "release": "2.58.274",
+      "deployed_sha": "731a7e51cdb747fb3c0507ec80b885e4217766b0",
+      "tree": "16d79f701767a932bf942c1b49a21650915559bd",
+      "previous": "74ef57ef469220627207603ae133da308f37866f",
+      "branch": "release/2.58.274",
+      "version": "2.58.274",
+      "schema": "50 -> 50 (no DDL)",
+      "composition": {
+        "S4 reliability (single-flight claim + cancel refund)": "dc6703a8f (handlers/factcheck.py, services/persistent_throttling.py, services/smartmodule_throttling.py, 4 test seams, tests/test_fc_trust_s4_reliability.py + evidence)",
+        "version bump": "version-only"
+      },
+      "review": "plans/features/fc-trust-01/evidence/fct-s4-reliability-2026-11-28/review-r1.md sha256=bfccce86bdcaafefec058dc798893d509255de1aca8224c430de83a10908c43a — APPROVED_FOR_RELEASE_PREPARATION, recommends FCT-1001/FCT-1002 VERIFIED",
+      "evidence": "plans/features/fc-trust-01/evidence/release-2.58.274/deploy-2.58.274.md sha256=3a9cf2fc34348ecf29461832dc2d665feece49425c664b6f134c947e60d005a8",
+      "note": "DEPLOYED_AND_VERIFIED at 731a7e51c, tree 16d79f70, previous 74ef57ef4/2.58.273: the three product files and the new test file are byte-identical to the reviewed dc6703a8f, routes/app.js/index.html unchanged, version 2.58.274 in AST/import/manifest, healthz 200 locally and publicly, unit active NRestarts 0, settings 558 with md5 unchanged, prompts 29/0 empty, schema 50 with quick_check ok, journal without new error classes (only the pre-existing anticliche refresh ERROR, 23 occurrences before the deploy), 44G free with deploy pool keep=2 satisfied, rollback dry-run rc 0. Live Telegram/provider factcheck traffic was not driven; REV-FCT-S4-01 is a documented LOW limitation and REV-FCT-S4-02..04 sit in plans/backlog.md."
     }
   ]
 }
