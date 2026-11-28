@@ -5,7 +5,7 @@ Task source: plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md; 
 Status: in_progress
 Primary phase: **durable queue** — пауза владельца от 28.11 снята поручением «resume + cleanup + continuous execution»; FC-TRUST-01 (P0) продолжается с фактической точки: два узких исправления по ревью, затем релиз 2.58.273 и дальнейшие S1/S4-строки
 Active feature: достоверный фактчек — выпуск исправления ложного года и доказательный вердикт
-Active lanes: DevOps релиз 2.58.273 (`ses_dde724e6affenJQ5Jz7h0tYENk`); Builder barriers r3 corrective (`ses_dde8d07ccffe0214l4gAf2jOd6`) по F-BAR-08/09; Builder S4-reliability (`ses_dde7afd38ffelKGwNVYfwdpSRF`); U1 r2 APPROVED (`10652fea4`)
+Active lanes: DevOps релиз 2.58.273 (`ses_dde724e6affenJQ5Jz7h0tYENk`); Builder barriers r3 (`ses_dde8d07ccffe0214l4gAf2jOd6`) по F-BAR-08/09; Reviewer S4 reliability (`ses_dde595109ffeWrsmQWodzFB4jT`) по кандидату `dc6703a8f`/tip `585240d0d`; U1 r2 APPROVED (`10652fea4`)
 Join barriers: нет
 Last completed: релиз с достоверным фактчеком выкачен и проверен на сервере — сводка доказательств и компактная панель работают, откат возможен | evidence: plans/features/fc-trust-01/evidence/release-2.58.272/
 Last verified: **2.58.272 @ `a2195fe3f`** (см. выше); 6 старых bump-line тестовых падений идентичны на базе и закрыты barriers-кандидатом (6/6 green на кандидате)
