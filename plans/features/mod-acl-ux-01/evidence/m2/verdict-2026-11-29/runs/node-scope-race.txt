@@ -1,0 +1,4 @@
+$ node tests/js/mod_acl_ux_m2_scope_race_test.js
+exit=0
+----------------------------------------------------------------------
+MOD-ACL-UX-M2-SCOPE-RACE-OK — 29 проверок

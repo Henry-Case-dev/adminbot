@@ -1,0 +1,73 @@
+[matrix] config stub: items=649 groups=121
+[matrix] chat-вариант config: override items=123
+{
+  "ok": false,
+  "mutated": true,
+  "race": false,
+  "double_click": true,
+  "checks": {
+    "stale_race": {
+      "active_chat": -1007000003,
+      "value": true,
+      "title": "Модуль чата A",
+      "updated_at": "2026-11-09T09:00:00Z",
+      "scope_epoch_before": 0,
+      "scope_epoch_after": 3,
+      "epoch_delta": 3,
+      "config_version_before": 1,
+      "config_version_after": 3,
+      "applied": 2,
+      "rejected": 1,
+      "switch_answers": 3,
+      "response_order": [
+        {
+          "chat": "-1007000003",
+          "status": 200,
+          "t_ms": 1062.0
+        },
+        {
+          "chat": "-1007000002",
+          "status": 403,
+          "t_ms": 1062.0
+        },
+        {
+          "chat": "-1007000001",
+          "status": 200,
+          "t_ms": 1062.0
+        }
+      ],
+      "order_ok": true,
+      "status_ok": true,
+      "config_requests": [
+        {
+          "chat": "-1001234567890",
+          "t_ms": 968.0
+        },
+        {
+          "chat": "-1007000001",
+          "t_ms": 1046.0
+        },
+        {
+          "chat": "-1007000002",
+          "t_ms": 1062.0
+        },
+        {
+          "chat": "-1007000003",
+          "t_ms": 1062.0
+        }
+      ],
+      "samples": 54,
+      "late_overwrites": 52,
+      "final_state_matches_new": false,
+      "config_error": "",
+      "config_error_status": 0
+    },
+    "double_click": {
+      "posts": 1,
+      "bodies": [
+        "{\"items\":[{\"key\":\"flags.dream_enabled\",\"value\":false}],\"updated_at\":\"2026-11-09T10:00:00Z\",\"operation_id\":\"op-1\"}"
+      ]
+    }
+  }
+}
+MOD-ACL-M2-RACE FAIL

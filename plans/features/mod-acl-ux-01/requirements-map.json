@@ -4,11 +4,11 @@
  "created": "2026-11-09",
  "source_path": "plans/owner_inputs/2026-11-09-mod-acl-ux-01.md",
  "source_sha256": "ba6cf3d68b9e4babd181c2ac0439cc80a8e127341a48ad76200bb2bde6ff92a7",
- "candidate_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
- "deployed_commit": "7b68bd25d6f35df23695090c9a049c1173210987",
- "deployed_version": "2.58.260",
- "release_version": "2.58.260",
- "deployed_branch": "release/2.58.260",
+ "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+ "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+ "deployed_version": "2.58.275",
+ "release_version": "2.58.275",
+ "deployed_branch": "release/2.58.275",
  "candidate_binding_2026_11_16": {
   "at": "2026-11-16T16:42:00+12:00",
   "action": "map-level candidate_commit и deployed_commit приведены к фактическому deployed bca18c1e (2.58.205). Это binding-факт: строки не переоценивались, статусы не менялись.",
@@ -149,8 +149,14 @@
   {
    "value": "7b68bd25d6f35df23695090c9a049c1173210987",
    "version": "2.58.260",
-   "until": "current",
+   "until": "2026-11-29",
    "why_replaced": "current: 2.58.260 @ 7b68bd25 выкачен и identity-verified (HEAD==deployed, app.js байт-в-байт, unit active/NRestarts 0); релиз содержит MOD-ACL corrective r3/r4 (карточка 132–164, 44 px, D1/D2/D4/D5, F1). Строки, доказанные на прежних SHA, сохраняют собственные candidate_commit и не перепривязываются."
+  },
+  {
+   "value": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+   "version": "2.58.275",
+   "until": "current",
+   "why_replaced": "current (2026-11-29): reviewed candidate evidence-only инкремента M2 — tip ветки `feat/mod-acl-m2-verdict-2026-11-29` (код-работа `4d600f0db`, docs-артефакт ревью `ab1e364aa`). Продуктовый diff против выложенного `8daef97c8` равен нулю (`git diff --quiet 8daef97c8 HEAD -- web services` = 0): инкремент добавляет только `tools/ui_acl_m2_race_e2e.py`, `tests/js/mod_acl_ux_m2_scope_race_test.js` и evidence. Review r1 NEEDS_FIXES (F1 слепой E2E) -> corrective -> review r2 APPROVED_FOR_RELEASE_PREPARATION. Предыдущая запись (7b68bd25d/2.58.260) сохранена без изменений."
   }
  ],
  "deployed_commit_history": [
@@ -260,8 +266,14 @@
   {
    "value": "7b68bd25d6f35df23695090c9a049c1173210987",
    "version": "2.58.260",
-   "until": "current",
+   "until": "2026-11-29",
    "why_replaced": "current: 2.58.260 @ 7b68bd25 (previous 1defb4e05/2.58.259, product tip e967d1d08, DDL 0, откат code-only). Postdeploy evidence: lvs release-2.58.260/postdeploy-2.58.260.md."
+  },
+  {
+   "value": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+   "version": "2.58.275",
+   "until": "current",
+   "why_replaced": "current (2026-11-29): 2.58.275 @ 8daef97c8 выкачен (`release/2.58.275`, tree 087b8888, предыдущий 731a7e51c/2.58.274, откат code-only). Postcheck: HEAD==deployed, dirty_tracked=0, healthz 200 `version=2.58.275` (локально и публично), unit active NRestarts=0, stored canon 64a80fb8c4ff == код (R4 present, R3 absent), prompts 29/0 пустых, 43G свободно; SHA256SUMS релиза 39/39. Это учёт доставки, а не ре-ревью всей карты: строки, доказанные ранее, сохраняют собственные candidate_commit и не перепривязываются."
   }
  ],
  "candidate_binding_2026_11_17": {
@@ -15571,7 +15583,7 @@
      "type": "review",
      "ref": "review-r2-407.md (independent review of the read-only proof)",
      "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
-     "artifact_sha256": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
+     "artifact_sha256": "acd5a792c802e01a1e98224e643d8244b24d53d7428c799c6234fbe0e0e9db44",
      "observation": "Verdict NEEDS_FIXES on the evidence artifact only: acceptance covered and arithmetic consistent, but the privacy attestation was false (SELECT l.* reads `recommendation`). Row stays REVIEW until the proof is re-executed with explicit columns and the delta is re-reviewed. Accepted residuals: R01 (exact id of the previous window's zero-proposed job) and R02 (per-lesson refusal reason derivable read-only); N01-N05 backlog."
     },
     {
@@ -17648,8 +17660,63 @@
    "acceptance": "Три последовательные смены чата не перезаписываются поздним API-ответом.",
    "live_required": false,
    "live_when": "preprod",
-   "status": "PENDING",
-   "evidence": [],
+   "status": "VERIFIED",
+   "evidence": [
+    {
+     "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "type": "test",
+     "ref": "index.md §1–§4 (async `page.route` + `asyncio.Event`, событийный оракул, ASCII-инвариант, SHA-256 прогонов)",
+     "observation": "Три последовательные смены чата A→B→C при заглушках `/api/*`: ответы доставляются в порядке C(200)→B(403)→A(200), т.е. ответ старого чата приходит последним. PASS-инвариант: `configVersion` 1→2 (+1), applied=1, rejected=2, `scopeEpoch` 0→3, итог — данные чата C (`value=false`, `title='Модуль чата C'`, `updated_at=2026-11-09T10:00:00Z`), `final_state_matches_new=true`, `late_overwrites=0` при 54 замерах.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/index.md",
+     "artifact_sha256": "122fe70ae4890489e5344601e6a1d4364148dddf0ccc549e00e7f9bb8f9daa04"
+    },
+    {
+     "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "type": "e2e",
+     "ref": "runs/m2-race-e2e-8daef97c8.json (машинный результат PASS-прогона, кандидат 8daef97c8)",
+     "observation": "Машинный оракул подтверждает разбор §1: `ok=true`, `mutated=false`, order_ok/status_ok=true, applied=1, rejected=2, epoch_delta=3, итог — чат C, `final_state_matches_new=true`. E2E исполняется в локальном Playwright/Chromium с читаемыми заглушками, Telegram-запросы не отправляются.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/m2-race-e2e-8daef97c8.json",
+     "artifact_sha256": "184b26df75266d482995f73dfa54cebdff7ec8c952bc2b6d286c15cfc07410c6"
+    },
+    {
+     "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "type": "e2e",
+     "ref": "runs/m2-race-e2e-8daef97c8-mutated.json (дискриминирующая мутация `_scopeGuard -> return true`, реальный web/app.js не тронут)",
+     "observation": "Мутация guard-условия даёт FAIL: `ok=false`, `configVersion` 1→3 (+2), applied=2, rejected=1, итог — данные чата A (`value=true`, `title='Модуль чата A'`, `updated_at=2026-11-09T09:00:00Z`), `final_state_matches_new=false`, `late_overwrites=52`. Инструмент различает исправное и сломанное поведение, а не выдаёт зелёный результат при любом коде.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/m2-race-e2e-8daef97c8-mutated.json",
+     "artifact_sha256": "b81fb965279d75b40cde28194da418c145f3cc10bb34c2d1d251d89b005c5a0e"
+    },
+    {
+     "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "type": "unit",
+     "ref": "runs/node-scope-race.txt (`node tests/js/mod_acl_ux_m2_scope_race_test.js`) + runs/node-scope-race-mutated.txt",
+     "observation": "Node-юнит: 29 проверок green, exit 0 (`MOD-ACL-UX-M2-SCOPE-RACE-OK`). С `MOD_ACL_M2_MUTATE_SCOPE_GUARD=1` прогон RED (exit 1): при позднем ответе B выставляются данные чата B вместо C. Юнит изолирован от Telegram и сети, покрывает цепочку `setActiveChat -> scopeEpoch++ -> loadConfig -> _scopeGuard`.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/node-scope-race.txt",
+     "artifact_sha256": "1998292f2a1a20716ce931a7985f6b0803cd97204edc027be0f6f55da101c51e"
+    },
+    {
+     "candidate_commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+     "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+     "produced_on": "2026-11-29",
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_source": "APPROVED_FOR_RELEASE_PREPARATION",
+     "verdict_scope": "r2 — точечное ре-ревью F1/F2 после NEEDS_FIXES r1; §«Рекомендации по строкам» прямо рекомендует MAC-S10-04 → VERIFIED",
+     "ref": "review-r2.md: VERDICT APPROVED_FOR_RELEASE_PREPARATION; §F1 — «F1 закрыт»; §N1/N2 — non-blocking; §Рекомендации (MAC-S10-04 -> VERIFIED)",
+     "observation": "Ревьюер независимо воспроизвёл оба прогона (PASS ×3, мутация FAIL ×4), проверил подмену `return epoch === this.scopeEpoch` на `return true` в scratch-копии и отдельную мутацию catch-ветки `loadConfig` — обе FAIL. Рекомендация: MAC-S10-04 VERIFIED; E2E-ограничение (локальный Chromium, не прод-наблюдение) записано как известное ограничение, а не блокер.",
+     "artifact_path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/review-r2.md",
+     "artifact_sha256": "b51450e061ddfe5d3df32c1a31afe831ad49106bb0ff9cd60fa8c873e012ccfd"
+    }
+   ],
    "expected_evidence": [
     {
      "type": "test",
@@ -17657,7 +17724,13 @@
      "description": "наблюдаемый артефакт проверки MAC-S10-04"
     }
    ],
-   "pending_condition": "E2E-гонка m2-race-e2e-dd52cbf9.json покрывает строку (4 запроса конфигурации при трёх сменах чата, 40 замеров, 0 поздних перезаписей), но отдельной строки вердикта ревьюера нет. Условие закрытия: живой UI-прогон трёх смен чата на задеплоенном SHA (или явная строка вердикта ревьюера на этот E2E)."
+   "status_note": "Условие карты выполнено: появилась явная строка вердикта ревьюера на этот E2E (review r2, APPROVED_FOR_RELEASE_PREPARATION, §Рекомендации: MAC-S10-04 -> VERIFIED). Приёмка проверена на трёх последовательных сменах чата в UI-модели: поздний ответ старого чата приходит последним и не перезаписывает данные нового (applied=1, configVersion +1, итог — чат C); дискриминирующая мутация даёт FAIL (applied=2, итог — чат A). Прод-байты не менялись (`web/`/`services/` diff = 0 на 8daef97c8), `live_required=false`, поэтому прод-наблюдение не требуется и не заявляется.",
+   "known_limitations_2026_11_29": [
+    "E2E — локальный Playwright/Chromium с заглушками `/api/*` в in-memory модели; это не прод-наблюдение и не реальный Telegram-клиент. Прод-наблюдение трёх смен чата не проводилось и для этой строки не требуется (live_required=false).",
+    "N1 (non-blocking): `late_overwrites` не является инвариантом корректности — в одном варианте мутации поздних перезаписей было лишь 5 при FAIL; вердикт держится на applied/configVersion/final_state_matches_new.",
+    "N2 (semantic): `rejected = switch_answers - applied` — производный счётчик, не различает 403 и устаревший 200; отдельного достоверного счётчика нет.",
+    "Инструмент E2E и node-юнит живут на ветке кандидата (`tools/ui_acl_m2_race_e2e.py`, `tests/js/mod_acl_ux_m2_scope_race_test.js`); canonical planning checkout их не содержит — это существующая особенность канонического дерева, не дефект привязки."
+   ]
   },
   {
    "source_id": "L00574",
@@ -21556,7 +21629,7 @@
    ]
   }
  ],
- "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся. | 2026-11-23 (M5A): map-level candidate_commit = d1315bf86 (reviewed tip, tree e4c89fdd), deployed_commit = e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236). Это первая привязка, где candidate и deployed различаются намеренно: M5A — code-only кандидат поверх выкаченной базы 2.58.236, релиз 2.58.237 (ветка release/mod-acl-m5a-2.58.237) собирается параллельно и на момент привязки имеет идентичные кандидату продуктовые байты. После выката 2.58.237 deployed_commit приводится к фактическому релизному SHA отдельным binding, а не этой записью. | 2026-11-23 (M5A deployed): candidate_commit = deployed_commit = f40402660 (2.58.237, ветка release/mod-acl-m5a-2.58.237). Row-level reviewed candidate — d1315bf86 (код de6472e1f), release tip f4040266 собран cherry-pick'ом (patch-id совпал), продуктовые байты равны кандидату, bump меняет только config/settings.py и пины версий; delta review 0902e824c APPROVED_FOR_DEPLOY, deploy evidence f25c2ffc3. Строки несут оба слоя evidence: candidate-bound (review 8238a33eb) и deployed-byte (2.58.237). Статусы не менялись: 11 VERIFIED / 3 REVIEW / MAC-M5-01 PENDING. | 2026-11-23 (M5A 3 REVIEW + M5B): map-level candidate_commit = 19a4fabbc (кандидат среза, закрывшего 3 строки в этом binding; код 0907dbae6), deployed_commit = f40402660 (2.58.237). M5B-кандидат 697a28f9e (tip a8a3d75a2, parent_reviewed 4b79360c7) записан отдельно в candidates_2026_11_23 и slice_candidates.M5B: одно поле карты не может нести два кандидата, а M5B остаётся REVIEW/RFL (live preprod не измерен), поэтому map-level слот занимает кандидат закрытых строк. 2.58.238 (release/mod-acl-m5a3-m5b-2.58.238) собирается параллельно; после выката отдельный binding приведёт candidate/deployed к релизному SHA. | 2026-11-23 (2.58.238 deployed): candidate_commit = deployed_commit = b81ec52aa (2.58.238, release/mod-acl-m5a3-m5b-2.58.238; content f5567fccd, bump 7a36f4fc8, база/откат f40402660). Row-level кандидаты 19a4fabbc/0907dbae6 (M5A) и 697a28f9e/a8a3d75a2 (M5B) сохранены в evidence строк; release tip e64e837f0 — docs-only и не выкачен. Native question §7.4 отвечен 2026-11-09 и заморожен: 5 gate-строк M5C закрыты по owner decision, MAC-S7-456 остаётся PENDING из-за bounded proof. | 2026-11-23 (M5C proof): на deployed b81ec52aa/2.58.238 выполнен bounded read-only production-proof (26 мин, settings/acl/product writes 0, LLM 0) и независимо одобрен (2ad7812e8, APPROVED_FOR_BINDING). 7 строк -> VERIFIED (404/405/406/452/453/455 + S7-456 по owner decision), 6 -> REVIEW/RFL (407/408/451/454/S15-1-07/AC-17), PROD-01/02/03 -> VERIFIED. M6 остаётся закрытым: M5C имеет REVIEW/RFL, MAC-M5-01 PENDING.",
+ "candidate_note": "Map-level candidate_commit = deployed_commit = 34213999 (2.58.175) — это коммит, против которого сверяется леджер сейчас. Его содержимое = отобранные коммиты M2 (97cfdef1, 3b1ba3b2, dd52cbf9) и M4 (0833035a, 7faa9d7c, 827d4a3b, 6e175ced) плюс version-пины; D2 (98bc424e) исключён. Перенос строк с прежних кандидатов сделан на проверенном основании, а не «на веру»: блобы M2-кода и M2-тестов в 34213999 равны dd52cbf9, guard-код M1 не менялся, изменений D2 в общих файлах нет — всё перечислено в observation каждой строки и в evidence/m2/m2-deploy-2.58.175.md §2–§3. Прежние привязки строк (dd52cbf9) сохранены без изменений; строки M5A/M5L сохраняют собственные привязки (4e07817e / c51933d0 -> bee14188) и к 2.58.175 не переносятся. | 2026-11-23 (M5A): map-level candidate_commit = d1315bf86 (reviewed tip, tree e4c89fdd), deployed_commit = e0cc93246 (2.58.236, release/exp-e-trunc-lag-2.58.236). Это первая привязка, где candidate и deployed различаются намеренно: M5A — code-only кандидат поверх выкаченной базы 2.58.236, релиз 2.58.237 (ветка release/mod-acl-m5a-2.58.237) собирается параллельно и на момент привязки имеет идентичные кандидату продуктовые байты. После выката 2.58.237 deployed_commit приводится к фактическому релизному SHA отдельным binding, а не этой записью. | 2026-11-23 (M5A deployed): candidate_commit = deployed_commit = f40402660 (2.58.237, ветка release/mod-acl-m5a-2.58.237). Row-level reviewed candidate — d1315bf86 (код de6472e1f), release tip f4040266 собран cherry-pick'ом (patch-id совпал), продуктовые байты равны кандидату, bump меняет только config/settings.py и пины версий; delta review 0902e824c APPROVED_FOR_DEPLOY, deploy evidence f25c2ffc3. Строки несут оба слоя evidence: candidate-bound (review 8238a33eb) и deployed-byte (2.58.237). Статусы не менялись: 11 VERIFIED / 3 REVIEW / MAC-M5-01 PENDING. | 2026-11-23 (M5A 3 REVIEW + M5B): map-level candidate_commit = 19a4fabbc (кандидат среза, закрывшего 3 строки в этом binding; код 0907dbae6), deployed_commit = f40402660 (2.58.237). M5B-кандидат 697a28f9e (tip a8a3d75a2, parent_reviewed 4b79360c7) записан отдельно в candidates_2026_11_23 и slice_candidates.M5B: одно поле карты не может нести два кандидата, а M5B остаётся REVIEW/RFL (live preprod не измерен), поэтому map-level слот занимает кандидат закрытых строк. 2.58.238 (release/mod-acl-m5a3-m5b-2.58.238) собирается параллельно; после выката отдельный binding приведёт candidate/deployed к релизному SHA. | 2026-11-23 (2.58.238 deployed): candidate_commit = deployed_commit = b81ec52aa (2.58.238, release/mod-acl-m5a3-m5b-2.58.238; content f5567fccd, bump 7a36f4fc8, база/откат f40402660). Row-level кандидаты 19a4fabbc/0907dbae6 (M5A) и 697a28f9e/a8a3d75a2 (M5B) сохранены в evidence строк; release tip e64e837f0 — docs-only и не выкачен. Native question §7.4 отвечен 2026-11-09 и заморожен: 5 gate-строк M5C закрыты по owner decision, MAC-S7-456 остаётся PENDING из-за bounded proof. | 2026-11-23 (M5C proof): на deployed b81ec52aa/2.58.238 выполнен bounded read-only production-proof (26 мин, settings/acl/product writes 0, LLM 0) и независимо одобрен (2ad7812e8, APPROVED_FOR_BINDING). 7 строк -> VERIFIED (404/405/406/452/453/455 + S7-456 по owner decision), 6 -> REVIEW/RFL (407/408/451/454/S15-1-07/AC-17), PROD-01/02/03 -> VERIFIED. M6 остаётся закрытым: M5C имеет REVIEW/RFL, MAC-M5-01 PENDING. | 2026-11-29 (M2 evidence-only): map-level candidate_commit = 4d600f0db (reviewed tip ab1e364aa), deployed_commit = 8daef97c8 (2.58.275, release/2.58.275). Продуктовые байты не менялись (`git diff --quiet 8daef97c8 HEAD -- web services` = 0); инкремент — инструмент проверки и evidence. MAC-S10-04 -> VERIFIED по явной строке вердикта review r2. M6/M4A-строки, привязанные к байтам 2.58.260 (7b68bd25d), формально протухли относительно 2.58.275 — это предмет отдельного M6-прохода, а не этой привязки.",
  "slice_candidate_bindings": {
   "m4a_w2b3_2_58_214": {
    "at": "2026-11-17",
@@ -24561,7 +24634,7 @@
  "m5c_review_2026_11_24": {
   "row": "MAC-S7-407",
   "review_artifact": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
-  "review_artifact_sha256": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
+  "review_artifact_sha256": "acd5a792c802e01a1e98224e643d8244b24d53d7428c799c6234fbe0e0e9db44",
   "verdict": "NEEDS_FIXES",
   "blocking": [
    "M5C-R2-407-B01"
@@ -24674,5 +24747,222 @@
    "MAC-AC-11": "PENDING→REVIEW"
   },
   "why": "Выложенный 2.58.260 содержит MOD-ACL corrective (D1/D2/D4/D5, F1, карточка 132–164 при 44 px). VERIFIED только там, где независимое одобрение (r4/delta review) и доставка совпали и acceptance не требует недостижимого живого наблюдения; строки с live-частью, не наблюдавшейся на выложенной сборке, оставлены REVIEW."
+ },
+ "binding_2026_11_29_m2_verdict": {
+  "date": "2026-11-29",
+  "scope": "MOD-ACL-UX-01 M2: evidence-only вердикт (MAC-S10-04) на выложенном 2.58.275; продуктовые байты не менялись",
+  "increment_kind": "evidence-only: тестовый инструмент (`tools/ui_acl_m2_race_e2e.py`), JS-юнит (`tests/js/mod_acl_ux_m2_scope_race_test.js`) и evidence; `web/`/`services/` не тронуты",
+  "candidate": {
+   "commit": "4d600f0dbac91a31e378ddf8d90a73ec07caf8d2",
+   "parent": "2799864cd",
+   "branch": "feat/mod-acl-m2-verdict-2026-11-29",
+   "tip": "ab1e364aa (docs: independent review r2 artifact, unmodified)",
+   "product_diff_vs_deployed": "git diff --quiet 8daef97c8 HEAD -- web services = 0 (проверено до и после evidence-коммита)",
+   "revision": "r2 (corrective после review r1 NEEDS_FIXES F1/F2)"
+  },
+  "deployed": {
+   "commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+   "version": "2.58.275",
+   "branch": "release/2.58.275",
+   "tree": "087b8888614fff3b3fb6f4027f66230d193fd579",
+   "previous": "731a7e51c / 2.58.274",
+   "evidence": {
+    "path": "plans/features/unified-reply/evidence/release-2.58.275/deploy-2.58.275.md",
+    "sha256": "82e15a83e1b020016b2802046f671f91519250d4efa4c48183a5d4d5f4d51c8e"
+   },
+   "postcheck": "HEAD==deployed, dirty_tracked=0; healthz 200 `version=2.58.275` (локально и публично); unit active NRestarts=0; stored canon 64a80fb8c4ff == код (R4 present, R3 absent); prompts 29/0 пустых; changed-module signals: direct_errors=0; 43G свободно. SHA256SUMS релиза 39/39."
+  },
+  "review": {
+   "r1": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/review-r1.md",
+    "sha256": "467f3e9a6b94fc2d249b9e0817e56cd0a27d3c5d93e851f8c1ddc543abbd0553",
+    "verdict": "NEEDS_FIXES",
+    "blocking": [
+     "F1: E2E-оракул слепой (time.sleep + page.route, мутация проходила зелёной)",
+     "F2: расхождение docstring/index с прогоном"
+    ]
+   },
+   "r2": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/review-r2.md",
+    "sha256": "b51450e061ddfe5d3df32c1a31afe831ad49106bb0ff9cd60fa8c873e012ccfd",
+    "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+    "blocking": [],
+    "non_blocking": [
+     "N1: late_overwrites не инвариант",
+     "N2: rejected производный"
+    ]
+   }
+  },
+  "changed_rows": {
+   "MAC-S10-04": "PENDING→VERIFIED",
+   "MAC-S10-20": "PENDING (не менялась: условие «реальное событие» не выполнено)",
+   "MAC-M2-01": "PENDING (не менялась: сводная веха M2, 9 открытых строк)"
+  },
+  "status_counts": {
+   "total": 288,
+   "before": {
+    "VERIFIED": 186,
+    "REVIEW": 36,
+    "PENDING": 53,
+    "READY_FOR_LIVE": 13
+   },
+   "after": {
+    "VERIFIED": 187,
+    "REVIEW": 36,
+    "PENDING": 52,
+    "READY_FOR_LIVE": 13
+   },
+   "items_after": {
+    "VERIFIED": 124,
+    "REVIEW": 22,
+    "PENDING": 31,
+    "READY_FOR_LIVE": 9
+   },
+   "additional_requirements_after": {
+    "VERIFIED": 63,
+    "REVIEW": 14,
+    "PENDING": 21,
+    "READY_FOR_LIVE": 4
+   }
+  },
+  "m2_progress": "M2 required-строки: 49 = 40 VERIFIED / 9 PENDING (было 39/10). Открыты: 7 live-required (MAC-S2-81, MAC-AC-02, MAC-S15-1-01, MAC-S2-TT-2/3/6, MAC-S2-AX-05) + MAC-S10-20 + MAC-M2-01.",
+  "why_verified": "Явная строка вердикта ревьюера получена (review r2 §Рекомендации), F1 закрыт: E2E дискриминирует (мутация `_scopeGuard -> return true` даёт FAIL, `final_state_matches_new=false`, итог — чат A), node-юнит 29 проверок green и RED под мутацией. Acceptance «три последовательные смены чата не перезаписываются поздним API-ответом» проверен в UI-модели на выложенных байтах (`web/`/`services/` не менялись).",
+  "not_verified": "MAC-S10-20 остаётся PENDING — «реальное событие» (отложенная задача, запрошенная до выключения) не возникало; тест `test_deferred_meme_not_published_after_chat_off` покрывает путь (6 passed), но live-прогона нет. MAC-M2-01 остаётся PENDING: 9 открытых строк M2, из них 7 live-required.",
+  "limitations": [
+   "E2E — локальный Playwright/Chromium, заглушки `/api/*`, in-memory модель; не прод-наблюдение и не Telegram-клиент.",
+   "N1: `late_overwrites` не является инвариантом корректности (в одном варианте мутации 5 поздних перезаписей при FAIL); вердикт держится на applied/configVersion/final_state_matches_new.",
+   "N2: `rejected = switch_answers - applied` — производный счётчик, не различает 403 и устаревший 200.",
+   "CSS-визуальный контроль в этом инкременте не заявляется: UI-правок нет, скриншот — артефакт прогона."
+  ],
+  "stale_byte_rows": "M6- и M4A-строки, привязанные к байтам 2.58.260 (7b68bd25d), формально протухли относительно выложенного 2.58.275: часть их evidence относится к карточке/ACL-байтам предыдущего релиза (корректив 2.58.260). Перепривязка — задача отдельного M6-прохода; эта запись статусы M6/M4A не меняет и ничего не ре-ревьюит.",
+  "checksum_correction": {
+   "row": "MAC-S7-407",
+   "artifact_path": "plans/features/mod-acl-ux-01/evidence/m5c/review-r2-407.md",
+   "recorded": "34ef442532036ea5f3a8d324a47096154420e2a4c08e74e467167195e3ccdca5",
+   "actual_committed_blob": "acd5a792c802e01a1e98224e643d8244b24d53d7428c799c6234fbe0e0e9db44",
+   "why": "Файл не менялся с коммита 352e35715; зафиксированная сумма не совпадала с committed blob (транскрипционная ошибка). Исправлены оба места (evidence строки и m5c_review_2026_11_24); статус строки, вердикты и текст evidence не менялись."
+  },
+  "evidence_artifacts": [
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/index.md",
+    "sha256": "122fe70ae4890489e5344601e6a1d4364148dddf0ccc549e00e7f9bb8f9daa04"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/review-r1.md",
+    "sha256": "467f3e9a6b94fc2d249b9e0817e56cd0a27d3c5d93e851f8c1ddc543abbd0553"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/review-r2.md",
+    "sha256": "b51450e061ddfe5d3df32c1a31afe831ad49106bb0ff9cd60fa8c873e012ccfd"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/candidate.txt",
+    "sha256": "03d651b8865bd406388c8bf807ed82060cb4e71f1628a8940f327e56c5468a49"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/m2-race-e2e-8daef97c8.json",
+    "sha256": "184b26df75266d482995f73dfa54cebdff7ec8c952bc2b6d286c15cfc07410c6"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/m2-race-e2e-8daef97c8-mutated.json",
+    "sha256": "b81fb965279d75b40cde28194da418c145f3cc10bb34c2d1d251d89b005c5a0e"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/node-scope-race.txt",
+    "sha256": "1998292f2a1a20716ce931a7985f6b0803cd97204edc027be0f6f55da101c51e"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/node-scope-race-mutated.txt",
+    "sha256": "271d1f32923cb28218b331f93f8d6f94872340ca52f4145459d2a191e106ae13"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/e2e-playwright.txt",
+    "sha256": "83b01b6f0e1e16acde9cac48c524e4f224d83b9235a77ed30cc539cf518fe16f"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/e2e-playwright-mutated.txt",
+    "sha256": "f1f6696969ee13133fcdf37b0bdbc3c07d85aff2ce039de61bf61dbc864f9fab"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/pytest-inflight.txt",
+    "sha256": "390d96e4ee8ab33b78b30ec49163acd4b4f9fedb08584ec1f51a9f6a2a82cf68"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/node-m4-catalog.txt",
+    "sha256": "6c25c2012f7b5f2f14135674e0dd8c7fd67d0e0c4151a6ab7c2dca030f152991"
+   },
+   {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29/runs/pytest-regression.txt",
+    "sha256": "cff092d48f6e8dabf45c78e377738e52bab73a453c0695ea468e281628007ad1"
+   }
+  ],
+  "sha_manifest_check": "10/10 файлов runs/* из SHA-256-списка index.md совпали с фактическими байтами (review r2 проверил те же 10); index.md/candidate.txt/ review-r1/review-r2 хешируются отдельно в этой записи.",
+  "evidence_import": "Evidence импортирован в canonical planning checkout из `ab1e364aa` (`git checkout ab1e364aa -- plans/features/mod-acl-ux-01/evidence/m2/verdict-2026-11-29`); продуктовые файлы не импортировались и не менялись.",
+  "backlog": [
+   "N1: late_overwrites не инвариант корректности (runs: мутация дала 5 поздних перезаписей при FAIL).",
+   "N2: rejected производный счётчик (`switch_answers - applied`), не различает 403 и устаревший 200.",
+   "F-BAR-05: JS-юнит вне pytest/CI-обнаружения — существующий пункт, не этой привязки."
+  ],
+  "not_claimed": [
+   "Не заявлено прод-наблюдение трёх смен чата (live_required=false; E2E локальный).",
+   "Не заявлено закрытие M2/MAC-M2-01, MAC-S10-20, M6 или эпика.",
+   "Не заявлено, что M6/M4A-строки валидны на байтах 2.58.275 — они формально протухли до M6-прохода."
+  ],
+  "gate": {
+   "requested": {
+    "command": "python C:\\Users\\main\\.config\\opencode\\tools\\requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --stage review --repo C:\\Code\\Python\\adminbot",
+    "rc": 1,
+    "summary": "stage=review inventory=279 manual=102 scoped=288 errors=288",
+    "before_this_binding": 289,
+    "note": "Легаси-шум: в этой форме вызова нет --slice/--candidate (`review stage requires --slice`, `candidate mismatch`), остальные ошибки — строки, доказанные на прежних SHA, и открытые PENDING. MAC-S10-04 в выводе отсутствует (проходит bound evidence + approval + implementation evidence)."
+   },
+   "m2_slice": {
+    "command": "... check --stage review --slice M2 --candidate 4d600f0dbac91a31e378ddf8d90a73ec07caf8d2 --repo ...",
+    "rc": 1,
+    "summary": "stage=review inventory=279 manual=102 scoped=49 errors=48",
+    "error_kinds": {
+     "no evidence bound to reviewed candidate": 39,
+     "mandatory not [REVIEW, VERIFIED]": 9,
+     "other": 0
+    },
+    "note": "39 — строки M2 доказаны на прежних SHA и не перепривязываются; 9 — открытые PENDING (7 live-required + MAC-S10-20 + MAC-M2-01). Единственная проходящая строка среза — MAC-S10-04."
+   },
+   "raw": {
+    "path": "plans/features/mod-acl-ux-01/evidence/m2/binding-2026-11-29/gate-review.txt",
+    "sha256": "7df9961bc48e4857d2aa700ed86f4ae52c8c0116a567cf4eddf70774911f857b"
+   }
+  }
+ },
+ "counts_2026_11_29_m2_verdict": {
+  "recorded_at": "2026-11-29",
+  "total": 288,
+  "before": {
+   "VERIFIED": 186,
+   "REVIEW": 36,
+   "PENDING": 53,
+   "READY_FOR_LIVE": 13
+  },
+  "after": {
+   "VERIFIED": 187,
+   "REVIEW": 36,
+   "PENDING": 52,
+   "READY_FOR_LIVE": 13
+  },
+  "changed_rows": {
+   "MAC-S10-04": "PENDING→VERIFIED"
+  },
+  "why": "MAC-S10-04 закрыт по явной строке вердикта review r2 (APPROVED_FOR_RELEASE_PREPARATION) и дискриминирующему E2E (мутация FAIL, PASS applied=1/версия +1/итог C; node-юнит 29 green, мутация RED). MAC-S10-20 и MAC-M2-01 остаются PENDING (нет реального события / открыты 9 строк M2). M6/M4A на байтах 2.58.260 формально протухли — отдельный M6-проход.",
+  "items_after": {
+   "VERIFIED": 124,
+   "REVIEW": 22,
+   "PENDING": 31,
+   "READY_FOR_LIVE": 9
+  },
+  "additional_requirements_after": {
+   "VERIFIED": 63,
+   "REVIEW": 14,
+   "PENDING": 21,
+   "READY_FOR_LIVE": 4
+  }
  }
 }

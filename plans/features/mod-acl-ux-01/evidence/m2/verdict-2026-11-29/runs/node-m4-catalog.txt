@@ -1,0 +1,4 @@
+$ node tests/js/mod_acl_ux_m4_catalog_test.js
+exit=0
+----------------------------------------------------------------------
+MOD-ACL-UX-01 M4A CATALOG OK — 207 проверок

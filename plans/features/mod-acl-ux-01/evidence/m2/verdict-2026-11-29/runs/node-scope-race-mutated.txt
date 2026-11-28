@@ -1,0 +1,23 @@
+$ node tests/js/mod_acl_ux_m2_scope_race_test.js
+exit=1
+env MOD_ACL_M2_MUTATE_SCOPE_GUARD=1
+----------------------------------------------------------------------
+MUTATION MODE: _scopeGuard -> return true (ожидается RED)
+AssertionError [ERR_ASSERTION]: поздний ответ B НЕ меняет состояние чата C
++ actual - expected
+
+  {
+    activeChatId: -1007000003,
+    configError: '',
+    configLoading: false,
++   configVersion: 2,
+-   configVersion: 1,
+    scopeEpoch: 3,
++   title: 'Модуль чата B',
++   updatedAt: '2026-11-09T09:30:00Z',
+-   title: 'Модуль чата C',
+-   updatedAt: '2026-11-09T10:00:00Z',
+    value: false
+  }
+
+    at run (C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\mod-acl-m2-verdict-ac585a799d5f-dbab543f\tests\js\mod_acl_ux_m2_scope_race_test.js:283:12)

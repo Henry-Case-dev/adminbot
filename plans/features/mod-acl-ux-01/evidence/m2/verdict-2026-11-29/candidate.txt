@@ -1,0 +1,10 @@
+﻿candidate_product_commit: 8daef97c86307327d93a932de9cb2e6f11f1dbb2 (2.58.275)
+branch: feat/mod-acl-m2-verdict-2026-11-29
+base: 8daef97c86307327d93a932de9cb2e6f11f1dbb2
+date: 2026-11-29
+revision: r2 (corrective after review-r1: F1/F2 E2E oracle, F3 status, F4-F6 notes)
+product_bytes_changed: none (web/ and services/ untouched by this increment)
+git_diff_quiet_base_HEAD_web_services_exit: 0 (checked before this evidence commit and re-checked after)
+prod_healthz: 200 {"status":"ok","version":"2.58.275"}
+increment_tip: HEAD of this branch; see `git log --oneline -1` (evidence cannot embed its own commit hash)
+tool_changed: tools/ui_acl_m2_race_e2e.py (test instrument: async routes + asyncio gates + event-based oracle + in-memory mutation)

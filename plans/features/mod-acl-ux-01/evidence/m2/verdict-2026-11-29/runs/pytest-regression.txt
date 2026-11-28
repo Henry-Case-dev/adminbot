@@ -1,0 +1,5 @@
+$ C:\Code\Python\adminbot\.venv\Scripts\python.exe -m pytest tests/test_mod_acl_ux_m5b_shared_review.py tests/test_asap8_f5_module_truth.py -q
+exit=0
+----------------------------------------------------------------------
+..............................                                           [100%]
+30 passed in 5.88s

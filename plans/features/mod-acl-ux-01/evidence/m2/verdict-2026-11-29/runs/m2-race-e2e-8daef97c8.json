@@ -1,0 +1,144 @@
+{
+  "ok": true,
+  "mutated": false,
+  "checks": {
+    "stale_race": {
+      "active_chat": -1007000003,
+      "value": false,
+      "title": "Модуль чата C",
+      "updated_at": "2026-11-09T10:00:00Z",
+      "scope_epoch_before": 0,
+      "scope_epoch_after": 3,
+      "epoch_delta": 3,
+      "config_version_before": 1,
+      "config_version_after": 2,
+      "applied": 1,
+      "rejected": 2,
+      "switch_answers": 3,
+      "response_order": [
+        {
+          "chat": "-1007000003",
+          "status": 200,
+          "t_ms": 1234.0
+        },
+        {
+          "chat": "-1007000002",
+          "status": 403,
+          "t_ms": 1234.0
+        },
+        {
+          "chat": "-1007000001",
+          "status": 200,
+          "t_ms": 1234.0
+        }
+      ],
+      "order_ok": true,
+      "status_ok": true,
+      "config_requests": [
+        {
+          "chat": "-1001234567890",
+          "t_ms": 1125.0
+        },
+        {
+          "chat": "-1007000001",
+          "t_ms": 1219.0
+        },
+        {
+          "chat": "-1007000002",
+          "t_ms": 1219.0
+        },
+        {
+          "chat": "-1007000003",
+          "t_ms": 1234.0
+        }
+      ],
+      "samples": 54,
+      "late_overwrites": 0,
+      "final_state_matches_new": true,
+      "config_error": "",
+      "config_error_status": 0
+    },
+    "double_click": {
+      "posts": 1,
+      "bodies": [
+        "{\"items\":[{\"key\":\"flags.dream_enabled\",\"value\":false}],\"updated_at\":\"2026-11-09T10:00:00Z\",\"operation_id\":\"op-1\"}"
+      ]
+    }
+  },
+  "console": [
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_header_color {color_key: bg_color}"
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_set_bottom_bar_color {color: #ffffff}"
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_theme "
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_viewport "
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_safe_area "
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_request_content_safe_area "
+    },
+    {
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_ready "
+    },
+    {
+      "type": "log",
+      "text": "[Telegram.WebView] > postEvent web_app_expand "
+    },
+    {
+      "type": "warning",
+      "text": "[Telegram.WebApp] Header color is not supported in version 6.0"
+    },
+    {
+      "type": "warning",
+      "text": "[Telegram.WebApp] Background color is not supported in version 6.0"
+    },
+    {
+      "type": "warning",
+      "text": "[Telegram.WebApp] Bottom bar color is not supported in version 6.0"
+    },
+    {
+      "type": "warning",
+      "text": "[Telegram.WebApp] BackButton is not supported in version 6.0"
+    },
+    {
+      "type": "warning",
+      "text": "[.WebGL-0x7b6c01cc8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "type": "warning",
+      "text": "[.WebGL-0x7b6c01cc8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "type": "warning",
+      "text": "[.WebGL-0x7b6c01cc8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+    },
+    {
+      "type": "warning",
+      "text": "[.WebGL-0x7b6c01cc8a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    },
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "ok_race": true,
+  "ok_double_click": true
+}

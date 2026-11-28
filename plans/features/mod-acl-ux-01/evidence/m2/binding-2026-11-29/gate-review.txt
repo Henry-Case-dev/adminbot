@@ -1,0 +1,136 @@
+# MOD-ACL-UX-01, M2 evidence-only binding 2026-11-29 - requirements_gate output
+
+Recorded: 2026-11-29. Map: `plans/features/mod-acl-ux-01/requirements-map.json` (candidate `4d600f0db`, deployed `8daef97c8` / 2.58.275).
+Runner: `python C:\Users\main\.config\opencode\tools\requirements_gate.py` (read-only; no product change).
+
+## 1. Requested command (full map, stage review, без `--slice` / `--candidate`)
+
+```
+python C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --stage review --repo C:\Code\Python\adminbot
+```
+
+Result: rc=1, `stage=review inventory=279 manual=102 scoped=288 errors=288` (до привязки было 289).
+Структурный легаси-шум этой формы вызова: `review stage requires --slice`, `candidate mismatch`,
+`candidate: not a Git commit hash` (`--slice`/`--candidate` не передаются). Остальные ошибки легаси: строки
+доказаны на более ранних SHA и не перепривязываются, PENDING-строки ещё открыты. MAC-S10-04 в выводе
+отсутствует: строка проходит bound evidence + independent approval + implementation evidence. Инструмент
+печатает не весь список (`... and 238 more`).
+
+```
+FAIL: review stage requires --slice
+FAIL: candidate mismatch; map candidate_commit must match --candidate
+FAIL: candidate: not a Git commit hash
+FAIL: MAC-S0-01: no evidence bound to reviewed candidate
+FAIL: MAC-S0-02: no evidence bound to reviewed candidate
+FAIL: MAC-S0-03: no evidence bound to reviewed candidate
+FAIL: MAC-S0-04: no evidence bound to reviewed candidate
+FAIL: MAC-S0-05: no evidence bound to reviewed candidate
+FAIL: MAC-S0-06: no evidence bound to reviewed candidate
+FAIL: MAC-S0-07: no evidence bound to reviewed candidate
+FAIL: MAC-S0-08: no evidence bound to reviewed candidate
+FAIL: MAC-S0-09: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S0-10: no evidence bound to reviewed candidate
+FAIL: MAC-S0-11: no evidence bound to reviewed candidate
+FAIL: MAC-S0-12: no evidence bound to reviewed candidate
+FAIL: MAC-S2-48: no evidence bound to reviewed candidate
+FAIL: MAC-S2-49: no evidence bound to reviewed candidate
+FAIL: MAC-S2-50: no evidence bound to reviewed candidate
+FAIL: MAC-S2-81: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-82: no evidence bound to reviewed candidate
+FAIL: MAC-S2-83: no evidence bound to reviewed candidate
+FAIL: MAC-S2-84: no evidence bound to reviewed candidate
+FAIL: MAC-S2-85: no evidence bound to reviewed candidate
+FAIL: MAC-S2-89: no evidence bound to reviewed candidate
+FAIL: MAC-S2-90: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-91: no evidence bound to reviewed candidate
+FAIL: MAC-S2-92: no evidence bound to reviewed candidate
+FAIL: MAC-S2-102: no evidence bound to reviewed candidate
+FAIL: MAC-S2-103: no evidence bound to reviewed candidate
+FAIL: MAC-S2-104: no evidence bound to reviewed candidate
+FAIL: MAC-S2-105: no evidence bound to reviewed candidate
+FAIL: MAC-S2-106: no evidence bound to reviewed candidate
+FAIL: MAC-S2-107: no evidence bound to reviewed candidate
+FAIL: MAC-S2-108: no evidence bound to reviewed candidate
+FAIL: MAC-S2-109: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-113: no evidence bound to reviewed candidate
+FAIL: MAC-S2-114: no evidence bound to reviewed candidate
+FAIL: MAC-S2-115: no evidence bound to reviewed candidate
+FAIL: MAC-S2-116: no evidence bound to reviewed candidate
+FAIL: MAC-S4-157: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S4-158: no evidence bound to reviewed candidate
+FAIL: MAC-S4-159: no evidence bound to reviewed candidate
+FAIL: MAC-S4-160: no evidence bound to reviewed candidate
+FAIL: MAC-S4-161: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S4-169: no evidence bound to reviewed candidate
+FAIL: MAC-S4-170: no evidence bound to reviewed candidate
+FAIL: MAC-S4-171: mandatory not ['REVIEW', 'VERIFIED'] (got READY_FOR_LIVE)
+FAIL: MAC-S4-173: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S4-175: no evidence bound to reviewed candidate
+FAIL: MAC-S4-176: no evidence bound to reviewed candidate
+... and 238 more
+stage=review inventory=279 manual=102 scoped=288 errors=288
+```
+
+## 2. Targeted M2 slice (review, `--slice M2 --candidate 4d600f0db`) — доказательство, что MAC-S10-04 проходит
+
+```
+python C:\Users\main\.config\opencode\tools\requirements_gate.py check --map plans/features/mod-acl-ux-01/requirements-map.json --stage review --slice M2 --candidate 4d600f0dbac91a31e378ddf8d90a73ec07caf8d2 --repo C:\Code\Python\adminbot
+```
+
+Result: rc=1, `stage=review inventory=279 manual=102 scoped=49 errors=48`.
+Error kinds: `no evidence bound to reviewed candidate` = 39 (строки доказаны на прежних SHA),
+`mandatory not ['REVIEW', 'VERIFIED']` = 9 (PENDING-строки M2: MAC-S2-81, MAC-AC-02, MAC-S15-1-01,
+MAC-S2-TT-2/3/6, MAC-S2-AX-05, MAC-S10-20, MAC-M2-01), прочих = 0. Единственная проходящая строка
+среза — MAC-S10-04.
+
+```
+FAIL: MAC-S0-01: no evidence bound to reviewed candidate
+FAIL: MAC-S0-02: no evidence bound to reviewed candidate
+FAIL: MAC-S0-03: no evidence bound to reviewed candidate
+FAIL: MAC-S0-08: no evidence bound to reviewed candidate
+FAIL: MAC-S2-48: no evidence bound to reviewed candidate
+FAIL: MAC-S2-81: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-85: no evidence bound to reviewed candidate
+FAIL: MAC-S2-91: no evidence bound to reviewed candidate
+FAIL: MAC-S2-92: no evidence bound to reviewed candidate
+FAIL: MAC-S2-102: no evidence bound to reviewed candidate
+FAIL: MAC-S2-103: no evidence bound to reviewed candidate
+FAIL: MAC-S2-104: no evidence bound to reviewed candidate
+FAIL: MAC-S2-105: no evidence bound to reviewed candidate
+FAIL: MAC-S2-106: no evidence bound to reviewed candidate
+FAIL: MAC-S2-107: no evidence bound to reviewed candidate
+FAIL: MAC-S2-108: no evidence bound to reviewed candidate
+FAIL: MAC-S2-113: no evidence bound to reviewed candidate
+FAIL: MAC-S2-114: no evidence bound to reviewed candidate
+FAIL: MAC-S2-115: no evidence bound to reviewed candidate
+FAIL: MAC-S2-116: no evidence bound to reviewed candidate
+FAIL: MAC-S10-02: no evidence bound to reviewed candidate
+FAIL: MAC-S10-03: no evidence bound to reviewed candidate
+FAIL: MAC-S10-05: no evidence bound to reviewed candidate
+FAIL: MAC-S10-06: no evidence bound to reviewed candidate
+FAIL: MAC-S10-07: no evidence bound to reviewed candidate
+FAIL: MAC-S10-08: no evidence bound to reviewed candidate
+FAIL: MAC-S10-09: no evidence bound to reviewed candidate
+FAIL: MAC-S10-10: no evidence bound to reviewed candidate
+FAIL: MAC-S10-14: no evidence bound to reviewed candidate
+FAIL: MAC-S10-15: no evidence bound to reviewed candidate
+FAIL: MAC-S10-19: no evidence bound to reviewed candidate
+FAIL: MAC-S10-20: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-AC-02: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-AC-03: no evidence bound to reviewed candidate
+FAIL: MAC-S15-1-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S15-1-02: no evidence bound to reviewed candidate
+FAIL: MAC-S2-TT-1: no evidence bound to reviewed candidate
+FAIL: MAC-S2-TT-2: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-TT-3: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-TT-4: no evidence bound to reviewed candidate
+FAIL: MAC-S2-TT-6: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-AX-01: no evidence bound to reviewed candidate
+FAIL: MAC-S2-AX-02: no evidence bound to reviewed candidate
+FAIL: MAC-S2-AX-03: no evidence bound to reviewed candidate
+FAIL: MAC-S2-AX-04: no evidence bound to reviewed candidate
+FAIL: MAC-S2-AX-05: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+FAIL: MAC-S2-GATE-01: no evidence bound to reviewed candidate
+FAIL: MAC-M2-01: mandatory not ['REVIEW', 'VERIFIED'] (got PENDING)
+stage=review inventory=279 manual=102 scoped=49 errors=48
+```
