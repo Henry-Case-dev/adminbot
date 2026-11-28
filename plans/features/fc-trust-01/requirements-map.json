@@ -1410,7 +1410,7 @@
       },
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
+      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
     },
     {
       "source_id": "MAN-FCT-40",
@@ -2361,7 +2361,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
+      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
     },
     {
       "source_id": "L00093",
@@ -2422,7 +2422,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
+      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
     },
     {
       "source_id": "L00094",
@@ -2483,7 +2483,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
+      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
     },
     {
       "source_id": "L00095",
@@ -2544,7 +2544,7 @@
       ],
       "decision_ref": "plans/features/fc-trust-01/evidence/fct-contract-decisions-2026-11-28/decisions.md#sha256=69b3ed93ca50d6b83303a8451b32ea39bb2cd5d79bbb36c1ea2bf85d8c00d0af",
       "owner_role": "Architect (decision) -> Builder implementation -> Reviewer independent review",
-      "next_execution": "U2 in services/factcheck_service.py (accept the semantic part value with structural precedence, verbatim quote/number binding, downgrade to insufficient_evidence, relation_binding), then independent review and one live replay of the two owner phrases"
+      "next_execution": "U1 review r1 NEEDS_FIXES: fix FCT-U1-R1-F1 (four-digit amounts treated as years in the year-conflict guard) on the same branch, then U2 in factcheck_service.py, then independent review and one live replay"
     },
     {
       "source_id": "L00099",

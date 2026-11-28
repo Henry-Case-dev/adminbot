@@ -6583,6 +6583,26 @@
             "verdict_raw": "APPROVED_FOR_RELEASE_PREPARATION",
             "scope": "FCT-S7-ACCEPT harness corrective (RV-S7-01..08 fixed) vs base c3c0e1cb3",
             "blocking_findings": []
+          },
+          {
+            "candidate": "45313f3fb2387f4a53fdc449921a874ddb8c0c9c",
+            "review_ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r1.md#sha256=9379c23a85a1b0cb1f9919ff8b591a63433a6f8326c53a3d0709eeca3fdc00a0",
+            "reviewer_session": "ses_ddea4901effekUf6ezRncfpbBS",
+            "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b",
+            "verdict": "Needs Fixes",
+            "verdict_raw": "NEEDS_FIXES",
+            "scope": "FC-TRUST U1 candidate (assertion_kind analyst field, year conflict, evidence_quotes shape) vs base 2.58.272",
+            "blocking_findings": [
+              {
+                "id": "FCT-U1-R1-F1",
+                "classification": "IN_SCOPE",
+                "contract_refs": [
+                  "FCT-192"
+                ],
+                "summary": "the explicit-year regex accepts any four-digit number, so a passage like '2025 рублей' is treated as a year and a supported claim is downgraded to insufficient_evidence; contract requires unchanged behaviour when the passage has no year.",
+                "evidence_ref": "plans/features/fc-trust-01/evidence/fct-u1-2026-11-28/review-r1.md#sha256=9379c23a85a1b0cb1f9919ff8b591a63433a6f8326c53a3d0709eeca3fdc00a0#F1"
+              }
+            ]
           }
         ],
         "last_verdict": "APPROVED_FOR_RELEASE",
