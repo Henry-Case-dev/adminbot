@@ -6,7 +6,7 @@ Status: assembled for independent release-candidate review only. No production a
 
 - Base: `07eb6302d4ef5f74d5956a7dd3b6b354d99238ac` (`release/2.58.275`)
 - Assembly branch: `release/2.58.275-assembly`
-- Candidate: `dedb8583152fe1ab5a0ab22da2b5f9d9aacb374f`
+- Candidate: `7e7f25832270e1bcf2e1d74c623fd2dcb35e9d9a`
 - Product line: `2.58.275`; schema/DDL remains the base line (v50, no migration commits).
 - Rollback target: deployed `8daef97c8`; previous release `731a7e51c` where applicable.
 
@@ -28,12 +28,13 @@ Cherry-picked source commits, in scope order:
 `c31a7041ec5e34019b83bfd89b81a0547d19a285`,
 `e33dc6bb6bb2a503d9c5cbafe0de53367c889dbf`,
 `1d8d8b0e70b9e73820c337a875fa6582902e55f0` (empty after conflict-safe placement; review artifact is present).
+`7e7f25832270e1bcf2e1d74c623fd2dcb35e9d9a` (corrective product tip; restores the random provider and Memory_Originals composer paths).
 
 `ca200dc` is a descendant of the VMQ product candidate `da9c12b` and contains only the approved visual evidence/test change. The VMQ Browser Use result remains NOT_PASS (`oci` absent); QM-08 remains incomplete. FCT-906 per-chat HTTP fixture limitation is retained. Memory_Originals warning 11 leaked aiosqlite connections remains disclosed. FC-TRUST F-E1 and S7 are evidence-only, product diff 0; S7 remains PARTIAL/NOT_MEASURED.
 
 ## Product diff from base
 
-Product files included: `services/direct_chat_service.py`, `services/param_catalog.py`, `web/api/routes.py`, `web/app.js`, `web/index.html`, `tests/test_vmq_mem_originals_writer_delivery.py`, `tests/test_ur_ui_effective_config.py`, and `tests/js/round1037_random_source_test.js`. No FCT-136/194/211, old FCT-906 state, QM-08 product lane, or unrelated partial product lane is included.
+Product files included: `services/direct_chat_service.py`, `services/direct_context_composer.py`, `services/param_catalog.py`, `web/api/routes.py`, `web/app.js`, `web/index.html`, `tests/test_vmq_mem_originals_writer_delivery.py`, `tests/test_ur_ui_effective_config.py`, and `tests/js/round1037_random_source_test.js`. No FCT-136/194/211, old FCT-906 state, QM-08 product lane, or unrelated partial product lane is included.
 
 ## Evidence/review inventory
 
@@ -41,4 +42,4 @@ Included evidence is under `plans/features/vmq-onto-01/evidence/{vmq-mem/origina
 
 ## Verification boundary
 
-Assembly ancestry and diff checks were run. `git diff --check` reports pre-existing whitespace in historical evidence already present in the selected source range; no new product-only whitespace issue was identified. Focused runtime checks remain attached to the source evidence and must be independently reviewed before any release decision. This record intentionally makes no deployment claim.
+Assembly ancestry and diff checks were run. Corrected focused checks are: JS `MCA10A-RANDOM-OK`, provider UI JS suites, Python `48 passed`, and node syntax/diff-check. `git diff --check` reports pre-existing whitespace in historical evidence already present in the selected source range; no new product-only whitespace issue was identified. Browser Use remains NOT_PASS; QM-08 remains incomplete; the Memory warning remains disclosed; FCT-906 retains its fixture limitation; S7 remains PARTIAL/NOT_MEASURED. Focused runtime checks remain attached to the source evidence and must be independently reviewed before any release decision. This record intentionally makes no deployment claim.
