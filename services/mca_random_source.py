@@ -1483,10 +1483,10 @@ def ibm_key_shape_error(value) -> str | None:
 
 
 def ibm_crn_shape_error(value) -> str | None:
-    """Причина отказа формы CRN Quantum Compute (None — пусто/допустимо).
+    """Причина отказа формы CRN Quantum Platform (None — пусто/допустимо).
 
     Пустой CRN допустим: действует instance name (`open-instance`). Непустой
-    обязан быть CRN сервиса `quantum-compute` с регионом; реальное членство в
+    обязан быть CRN сервиса `quantum-computing` с регионом; реальное членство в
     аккаунте подтверждает ответ IBM, не эта проверка."""
     text = str(value or "").strip()
     if not text:
@@ -1500,7 +1500,7 @@ def ibm_crn_shape_error(value) -> str | None:
         return "incomplete"
     if parts[0].lower() != "crn" or parts[1].lower() != "v1":
         return "prefix"
-    if parts[4].lower() != "quantum-compute":
+    if parts[4].lower() != "quantum-computing":
         return "service"
     region = parts[5]
     if not region or len(region) > 32 or any(
@@ -1523,7 +1523,7 @@ def ibm_instance_shape_error(value) -> str | None:
 
 
 def _ibm_crn_region(crn) -> str:
-    """Регион из CRN (`crn:v1:bluemix:public:quantum-compute:<region>:...`)."""
+    """Регион из CRN (`crn:v1:bluemix:public:quantum-computing:<region>:...`)."""
     parts = str(crn or "").split(":")
     if len(parts) > 5 and parts[0].lower() == "crn":
         region = parts[5].strip()

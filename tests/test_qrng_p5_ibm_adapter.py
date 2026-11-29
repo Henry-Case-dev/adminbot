@@ -359,7 +359,7 @@ class TestReadOnlyAndSmoke:
         assert only_sim["stage"] == "no_backend"
         wrong_region = await client.check_access(
             api_key="k",
-            crn="crn:v1:bluemix:public:quantum-compute:eu-de:a/x:y::",
+            crn="crn:v1:bluemix:public:quantum-computing:eu-de:a/x:y::",
             region="us-east")
         assert wrong_region["blocker"] == "invalid_region"
         assert wrong_region["stage"] == "region"
@@ -573,11 +573,46 @@ class TestP5BAdminHardening:
         assert mrs.ibm_crn_shape_error("") is None
         assert mrs.ibm_crn_shape_error("crn:full:value") == "incomplete"
         assert mrs.ibm_crn_shape_error(
-            "crn:v1:bluemix:public:quantum-compute:us-east:a/x:y::") is None
+            "crn:v1:bluemix:public:quantum-computing:us-east:a/x:y::") is None
         assert mrs.ibm_crn_shape_error(
-            "crn:v1:bluemix:public:other:us-east:a/x:y::") == "service"
+            "crn:v1:bluemix:public:quantum-compute:us-east:a/x:y::") == "service"
         assert mrs.ibm_instance_shape_error("open instance") == "invalid_chars"
         assert mrs.ibm_instance_shape_error("open-instance") is None
+
+    @pytest.mark.asyncio
+    async def test_saved_crn_reaches_ibm_service_factory(self):
+        crn = "crn:v1:bluemix:public:quantum-computing:us-east:a/x:y::"
+        service = FakeService()
+        seen = {}
+
+        def service_factory(**kwargs):
+            seen.update(kwargs)
+            return service
+
+        client = mrs.IbmQuantumRuntimeClient(service_factory=service_factory)
+        assert await client._service(api_key="secret-key", crn=crn,
+                                     instance="open-instance",
+                                     region="us-east",
+                                     channel=mrs.IBM_CHANNEL) is service
+        assert seen["crn"] == crn
+        assert seen["instance"] == "open-instance"
+
+    @pytest.mark.asyncio
+    async def test_empty_crn_keeps_open_instance_adapter_path(self):
+        service = FakeService()
+        seen = {}
+
+        def service_factory(**kwargs):
+            seen.update(kwargs)
+            return service
+
+        client = mrs.IbmQuantumRuntimeClient(service_factory=service_factory)
+        assert await client._service(api_key="secret-key", crn="",
+                                     instance="open-instance",
+                                     region="us-east",
+                                     channel=mrs.IBM_CHANNEL) is service
+        assert seen["crn"] == ""
+        assert seen["instance"] == "open-instance"
 
     def test_ibm_credentials_are_provider_operations(self):
         for key in (mrs.SETTING_IBM_KEY, mrs.SETTING_IBM_CRN,
@@ -617,7 +652,7 @@ class TestP5BAdminHardening:
         # `sanitize` маскирует `us-east`/`eu-de` и тест не различает
         # redaction от случайного совпадения.
         sentinel = "p5b-sentinel-account"
-        crn = ("crn:v1:bluemix:public:quantum-compute:us-east:a/"
+        crn = ("crn:v1:bluemix:public:quantum-computing:us-east:a/"
                f"{sentinel}:p5b-sentinel-instance::")
         exc = RuntimeError(f"invalid instance {crn}")
         exc.status_code = 404

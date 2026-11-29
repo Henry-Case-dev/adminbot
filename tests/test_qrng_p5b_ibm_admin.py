@@ -33,7 +33,7 @@ IBM_CRN = "keys.random_ibm_crn"
 IBM_INSTANCE = "keys.random_ibm_instance"
 IBM_REGION = "keys.random_ibm_region"
 GOOD_KEY = "ibm-api-key-0123456789abcdef0123456789"
-GOOD_CRN = "crn:v1:bluemix:public:quantum-compute:us-east:a/x:y::"
+GOOD_CRN = "crn:v1:bluemix:public:quantum-computing:us-east:a/x:y::"
 
 _ROLE_ROWS = [
     {"role_name": "admin", "permissions": {"wildcard": True},
@@ -285,11 +285,12 @@ class TestIbmAdminFields:
     def test_save_key_and_crn_masked_and_never_echoed(self, client):
         resp = client.post("/api/config", headers=_hdr(), json={
             "items": [{"key": IBM_KEY, "value": GOOD_KEY},
-                      {"key": IBM_CRN, "value": GOOD_CRN}]})
+                      {"key": IBM_CRN, "value": GOOD_CRN},
+                      {"key": IBM_INSTANCE, "value": "open-instance"}]})
         assert resp.status_code == 200, resp.text
         assert GOOD_KEY not in resp.text
         assert GOOD_CRN not in resp.text
-        assert set(resp.json()["updated"]) == {IBM_KEY, IBM_CRN}
+        assert set(resp.json()["updated"]) == {IBM_KEY, IBM_CRN, IBM_INSTANCE}
 
         read = client.get("/api/config", headers=_hdr())
         assert read.status_code == 200
@@ -305,6 +306,27 @@ class TestIbmAdminFields:
         assert items[IBM_INSTANCE]["secret"] is False
         assert items[IBM_INSTANCE]["value"] == "open-instance"
         assert items[IBM_REGION]["value"] == "us-east"
+
+    def test_invalid_crn_error_is_specific_without_echoing_value(self, client):
+        invalid_crn = (
+            "crn:v1:bluemix:public:quantum-compute:us-east:"
+            "a/CRN-SECRET-SENTINEL:x::")
+        resp = client.post("/api/config", headers=_hdr(), json={
+            "items": [{"key": IBM_CRN, "value": invalid_crn}]})
+        assert resp.status_code == 422
+        assert "service" in resp.text
+        assert "CRN-SECRET-SENTINEL" not in resp.text
+        assert invalid_crn not in resp.text
+
+    def test_empty_crn_can_be_saved_with_open_instance(self, client):
+        resp = client.post("/api/config", headers=_hdr(), json={
+            "items": [{"key": IBM_CRN, "value": ""},
+                      {"key": IBM_INSTANCE, "value": "open-instance"}]})
+        assert resp.status_code == 200, resp.text
+        read = client.get("/api/config", headers=_hdr())
+        items = {item["key"]: item for item in read.json()["items"]}
+        assert items[IBM_CRN]["value"]["configured"] is False
+        assert items[IBM_INSTANCE]["value"] == "open-instance"
 
     def test_clear_key_crn_and_reset_instance(self, client):
         # R1/P5B-R1-01: явное удаление/сброс — НЕ 422. Секрет очищается,
@@ -377,7 +399,7 @@ class TestIbmAdminFields:
             (IBM_KEY, "P5B SENTINEL KEY", "P5B SENTINEL KEY"),
             (IBM_KEY, "P5BSECRET", "P5BSECRET"),
             (IBM_CRN,
-             "crn:v1:bluemix:public:other:us-east:a/P5B-SENTINEL-CRN:x::",
+             "crn:v1:bluemix:public:quantum-compute:us-east:a/P5B-SENTINEL-CRN:x::",
              "P5B-SENTINEL-CRN"),
             (IBM_INSTANCE, "P5B SENTINEL INSTANCE", "P5B SENTINEL INSTANCE"),
         )
@@ -401,7 +423,7 @@ class TestIbmAdminFields:
                 (IBM_KEY, "short", "too_short"),
                 (IBM_KEY, "bad key with spaces", "invalid_chars"),
                 (IBM_CRN, "crn:full:value", "incomplete"),
-                (IBM_CRN, "crn:v1:bluemix:public:other:us-east:a/x:y::",
+                (IBM_CRN, "crn:v1:bluemix:public:quantum-compute:us-east:a/x:y::",
                  "service"),
                 (IBM_INSTANCE, "open instance", "invalid_chars"),
                 (IBM_REGION, "us east", "региона"),
