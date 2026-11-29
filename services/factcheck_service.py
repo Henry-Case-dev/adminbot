@@ -2884,6 +2884,13 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         return bound_quotes
 
     def _metric_bindings(cited: set[str], evidence_by_id: dict) -> set[str]:
+        # A number+unit basis is a binding shortcut only for a quantitative
+        # ClaimUnit; a numeric detail in an unrelated passage cannot support a
+        # qualitative assertion.
+        quantitative_claim = bool(
+            getattr(claim, "metrics", ()) and getattr(claim, "units", ()))
+        if not quantitative_claim:
+            return set()
         return {
             evidence_id for evidence_id in cited
             if any(str(basis).startswith("number:") and "+" in str(basis)
@@ -3010,7 +3017,20 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 contradict_metric = contradict_ids & metric_ids
                 support_quote = support_ids & quote_ids
                 contradict_quote = contradict_ids & quote_ids
-                if support_metric and contradict_metric:
+                support_bound = support_metric or (
+                    support_quote if has_passage else set())
+                contradict_bound = contradict_metric or (
+                    contradict_quote if has_passage else set())
+                if support_bound and contradict_bound:
+                    # `relation_binding` is intentionally a compact additive
+                    # field; heterogeneous valid sides are represented by the
+                    # conservative quote value rather than rejected.
+                    if support_metric and contradict_metric:
+                        part["relation_binding"] = "metric"
+                    else:
+                        part["relation_binding"] = "quote"
+                    backed = True
+                elif support_metric and contradict_metric:
                     part["relation_binding"] = "metric"
                 elif has_passage:
                     backed = bool(support_quote) and bool(contradict_quote)

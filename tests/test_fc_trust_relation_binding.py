@@ -281,8 +281,8 @@ class TestEvidenceQuotesForm:
 
 def _binding_coverage(*, role="supports", note="ЭкоПром снизила выбросы на 12%.",
                       basis=("entity:ЭкоПром",), evidence_id="ev-1",
-                      second=None):
-    claim = _claim()
+                      second=None, claim=None):
+    claim = claim or _claim()
     rows = [fsp.ClaimEvidence(
         claim_id=claim.claim_id, evidence_id=evidence_id,
         url="https://eco.example/1", role=role, strength="direct",
@@ -365,6 +365,19 @@ class TestRelationBindingMerge:
         assert merged.parts[0]["factual_verdict"] == "supported"
         assert merged.parts[0]["relation_binding"] == "metric"
 
+    def test_numeric_basis_does_not_bind_qualitative_claim(self):
+        claim = fsp.ClaimUnit(
+            claim_id="c1", text="Government approved the bill.",
+            entities=("Government",), claim_type="checkable_factual_claim")
+        cov = _binding_coverage(
+            note="The article discusses another matter.",
+            basis=("number:2025+year",), claim=claim)
+        verdict = _binding_verdict()
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+        assert merged.parts[0]["relation_binding"] == ""
+        assert merged.parts[0]["gap_note"]
+
     def test_mixed_requires_binding_on_both_sides(self):
         claim = _claim()
         support = fsp.ClaimEvidence(
@@ -409,6 +422,30 @@ class TestRelationBindingMerge:
             evidence_quotes={
                 "ev-1": "снизила выбросы на 12%",
                 "ev-2": "не снизила выбросы на 12%"},
+            evidence_refs=("ev-1", "ev-2"))
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "mixed"
+        assert merged.factual_verdict == "mixed"
+        assert merged.parts[0]["relation_binding"] == "quote"
+
+    def test_mixed_allows_metric_support_and_quote_contradiction(self):
+        claim = _claim()
+        support = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", role="supports",
+            strength="direct", opened=True, note="",
+            basis=("number:12%+percent",), snippet_only=False)
+        contradict = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-2", role="contradicts",
+            strength="direct", opened=True,
+            note="ЭкоПром не снизила выбросы.",
+            basis=("entity:ЭкоПром",), snippet_only=False)
+        cov = fsp.ClaimCoverage(
+            claim=claim, search_status="source_read", status_detail="verified",
+            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
+            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
+        verdict = _binding_verdict(
+            part_verdict="mixed",
+            evidence_quotes={"ev-2": "ЭкоПром не снизила выбросы"},
             evidence_refs=("ev-1", "ev-2"))
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert merged.parts[0]["factual_verdict"] == "mixed"
