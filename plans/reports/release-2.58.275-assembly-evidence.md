@@ -6,7 +6,7 @@ Status: assembled for independent release-candidate review only. No production a
 
 - Base: `07eb6302d4ef5f74d5956a7dd3b6b354d99238ac` (`release/2.58.275`)
 - Assembly branch: `release/2.58.275-assembly`
-- Candidate: `e726edd751a9ff0fe9f096631c4680103e848c9a`
+- Candidate: `dedb8583152fe1ab5a0ab22da2b5f9d9aacb374f`
 - Product line: `2.58.275`; schema/DDL remains the base line (v50, no migration commits).
 - Rollback target: deployed `8daef97c8`; previous release `731a7e51c` where applicable.
 
