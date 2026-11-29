@@ -7908,6 +7908,7 @@
         // в POST-body (не URL/не лог); результат — status/latency/дата/
         // размер/очищенная ошибка/key_present.
         randomCheck: null,
+        randomCheckProvider: null,
         randomCheckBusy: false,
         // QRNG P5B (24.11.2026): отдельные read-only проверка доступа IBM и
         // явное платное измерение. Секреты — только в POST-body; результаты
@@ -33539,6 +33540,7 @@
         if (this.randomCheckBusy) return null;
         this.randomCheckBusy = true;
         this.randomCheck = null;
+        this.randomCheckProvider = provider || 'anu';
         try {
           var draft = (this.keyDrafts[item.key] || '').trim();
           if (hasSecretMask(draft)) draft = '';

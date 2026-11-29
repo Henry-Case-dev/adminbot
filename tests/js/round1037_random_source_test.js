@@ -149,6 +149,7 @@ function rs(statusData) {
   const body = JSON.parse(calls[0].opts.body);
   assert.strictEqual(body.key, 'draft-key-1');
   assert.strictEqual(c.randomCheck.healthy, true);
+  assert.strictEqual(c.randomCheckProvider, 'anu');
   assert.strictEqual(c.randomCheckBusy, false);
   assert.strictEqual(methods.randomCheckStatus.call(c).cls, 'badge-ok');
 
@@ -190,6 +191,35 @@ function rs(statusData) {
     c4, { key: 'keys.random_quantum_api_key' });
   assert.strictEqual(c4.randomCheck, null);
 
+  // LfDR использует тот же endpoint, но результат привязан к своей карточке.
+  const lfdrCalls = [];
+  const lfdr = {
+    keyDrafts: {}, randomCheck: null, randomCheckProvider: null,
+    randomCheckBusy: false,
+    api: async function (url, opts) {
+      lfdrCalls.push({ url: url, opts: opts });
+      return { healthy: true, length: 16, latency_ms: 7,
+               checked_at: 1700000001 };
+    },
+  };
+  await methods.checkRandomConnection.call(lfdr, null, 'lfdr');
+  assert.strictEqual(lfdrCalls.length, 1);
+  assert.strictEqual(lfdrCalls[0].url, '/api/random/test');
+  assert.strictEqual(JSON.parse(lfdrCalls[0].opts.body).provider, 'lfdr');
+  assert.strictEqual(lfdr.randomCheckProvider, 'lfdr');
+  assert.strictEqual(lfdr.randomCheck.healthy, true);
+  assert.strictEqual(lfdr.randomCheck.latency_ms, 7);
+
+  const lfdrError = {
+    keyDrafts: {}, randomCheck: null, randomCheckProvider: null,
+    randomCheckBusy: false,
+    api: async function () { throw new Error('LfDR unavailable'); },
+  };
+  await methods.checkRandomConnection.call(lfdrError, null, 'lfdr');
+  assert.strictEqual(lfdrError.randomCheckProvider, 'lfdr');
+  assert.strictEqual(lfdrError.randomCheck.healthy, false);
+  assert.strictEqual(lfdrError.randomCheck.reason, 'LfDR unavailable');
+
   // Черновик изменился → прошлый результат проверки сброшен.
   const c5 = { keyDrafts: {}, randomCheck: { healthy: true } };
   methods.onKeyDraft.call(c5, { key: 'keys.random_quantum_api_key' }, 'new');
@@ -198,6 +228,12 @@ function rs(statusData) {
 
   // ── 5. Wiring index.html + зеркало TABS ─────────────────────────────────
   const INDEX = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');
+  assert(INDEX.includes("randomCheckProvider === 'lfdr' && randomCheck"),
+    'LfDR result must render in the LfDR card');
+  assert(INDEX.includes('data-random-check-lfdr-result'),
+    'LfDR result needs a dedicated DOM binding');
+  assert(INDEX.includes("randomCheckProvider === 'anu' && randomCheck"),
+    'ANU result must remain scoped to ANU');
   const APP_JS = fs.readFileSync(path.join(ROOT, 'web', 'app.js'), 'utf8');
   assert(INDEX.indexOf('data-random-source') !== -1,
     'карточка «Источник случайности» не найдена');

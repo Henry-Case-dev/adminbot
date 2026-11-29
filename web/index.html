@@ -7936,13 +7936,13 @@
                                   @click="checkRandomConnection(randomAnuKeyItem())">
                             {{ randomCheckBusy ? 'Проверка…' : 'Проверить подключение' }}
                           </button>
-                          <span v-if="randomCheckStatus()" class="badge"
+                          <span v-if="randomCheckProvider === 'anu' && randomCheckStatus()" class="badge"
                                 :class="randomCheckStatus().cls">{{ randomCheckStatus().label }}</span>
                         </div>
                         <div class="text-xs text-gray-500 mt-1" data-random-draft-hint>
                           {{ randomDraftHint() }}
                         </div>
-                        <div v-if="randomCheck" class="text-xs text-gray-400 mt-1"
+                        <div v-if="randomCheckProvider === 'anu' && randomCheck" class="text-xs text-gray-400 mt-1"
                              data-random-check-result>
                           <template v-if="randomCheck.healthy">
                             <div>Получена партия: {{ randomCheck.length }} чисел
@@ -8008,6 +8008,19 @@
                               :title="randomProviderCard('lfdr').checkReason">
                         Проверить подключение
                       </button>
+                      <div v-if="randomCheckProvider === 'lfdr' && randomCheck" class="text-xs text-gray-400 mt-1"
+                           data-random-check-lfdr-result>
+                        <div v-if="randomCheck.healthy" class="text-emerald-300">
+                          Подключение работает
+                          <span v-if="randomCheck.latency_ms != null"> · {{ randomCheck.latency_ms }} мс</span>
+                          <span v-if="randomCheck.checked_at"> · {{ fmtTs(randomCheck.checked_at) }}</span>
+                        </div>
+                        <div v-else class="text-rose-300">
+                          <span v-if="randomCheck.reason">{{ randomCheck.reason }}</span>
+                          <span v-else>Подключение не подтверждено</span>
+                          <span v-if="randomCheck.latency_ms != null"> · {{ randomCheck.latency_ms }} мс</span>
+                        </div>
+                      </div>
                       <div class="text-xs text-gray-500 mt-1">
                         {{ randomProviderCard('lfdr').checkReason }}
                       </div>
