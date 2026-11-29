@@ -2,12 +2,12 @@
 
 - Status: assembled locally; no production deployment, SSH/recon, or restart performed.
 - Branch: `release/2.58.276`
-- Final candidate: `938f78558a62c16950ba8a35d32dfa05dff6e14c`
-- Final tree: `90b0e5d8d8e52705e2843b7f441ad018af7dee69`
+- Product candidate before this evidence commit: `0cf1a6337125af21563c6fc68f8ef4948dc67fa6`
+- Final assembly evidence tip: recorded by the commit containing this file; the exact tip is reported by the delivery command output.
 - Exact production assembly base: `9923cc41c1b5dc6508400ead94d4fbdec85640a9`
 - Reviewed candidate: `8b781d1f26d2340d57270ed386e7a08497566441`
 - Reviewed parent: `07eb6302d4ef5f74d5956a7dd3b6b354d99238ac`
-- Commit chain: `4b90cc7c99add99cb5ada0516620b972dc1dc5cb` (reviewed hotfix cherry-pick), `684a215556fd0d3e313ce9edd57e92642657afb8` (review artifact), `0cf1a6337125af21563c6fc68f8ef4948dc67fa6` (version bump), `938f78558a62c16950ba8a35d32dfa05dff6e14c` (assembly evidence).
+- Commit chain: `4b90cc7c99add99cb5ada0516620b972dc1dc5cb` (reviewed hotfix cherry-pick), `684a215556fd0d3e313ce9edd57e92642657afb8` (review artifact), `0cf1a6337125af21563c6fc68f8ef4948dc67fa6` (version bump), and the evidence commits following it.
 - Current version: `2.58.276` (canonical version-only bump from `2.58.275`).
 - Rollback target: `9923cc41c1b5dc6508400ead94d4fbdec85640a9`.
 
