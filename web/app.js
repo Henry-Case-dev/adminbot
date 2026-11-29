@@ -33536,17 +33536,18 @@
       // эхо-ит ключ. Повторные клики coalesce на сервере (singleflight) +
       // min interval провайдера. Неизвестный ключ не показывается healthy
       // до успешной проверки (сервер решает по реальной партии).
-      checkRandomConnection: async function (item) {
+      checkRandomConnection: async function (item, provider) {
         if (this.randomCheckBusy) return null;
         this.randomCheckBusy = true;
         this.randomCheck = null;
         this.randomCheckProvider = provider || 'anu';
         try {
-          var draft = (this.keyDrafts[item.key] || '').trim();
+          var draft = item && item.key
+            ? (this.keyDrafts[item.key] || '').trim() : '';
           if (hasSecretMask(draft)) draft = '';
           var res = await this.api('/api/random/test', {
             method: 'POST',
-            body: JSON.stringify({ key: draft }),
+            body: JSON.stringify({ key: draft, provider: provider || 'anu' }),
             global: true,
           });
           this.randomCheck = res || {};

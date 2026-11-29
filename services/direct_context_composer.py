@@ -2263,6 +2263,38 @@ def fragment_from_fact_row(row, *, role: str = ROLE_MEMORY,
               if authority == AUTHORITY_BACKGROUND else ""))
 
 
+def fragment_from_memory_originals(text, *, source_id: str = "originals:0",
+                                   first_ts: int = 0, count: int = 0,
+                                   role: str = ROLE_MEMORY,
+                                   memory_tier: int = 3):
+    """Type a rendered ``<Memory_Originals>`` layer for live selection.
+
+    The service owns formatting and dates; the composer only makes the layer
+    an allocator fragment.  It is indivisible so allocation cannot split its
+    paired XML tags or silently alter the rendered original messages.
+    """
+    body = str(text or "").strip()
+    if not body:
+        return None
+    sid = str(source_id or "").strip()
+    if not sid.startswith("originals:"):
+        sid = f"originals:{sid or 0}"
+    return ContextFragment(
+        kind=KIND_CHAT_EVENT,
+        source_id=sid,
+        timestamp_utc=int(first_ts or 0),
+        author_label="",
+        text=body,
+        authority=AUTHORITY_PRIMARY,
+        fresh=False,
+        role=role,
+        time_known=bool(first_ts),
+        memory_tier=int(memory_tier or 0),
+        compressible=False,
+        note=("дословная речь автора за период (оригиналы, не факты)"
+              + (f"; строк={int(count)}" if count else "")))
+
+
 def fragments_from_episode_rows(rows, *, role: str = ROLE_MEMORY,
                                 aliases=None, bot_user_id=None,
                                 memory_tier: int = 4):
@@ -2626,7 +2658,8 @@ __all__ = [
     "collect_self_output_fragments",
     # UR-C-2a offline producers (fact rows / episode rows / middle lines /
     # ledger records / branch split); no new retrieval or store.
-    "fragment_from_fact_row", "fragments_from_episode_rows",
+    "fragment_from_fact_row", "fragment_from_memory_originals",
+    "fragments_from_episode_rows",
     "fragments_from_middle_lines", "fragment_from_self_output",
     "split_reply_branch",
 ]
