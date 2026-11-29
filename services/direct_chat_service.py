@@ -1110,6 +1110,89 @@ def _row_id_of_row(row) -> int | None:
         return None
 
 
+def _verbatim_message_key(row) -> tuple | None:
+    """Устойчивый ключ дословного сообщения для дедупа слоёв payload.
+
+    Политика ID ADR-1020-1 п.4: `tg_message_id` — каноническая ссылка строки.
+    У импортированной истории tg-id может отсутствовать, поэтому используется
+    стабильный локальный `smart_messages.id`. Если нет ни одного стабильного
+    ID, возвращаем ``None``: текст+время не являются идентичностью и не должны
+    скрывать отдельную реплику (fail-open)."""
+    tg = _tg_id_of_row(row)
+    if tg is not None:
+        return ("tg", int(tg))
+    row_id = _row_id_of_row(row)
+    if row_id is not None:
+        return ("msg", row_id)
+    return None
+
+
+def _verbatim_keys(rows) -> set:
+    """Ключи дословных сообщений набора (см. `_verbatim_message_key`)."""
+    keys: set = set()
+    for row in rows or ():
+        try:
+            key = _verbatim_message_key(row)
+            if key is not None:
+                keys.add(key)
+        except Exception:      # pragma: no cover - защитная ветка
+            continue
+    return keys
+
+
+def _verbatim_keys_of_fragments(fragments) -> set:
+    """Ключи дословных фрагментов selection (для дедупа слоёв payload).
+
+    `collect_memory_fragments` разворачивает message-кандидатов в реальные
+    строки, которые материализатор выводит в `<Old_Episode>`; их ключ должен
+    совпадать с ключом строки `_collect_originals` (tg-id, иначе текст+дата)."""
+    keys: set = set()
+    for frag in fragments or ():
+        tg = getattr(frag, "tg_message_id", None)
+        if tg not in (None, "", 0):
+            try:
+                keys.add(("tg", int(tg)))
+                continue
+            except (TypeError, ValueError):
+                pass
+        source_id = str(getattr(frag, "source_id", "") or "")
+        if source_id.startswith("row:"):
+            try:
+                row_id = int(source_id[4:])
+            except (TypeError, ValueError):
+                row_id = None
+            if row_id is not None and row_id != 0:
+                keys.add(("msg", row_id))
+    return keys
+
+
+def _originals_excluding_keys(originals, keys) -> list:
+    """Оригиналы, которых ещё НЕТ в другом дословном слое payload.
+
+    F1 r1 (2026-11-29): `<Old_Episode>` и `<Memory_Originals>` черпают из
+    одних и тех же сообщений независимо (`_build_old_episodes` /
+    `collect_memory_fragments` — спаны и реплики вокруг хитов;
+    `_collect_originals` — авторская выборка периода), поэтому без этого
+    фильтра Writer получал дословную реплику дважды. Вхождение сохраняет
+    episode-слой: он даёт связный контекст и уже был в базовом payload; слой
+    оригиналов доставляет только то, чего в нём нет. Фильтр только по ключу —
+    порядок и текст строк не меняются, даты/годы остаются из исходной строки."""
+    blocked = set(keys or ())
+    if not blocked:
+        return list(originals or ())
+    out: list = []
+    for row in originals or ():
+        try:
+            key = _verbatim_message_key(row)
+        except Exception:      # pragma: no cover - защитная ветка
+            out.append(row)
+            continue
+        if key in blocked:
+            continue
+        out.append(row)
+    return out
+
+
 def _inner_tag_text(block: str, tag: str) -> str:
     """Внутренний текст ``<tag>…</tag>`` (без тега); нет → ""."""
     match = re.search(rf"<{tag}\b[^>]*>(.*?)</{tag}>",
@@ -4973,6 +5056,10 @@ def _build_l2_selection_candidates(
         background_rows=(),
         memory_fragments=(),
         fact_rows=(),
+        originals_text: str = "",
+        originals_source_id: str = "originals:0",
+        originals_first_ts: int = 0,
+        originals_count: int = 0,
         episode_rows=(),
         self_output_records=(),
         self_output_fragments=(),
@@ -5034,6 +5121,14 @@ def _build_l2_selection_candidates(
                 fresh_window_seconds=fresh_window_seconds)
             for row in background_rows)
     memory: list = list(memory_fragments or ())
+    # VMQ (2026-11-29): слой `<Memory_Originals>` — такой же вход
+    # единого allocator'а, как факты. Без него composer-путь терял дословную
+    # речь автора: `<RAG_Memory>` там пересобирается только из фрагментов.
+    originals_frag = _composer.fragment_from_memory_originals(
+        originals_text, source_id=originals_source_id,
+        first_ts=originals_first_ts, count=originals_count)
+    if originals_frag is not None:
+        memory.append(originals_frag)
     for row in fact_rows or ():
         frag = _composer.fragment_from_fact_row(row)
         if frag is not None:
@@ -5194,12 +5289,18 @@ def _materialize_selection(
                                     for f in thread_items])
 
     rag_fragments: list = []
+    originals_fragments: list = []
     episode_fragments: list = []
     supplement_fragments: list = []
     for frag in getattr(selection, "memory", ()) or ():
         ref = str(frag.source_id or "")
         if ref.startswith("supplement:"):
             supplement_fragments.append(frag)
+        elif ref.startswith("originals:"):
+            # VMQ (2026-11-29): дословная речь автора за период — отдельный
+            # слой ВНУТРИ `<RAG_Memory>` (тот же порядок, что в сборке блока
+            # до selection: оригиналы ПЕРЕД фактами).
+            originals_fragments.append(frag)
         elif (frag.kind == _composer.KIND_SUMMARY_INFERENCE
                 and not ref.startswith(("episode:", "middle:", "summary:"))):
             rag_fragments.append(frag)
@@ -5209,18 +5310,21 @@ def _materialize_selection(
         blocks["history_supplement"] = "\n".join(
             str(f.text or "") for f in supplement_fragments
             if str(f.text or "").strip())
-    if rag_fragments:
-        fact_lines = []
+    if rag_fragments or originals_fragments:
+        # Строки оригиналов уже отрендерены владельцем формата и включают
+        # парный тег `<Memory_Originals>`; повторно их не размечаем.
+        lines: list = [str(f.text or "").strip() for f in originals_fragments]
+        lines = [line for line in lines if line]
         for frag in rag_fragments:
             source = _source(frag)
             if render_fact_line is not None:
-                fact_lines.append(_line(render_fact_line, frag))
+                lines.append(_line(render_fact_line, frag))
             elif isinstance(source, (tuple, list)):
-                fact_lines.append(build_rag_context(
+                lines.append(build_rag_context(
                     [source], origin_labels=True, projection=projection))
             else:
-                fact_lines.append("[вывод модели] " + escape_xml_text(frag.text))
-        body = "\n".join(line for line in fact_lines if line.strip())
+                lines.append("[вывод модели] " + escape_xml_text(frag.text))
+        body = "\n".join(line for line in lines if line.strip())
         blocks["rag"] = (f"<RAG_Memory>\n{body}\n</RAG_Memory>"
                          if body else "")
     if episode_fragments:
@@ -5312,6 +5416,10 @@ def _trace_selection_dropped(selection) -> tuple:
                 block = "history_supplement"
             elif source.startswith("episode:"):
                 block = "episode"
+            elif source.startswith("originals:"):
+                # VMQ (2026-11-29): слой оригиналов материализуется внутри
+                # `<RAG_Memory>` — и потеря считается по тому же блоку.
+                block = "rag"
             elif (frag_kind == _composer.KIND_SUMMARY_INFERENCE
                   and not source.startswith(("middle:", "summary:"))):
                 block = "rag"
@@ -11898,6 +12006,11 @@ class DirectChatService:
         ответам бота снято (UR-14); реплики бота остаются обычными
         фрагментами истории."""
         window = await self.memory.get_window_messages(chat_id)
+        # F1 r1 (2026-11-29): дословное сообщение входит в payload ОДИН раз.
+        # Ключи дословного слоя текущего хода сбрасываются на входе хода:
+        # иначе прошлый ход мог бы отфильтровать оригиналы этого
+        # (legacy-путь эпизодов не строит вовсе).
+        self._rag_verbatim_keys = frozenset()
         # Раунд 10.23 (F1, ADR-1023-1): текущий пользовательский ход —
         # триггер маркировки (сопоставление по Telegram message_id).
         # R1023F1-01: маркер ставится РОВНО ОДИН раз на всю сборку.
@@ -12998,6 +13111,17 @@ class DirectChatService:
             episode_block, episode_stats = "", {"count": 0, "messages": 0,
                                                 "tokens": 0, "hits": 0}
 
+        # ── F1 r1 (2026-11-29): один дословный слой на сообщение ─────────
+        # `<Old_Episode>` собирается из двух источников: спанов эпизодов
+        # (`episode_stats["rows"]`) и дословных реплик live-ноги памяти
+        # (`collect_memory_fragments`). Авторская выборка периода
+        # (`_collect_originals`) независимо находит те же сообщения, поэтому
+        # их ключи публикуются для дедупа слоя оригиналов (ниже и в
+        # plan-пересборке `_build_rag_block`). Сами episode-строки и их трасса
+        # не меняются.
+        self._rag_verbatim_keys = frozenset(_verbatim_keys(
+            list(episode_stats.get("rows") or ())))
+
         # ── Кандидаты → pieces (позиции = канонический порядок блоков) ──
         # map → branch → episode → history_supplement → rag → global
         # (head/middle/tail) → thread → target → relations → protected →
@@ -13294,6 +13418,28 @@ class DirectChatService:
                     if isinstance(summary_row, dict):
                         summary_row["summary"] = "\n".join(head_lines)
 
+                # F1 r1 (2026-11-29): в `<Memory_Originals>` — только та
+                # авторская речь, которой ещё нет в дословном слое payload
+                # (`<Old_Episode>`): строки episode-сборщика + дословные
+                # реплики live-ноги памяти. Ключи — устойчивые (tg-id, иначе
+                # текст+sent_at); текст рендерит владелец формата, поэтому
+                # даты/годы остаются из строки.
+                self._rag_verbatim_keys = frozenset(
+                    set(getattr(self, "_rag_verbatim_keys", None) or ())
+                    | _verbatim_keys_of_fragments(memory_fragments))
+                originals_rows = _originals_excluding_keys(
+                    (rag_memory or {}).get("originals_rows") or (),
+                    self._rag_verbatim_keys)
+                originals_text = self._render_rag_originals(
+                    originals_rows, projection=projection)
+                _originals_stamps = [
+                    int(row_get(row, "timestamp") or 0)
+                    for row in originals_rows
+                    if int(row_get(row, "timestamp") or 0)]
+                originals_first_ts = (min(_originals_stamps)
+                                      if _originals_stamps else 0)
+                originals_count = len(originals_rows)
+
                 full_selection = _build_l2_selection_candidates(
                     current_text=current_text,
                     media_markers=media_markers,
@@ -13311,6 +13457,10 @@ class DirectChatService:
                     background_rows=tuple(middle_rows or ()),
                     memory_fragments=tuple(memory_fragments),
                     fact_rows=tuple((rag_memory or {}).get("rows") or ()),
+                    originals_text=originals_text,
+                    originals_source_id=f"originals:{int(chat_id)}",
+                    originals_first_ts=originals_first_ts,
+                    originals_count=originals_count,
                     episode_rows=tuple(episode_stats.get("rows") or ()),
                     self_output_fragments=tuple(self_output_fragments),
                     summary_row=summary_row,
@@ -13501,9 +13651,11 @@ class DirectChatService:
                     thread = _merge_thread(sel)
                     mem = list(sel.memory)
                     rag = [f for f in mem if (
-                        f.kind == _composer.KIND_SUMMARY_INFERENCE
-                        and not str(f.source_id or "").startswith(
-                            ("episode:", "middle:", "summary:", "supplement:")))]
+                        str(f.source_id or "").startswith("originals:")
+                        or (f.kind == _composer.KIND_SUMMARY_INFERENCE
+                            and not str(f.source_id or "").startswith(
+                                ("episode:", "middle:", "summary:",
+                                 "supplement:", "originals:"))))]
                     episode = [f for f in mem if f not in rag and not str(
                         f.source_id or "").startswith("supplement:")]
                     supplement = [f for f in mem if str(
@@ -18446,9 +18598,23 @@ class DirectChatService:
         # период — отдельный слой блока. Считается ДО фактов, потому что
         # материал может существовать без фактов (и наоборот): пустой слой
         # фактов не должен «съедать» найденные оригиналы.
+        originals_rows = list(getattr(self, "_rag_originals", None) or ())
+        # F1 r1 (2026-11-29): дословная реплика не входит дважды. Слой этого
+        # блока (legacy-путь и plan-пересборка) не повторяет строки, уже
+        # вошедшие в `<Old_Episode>`; ключи ставит `_compose_user_content`
+        # (до него — первый сбор хода — они пусты и фильтр паритетен).
+        originals_rows = _originals_excluding_keys(
+            originals_rows, getattr(self, "_rag_verbatim_keys", None) or ())
         originals_text = self._render_rag_originals(
-            list(getattr(self, "_rag_originals", None) or ()),
-            projection=projection)
+            originals_rows, projection=projection)
+        # VMQ (2026-11-29): composer/live-selection собирает `<RAG_Memory>`
+        # заново из фрагментов и НЕ читает готовый текст блока. Слой
+        # оригиналов публикуется здесь, ДО веток раннего выхода «фактов нет»:
+        # именно целевой случай (нулевые факты) иначе снова терял бы речь
+        # автора. `out_memory` — внутренний вход selection (как `rows`), в
+        # трассу текст не копируется.
+        if out_memory is not None and originals_rows:
+            out_memory["originals_rows"] = [dict(row) for row in originals_rows]
         facts, ranks = _rag_rows_with_ranks(rows)
         # VMQ-MEM-TIME (§6): актуальность/V по тем же строкам — источник
         # as-of метки «(архив, YYYY)» для исторических фактов.
@@ -18731,6 +18897,9 @@ class DirectChatService:
         finally:
             self._rag_period_reuse = None
             self._rag_period_pool = None
+            # F1 r1: ключи дословного слоя действуют только на сборку этого
+            # хода (пересборка блока уже прошла) — состояние не переживает ход.
+            self._rag_verbatim_keys = frozenset()
 
     async def _apply_plan_memory_scope_locked(self, user_blocks, rag_ctx: dict,
                                               l1_plan,
