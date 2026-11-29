@@ -334,6 +334,64 @@ class TestEffectiveConfigAPI:
         if speech["eff"]["reason_inactive"]:
             assert "temperature" in speech["eff"]["reason_inactive"]
 
+    def test_factcheck_budget_metadata_matches_effective_master(self, client,
+                                                                monkeypatch):
+        """FCT-906: admin metadata follows the runtime master per scope."""
+        from services import budget_gate
+
+        budget_keys = (
+            "limits.factcheck_retrieval_seconds",
+            "limits.factcheck_retrieval_seconds_max",
+            "limits.factcheck_refine_calls",
+            "limits.factcheck_max_queries_total",
+            "limits.factcheck_search_text_chars",
+            "limits.factcheck_primary_fetches",
+            "limits.factcheck_excerpt_chars",
+        )
+
+        state = {"enabled": False}
+
+        async def resolve(chat_id=None):
+            return budget_gate.BudgetState(
+                enabled=state["enabled"],
+                source="chat" if chat_id is not None else "global",
+                chat_id=chat_id,
+            )
+
+        monkeypatch.setattr(budget_gate, "resolve_budgets", resolve)
+        off = client.get("/api/config", headers=_hdr())
+        assert off.status_code == 200
+        off_items = {item["key"]: item for item in off.json()["items"]}
+        for key in budget_keys:
+            assert off_items[key]["eff"] == {
+                "status": "inactive",
+                "active_consumer": "",
+                "units": off_items[key]["eff"]["units"],
+                "reason_inactive": param_catalog.FACTCHECK_BUDGET_OFF_REASON,
+                "readonly": False,
+            }
+        for key in ("limits.factcheck_page_size",
+                     "limits.factcheck_claim_portion"):
+            assert off_items[key]["eff"]["status"] == "active"
+
+        state["enabled"] = True
+        on = client.get("/api/config", headers=_hdr())
+        assert on.status_code == 200
+        on_items = {item["key"]: item for item in on.json()["items"]}
+        for key in budget_keys:
+            assert on_items[key]["eff"]["status"] == "active"
+            assert on_items[key]["eff"]["reason_inactive"] == ""
+
+    def test_factcheck_static_catalog_cannot_advertise_off_as_active(
+            self, monkeypatch):
+        """Negative seam: catalog metadata alone is never the OFF decision."""
+        from services import param_catalog as pc
+        for key in pc.FACTCHECK_BUDGET_KEYS:
+            assert pc.effective_meta(key, budgets_enabled=False)["status"] == \
+                "inactive"
+            assert pc.effective_meta(key, budgets_enabled=True)["status"] == \
+                "active"
+
     def test_dead_keys_absent_from_config_and_params_meta(self, client):
         resp = client.get("/api/config", headers=_hdr())
         keys = {it["key"] for it in resp.json()["items"]}

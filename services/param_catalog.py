@@ -3980,6 +3980,22 @@ EFFECTIVE_STATUS_META: dict[str, dict] = {
         "consumer": "детектор клише (только диагностика)",
         "note": "Лимит детектора; повторную генерацию не обещает."},
 }
+
+# FCT-906: these limits are enforced only while the shared budget master is
+# enabled.  Structural factcheck sizing (page/claim portions) remains active
+# when the master is off and is therefore intentionally not listed here.
+FACTCHECK_BUDGET_KEYS: frozenset[str] = frozenset({
+    "limits.factcheck_retrieval_seconds",
+    "limits.factcheck_retrieval_seconds_max",
+    "limits.factcheck_refine_calls",
+    "limits.factcheck_max_queries_total",
+    "limits.factcheck_search_text_chars",
+    "limits.factcheck_primary_fetches",
+    "limits.factcheck_excerpt_chars",
+})
+FACTCHECK_BUDGET_OFF_REASON = (
+    "Главный тумблер бюджетов выключен: лимит фактчека не применяется."
+)
 # UR-22 (родитель): явная ось «только чтение» — backend решает, UI не гадает.
 # Это ТЕ ЖЕ ключи, которые раньше фронтовый `UI21_ITEM_UI` помечал readonly
 # (legacy/compat-доли и капы): значение/override сохраняются, но форма их не
@@ -4019,7 +4035,7 @@ _UNITS_BY_TYPE_AND_KEY: tuple[tuple[str, str], ...] = (
 )
 
 
-def effective_meta(pg_key: str) -> dict:
+def effective_meta(pg_key: str, *, budgets_enabled: bool | None = None) -> dict:
     """UR-22.1: {status, active_consumer, units, reason_inactive} ключа.
 
     Fail-open: для ключа вне таблицы — status "active" с честным пустым
@@ -4027,7 +4043,11 @@ def effective_meta(pg_key: str) -> dict:
     у no_op/inactive/legacy — это текст честной пометки, не приписка.
     Никогда не бросает."""
     try:
-        meta = dict(EFFECTIVE_STATUS_META.get(str(pg_key or "")) or {})
+        key = str(pg_key or "")
+        meta = dict(EFFECTIVE_STATUS_META.get(key) or {})
+        if key in FACTCHECK_BUDGET_KEYS and budgets_enabled is False:
+            meta.update(status="inactive", consumer="",
+                        note=FACTCHECK_BUDGET_OFF_REASON)
         status = str(meta.get("status") or "active")
         out = {
             "status": status,

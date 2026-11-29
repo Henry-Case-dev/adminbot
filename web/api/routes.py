@@ -27,6 +27,7 @@ from services import bot_persona, chat_clock, chat_keys, chat_params, chat_usage
 from services import hot_config as hot
 from services import prompt_text
 from services import roles as roles_srv
+from services import budget_gate
 from services.access_errors import AccessStorageUnavailable as _AccessStorageUnavailable
 from services.config_cache import (
     ConfigCache,
@@ -701,6 +702,9 @@ async def get_config(
     # `ChatResources` из `chat_resources(...)`; правило одно, scope разный.
     global_access = (prompt_access.global_resources(ctx, db_overrides)
                      if chat_id is None and ctx is not None else None)
+    # FCT-906: metadata must use the same effective chat/global master state as
+    # the factcheck runtime, not the static catalog fallback.
+    budget_state = await budget_gate.resolve_budgets(chat_id)
     items = []
     # QRNG P3/F1 (arch D4): глобальные ключи селектора источника не
     # показываются чатовому non-admin (см. фильтр в chat-scope ниже).
@@ -781,7 +785,7 @@ async def get_config(
             eff_source = "global"
         else:
             eff_source = "default"
-        eff = effective_meta(key)
+        eff = effective_meta(key, budgets_enabled=budget_state.enabled)
         # UR-21.23 + SAC-S1-TEMP-KEY-ONLY (28.11.2026): честная пометка
         # «провайдер игнорирует temperature» относится ТОЛЬКО к самим
         # значениям температуры (float-ключи группы «Свобода формулировок»),
