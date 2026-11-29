@@ -23,6 +23,7 @@ import json
 import logging
 import re
 import time
+import unicodedata
 from urllib.parse import urlsplit
 
 from config.settings import settings
@@ -2855,6 +2856,40 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # Единственный владелец сопоставления «итог claim → существующий enum» —
     # планировщик (параллельной системы вердиктов не создаём).
     from services.factcheck_planner import CLAIM_OUTCOME_TO_VERDICT
+
+    def _norm_binding_text(value) -> str:
+        """Normalize analyst quotes for deterministic passage containment."""
+        text = unicodedata.normalize("NFKC", str(value or ""))
+        text = " ".join(text.casefold().split())
+        quote_chars = "\"'«»“”„‟` "
+        while len(text) >= 2 and text[0] in quote_chars and \
+                text[-1] in quote_chars:
+            text = text[1:-1].strip()
+        return text
+
+    def _quote_bindings(part: dict, cited: set[str], evidence_by_id: dict) -> set[str]:
+        raw = part.get("evidence_quotes")
+        if not isinstance(raw, dict):
+            return set()
+        bound_quotes: set[str] = set()
+        for evidence_id, quote in raw.items():
+            evidence_id = str(evidence_id or "")
+            if evidence_id not in cited or not isinstance(quote, str):
+                continue
+            normalized_quote = _norm_binding_text(quote)
+            passage = _norm_binding_text(
+                getattr(evidence_by_id.get(evidence_id), "note", ""))
+            if normalized_quote and passage and normalized_quote in passage:
+                bound_quotes.add(evidence_id)
+        return bound_quotes
+
+    def _metric_bindings(cited: set[str], evidence_by_id: dict) -> set[str]:
+        return {
+            evidence_id for evidence_id in cited
+            if any(str(basis).startswith("number:") and "+" in str(basis)
+                   for basis in (getattr(evidence_by_id[evidence_id], "basis", ()) or ()))
+        }
+
     matched: set[int] = set()
     for cov in coverage or ():
         claim = getattr(cov, "claim", None)
@@ -2911,7 +2946,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 "text": str(getattr(claim, "text", "") or ""),
                 "factual_verdict": outcome_verdict,
                 "evidence_refs": list(bound),
-                **{**metadata, "gap_note": gap}})
+                **{**metadata, "gap_note": gap, "relation_binding": ""}})
             continue
         matched.add(index)
         part = parts[index]
@@ -2926,13 +2961,61 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             part["evidence_refs"] = list(bound)
         part_verdict = str(part.get("factual_verdict") or "")
         part_ids = {str(r) for r in (part.get("evidence_refs") or ())
-                    if isinstance(r, str)}
+                     if isinstance(r, str)}
+        part["relation_binding"] = ""
+        evidence_by_id = {
+            str(getattr(item, "evidence_id", "") or ""): item
+            for item in (getattr(cov, "evidence", ()) or ())
+        }
+        direct_ids = set(supporting) | set(contradicting)
+        cited_direct_ids = part_ids & direct_ids
+        quote_ids = _quote_bindings(part, cited_direct_ids, evidence_by_id)
+        metric_ids = _metric_bindings(cited_direct_ids, evidence_by_id)
+        has_passage = any(
+            bool(str(getattr(evidence_by_id[evidence_id], "note", "") or ""))
+            for evidence_id in cited_direct_ids
+            if evidence_id in evidence_by_id)
+        has_logical_basis = any(
+            str(k).startswith("basis") for k in (verdict.uncertainty or {}))
         if part_verdict == "supported":
-            backed = bool(part_ids & set(supporting))
+            supporting_ids = part_ids & set(supporting)
+            backed = bool(supporting_ids)
+            if backed and not has_logical_basis:
+                metric_bound = supporting_ids & metric_ids
+                quote_bound = supporting_ids & quote_ids
+                if metric_bound:
+                    part["relation_binding"] = "metric"
+                elif has_passage:
+                    backed = bool(quote_bound)
+                    if backed:
+                        part["relation_binding"] = "quote"
         elif part_verdict == "refuted":
-            backed = bool(part_ids & set(contradicting))
+            contradicting_ids = part_ids & set(contradicting)
+            backed = bool(contradicting_ids)
+            if backed and not has_logical_basis:
+                metric_bound = contradicting_ids & metric_ids
+                quote_bound = contradicting_ids & quote_ids
+                if metric_bound:
+                    part["relation_binding"] = "metric"
+                elif has_passage:
+                    backed = bool(quote_bound)
+                    if backed:
+                        part["relation_binding"] = "quote"
         elif part_verdict == "mixed":
-            backed = bool(part_ids)
+            support_ids = part_ids & set(supporting)
+            contradict_ids = part_ids & set(contradicting)
+            backed = bool(support_ids and contradict_ids)
+            if backed and not has_logical_basis:
+                support_metric = support_ids & metric_ids
+                contradict_metric = contradict_ids & metric_ids
+                support_quote = support_ids & quote_ids
+                contradict_quote = contradict_ids & quote_ids
+                if support_metric and contradict_metric:
+                    part["relation_binding"] = "metric"
+                elif has_passage:
+                    backed = bool(support_quote) and bool(contradict_quote)
+                    if backed:
+                        part["relation_binding"] = "quote"
         else:
             backed = True
         if not backed:
@@ -2943,12 +3026,13 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 for k in (verdict.uncertainty or {}))
             if not basis_marked:
                 part["factual_verdict"] = "insufficient_evidence"
-                part.setdefault(
-                    "gap_note",
-                    gap or "источника, подтверждающего именно этот пункт, "
-                           "не нашлось")
+                if not part.get("gap_note"):
+                    part["gap_note"] = (
+                        gap or "не найдено проверяемое доказательство, связанное "
+                        "с этим пунктом")
                 if not part.get("status_detail"):
                     part["status_detail"] = detail or "no_relevant_sources"
+        metadata["gap_note"] = str(part.get("gap_note") or gap or "")
         part.update(metadata)
         if part.get("factual_verdict") == "insufficient_evidence" and not \
                 part.get("gap_note"):
@@ -2972,7 +3056,7 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     assertion_unresolved = [
         cov for cov in (coverage or ())
         if _claim_assertion_unresolved(getattr(cov, "claim", None))]
-    if factual in _CLAIM_POSITIVE and assertion_unresolved:
+    if assertion_unresolved and model_positive:
         factual = "insufficient_evidence"
         uncertainty = dict(verdict.uncertainty or {})
         uncertainty.setdefault(

@@ -17,6 +17,8 @@ cited-пассаж и понижение непривязанных positive-ч�
 """
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 
 from services import factcheck_planner as fsp
@@ -275,3 +277,147 @@ class TestEvidenceQuotesForm:
             _payload(evidence_quotes={"ev-9": "чужая выдержка"}),
             _envelope(CLAIM_2025), allowed_refs={"ev-1"})
         assert verdict.parts[0]["factual_verdict"] == "supported"
+
+
+def _binding_coverage(*, role="supports", note="ЭкоПром снизила выбросы на 12%.",
+                      basis=("entity:ЭкоПром",), evidence_id="ev-1",
+                      second=None):
+    claim = _claim()
+    rows = [fsp.ClaimEvidence(
+        claim_id=claim.claim_id, evidence_id=evidence_id,
+        url="https://eco.example/1", role=role, strength="direct",
+        opened=True, note=note, basis=basis, snippet_only=False,
+        full_text_available=True)]
+    citation_ids = [evidence_id]
+    if second is not None:
+        rows.append(second)
+        citation_ids.append(second.evidence_id)
+    return fsp.ClaimCoverage(
+        claim=claim, search_status="source_read", status_detail="verified",
+        outcome=fsp.CLAIM_OUTCOME_CONFIRMED, evidence=tuple(rows),
+        citation_ids=tuple(citation_ids))
+
+
+def _binding_verdict(part_verdict="supported", *, evidence_quotes=None,
+                     evidence_refs=("ev-1",)):
+    payload = _payload(part_verdict=part_verdict, evidence_quotes=evidence_quotes)
+    payload["parts"][0]["evidence_refs"] = list(evidence_refs)
+    return tf.verdict_from_payload(
+        payload,
+        _envelope(CLAIM_2025), allowed_refs=set(evidence_refs))
+
+
+class TestRelationBindingMerge:
+
+    def test_valid_quote_binds_supported_part(self):
+        cov = _binding_coverage()
+        verdict = _binding_verdict(
+            evidence_quotes={"ev-1": "ЭКОПРОМ  снизила   выбросы на 12%"})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "supported"
+        assert merged.parts[0]["relation_binding"] == "quote"
+
+    def test_quote_normalization_handles_nfkc_casefold_spaces_and_outer_quotes(self):
+        cov = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        verdict = _binding_verdict(
+            evidence_quotes={"ev-1": " «ЭКОПРОМ\u00a0снизила выбросы на 12%» "})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["relation_binding"] == "quote"
+
+    @pytest.mark.parametrize("quote", [
+        "", "чужой текст", "снизила выбросы на 13%",
+    ])
+    def test_missing_or_non_contained_quote_downgrades(self, quote):
+        cov = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        verdict = _binding_verdict(evidence_quotes={"ev-1": quote})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+        assert merged.parts[0]["relation_binding"] == ""
+        assert merged.parts[0]["gap_note"]
+
+    def test_foreign_and_snippet_only_quotes_do_not_bind(self):
+        foreign = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        verdict = _binding_verdict(evidence_quotes={"ev-9": "чужая выдержка"})
+        merged = fsvc.merge_claim_coverage(verdict, (foreign,), ())
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+
+        snippet = dataclasses.replace(
+            foreign.evidence[0], snippet_only=True, opened=False)
+        snippet_cov = dataclasses.replace(foreign, evidence=(snippet,))
+        verdict = _binding_verdict(evidence_quotes={
+            "ev-1": "ЭкоПром снизила выбросы на 12%"})
+        merged = fsvc.merge_claim_coverage(verdict, (snippet_cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+
+    def test_refuted_quote_binds_refuted_part(self):
+        cov = _binding_coverage(role="contradicts")
+        verdict = _binding_verdict(
+            part_verdict="refuted",
+            evidence_quotes={"ev-1": "ЭкоПром снизила выбросы на 12%"})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "refuted"
+        assert merged.parts[0]["relation_binding"] == "quote"
+
+    def test_quantitative_number_unit_basis_binds_without_quote(self):
+        cov = _binding_coverage(basis=("number:12%+percent",))
+        verdict = _binding_verdict()
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "supported"
+        assert merged.parts[0]["relation_binding"] == "metric"
+
+    def test_mixed_requires_binding_on_both_sides(self):
+        claim = _claim()
+        support = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", role="supports",
+            strength="direct", opened=True,
+            note="ЭкоПром снизила выбросы на 12%.",
+            basis=("entity:ЭкоПром",), snippet_only=False)
+        contradict = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-2", role="contradicts",
+            strength="direct", opened=True,
+            note="ЭкоПром не снизила выбросы на 12%.",
+            basis=("entity:ЭкоПром",), snippet_only=False)
+        cov = fsp.ClaimCoverage(
+            claim=claim, search_status="source_read", status_detail="verified",
+            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
+            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
+        verdict = _binding_verdict(
+            part_verdict="mixed",
+            evidence_quotes={"ev-1": "снизила выбросы на 12%"})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
+        assert merged.factual_verdict == "insufficient_evidence"
+
+    def test_mixed_with_both_quotes_remains_mixed(self):
+        claim = _claim()
+        support = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-1", role="supports",
+            strength="direct", opened=True,
+            note="ЭкоПром снизила выбросы на 12%.",
+            basis=("entity:ЭкоПром",), snippet_only=False)
+        contradict = fsp.ClaimEvidence(
+            claim_id="c1", evidence_id="ev-2", role="contradicts",
+            strength="direct", opened=True,
+            note="ЭкоПром не снизила выбросы на 12%.",
+            basis=("entity:ЭкоПром",), snippet_only=False)
+        cov = fsp.ClaimCoverage(
+            claim=claim, search_status="source_read", status_detail="verified",
+            outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
+            evidence=(support, contradict), citation_ids=("ev-1", "ev-2"))
+        verdict = _binding_verdict(
+            part_verdict="mixed",
+            evidence_quotes={
+                "ev-1": "снизила выбросы на 12%",
+                "ev-2": "не снизила выбросы на 12%"},
+            evidence_refs=("ev-1", "ev-2"))
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "mixed"
+        assert merged.factual_verdict == "mixed"
+        assert merged.parts[0]["relation_binding"] == "quote"
+
+    def test_logical_basis_is_retained_without_quote(self):
+        cov = _binding_coverage()
+        verdict = _binding_verdict()
+        verdict = dataclasses.replace(verdict, uncertainty={"basis": "logical"})
+        merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
+        assert merged.parts[0]["factual_verdict"] == "supported"
