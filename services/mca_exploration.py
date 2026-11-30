@@ -765,8 +765,15 @@ async def compute_chat_coverage(db, chat_id: int) -> list[dict]:
 
 async def merge_coverage(db, chat_id: int, period: str, *, msgs_total: int,
                          verified_unique: int, episodes: int,
-                         extractor_version: str = "") -> None:
-    """Покрытие ОБЪЕДИНЯЕТСЯ (upsert без затирания большего значения)."""
+                         extractor_version: str = "",
+                         preserve_extractor_version: bool = False) -> None:
+    """Покрытие ОБЪЕДИНЯЕТСЯ (upsert без затирания большего значения).
+
+    `preserve_extractor_version=True` (LP-11-B) сохраняет версию экстрактора
+    уже существующей строки: обновление покрытия из другого контура не
+    подменяет происхождение архивной проверки. Заводское значение параметра
+    сохраняет прежнее поведение байт-в-байт для существующих вызывающих.
+    """
     now = int(time.time())
 
     async def _body(conn):
@@ -779,11 +786,15 @@ async def merge_coverage(db, chat_id: int, period: str, *, msgs_total: int,
             "excluded.verified_unique), episodes = "
             "MAX(mca_archive_coverage.episodes, excluded.episodes), "
             "last_explored_at = excluded.last_explored_at, "
-            "extractor_version = excluded.extractor_version, "
+            "extractor_version = CASE WHEN ? AND "
+            "COALESCE(mca_archive_coverage.extractor_version, '') <> '' "
+            "THEN mca_archive_coverage.extractor_version "
+            "ELSE excluded.extractor_version END, "
             "updated_at = excluded.updated_at",
             (int(chat_id), str(period), int(msgs_total),
              int(verified_unique), int(episodes), now,
-             str(extractor_version or ""), now))
+             str(extractor_version or ""), now,
+             1 if preserve_extractor_version else 0))
         return 1
 
     await db.write_transaction(_body, op_name="mca10b_coverage_merge")

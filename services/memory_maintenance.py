@@ -178,6 +178,14 @@ _COMMUNITIES_TICK_SECONDS = 3600
 # 288 точками = ровно сутки при этой каденции. Нового планировщика нет.
 _SELF_DIAG_SAMPLE_TICK_SECONDS = 300
 
+# LP-11-B (epic-living-personality §11.3/§11.7): тик фоновой разметки
+# эпизодов по темам — тот же планировщик обслуживания (второго воркера/
+# очереди нет). Регистрируется ВСЕГДА (прецедент intent_heartbeat/
+# communities), гейт `MCA_MEMORY_TOPIC_CONSOLIDATION_ENABLED` читается тиком
+# на каждом заходе: OFF → ноль SQL/LLM, ON-hot → ≤900 с. Джоб НЕ входит в
+# пакет сна: тяжёлые LLM-пачки не удлиняют dream package.
+_TOPIC_CONSOLIDATION_TICK_SECONDS = 900
+
 #: Явный grace джоб обслуживания (P0 scheduler, LVS-SCH-01/03): заводской
 #: 1 s APScheduler 3.x превращал поздний тик (event-loop lag) в «missed».
 #: 60 s для 5–15-минутных тиков, 300 s для часового WAL, 3600 s для суточных
@@ -371,6 +379,10 @@ class MemoryMaintenanceService:
     # Регистрируется всегда (прецедент intent_heartbeat/communities): ряда
     # истории не существует в других таблицах, а гейтов у замера нет.
     JOB_SELF_DIAG_SAMPLES_ID = "self_diag_samples"
+    # LP-11-B (§11.3/§11.7): разметка эпизодов по темам — durable-задачи
+    # `task_jobs` (coalesce key per chat) в том же планировщике обслуживания;
+    # отдельный воркер и отдельная очередь не создаются.
+    JOB_TOPIC_CONSOLIDATION_ID = "memory_topic_consolidation_tick"
 
     def __init__(self, db, memory, llm, bot=None) -> None:
         self.db = db
@@ -524,6 +536,19 @@ class MemoryMaintenanceService:
                 timezone=hot.get("limits.summary_timezone",
                                  settings.SUMMARY_TIMEZONE)),
             id=self.JOB_SELF_DIAG_SAMPLES_ID, replace_existing=True,
+            max_instances=1, coalesce=True,
+            misfire_grace_time=_MAINTENANCE_TICK_MISFIRE_GRACE_SECONDS)
+        # LP-11-B (§11.3/§11.7): разметка эпизодов по темам. Регистрируется
+        # ВСЕГДА; гейт читается тиком на каждом заходе (OFF → 0 SQL/LLM).
+        # max_instances=1/coalesce: две пачки одного чата не идут параллельно
+        # и не плодят ссылки. Вне dream package — пакет сна не ждёт LLM.
+        self._scheduler.add_job(
+            self._tick_topic_consolidation,
+            IntervalTrigger(
+                seconds=_TOPIC_CONSOLIDATION_TICK_SECONDS,
+                timezone=hot.get("limits.summary_timezone",
+                                 settings.SUMMARY_TIMEZONE)),
+            id=self.JOB_TOPIC_CONSOLIDATION_ID, replace_existing=True,
             max_instances=1, coalesce=True,
             misfire_grace_time=_MAINTENANCE_TICK_MISFIRE_GRACE_SECONDS)
         self._scheduler.start()
@@ -729,6 +754,41 @@ class MemoryMaintenanceService:
         cursor = await self.db.db.execute(
             "SELECT DISTINCT chat_id FROM nodes")
         return [int(row["chat_id"]) for row in await cursor.fetchall()]
+
+    async def _tick_topic_consolidation(self) -> None:
+        """LP-11-B (§11.3/§11.7): фоновая разметка эпизодов по темам.
+
+        Гейт `MCA_MEMORY_TOPIC_CONSOLIDATION_ENABLED` резолвится НА КАЖДОМ
+        заходе: при OFF тик инертен и не делает ни одного SQL/LLM-вызова.
+        Работа идёт durable-задачами `task_jobs` в существующем модуле
+        `memory_topic_jobs` (coalesce per chat, курсор/идемпотентность там);
+        второго планировщика/воркера нет. Тик асинхронный и уступает
+        event loop на каждом await, поэтому не блокирует HTTP/Telegram и не
+        входит в пакет сна. Ошибка одного чата не рвёт планировщик.
+        """
+        try:
+            from services import mca_gates
+            if not mca_gates.topic_consolidation_enabled():
+                logger.debug("[lp11b] topic consolidation tick | gate OFF")
+                return
+            if self.llm is None:
+                logger.debug("[lp11b] topic consolidation tick | no llm")
+                return
+            from services import memory_topic_jobs
+            summary = await memory_topic_jobs.tick(self.db, llm=self.llm)
+            if summary.get("status") == "partial":
+                logger.info(
+                    "[lp11b] topic consolidation tick | status=partial "
+                    "chats=%s deferred=%s errors=%s",
+                    summary.get("chats"), summary.get("deferred"),
+                    summary.get("errors"))
+            else:
+                logger.debug("[lp11b] topic consolidation tick | status=%s "
+                             "chats=%s", summary.get("status"),
+                             summary.get("chats"))
+        except Exception:
+            logger.warning("[lp11b] topic consolidation tick failed",
+                           exc_info=True)
 
     async def _tick_intent_heartbeat(self) -> None:
         """MCA-09 (T-5026) + ASAP 8 F6 (§13.2/§28.15): heartbeat due-намерений

@@ -548,6 +548,7 @@ EXPECTED_GRACE = {
     "memory_communities_build": 60,   # interval 3600 s
     "self_diag_samples": 60,          # interval 300 s (D6-20: срез ресурсов)
     "legacy_traits_parse_tick": 60,   # interval 3600 s (если K3 ON)
+    "memory_topic_consolidation_tick": 60,  # interval 900 s (LP-11-B)
 }
 
 

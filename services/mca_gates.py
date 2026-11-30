@@ -1247,6 +1247,24 @@ def episodes_compiler_facade_enabled() -> bool:
     return _module_catalog_flag("flags.episodes_compiler_facade_enabled", True)
 
 
+# ── LP-11-B (epic-living-personality §11.3/§11.7): topic consolidation ─────
+# Аварийный env-рубильник фоновой разметки эпизодов по темам. Заводской
+# дефолт — **ON** (правило проекта: готовая функция включается при первом
+# production-деплое; «выключено по умолчанию» не может стать постоянным
+# состоянием). Каталогового ключа/UI в этом слайсе нет, второго механизма
+# резолва не создаётся: явный `MCA_MEMORY_TOPIC_CONSOLIDATION_ENABLED=off`
+# останавливает тик до любого SQL/LLM-вызова. Никогда не бросает.
+
+def topic_consolidation_env_enabled() -> bool:
+    """Env-половина `MCA_MEMORY_TOPIC_CONSOLIDATION_ENABLED` (аварийный OFF)."""
+    return _env_flag("MCA_MEMORY_TOPIC_CONSOLIDATION_ENABLED", True)
+
+
+def topic_consolidation_enabled() -> bool:
+    """Effective гейт LP-11-B: только существующая env-ось (default ON)."""
+    return topic_consolidation_env_enabled()
+
+
 # ── mca-22 (ADR-1028-6 D10): FINAL INTEGRATION — 4 рубильника фичи ─────────
 # Инертности: canonical OFF ⇒ quote/claim/attribution-ветки недостижимы;
 # ledger OFF ⇒ correction не может резолвить бот-цитаты через priority 5
