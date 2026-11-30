@@ -9,8 +9,8 @@
 | Параметр | Значение |
 | --- | --- |
 | База сборки | `daee2a090429c2975dcad46f7e36da6d3935d24c` (MR-COMPLETE-01/02 + F1), tree `e2a83013721bb1ac90f0c518ec5235aa53a4d8b2` |
-| Кандидат сборки (integration + FR + F-1/F-2) | `adf4568c1`, tree `797d9dfb3191cebaf40c2a72c1845e948f32842a` |
-| Финальный tip | коммит, содержащий этот файл (родитель — `adf4568c1`) |
+| Кандидат сборки (integration + FR + F-1/F-2/F-3) | `e7ef6310d`, tree `cb08d6aeda8f8dd93faf10dba481d1acc5471947` |
+| Финальный tip | коммит, содержащий этот файл (родитель — `e7ef6310d`) |
 | Production база | `0824c9dd` (2.58.279) |
 | Родитель production-ветки | `daee2a09` ← `41b7fba37` ← `0824c9dd` |
 
@@ -34,33 +34,49 @@
 | 6 | — | `08656721e` | FR-1…FR-4 + version bump 2.58.280 |
 | 7 | — | `c3efa89fe` | evidence (first revision) |
 | 8 | — | `adf4568c1` | combined review: F-1 (keyless never assignable) + F-2 (harness parity) |
+| 9 | — | `e7ef6310d` | re-review: F-3 (deterministic Chromium gate) |
 
 Все cherry-pick прошли **без конфликтов** (auto-merge). Семантическая проверка ниже
 доказывает, что дельта каждого входа сохранена побайтово.
 
-## 4. Доказательства идентичности интеграции (обновлено под текущий кандидат)
+## 4. Доказательства идентичности интеграции (пересчитано под текущий кандидат)
 
-Сравнение «исходная дельта» против «дельта в собранном дереве»: `git diff -U0`
-с удалёнными заголовками `@@`/`diff --git`/`index` (нормализация номеров строк,
-которые сдвинуты из-за F1). Совпадение SHA-256 = дельта побайтово та же.
+Точная и воспроизводимая процедура (выполнена дважды, значения совпали):
 
-| Набор файлов | Source delta | Candidate delta (`daee2a090..adf4568c1`) | Равно |
+```
+git diff -U0 A B -- <paths> | grep -v '^@@' | grep -v '^diff --git' | grep -v '^index ' | sha256sum
+```
+
+(нормализуются только номера строк в `@@`-заголовках, сдвинутые F1; содержимое
+`+`/`-` строк не меняется). Ниже — полные SHA-256 и число байт.
+
+| Набор файлов | Source delta | Candidate delta | Равно |
 | --- | --- | --- | --- |
-| production backend: `services/model_slots.py`, `web/api/routes.py`, `tests/fixtures/routes_contract.json` | `bc35d195aaacb0d5…` (27 368 b) | `bc35d195aaacb0d5…` (27 368 b) | да |
-| frontend core на integration-tip: `web/app.js`, `web/static/app.css`, `tools/ui_model_center_matrix.py` | `709af574…26a8` (33 308 b) | `709af574…26a8` при `3f4e4278d` | да |
-| `web/index.html` | `36cdad87…56d1` | `36cdad87…56d1` при `3f4e4278d` | да |
-| `tests/test_model_routing_ui.py` (исходная часть) | `81cdbbc4…1c8e` | `81cdbbc4…1c8e` при `3f4e4278d` | да |
-| `tests/test_model_routing_render.py` (исходная часть) | `1e657de8…5e69` | `1e657de8…5e69` при `3f4e4278d` | да |
+| production backend: `services/model_slots.py`, `web/api/routes.py`, `tests/fixtures/routes_contract.json` | `bc35d195aaacb0d51d5245b54d3227ba11f6c066a225d2cd15195ce80118e1cd` (27 368 b) от `41b7fba37..00e139331` | `bc35d195aaacb0d51d5245b54d3227ba11f6c066a225d2cd15195ce80118e1cd` (27 368 b) от `daee2a090..e7ef6310d` | да |
+| frontend core на integration-tip: `web/app.js`, `web/static/app.css`, `tools/ui_model_center_matrix.py` | `709af574b3861e53b62a580d3de4873d6b14aae2df68479f48342255223926a8` (33 308 b) от `41b7fba37..a234efef2` | `709af574b3861e53b62a580d3de4873d6b14aae2df68479f48342255223926a8` (33 308 b) при `3f4e4278d` | да |
 
-Production-код бэкенда в текущем кандидате **побайтово равен** исходной дельте
-(бэкенд после интеграции не менялся). Frontend-файлы расходятся с исходной
-дельтой только на объявленные правки после integration-tip:
+Независимая простая проверка production-бэкенда (без нормализации):
+`git diff --stat efc3fe204 e7ef6310d -- services/model_slots.py web/api/routes.py tests/fixtures/routes_contract.json`
+→ **пусто**, т.е. после cherry-pick эти файлы не менялись ни одним последующим
+коммитом. Дополнительно `web/api/routes.py` и `tests/fixtures/routes_contract.json`
+совпадают с reviewed backend кандидатом блоб-в-блоб
+(`git diff 50eeeef7a e7ef6310d -- web/api/routes.py tests/fixtures/routes_contract.json` → пусто;
+`services/model_slots.py` отличается только F1-правкой `daee2a090`).
 
-| Post-integration правки | Значение |
-| --- | --- |
-| Дельта FR-1…FR-4 (`3f4e4278d..08656721e`) | `tools/ui_model_center_matrix.py`, `tests/test_model_routing_ui.py`, `web/app.js`, `web/index.html` и версия |
-| Дельта F-1/F-2 (`c3efa89fe..adf4568c1`) | `web/app.js` (+10/−6), `tools/ui_model_center_matrix.py` (+81/−36), `tests/test_model_connections.py` (+65), `tests/test_model_routing_render.py` (+6); SHA-256 `8e2ad87c6c33594b…` (11 284 b) |
-| Candidate tree | `797d9dfb3191cebaf40c2a72c1845e948f32842a` |
+Frontend-файлы расходятся с исходной дельтой только на объявленные правки после
+integration-tip (каждая — воспроизводимая нормализованная дельта):
+
+| Правка | SHA-256 (норм.) | Файлы |
+| --- | --- | --- |
+| FR-1…FR-4 (`3f4e4278d..08656721e`) | — (мелкие правки + версия, перечислены в §8) | `tools/ui_model_center_matrix.py`, `tests/test_model_routing_ui.py`, `web/app.js`, `web/index.html`, версия |
+| F-1/F-2 (`c3efa89fe..adf4568c1`) | `8e2ad87c6c33594b…` (11 284 b) | `web/app.js` (+10/−6), `tools/ui_model_center_matrix.py` (+81/−36), `tests/test_model_connections.py` (+65), `tests/test_model_routing_render.py` (+6) |
+| F-3 (`3b7510a46..e7ef6310d`) | `5108ffa8a7cdaa05fb39fc8283f762401cb22bae711e43dcaff41babafa0a5c7` (1 789 b) | только `tools/ui_model_center_matrix.py` (test infrastructure, +31/−2) |
+| Candidate tree | — | `cb08d6aeda8f8dd93faf10dba481d1acc5471947` |
+
+F-3 не меняет product-код: `git diff --numstat 3b7510a46 e7ef6310d` →
+только `tools/ui_model_center_matrix.py` (`31  2`).
+
+
 
 
 ## 5. Разрешение семантических пересечений (F1 ↔ backend)
@@ -162,6 +178,30 @@ Stub теперь очищает **всё назначение** при удал
 первым и проверяет `reserve_delete_clears_assignment`: задача возвращается к
 наследованию (значит, primary тоже снят), затем удаляется основное подключение.
 
+## 7b. Re-review: F-3 (blocking) — недетерминированный Chromium-gate
+
+Причина: `conn_b_id` брался как `page.locator("[data-model-connection]").nth(1)`,
+а stub (и реальный бэкенд) отдаёт подключения, **отсортированные по случайному
+id**. Примерно в половине прогонов на позиции 1 оказывалось основное
+подключение; список резерва исключает primary по построению, поэтому
+`reserve_has_connection=false` и `select_option` падал по таймауту. Один и тот
+же код давал PASS/FAIL в зависимости от случайных id.
+
+Исправление (только harness, product-код не тронут):
+1. Резерв ищется по стабильному смысловому маркеру
+   `has_text="Резервное доп. подключение"` (как keyless-кейс), основное — по
+   `has_text="(изм.)"`; добавлена проверка `row_lookup_by_marker`
+   (маркеры указывают на разные реальные id). Ассерты не ослаблены:
+   `reserve_has_connection`, выбор резерва в `select_option`,
+   `conn_usage_reserve` и `reserve_delete_clears_assignment` остались.
+2. Добавлен тестовый режим `UI_MATRIX_ID_MODE=asc|desc` (только инфраструктура):
+   детерминированно создаёт оба порядка сортировки id. Gate прогнан 5 раз:
+   `asc` (A<B), `desc` (B<A) и 3 прогона по умолчанию (случайные id) — **PASS
+   каждый раз**, `reserve_has_connection=true` во всех, `row_lookup_by_marker=true`.
+   В checks пишется фактический порядок (`connection_ids_sorted_ascending`), чтобы
+   покрытие обоих порядков было видно в evidence.
+
+
 
 ## 8. Версия
 
@@ -192,7 +232,6 @@ Runtime-проба: `config.settings.APP_VERSION == "2.58.280"`.
 -	-	plans/features/model-routing-ux-01/evidence/connections/models_desktop_editor.png
 -	-	plans/features/model-routing-ux-01/evidence/connections/models_desktop_initial.png
 -	-	plans/features/model-routing-ux-01/evidence/connections/models_mobile_390x844.png
-208	0	plans/reports/release-2.58.280-combined-predeploy-evidence.md
 436	14	services/model_slots.py
 72	0	tests/fixtures/routes_contract.json
 675	0	tests/test_model_connections.py
@@ -201,12 +240,16 @@ Runtime-проба: `config.settings.APP_VERSION == "2.58.280"`.
 3	3	tests/test_q07_field_stats.py
 3	3	tools/ui_mod_acl_m4b2_status_e2e.py
 1	1	tools/ui_mod_acl_m4b3_status_e2e.py
-583	3	tools/ui_model_center_matrix.py
+612	3	tools/ui_model_center_matrix.py
 136	10	web/api/routes.py
 225	9	web/app.js
 168	6	web/index.html
 71	0	web/static/app.css
 ```
+
+Плюс этот отчёт (`plans/reports/release-2.58.280-combined-predeploy-evidence.md`,
+исключён из блока выше, чтобы список не ссылался на собственный размер).
+
 
 ## 10. Тесты и результаты
 
@@ -222,6 +265,7 @@ Runtime-проба: `config.settings.APP_VERSION == "2.58.280"`.
 | `python -m tests.routes_contract --check` | `CHECK OK` (fixture соответствует `web/api/routes.py`) |
 | harness FR-1 RED-контроль | FAIL ожидаемо, восстановлено → PASS |
 | harness F-1 RED-контроль | FAIL ожидаемо (`keyless ... offered as primary/reserve (F-1)`), восстановлено → PASS |
+| Chromium gate, повторяемость (F-3) | 5/5 PASS: `UI_MATRIX_ID_MODE=asc`, `=desc` и 3 случайных прогона; `reserve_has_connection=true`, `row_lookup_by_marker=true` во всех |
 
 Harness-проверки (Chromium, 1440×900 и 390×844), фактически `true`:
 `connection_id_shape`, `connection_create_uses_get_fallback`,
@@ -230,8 +274,9 @@ Harness-проверки (Chromium, 1440×900 и 390×844), фактически
 `keyless_not_in_reserve`, `keyless_connection_rendered`,
 `keyless_connection_no_secret`, `key_last4_null_safe`,
 `key_last4_empty_safe`, `keyless_connection_deleted`,
-`reserve_delete_clears_assignment`, `connections_card=1`, `console_errors_*`
-без `TypeError`.
+`reserve_delete_clears_assignment`, `row_lookup_by_marker`,
+`connections_card=1`, `console_errors_*` без `TypeError`.
+
 
 
 ## 11. Ограничения и непретензии
@@ -239,11 +284,14 @@ Harness-проверки (Chromium, 1440×900 и 390×844), фактически
 - **Не выполнялось**: push, deploy, SSH, production-проверки. Production остаётся
   на `0824c9dd` (2.58.279).
 - Frontend-review был APPROVED_FOR_RELEASE_PREPARATION с non-blocking findings;
-  FR-1…FR-4 закрыты, combined review вернул NEEDS_FIXES с blocking F-1 — F-1 и
-  F-2 исправлены в этом кандидате и требуют bounded re-review.
+  FR-1…FR-4 закрыты, combined review вернул NEEDS_FIXES с blocking F-1, затем
+  re-review подтвердил F-1/F-2 и вернул blocking F-3 — F-1, F-2 и F-3
+  исправлены в этом кандидате и требуют bounded re-review.
 - F-1 устранён: keyless-подключение не попадает в primary/reserve и в
   reconciliation черновика; оно остаётся только в карточке. Ограничение
   `in_use_by` (task-only) сохраняется и не связано с F-1.
+- F-3 устранён: gate больше не зависит от случайного порядка id; harness
+  детерминирован, оба порядка сортировки и случайные прогоны дают PASS.
 - Harness — детерминированная заглушка API с реальными формами ответов; она не
   заменяет реальные эндпоинты, которые покрыты отдельными ASGI-тестами
   (включая смешанное назначение).
@@ -257,6 +305,7 @@ Harness-проверки (Chromium, 1440×900 и 390×844), фактически
 
 Backend и frontend произвольных подключений собраны в одну ветку без потери
 поведения F1; добавлен интеграционный тест «реальный бэкенд + контракт UI» со
-смешанным назначением; harness приведён к реальным формам ответов и проверяет
-GET-fallback; combined-review F-1 закрыт (keyless никогда не назначается), F-2
-отражён паритетом harness; версия поднята до 2.58.280.
+смешанным назначением; harness приведён к реальным формам ответов, проверяет
+GET-fallback, не предлагает keyless в назначениях (F-1), повторяет паритет
+удаления резерва (F-2) и больше не зависит от случайного порядка id (F-3);
+версия поднята до 2.58.280.
