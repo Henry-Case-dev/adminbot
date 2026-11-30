@@ -251,6 +251,7 @@ def test_plan_saved_connection_is_edited_in_place_and_reset_clears_it(
     assert {entry["key"]: entry["value"] for entry in reset} == {
         "models.intel_reflection_base_url": "",
         "models.intel_reflection_model_name": "",
+        "models.intel_reflection_display_name": "",
         "keys.intel_reflection_api_key": "",
     }
 
@@ -361,6 +362,65 @@ def test_unknown_saved_task_ids_are_dropped(monkeypatch):
     assert model_slots.resolve_task_text_profiles("direct.writer") is not None
     assert all(task["source"] == "inherited"
                for task in model_slots.collect_text_task_routing())
+
+
+@pytest.mark.parametrize("task_id,prefix,reserve", [
+    ("direct.l1", "direct_l1", False),
+    ("summary.l1", "summary_l1", True),
+    ("intel.background", "intel_bg", True),
+])
+def test_display_name_only_is_not_a_saved_connection(
+        monkeypatch, task_id, prefix, reserve):
+    """F1: косметическая метка не делает задачу «своим подключением»."""
+    values = _base_values({
+        f"models.{prefix}_display_name": "Старое имя",
+    })
+    _patch_hot(monkeypatch, values)
+
+    task = {item["id"]: item for item in
+            model_slots.collect_text_task_routing()}[task_id]
+    assert task["source"] == "inherited"
+    assert task["legacy"] is None
+    assert task["supports_reserve"] is reserve
+    if not reserve:
+        assert task["reserve_reason"]
+
+    kwargs = model_slots.task_call_kwargs(task_id)
+    assert set(kwargs) == {"role"}
+    assert kwargs["role"] == ("service" if task_id != "summary.l2"
+                              else "answers")
+
+    # Сброс к наследованию очищает осиротевшую метку и не даёт 422.
+    entries = model_slots.plan_text_task_assignment(task_id,
+                                                    {"mode": "inherit"})
+    assert entries
+    assert {entry["key"]: entry["value"] for entry in entries} == {
+        f"models.{prefix}_display_name": ""}
+    values[f"models.{prefix}_display_name"] = ""
+    _patch_hot(monkeypatch, values)
+    task = {item["id"]: item for item in
+            model_slots.collect_text_task_routing()}[task_id]
+    assert task["source"] == "inherited"
+    assert task["legacy"] is None
+
+
+def test_real_saved_connection_still_wins_over_reference_form(monkeypatch):
+    values = _base_values({
+        "models.summary_l1_base_url": "https://saved.example/v1",
+        "models.summary_l1_model_name": "saved-model",
+        "keys.summary_l1_api_key": "saved-key",
+        "models.summary_l1_display_name": "Сохранённое имя",
+    })
+    _patch_hot(monkeypatch, values)
+
+    task = {item["id"]: item for item in
+            model_slots.collect_text_task_routing()}["summary.l1"]
+    assert task["source"] == "legacy"
+    assert task["legacy"] is not None
+    assert task["legacy"]["display_name"] == "Сохранённое имя"
+    kwargs = model_slots.task_call_kwargs("summary.l1")
+    assert kwargs["profiles_override"][0].model == "saved-model"
+    assert "saved-key" not in repr(task)
 
 
 def test_role_chain_task_assignment_consumes_primary_reserve_and_shared(

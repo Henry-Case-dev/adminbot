@@ -476,6 +476,42 @@ class TestConfigMasking:
                 headers=_hdr(user_id))
             assert denied.status_code == 403
 
+    def test_model_routing_reset_clears_orphaned_display_name(
+            self, client, monkeypatch):
+        """F1: только сохранённая метка — не подключение; reset → 200."""
+        values = {
+            "models.llm_base_url": "https://answers.example/v1",
+            "models.llm_model_name": "answers-main",
+            "keys.llm_api_key": "answers-secret",
+            "models.intel_bg_display_name": "Старое имя",
+        }
+        seed = client.post(
+            "/api/config",
+            json={"items": [{"key": key, "value": value}
+                            for key, value in values.items()]},
+            headers=_hdr(ADMIN_ID))
+        assert seed.status_code == 200, seed.text
+        cache = client.cache
+        monkeypatch.setattr(
+            "services.model_slots.hot.get",
+            lambda key, default=None: cache.get(key, default))
+
+        before = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+        task = {item["id"]: item for item in
+                before.json()["text_tasks"]}["intel.background"]
+        assert task["source"] == "inherited"
+        assert task["legacy"] is None
+        assert task["supports_reserve"] is True
+
+        reset = client.put(
+            "/api/model-routing/tasks/intel.background",
+            json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert reset.status_code == 200, reset.text
+        task = {item["id"]: item for item in
+                reset.json()["text_tasks"]}["intel.background"]
+        assert task["source"] == "inherited"
+        assert task["legacy"] is None
+
     def test_model_routing_role_reset_clears_service_profiles(self, client,
                                                               monkeypatch):
         values = {

@@ -580,9 +580,10 @@ def _task_assignment_view(read, task_id, prefix) -> dict | None:
     keys = legacy_task_keys(prefix)
     values = {field: read(keys[field])
               for field in ("base_url", "model", "secret", "display_name")}
-    if not any(values.values()):
-        # Nothing saved as a specialized connection: the editor offers the
-        # reference form (primary/reserve) instead of empty legacy fields.
+    # Only real connection fields make a saved specialized connection. A
+    # display label alone is cosmetic state and must not hide the reference
+    # primary/reserve form.
+    if not any(values[field] for field in ("base_url", "model", "secret")):
         return None
     legacy = _legacy_task_profile(task_id, read)
     own_secret = values["secret"]
@@ -703,9 +704,9 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
             _store_routes(routes)
         if prefix:
             keys = legacy_task_keys(prefix)
-            if any(read(keys[field]) for field in
-                   ("base_url", "model", "secret")):
-                for field in ("base_url", "model", "secret"):
+            fields = ("base_url", "model", "secret", "display_name")
+            if any(read(keys[field]) for field in fields):
+                for field in fields:
                     if read(keys[field]):
                         entries.append(_route_write(keys[field], ""))
         return entries

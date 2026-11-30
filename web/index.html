@@ -6027,6 +6027,11 @@
                             </select>
                           </label>
                         </template>
+                        <div v-if="!modelTaskEditorTask.supports_reserve && modelTaskEditorTask.reserve_reason"
+                             class="model-task-drawer__note text-xs"
+                             data-model-task-reserve-note>
+                          {{ modelTaskEditorTask.reserve_reason }}
+                        </div>
                         <div class="model-task-drawer__note" data-model-task-own-preview>
                           Цепочка: {{ modelTaskOwnLine }}
                         </div>
