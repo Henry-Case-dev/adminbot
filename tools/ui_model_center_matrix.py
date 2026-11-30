@@ -45,6 +45,11 @@ STATE: dict = {
     "keys.service_primary_api_key": "service-secret",
 }
 
+# MR-COMPLETE-03: arbitrary reusable text connections served by this stub.
+CONNECTIONS: dict = {}
+CONNECTION_NEXT_ID = [1]
+TASK_CONNECTION_ASSIGNMENTS: dict = {}
+
 ME = {
     "telegram_id": 5885953495,
     "username": "reviewer",
@@ -110,17 +115,176 @@ def _install_state() -> None:
     slots.hot.get = lambda key, default=None: STATE.get(key, default)
 
 
+def _provider_from_url(base_url) -> str:
+    return urlparse(str(base_url or "")).hostname or ""
+
+
+def _conn_by_ref(ref):
+    text = str(ref or "")
+    if not text.startswith("connection:"):
+        return None
+    try:
+        cid = int(text.split(":", 1)[1])
+    except (TypeError, ValueError):
+        return None
+    return CONNECTIONS.get(cid)
+
+
+def _conn_profile_view(conn: dict) -> dict:
+    return {
+        "name": conn["name"],
+        "provider": _provider_from_url(conn["base_url"]),
+        "model": conn["model"],
+        "base_url": conn["base_url"],
+        "configured": True,
+        "source": "connection",
+        "inherited_from": None,
+    }
+
+
+def _public_connection(conn: dict) -> dict:
+    ref = f"connection:{conn['id']}"
+    users = sorted(
+        task_id for task_id, assign in TASK_CONNECTION_ASSIGNMENTS.items()
+        if assign.get("primary") == ref or assign.get("reserve") == ref)
+    key = str(conn.get("api_key") or "")
+    return {
+        "id": conn["id"],
+        "name": conn["name"],
+        "provider": _provider_from_url(conn["base_url"]),
+        "model": conn["model"],
+        "base_url": conn["base_url"],
+        "has_key": bool(key),
+        "key_last4": (key[-4:] if key else ""),
+        "in_use_by": users,
+    }
+
+
+def _connections_public() -> list:
+    return [_public_connection(conn) for conn in
+            sorted(CONNECTIONS.values(), key=lambda c: c["id"])]
+
+
 def snapshot() -> dict:
     slots = _slots()
-    return {"text_routing": slots.collect_text_routing(),
-            "text_tasks": slots.collect_text_task_routing()}
+    data = {
+        "text_routing": slots.collect_text_routing(),
+        "text_tasks": slots.collect_text_task_routing(),
+        "connections": _connections_public(),
+    }
+    by_id = {task["id"]: task for task in data["text_tasks"]}
+    for task_id, assign in TASK_CONNECTION_ASSIGNMENTS.items():
+        task = by_id.get(task_id)
+        if task is None:
+            continue
+        chain = []
+        for slot in ("primary", "reserve"):
+            conn = _conn_by_ref(assign.get(slot)) if assign.get(slot) else None
+            if conn is not None:
+                chain.append(_conn_profile_view(conn))
+        task["source"] = "own"
+        task["source_label"] = "Своя модель"
+        task["assignment"] = {"primary": assign.get("primary"),
+                              "reserve": assign.get("reserve")}
+        task["chain"] = chain
+    return data
+
+
+def _clear_task_legacy(slots, task_id: str) -> None:
+    try:
+        entries = slots.plan_text_task_assignment(task_id, {"mode": "inherit"})
+    except ValueError:
+        return
+    for entry in entries:
+        STATE[entry["key"]] = entry["value"]
 
 
 def apply_assignment(task_id: str, payload: dict) -> dict:
     slots = _slots()
+    mode = str(payload.get("mode") or "").lower()
+    primary = str(payload.get("primary") or "")
+    reserve = str(payload.get("reserve") or "")
+    if mode == "inherit":
+        TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
+        _clear_task_legacy(slots, task_id)
+        return snapshot()
+    if primary.startswith("connection:") or reserve.startswith("connection:"):
+        if primary and not primary.startswith("connection:"):
+            raise ValueError("в заглушке нельзя смешивать ссылки и профили")
+        if reserve and not reserve.startswith("connection:"):
+            raise ValueError("в заглушке нельзя смешивать ссылки и профили")
+        if not primary:
+            raise ValueError("выберите основное подключение")
+        for ref in (primary, reserve):
+            if ref and _conn_by_ref(ref) is None:
+                raise ValueError("подключение не найдено")
+        _clear_task_legacy(slots, task_id)
+        TASK_CONNECTION_ASSIGNMENTS[task_id] = {
+            "primary": primary, "reserve": reserve or None}
+        return snapshot()
+    TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
     entries = slots.plan_text_task_assignment(task_id, payload)
     for entry in entries:
         STATE[entry["key"]] = entry["value"]
+    return snapshot()
+
+
+def create_connection(payload: dict) -> dict:
+    name = str(payload.get("name") or "").strip()
+    base_url = str(payload.get("base_url") or "").strip()
+    model = str(payload.get("model") or "").strip()
+    api_key = str(payload.get("api_key") or "").strip()
+    if not name:
+        raise ValueError("Укажите название подключения")
+    if not base_url:
+        raise ValueError("Укажите адрес сервера")
+    if not base_url.startswith(("http://", "https://")):
+        raise ValueError("Адрес сервера должен начинаться с http:// или https://")
+    if not model:
+        raise ValueError("Укажите модель")
+    if not api_key:
+        raise ValueError("Укажите API-ключ")
+    cid = CONNECTION_NEXT_ID[0]
+    CONNECTION_NEXT_ID[0] += 1
+    CONNECTIONS[cid] = {"id": cid, "name": name, "base_url": base_url,
+                        "model": model, "api_key": api_key}
+    return snapshot()
+
+
+def update_connection(cid: int, payload: dict) -> dict:
+    conn = CONNECTIONS.get(cid)
+    if conn is None:
+        raise ValueError("подключение не найдено")
+    fields = (("name", "название"), ("base_url", "адрес сервера"),
+              ("model", "модель"))
+    for field, label in fields:
+        if field in payload and payload[field] is not None:
+            value = str(payload[field]).strip()
+            if not value:
+                raise ValueError("Укажите " + label)
+            if field == "base_url" and not value.startswith(
+                    ("http://", "https://")):
+                raise ValueError(
+                    "Адрес сервера должен начинаться с http:// или https://")
+            conn[field] = value
+    key = str(payload.get("api_key") or "").strip()
+    if key:                       # empty key keeps the stored secret
+        conn["api_key"] = key
+    return snapshot()
+
+
+def delete_connection(cid: int) -> dict:
+    if cid not in CONNECTIONS:
+        raise ValueError("подключение не найдено")
+    CONNECTIONS.pop(cid)
+    ref = f"connection:{cid}"
+    for task_id, assign in list(TASK_CONNECTION_ASSIGNMENTS.items()):
+        if assign.get("primary") == ref:
+            TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
+        elif assign.get("reserve") == ref:
+            assign["reserve"] = None
+            if not assign.get("primary"):
+                TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
     return snapshot()
 
 
@@ -212,6 +376,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):                     # noqa: N802
         path = urlparse(self.path).path
         try:
+            conn_prefix = "/api/model-routing/connections/"
+            if path.startswith(conn_prefix):
+                try:
+                    cid = int(unquote(path[len(conn_prefix):]))
+                except ValueError:
+                    self._json(404, {"detail": "unknown connection"})
+                    return
+                self._json(200, update_connection(cid, self._read_json()))
+                return
             if path == "/api/model-routing/roles/service":
                 slots = _slots()
                 payload = self._read_json()
@@ -230,6 +403,29 @@ class Handler(BaseHTTPRequestHandler):
                 return
         except ValueError as exc:
             self._json(422, {"detail": str(exc)})
+            return
+        self._json(404, {"detail": "unknown"})
+
+    def do_POST(self):                    # noqa: N802
+        path = urlparse(self.path).path
+        try:
+            if path == "/api/model-routing/connections":
+                self._json(200, create_connection(self._read_json()))
+                return
+        except ValueError as exc:
+            self._json(422, {"detail": str(exc)})
+            return
+        self._json(404, {"detail": "unknown"})
+
+    def do_DELETE(self):                  # noqa: N802
+        path = urlparse(self.path).path
+        prefix = "/api/model-routing/connections/"
+        if path.startswith(prefix):
+            try:
+                cid = int(unquote(path[len(prefix):]))
+                self._json(200, delete_connection(cid))
+            except ValueError as exc:
+                self._json(422, {"detail": str(exc)})
             return
         self._json(404, {"detail": "unknown"})
 
@@ -382,6 +578,157 @@ def _run_checks(page, shot_dir: pathlib.Path | None, checks: dict) -> None:
                         full_page=False)
 
 
+def _run_connection_checks(page, shot_dir: pathlib.Path | None,
+                           checks: dict, dialogs: list) -> None:
+    """MR-COMPLETE-03: create -> primary -> reserve -> delete -> inherit."""
+    page.locator("[data-model-connections]").scroll_into_view_if_needed()
+    checks["connections_card"] = page.locator("[data-model-connections]").count()
+    checks["connections_empty_initial"] = page.locator(
+        "[data-model-connections-empty]").count() == 1
+
+    # Required fields are validated by the API; its message stays visible and
+    # the modal does not close.
+    page.click("[data-model-connection-create]")
+    page.wait_for_selector("[data-model-connection-editor]", state="visible",
+                           timeout=10000)
+    page.click("[data-model-connection-save]")
+    page.wait_for_selector("[data-model-connection-error]", state="visible",
+                           timeout=10000)
+    checks["connection_validation_error"] = (
+        "название" in page.locator(
+            "[data-model-connection-error]").inner_text().lower())
+    page.click("[data-model-connection-cancel]")
+    page.wait_for_selector("[data-model-connection-editor]", state="detached",
+                           timeout=10000)
+
+    def create_connection(name, url, model, key):
+        page.click("[data-model-connection-create]")
+        page.wait_for_selector("[data-model-connection-editor]", state="visible",
+                               timeout=10000)
+        page.fill("[data-model-connection-name]", name)
+        page.fill("[data-model-connection-base-url]", url)
+        page.fill("[data-model-connection-model]", model)
+        page.fill("[data-model-connection-key]", key)
+        page.click("[data-model-connection-save]")
+        page.wait_for_selector("[data-model-connection-editor]", state="detached",
+                               timeout=15000)
+
+    create_connection("Основное доп. подключение",
+                      "https://conn-a.example/v1", "conn-a-model",
+                      "secret-aaaa1234")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 1",
+        timeout=15000)
+    row = page.locator("[data-model-connection]").first
+    row_text = row.inner_text()
+    checks["connection_created"] = True
+    checks["connection_name_visible"] = "Основное доп. подключение" in row_text
+    checks["connection_model_visible"] = "conn-a-model" in row_text
+    checks["connection_endpoint_visible"] = "conn-a.example" in row_text
+    checks["connection_key_last4"] = "1234" in row_text
+    checks["connection_secret_hidden"] = "secret-aaaa1234" not in row_text
+    checks["connection_usage_initially_empty"] = "Не используется" in row_text
+    conn_a_id = row.get_attribute("data-model-connection")
+
+    # Edit without a new key: empty api_key must keep the stored secret. The
+    # full secret is never echoed back, so only last4 stays visible.
+    page.click(f'[data-model-connection-edit="{conn_a_id}"]')
+    page.wait_for_selector("[data-model-connection-editor]", state="visible",
+                           timeout=10000)
+    checks["connection_edit_prefilled"] = page.input_value(
+        "[data-model-connection-name]") == "Основное доп. подключение"
+    page.fill("[data-model-connection-name]",
+              "Основное доп. подключение (изм.)")
+    page.fill("[data-model-connection-key]", "")
+    page.click("[data-model-connection-save]")
+    page.wait_for_selector("[data-model-connection-editor]", state="detached",
+                           timeout=15000)
+    page.wait_for_function(
+        "() => { const r = document.querySelector('[data-model-connection]');"
+        " return r && r.innerText.includes('(изм.)'); }", timeout=15000)
+    edited_text = page.locator("[data-model-connection]").first.inner_text()
+    checks["connection_edit_updated"] = "(изм.)" in edited_text
+    checks["connection_edit_key_kept"] = (
+        "1234" in edited_text and "secret-aaaa1234" not in edited_text)
+
+    create_connection("Резервное доп. подключение",
+                      "https://conn-b.example/v1", "conn-b-model",
+                      "secret-bbbb5678")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 2",
+        timeout=15000)
+    checks["connections_second_created"] = True
+    conn_b_id = page.locator("[data-model-connection]").nth(1).get_attribute(
+        "data-model-connection")
+
+    # Assign A as primary and B as reserve on a task that supports reserve.
+    page.click('[data-model-task="direct.react"] [data-model-task-edit]')
+    page.wait_for_selector("[data-model-task-editor]", state="visible",
+                           timeout=10000)
+    page.check('[data-model-task-editor] input[value="own"]')
+    page.wait_for_selector("[data-model-task-primary]", state="visible",
+                           timeout=10000)
+    primary_values = page.locator(
+        "[data-model-task-primary] option").evaluate_all(
+            "opts => opts.map(o => o.value)")
+    checks["primary_has_connection"] = (
+        "connection:" + conn_a_id) in primary_values
+    page.select_option("[data-model-task-primary]", "connection:" + conn_a_id)
+    reserve_values = page.locator(
+        "[data-model-task-reserve] option").evaluate_all(
+            "opts => opts.map(o => o.value)")
+    checks["reserve_has_connection"] = (
+        "connection:" + conn_b_id) in reserve_values
+    page.select_option("[data-model-task-reserve]", "connection:" + conn_b_id)
+    page.click("[data-model-task-save]")
+    page.wait_for_selector("[data-model-task-editor]", state="detached",
+                           timeout=15000)
+    page.wait_for_function(
+        "() => { const el = document.querySelector('[data-model-task=\"direct.react\"]');"
+        " return el && el.innerText.includes('conn-a-model'); }", timeout=15000)
+    checks["conn_primary_source"] = page.locator(
+        '[data-model-task="direct.react"] [data-task-source]').inner_text().strip()
+    checks["conn_chain"] = page.locator(
+        '[data-model-task="direct.react"]').inner_text()
+    checks["conn_usage_primary"] = "Анализ инструментов" in page.locator(
+        f'[data-model-connection-usage="{conn_a_id}"]').inner_text()
+    checks["conn_usage_reserve"] = "Анализ инструментов" in page.locator(
+        f'[data-model-connection-usage="{conn_b_id}"]').inner_text()
+    if shot_dir is not None:
+        page.locator("[data-model-connections]").scroll_into_view_if_needed()
+        page.screenshot(path=str(shot_dir / "models_desktop_connections.png"),
+                        full_page=False)
+
+    # Deleting the primary connection clears the reference to inherit.
+    confirms_before = dialogs.count("confirm")
+    page.click(f'[data-model-connection-delete="{conn_a_id}"]')
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 1",
+        timeout=15000)
+    checks["connection_delete_confirmed"] = (
+        dialogs.count("confirm") > confirms_before)
+    page.wait_for_function(
+        "() => { const el = document.querySelector('[data-model-task=\"direct.react\"]');"
+        " return el && el.innerText.includes('Наследует'); }", timeout=15000)
+    checks["connection_deleted_to_inherit"] = True
+    checks["source_after_connection_delete"] = page.locator(
+        '[data-model-task="direct.react"] [data-task-source]').inner_text().strip()
+    page.click('[data-model-task="direct.react"] [data-model-task-edit]')
+    page.wait_for_selector("[data-model-task-inherit-preview]", state="visible",
+                           timeout=10000)
+    checks["editor_inherit_after_delete"] = page.locator(
+        '[data-model-task-editor] input[value="inherit"]').is_checked()
+    page.click("[data-model-task-cancel]")
+
+    # Cleanup the remaining connection: the section returns to its empty state.
+    page.click(f'[data-model-connection-delete="{conn_b_id}"]')
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 0",
+        timeout=15000)
+    checks["connections_empty_after_delete"] = page.locator(
+        "[data-model-connections-empty]").count() == 1
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json-out", default="")
@@ -405,7 +752,13 @@ def main(argv=None) -> int:
                     " 'query_id=matrix&hash=test'); } catch (e) {}")
                 page = context.new_page()
                 errors.extend(_collect_errors(page))
-                page.on("dialog", lambda dialog: dialog.accept())
+                dialogs: list = []
+
+                def _on_dialog(dialog):
+                    dialogs.append(dialog.type)
+                    dialog.accept()
+
+                page.on("dialog", _on_dialog)
                 page.goto(base + "/#/ai/llm", wait_until="load")
                 try:
                     _wait_ready(page)
@@ -422,6 +775,10 @@ def main(argv=None) -> int:
                 _run_checks(page,
                             pathlib.Path(args.shot_dir) if args.shot_dir
                             else None, checks)
+                _run_connection_checks(
+                    page,
+                    pathlib.Path(args.shot_dir) if args.shot_dir else None,
+                    checks, dialogs)
                 checks["console_errors_desktop"] = list(errors)
                 context.close()
 
@@ -446,6 +803,8 @@ def main(argv=None) -> int:
                     "[data-model-role]").count()
                 checks["mobile_task_rows"] = mp.locator(
                     "[data-model-task]").count()
+                checks["mobile_connections_card"] = mp.locator(
+                    "[data-model-connections]").count()
                 overflow = mp.evaluate(
                     "() => { const d = document.documentElement;"
                     " return Math.max(0, d.scrollWidth - "
@@ -496,12 +855,66 @@ def main(argv=None) -> int:
         failures.append("desktop: drawer stays open after reset (R2-UI-02)")
     if checks.get("source_after_reset") != "Наследует служебную":
         failures.append("desktop: row does not reflect inherited state")
+    if checks.get("connections_card") != 1:
+        failures.append("desktop: connections section not rendered")
+    if checks.get("connections_empty_initial") is not True:
+        failures.append("desktop: connections empty state missing")
+    if not checks.get("connection_validation_error"):
+        failures.append("desktop: connection API validation not shown")
+    if not checks.get("connection_created"):
+        failures.append("desktop: connection was not created")
+    if not checks.get("connection_name_visible"):
+        failures.append("desktop: connection name not shown")
+    if not checks.get("connection_model_visible"):
+        failures.append("desktop: connection model not shown")
+    if not checks.get("connection_endpoint_visible"):
+        failures.append("desktop: connection endpoint not shown")
+    if not checks.get("connection_key_last4"):
+        failures.append("desktop: connection key last4 not shown")
+    if checks.get("connection_secret_hidden") is not True:
+        failures.append("desktop: connection secret leaked into the page")
+    if checks.get("connection_usage_initially_empty") is not True:
+        failures.append("desktop: fresh connection reported as used")
+    if checks.get("connection_edit_prefilled") is not True:
+        failures.append("desktop: edit form is not prefilled")
+    if checks.get("connection_edit_updated") is not True:
+        failures.append("desktop: connection edit did not update name")
+    if checks.get("connection_edit_key_kept") is not True:
+        failures.append("desktop: empty edit key did not keep the stored key")
+    if not checks.get("connections_second_created"):
+        failures.append("desktop: second connection was not created")
+    if not checks.get("primary_has_connection"):
+        failures.append("desktop: primary select misses connection:<id>")
+    if not checks.get("reserve_has_connection"):
+        failures.append("desktop: reserve select misses connection:<id>")
+    if checks.get("conn_primary_source") != "Своя модель":
+        failures.append("desktop: task does not reflect connection primary")
+    if "conn-a-model" not in (checks.get("conn_chain") or ""):
+        failures.append("desktop: effective chain misses primary connection")
+    if "conn-b-model" not in (checks.get("conn_chain") or ""):
+        failures.append("desktop: effective chain misses reserve connection")
+    if not checks.get("conn_usage_primary"):
+        failures.append("desktop: connection usage does not list the task")
+    if not checks.get("conn_usage_reserve"):
+        failures.append("desktop: reserve connection usage does not list the task")
+    if not checks.get("connection_deleted_to_inherit"):
+        failures.append("desktop: deleting a connection does not clear to inherit")
+    if not checks.get("connection_delete_confirmed"):
+        failures.append("desktop: connection delete has no confirmation")
+    if checks.get("source_after_connection_delete") != "Наследует служебную":
+        failures.append("desktop: task row not inherited after connection delete")
+    if checks.get("editor_inherit_after_delete") is not True:
+        failures.append("desktop: editor not consistent after connection delete")
+    if checks.get("connections_empty_after_delete") is not True:
+        failures.append("desktop: connections empty state not restored")
     if checks.get("model_center_count_mobile") != 1:
         failures.append("mobile: .model-center is not rendered")
     if checks.get("mobile_body_text_len", 0) < 200:
         failures.append("mobile: empty page body")
     if checks.get("mobile_role_cards") != 2:
         failures.append("mobile: role cards missing")
+    if checks.get("mobile_connections_card") != 1:
+        failures.append("mobile: connections section missing")
     if checks.get("mobile_horizontal_overflow_px", 0) > 8:
         failures.append("mobile: horizontal page overflow")
     for key in ("console_errors_desktop", "console_errors_mobile"):

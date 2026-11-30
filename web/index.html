@@ -5862,6 +5862,153 @@
                     настраивает глобальный администратор.
                   </div>
 
+                  <!-- MR-COMPLETE-03: произвольные переиспользуемые подключения.
+                       Их можно выбрать основной или резервной моделью задачи;
+                       ключ показывается только последними 4 символами. -->
+                  <div v-if="isGlobalAdmin" class="model-connections card"
+                       data-model-connections>
+                    <header class="model-connections__head">
+                      <div class="model-connections__head-text">
+                        <div class="model-connections__title">Подключения</div>
+                        <div class="model-connections__hint">
+                          Дополнительные подключения к моделям. Назначьте их
+                          основной или резервной моделью конкретной задачи ниже.
+                          Ключ хранится на сервере — показываются только
+                          последние четыре символа.
+                        </div>
+                      </div>
+                      <button v-if="!connectionEditorOpen" type="button"
+                              class="btn-accent text-xs shrink-0"
+                              data-model-connection-create
+                              @click="openConnectionEditor(null)">
+                        Добавить подключение
+                      </button>
+                    </header>
+                    <div v-if="!modelConnections.length"
+                         class="text-xs text-gray-500"
+                         data-model-connections-empty>
+                      Дополнительных подключений пока нет. Базовые модели
+                      настраиваются карточками выше.
+                    </div>
+                    <div v-else class="model-connections__list">
+                      <article v-for="c in modelConnections" :key="'conn-' + c.id"
+                               class="model-connection-row"
+                               :data-model-connection="c.id">
+                        <div class="model-connection-row__body">
+                          <div class="model-connection-row__name">{{ c.name }}</div>
+                          <div class="model-connection-row__meta">
+                            <div>{{ c.model }}<span v-if="c.provider"> · {{ c.provider }}</span></div>
+                            <div class="model-connection-row__endpoint">{{ c.base_url }}</div>
+                            <div class="model-connection-row__key">
+                              {{ connectionKeyState(c) }}
+                            </div>
+                            <div class="model-connection-row__usage"
+                                 :data-model-connection-usage="c.id">
+                              {{ connectionUsageLabel(c) }}
+                            </div>
+                          </div>
+                        </div>
+                        <div class="model-connection-row__actions">
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-connection-edit="c.id"
+                                  :disabled="connectionSaving"
+                                  @click="openConnectionEditor(c)">Изменить</button>
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-connection-delete="c.id"
+                                  :disabled="connectionSaving"
+                                  @click="deleteConnection(c)">Удалить</button>
+                        </div>
+                      </article>
+                    </div>
+                    <div v-if="connectionError && !connectionEditorOpen"
+                         class="text-xs text-red-300" role="alert"
+                         data-model-connections-error>{{ connectionError }}</div>
+                  </div>
+
+                  <!-- Форма создания/редактирования подключения. -->
+                  <div v-if="connectionEditorOpen" class="model-connection-modal"
+                       data-model-connection-editor>
+                    <div class="model-connection-modal__backdrop"
+                         @click="closeConnectionEditor()"></div>
+                    <div class="model-connection-modal__panel card" role="dialog"
+                         aria-modal="true"
+                         :aria-label="connectionEditingId
+                           ? 'Изменить подключение' : 'Новое подключение'">
+                      <header class="model-connection-modal__head">
+                        <div class="model-connection-modal__head-text">
+                          <div class="model-connection-modal__title">
+                            {{ connectionEditingId ? 'Изменить подключение' : 'Новое подключение' }}
+                          </div>
+                          <div class="model-connection-modal__desc">
+                            Подключение переиспользуется в назначениях задач.
+                            Пустой ключ при редактировании сохраняет прежний.
+                          </div>
+                        </div>
+                        <button type="button" class="btn-ghost text-xs shrink-0"
+                                aria-label="Закрыть"
+                                data-model-connection-close
+                                @click="closeConnectionEditor()">✕</button>
+                      </header>
+                      <div class="model-connection-modal__body">
+                        <label class="model-task-drawer__field">
+                          <span>Название</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-name
+                                 v-model="connectionDraft.name"
+                                 placeholder="Например, «Быстрый провайдер»"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Адрес сервера (base_url)</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-base-url
+                                 v-model="connectionDraft.base_url"
+                                 placeholder="https://provider.example/v1"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>Модель</span>
+                          <input class="field" type="text" autocomplete="off"
+                                 data-model-connection-model
+                                 v-model="connectionDraft.model"
+                                 placeholder="Название модели у провайдера"
+                                 @input="connectionError = ''">
+                        </label>
+                        <label class="model-task-drawer__field">
+                          <span>API-ключ</span>
+                          <input class="field" type="password" autocomplete="new-password"
+                                 data-model-connection-key
+                                 v-model="connectionDraft.api_key"
+                                 :placeholder="connectionEditingId
+                                   ? 'Оставьте пустым, чтобы не менять'
+                                   : 'Ключ доступа к модели'"
+                                 @input="connectionError = ''">
+                        </label>
+                        <div class="model-task-drawer__note">
+                          После сохранения ключ не показывается — только
+                          последние четыре символа.
+                        </div>
+                        <div v-if="connectionError" class="text-xs text-red-300"
+                             role="alert" data-model-connection-error>
+                          {{ connectionError }}
+                        </div>
+                      </div>
+                      <footer class="model-task-drawer__actions">
+                        <button type="button" class="btn-accent text-xs"
+                                data-model-connection-save
+                                :disabled="connectionSaving"
+                                @click="saveConnection()">
+                          {{ connectionSaving ? 'Сохранение…'
+                            : (connectionEditingId ? 'Сохранить' : 'Добавить') }}
+                        </button>
+                        <button type="button" class="btn-ghost text-xs"
+                                data-model-connection-cancel
+                                :disabled="connectionSaving"
+                                @click="closeConnectionEditor()">Отмена</button>
+                      </footer>
+                    </div>
+                  </div>
+
                   <div v-if="isGlobalAdmin" class="model-tasks card" data-model-tasks>
                     <header class="model-tasks__head">
                       <div class="model-tasks__head-text">
@@ -6008,24 +6155,39 @@
                           <label class="model-task-drawer__field">
                             <span>Основное подключение</span>
                             <select class="field" v-model="modelTaskDraft.primary"
+                                    data-model-task-primary
                                     @change="modelTaskDraftChanged()">
                               <option value="">Выберите настроенное подключение…</option>
-                              <option v-for="c in modelTaskEditorTask.choices"
-                                      :key="'mc-' + c.id" :value="c.id">
-                                {{ c.model }} · {{ c.provider || c.base_url }}
-                              </option>
+                              <optgroup v-for="grp in modelTaskChoiceGroups"
+                                        :key="'mcg-' + grp.label" :label="grp.label">
+                                <option v-for="c in grp.options"
+                                        :key="'mc-' + c.id" :value="c.id">
+                                  {{ modelTaskChoiceLabel(c) }}
+                                </option>
+                              </optgroup>
                             </select>
                           </label>
                           <label v-if="modelTaskEditorTask.supports_reserve"
                                  class="model-task-drawer__field">
                             <span>Индивидуальная резервная (необязательно)</span>
                             <select class="field" v-model="modelTaskDraft.reserve"
+                                    data-model-task-reserve
                                     @change="modelTaskDraftChanged()">
                               <option value="">Резервная не задана</option>
-                              <option v-for="c in modelTaskReserveChoices" :key="'mr-' + c.id"
-                                      :value="c.id">{{ c.model }} · {{ c.provider || c.base_url }}</option>
+                              <optgroup v-for="grp in modelTaskReserveChoiceGroups"
+                                        :key="'mrg-' + grp.label" :label="grp.label">
+                                <option v-for="c in grp.options"
+                                        :key="'mr-' + c.id" :value="c.id">
+                                  {{ modelTaskChoiceLabel(c) }}
+                                </option>
+                              </optgroup>
                             </select>
                           </label>
+                          <div v-if="modelTaskConnectionChoices.length"
+                               class="model-task-drawer__hint">
+                            Дополнительные подключения берутся из раздела
+                            «Подключения» и доступны в обоих списках.
+                          </div>
                         </template>
                         <div v-if="!modelTaskEditorTask.supports_reserve && modelTaskEditorTask.reserve_reason"
                              class="model-task-drawer__note text-xs"

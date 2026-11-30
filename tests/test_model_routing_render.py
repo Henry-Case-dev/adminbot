@@ -60,13 +60,43 @@ def test_models_page_renders_and_editor_behaves(chromium_available, tmp_path):
     assert checks["source_after_save"] == "Своя модель"
     assert checks["drawer_closed_after_reset"] is True
     assert checks["source_after_reset"] == "Наследует служебную"
+    # MR-COMPLETE-03: произвольные подключения — создание, показ только last4,
+    # назначение основной/резервной, удаление с очисткой к наследованию.
+    assert checks["connections_card"] == 1
+    assert checks["connections_empty_initial"] is True
+    assert checks["connection_validation_error"] is True
+    assert checks["connection_created"] is True
+    assert checks["connection_name_visible"] is True
+    assert checks["connection_model_visible"] is True
+    assert checks["connection_endpoint_visible"] is True
+    assert checks["connection_key_last4"] is True
+    assert checks["connection_secret_hidden"] is True
+    assert checks["connection_usage_initially_empty"] is True
+    assert checks["connection_edit_prefilled"] is True
+    assert checks["connection_edit_updated"] is True
+    assert checks["connection_edit_key_kept"] is True
+    assert checks["connections_second_created"] is True
+    assert checks["primary_has_connection"] is True
+    assert checks["reserve_has_connection"] is True
+    assert checks["conn_primary_source"] == "Своя модель"
+    assert "conn-a-model" in checks["conn_chain"]
+    assert "conn-b-model" in checks["conn_chain"]
+    assert checks["conn_usage_primary"] is True
+    assert checks["conn_usage_reserve"] is True
+    assert checks["connection_deleted_to_inherit"] is True
+    assert checks["connection_delete_confirmed"] is True
+    assert checks["source_after_connection_delete"] == "Наследует служебную"
+    assert checks["editor_inherit_after_delete"] is True
+    assert checks["connections_empty_after_delete"] is True
     # Мобильный viewport: страница реально отрисована без горизонтального
     # переполнения и без TypeError в консоли.
     assert checks["model_center_count_mobile"] == 1
     assert checks["mobile_body_text_len"] > 200
     assert checks["mobile_role_cards"] == 2
+    assert checks["mobile_connections_card"] == 1
     assert checks["mobile_horizontal_overflow_px"] <= 8
     assert (shot_dir / "models_desktop_1440x900.png").is_file()
+    assert (shot_dir / "models_desktop_connections.png").is_file()
     assert (shot_dir / "models_mobile_390x844.png").is_file()
     assert not [e for e in checks.get("console_errors_desktop", [])
                 if "TypeError" in e]

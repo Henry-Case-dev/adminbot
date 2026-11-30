@@ -10129,6 +10129,70 @@ body > .sticky-save[data-save-panel] {
 .model-center__editors { min-width: 0; display: grid; gap: 12px; }
 .model-center__editors:not(:empty) { margin-top: 14px; }
 
+/* MR-COMPLETE-03: arbitrary reusable text connections + create/edit modal.
+   Existing glass/theme variables only; secrets never rendered. */
+.model-connections { min-width: 0; padding: 14px; }
+.model-connections__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.model-connections__head-text { min-width: 0; }
+.model-connections__title { font-size: 0.95rem; font-weight: 650; }
+.model-connections__hint {
+  margin-top: 4px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.45; max-width: 62ch;
+}
+.model-connections__list { display: grid; gap: 0; margin-top: 12px; }
+.model-connection-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--surface-border);
+}
+.model-connection-row__body { min-width: 0; }
+.model-connection-row__name {
+  font-size: var(--tx-small); font-weight: 600; overflow-wrap: anywhere;
+}
+.model-connection-row__meta {
+  margin-top: 3px; display: grid; gap: 2px;
+  color: var(--text-2); font-size: var(--tx-tiny); overflow-wrap: anywhere;
+}
+.model-connection-row__endpoint { color: var(--text-3); }
+.model-connection-row__key, .model-connection-row__usage {
+  color: var(--text-3);
+}
+.model-connection-row__actions {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-self: end;
+}
+.model-connection-row__actions .btn-ghost { min-height: 36px; }
+
+.model-connection-modal {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.model-connection-modal__backdrop {
+  position: absolute; inset: 0; background: rgba(4, 6, 12, 0.55);
+}
+.model-connection-modal__panel {
+  position: relative; z-index: 1; margin: 0;
+  width: min(520px, 100%); max-height: 100%; overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  border-radius: var(--radius-lg); background: var(--glass-bg);
+  box-shadow: var(--card-shadow); border: 1px solid var(--surface-border);
+}
+.model-connection-modal__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px;
+}
+.model-connection-modal__head-text { min-width: 0; }
+.model-connection-modal__title { font-size: 1rem; font-weight: 650; }
+.model-connection-modal__desc {
+  margin-top: 4px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.45;
+}
+.model-connection-modal__body { display: grid; gap: 10px; min-width: 0; }
+
 .model-tasks { min-width: 0; padding: 14px; }
 .model-tasks__head {
   display: flex; align-items: flex-start; justify-content: space-between;
@@ -10238,6 +10302,13 @@ body > .sticky-save[data-save-panel] {
   }
   .model-task-drawer__actions .btn-accent,
   .model-task-drawer__actions .btn-ghost { min-height: 44px; }
+  .model-connection-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .model-connection-row__actions { justify-self: start; }
+  .model-connection-row__actions .btn-ghost { min-height: 44px; }
+  .model-connection-modal { padding: 0; align-items: stretch; }
+  .model-connection-modal__panel {
+    width: 100%; border-radius: 0; border: 0; max-height: 100%;
+  }
 }
 @media (min-width: 768px) and (max-width: 1100px) {
   .model-role-grid { grid-template-columns: minmax(0, 1fr); }

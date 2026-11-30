@@ -6883,6 +6883,15 @@
         modelTaskSaving: false,
         modelTaskError: '',
         serviceRoleBusy: false,
+        // MR-COMPLETE-03: arbitrary reusable text connections (separate from
+        // the two base role cards) and the create/edit modal state. Secrets are
+        // never stored here beyond what GET returns (has_key + key_last4).
+        modelConnections: [],
+        connectionEditorOpen: false,
+        connectionEditingId: null,
+        connectionDraft: null,
+        connectionSaving: false,
+        connectionError: '',
         // EVOL-044 (W11): перенос строк в редакторе длинного промпта.
         // По умолчанию перенос включён (как раньше); опция — только для
         // кода/промптов с длинными строками, чтобы не ломать чтение.
@@ -9247,11 +9256,54 @@
           return t.id === id;
         })[0] || null;
       },
-      modelTaskReserveChoices: function () {
+      // MR-COMPLETE-03: existing profile/specialized choices of one task.
+      modelTaskProfileChoices: function () {
+        var task = this.modelTaskEditorTask;
+        return (task && task.choices) ? task.choices : [];
+      },
+      // Arbitrary connections exposed as `connection:<id>` references. Any
+      // connection the backend already put into `task.choices` is not shown
+      // twice: the first occurrence wins, the group is only for the rest.
+      modelTaskConnectionChoices: function () {
         var task = this.modelTaskEditorTask;
         if (!task) return [];
+        var self = this;
+        var existing = {};
+        (task.choices || []).forEach(function (c) { existing[c.id] = true; });
+        return (this.modelConnections || []).map(function (conn) {
+          return self.connectionChoice(conn);
+        }).filter(function (c) { return !existing[c.id]; });
+      },
+      modelTaskAssignmentChoices: function () {
+        return this.modelTaskProfileChoices.concat(
+          this.modelTaskConnectionChoices);
+      },
+      // Grouped option lists: role groups/specialized connections first, the
+      // arbitrary connections second. Keep the labels explicit, no empty group.
+      modelTaskChoiceGroups: function () {
+        var groups = [];
+        if (this.modelTaskProfileChoices.length) {
+          groups.push({ label: 'Модели и группы',
+                        options: this.modelTaskProfileChoices });
+        }
+        if (this.modelTaskConnectionChoices.length) {
+          groups.push({ label: 'Дополнительные подключения',
+                        options: this.modelTaskConnectionChoices });
+        }
+        return groups;
+      },
+      modelTaskReserveChoiceGroups: function () {
         var primary = this.modelTaskDraft ? this.modelTaskDraft.primary : '';
-        return (task.choices || []).filter(function (c) {
+        return this.modelTaskChoiceGroups.map(function (grp) {
+          return { label: grp.label,
+                   options: grp.options.filter(function (c) {
+                     return c.id !== primary;
+                   }) };
+        }).filter(function (grp) { return grp.options.length; });
+      },
+      modelTaskReserveChoices: function () {
+        var primary = this.modelTaskDraft ? this.modelTaskDraft.primary : '';
+        return this.modelTaskAssignmentChoices.filter(function (c) {
           return c.id !== primary;
         });
       },
@@ -18266,10 +18318,132 @@
       applyRoutingSnapshot: function (data) {
         this.textRouting = (data && data.text_routing) || null;
         this.textTasks = (data && data.text_tasks) || [];
+        if (data && Object.prototype.hasOwnProperty.call(data, 'connections')) {
+          this.modelConnections = data.connections || [];
+        }
         if (this.modelTaskId && !this.modelTaskEditorTask) {
           this.modelTaskId = '';
           this.modelTaskDraft = null;
           this.modelTaskDirty = false;
+        } else {
+          this.reconcileModelTaskDraft();
+        }
+      },
+      // After a snapshot refresh, an open task editor must not keep a reference
+      // to a connection that no longer exists. The backend already cleared it
+      // to inherit; mirror that truthfully in the draft.
+      reconcileModelTaskDraft: function () {
+        var d = this.modelTaskDraft;
+        var task = this.modelTaskEditorTask;
+        if (!d || !task || task.legacy || d.mode !== 'own') return;
+        var ids = {};
+        this.modelTaskAssignmentChoices.forEach(function (c) {
+          ids[c.id] = true;
+        });
+        if (d.primary && !ids[d.primary]) {
+          d.primary = '';
+          d.mode = 'inherit';
+        }
+        if (d.reserve && !ids[d.reserve]) d.reserve = '';
+      },
+      // Apply a snapshot returned by a write, otherwise reload it once.
+      applyRoutingMutation: function (data) {
+        var hasSnapshot = data
+          && Object.prototype.hasOwnProperty.call(data, 'connections')
+          && (data.text_routing || data.text_tasks);
+        if (hasSnapshot) {
+          this.applyRoutingSnapshot(data);
+        } else {
+          return this.loadTextRouting();
+        }
+      },
+      routingSnapshotHasConnections: function (data) {
+        return !!(data
+          && Object.prototype.hasOwnProperty.call(data, 'connections'));
+      },
+      // ── MR-COMPLETE-03: arbitrary connection CRUD ──────────────────────
+      openConnectionEditor: function (conn) {
+        this.connectionEditingId = conn ? String(conn.id) : null;
+        this.connectionDraft = {
+          name: conn ? (conn.name || '') : '',
+          base_url: conn ? (conn.base_url || '') : '',
+          model: conn ? (conn.model || '') : '',
+          api_key: '',
+        };
+        this.connectionError = '';
+        this.connectionEditorOpen = true;
+      },
+      closeConnectionEditor: function (force) {
+        if (!force && this.connectionSaving) return;
+        this.connectionEditorOpen = false;
+        this.connectionEditingId = null;
+        this.connectionDraft = null;
+        this.connectionError = '';
+      },
+      saveConnection: async function () {
+        if (this.connectionSaving || !this.connectionDraft) return;
+        var editing = this.connectionEditingId;
+        var draft = this.connectionDraft;
+        var body = {
+          name: String(draft.name || '').trim(),
+          base_url: String(draft.base_url || '').trim(),
+          model: String(draft.model || '').trim(),
+        };
+        var key = String(draft.api_key || '').trim();
+        if (key) body.api_key = key;
+        this.connectionSaving = true;
+        this.connectionError = '';
+        try {
+          var data;
+          if (editing) {
+            data = await this.api(
+              '/api/model-routing/connections/'
+                + encodeURIComponent(editing), {
+                method: 'PUT', global: true, body: JSON.stringify(body),
+              });
+          } else {
+            data = await this.api('/api/model-routing/connections', {
+              method: 'POST', global: true, body: JSON.stringify(body),
+            });
+          }
+          this.applyRoutingMutation(data);
+          this.toast(editing ? 'Подключение обновлено'
+                             : 'Подключение добавлено');
+          this.closeConnectionEditor(true);
+        } catch (e) {
+          this.connectionError = (e && e.message)
+            || 'Не удалось сохранить подключение';
+        } finally {
+          this.connectionSaving = false;
+        }
+      },
+      deleteConnection: async function (conn) {
+        if (!conn || this.connectionSaving) return;
+        if (!window.confirm('Удалить подключение «' + (conn.name || '')
+            + '»? Задачи, которые его использовали, снова будут наследовать '
+            + 'группу.')) {
+          return;
+        }
+        this.connectionSaving = true;
+        this.connectionError = '';
+        try {
+          var data = await this.api(
+            '/api/model-routing/connections/'
+              + encodeURIComponent(conn.id), {
+              method: 'DELETE', global: true,
+            });
+          if (this.connectionEditorOpen
+              && String(this.connectionEditingId) === String(conn.id)) {
+            this.closeConnectionEditor(true);
+          }
+          this.applyRoutingMutation(data);
+          this.toast('Подключение удалено');
+        } catch (e) {
+          this.connectionError = (e && e.message)
+            || 'Не удалось удалить подключение';
+          this.toast(this.connectionError, 'err');
+        } finally {
+          this.connectionSaving = false;
         }
       },
       // ── Реестр задач: читаемые подписи ─────────────────────────────────
@@ -18300,12 +18474,51 @@
         };
       },
       modelProfileLabel: function (id) {
-        var task = this.modelTaskEditorTask;
-        var found = ((task && task.choices) || []).filter(function (c) {
+        var found = this.modelTaskAssignmentChoices.filter(function (c) {
           return c.id === id;
         })[0];
         if (!found) return 'не настроено';
-        return found.model + (found.provider ? ' · ' + found.provider : '');
+        return this.modelTaskChoiceLabel(found);
+      },
+      // MR-COMPLETE-03: one selectable connection as a `connection:<id>` ref.
+      connectionRef: function (conn) {
+        var raw = (conn && conn.id != null) ? String(conn.id) : '';
+        return raw.indexOf('connection:') === 0 ? raw : ('connection:' + raw);
+      },
+      connectionChoice: function (conn) {
+        return {
+          id: this.connectionRef(conn),
+          model: (conn && conn.model) || (conn && conn.name) || 'подключение',
+          provider: (conn && conn.provider) || '',
+          base_url: (conn && conn.base_url) || '',
+          name: (conn && conn.name) || '',
+          is_connection: true,
+        };
+      },
+      modelTaskChoiceLabel: function (c) {
+        if (!c) return '';
+        if (c.is_connection) {
+          return (c.name ? c.name + ' · ' : '')
+            + (c.model || 'модель');
+        }
+        return (c.model || 'модель') + ' · '
+          + (c.provider || c.base_url || 'провайдер');
+      },
+      connectionKeyState: function (conn) {
+        if (!conn || !conn.has_key) return 'Ключ не задан';
+        return 'Ключ: ••••' + (conn.key_last4 || '');
+      },
+      connectionUsageLabel: function (conn) {
+        var ids = (conn && conn.in_use_by) || [];
+        if (!ids.length) return 'Не используется';
+        var self = this;
+        var labels = ids.map(function (id) {
+          var task = (self.textTasks || []).filter(function (t) {
+            return t.id === id;
+          })[0];
+          return task ? task.label : id;
+        });
+        return 'Используют: ' + labels.join(', ');
       },
       // ── Общий редактор индивидуального назначения ──────────────────────
       openModelTaskEditor: function (taskId) {
@@ -18380,6 +18593,9 @@
               body: JSON.stringify(payload),
             });
           this.applyRoutingSnapshot(data);
+          if (!this.routingSnapshotHasConnections(data)) {
+            this.loadTextRouting();
+          }
           this.modelTaskDirty = false;
           this.toast('Назначение сохранено');
           this.closeModelTaskEditor(true);
@@ -18407,6 +18623,9 @@
               body: JSON.stringify({ mode: 'inherit' }),
             });
           this.applyRoutingSnapshot(data);
+          if (!this.routingSnapshotHasConnections(data)) {
+            this.loadTextRouting();
+          }
           this.modelTaskDirty = false;
           this.toast('Задача снова наследует группу');
           this.closeModelTaskEditor(true);
@@ -18470,8 +18689,7 @@
         try {
           var data = await this.api('/api/model-routing', { global: true });
           if (requestId === this.textRoutingRequestId) {
-            this.textRouting = (data && data.text_routing) || null;
-            this.textTasks = (data && data.text_tasks) || [];
+            this.applyRoutingSnapshot(data);
           }
         } catch (e) {
           if (requestId === this.textRoutingRequestId) {

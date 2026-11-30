@@ -137,3 +137,48 @@ def test_responsive_and_visual_style_preserved():
     assert "var(--z-modal)" in CSS
     assert "backdrop-filter" not in CSS[CSS.index(".model-center {"):
                                        CSS.index(".model-center {") + 4000]
+
+
+def test_arbitrary_connections_section_and_assignment_wiring():
+    # MR-COMPLETE-03: произвольные переиспользуемые подключения — отдельная
+    # карточка со списком, состоянием ключа (только last4) и использованием.
+    assert 'data-model-connections' in INDEX
+    assert 'data-model-connections-empty' in INDEX
+    assert 'data-model-connection-create' in INDEX
+    assert 'data-model-connection-editor' in INDEX
+    assert 'data-model-connection-name' in INDEX
+    assert 'data-model-connection-base-url' in INDEX
+    assert 'data-model-connection-model' in INDEX
+    assert 'data-model-connection-key' in INDEX
+    assert 'type="password"' in INDEX
+    assert 'data-model-connection-save' in INDEX
+    assert 'data-model-connection-cancel' in INDEX
+    assert 'data-model-connection-delete' in INDEX
+    assert 'data-model-connection-edit' in INDEX
+    assert 'data-model-connection-usage' in INDEX
+    assert 'data-model-connection-error' in INDEX
+    assert "connectionKeyState" in INDEX
+    assert "connectionUsageLabel" in INDEX
+    # Полный секрет не рендерится: только has_key + последние 4 символа.
+    assert "key_last4" in JS
+    assert "connectionDraft.api_key" in INDEX
+    # Назначения задач получают произвольные подключения как connection:<id>.
+    assert "modelConnections" in JS
+    assert "modelTaskConnectionChoices" in JS
+    assert "modelTaskChoiceGroups" in JS
+    assert "modelTaskReserveChoiceGroups" in JS
+    assert "connectionRef" in JS
+    assert "connectionChoice" in JS
+    assert "'connection:' + raw" in JS
+    assert 'data-model-task-primary' in INDEX
+    assert 'data-model-task-reserve' in INDEX
+    # CRUD идёт штатными эндпоинтами; после записи снимок перечитывается.
+    assert "'/api/model-routing/connections'" in JS
+    assert "'/api/model-routing/connections/'" in JS
+    assert "applyRoutingMutation" in JS
+    assert "reconcileModelTaskDraft" in JS
+    for selector in (".model-connections", ".model-connection-row",
+                     ".model-connection-modal", ".model-connection-modal__panel"):
+        assert selector in CSS, selector
+    # Модальное окно не создаёт вторую тему/шрифт.
+    assert "var(--glass-bg)" in CSS
