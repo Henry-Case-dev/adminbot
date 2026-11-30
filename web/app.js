@@ -9261,18 +9261,22 @@
         var task = this.modelTaskEditorTask;
         return (task && task.choices) ? task.choices : [];
       },
-      // Arbitrary connections exposed as `connection:<id>` references. Any
-      // connection the backend already put into `task.choices` is not shown
-      // twice: the first occurrence wins, the group is only for the rest.
+      // Arbitrary connections exposed as `connection:<id>` references. Only
+      // complete connections are selectable: a keyless one is listed in the
+      // card but the backend rejects it as an assignment target (422), so it
+      // must never reach the primary/reserve selects. Any connection the
+      // backend already put into `task.choices` is not shown twice.
       modelTaskConnectionChoices: function () {
         var task = this.modelTaskEditorTask;
         if (!task) return [];
         var self = this;
         var existing = {};
         (task.choices || []).forEach(function (c) { existing[c.id] = true; });
-        return (this.modelConnections || []).map(function (conn) {
-          return self.connectionChoice(conn);
-        }).filter(function (c) { return !existing[c.id]; });
+        return (this.modelConnections || [])
+          .filter(function (conn) { return conn && conn.has_key; })
+          .map(function (conn) {
+            return self.connectionChoice(conn);
+          }).filter(function (c) { return !existing[c.id]; });
       },
       modelTaskAssignmentChoices: function () {
         return this.modelTaskProfileChoices.concat(

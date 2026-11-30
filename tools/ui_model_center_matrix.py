@@ -259,10 +259,16 @@ def apply_assignment(task_id: str, payload: dict) -> dict:
             if not ref:
                 continue
             if ref.startswith("connection:"):
-                if _conn_by_ref(ref) is None:
+                conn = _conn_by_ref(ref)
+                if conn is None:
                     raise ValueError("подключение не найдено")
+                if not conn.get("api_key"):
+                    # Mirrors the backend: only complete connections are
+                    # selectable, a keyless one is rejected with 422.
+                    raise ValueError("выберите настроенное подключение")
             elif ref not in catalog:
                 raise ValueError("модель не настроена")
+
         _clear_task_legacy(slots, task_id)
         TASK_CONNECTION_ASSIGNMENTS[task_id] = {
             "primary": primary, "reserve": reserve or None}
@@ -324,14 +330,13 @@ def delete_connection(cid: str) -> dict:
     ref = f"connection:{cid}"
     affected = []
     for task_id, assign in list(TASK_CONNECTION_ASSIGNMENTS.items()):
-        if assign.get("primary") == ref:
+        # The backend clears the WHOLE assignment when either slot referenced
+        # the deleted connection (plan_connection_delete pops the route).
+        if (assign.get("primary") == ref
+                or assign.get("reserve") == ref):
             TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
             affected.append(task_id)
-        elif assign.get("reserve") == ref:
-            assign["reserve"] = None
-            if not assign.get("primary"):
-                TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
-            affected.append(task_id)
+
     # Real DELETE answers 200 with the full snapshot plus deterministic
     # affected ids and the deleted view, so no extra GET is needed.
     data = snapshot()
@@ -695,6 +700,54 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         and conn_a_id[0] == "c"
         and all(ch in "0123456789abcdef" for ch in conn_a_id[1:]))
 
+    # F-1: a keyless connection is a legal card entry but the backend rejects
+    # it as an assignment target (422), so it must never be offered in the
+    # primary/reserve selects. The configured connection stays selectable.
+    create_connection("Без ключа", "https://keyless.example/v1",
+                      "keyless-model", "")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 2",
+        timeout=15000)
+    keyless_row = page.locator("[data-model-connection]",
+                               has_text="Без ключа").first
+    keyless_text = keyless_row.inner_text()
+    keyless_id = keyless_row.get_attribute("data-model-connection")
+    checks["keyless_connection_rendered"] = "Ключ не задан" in keyless_text
+    checks["keyless_connection_no_secret"] = "Ключ: " not in keyless_text
+    checks["key_last4_null_safe"] = page.evaluate(
+        "() => window.__adminbotVm.connectionKeyState("
+        "{has_key: false, key_last4: null})") == "Ключ не задан"
+    checks["key_last4_empty_safe"] = page.evaluate(
+        "() => window.__adminbotVm.connectionKeyState("
+        "{has_key: false, key_last4: ''})") == "Ключ не задан"
+    page.click('[data-model-task="direct.react"] [data-model-task-edit]')
+    page.wait_for_selector("[data-model-task-editor]", state="visible",
+                           timeout=10000)
+    page.check('[data-model-task-editor] input[value="own"]')
+    page.wait_for_selector("[data-model-task-primary]", state="visible",
+                           timeout=10000)
+    opts_primary = page.locator(
+        "[data-model-task-primary] option").evaluate_all(
+            "opts => opts.map(o => o.value)")
+    opts_reserve = page.locator(
+        "[data-model-task-reserve] option").evaluate_all(
+            "opts => opts.map(o => o.value)")
+    checks["configured_connection_assignable"] = (
+        "connection:" + conn_a_id) in opts_primary
+    checks["keyless_not_in_primary"] = (
+        "connection:" + keyless_id) not in opts_primary
+    checks["keyless_not_in_reserve"] = (
+        "connection:" + keyless_id) not in opts_reserve
+    page.click("[data-model-task-cancel]")
+    page.wait_for_selector("[data-model-task-editor]", state="detached",
+                           timeout=10000)
+    page.click(f'[data-model-connection-delete="{keyless_id}"]')
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 1",
+        timeout=15000)
+    checks["keyless_connection_deleted"] = True
+
+
     # Edit without a new key: empty api_key must keep the stored secret. The
     # full secret is never echoed back, so only last4 stays visible.
     page.click(f'[data-model-connection-edit="{conn_a_id}"]')
@@ -768,11 +821,13 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         page.screenshot(path=str(shot_dir / "models_desktop_connections.png"),
                         full_page=False)
 
-    # Deleting the primary connection clears the reference to inherit. The
-    # response is a full snapshot plus affected ids, so it is applied directly.
+    # F-2: deleting the RESERVE connection clears the WHOLE assignment (the
+    # backend pops the route, it does not just drop the reserve), so the task
+    # returns to inherit. The DELETE response is a full snapshot plus affected
+    # ids, so it is applied directly without a GET.
     confirms_before = dialogs.count("confirm")
     gets_before = GET_ROUTING_COUNT[0]
-    page.click(f'[data-model-connection-delete="{conn_a_id}"]')
+    page.click(f'[data-model-connection-delete="{conn_b_id}"]')
     page.wait_for_function(
         "() => document.querySelectorAll('[data-model-connection]').length === 1",
         timeout=15000)
@@ -783,49 +838,26 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
     page.wait_for_function(
         "() => { const el = document.querySelector('[data-model-task=\"direct.react\"]');"
         " return el && el.innerText.includes('Наследует'); }", timeout=15000)
+    checks["reserve_delete_clears_assignment"] = True
     checks["connection_deleted_to_inherit"] = True
     checks["source_after_connection_delete"] = page.locator(
         '[data-model-task="direct.react"] [data-task-source]').inner_text().strip()
     page.click('[data-model-task="direct.react"] [data-model-task-edit]')
     page.wait_for_selector("[data-model-task-inherit-preview]", state="visible",
                            timeout=10000)
+    # The primary reference is gone too: this is a full clear, not a reserve drop.
     checks["editor_inherit_after_delete"] = page.locator(
         '[data-model-task-editor] input[value="inherit"]').is_checked()
     page.click("[data-model-task-cancel]")
 
     # Cleanup the remaining connection: the section returns to its empty state.
-    page.click(f'[data-model-connection-delete="{conn_b_id}"]')
+    page.click(f'[data-model-connection-delete="{conn_a_id}"]')
     page.wait_for_function(
         "() => document.querySelectorAll('[data-model-connection]').length === 0",
         timeout=15000)
     checks["connections_empty_after_delete"] = page.locator(
         "[data-model-connections-empty]").count() == 1
 
-    # A keyless connection is a legal backend state (no credential is required
-    # to save it). It must render honestly and the key helper must tolerate a
-    # null/empty ``key_last4`` without throwing (the backend sends "").
-    create_connection("Без ключа", "https://keyless.example/v1",
-                      "keyless-model", "")
-    page.wait_for_function(
-        "() => document.querySelectorAll('[data-model-connection]').length === 1",
-        timeout=15000)
-    keyless = page.locator("[data-model-connection]").first
-    keyless_text = keyless.inner_text()
-    checks["keyless_connection_rendered"] = "Ключ не задан" in keyless_text
-    checks["keyless_connection_no_secret"] = "••••" not in keyless_text
-    keyless_id = keyless.get_attribute("data-model-connection")
-    checks["key_last4_null_safe"] = page.evaluate(
-        "() => window.__adminbotVm.connectionKeyState("
-        "{has_key: false, key_last4: null})") == "Ключ не задан"
-    checks["key_last4_empty_safe"] = page.evaluate(
-        "() => window.__adminbotVm.connectionKeyState("
-        "{has_key: false, key_last4: ''})") == "Ключ не задан"
-    page.click(f'[data-model-connection-delete="{keyless_id}"]')
-    page.wait_for_function(
-        "() => document.querySelectorAll('[data-model-connection]').length === 0",
-        timeout=15000)
-    checks["keyless_connection_deleted"] = page.locator(
-        "[data-model-connections-empty]").count() == 1
 
 
 
@@ -1028,6 +1060,19 @@ def main(argv=None) -> int:
         failures.append("desktop: key_last4='' breaks the key helper")
     if checks.get("keyless_connection_deleted") is not True:
         failures.append("desktop: keyless connection was not deleted")
+    if checks.get("configured_connection_assignable") is not True:
+        failures.append(
+            "desktop: configured connection is not assignable as primary (F-1)")
+    if checks.get("keyless_not_in_primary") is not True:
+        failures.append(
+            "desktop: keyless connection offered as primary (F-1)")
+    if checks.get("keyless_not_in_reserve") is not True:
+        failures.append(
+            "desktop: keyless connection offered as reserve (F-1)")
+    if checks.get("reserve_delete_clears_assignment") is not True:
+        failures.append(
+            "desktop: deleting the reserve did not clear the assignment (F-2)")
+
 
     if checks.get("model_center_count_mobile") != 1:
         failures.append("mobile: .model-center is not rendered")

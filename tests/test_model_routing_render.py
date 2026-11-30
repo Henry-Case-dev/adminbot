@@ -99,6 +99,12 @@ def test_models_page_renders_and_editor_behaves(chromium_available, tmp_path):
     assert checks["key_last4_null_safe"] is True
     assert checks["key_last4_empty_safe"] is True
     assert checks["keyless_connection_deleted"] is True
+    # F-1: keyless is listed but never selectable; configured stays assignable.
+    assert checks["configured_connection_assignable"] is True
+    assert checks["keyless_not_in_primary"] is True
+    assert checks["keyless_not_in_reserve"] is True
+    # F-2: deleting the reserve clears the whole assignment to inherit.
+    assert checks["reserve_delete_clears_assignment"] is True
     # Мобильный viewport: страница реально отрисована без горизонтального
     # переполнения и без TypeError в консоли.
     assert checks["model_center_count_mobile"] == 1

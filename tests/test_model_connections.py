@@ -608,3 +608,68 @@ def test_real_backend_keyless_connection_shape_for_render(client, monkeypatch):
     # "" and null without throwing.
     assert view["key_last4"] == ""
     assert "api_key" not in created.text
+
+
+def test_keyless_connection_never_assignable_but_configured_is(
+        client, monkeypatch):
+    """F-1: the UI must not offer a keyless connection as primary/reserve.
+
+    The real backend is the source of truth: a keyless connection is absent
+    from the task ``choices`` and a forced assignment is rejected with 422,
+    while complete connections stay assignable as primary and reserve.
+    """
+    _seed(client, monkeypatch, _base_values())
+
+    def _post(name, url, model, key):
+        response = client.post(
+            "/api/model-routing/connections",
+            json={"name": name, "base_url": url, "model": model,
+                  "api_key": key},
+            headers=_hdr(ADMIN_ID))
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    keyless = _post("Keyless", "https://kl.example/v1", "kl-model", None)
+    first = _post("Configured A", "https://ca.example/v1", "ca-model",
+                  "ca-key-1111")
+    second = _post("Configured B", "https://cb.example/v1", "cb-model",
+                   "cb-key-2222")
+    keyless_ref = model_slots.connection_ref(keyless["id"])
+    first_ref = model_slots.connection_ref(first["id"])
+    second_ref = model_slots.connection_ref(second["id"])
+
+    snapshot = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+    assert snapshot.status_code == 200, snapshot.text
+    tasks = {task["id"]: task for task in snapshot.json()["text_tasks"]}
+    choice_ids = {choice["id"] for choice in tasks["factcheck.analysis"]["choices"]}
+    # The backend itself excludes the keyless connection from selectable ids.
+    assert keyless_ref not in choice_ids
+    assert first_ref in choice_ids and second_ref in choice_ids
+
+    # Forcing the keyless reference through the API is rejected before any write.
+    forced = client.put(
+        "/api/model-routing/tasks/direct.react",
+        json={"mode": "own", "primary": keyless_ref},
+        headers=_hdr(ADMIN_ID))
+    assert forced.status_code == 422, forced.text
+    assert "настроенное подключение" in forced.json()["detail"]
+
+    # Complete connections stay assignable as primary and as reserve.
+    as_primary = client.put(
+        "/api/model-routing/tasks/direct.writer",
+        json={"mode": "own", "primary": first_ref},
+        headers=_hdr(ADMIN_ID))
+    assert as_primary.status_code == 200, as_primary.text
+    as_pair = client.put(
+        "/api/model-routing/tasks/factcheck.analysis",
+        json={"mode": "own", "primary": first_ref, "reserve": second_ref},
+        headers=_hdr(ADMIN_ID))
+    assert as_pair.status_code == 200, as_pair.text
+    pair = next(task for task in as_pair.json()["text_tasks"]
+                if task["id"] == "factcheck.analysis")
+    assert pair["assignment"]["reserve"] == second_ref
+    assert [profile["model"] for profile in pair["chain"]][:2] == [
+        "ca-model", "cb-model"]
+    # The keyless connection is still listed for the card, just not assignable.
+    assert any(item["id"] == keyless["id"]
+               for item in as_pair.json()["connections"])
