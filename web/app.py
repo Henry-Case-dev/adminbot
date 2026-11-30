@@ -304,6 +304,12 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # меняется. K1/K2 гейты — честный disabled, RBAC/chat-scope на каждом.
     from web.api.stories import stories_router
     app.include_router(stories_router, prefix="/api")
+    # LP-11-A TOPIC-REGISTRY (`epic-living-personality` §11.2/§11.4): read-only
+    # «Темы и история» — каталог и карточка темы. Отдельный файл-зона
+    # (прецедент stories); routes.py не меняется; RBAC — global admin + chat
+    # scope, никаких записей в обработчиках.
+    from web.api.memory_topics import memory_topics_router
+    app.include_router(memory_topics_router, prefix="/api")
     # Раунд 10.47 (mca-17c, ADR-1028-23 D10/D11): витрина наблюдаемости —
     # ровно 3 санкционированных маршрута (GET runs, GET experience/funnel,
     # POST jobs/{id}/action — единственный write через TaskSupervisor).

@@ -40,6 +40,20 @@ def fast_guard(monkeypatch):
     monkeypatch.setattr(memory_backup_mod, "migration_backup", _noop_backup)
 
 
+@pytest.fixture
+def head_v50(monkeypatch):
+    """Ограничить реестр шагов v50: тест проверяет именно границу v49→v50.
+
+    После LP-11-A голова схемы — v51; без пина `initialize()` применил бы и
+    её, и `user_version` стал бы 51 (тест перестал бы проверять v50).
+    """
+    original = DatabaseService.migration_steps
+    monkeypatch.setattr(
+        DatabaseService, "migration_steps",
+        staticmethod(lambda: [step for step in original()
+                              if step.version <= 50]))
+
+
 def _make_v49_db(path) -> None:
     """Копия схемы v49: baseline + v33-таблицы фактчека + две старые строки."""
     conn = sqlite3.connect(str(path))
@@ -82,7 +96,8 @@ async def _columns(conn, table: str) -> set:
 class TestMigrationV50:
     @pytest.mark.asyncio
     async def test_v49_to_v50_adds_columns_and_keeps_rows(self, tmp_path,
-                                                          fast_guard):
+                                                          fast_guard,
+                                                          head_v50):
         path = tmp_path / "v49.db"
         _make_v49_db(path)
         svc = DatabaseService(str(path))
@@ -116,7 +131,7 @@ class TestMigrationV50:
             await svc.close()
 
     @pytest.mark.asyncio
-    async def test_reapply_is_noop(self, tmp_path, fast_guard):
+    async def test_reapply_is_noop(self, tmp_path, fast_guard, head_v50):
         path = tmp_path / "v49_retry.db"
         _make_v49_db(path)
         first = DatabaseService(str(path))
@@ -135,7 +150,7 @@ class TestMigrationV50:
 
     @pytest.mark.asyncio
     async def test_rollback_sql_restores_v49_shape(self, tmp_path,
-                                                   fast_guard):
+                                                   fast_guard, head_v50):
         """Откат: DROP INDEX + DROP COLUMN, данные и старый SELECT целы."""
         path = tmp_path / "v50_rollback.db"
         _make_v49_db(path)

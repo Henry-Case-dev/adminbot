@@ -1890,6 +1890,18 @@ _SCHEMA_VERSION_SELF_DIAG_SAMPLES = 49
 #: Существующие строки остаются как есть (NULL), backfill нет.
 _SCHEMA_VERSION_FACTCHECK_RUN_LINK = 50
 
+#: LP-11-A TOPIC-REGISTRY (explicit schema release): v51 — две аддитивные
+#: таблицы устойчивой идентичности тем (`mca_topics`) и ссылок тема↔эпизод/
+#: история (`mca_topic_links`) + 4 индекса. DDL — дословно в модуле-владельце
+#: (`services.memory_topics`), шаг только применяет его; второй копии здесь
+#: нет (прецедент v49 `self_diag_samples`). `nodes`/`edges` не меняются,
+#: переиндексации/backfill нет. Повтор и legacy-БД — no-op
+#: (`CREATE ... IF NOT EXISTS`), PG — no-op (операционный SQLite-реестр).
+#: Откат: `DROP TABLE mca_topic_links; DROP TABLE mca_topics;
+#: PRAGMA user_version = 50;` — старый код таблицы не читает, данные истории
+#: не затрагиваются.
+_SCHEMA_VERSION_MEMORY_TOPICS = 51
+
 _FACTCHECK_RUN_LINK_COLUMNS: tuple[tuple[str, str], ...] = (
     ("correlation_id", "TEXT"),
 )
@@ -2957,6 +2969,7 @@ class DatabaseService:
         from services import entity_resolver  # v43: DDL идентичности у владельца
         from services import memory_communities  # v44: DDL сообществ у владельца
         from services import self_diag_samples  # v49: DDL срезов у владельца
+        from services import memory_topics  # v51: DDL реестра тем у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3239,6 +3252,14 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_FACTCHECK_RUN_LINK,
                           "factcheck_run_link_v50",
                           lambda svc: svc._migrate_factcheck_run_link_v50()),
+            # LP-11-A TOPIC-REGISTRY: v51 — две аддитивные таблицы
+            # (`mca_topics`, `mca_topic_links`) + индексы. DDL — в модуле-
+            # владельце (`services.memory_topics`), шаг только применяет его.
+            # Backfill нет, `nodes`/`edges` не меняются, PG — no-op, старый
+            # код таблицы не читает (cold revert безопасен).
+            MigrationStep(_SCHEMA_VERSION_MEMORY_TOPICS,
+                          memory_topics.MEMORY_TOPICS_MIGRATION_STEP_NAME,
+                          lambda svc: svc._migrate_memory_topics_v51()),
         ]
 
     @staticmethod
@@ -3929,6 +3950,34 @@ class DatabaseService:
         await self.db.commit()
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_FACTCHECK_RUN_LINK}")
+        await self.db.commit()
+
+    async def _migrate_memory_topics_v51(self) -> None:
+        """v51 (LP-11-A TOPIC-REGISTRY): реестр тем + ссылки на эпизоды.
+
+        Аддитивно: две новые таблицы и 4 индекса, ни одной правки
+        `nodes`/`edges`/`smart_messages`/`mca_episodes`, ни одного
+        UPDATE/DELETE/backfill. DDL — дословно в модуле-владельце
+        (`services.memory_topics`), шаг применяет именно его.
+
+        Повтор и legacy-БД — no-op (`CREATE ... IF NOT EXISTS`). PG — no-op:
+        операционный SQLite-реестр. Откат поведенческий: старый код таблицы
+        не читает; полный откат — `DROP TABLE mca_topic_links; DROP TABLE
+        mca_topics; PRAGMA user_version = 50;` (данные истории не трогаются).
+        """
+        from services import memory_topics
+        await self.db.executescript(
+            memory_topics.MCA_TOPICS_DDL_SQLITE)
+        await self.db.executescript(
+            memory_topics.MCA_TOPIC_LINKS_DDL_SQLITE)
+        for statement in memory_topics.MCA_TOPIC_INDEX_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v51: %s/%s tables ready",
+                    memory_topics.MCA_TOPICS_TABLE,
+                    memory_topics.MCA_TOPIC_LINKS_TABLE)
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_MEMORY_TOPICS}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,
