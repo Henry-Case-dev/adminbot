@@ -663,6 +663,19 @@ async def _module_states_for_config(
     return states
 
 
+# MODEL-ROUTING-UX-01 / MR-COMPLETE-03: the reusable text-connection registry
+# and its per-connection credentials are owned by the routing endpoints only.
+# The generic config surface must never return them (the secret rows would
+# additionally be masked as keys, but they stay out of the surface entirely).
+_INTERNAL_CONFIG_KEYS = frozenset({"models.text_connections"})
+_INTERNAL_CONFIG_KEY_PREFIXES = ("keys.text_connection_",)
+
+
+def _is_internal_config_key(key: str) -> bool:
+    return (key in _INTERNAL_CONFIG_KEYS
+            or key.startswith(_INTERNAL_CONFIG_KEY_PREFIXES))
+
+
 @api_router.get("/config")
 async def get_config(
     request: Request,
@@ -710,6 +723,10 @@ async def get_config(
     # показываются чатовому non-admin (см. фильтр в chat-scope ниже).
     from services import mca_random_source as _random_source
     for key, value in sorted(cache.get_all().items()):
+        if _is_internal_config_key(key):
+            # MR-COMPLETE-03: routing-only registry/credentials never leak
+            # through the generic config surface.
+            continue
         spec = get_by_pg_key(key)
         # F2 (10.23, ADR-1023-2): внутренние ключи (hidden) — вне UI-каталога
         # (остаются в реестре/правах; значения/миграции не затрагиваются).
@@ -910,11 +927,13 @@ async def get_model_routing(
     includes provider credentials: role chains, the individual task registry
     and reference-only overrides are exposed as model/provider names only.
     """
-    from services.model_slots import (collect_text_routing,
+    from services.model_slots import (collect_text_connections,
+                                      collect_text_routing,
                                       collect_text_task_routing)
 
     return {"text_routing": collect_text_routing(),
-            "text_tasks": collect_text_task_routing()}
+            "text_tasks": collect_text_task_routing(),
+            "connections": collect_text_connections()}
 
 
 class TextTaskAssignmentRequest(BaseModel):
@@ -931,14 +950,18 @@ class TextTaskAssignmentRequest(BaseModel):
 
 class TextRoleResetRequest(BaseModel):
     mode: str = "inherit"
+    primary: str | None = None
+    reserve: str | None = None
 
 
 def _routing_snapshot() -> dict:
-    from services.model_slots import (collect_text_routing,
+    from services.model_slots import (collect_text_connections,
+                                      collect_text_routing,
                                       collect_text_task_routing)
 
     return {"text_routing": collect_text_routing(),
-            "text_tasks": collect_text_task_routing()}
+            "text_tasks": collect_text_task_routing(),
+            "connections": collect_text_connections()}
 
 
 async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
@@ -990,19 +1013,122 @@ async def put_model_routing_role(
     request: Request,
     user: Annotated[WebAppUser, Depends(requires_global_admin())],
 ):
-    """Reset the Service group to inherit Answers (not a feature switch)."""
-    from services.model_slots import plan_text_role_reset
+    """Reset a shared group or assign reusable connections to it.
 
-    if str(payload.mode or "").strip().lower() != "inherit":
-        raise HTTPException(status_code=422,
-                            detail="поддерживается только сброс к наследованию")
+    ``mode="inherit"`` resets the Service group (and drops any connection
+    assignment); ``mode="own"`` accepts ``connection:<id>`` primary/reserve
+    references in the same single assignment store as per-task overrides.
+    """
+    from services.model_slots import (plan_text_role_assignment,
+                                      plan_text_role_reset)
+
     cache: ConfigCache = get_cache(request)
+    mode = str(payload.mode or "").strip().lower()
     try:
-        entries = plan_text_role_reset(role_id)
+        if mode == "inherit":
+            entries = plan_text_role_reset(role_id)
+        elif mode == "own":
+            entries = plan_text_role_assignment(role_id, payload.model_dump())
+        else:
+            raise ValueError(
+                "режим должен быть «inherit» или «own»")
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     await _write_routing_entries(cache, entries)
     return _routing_snapshot()
+
+
+class TextConnectionCreateRequest(BaseModel):
+    """One reusable text connection; the key is never returned."""
+
+    name: str
+    base_url: str
+    model: str
+    api_key: str | None = None
+
+
+class TextConnectionUpdateRequest(BaseModel):
+    """Partial connection update; empty/absent ``api_key`` keeps the stored key."""
+
+    name: str | None = None
+    base_url: str | None = None
+    model: str | None = None
+    api_key: str | None = None
+
+
+@api_router.post("/model-routing/connections", status_code=201)
+async def post_model_routing_connection(
+    payload: TextConnectionCreateRequest,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Create an arbitrary reusable text connection (global admin only).
+
+    Only non-secret metadata goes to ``models.text_connections``; the key is
+    written through the existing protected ``keys.*`` setting category. The
+    response is the credential-free connection view.
+    """
+    from services.model_slots import plan_connection_create
+
+    cache: ConfigCache = get_cache(request)
+    try:
+        entries, view = plan_connection_create(payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    await _write_routing_entries(cache, entries)
+    return view
+
+
+@api_router.put("/model-routing/connections/{connection_id}")
+async def put_model_routing_connection(
+    connection_id: str,
+    payload: TextConnectionUpdateRequest,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Update one connection; an empty/absent key keeps the stored credential."""
+    from services.model_slots import (ConnectionNotFound,
+                                      plan_connection_update)
+
+    cache: ConfigCache = get_cache(request)
+    try:
+        entries, view = plan_connection_update(connection_id,
+                                               payload.model_dump())
+    except ConnectionNotFound:
+        raise HTTPException(status_code=404, detail="подключение не найдено")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    if entries:
+        await _write_routing_entries(cache, entries)
+    return view
+
+
+@api_router.delete("/model-routing/connections/{connection_id}")
+async def delete_model_routing_connection(
+    connection_id: str,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Delete a connection and clear every assignment that referenced it.
+
+    Affected tasks become inherited; their ids are reported so the UI can
+    refresh truthfully. The credential row is cleared with the metadata.
+    """
+    from services.model_slots import (ConnectionNotFound,
+                                      plan_connection_delete)
+
+    cache: ConfigCache = get_cache(request)
+    try:
+        entries, affected_tasks, affected_roles, deleted = \
+            plan_connection_delete(connection_id)
+    except ConnectionNotFound:
+        raise HTTPException(status_code=404, detail="подключение не найдено")
+    await _write_routing_entries(cache, entries)
+    snapshot = _routing_snapshot()
+    snapshot["deleted"] = deleted
+    snapshot["affected_tasks"] = affected_tasks
+    snapshot["affected_roles"] = affected_roles
+    return snapshot
 
 
 async def _write_chat_overrides_with_retry(

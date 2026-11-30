@@ -26,6 +26,8 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import uuid
 from dataclasses import dataclass
 
 from config.settings import settings
@@ -74,7 +76,163 @@ def _profile_view(profile: TextModelProfile, *, inherited_from=None) -> dict:
     }
 
 
-def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict[str, tuple[TextModelProfile, ...]]:
+# ── MODEL-ROUTING-UX-01 / MR-COMPLETE-03: reusable text connections ─────────
+# Arbitrary, owner-created text connections that any task can reference as
+# ``connection:<id>``. One JSON registry holds non-secret metadata; every
+# secret lives under the existing protected ``keys.*`` setting category so
+# generic config/debug paths keep masking it. Only the routing endpoints
+# return ``has_key`` / ``key_last4`` — the key itself is never serialised.
+_TEXT_CONNECTIONS_KEY = "models.text_connections"
+_CONNECTION_SECRET_PREFIX = "keys.text_connection_"
+_CONNECTION_REF_PREFIX = "connection:"
+_CONNECTION_NAME_MAX = 120
+_CONNECTION_MODEL_MAX = 200
+_CONNECTION_URL_MAX = 500
+_CONNECTION_KEY_MAX = 4096
+_CONNECTION_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
+
+class ConnectionNotFound(LookupError):
+    """Raised when a connection id does not exist in the registry."""
+
+
+def connection_secret_key(connection_id: str) -> str:
+    """Existing ``keys.*`` setting holding one connection's credential."""
+    return f"{_CONNECTION_SECRET_PREFIX}{connection_id}_api_key"
+
+
+def connection_ref(connection_id: str) -> str:
+    """Canonical task-assignment token for a reusable connection."""
+    return f"{_CONNECTION_REF_PREFIX}{connection_id}"
+
+
+def is_connection_ref(value) -> bool:
+    return str(value or "").strip().startswith(_CONNECTION_REF_PREFIX)
+
+
+def _connection_records(read) -> list[dict]:
+    """Tolerant read of the non-secret connection registry (never raises)."""
+    raw = read(_TEXT_CONNECTIONS_KEY)
+    data = raw
+    if isinstance(raw, str):
+        if not raw.strip():
+            return []
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            logger.warning("invalid text connections payload — ignored")
+            return []
+    if isinstance(data, dict):
+        data = data.get("connections")
+    if not isinstance(data, list):
+        return []
+    records: list[dict] = []
+    seen: set[str] = set()
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        cid = str(item.get("id") or "").strip()
+        if not cid or cid in seen or not _CONNECTION_ID_RE.fullmatch(cid):
+            continue
+        seen.add(cid)
+        records.append({
+            "id": cid,
+            "name": str(item.get("name") or "").strip(),
+            "base_url": str(item.get("base_url") or "").strip(),
+            "model": str(item.get("model") or "").strip(),
+        })
+    return records
+
+
+def _dump_connection_records(records: list[dict]) -> str:
+    return (json.dumps(records, ensure_ascii=False, sort_keys=True)
+            if records else "")
+
+
+def _connection_profile(record: dict, read) -> TextModelProfile:
+    """Real TextModelProfile of one connection (own endpoint/model/credential)."""
+    secret = read(connection_secret_key(record["id"]))
+    return TextModelProfile(
+        name=record["name"] or connection_ref(record["id"]),
+        base_url=record["base_url"], model=record["model"],
+        api_key=secret, source="connection")
+
+
+def _configured_connection_profiles(read) -> dict:
+    """Complete connections keyed by their ``connection:<id>`` reference."""
+    catalog = {}
+    for record in _connection_records(read):
+        profile = _connection_profile(record, read)
+        if profile.configured:
+            catalog[connection_ref(record["id"])] = profile
+    return catalog
+
+
+def _connection_usage(routes: dict) -> dict:
+    """``connection:<id>`` → sorted task ids whose assignment references it."""
+    usage: dict[str, list[str]] = {}
+    for task_id, assignment in routes.items():
+        for slot in ("primary", "reserve"):
+            ref = assignment.get(slot)
+            if is_connection_ref(ref):
+                usage.setdefault(str(ref).strip(), []).append(task_id)
+    for ref, task_ids in usage.items():
+        usage[ref] = sorted(set(task_ids))
+    return usage
+
+
+def _connection_view(record: dict, read, in_use_by=(), *,
+                     secret: str | None = None) -> dict:
+    """Credential-free connection view; never includes the key itself."""
+    if secret is None:
+        secret = read(connection_secret_key(record["id"]))
+    return {
+        "id": record["id"],
+        "name": record["name"],
+        "provider": capacity.detect_provider_class(record["base_url"]),
+        "model": record["model"],
+        "base_url": record["base_url"],
+        "has_key": bool(secret),
+        "key_last4": (str(secret)[-4:] if secret else ""),
+        "in_use_by": list(in_use_by),
+    }
+
+
+def collect_text_connections(*, hot_get=None, settings_obj=None) -> list:
+    """Credential-free list of reusable connections plus their task usage."""
+    read = _make_reader(hot_get, settings_obj)
+    usage = _connection_usage(_task_routes(read))
+    return [_connection_view(
+        record, read,
+        [task_id for task_id in usage.get(connection_ref(record["id"]), ())
+         if task_id in _TEXT_TASK_BY_ID])
+        for record in _connection_records(read)]
+
+
+# Role ids accepted by the shared-group assignment endpoint. They live in the
+# same ``models.text_task_routes`` store (single assignment source) under
+# stable non-task keys and are resolved into the shared role chain.
+_ROLE_ASSIGNMENT_IDS = frozenset({"answers", "service"})
+
+
+def _role_assignment_profiles(role_id: str, read,
+                              routes: dict | None = None
+                              ) -> tuple[TextModelProfile, ...]:
+    """Complete connection profiles assigned to a shared role, in order."""
+    routes = _task_routes(read) if routes is None else routes
+    assignment = routes.get(role_id)
+    if not assignment:
+        return ()
+    catalog = _configured_connection_profiles(read)
+    selected = []
+    for slot in ("primary", "reserve"):
+        ref = str(assignment.get(slot) or "").strip()
+        if is_connection_ref(ref) and ref in catalog:
+            selected.append(catalog[ref])
+    return tuple(selected)
+
+
+def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict:
     """Снимок Answers/Service chains в каноническом порядке.
 
     Answers reuses the existing main and legacy fallback pairs. Service values
@@ -122,6 +280,13 @@ def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict[str, tuple
             result.append(item)
         return tuple(result)
 
+    # MR-COMPLETE-03: a shared role may itself point at reusable connections.
+    # Those are real reference assignments in the single routes store and are
+    # prepended to the group chain without materialising their credentials.
+    routes = _task_routes(read)
+    answers_assigned = _role_assignment_profiles("answers", read, routes)
+    service_assigned = _role_assignment_profiles("service", read, routes)
+
     # A reserve is meaningful only after its matching primary is complete.
     # Keep partial values in ``*_profiles`` for truthful UI, but never make a
     # reserve-only configuration an active provider route.
@@ -129,13 +294,18 @@ def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict[str, tuple
         else (answers_primary,)
     service_items = ((service_primary, service_reserve)
                      if service_primary.configured else ())
-    answers = unique(answers_items)
+    answers = unique((*answers_assigned, *answers_items))
     inherited_answers = (answers_items if answers_primary.configured
                          else (answers_primary,))
-    service = unique((*service_items, *inherited_answers))
+    service = unique((*service_assigned, *service_items,
+                      *answers_assigned, *inherited_answers))
     return {"answers": answers, "service": service,
             "answers_profiles": (answers_primary, answers_reserve),
-            "service_profiles": (service_primary, service_reserve)}
+            "service_profiles": (service_primary, service_reserve),
+            "answers_assigned_profiles": answers_assigned,
+            "service_assigned_profiles": service_assigned,
+            "answers_assigned": bool(answers_assigned),
+            "service_assigned": bool(service_assigned)}
 
 
 def collect_text_routing() -> dict:
@@ -146,7 +316,8 @@ def collect_text_routing() -> dict:
             ("answers", profiles["answers_profiles"]),
             ("service", profiles["service_profiles"])):
         effective = profiles[role]
-        has_primary = configured_profiles[0].configured
+        assigned = profiles[f"{role}_assigned_profiles"]
+        has_primary = configured_profiles[0].configured or bool(assigned)
         roles.append({
             "role": role,
             "label": "Основная модель" if role == "answers"
@@ -158,7 +329,7 @@ def collect_text_routing() -> dict:
                 and profile.source == "answers" else None))
                 for profile in effective],
             "profiles": [_profile_view(profile)
-                         for profile in configured_profiles],
+                         for profile in (*assigned, *configured_profiles)],
         })
     return {
         "enabled": True,
@@ -396,7 +567,9 @@ def _task_routes(read) -> dict:
         return {}
     routes = {}
     for task_id, value in data.items():
-        if task_id not in _TEXT_TASK_BY_ID:
+        # Role ids share the same single assignment store (stable non-task
+        # keys) so a connection reference has exactly one writer/source.
+        if task_id not in _TEXT_TASK_BY_ID and task_id not in _ROLE_ASSIGNMENT_IDS:
             continue
         try:
             assignment = validate_text_task_assignment(
@@ -458,9 +631,18 @@ def validate_text_task_assignment(value, *, profile_catalog=None,
         known = set(profile_catalog or {})
     else:
         known = _known_profile_ids()
-    if primary not in known:
+
+    def allowed(profile_id: str) -> bool:
+        if profile_id in known:
+            return True
+        # Tolerant read: a saved ``connection:<id>`` reference stays visible
+        # even after the connection was deleted; runtime then skips it and
+        # falls back honestly to the inherited chain (no crash, no leak).
+        return not require_configured and is_connection_ref(profile_id)
+
+    if not allowed(primary):
         raise ValueError("primary profile is not configured")
-    if reserve and reserve not in known:
+    if reserve and not allowed(reserve):
         raise ValueError("reserve profile is not configured")
     if reserve == primary:
         raise ValueError("primary and reserve profiles must differ")
@@ -498,6 +680,10 @@ def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
         profile = _legacy_task_profile(task[0], read)
         if profile is not None and profile.configured:
             catalog[prefix] = profile
+    # MR-COMPLETE-03: reusable connections are referenceable from any task via
+    # the stable ``connection:<id>`` token. Only complete profiles appear, so
+    # an assignment can never select a half-configured connection.
+    catalog.update(_configured_connection_profiles(read))
     return catalog
 
 
@@ -772,10 +958,23 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
 
 
 def plan_text_role_reset(role_id: str) -> list:
-    """Explicit reset of the Service group to inherit Answers."""
-    if str(role_id or "").strip().lower() != "service":
-        raise ValueError("сброс доступен только для служебной модели")
+    """Reset a shared group: drop its connection assignment and, for Service,
+    clear the saved Service profiles so it inherits Answers again."""
+    role = str(role_id or "").strip().lower()
     read = _make_reader()
+    routes = _task_routes(read)
+    had_assignment = role in routes
+    entries = []
+    if had_assignment:
+        routes.pop(role, None)
+        entries.append(_route_write(
+            _TEXT_ROUTES_KEY,
+            json.dumps(routes, ensure_ascii=False, sort_keys=True)
+            if routes else ""))
+    if role != "service":
+        if not had_assignment:
+            raise ValueError("сброс доступен только для служебной модели")
+        return entries
     keys = (
         "models.service_primary_base_url",
         "models.service_primary_model_name",
@@ -784,7 +983,225 @@ def plan_text_role_reset(role_id: str) -> list:
         "keys.service_primary_api_key",
         "keys.service_reserve_api_key",
     )
-    return [_route_write(key, "") for key in keys if read(key)]
+    entries.extend(_route_write(key, "") for key in keys if read(key))
+    return entries
+
+
+def plan_text_role_assignment(role_id: str, payload: dict) -> list:
+    """Assign reusable connections to a shared group (answers/service).
+
+    Only ``connection:<id>`` references are accepted here; the assignment is
+    stored in the single routes registry and resolved into the role chain.
+    """
+    role = str(role_id or "").strip().lower()
+    if role not in _ROLE_ASSIGNMENT_IDS:
+        raise ValueError("неизвестная группа моделей")
+    if not isinstance(payload, dict):
+        raise ValueError("некорректное назначение")
+    if str(payload.get("mode") or "").strip().lower() != "own":
+        raise ValueError("режим должен быть «own»")
+    read = _make_reader()
+    primary = str(payload.get("primary") or "").strip()
+    reserve = str(payload.get("reserve") or "").strip()
+    catalog = _configured_connection_profiles(read)
+    if not is_connection_ref(primary) or primary not in catalog:
+        raise ValueError("выберите настроенное подключение")
+    if reserve:
+        if not is_connection_ref(reserve) or reserve not in catalog:
+            raise ValueError("резервное подключение не настроено")
+        if reserve == primary:
+            raise ValueError(
+                "основное и резервное подключения должны различаться")
+    routes = _task_routes(read)
+    assignment = {"mode": "own", "primary": primary}
+    if reserve:
+        assignment["reserve"] = reserve
+    routes[role] = assignment
+    return [_route_write(
+        _TEXT_ROUTES_KEY,
+        json.dumps(routes, ensure_ascii=False, sort_keys=True))]
+
+
+def _validate_connection_name(value) -> str:
+    text = str(value or "").strip()
+    if not text:
+        raise ValueError("укажите название подключения")
+    if len(text) > _CONNECTION_NAME_MAX:
+        raise ValueError("название подключения слишком длинное")
+    if any(ch in text for ch in "\r\n\t"):
+        raise ValueError("название подключения содержит недопустимые символы")
+    return text
+
+
+def _validate_connection_model(value) -> str:
+    text = str(value or "").strip()
+    if not text:
+        raise ValueError("укажите модель подключения")
+    if len(text) > _CONNECTION_MODEL_MAX:
+        raise ValueError("название модели слишком длинное")
+    if any(ch in text for ch in "\r\n\t"):
+        raise ValueError("название модели содержит недопустимые символы")
+    return text
+
+
+def _validate_connection_base_url(value) -> str:
+    from urllib.parse import urlsplit
+
+    text = str(value or "").strip().rstrip("/")
+    if not text:
+        raise ValueError("укажите адрес сервера подключения")
+    if len(text) > _CONNECTION_URL_MAX:
+        raise ValueError("адрес сервера слишком длинный")
+    try:
+        parts = urlsplit(text)
+    except ValueError as exc:
+        raise ValueError("некорректный адрес сервера") from exc
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        raise ValueError("адрес сервера должен быть http(s) URL")
+    if parts.username or parts.password:
+        raise ValueError("адрес сервера не должен содержать логин или пароль")
+    return text
+
+
+def _validate_connection_secret(value) -> str:
+    """Sane key format: non-empty, no whitespace, bounded length."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    if len(text) > _CONNECTION_KEY_MAX:
+        raise ValueError("ключ подключения слишком длинный")
+    if any(ch.isspace() for ch in text):
+        raise ValueError("ключ подключения содержит пробелы или переводы строк")
+    return text
+
+
+def _ensure_unique_connection_name(records: list[dict], name: str, *,
+                                   exclude_id: str | None = None) -> None:
+    low = name.casefold()
+    for record in records:
+        if record["id"] == exclude_id:
+            continue
+        if record["name"].casefold() == low:
+            raise ValueError("подключение с таким названием уже существует")
+
+
+def _new_connection_id(records: list[dict]) -> str:
+    existing = {record["id"] for record in records}
+    while True:
+        candidate = "c" + uuid.uuid4().hex[:10]
+        if candidate not in existing:
+            return candidate
+
+
+def _connection_record(records: list[dict], connection_id: str) -> tuple[int, dict]:
+    for index, record in enumerate(records):
+        if record["id"] == connection_id:
+            return index, record
+    raise ConnectionNotFound(connection_id)
+
+
+def plan_connection_create(payload: dict):
+    """Validate and build writes for one new reusable connection.
+
+    Returns ``(entries, view)``. ``entries`` is the exact config batch (the
+    non-secret registry plus, when given, the protected ``keys.*`` secret);
+    nothing is written here. The returned view never contains the key.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("некорректное подключение")
+    read = _make_reader()
+    records = _connection_records(read)
+    name = _validate_connection_name(payload.get("name"))
+    _ensure_unique_connection_name(records, name)
+    base_url = _validate_connection_base_url(payload.get("base_url"))
+    model = _validate_connection_model(payload.get("model"))
+    secret = _validate_connection_secret(payload.get("api_key"))
+    connection_id = _new_connection_id(records)
+    record = {"id": connection_id, "name": name,
+              "base_url": base_url, "model": model}
+    entries = [_route_write(_TEXT_CONNECTIONS_KEY,
+                            _dump_connection_records([*records, record]))]
+    if secret:
+        entries.append(_route_write(connection_secret_key(connection_id),
+                                    secret))
+    return entries, _connection_view(record, read, (), secret=secret)
+
+
+def plan_connection_update(connection_id: str, payload: dict):
+    """Validate and build writes for an existing connection.
+
+    An empty/absent ``api_key`` keeps the stored credential. Returns
+    ``(entries, view)``; ``entries`` is empty when nothing changed.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("некорректное подключение")
+    read = _make_reader()
+    records = _connection_records(read)
+    index, current = _connection_record(records, connection_id)
+    record = dict(current)
+    if payload.get("name") is not None:
+        name = _validate_connection_name(payload.get("name"))
+        _ensure_unique_connection_name(records, name,
+                                       exclude_id=connection_id)
+        record["name"] = name
+    if payload.get("base_url") is not None:
+        record["base_url"] = _validate_connection_base_url(
+            payload.get("base_url"))
+    if payload.get("model") is not None:
+        record["model"] = _validate_connection_model(payload.get("model"))
+    new_secret = _validate_connection_secret(payload.get("api_key"))
+    entries = []
+    if record != current:
+        new_records = list(records)
+        new_records[index] = record
+        entries.append(_route_write(_TEXT_CONNECTIONS_KEY,
+                                    _dump_connection_records(new_records)))
+    if new_secret:
+        entries.append(_route_write(connection_secret_key(connection_id),
+                                    new_secret))
+    effective_secret = (new_secret or
+                        read(connection_secret_key(connection_id)))
+    usage = _connection_usage(_task_routes(read))
+    return entries, _connection_view(
+        record, read, usage.get(connection_ref(connection_id), ()),
+        secret=effective_secret)
+
+
+def plan_connection_delete(connection_id: str):
+    """Delete one connection and clear every assignment that references it.
+
+    Returns ``(entries, affected_task_ids, affected_role_ids, deleted_view)``.
+    Affected tasks/roles are deterministic (sorted) and become inherited,
+    never silently broken.
+    """
+    read = _make_reader()
+    records = _connection_records(read)
+    _index, record = _connection_record(records, connection_id)
+    ref = connection_ref(connection_id)
+    routes = _task_routes(read)
+    affected = []
+    for route_id, assignment in list(routes.items()):
+        if (assignment.get("primary") == ref
+                or assignment.get("reserve") == ref):
+            routes.pop(route_id, None)
+            affected.append(route_id)
+    affected_tasks = sorted(item for item in affected
+                            if item in _TEXT_TASK_BY_ID)
+    affected_roles = sorted(item for item in affected
+                            if item in _ROLE_ASSIGNMENT_IDS)
+    entries = [_route_write(
+        _TEXT_CONNECTIONS_KEY,
+        _dump_connection_records([item for item in records
+                                  if item["id"] != connection_id]))]
+    if affected:
+        entries.append(_route_write(
+            _TEXT_ROUTES_KEY,
+            json.dumps(routes, ensure_ascii=False, sort_keys=True)
+            if routes else ""))
+    if read(connection_secret_key(connection_id)):
+        entries.append(_route_write(connection_secret_key(connection_id), ""))
+    return (entries, affected_tasks, affected_roles,
+            _connection_view(record, read, (), secret=""))
 
 
 def _hot(key: str, default="") -> str:
@@ -996,4 +1413,9 @@ __all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
            "task_call_kwargs", "accepts_kwarg",
            "text_task_config_key", "validate_text_task_assignment",
            "plan_text_task_assignment", "plan_text_role_reset",
-           "legacy_task_keys", "same_endpoint", "_make_reader"]
+           "plan_text_role_assignment",
+           "legacy_task_keys", "same_endpoint", "_make_reader",
+           "collect_text_connections", "connection_ref", "connection_secret_key",
+           "is_connection_ref", "ConnectionNotFound",
+           "plan_connection_create", "plan_connection_update",
+           "plan_connection_delete"]

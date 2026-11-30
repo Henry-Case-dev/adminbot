@@ -524,6 +524,78 @@
       "helper_checks": []
     },
     {
+      "path": "/model-routing",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/model-routing/connections",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/model-routing/connections/{connection_id}",
+      "methods": [
+        "DELETE"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/model-routing/connections/{connection_id}",
+      "methods": [
+        "PUT"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/model-routing/roles/{role_id}",
+      "methods": [
+        "PUT"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/model-routing/tasks/{task_id}",
+      "methods": [
+        "PUT"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
       "path": "/persona",
       "methods": [
         "DELETE"
