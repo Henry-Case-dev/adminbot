@@ -1,0 +1,38 @@
+{
+  "threads": [
+    {
+      "thread_num": 299474,
+      "posts_count": 1496,
+      "files_count": 236,
+      "posts": [
+        {
+          "num": 299474,
+          "parent": 0,
+          "board": "ai",
+          "timestamp": 1684052877,
+          "date": "14/05/23 Вск 11:27:57",
+          "subject": "Тестовый тред про нейросети",
+          "comment": "<script>alert('x')</script><div>Обсуждение локальных моделей</div>",
+          "name": "Аноним",
+          "files": null
+        }
+      ]
+    },
+    {
+      "thread_num": 1720497,
+      "posts_count": 12,
+      "files_count": 0,
+      "posts": [
+        {
+          "num": 1720497,
+          "parent": 0,
+          "board": "ai",
+          "timestamp": 1796026860,
+          "subject": "Новости ИИ",
+          "comment": "Свежие новости.",
+          "name": "Аноним"
+        }
+      ]
+    }
+  ]
+}

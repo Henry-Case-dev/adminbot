@@ -1,0 +1,57 @@
+{
+  "result": 1,
+  "unique_posters": 3,
+  "posts": [
+    {
+      "num": 299474,
+      "parent": 0,
+      "board": "ai",
+      "timestamp": 1684052877,
+      "date": "14/05/23 Вск 11:27:57",
+      "subject": "Тестовый тред про нейросети",
+      "comment": "<style onload=\"\n  function aiNavInit() { var thread = 1; }\n  aiNavInit();\n\">\n</style><script>console.log('do-not-leak')</script><div>Привет &amp; мир<br>Вторая строка с <b>жирным</b>.</div>",
+      "name": "Аноним",
+      "trip": "",
+      "views": 249323,
+      "files": [
+        {"displayname": "pic.jpg", "path": "/ai/src/299474/pic.jpg", "size": 294}
+      ],
+      "files_count": 1
+    },
+    {
+      "num": 299475,
+      "parent": 299474,
+      "board": "ai",
+      "timestamp": 1684053000,
+      "date": "14/05/23 Вск 11:30:00",
+      "subject": "",
+      "comment": "<a href=\"/ai/res/299474.html#299474\" class=\"post-reply-link\">&gt;&gt;299474</a><br>Ответ с &quot;цитатой&quot;.",
+      "name": "Аноним",
+      "trip": "!!tripcode",
+      "files": null
+    },
+    {
+      "num": 299476,
+      "parent": 299475,
+      "board": "ai",
+      "timestamp": 1684054000,
+      "date": "14/05/23 Вск 11:46:40",
+      "subject": "",
+      "comment": "<a href=\"/ai/res/299474.html#299475\">&gt;&gt;299475</a><a href=\"/ai/res/299474.html#299476\"></a><br><span class=\"unkfunc\">&gt;пять денаев</span><br>Текст ответа.",
+      "name": "Аноним",
+      "likes": 2,
+      "dislikes": 0,
+      "files": []
+    },
+    {
+      "num": 299477,
+      "parent": 299474,
+      "board": "ai",
+      "date": "",
+      "subject": "",
+      "comment": "<span class=\"deleted\">[удалён]</span>",
+      "name": null,
+      "files": null
+    }
+  ]
+}

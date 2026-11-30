@@ -27,6 +27,7 @@ from config.settings import settings
 from services import hot_config as hot
 from services import mca_gates
 from services import safe_fetch
+from services.social_sources.dvach import DvachAdapter, is_dvach_url
 
 try:
     import trafilatura
@@ -409,11 +410,20 @@ class WebContentExtractor:
         self._client: httpx.AsyncClient | None = None
         # MCA-02 (ADR-1027-5 D1): общий SafeFetcher (единственный fetch-контур).
         self._safe_fetcher: safe_fetch.SafeFetcher | None = None
+        # LP-12-A: dvach-адаптер использует ТОТ ЖЕ SafeFetcher (один контур).
+        self._social_adapter: DvachAdapter | None = None
 
     def _get_safe_fetcher(self) -> safe_fetch.SafeFetcher:
         if self._safe_fetcher is None:
             self._safe_fetcher = safe_fetch.SafeFetcher()
         return self._safe_fetcher
+
+    def _get_social_adapter(self) -> DvachAdapter:
+        """Ленивый dvach-адаптер на общем SafeFetcher (LP-12-A)."""
+        if self._social_adapter is None:
+            self._social_adapter = DvachAdapter(
+                fetcher=self._get_safe_fetcher())
+        return self._social_adapter
 
     def _get_client(self) -> httpx.AsyncClient:
         """Ленивый общий httpx-клиент (прецедент SearchAggregator._get_client)."""
@@ -448,7 +458,13 @@ class WebContentExtractor:
 
         Все уровни упали/пусто → :class:`WebContentExtractionFailedException`.
         Опасное назначение (SSRF/scheme/credentials/redirect) НЕ уходит в
-        облачные фолбеки — немедленный отказ (R17: URL маскируется)."""
+        облачные фолбеки — немедленный отказ (R17: URL маскируется).
+
+        LP-12-A (§12.3): ссылка 2ch (`2ch.su`/`2ch.hk`) читается dvach-адаптером
+        и НЕ уходит ни в trafilatura, ни в Tavily/Exa — тред рендерится в
+        markdown с ID/датами/родителями. Контракт `fetch_article` не меняется."""
+        if is_dvach_url(target_url):
+            return await self._extract_dvach_document(target_url, ceiling)
         levels = [
             ("trafilatura", self._extract_trafilatura, None),
             ("tavily", self._extract_tavily, self._tavily_api_key),
@@ -533,6 +549,39 @@ class WebContentExtractor:
             f"all extraction levels failed | url={safe_fetch.mask_url(target_url)}",
             safe_error=last_safe_error
         )
+
+    async def _extract_dvach_document(self, target_url: str,
+                                      ceiling: int | None
+                                      ) -> ExtractedDocument:
+        """2ch-ссылка → markdown dvach-адаптера (LP-12-A, §12.3).
+
+        Никакого облачного фолбека: адаптер уже вернул типизированный
+        ``SocialResult``; ошибка/unsupported → честный отказ с ``safe_error``,
+        который ``fetch_article`` отображает в прежнюю JSON-форму."""
+        try:
+            result, markdown = await self._get_social_adapter().read_url(
+                target_url)
+        except Exception as exc:      # noqa: BLE001 — контракт: не бросать
+            logger.warning("[web_extractor] dvach adapter failed | error=%s",
+                           type(exc).__name__)
+            raise WebContentExtractionFailedException(
+                f"dvach adapter failed | error={type(exc).__name__}") from exc
+        body = str(markdown or "").strip()
+        if not result.ok or not body:
+            safe = result.safe_error
+            logger.warning(
+                "[web_extractor] dvach extraction failed | status=%s | "
+                "code=%s", result.status,
+                (safe.code if safe is not None else ""))
+            raise WebContentExtractionFailedException(
+                f"dvach extraction failed | status={result.status}",
+                safe_error=safe)
+        first = result.hits[0] if result.hits else None
+        published_at = str(getattr(first, "published_at", "") or "")
+        return self._finalize_document(
+            target_url, body, "dvach", (), published_at, "provider", ceiling,
+            (f"dvach:{result.status}",),
+            short_content=len(body) <= _MIN_CONTENT_CHARS)
 
     @staticmethod
     def _finalize_document(target_url: str, text: str, provider: str, links,
@@ -664,6 +713,8 @@ class WebContentExtractor:
 
     async def close(self) -> None:
         """Закрыть ленивые клиенты (on_shutdown, прецедент Epic 33/37)."""
+        # LP-12-A: адаптер использует тот же SafeFetcher и не владеет им.
+        self._social_adapter = None
         if self._safe_fetcher is not None:
             await self._safe_fetcher.aclose()
             self._safe_fetcher = None

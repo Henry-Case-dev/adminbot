@@ -1,0 +1,34 @@
+{
+  "result": 1,
+  "unique_posters": 2,
+  "posts": [
+    {
+      "num": 299474,
+      "parent": 0,
+      "board": "ai",
+      "timestamp": 1684052877,
+      "date": "14/05/23 Вск 11:27:57",
+      "subject": "Тестовый тред",
+      "comment": "Нормальный ОП.",
+      "name": "Аноним",
+      "files": null
+    },
+    {
+      "num": 299475,
+      "parent": 299474,
+      "board": "ai",
+      "timestamp": 1684053000,
+      "date": "14/05/23 Вск 11:30:00",
+      "subject": "",
+      "comment": "Ответ.",
+      "name": "Аноним",
+      "files": null
+    },
+    {
+      "board": "ai",
+      "parent": 299474,
+      "comment": "Пост без номера — не должен попасть в выборку.",
+      "name": "Аноним"
+    }
+  ]
+}

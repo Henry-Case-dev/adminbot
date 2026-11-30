@@ -1,0 +1,29 @@
+[
+  {
+    "id": "ai",
+    "name": "Искусственный интеллект",
+    "category": "Техника и софт",
+    "info": "Раздел для обсуждения нейросетей.<br><b>Правила</b> простые.<script>alert('x')</script>",
+    "info_outer": "Нейросети и всё, что с ними связано.",
+    "threads_per_page": 20,
+    "bump_limit": 500
+  },
+  {
+    "id": "pr",
+    "name": "Программирование",
+    "category": "Техника и софт",
+    "info": "<style>.x{color:red}</style><div>Код, архитектура и&nbsp;инструменты</div>",
+    "info_outer": "<div>Разработка ПО</div>",
+    "threads_per_page": 20,
+    "bump_limit": 500
+  },
+  {
+    "id": "b",
+    "name": "Бред",
+    "category": "Разное",
+    "info": "",
+    "info_outer": "",
+    "threads_per_page": 10,
+    "bump_limit": 500
+  }
+]
