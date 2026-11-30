@@ -8052,6 +8052,22 @@
         // §16.3: настройки блока инициативы — рендер существующих ParamSpec
         // (default/effective/источник/hot-restart); Δ каталога = 0.
         storiesSettingsOpen: false,
+        // ── LP-11-C (§11.5-11.6): «Темы и память» — read-потребитель
+        // `/api/memory/topics` (тот же измеренный код LP-11-A, второго
+        // расчёта в UI нет). `memoryTopicsPeriod` — ПРИМЕНЁННЫЙ фильтр
+        // ('' = вся история), черновик ввода отдельный, чтобы числа не
+        // прыгали на каждый символ. unknown/partial показываются словами,
+        // не нулями.
+        memoryTopics: null,
+        memoryTopicsBusy: false,
+        memoryTopicsError: '',
+        memoryTopicsPeriod: '',
+        memoryTopicsPeriodDraft: '',
+        memoryTopicsSeq: 0,
+        memoryTopicsDetail: null,
+        memoryTopicsDetailKey: null,
+        memoryTopicsDetailBusy: false,
+        memoryTopicsDetailError: '',
         logs: [],
         logsCount: 0,
         logsLoading: false,
@@ -14738,6 +14754,12 @@
           if (typeof this.loadStoriesTable === 'function') {
             this.loadStoriesTable(true);
           }
+          // LP-11-C: «Темы и память» — лениво при входе (global admin;
+          // остальным блок не показывается, 403 не провоцируется).
+          if (this.isGlobalAdmin
+              && typeof this.loadMemoryTopics === 'function') {
+            this.loadMemoryTopics(true);
+          }
           // EVOL-021 (Wave 4 UI): смысловая лента эпизодов + адресный
           // переход `?episode=<id>` (ссылка открывает ТОТ ЖЕ эпизод).
           if (typeof this.loadEpisodeFeed === 'function') {
@@ -14980,6 +15002,13 @@
           self.loadConfig();
           self.loadKeyStatus();
           if (self.canViewTab('access')) self.loadLocalAdmins();
+          // LP-11-C: холодный старт/перезагрузка сразу на «Памяти» —
+          // watcher activeTab мог сработать ДО прихода `me` (guard
+          // isGlobalAdmin), поэтому каталог тем читается и здесь.
+          if (self.activeTab === 'memory_rag' && self.isGlobalAdmin
+              && typeof self.loadMemoryTopics === 'function') {
+            self.loadMemoryTopics(true);
+          }
         });
         if (self.isGlobalAdmin) {
           self.loadOversight();     // F-12: сводка (кэш сервера 60с)
@@ -16209,6 +16238,15 @@
         this.chatLoreSelectedId = null;
         this.chatLoreHistory = [];
         this.chatLore409 = null;
+        // LP-11-C: темы принадлежат области — каталог/карточка другого чата
+        // не переносятся; открытая вкладка сразу читает новую область.
+        if (typeof this.resetMemoryTopics === 'function') {
+          this.resetMemoryTopics();
+          if (this.activeTab === 'memory_rag' && this.isGlobalAdmin
+              && this.activeChatId != null) {
+            this.loadMemoryTopics(true);
+          }
+        }
         this.gateInfo = null;
         this.chatAdmins = [];
         this.permPickerOpen = false;
@@ -20817,6 +20855,200 @@
         var s = this.storiesSummary;
         if (!s) return null;
         return s;
+      },
+      // ═══ LP-11-C (§11.5-11.6): «Темы и память» ════════════════════════
+      // Каталог/карточка читаются из /api/memory/topics (LP-11-A). Никакого
+      // второго расчёта в UI: всё, что показывается, — поля ответа.
+      // unknown/partial/gap — словами и бейджами, НЕ нулями.
+      memoryTopicsCountLabel: function (value) {
+        return (value === null || value === undefined) ? 'неизвестно'
+          : String(value);
+      },
+      memoryTopicsCoverageRu: function (status) {
+        return { complete: 'полное', partial: 'частичное',
+                 unknown: 'неизвестно', gap: 'пропуск',
+                 known_complete: 'полное' }[status] || 'неизвестно';
+      },
+      memoryTopicsCoverageBadge: function (status) {
+        if (status === 'complete' || status === 'known_complete') return 'badge-ok';
+        if (status === 'partial' || status === 'gap') return 'badge-warn';
+        return 'badge-muted';
+      },
+      memoryTopicsStateRu: function (state) {
+        return { active: 'активна', merged: 'объединена' }[state]
+          || (state || '—');
+      },
+      memoryTopicsPeriodLabel: function (period) {
+        var p = (period === undefined) ? this.memoryTopicsPeriod : period;
+        return p ? ('за ' + p) : 'за всю историю';
+      },
+      memoryTopicsStamp: function () {
+        var data = this.memoryTopics;
+        if (!data) return '';
+        if (this.memoryTopicsError) return 'данные устарели — обновление не удалось';
+        if (!data.generated_at) return '';
+        return 'данные на ' + this.fmtStoryDateTime(data.generated_at);
+      },
+      // Окно периода темы: counts/серия относятся к периоду, поэтому и даты
+      // берём из `window` (для «всей истории» окно совпадает с first/last).
+      memoryTopicsWindow: function (topic) {
+        var win = (topic && topic.window) || {};
+        var first = (win.first_ts !== undefined && win.first_ts !== null)
+          ? win.first_ts : (topic && topic.first_ts);
+        var last = (win.last_ts !== undefined && win.last_ts !== null)
+          ? win.last_ts : (topic && topic.last_ts);
+        return { first: first, last: last };
+      },
+      // Максимум серии — только для масштаба столбиков (не число в тексте).
+      memoryTopicsSeriesPeak: function (topic) {
+        var series = (topic && topic.series) || [];
+        var peak = 0;
+        series.forEach(function (p) {
+          var v = Number(p && p.messages) || 0;
+          if (v > peak) peak = v;
+        });
+        return peak || 1;
+      },
+      memoryTopicsBarHeight: function (topic, point) {
+        var v = Number(point && point.messages) || 0;
+        var h = Math.round(4 + 26 * (v / this.memoryTopicsSeriesPeak(topic)));
+        return h + 'px';
+      },
+      memoryTopicsPointTitle: function (point) {
+        if (!point) return '';
+        return point.period + ': сообщений ' + this.memoryTopicsCountLabel(point.messages)
+          + ', эпизодов ' + this.memoryTopicsCountLabel(point.episodes);
+      },
+      // Маркеры считаются тем же сервисом (burst/gap/return): UI их только
+      // подписывает, порогов не задаёт.
+      memoryTopicsMarkers: function (topic) {
+        var out = [];
+        var burst = topic && topic.burst;
+        if (burst && burst.measured && (burst.months || []).length) {
+          out.push({ label: 'всплеск: ' + burst.months.length,
+                     title: burst.months.map(function (m) {
+                       return m.period + ' · ' + m.messages + ' сообщений';
+                     }).join(', ') });
+        }
+        ((topic && topic.gaps) || []).forEach(function (g) {
+          out.push({ label: 'пауза ' + g.from_period + '→' + g.to_period,
+                     title: 'пропущено месяцев: ' + g.missing_months
+                       + (g.gap_days != null ? ' · дней: ' + g.gap_days : '') });
+        });
+        ((topic && topic.returns) || []).forEach(function (r) {
+          out.push({ label: 'возврат ' + r.period,
+                     title: 'после ' + r.after_gap_months + ' мес. паузы' });
+        });
+        return out;
+      },
+      loadMemoryTopics: async function (force) {
+        if (this.memoryTopicsBusy && force !== true) return;
+        var chatId = this.activeChatId;
+        if (chatId == null) {
+          this.memoryTopics = null;
+          this.memoryTopicsError = '';
+          return;
+        }
+        var seq = ++this.memoryTopicsSeq;
+        this.memoryTopicsBusy = true;
+        try {
+          var url = '/api/memory/topics?chat_id=' + encodeURIComponent(chatId)
+            + '&limit=20';
+          if (this.memoryTopicsPeriod) {
+            url += '&period=' + encodeURIComponent(this.memoryTopicsPeriod);
+          }
+          var data = await this.api(url, { silent403: true });
+          if (seq !== this.memoryTopicsSeq) return;
+          this.memoryTopics = data || null;
+          this.memoryTopicsError = '';
+        } catch (e) {
+          if (seq !== this.memoryTopicsSeq) return;
+          this.memoryTopics = null;
+          this.memoryTopicsError = (e && e.status === 403) ? 'restricted'
+            : ((e && e.status) ? ('HTTP ' + e.status) : 'ошибка сети');
+        } finally {
+          if (seq === this.memoryTopicsSeq) this.memoryTopicsBusy = false;
+        }
+      },
+      applyMemoryTopicsPeriod: function () {
+        var raw = String(this.memoryTopicsPeriodDraft || '').trim();
+        if (raw && !/^\d{4}(-\d{2})?$/.test(raw)) {
+          this.memoryTopicsError = 'period_format';
+          return;
+        }
+        this.memoryTopicsPeriod = raw;
+        this.memoryTopicsDetail = null;
+        this.memoryTopicsDetailKey = null;
+        this.loadMemoryTopics(true);
+      },
+      resetMemoryTopicsPeriod: function () {
+        this.memoryTopicsPeriodDraft = '';
+        this.memoryTopicsPeriod = '';
+        this.memoryTopicsDetail = null;
+        this.memoryTopicsDetailKey = null;
+        this.loadMemoryTopics(true);
+      },
+      // Карточка темы НА МЕСТЕ: те же эпизод/история-компоненты, что в
+      // существующих блоках («Открыть в памяти»/«Истории»), без навигации.
+      openMemoryTopic: async function (topic) {
+        var id = topic && topic.topic_id;
+        if (id == null) return;
+        if (this.memoryTopicsDetailKey === id) {
+          this.memoryTopicsDetailKey = null;
+          this.memoryTopicsDetail = null;
+          return;
+        }
+        this.memoryTopicsDetailKey = id;
+        this.memoryTopicsDetail = null;
+        await this.loadMemoryTopicDetail(id);
+      },
+      // Back-link на эпизод: карточка живёт в блоке «Эпизоды»; на холодном
+      // deep-link его данные ещё не загружены — догружаем существующим
+      // загрузчиком и открываем ту же карточку (второго компонента нет).
+      openTopicEpisode: async function (episodeId) {
+        if (!episodeId) return;
+        if (!this.episodeFeed && typeof this.loadEpisodeFeed === 'function') {
+          await this.loadEpisodeFeed();
+        }
+        this.openEpisodeCard(episodeId);
+      },
+      loadMemoryTopicDetail: async function (topicId) {
+        var chatId = this.activeChatId;
+        if (chatId == null || topicId == null) return;
+        this.memoryTopicsDetailBusy = true;
+        this.memoryTopicsDetailError = '';
+        var seq = this.memoryTopicsSeq;
+        try {
+          var url = '/api/memory/topics/' + encodeURIComponent(topicId)
+            + '?chat_id=' + encodeURIComponent(chatId);
+          if (this.memoryTopicsPeriod) {
+            url += '&period=' + encodeURIComponent(this.memoryTopicsPeriod);
+          }
+          var data = await this.api(url, { silent403: true });
+          if (seq !== this.memoryTopicsSeq) return;   // чат/период сменились
+          this.memoryTopicsDetail = data || null;
+        } catch (e) {
+          if (seq !== this.memoryTopicsSeq) return;
+          this.memoryTopicsDetail = null;
+          this.memoryTopicsDetailError = (e && e.status === 404)
+            ? 'Тема не найдена в этом чате.'
+            : ((e && e.status === 403) ? 'Нет доступа к этой теме.'
+              : ('Карточка темы недоступна: '
+                 + ((e && e.status) ? ('HTTP ' + e.status) : 'сеть')));
+        } finally {
+          this.memoryTopicsDetailBusy = false;
+        }
+      },
+      resetMemoryTopics: function () {
+        this.memoryTopicsSeq += 1;
+        this.memoryTopics = null;
+        this.memoryTopicsBusy = false;
+        this.memoryTopicsError = '';
+        this.memoryTopicsPeriodDraft = this.memoryTopicsPeriod;
+        this.memoryTopicsDetail = null;
+        this.memoryTopicsDetailKey = null;
+        this.memoryTopicsDetailBusy = false;
+        this.memoryTopicsDetailError = '';
       },
       // ── §16.3 (T-5167/T-5168): рендер intent_snapshot() + настройки ──────
       intentsStateLabel: function (state) {

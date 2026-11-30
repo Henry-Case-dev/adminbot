@@ -20,7 +20,6 @@
 """
 from __future__ import annotations
 
-import dataclasses
 import logging
 from typing import Annotated
 
@@ -53,17 +52,6 @@ async def _require_chat_scope(request: Request, user: WebAppUser,
         raise HTTPException(status_code=403, detail="permission denied")
 
 
-def _jsonable(value):
-    """Рекурсивно сериализовать `MetricResult`/tuple в JSON-совместимое."""
-    if dataclasses.is_dataclass(value):
-        return _jsonable(dataclasses.asdict(value))
-    if isinstance(value, dict):
-        return {key: _jsonable(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(item) for item in value]
-    return value
-
-
 def _read_failed(chat_id: int, topic_id: int | None = None) -> HTTPException:
     logger.warning("[memory_topics] read failed | chat=%s | topic=%s",
                    chat_id, topic_id, exc_info=True)
@@ -93,7 +81,7 @@ async def memory_topics_list(
         raise HTTPException(status_code=422, detail=str(exc)) from None
     except Exception:
         raise _read_failed(chat_id) from None
-    return _jsonable(payload)
+    return memory_topics.jsonable(payload)
 
 
 @memory_topics_router.get("/memory/topics/{topic_id}")
@@ -119,7 +107,7 @@ async def memory_topic_detail(
         raise _read_failed(chat_id, topic_id) from None
     if payload is None:
         raise HTTPException(status_code=404, detail="тема не найдена")
-    return _jsonable(payload)
+    return memory_topics.jsonable(payload)
 
 
 __all__ = ["memory_topics_router"]

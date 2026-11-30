@@ -2779,6 +2779,19 @@ class ToolRouter:
     async def _query_chat_memory(self, arguments: dict, ctx: ToolContext) -> str:
         query = self._require_query(arguments, ctx)
         stats_arg = arguments.get("stats")
+        topics_arg = arguments.get("topics")
+        if topics_arg is not None:
+            # LP-11-C (§11.5-11.6): аддитивный topics-режим того же
+            # инструмента. Canon не меняется; без `topics` — прежние ветки
+            # байт-в-байт.
+            if not isinstance(topics_arg, dict):
+                return self._topics_unsupported_payload(
+                    "invalid_arguments", "topics: ожидается объект")
+            if isinstance(stats_arg, dict) and stats_arg:
+                return self._topics_unsupported_payload(
+                    "ambiguous_arguments",
+                    "topics и stats одновременно: выберите один режим")
+            return await self._query_chat_memory_topics(topics_arg, ctx)
         if (mca_gates.chat_statistics_enabled()
                 and isinstance(stats_arg, dict) and stats_arg):
             # MCA-15 (T-4929, ADR-1028-12 D3): структурированный stats-режим
@@ -3183,6 +3196,97 @@ class ToolRouter:
         # SXR-C2-01: stats-контракт отдаётся целиком; урезание осталось
         # только для явно заданного вызывающим бюджета (limit>0).
         return _stats_json_payload(payload, 0)
+
+    # ── query_chat_memory topics-режим (LP-11-C, §11.5-11.6) ──────────────
+
+    @staticmethod
+    def _topics_unsupported_payload(reason: str, detail: str = "") -> str:
+        """Честный structured-отказ topics-режима (не число и не ноль).
+
+        Единица `topics`: значение неизвестно, поэтому `value=null`; причина
+        из закрытого словаря режима. Сырой текст запроса не логируется.
+        """
+        message = {
+            "invalid_arguments": "объект topics задан неверно",
+            "invalid_mode": "режим тем: catalog или topic",
+            "invalid_topic": "укажите тему: topic_key или topic_id",
+            "topic_not_found": "тема не найдена в этом чате",
+            "invalid_period": "период тем: YYYY или YYYY-MM",
+            "ambiguous_arguments":
+                "нельзя одновременно запрашивать темы и точечную статистику",
+            "db_unavailable": "база памяти недоступна",
+            "topics_unavailable": "агрегаты тем временно недоступны",
+        }.get(reason, "темы недоступны")
+        payload = {"status": "unsupported", "value": None, "unit": "topics",
+                   "reason": reason, "message": message}
+        if detail:
+            payload["scope"] = {"detail": detail}
+        return json.dumps(payload, ensure_ascii=False)
+
+    @staticmethod
+    def _topics_int(raw, default: int, low: int, high: int) -> int:
+        """Целое из аргумента с клампом в границы read API (не квота)."""
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return default
+        return max(low, min(high, value))
+
+    async def _query_chat_memory_topics(self, topics_arg: dict,
+                                        ctx: ToolContext) -> str:
+        """Topics-режим (LP-11-C): ровно `memory_topics.list_topics`/
+        `aggregate_topic` — тот же измеренный код, что read API LP-11-A.
+
+        `MetricResult` каждого ответа уходит в `ctx.metric_results`, поэтому
+        существующий numeric-гард проверяет числа темы как обычные claim'ы.
+        Никогда не бросает; raw-текст в лог не пишется (chat_id/режим).
+        """
+        from services import memory_topics as _mt
+        db = self.deps.db if self.deps.db is not None \
+            else getattr(self.deps.memory, "db", None)
+        mode = str(topics_arg.get("mode") or "catalog").strip().lower()
+        if mode not in ("catalog", "topic"):
+            return self._topics_unsupported_payload("invalid_mode", mode)
+        period = str(topics_arg.get("period") or "").strip() or None
+        if db is None:
+            return self._topics_unsupported_payload("db_unavailable")
+        try:
+            if mode == "topic":
+                raw_ref = topics_arg.get("topic")
+                if isinstance(raw_ref, bool) or raw_ref in (None, ""):
+                    return self._topics_unsupported_payload("invalid_topic")
+                text_ref = str(raw_ref).strip()
+                if text_ref.isdigit():
+                    topic_ref: int | str = int(text_ref)
+                    if topic_ref < 1:
+                        return self._topics_unsupported_payload(
+                            "invalid_topic")
+                else:
+                    topic_ref = text_ref
+                payload = await _mt.aggregate_topic(
+                    db, ctx.chat_id, topic_ref, period=period,
+                    include_links=True)
+                if payload is None:
+                    return self._topics_unsupported_payload(
+                        "topic_not_found")
+            else:
+                limit = self._topics_int(
+                    topics_arg.get("limit"), 10, 1, 100)
+                offset = self._topics_int(
+                    topics_arg.get("offset"), 0, 0, 10 ** 6)
+                payload = await _mt.list_topics(
+                    db, ctx.chat_id, period=period, limit=limit,
+                    offset=offset)
+        except ValueError as exc:
+            return self._topics_unsupported_payload(
+                "invalid_period", str(exc))
+        except Exception:
+            logger.warning(
+                "[tools] topics read failed | chat=%s | mode=%s",
+                ctx.chat_id, mode)
+            return self._topics_unsupported_payload("topics_unavailable")
+        ctx.metric_results.extend(_mt.flatten_metric_results(payload))
+        return json.dumps(_mt.jsonable(payload), ensure_ascii=False)
 
     # ── dig_into_lore (раунд 9, AGI Memory T-820, spec §3.2.1/Q6) ────────
 

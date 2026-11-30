@@ -4164,6 +4164,84 @@
   }
 }
 
+/* ══ LP-11-C (§11.5-11.6): «Темы и память» ═════════════════════════════════
+   Аддитивные стили каталога тем в существующей «Памяти». Только токены
+   проекта; серия — CSS-столбики (второй chart-библиотеки не заводим).
+   Мобильная вёрстка — flex-wrap, без горизонтального overflow. */
+.topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+}
+.topics-row {
+  border: 1px solid rgba(255, 255, 255, .06);
+  border-radius: .625rem;
+  padding: .5rem .625rem;
+  background: rgba(255, 255, 255, .02);
+}
+.topics-item {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.topics-item__head {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  flex-wrap: wrap;
+}
+.topics-item__name {
+  font-weight: 600;
+  font-size: .875rem;
+}
+.topics-item__when {
+  font-size: .6875rem;
+  color: var(--text-2, #9ca3af);
+  margin-left: auto;
+}
+.topics-item__counts {
+  font-size: .6875rem;
+  color: var(--text-2, #9ca3af);
+}
+.topics-item__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.topics-series {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-height: 30px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.topics-series__bar {
+  display: block;
+  flex: 1 1 3px;
+  min-width: 2px;
+  max-width: 10px;
+  border-radius: 2px 2px 0 0;
+  background: rgba(110, 168, 254, .55);
+}
+.topics-detail {
+  margin-top: .5rem;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  padding-top: .5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .topics-item {
+    transition: none;
+  }
+}
+
 /* ═══ ASAP 8 F4 / REV-F3 tail: gap-утилиты ═══
    Prebuilt vendor/tailwind.css отстал от разметки: классы gap-x-4/gap-y-1
    используются (index.html: спаны заголовков Embeddings/Response-панелей),

@@ -1327,6 +1327,22 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
     }
 
 
+def jsonable(value):
+    """Рекурсивно привести payload темы к JSON-совместимому виду.
+
+    `MetricResult`/кортежи остаются типизированными внутри сервиса; наружу
+    (read API и tool `query_chat_memory.topics`) уходит один и тот же
+    JSON-снимок — второго представления измерения нет.
+    """
+    if dataclasses.is_dataclass(value):
+        return jsonable(dataclasses.asdict(value))
+    if isinstance(value, dict):
+        return {key: jsonable(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [jsonable(item) for item in value]
+    return value
+
+
 def flatten_metric_results(payload: dict) -> tuple:
     """Все `MetricResult` из ответа (для NumericClaim/тестов)."""
     results: list = []
@@ -1365,5 +1381,6 @@ __all__ = [
     "reaggregate_topic",
     "aggregate_topic",
     "list_topics",
+    "jsonable",
     "flatten_metric_results",
 ]

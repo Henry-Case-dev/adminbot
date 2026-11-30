@@ -7223,7 +7223,7 @@
                    разрешённый trace) в СУЩЕСТВУЮЩЕЙ «Памяти»; suspended виден
                    и НЕ применяется; trace чужого чата сервер не отдаёт. -->
               <div v-if="currentTab && currentTab.id === 'memory_rag'
-                        && isGlobalAdmin && !workspaceModule"
+                        && !workspaceModule"
                    class="col-span-full card p-4" data-lessons>
                 <div class="flex items-center gap-2 mb-2 flex-wrap">
                   <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('history') }}</span> Опыт и уроки</div>
@@ -7527,6 +7527,230 @@
                         : (episodeCard.retrievable ? 'да' : 'нет') }}</div>
                     </div>
                   </div>
+                </template>
+              </div>
+              <!-- ═══ LP-11-C (§11.5-11.6): «Темы и память» — sibling
+                   существующего блока «Истории (эпизоды)» в «Памяти».
+                   Данные — только /api/memory/topics (LP-11-A, тот же
+                   измеренный код); второго графика/карты нет, серия —
+                   столбики на существующих токенах. unknown/partial/gap
+                   показываются словами, не нулями; субъективных оценок
+                   0–5 в контракте нет. ═══ -->
+              <div v-if="currentTab && currentTab.id === 'memory_rag'
+                        && isGlobalAdmin && !workspaceModule"
+                   class="col-span-full card p-4" data-memory-topics>
+                <div class="flex items-center gap-2 flex-wrap mb-2">
+                  <div class="text-sm font-bold"><span class="msr" aria-hidden="true">{{ iconGlyph('memory') }}</span> Темы и память</div>
+                  <span v-if="memoryTopics && memoryTopics.total_registered != null"
+                        class="badge badge-muted" data-memory-topics-total
+                        title="Всего тем зарегистрировано в каталоге чата (не только за выбранный период)">
+                    в каталоге: {{ memoryTopics.total_registered }}
+                  </span>
+                  <span v-if="memoryTopics && memoryTopics.coverage"
+                        class="badge" :class="memoryTopicsCoverageBadge(memoryTopics.coverage.status)"
+                        data-memory-topics-coverage>
+                    покрытие: {{ memoryTopicsCoverageRu(memoryTopics.coverage.status) }}
+                  </span>
+                  <span class="text-[10px] text-gray-500" data-memory-topics-stamp>
+                    {{ memoryTopicsStamp() }}
+                  </span>
+                  <button type="button" class="btn-ghost text-xs ml-auto"
+                          :disabled="memoryTopicsBusy"
+                          aria-label="Обновить темы" title="Обновить"
+                          data-memory-topics-refresh
+                          @click="loadMemoryTopics(true)">⟳</button>
+                </div>
+                <p class="text-xs text-gray-400 mb-2" data-memory-topics-explain>
+                  Измеренный каталог тем этого чата: точные счётчики, месячная серия,
+                  покрытие и ссылки на эпизоды. «Неизвестно» — это не ноль: если за
+                  период нет данных покрытия, числа не показываются.
+                </p>
+                <div v-if="activeChatId == null" class="text-xs text-gray-500"
+                     data-memory-topics-nochat>
+                  Выберите чат — темы считаются для выбранного чата.
+                </div>
+                <template v-else>
+                  <div class="flex flex-wrap items-end gap-2 mb-2 text-xs"
+                       data-memory-topics-filters>
+                    <label>Период (год или месяц):
+                      <input class="field w-32" v-model="memoryTopicsPeriodDraft"
+                             maxlength="7" placeholder="2024 или 2024-05"
+                             data-memory-topics-period
+                             @keyup.enter="applyMemoryTopicsPeriod()">
+                    </label>
+                    <button type="button" class="btn-ghost text-xs"
+                            @click="applyMemoryTopicsPeriod()">Применить</button>
+                    <button type="button" class="btn-ghost text-xs"
+                            @click="resetMemoryTopicsPeriod()">Вся история</button>
+                    <span class="text-gray-500">период: {{ memoryTopicsPeriodLabel() }}</span>
+                  </div>
+                  <div v-if="memoryTopicsBusy && !memoryTopics" class="spinner my-2"></div>
+                  <div v-else-if="memoryTopicsError" class="text-xs text-red-300"
+                       data-memory-topics-error>
+                    <template v-if="memoryTopicsError === 'period_format'">
+                      Период задан неверно: укажите год (2024) или месяц (2024-05).
+                    </template>
+                    <template v-else-if="memoryTopicsError === 'restricted'">
+                      Нет доступа к темам этого чата.
+                    </template>
+                    <template v-else>
+                      Темы недоступны: {{ memoryTopicsError }}
+                    </template>
+                  </div>
+                  <template v-else-if="memoryTopics">
+                    <div v-if="memoryTopics.total_registered"
+                         class="text-xs text-gray-500 mb-2" data-memory-topics-totals>
+                      Итоги страницы (общий эпизод/сообщение разных тем считается один раз):
+                      тем {{ memoryTopicsCountLabel(memoryTopics.totals && memoryTopics.totals.topics) }} ·
+                      эпизодов {{ memoryTopicsCountLabel(memoryTopics.totals && memoryTopics.totals.episodes) }} ·
+                      сообщений {{ memoryTopicsCountLabel(memoryTopics.totals && memoryTopics.totals.messages) }}
+                    </div>
+                    <div v-if="memoryTopics.period_status === 'unknown'"
+                         class="text-xs text-amber-300 mb-2" data-memory-topics-unknown>
+                      За период «{{ memoryTopicsPeriodLabel() }}» нет ни сообщений, ни данных
+                      покрытия — состояние неизвестно, это не «ноль тем».
+                    </div>
+                    <div v-if="(!memoryTopics.topics || !memoryTopics.topics.length)
+                              && memoryTopics.period_status !== 'unknown'"
+                         class="text-xs text-gray-500" data-memory-topics-empty>
+                      <template v-if="memoryTopics.total_registered">
+                        В выбранном периоде измеренных тем нет; всего зарегистрировано
+                        {{ memoryTopics.total_registered }}.
+                      </template>
+                      <template v-else>
+                        Темы ещё не зарегистрированы — каталог наполняется отдельной
+                        задачей; чисел нет, и это не ноль.
+                      </template>
+                    </div>
+                    <div v-else class="topics-list" data-memory-topics-list>
+                      <div v-for="t in memoryTopics.topics" :key="t.topic_id"
+                           class="topics-row">
+                        <button type="button" class="topics-item"
+                                :data-memory-topic="t.topic_key"
+                                :aria-expanded="memoryTopicsDetailKey === t.topic_id ? 'true' : 'false'"
+                                @click="openMemoryTopic(t)">
+                          <span class="topics-item__head">
+                            <span class="topics-item__name">{{ t.name || t.topic_key }}</span>
+                            <span class="badge badge-muted">{{ memoryTopicsStateRu(t.state) }}</span>
+                            <span class="badge"
+                                  :class="memoryTopicsCoverageBadge(t.coverage && t.coverage.status)">
+                              покрытие: {{ memoryTopicsCoverageRu(t.coverage && t.coverage.status) }}
+                            </span>
+                            <span class="topics-item__when">
+                              {{ fmtStoryDate(memoryTopicsWindow(t).first) }} — {{ fmtStoryDate(memoryTopicsWindow(t).last) }}
+                            </span>
+                          </span>
+                          <span class="topics-item__counts">
+                            эпизодов: {{ memoryTopicsCountLabel(t.counts && t.counts.episodes) }} ·
+                            сообщений: {{ memoryTopicsCountLabel(t.counts && t.counts.messages) }} ·
+                            участников: {{ memoryTopicsCountLabel(t.counts && t.counts.participants) }}
+                            <span class="text-gray-600"
+                                  title="Участники эпизодов, пересекающих период (семантика LP-11-A): возможен автор, писавший рядом с границей месяца.">(семантика эпизодов)</span>
+                          </span>
+                          <span v-if="t.series && t.series.length" class="topics-series"
+                                data-memory-topic-series>
+                            <span v-for="p in t.series" :key="t.topic_id + ':' + p.period"
+                                  class="topics-series__bar"
+                                  :style="{ height: memoryTopicsBarHeight(t, p) }"
+                                  :title="memoryTopicsPointTitle(p)"></span>
+                          </span>
+                          <span v-if="memoryTopicsMarkers(t).length" class="topics-item__marks">
+                            <span v-for="(m, i) in memoryTopicsMarkers(t)"
+                                  :key="t.topic_id + ':m' + i"
+                                  class="badge badge-warn" :title="m.title">{{ m.label }}</span>
+                          </span>
+                        </button>
+                        <div v-if="memoryTopicsDetailKey === t.topic_id"
+                             class="topics-detail" data-memory-topic-detail>
+                          <div v-if="memoryTopicsDetailBusy" class="text-xs text-gray-500">
+                            Загрузка карточки темы…
+                          </div>
+                          <div v-else-if="memoryTopicsDetailError" class="text-xs text-red-300">
+                            {{ memoryTopicsDetailError }}
+                          </div>
+                          <template v-else-if="memoryTopicsDetail">
+                            <div class="text-xs text-gray-300" data-memory-topic-detail-counts>
+                              эпизодов: {{ memoryTopicsCountLabel(memoryTopicsDetail.counts && memoryTopicsDetail.counts.episodes) }} ·
+                              сообщений: {{ memoryTopicsCountLabel(memoryTopicsDetail.counts && memoryTopicsDetail.counts.messages) }} ·
+                              участников: {{ memoryTopicsCountLabel(memoryTopicsDetail.counts && memoryTopicsDetail.counts.participants) }} ·
+                              активных месяцев: {{ memoryTopicsCountLabel(memoryTopicsDetail.counts && memoryTopicsDetail.counts.active_months) }}
+                              <span class="text-gray-500">· {{ fmtStoryDate(memoryTopicsWindow(memoryTopicsDetail).first) }} — {{ fmtStoryDate(memoryTopicsWindow(memoryTopicsDetail).last) }}</span>
+                            </div>
+                            <div v-if="memoryTopicsDetail.period_status === 'unknown'"
+                                 class="text-xs text-amber-300 mt-1">
+                              В выбранном периоде данных нет — числа темы не измерены.
+                            </div>
+                            <div v-if="memoryTopicsDetail.coverage && memoryTopicsDetail.coverage.gaps && memoryTopicsDetail.coverage.gaps.length"
+                                 class="text-xs text-amber-300 mt-1" data-memory-topic-gaps>
+                              Пропуски покрытия: {{ memoryTopicsDetail.coverage.gaps.join(', ') }}
+                            </div>
+                            <div v-if="memoryTopicsDetail.burst && memoryTopicsDetail.burst.measured && (memoryTopicsDetail.burst.months || []).length"
+                                 class="text-xs text-gray-400 mt-1" data-memory-topic-burst>
+                              Всплески (z ≥ {{ memoryTopicsDetail.burst.threshold }}, метод {{ memoryTopicsDetail.burst.method }}):
+                              <span v-for="m in memoryTopicsDetail.burst.months" :key="'b-' + m.period">
+                                {{ m.period }} ({{ m.messages }})</span>
+                            </div>
+                            <div v-if="memoryTopicsDetail.gaps && memoryTopicsDetail.gaps.length"
+                                 class="text-xs text-gray-400 mt-1" data-memory-topic-pauses>
+                              Паузы:
+                              <span v-for="(g, gi) in memoryTopicsDetail.gaps" :key="'g-' + gi">
+                                {{ g.from_period }}→{{ g.to_period }} ({{ g.missing_months }} мес.)</span>
+                            </div>
+                            <div v-if="memoryTopicsDetail.returns && memoryTopicsDetail.returns.length"
+                                 class="text-xs text-gray-400 mt-1">
+                              Возвраты:
+                              <span v-for="(r, ri) in memoryTopicsDetail.returns" :key="'r-' + ri">
+                                {{ r.period }}</span>
+                            </div>
+                            <div v-if="memoryTopicsDetail.links && memoryTopicsDetail.links.length"
+                                 class="mt-1 flex flex-wrap gap-1 items-center text-xs"
+                                 data-memory-topic-links>
+                              <span class="text-gray-500">Связи:</span>
+                              <template v-for="(l, li) in memoryTopicsDetail.links"
+                                        :key="'lk-' + li">
+                                <button v-if="l.episode_id"
+                                        type="button" class="btn-ghost text-[10px]"
+                                        @click.stop="openTopicEpisode(l.episode_id)">
+                                  эпизод {{ l.episode_id }}
+                                </button>
+                                <button v-else-if="l.story_id && storiesEnabled"
+                                        type="button" class="btn-ghost text-[10px]"
+                                        @click.stop="openStoriesCard(l.story_id)">
+                                  история {{ l.story_id }}
+                                </button>
+                                <span v-else-if="l.story_id"
+                                      class="mono text-gray-500">история {{ l.story_id }}</span>
+                              </template>
+                              <span v-if="memoryTopicsDetail.links_truncated"
+                                    class="text-gray-500">
+                                показано {{ memoryTopicsDetail.links.length }} из {{ memoryTopicsDetail.links_total }}
+                              </span>
+                            </div>
+                            <details class="mt-1 text-[10px] text-gray-500"
+                                     data-memory-topic-tech>
+                              <summary>Технические детали</summary>
+                              <div>topic_id: <span class="mono">{{ memoryTopicsDetail.topic_id }}</span>
+                                · ключ: <span class="mono">{{ memoryTopicsDetail.topic_key }}</span>
+                                · revision: {{ memoryTopicsDetail.revision }}</div>
+                              <div v-if="memoryTopicsDetail.metrics && memoryTopicsDetail.metrics.messages">
+                                metric_id: <span class="mono">{{ memoryTopicsDetail.metrics.messages.metric_id }}</span>
+                                · метод: {{ memoryTopicsDetail.metrics.messages.method }}
+                                · статус: {{ memoryTopicsDetail.metrics.messages.status }}
+                              </div>
+                              <div v-if="memoryTopicsDetail.message_refs && memoryTopicsDetail.message_refs.length">
+                                refs: <span class="mono">{{ memoryTopicsDetail.message_refs.slice(0, 5).join(', ') }}</span>
+                                <template v-if="memoryTopicsDetail.message_refs_total"> · всего {{ memoryTopicsDetail.message_refs_total }}</template>
+                              </div>
+                            </details>
+                          </template>
+                        </div>
+                      </div>
+                    </div>
+                    <div v-if="memoryTopics.has_more" class="text-[10px] text-gray-500 mt-2">
+                      Показаны первые {{ memoryTopics.topics.length }} тем из
+                      {{ memoryTopics.total_registered }} — уточните период или карточку темы.
+                    </div>
+                  </template>
                 </template>
               </div>
               <!-- Старая техническая таблица историй — под «Расширенный поиск»

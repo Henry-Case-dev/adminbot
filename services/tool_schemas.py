@@ -99,7 +99,13 @@ TOOL_QUERY_CHAT_MEMORY = {
                        "mentioned', 'when did it happen', 'who talked about "
                        "...', 'what was written earlier'. The result contains "
                        "the match count and a date range - answer strictly "
-                       "from it.",
+                       "from it. For topic-level questions ('what topics were "
+                       "discussed', 'most discussed topics over the year', "
+                       "'what came back after a pause') pass the additive "
+                       "`topics` object: it returns the measured topic "
+                       "catalogue with exact counts, a monthly series, "
+                       "coverage and episode links; unknown or partial "
+                       "coverage is reported as such, never as zero.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -194,6 +200,62 @@ TOOL_QUERY_CHAT_MEMORY = {
                             "default": "any",
                             "description": "Sender kind; human/bot are "
                                            "unavailable in this corpus.",
+                        },
+                    },
+                    "additionalProperties": False,
+                },
+                # LP-11-C (§11.5-11.6): аддитивный объект тем — тот же
+                # измеренный контракт LP-11-A, что и read API (canon не
+                # меняется: 18 инструментов). Без `topics` — прежнее
+                # поведение инструмента.
+                "topics": {
+                    "type": "object",
+                    "description": (
+                        "Measured topic catalogue mode for questions about "
+                        "themes, not one word: 'what topics did we discuss', "
+                        "'most discussed topics over the year', 'what "
+                        "disappeared and came back'. Returns the registered "
+                        "topics of this chat with exact counts, a monthly "
+                        "series, coverage and episode/back-links, measured "
+                        "by the same code as the admin read API. Unknown or "
+                        "partial coverage is reported honestly (no invented "
+                        "zeros, no subjective ratings)."),
+                    "properties": {
+                        "mode": {
+                            "type": "string",
+                            "enum": ["catalog", "topic"],
+                            "default": "catalog",
+                            "description": "catalog = topic list for a "
+                                           "period; topic = one topic card "
+                                           "with period series and "
+                                           "episode/message back-links.",
+                        },
+                        "period": {
+                            "type": "string",
+                            "description": "Optional YYYY or YYYY-MM; "
+                                           "omitted = all history. A period "
+                                           "with no corpus is 'unknown', "
+                                           "not zero.",
+                        },
+                        "topic": {
+                            "type": "string",
+                            "description": "Topic key or numeric topic_id "
+                                           "for mode='topic' (server "
+                                           "resolves merge redirects).",
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100,
+                            "description": "Catalogue page size (default "
+                                           "10); has_more tells whether "
+                                           "more topics exist.",
+                        },
+                        "offset": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "default": 0,
+                            "description": "Catalogue page offset.",
                         },
                     },
                     "additionalProperties": False,
