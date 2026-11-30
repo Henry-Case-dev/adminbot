@@ -175,10 +175,21 @@ def test_connection_without_key_is_listed_but_not_referenceable(monkeypatch):
     assert model_slots.collect_text_connections()[0]["has_key"] is False
     assert model_slots.connection_ref(view["id"]) not in \
         model_slots._configured_profile_catalog()
+    ref = model_slots.connection_ref(view["id"])
     with pytest.raises(ValueError, match="настроенное подключение"):
         model_slots.plan_text_task_assignment(
-            "direct.react", {"mode": "own",
-                             "primary": model_slots.connection_ref(view["id"])})
+            "direct.react", {"mode": "own", "primary": ref})
+
+    # Adding the key later makes the same connection referenceable.
+    entries, with_key = model_slots.plan_connection_update(
+        view["id"], {"api_key": "late-key-4321"})
+    _apply(values, entries)
+    assert with_key["has_key"] is True
+    assert ref in model_slots._configured_profile_catalog()
+    _apply(values, model_slots.plan_text_task_assignment(
+        "direct.react", {"mode": "own", "primary": ref}))
+    assert model_slots.resolve_task_text_profiles("direct.react")[0].model \
+        == "nokey"
 
 
 def test_connection_primary_and_reserve_resolve_into_task_chain(monkeypatch):
