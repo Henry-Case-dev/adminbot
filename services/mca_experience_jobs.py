@@ -3111,13 +3111,15 @@ class ExperienceReviewRunner:
             capability, "output_token_field", "") or "max_tokens")
         try:
             import asyncio as _asyncio
+            from services.model_slots import task_call_kwargs
             raw = await _asyncio.wait_for(
                 self._llm.generate(
                     messages, temperature=0.1, module="experience",
                     step="semantic_extract",
                     correlation_id=uuid.uuid4().hex[:16],
                     max_output_tokens=budget,
-                    output_field=output_field, role="service"),
+                    output_field=output_field,
+                    **task_call_kwargs("mca.experience")),
                 timeout=90)
             return {"state": "ok", "raw": raw, "budget": int(budget),
                     "budget_source": source, "attempt": int(attempt)}

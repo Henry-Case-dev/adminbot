@@ -1329,16 +1329,8 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                 query_chars=limits.query_chars,
                 snippet_chars=limits.snippet_chars)
             try:
-                _orch_kwargs = {"role": "service"}
-                try:
-                    from services import model_slots as _model_slots
-                    _orch_override = \
-                        _model_slots.resolve_task_override_profiles(
-                            "direct.react")
-                except Exception:      # pragma: no cover - защитная ветка
-                    _orch_override = None
-                if _orch_override:
-                    _orch_kwargs["profiles_override"] = tuple(_orch_override)
+                from services.model_slots import task_call_kwargs
+                _orch_kwargs = task_call_kwargs("direct.react")
                 raw_decision = await llm.generate(
                     messages, temperature=None, chat_id=chat_id,
                     module="direct_chat", step="orchestrator",

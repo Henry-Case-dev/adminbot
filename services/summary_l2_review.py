@@ -303,6 +303,25 @@ def resolve_l2_reviewer_slot(*, hot_get=None, settings_obj=None) -> L2Slot:
     key = _read("keys.summary_l2_reviewer_api_key",
                 "SUMMARY_L2_REVIEWER_API_KEY")
     if not (base or model or key):
+        # A reference assignment of the semantic "summary.review" task is the
+        # individual primary; `_make_llm_call` then runs the full
+        # primary → reserve → shared chain through the role transport.
+        try:
+            from services import model_slots as _slots
+            assignment = _slots._task_routes(
+                _slots._make_reader(hot_get, settings_obj)).get(
+                    "summary.review")
+            if assignment is not None:
+                primary = _slots._configured_profile_catalog(
+                    hot_get=hot_get, settings_obj=settings_obj).get(
+                        assignment["primary"])
+                if primary is not None:
+                    return L2Slot(
+                        base_url=primary.base_url, model=primary.model,
+                        api_key=primary.api_key, dedicated=False,
+                        task_managed=True)
+        except Exception:      # pragma: no cover - защитная ветка
+            pass
         return resolve_l2_slot_safe(hot_get=hot_get, settings_obj=st)
     # Частичный override добирается из L2-слота (не из глобальной модели).
     l2 = resolve_l2_slot_safe(hot_get=hot_get, settings_obj=st)

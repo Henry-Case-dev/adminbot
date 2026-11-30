@@ -1874,19 +1874,27 @@ class LoreWorker:
         return bool(ca) and ca == cb
 
     async def _worker_llm(self, role: str, messages: list[dict],
-                          temperature: float | None = None) -> str:
+                          temperature: float | None = None, *,
+                          task_id: str | None = None) -> str:
         """F3/T-1439/F8: вызов выделенной LLM роли воркера
         (`generate_worker`) с фоллбэком на `generate` (моки/старые клиенты
         без роутера). R17: ключи логирует только llm_client — здесь их нет."""
         worker_fn = getattr(self._llm, "generate_worker", None)
         if callable(worker_fn):
-            return await worker_fn(role, messages, temperature=temperature)
+            kwargs = {}
+            if task_id is not None:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(worker_fn, "task_id"):
+                    kwargs["task_id"] = task_id
+            return await worker_fn(role, messages, temperature=temperature,
+                                   **kwargs)
         return await self._llm.generate(messages, temperature=temperature,
                                         role="service")
 
     async def _dossier_llm(self, messages: list[dict]) -> str:
         """Вызов LLM воркера досье: роль background (F8/F3-T-1439)."""
-        return await self._worker_llm("background", messages, temperature=0.2)
+        return await self._worker_llm("background", messages, temperature=0.2,
+                                      task_id="lore.worker")
 
     def _format_window(self, rows, *, desc_input: bool = True) -> list[str]:
         """Строки `[%Y-%m-%d %H:%M] автор: текст` в хронологическом порядке;

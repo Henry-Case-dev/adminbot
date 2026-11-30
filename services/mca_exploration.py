@@ -1845,9 +1845,10 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
         + str(b_row.get("summary") or b_row.get("title") or "")[:400])
     classification: dict = {}
     try:
+        from services.model_slots import task_call_kwargs
         raw = await llm.generate(
             [{"role": "user", "content": prompt}], temperature=0.0,
-            chat_id=chat_id, role="service")
+            chat_id=chat_id, **task_call_kwargs("mca.exploration"))
         raw_text = raw if isinstance(raw, str) else \
             (getattr(raw, "text", "") or "")
         classification = json.loads(str(raw_text).strip().strip("`") or "{}")

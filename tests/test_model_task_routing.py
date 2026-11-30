@@ -58,12 +58,16 @@ def test_registry_has_unique_stage_ids_and_role_contract():
     # Внутренние стадии наследуют служебную группу.
     for task_id in ("direct.l1", "direct.react", "direct.history",
                     "summary.l1", "intel.history", "intel.background",
-                    "intel.reflection"):
+                    "intel.reflection", "factcheck.analysis",
+                    "checkup.research", "dream.consolidation",
+                    "mca.episodes", "memory.compress"):
         assert roles[task_id] == "service"
-    for task_id, label, group, description, role, prefix in \
+    for task_id, label, group, description, role, prefix, inherits in \
             model_slots.TEXT_TASKS:
         assert label and group and description
         assert role in {"answers", "service"}
+        assert not inherits or inherits in {task[0] for task in
+                                            model_slots.TEXT_TASKS}
         if prefix:
             keys = model_slots.legacy_task_keys(prefix)
             assert keys["base_url"] == f"models.{prefix}_base_url"
@@ -264,9 +268,26 @@ def test_plan_rejects_unknown_profile_reserve_rules_and_missing_key(
                               "reserve": "answers.primary"})
     # Стадия с собственным сохранённым подключением не принимает ссылочный
     # выбор профиля — оба способа одновременно не смешиваются.
-    with pytest.raises(ValueError, match="адрес сервера"):
+    values = _base_values({
+        "models.direct_l1_base_url": "https://old.example/v1",
+        "models.direct_l1_model_name": "old-model",
+        "keys.direct_l1_api_key": "old-key",
+    })
+    _patch_hot(monkeypatch, values)
+    with pytest.raises(ValueError, match="собственное подключение"):
         model_slots.plan_text_task_assignment(
             "direct.l1", {"mode": "own", "primary": "answers.primary"})
+    # Без сохранённого спецподключения ссылочный выбор доступен; резерв L1
+    # отклоняется, потому что ladder планировщика не имеет reserve-ноги.
+    _patch_hot(monkeypatch, _base_values())
+    entries = model_slots.plan_text_task_assignment(
+        "direct.l1", {"mode": "own", "primary": "answers.primary"})
+    assert json.loads(entries[0]["value"]) == {
+        "direct.l1": {"mode": "own", "primary": "answers.primary"}}
+    with pytest.raises(ValueError, match="резерв не поддерживается"):
+        model_slots.plan_text_task_assignment(
+            "direct.l1", {"mode": "own", "primary": "answers.primary",
+                          "reserve": "service.primary"})
     with pytest.raises(ValueError, match="неизвестная задача"):
         model_slots.plan_text_task_assignment("nope", {"mode": "inherit"})
 
@@ -340,3 +361,148 @@ def test_unknown_saved_task_ids_are_dropped(monkeypatch):
     assert model_slots.resolve_task_text_profiles("direct.writer") is not None
     assert all(task["source"] == "inherited"
                for task in model_slots.collect_text_task_routing())
+
+
+def test_role_chain_task_assignment_consumes_primary_reserve_and_shared(
+        monkeypatch):
+    values = _base_values({
+        "models.service_reserve_base_url": "https://service-fb.example/v1",
+        "models.service_reserve_model_name": "service-reserve",
+        "keys.service_reserve_api_key": "service-fb-key",
+        "models.text_task_routes": json.dumps({
+            "factcheck.analysis": {
+                "mode": "own", "primary": "answers.reserve",
+                "reserve": "service.primary"},
+        }),
+    })
+    _patch_hot(monkeypatch, values)
+
+    chain = model_slots.resolve_task_text_profiles("factcheck.analysis")
+    assert _models(chain) == ["answers-reserve", "service-main",
+                              "service-reserve", "answers-main"]
+    # Никаких дублей по identity: primary/reserve затем общая служебная цепь.
+    assert len({profile.identity for profile in chain}) == len(chain)
+    kwargs = model_slots.task_call_kwargs("factcheck.analysis")
+    assert kwargs["role"] == "service"
+    assert [profile.model for profile in kwargs["profiles_override"]] == \
+        _models(chain)
+
+
+def test_dedicated_summary_task_assignment_is_consumed_by_slot(monkeypatch):
+    from services import summary_l1_clusterizer as l1
+    from services import summary_l2_writer as l2
+
+    values = _base_values({
+        "models.text_task_routes": json.dumps({
+            "summary.l1": {"mode": "own", "primary": "answers.primary",
+                           "reserve": "service.primary"},
+            "summary.l2": {"mode": "own", "primary": "service.primary",
+                           "reserve": "answers.primary"},
+        }),
+    })
+    _patch_hot(monkeypatch, values)
+
+    slot = l1.resolve_l1_slot()
+    assert slot.task_managed is True
+    assert slot.dedicated is False
+    assert slot.model == "answers-main"
+    assert slot.base_url == "https://answers.example/v1"
+
+    slot2 = l2.resolve_l2_slot()
+    assert slot2.task_managed is True
+    assert slot2.dedicated is False
+    assert slot2.model == "service-main"
+
+    l1_chain = model_slots.resolve_task_text_profiles("summary.l1")
+    assert _models(l1_chain)[:2] == ["answers-main", "service-main"]
+    l2_chain = model_slots.resolve_task_text_profiles("summary.l2")
+    assert _models(l2_chain)[:2] == ["service-main", "answers-main"]
+
+    # Тот же выбор валидируется и планируется API-путём (одна запись routes).
+    entries = model_slots.plan_text_task_assignment(
+        "summary.l1", {"mode": "own", "primary": "answers.primary",
+                       "reserve": "service.primary"})
+    assert json.loads(entries[0]["value"])["summary.l1"] == {
+        "mode": "own", "primary": "answers.primary",
+        "reserve": "service.primary"}
+    reset = model_slots.plan_text_task_assignment("summary.l1",
+                                                  {"mode": "inherit"})
+    assert reset and reset[0]["key"] == "models.text_task_routes"
+
+
+@pytest.mark.asyncio
+async def test_dedicated_slot_assignment_reaches_role_transport(monkeypatch):
+    from services import summary_l1_clusterizer as l1
+
+    values = _base_values({
+        "models.text_task_routes": json.dumps({
+            "summary.l1": {"mode": "own", "primary": "answers.primary",
+                           "reserve": "service.primary"},
+        }),
+    })
+    _patch_hot(monkeypatch, values)
+    monkeypatch.setattr(l1, "_supervise_call", lambda *a, **k: None)
+
+    class _LLM:
+        def __init__(self):
+            self.calls = []
+
+        async def generate(self, messages, **kwargs):
+            self.calls.append(kwargs)
+            return "ok"
+
+    llm = _LLM()
+    slot = l1.resolve_l1_slot()
+    call = l1._make_llm_call(llm, slot, "run-1")
+    assert call is not None
+    await call([{"role": "user", "content": "x"}])
+    assert llm.calls[0]["role"] == "service"
+    assert [p.model for p in llm.calls[0]["profiles_override"]][:2] == \
+        ["answers-main", "service-main"]
+
+
+def test_inherited_stage_preserves_saved_background_connection(monkeypatch):
+    values = _base_values({
+        "models.intel_bg_base_url": "https://bg.example/v1",
+        "models.intel_bg_model_name": "bg-model",
+        "keys.intel_bg_api_key": "bg-key",
+    })
+    _patch_hot(monkeypatch, values)
+
+    dream = model_slots.resolve_task_text_profiles("dream.consolidation")
+    assert _models(dream)[0] == "bg-model"
+    assert model_slots.resolve_task_override_profiles(
+        "dream.consolidation") is not None
+    assert model_slots.task_call_kwargs("dream.consolidation")[
+        "profiles_override"][0].model == "bg-model"
+
+    # Своё назначение узкой стадии стоит выше унаследованного подключения.
+    values["models.text_task_routes"] = json.dumps({
+        "dream.consolidation": {"mode": "own",
+                                "primary": "answers.primary"}})
+    _patch_hot(monkeypatch, values)
+    dream = model_slots.resolve_task_text_profiles("dream.consolidation")
+    assert _models(dream)[:2] == ["answers-main", "bg-model"]
+
+
+def test_reserve_is_exposed_for_every_task_except_direct_l1(monkeypatch):
+    tasks = {task["id"]: task
+             for task in model_slots.collect_text_task_routing()}
+    assert tasks["direct.l1"]["supports_reserve"] is False
+    assert tasks["direct.l1"]["reserve_reason"]
+    for task_id, task in tasks.items():
+        if task_id == "direct.l1":
+            continue
+        assert task["supports_reserve"] is True, task_id
+
+    # Даже сохранённый ранее резерв L1 не попадает в цепочку: ladder
+    # планировщика не имеет отдельной reserve-ноги.
+    _patch_hot(monkeypatch, _base_values({
+        "models.text_task_routes": json.dumps({
+            "direct.l1": {"mode": "own", "primary": "answers.primary",
+                          "reserve": "service.primary"}}),
+    }))
+    chain = model_slots.resolve_task_text_profiles("direct.l1")
+    assert "service-main" in _models(chain)
+    assert _models(chain)[:2] == ["answers-main", "service-main"]
+    assert len([p for p in chain if p.model == "answers-main"]) == 1

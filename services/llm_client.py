@@ -2932,21 +2932,24 @@ class LLMClient:
 
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,
-                              chat_id: int | None = None) -> str:
+                              chat_id: int | None = None,
+                              task_id: str | None = None) -> str:
         """Вызов выделенной LLM роли воркера (`history` | `background` |
         `reflection`) через канонический реестр текстовых задач.
 
-        The saved dedicated connection (`models.intel_*`) keeps its priority,
-        a reference override of the same task applies next, and the effective
-        service chain (→ answers → answers reserve) is the honest fallback.
-        Пустые поля → shared service chain (главная — terminal fallback).
-        R17: ключи не логируются."""
+        ``task_id`` narrows the stage to its own registry entry (dream,
+        nostalgia, lore worker); without it the historical role → intel task
+        mapping applies. The saved dedicated connection (`models.intel_*`)
+        keeps its priority, a reference override of the same task applies
+        next, and the effective service chain (→ answers → answers reserve) is
+        the honest fallback. Пустые поля → shared service chain (главная —
+        terminal fallback). R17: ключи не логируются."""
         from services.model_slots import resolve_task_text_profiles
 
         slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
         if slug is None:
             raise ValueError(f"unknown worker role: {role!r}")
-        task_id = self._WORKER_TASKS[slug]
+        task_id = task_id or self._WORKER_TASKS[slug]
         profiles = resolve_task_text_profiles(task_id)
         completion = await self._generate_role_with_metadata(
             "service", messages, temperature=temperature, chat_id=chat_id,

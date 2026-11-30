@@ -1429,14 +1429,24 @@ class DreamWorker:
         return "distilled", tokens, False
 
     async def _worker_llm(self, role: str, messages: list,
-                          temperature: float | None = None):
+                          temperature: float | None = None, *,
+                          task_id: str | None = None):
         """F3/T-1439 (spec §5): выделенная LLM роли воркера через
         `generate_worker` с фоллбэком на `generate` (моки/старые клиенты
         без роутера). Пустые ключи/ошибка dedicated → фоллбэк на основную
-        модель выполняется самим llm_client (нулевой регресс)."""
+        модель выполняется самим llm_client (нулевой регресс).
+
+        ``task_id`` — узкая стадия единого реестра (dream.consolidation);
+        старый role-маппинг остаётся фоллбэком для узких клиентов."""
         worker_fn = getattr(self.llm, "generate_worker", None)
         if callable(worker_fn):
-            return await worker_fn(role, messages, temperature=temperature)
+            kwargs = {}
+            if task_id is not None:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(worker_fn, "task_id"):
+                    kwargs["task_id"] = task_id
+            return await worker_fn(role, messages, temperature=temperature,
+                                   **kwargs)
         return await self.llm.generate(messages, temperature=temperature,
                                        role="service")
 
@@ -1447,7 +1457,8 @@ class DreamWorker:
         max(1, len/4))."""
         try:
             raw = await self._worker_llm("background", messages,
-                                         temperature=0.3)
+                                         temperature=0.3,
+                                         task_id="dream.consolidation")
         except Exception as exc:
             logger.warning("[dream] LLM call failed — cluster error | "
                            "error=%s", exc)

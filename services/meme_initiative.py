@@ -4099,6 +4099,12 @@ async def _default_summarize(llm, rows, system_prompt: str, *,
     generate = getattr(llm, "generate", None) if llm is not None else None
     if generate is None:
         raise RuntimeError("summarizer_unavailable")
+    from services.model_slots import accepts_kwarg, task_call_kwargs
+    _summary_kwargs = task_call_kwargs("meme.summary")
+    if not accepts_kwarg(generate, "role"):
+        _summary_kwargs.pop("role", None)
+    if not accepts_kwarg(generate, "profiles_override"):
+        _summary_kwargs.pop("profiles_override", None)
     effective_model = str(getattr(llm, "_chat_model", "") or "")
     if model and effective_model and model != effective_model:
         # Осознанно: отдельного клиента под выжимку не создаём, поэтому
@@ -4132,7 +4138,8 @@ async def _default_summarize(llm, rows, system_prompt: str, *,
                  chat_id=int(chat_id) if chat_id is not None else None,
                  module="initiative", step="meme_summary",
                  correlation_id=str(correlation_id or
-                                    uuid.uuid4().hex[:16])),
+                                    uuid.uuid4().hex[:16]),
+                 **(_summary_kwargs)),
         timeout=SUMMARY_TIMEOUT_SECONDS)
     return str(raw or "").strip()
 
@@ -4379,6 +4386,12 @@ async def _default_joke(llm, summary: str, *, instruction: str,
     generate = getattr(llm, "generate", None) if llm is not None else None
     if generate is None:
         raise RuntimeError("joke_client_unavailable")
+    from services.model_slots import accepts_kwarg, task_call_kwargs
+    _joke_kwargs = task_call_kwargs("meme.joke")
+    if not accepts_kwarg(generate, "role"):
+        _joke_kwargs.pop("role", None)
+    if not accepts_kwarg(generate, "profiles_override"):
+        _joke_kwargs.pop("profiles_override", None)
     body = str(summary or "").strip()
     system, speech = await _joke_system_prompt(
         chat_id, instruction=instruction, base_source=base_source,
@@ -4392,7 +4405,8 @@ async def _default_joke(llm, summary: str, *, instruction: str,
                  chat_id=int(chat_id) if chat_id is not None else None,
                  module="initiative", step="meme_joke",
                  correlation_id=str(correlation_id or
-                                    uuid.uuid4().hex[:16])),
+                                    uuid.uuid4().hex[:16]),
+                 **(_joke_kwargs)),
         timeout=JOKE_TIMEOUT_SECONDS)
     return str(raw or "").strip(), speech
 

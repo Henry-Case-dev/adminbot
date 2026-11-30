@@ -51,6 +51,18 @@ def _const(node):
     return node.value if isinstance(node, ast.Constant) else None
 
 
+def _task_kwarg(call: ast.Call):
+    for kw in call.keywords:
+        if kw.arg is not None:
+            continue
+        value = kw.value
+        if isinstance(value, ast.Call) and \
+                getattr(value.func, "id", "") == "task_call_kwargs" and \
+                value.args:
+            return _const(value.args[0])
+    return None
+
+
 def _calls(method: str, callee: str) -> list:
     return [node for node in ast.walk(_method(method))
             if isinstance(node, ast.Call) and _call_name(node) == callee]
@@ -61,25 +73,29 @@ def test_four_factcheck_call_sites_pass_required_role():
     stage2 = [call for call in _calls("_check_claim_two_call", "generate")
               if _const(_kwarg(call, "step")) == "stage2"]
     assert len(stage2) == 1, "stage2-вызов фактчека не найден"
-    assert _const(_kwarg(stage2[0], "role")) == "service"
+    assert _const(_kwarg(stage2[0], "role")) == "service" or \
+        _task_kwarg(stage2[0]) == "factcheck.analysis"
 
     # Tool-раунды анализа → служебная группа.
     tool_calls = _calls("_invoke_llm", "chat_with_tools")
     assert len(tool_calls) == 1, "tool-вызов фактчека не найден"
-    assert _const(_kwarg(tool_calls[0], "role")) == "service"
+    assert _const(_kwarg(tool_calls[0], "role")) == "service" or \
+        _task_kwarg(tool_calls[0]) == "factcheck.analysis"
 
     # Внутренний plain-вызов аналитика → служебная группа.
     plain = [call for call in _calls("_invoke_llm", "generate")
              if isinstance(_kwarg(call, "step"), ast.Name)
              and _kwarg(call, "step").id == "step"]
     assert len(plain) == 1, "plain-вызов аналитика не найден"
-    assert _const(_kwarg(plain[0], "role")) == "service"
+    assert _const(_kwarg(plain[0], "role")) == "service" or \
+        _task_kwarg(plain[0]) == "factcheck.analysis"
 
     # Финальная пользовательская вербализация → основная группа.
     temporal = [call for call in _calls("_temporal_verbalize", "generate")
                 if _const(_kwarg(call, "step")) == "temporal_verbalize"]
     assert len(temporal) == 1, "temporal_verbalize-вызов не найден"
-    assert _const(_kwarg(temporal[0], "role")) == "answers"
+    assert _const(_kwarg(temporal[0], "role")) == "answers" or \
+        _task_kwarg(temporal[0]) == "factcheck.verbalize"
 
 
 # ── Функциональное подтверждение: роль реально уходит в транспорт ──────────

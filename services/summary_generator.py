@@ -4107,15 +4107,19 @@ class SummaryGenerator:
         потолок ≤4 HTTP, watchdog, provider-fallback с capacity re-plan);
         OFF → прежний канал ``llm.generate`` байт-в-бит."""
         from services import summary_llm_supervisor as _sup
+        from services.model_slots import resolve_task_override_profiles
         if _sup.supervisor_enabled():
             content, _usage = await _sup.execute_supervised(
                 self.llm, messages=messages, operation="legacy",
                 correlation_id=correlation_id, chat_id=chat_id,
-                module="summary", step=step)
+                module="summary", step=step,
+                profiles=resolve_task_override_profiles("summary.legacy"))
             return content
+        from services.model_slots import task_call_kwargs
         return await self.llm.generate(messages, module="summary", step=step,
                                        correlation_id=correlation_id,
-                                       chat_id=chat_id, role="answers")
+                                       chat_id=chat_id,
+                                       **task_call_kwargs("summary.legacy"))
 
     async def _llm_generate(self, payload: list[dict], chat_id: int, *,
                             correlation_id: str | None = None,

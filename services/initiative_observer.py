@@ -2812,13 +2812,16 @@ class InitiativeObserverRunner:
                     messages, _obs_snap, phase=_cclock.PHASE_PLAN)
             except Exception:      # pragma: no cover - fail-open honest
                 pass
+            from services.model_slots import task_call_kwargs
             raw = await asyncio.wait_for(
                 self._llm.generate(messages, temperature=0.2,
                                    chat_id=chat_id, module="initiative",
                                    step="skipped_digest",
                                     correlation_id=self._child_run_id(chat_id,
                                                                       "digest"),
-                                    max_output_tokens=220, role="service"),
+                                    max_output_tokens=220,
+                                    **task_call_kwargs(
+                                        "initiative.observer")),
                 timeout=30)
             summary = " ".join(str(raw or "").split())[:500]
             if not summary:
@@ -2972,13 +2975,16 @@ class InitiativeObserverRunner:
         except Exception:      # pragma: no cover - fail-open honest
             pass
         try:
+            from services.model_slots import task_call_kwargs
             raw = await asyncio.wait_for(
                 self._llm.generate(messages, temperature=0.2,
                                    chat_id=chat_id, module="initiative",
                                    step="opportunity_eval",
                                     correlation_id=self._child_run_id(chat_id,
                                                                      "eval"),
-                                    max_output_tokens=300, role="service"),
+                                    max_output_tokens=300,
+                                    **task_call_kwargs(
+                                        "initiative.observer")),
                 timeout=45)
         except Exception:
             logger.warning("[b01] opportunity eval failed | chat=%s",

@@ -460,13 +460,14 @@ async def evaluate_candidates(*, candidates: Sequence[str], chat_id: int = 0,
     picked = items[:CANDIDATE_EVAL_MAX_CANDIDATES]
     try:
         import asyncio as _asyncio
+        from services.model_slots import task_call_kwargs
         prompt = ("Выбери вариант с причинной связностью и уместностью, без "
                   "оценки частоты мата.\n" + "\n---\n".join(picked))
         await _asyncio.wait_for(
             llm.generate([{"role": "user", "content": prompt}],
                          temperature=0.0, module="humor",
                          step="candidate_eval", max_output_tokens=64,
-                         role="service"),
+                         **task_call_kwargs("mca.humor")),
             timeout=CANDIDATE_EVAL_TIMEOUT_S)
     except Exception:
         logger.warning("[humor] candidate eval failed (ignored)", exc_info=True)

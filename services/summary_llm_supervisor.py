@@ -746,7 +746,7 @@ def _reserve_for_operation(operation: str) -> int:
 async def execute_supervised(llm, *, messages, operation: str,
                              correlation_id=None, chat_id=None,
                              module: str | None = None, step: str | None = None,
-                             slot=None) -> tuple[str, dict | None]:
+                             slot=None, profiles=None) -> tuple[str, dict | None]:
     """Исполнить ОДИН логический LLM-вызов Summary-пайплайна под
     supervisor'ом (attempt-потолок ≤4 HTTP; watchdog; fallback-решение
     с capacity re-plan; R17-safe события).
@@ -761,7 +761,8 @@ async def execute_supervised(llm, *, messages, operation: str,
     mode = select_execution_mode(caps)
     role = "service" if str(operation).lower() == "l1" else "answers"
     try:
-        role_profiles = tuple(llm._text_role_profiles(role))
+        role_profiles = (tuple(profiles) if profiles
+                         else tuple(llm._text_role_profiles(role)))
     except Exception:
         role_profiles = ()
     dedicated = slot is not None and bool(getattr(slot, "dedicated", False))
@@ -1124,14 +1125,16 @@ def recent_states() -> list[dict]:
 
 def make_wrapped(llm, slot, correlation_id, *, operation: str,
                  module: str | None = None, step: str | None = None,
-                 chat_id=None):
+                 chat_id=None, profiles=None):
     """Вернуть supervised-callable с контрактом ``call(messages) -> str |
     (str, usage)`` — либо None (supervisor OFF → прежний канал байт-в-бит).
 
     Точка интеграции — существующие ``_make_llm_call`` (кластеризатор/
     writer/reviewer/revision) и ``_llm_generate``/narrator генератора.
     ``chat_id`` — аддитивный проброс из контекста прогона: нужен для
-    наблюдаемости часов (UR-26.7) на dedicated/stream ногах."""
+    наблюдаемости часов (UR-26.7) на dedicated/stream ногах.
+    ``profiles`` — индивидуальная цепочка задачи из единого реестра
+    (primary → reserve → shared); None → прежняя групповая цепочка roles."""
     if not supervisor_enabled():
         return None
 
@@ -1141,7 +1144,7 @@ def make_wrapped(llm, slot, correlation_id, *, operation: str,
             correlation_id=correlation_id,
             chat_id=chat_id,
             module=module, step=step,
-            slot=slot)
+            slot=slot, profiles=profiles)
 
     return _call
 

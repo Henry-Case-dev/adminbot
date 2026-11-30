@@ -1248,12 +1248,13 @@ class MemoryMaintenanceService:
         source_tokens = {token for text in texts
                          for token in _TOKEN_RE.findall(text.lower())}
         try:
+            from services.model_slots import task_call_kwargs
             raw = await self.llm.generate([
                 {"role": "system", "content": COMPRESS_PROMPT},
                 {"role": "user", "content":
                     "слей эти факты в один, ничего не потеряй:\n"
                          + "\n".join(f"- {t}" for t in texts)}],
-                    role="service")
+                    **task_call_kwargs("memory.merge"))
         except LLMError as exc:
             logger.warning("episode merge: LLM failed — cluster skipped | error=%s", exc)
             return None

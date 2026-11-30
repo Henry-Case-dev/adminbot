@@ -173,40 +173,124 @@ def collect_text_routing() -> dict:
 
 
 # ── MODEL-ROUTING-UX-01 §0.2–0.4: individual text-task registry ─────────────
-# One canonical registry of real text stages. ``role`` is the group the task
-# inherits when it has no individual setting; ``legacy`` names an existing
-# saved specialized connection (empty for stages that only inherit or
-# reference an already configured profile). The tuple is shared by the
-# runtime resolver, the read API and the Models & Connections editor — there
-# is no second resolver.
+# One canonical registry of real text stages. Every entry has a real runtime
+# call site (tests/test_model_routing_call_sites.py scans the AST). Fields:
+#   id, label, group, description, role (shared group when inherited),
+#   legacy (existing saved connection prefix), inherits (semantic parent task).
+# ``inherits`` keeps previously shared saved connections truthful: a dream
+# consolidation still uses the saved background connection until the owner
+# assigns the narrower task. The tuple is shared by the runtime resolver, the
+# read API and the Models & Connections editor — there is no second resolver.
 TEXT_TASKS = (
+    # Answers and planning
     ("direct.l1", "Планировщик ответа (L1)", "Ответы и планирование",
      "Планирует ответ и принимает решение reply/react/silent.", "service",
-     "direct_l1"),
+     "direct_l1", ""),
     ("direct.react", "Анализ инструментов и результатов", "Фактчек и инструменты",
-     "Выбирает и проверяет шаги инструментов перед ответом.", "service", ""),
+     "Выбирает и проверяет шаги инструментов перед ответом.", "service", "", ""),
     ("direct.history", "Историческая память", "Память и развитие",
-     "Выделяет факты из истории диалога.", "service", ""),
+     "Выделяет факты из истории диалога.", "service", "", ""),
     ("direct.writer", "Финальный ответ (Writer)", "Ответы и планирование",
-     "Формирует итоговый текст для пользователя.", "answers", ""),
+     "Формирует итоговый текст для пользователя.", "answers", "", ""),
+    # Summaries and content
     ("summary.l1", "Кластеризатор сводки (L1)", "Сводки и контент",
-     "Группирует сообщения и извлекает факты.", "service", "summary_l1"),
+     "Группирует сообщения и извлекает факты.", "service", "summary_l1", ""),
     ("summary.l2", "Финальная сводка (L2)", "Сводки и контент",
-     "Формирует итоговый текст сводки.", "answers", "summary_l2"),
+     "Формирует итоговый текст сводки.", "answers", "summary_l2", ""),
+    ("summary.review", "Проверка сводки (Reviewer)", "Сводки и контент",
+     "Проверяет и при необходимости правит итоговую сводку.",
+     "answers", "summary_l2_reviewer", "summary.l2"),
+    ("summary.legacy", "Сводка: прежний контур", "Сводки и контент",
+     "Формирует сводку в Legacy-контуре без нового Writer.", "answers", "", ""),
+    ("lore.compile", "Компилятор лора", "Сводки и контент",
+     "Пишет историю и лор чата.", "answers", "", ""),
+    ("web.summary", "Пересказ веб-страницы", "Сводки и контент",
+     "Готовит пересказ найденной страницы.", "answers", "", ""),
+    ("youtube.summary", "Пересказ видео", "Сводки и контент",
+     "Готовит пересказ субтитров или локального видео.", "answers", "", ""),
+    # Fact-check and tools
+    ("factcheck.analysis", "Фактчек: анализ", "Фактчек и инструменты",
+     "Разбирает утверждение, ищет доказательства и строит вердикт.",
+     "service", "", ""),
+    ("factcheck.verbalize", "Фактчек: ответ пользователю", "Фактчек и инструменты",
+     "Формулирует итоговый ответ фактчека.", "answers", "", ""),
+    ("checkup.research", "Чекап и самодиагностика", "Фактчек и инструменты",
+     "Исследует состояние системы и отвечает отчётом.", "service", "", ""),
+    ("search.digest", "Смарт-поиск: ответ", "Фактчек и инструменты",
+     "Формирует ответ по результатам поиска.", "answers", "", ""),
+    ("search.rerank", "Смарт-поиск: переранжирование", "Фактчек и инструменты",
+     "Отбирает и упорядочивает результаты поиска.", "service", "", ""),
+    # Memory and development
     ("intel.history", "Вехи и лор", "Память и развитие",
-     "Обрабатывает историческую память.", "service", "intel_history"),
+     "Обрабатывает историческую память.", "service", "intel_history", ""),
     ("intel.background", "Фоновые проверки", "Память и развитие",
-     "Оценка важности и анти-клише в фоне.", "service", "intel_bg"),
+     "Оценка важности и анти-клише в фоне.", "service", "intel_bg", ""),
     ("intel.reflection", "Саморефлексия", "Память и развитие",
-     "Извлекает и обновляет модель опыта.", "service", "intel_reflection"),
+     "Извлекает и обновляет модель опыта.", "service", "intel_reflection", ""),
+    ("dream.consolidation", "Ночное осмысление (dream)", "Память и развитие",
+     "Синтезирует сон и консолидирует опыт.", "service", "",
+     "intel.background"),
+    ("nostalgia", "Ностальгия", "Память и развитие",
+     "Подбирает и формулирует ностальгические воспоминания.", "service", "",
+     "intel.background"),
+    ("lore.worker", "Фоновый работник лора", "Память и развитие",
+     "Обновляет досье и фоновые сведения лора.", "service", "",
+     "intel.background"),
+    ("memory.compress", "Память: сжатие", "Память и развитие",
+     "Сжимает сообщения и сводки в компактные факты.", "service", "", ""),
+    ("memory.facts", "Память: извлечение фактов", "Память и развитие",
+     "Извлекает факты из текста для долговременной памяти.", "service", "", ""),
+    ("memory.merge", "Память: слияние фактов", "Память и развитие",
+     "Объединяет близкие факты без потери смысла.", "service", "", ""),
+    ("memory.rerank", "Память: переранжирование", "Память и развитие",
+     "Отбирает релевантные факты для ответа.", "service", "", ""),
+    ("memory.graph", "Память: граф связей", "Память и развитие",
+     "Извлекает связи и триплеты для графа памяти.", "service", "", ""),
+    # Initiative and behavior
+    ("initiative.observer", "Наблюдатель инициативы", "Инициатива и поведение",
+     "Оценивает упущенные темы и уместность инициативы.", "service", "", ""),
+    ("mca.episodes", "Истории: эпизоды", "Память и развитие",
+     "Извлекает и подтверждает эпизоды разговоров.", "service", "", ""),
+    ("mca.experience", "Истории: опыт", "Память и развитие",
+     "Извлекает семантический опыт из истории.", "service", "", ""),
+    ("mca.exploration", "Истории: связи", "Память и развитие",
+     "Классифицирует связи между историями.", "service", "", ""),
+    ("mca.humor", "Юмор: оценка и классификация", "Инициатива и поведение",
+     "Оценивает кандидатов и классифицирует юмористические окна.",
+     "service", "", ""),
+    ("meme.summary", "Мем: выжимка", "Инициатива и поведение",
+     "Сжимает окно сообщений в основу для мема.", "service", "", ""),
+    ("meme.joke", "Мем: шутка", "Инициатива и поведение",
+     "Пишет текст мема или прикола.", "answers", "", ""),
 )
 
 _TEXT_TASK_BY_ID = {task[0]: task for task in TEXT_TASKS}
-# Tasks whose runtime consumes the full individual chain (primary → reserve →
-# shared). Tasks with a dedicated slot resolver (L1/Summary/workers) have no
-# separate individual reserve: their chain continues with the shared group.
+
+
+def _validate_task_inheritance() -> None:
+    for task in TEXT_TASKS:
+        seen = {task[0]}
+        parent = task[6]
+        while parent:
+            if parent in seen or parent not in _TEXT_TASK_BY_ID:
+                raise RuntimeError(f"invalid text task inheritance: {task[0]}")
+            seen.add(parent)
+            parent = _TEXT_TASK_BY_ID[parent][6]
+
+
+_validate_task_inheritance()
+
+# Direct L1 has its own dedicated ladder with a bounded attempt budget
+# (dedicated leg → provider fallback). A second task-reserve leg would change
+# that documented budget, so the reference editor does not offer a reserve for
+# it. Every other task runs through the role-chain transport, which already
+# consumes primary → reserve → shared.
+_NO_RESERVE_REASONS = {
+    "direct.l1": ("У планировщика L1 собственный ladder попыток; "
+                  "резерв задаётся его отдельным подключением."),
+}
 _RESERVE_TASKS = frozenset(
-    {"direct.react", "direct.history", "direct.writer"})
+    task[0] for task in TEXT_TASKS if task[0] not in _NO_RESERVE_REASONS)
 # One internal config value stores reference-only per-task assignments. It is
 # not part of the editable catalog surface: the registry endpoint validates
 # and writes it, so there is a single writer and no raw JSON editing.
@@ -331,6 +415,24 @@ def _known_profile_ids() -> set:
     return ids
 
 
+def accepts_kwarg(fn, name: str) -> bool:
+    """True when a callable accepts ``name`` (explicitly or via **kwargs).
+
+    Existing test doubles and legacy adapters have narrow signatures; the
+    registry must not break them while the real LLMClient gains task routing.
+    """
+    import inspect
+
+    try:
+        parameters = inspect.signature(fn).parameters
+    except (TypeError, ValueError):      # pragma: no cover - builtins/partials
+        return False
+    if name in parameters:
+        return True
+    return any(parameter.kind is inspect.Parameter.VAR_KEYWORD
+               for parameter in parameters.values())
+
+
 def validate_text_task_assignment(value, *, profile_catalog=None,
                                   require_configured: bool = True):
     """Validate a safe reference-only override.
@@ -405,8 +507,9 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
     """Effective immutable chain of one task: individual → shared group.
 
     ``legacy`` saved connections keep their existing priority; a reference
-    override is the other individual form; otherwise the task inherits the
-    shared role chain (service → service reserve → answers → answers reserve).
+    override is the other individual form; otherwise the task inherits its
+    semantic parent (e.g. dream → intel.background) and finally the shared
+    role chain (service → service reserve → answers → answers reserve).
     """
     task = _TEXT_TASK_BY_ID.get(task_id)
     if task is None:
@@ -415,9 +518,14 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
     read = _make_reader(hot_get, settings_obj)
     shared = resolve_text_profiles(hot_get=hot_get,
                                    settings_obj=settings_obj)[role]
+    per_task_reserve = task_id in _RESERVE_TASKS
+    parent = task[6]
+    inherited = (resolve_task_text_profiles(
+        parent, role, hot_get=hot_get, settings_obj=settings_obj)
+        if parent else tuple(shared))
     legacy = _legacy_task_profile(task_id, read)
     if legacy is not None and legacy.configured:
-        return _append_unique((legacy,), shared)
+        return _append_unique((legacy,), inherited)
     assignment = _task_routes(read).get(task_id)
     if assignment is not None:
         catalog = _configured_profile_catalog(hot_get=hot_get,
@@ -425,11 +533,30 @@ def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
         primary = catalog.get(assignment["primary"])
         if primary is not None:
             selected = [primary]
-            reserve = catalog.get(assignment.get("reserve") or "")
-            if reserve is not None:
-                selected.append(reserve)
-            return _append_unique(selected, shared)
-    return tuple(shared)
+            if per_task_reserve:
+                reserve = catalog.get(assignment.get("reserve") or "")
+                if reserve is not None:
+                    selected.append(reserve)
+            return _append_unique(selected, inherited)
+    return inherited
+
+
+def task_call_kwargs(task_id: str, *, role: str | None = None) -> dict:
+    """Role plus the optional individual chain for one real text call site.
+
+    Used by every runtime consumer of the registry. ``profiles_override`` is
+    present only when the task actually has an individual assignment (or an
+    inherited saved connection), so callers without one keep the previous
+    group-only transport byte for byte.
+    """
+    task = _TEXT_TASK_BY_ID.get(task_id)
+    if task is None:
+        raise ValueError("unknown text task")
+    kwargs = {"role": role or task[4]}
+    override = resolve_task_override_profiles(task_id)
+    if override:
+        kwargs["profiles_override"] = tuple(override)
+    return kwargs
 
 
 def resolve_task_override_profiles(task_id: str, *, hot_get=None,
@@ -451,15 +578,21 @@ def _task_assignment_view(read, task_id, prefix) -> dict | None:
     if not prefix:
         return None
     keys = legacy_task_keys(prefix)
+    values = {field: read(keys[field])
+              for field in ("base_url", "model", "secret", "display_name")}
+    if not any(values.values()):
+        # Nothing saved as a specialized connection: the editor offers the
+        # reference form (primary/reserve) instead of empty legacy fields.
+        return None
     legacy = _legacy_task_profile(task_id, read)
-    own_secret = read(keys["secret"])
+    own_secret = values["secret"]
     effective_secret = bool(legacy and legacy.api_key)
     return {
         "available": True,
         "configured": bool(legacy and legacy.configured),
-        "base_url": read(keys["base_url"]),
-        "model": read(keys["model"]),
-        "display_name": read(keys["display_name"]),
+        "base_url": values["base_url"],
+        "model": values["model"],
+        "display_name": values["display_name"],
         "secret_configured": effective_secret,
         "secret_last4": (str(legacy.api_key)[-4:]
                          if effective_secret else ""),
@@ -479,7 +612,8 @@ def collect_text_task_routing() -> list:
     except Exception:      # pragma: no cover - защитная ветка
         roles = {}
     tasks = []
-    for (task_id, label, group, description, role_id, prefix) in TEXT_TASKS:
+    for (task_id, label, group, description, role_id, prefix,
+         inherits) in TEXT_TASKS:
         assignment = routes.get(task_id)
         legacy = _legacy_task_profile(task_id, read)
         legacy_configured = bool(legacy and legacy.configured)
@@ -489,6 +623,17 @@ def collect_text_task_routing() -> list:
             source = "legacy"
         else:
             source = "inherited"
+        parent = _TEXT_TASK_BY_ID.get(inherits) if inherits else None
+        if source == "inherited" and parent is not None:
+            source_label = f"Наследует: {parent[1]}"
+        else:
+            source_label = {
+                "own": "Своя модель",
+                "legacy": "Своё подключение",
+                "inherited": ("Наследует основную модель"
+                              if role_id == "answers"
+                              else "Наследует служебную модель"),
+            }[source]
         role = roles.get(role_id) or {}
         choices = [
             {"id": profile_id, **_profile_view(profile)}
@@ -503,18 +648,16 @@ def collect_text_task_routing() -> list:
             "role": role_id,
             "role_label": ("Основная модель" if role_id == "answers"
                            else "Служебная модель"),
+            "inherits": inherits,
             "source": source,
-            "source_label": {
-                "own": "Своя модель",
-                "legacy": "Своё подключение",
-                "inherited": ("Наследует основную модель"
-                              if role_id == "answers"
-                              else "Наследует служебную модель"),
-            }[source],
+            "source_label": source_label,
             "assignment": assignment,
-            "inherited_label": ("основную модель" if role_id == "answers"
-                                else "служебную модель"),
+            "inherited_label": (f"«{parent[1]}»" if parent is not None
+                                else ("основную модель"
+                                      if role_id == "answers"
+                                      else "служебную модель")),
             "supports_reserve": task_id in _RESERVE_TASKS,
+            "reserve_reason": _NO_RESERVE_REASONS.get(task_id, ""),
             "legacy": _task_assignment_view(read, task_id, prefix),
             "chain": [_profile_view(profile)
                       for profile in resolve_task_text_profiles(
@@ -575,27 +718,35 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
         model = str(payload.get("model") or "").strip()
         secret = str(payload.get("secret") or "").strip()
         display_name = str(payload.get("display_name") or "").strip()
-        if not base or not model:
-            raise ValueError("укажите адрес сервера и модель")
-        current = _legacy_task_profile(task_id, read)
-        if not secret and not (current and current.api_key):
-            raise ValueError("укажите ключ подключения")
-        if str(payload.get("primary") or "").strip() or \
-                str(payload.get("reserve") or "").strip():
-            raise ValueError("у этой задачи собственное подключение")
         keys = legacy_task_keys(prefix)
-        if read(keys["base_url"]) != base:
-            entries.append(_route_write(keys["base_url"], base))
-        if read(keys["model"]) != model:
-            entries.append(_route_write(keys["model"], model))
-        if read(keys["display_name"]) != display_name:
-            entries.append(_route_write(keys["display_name"], display_name))
-        if secret:
-            entries.append(_route_write(keys["secret"], secret))
-        if task_id in routes:
-            routes.pop(task_id, None)
-            _store_routes(routes)
-        return entries
+        has_legacy = any(read(keys[field]) for field in
+                         ("base_url", "model", "secret"))
+        wants_reference = bool(str(payload.get("primary") or "").strip()
+                               or str(payload.get("reserve") or "").strip())
+        if wants_reference:
+            if has_legacy:
+                raise ValueError("у этой задачи собственное подключение")
+            # No saved specialized connection yet: the reference form is
+            # available and the runtime slot follows the assigned primary.
+        else:
+            if not base or not model:
+                raise ValueError("укажите адрес сервера и модель")
+            current = _legacy_task_profile(task_id, read)
+            if not secret and not (current and current.api_key):
+                raise ValueError("укажите ключ подключения")
+            if read(keys["base_url"]) != base:
+                entries.append(_route_write(keys["base_url"], base))
+            if read(keys["model"]) != model:
+                entries.append(_route_write(keys["model"], model))
+            if read(keys["display_name"]) != display_name:
+                entries.append(_route_write(keys["display_name"],
+                                            display_name))
+            if secret:
+                entries.append(_route_write(keys["secret"], secret))
+            if task_id in routes:
+                routes.pop(task_id, None)
+                _store_routes(routes)
+            return entries
 
     if str(payload.get("base_url") or "").strip() or \
             str(payload.get("secret") or "").strip():
@@ -607,6 +758,8 @@ def plan_text_task_assignment(task_id: str, payload: dict) -> list:
         raise ValueError("выберите настроенное подключение")
     if reserve and reserve not in catalog:
         raise ValueError("резервное подключение не настроено")
+    if reserve and task_id not in _RESERVE_TASKS:
+        raise ValueError("для этой задачи резерв не поддерживается")
     if reserve and reserve == primary:
         raise ValueError("основное и резервное подключения должны различаться")
     assignment = {"mode": "own", "primary": primary}
@@ -839,6 +992,7 @@ def _react_metrics() -> dict:
 __all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
            "resolve_text_profiles", "TEXT_TASKS", "collect_text_task_routing",
            "resolve_task_text_profiles", "resolve_task_override_profiles",
+           "task_call_kwargs", "accepts_kwarg",
            "text_task_config_key", "validate_text_task_assignment",
            "plan_text_task_assignment", "plan_text_role_reset",
            "legacy_task_keys", "same_endpoint", "_make_reader"]

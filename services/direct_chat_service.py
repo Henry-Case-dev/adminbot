@@ -7175,17 +7175,8 @@ class DirectChatService:
                         # Stage decision (reply/react/silent) belongs to the L1
                         # planner assignment: an individual L1 connection also
                         # governs this short decision call.
-                        try:
-                            from services import model_slots as _model_slots
-                            _react_override = \
-                                _model_slots.resolve_task_override_profiles(
-                                    "direct.l1")
-                        except Exception:      # pragma: no cover
-                            _react_override = None
-                        _react_kwargs = {"role": "service"}
-                        if _react_override:
-                            _react_kwargs["profiles_override"] = tuple(
-                                _react_override)
+                        from services.model_slots import task_call_kwargs
+                        _react_kwargs = task_call_kwargs("direct.l1")
                         if callable(_meta_react):
                             _react_completion = await _meta_react(
                                 self.llm,
@@ -7344,13 +7335,8 @@ class DirectChatService:
                     # MODEL-ROUTING-UX-01 §0.2: the answer-forming stages below
                     # (L1 tool phase → L2 Writer; legacy single/tool call) use
                     # the individual Writer assignment when one is configured.
-                    from services import model_slots as _model_slots
-                    try:
-                        _writer_override = \
-                            _model_slots.resolve_task_override_profiles(
-                                "direct.writer")
-                    except Exception:      # pragma: no cover
-                        _writer_override = None
+                    from services.model_slots import task_call_kwargs
+                    _writer_kwargs = task_call_kwargs("direct.writer")
                     if direct_l1_on:
                         # §3.4 (review-fix 5, reviewer BLOCKER-1): tool-фаза
                         # исполняется ВСЕГДА. Reuse отменяет только СЕТЕВЫЕ
@@ -7437,10 +7423,7 @@ class DirectChatService:
                         # This legacy (non-L1) single call IS the user-facing
                         # Writer stage: it publishes the answer, so it uses
                         # the Answers group, never the service group.
-                        _tool_loop_kwargs = {"role": "answers"}
-                        if _writer_override:
-                            _tool_loop_kwargs["profiles_override"] = tuple(
-                                _writer_override)
+                        _tool_loop_kwargs = dict(_writer_kwargs)
                         raw = await chat_with_tools(
                             self.llm, payload,
                             tools=await active_tools_for_chat(
@@ -7489,10 +7472,7 @@ class DirectChatService:
                                 input_tokens=sum(
                                     count_tokens(str(m.get("content") or ""))
                                     for m in payload)))
-                        _single_kwargs["role"] = "answers"
-                        if _writer_override:
-                            _single_kwargs["profiles_override"] = tuple(
-                                _writer_override)
+                        _single_kwargs.update(_writer_kwargs)
                         _meta_single = getattr(
                             type(self.llm), "generate_with_metadata", None)
                         if callable(_meta_single):
@@ -10513,16 +10493,8 @@ class DirectChatService:
                 raise _Deadline()
             llm_calls += 1
             try:
-                _seg_kwargs = {"role": "service"}
-                try:
-                    from services import model_slots as _model_slots
-                    _seg_override = \
-                        _model_slots.resolve_task_override_profiles(
-                            "direct.history")
-                except Exception:      # pragma: no cover - защитная ветка
-                    _seg_override = None
-                if _seg_override:
-                    _seg_kwargs["profiles_override"] = tuple(_seg_override)
+                from services.model_slots import task_call_kwargs
+                _seg_kwargs = task_call_kwargs("direct.history")
                 out = await asyncio.wait_for(
                     self.llm.generate(
                         [{"role": "user", "content": prompt}],
@@ -11489,15 +11461,9 @@ class DirectChatService:
             temperature=temperature, chat_id=chat_id, module="direct_chat",
             correlation_id=correlation_id,
             fallback_payload_adapter=_l2_fb_adapter,
-            max_output_tokens=_writer_max_tokens, role="answers")
-        try:
-            from services import model_slots as _model_slots
-            _writer_chain = _model_slots.resolve_task_override_profiles(
-                "direct.writer")
-        except Exception:      # pragma: no cover - защитная ветка
-            _writer_chain = None
-        if _writer_chain:
-            _call_kwargs["profiles_override"] = tuple(_writer_chain)
+            max_output_tokens=_writer_max_tokens)
+        from services.model_slots import task_call_kwargs
+        _call_kwargs.update(task_call_kwargs("direct.writer"))
 
         async def _call_l2(msgs, *, step: str):
             """Один вызов провайдера финальной стадии (первый или продолжение).

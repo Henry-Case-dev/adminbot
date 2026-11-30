@@ -3907,10 +3907,13 @@ class FactCheckService:
                  stage2_data, ensure_ascii=False)},
         ]
 
+        from services.model_slots import task_call_kwargs
+
         async def _generate(messages):
             return await self.llm.generate(
                 messages, module="factcheck", step="stage2",
-                correlation_id=correlation_id, role="service")
+                correlation_id=correlation_id,
+                **task_call_kwargs("factcheck.analysis"))
 
         # F3 (ADR-1023-3): plain-канал → guard от таблиц (без запрета буллитов,
         # буллиты в фактческе жанром не запрещены).
@@ -3977,6 +3980,7 @@ class FactCheckService:
         (когда тулов нет, вызов идёт с переданным `step`)."""
         started = time.monotonic()
         used_tools = False
+        from services.model_slots import task_call_kwargs
         if self.tool_router is not None and chat_id is not None:
             lore_enabled = await resolve_lore_compiler_flag(chat_id)
             tools = factcheck_tools(bool(lore_enabled))
@@ -3987,7 +3991,7 @@ class FactCheckService:
                 self.llm, messages, tools=tools,
                 router=self.tool_router, ctx=ctx, chat_id=chat_id,
                 module="factcheck", correlation_id=correlation_id,
-                role="service")
+                **task_call_kwargs("factcheck.analysis"))
             used_tools = True
             # MCA-15 (T-4931, D5): per-turn MetricResult-реестр хода —
             # numeric-гард фактчек-ответа (без второго измерения/судьи).
@@ -4004,7 +4008,8 @@ class FactCheckService:
         else:
             raw = await self.llm.generate(
                 messages, module="factcheck", step=step,
-                correlation_id=correlation_id, role="service")
+                correlation_id=correlation_id,
+                **task_call_kwargs("factcheck.analysis"))
             logger.info(
                 "factcheck LLM OK | out_chars=%d | latency_ms=%.0f",
                 len(raw), (time.monotonic() - started) * 1000.0,
@@ -4780,11 +4785,13 @@ class FactCheckService:
         клиента на fallback-модель/endpoint payload recompose'ится под ёмкость
         ЭТОГО маршрута; None → прежнее поведение (payload не меняется)."""
         from services.system2_handoff import parse_json_object
+        from services.model_slots import task_call_kwargs
         generate = getattr(self.llm, "generate", None)
         if generate is None:
             return None
         kwargs = {"module": "factcheck", "step": step,
-                  "correlation_id": correlation_id}
+                  "correlation_id": correlation_id,
+                  **task_call_kwargs("factcheck.analysis")}
         if fallback_payload_adapter is not None \
                 and _accepts_kwarg(generate, "fallback_payload_adapter"):
             kwargs["fallback_payload_adapter"] = fallback_payload_adapter
@@ -4981,10 +4988,13 @@ class FactCheckService:
                 payload, ensure_ascii=False)},
         ]
 
+        from services.model_slots import task_call_kwargs
+
         async def _generate(msgs):
             return await self.llm.generate(
                 msgs, module="factcheck", step="temporal_verbalize",
-                correlation_id=correlation_id, role="answers")
+                correlation_id=correlation_id,
+                **task_call_kwargs("factcheck.verbalize"))
 
         try:
             text, _stats = await verbalize_validated(

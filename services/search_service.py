@@ -147,9 +147,10 @@ class SearchService:
         if snapshot is not None:
             messages = chat_clock.attach_time_context(
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
+        from services.model_slots import task_call_kwargs
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="search_service", step="digest",
-            role="answers")
+            **task_call_kwargs("search.digest"))
         logger.info(
             "smartsearch LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,
@@ -169,6 +170,7 @@ class SearchService:
         наблюдаемость честно пишет clock_included=false (причина
         `no_time_block`) на фактическом вызове."""
         try:
+            from services.model_slots import task_call_kwargs
             reranked = await self.llm.generate(
                 [
                     {"role": "system", "content": _RERANK_SYSTEM_PROMPT},
@@ -178,7 +180,7 @@ class SearchService:
                     )},
                 ],
                 chat_id=chat_id, module="search_service", step="rerank",
-                role="service",
+                **task_call_kwargs("search.rerank"),
             )
         except Exception as exc:
             logger.warning("smartsearch rerank failed — original results | error=%s", exc)

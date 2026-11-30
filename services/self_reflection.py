@@ -121,7 +121,9 @@ async def extract_self_essence(llm, answer: str, *, chat_id: int | None = None,
             raw = None
     if raw is None:
         try:
-            raw = await llm.generate(messages, chat_id=chat_id, role="service")
+            from services.model_slots import task_call_kwargs
+            raw = await llm.generate(messages, chat_id=chat_id,
+                                     **task_call_kwargs("intel.reflection"))
         except Exception as exc:
             logger.warning(
                 "[self_reply] essence extraction failed — skip self fact | "

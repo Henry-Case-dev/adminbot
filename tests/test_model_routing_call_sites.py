@@ -140,14 +140,15 @@ def test_direct_call_sites_use_the_documented_roles():
     # Legacy Direct tool-loop — это финальный Writer, а не служебная стадия.
     tool_loop = src.index("raw = await chat_with_tools(")
     snippet = src[tool_loop:tool_loop + 900]
-    assert '_tool_loop_kwargs = {"role": "answers"}' in src
+    assert '_writer_kwargs = task_call_kwargs("direct.writer")' in src
+    assert "_tool_loop_kwargs = dict(_writer_kwargs)" in src
     assert "**_tool_loop_kwargs" in snippet
     # L2 Writer (финальная вербализация) — группа ответов.
-    assert 'max_output_tokens=_writer_max_tokens, role="answers")' in src
+    assert "_call_kwargs.update(task_call_kwargs(\"direct.writer\"))" in src
     # L1 planner, ReAct-решение и сегментатор истории — служебная группа.
-    assert '"role": "service"' in src
-    assert 'step="history_segment"' in src
-    assert "_seg_kwargs = {\"role\": \"service\"}" in src
+    assert 'task_call_kwargs("direct.l1")' in src
+    assert 'task_call_kwargs("direct.history")' in src
+    assert '_seg_kwargs = task_call_kwargs("direct.history")' in src
     # Планер L1 передаёт фактическую цепочку, а не только название роли.
     assert '"profiles_override": tuple(' in src
 

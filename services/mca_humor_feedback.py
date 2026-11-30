@@ -1425,6 +1425,7 @@ async def classify_rows(candidates: Sequence[WindowObservation], *,
     try:
         import asyncio as _asyncio
         import uuid as _uuid
+        from services.model_slots import task_call_kwargs
         messages = [
             {"role": "system", "content": HUMOR_WINDOW_SYSTEM_PROMPT},
             {"role": "user", "content": build_classify_user_prompt(
@@ -1435,7 +1436,7 @@ async def classify_rows(candidates: Sequence[WindowObservation], *,
                          step="humor_window_classify",
                          correlation_id=_uuid.uuid4().hex[:16],
                          max_output_tokens=BATCH_MAX_TOKENS,
-                         role="service"),
+                         **task_call_kwargs("mca.humor")),
             timeout=BATCH_TIMEOUT_S)
     except Exception:
         logger.warning("[humor-feedback] classifier call failed", exc_info=True)

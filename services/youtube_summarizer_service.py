@@ -134,9 +134,10 @@ class YoutubeSummarizerService:
         if snapshot is not None:
             messages = chat_clock.attach_time_context(
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
+        from services.model_slots import task_call_kwargs
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="youtube_summarizer_service",
-            step="subtitles", role="answers")
+            step="subtitles", **task_call_kwargs("youtube.summary"))
         logger.info(
             "youtube summarizer LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,
@@ -184,9 +185,10 @@ class YoutubeSummarizerService:
         if snapshot is not None:
             messages = chat_clock.attach_time_context(
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
+        from services.model_slots import task_call_kwargs
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="youtube_summarizer_service",
-            step="local_file", role="answers")
+            step="local_file", **task_call_kwargs("youtube.summary"))
         logger.info(
             "youtube file-summary LLM OK | in_chars=%d out_chars=%d | "
             "latency_ms=%.0f", len(capped), len(raw),

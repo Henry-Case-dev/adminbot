@@ -239,11 +239,12 @@ class LoreCompilerService:
             system = canon
 
         started = time.monotonic()
+        from services.model_slots import task_call_kwargs
         story = await self.llm.generate(
             [{"role": "system", "content": system},
              {"role": "user", "content": user}],
             temperature=_LORE_STORY_TEMPERATURE, chat_id=chat_id,
-            role="answers")
+            **task_call_kwargs("lore.compile"))
         story = str(story or "").strip()
         if not story:
             return {"status": "error", "message": "пустой ответ модели"}

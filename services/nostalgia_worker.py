@@ -2632,13 +2632,19 @@ class NostalgiaWorker:
             limit=_GOLDEN_FACT_LIMIT)
 
     async def _worker_llm(self, messages: list[dict],
-                          temperature: float | None = None) -> str:
+                          temperature: float | None = None, *,
+                          task_id: str | None = None) -> str:
         """F3/T-1439 (spec §5, рекомендовано): выделенная LLM роли
         background с фоллбэком на `generate` (моки/старые клиенты)."""
         worker_fn = getattr(self.llm, "generate_worker", None)
         if callable(worker_fn):
+            kwargs = {}
+            if task_id is not None:
+                from services.model_slots import accepts_kwarg
+                if accepts_kwarg(worker_fn, "task_id"):
+                    kwargs["task_id"] = task_id
             return await worker_fn("background", messages,
-                                   temperature=temperature)
+                                   temperature=temperature, **kwargs)
         return await self.llm.generate(messages, temperature=temperature,
                                        role="service")
 
@@ -2723,7 +2729,7 @@ class NostalgiaWorker:
             raw = await self._worker_llm([
                 {"role": "system", "content": system_text},
                 {"role": "user", "content": user_text},
-            ], temperature=0.7)
+            ], temperature=0.7, task_id="nostalgia")
         except Exception as exc:
             logger.warning(
                 "[nostalgia] LLM call failed — error | error=%s", exc)

@@ -202,6 +202,10 @@ class L2Slot:
     model: str
     api_key: str
     dedicated: bool
+    # Reference assignment from the text-task registry: capacity/labels use
+    # the assigned primary while the role transport runs primary → reserve →
+    # shared.
+    task_managed: bool = False
 
 
 @dataclasses.dataclass(frozen=True)
@@ -278,11 +282,28 @@ def resolve_l2_slot(*, hot_get=None, settings_obj=None) -> L2Slot:
     global_model = _read("models.llm_model_name", "LLM_MODEL_NAME")
     global_key = str(hot_get("keys.llm_api_key",
                              getattr(st, "LLM_API_KEY", "")) or "").strip()
+    dedicated = bool(raw_base or raw_model or raw_key)
+    if not dedicated:
+        try:
+            from services import model_slots as _slots
+            assignment = _slots._task_routes(
+                _slots._make_reader(hot_get, settings_obj)).get("summary.l2")
+            if assignment is not None:
+                primary = _slots._configured_profile_catalog(
+                    hot_get=hot_get, settings_obj=settings_obj).get(
+                        assignment["primary"])
+                if primary is not None:
+                    return L2Slot(
+                        base_url=primary.base_url, model=primary.model,
+                        api_key=primary.api_key, dedicated=False,
+                        task_managed=True)
+        except Exception:      # pragma: no cover - защитная ветка
+            pass
     return L2Slot(
         base_url=raw_base or global_base,
         model=raw_model or global_model,
         api_key=raw_key or global_key,
-        dedicated=bool(raw_base or raw_model or raw_key))
+        dedicated=dedicated)
 
 
 def resolve_l2_slot_safe(*, hot_get=None, settings_obj=None) -> L2Slot:
@@ -1391,15 +1412,21 @@ def _make_llm_call(llm, slot: L2Slot, correlation_id, *,
     нижний слой только transport, provider-fallback с capacity re-plan
     решает Supervisor); kill-switch OFF → прежний канал байт-в-бит.
     ``operation`` — честная метка телеметрии (writer/reviewer/revision)."""
+    _task_id = ("summary.review" if str(operation).lower()
+                in ("reviewer", "revision") else "summary.l2")
     wrapped = _supervise_call(llm, slot, correlation_id, operation=operation,
-                              module=MODULE, step=STEP, chat_id=chat_id)
+                              module=MODULE, step=STEP, chat_id=chat_id,
+                              task_id=_task_id)
     if wrapped is not None:
         return wrapped
     if not slot.dedicated:
+        from services.model_slots import task_call_kwargs
+        _task_kwargs = task_call_kwargs(_task_id)
+
         async def _call(messages):
             return await llm.generate(messages, module=MODULE, step=STEP,
                                       correlation_id=correlation_id,
-                                      role="answers")
+                                      **_task_kwargs)
         return _call
 
     async def _call_dedicated(messages):
@@ -1408,21 +1435,25 @@ def _make_llm_call(llm, slot: L2Slot, correlation_id, *,
 
 
 def _effective_model(llm, slot: L2Slot) -> str:
-    if slot.dedicated:
+    if slot.dedicated or getattr(slot, "task_managed", False):
         return slot.model
     return str(getattr(llm, "_chat_model", "") or slot.model)
 
 
 def _supervise_call(llm, slot, correlation_id, *, operation: str,
                     module: str | None = None, step: str | None = None,
-                    chat_id=None):
+                    chat_id=None, task_id: str | None = None):
     """Точка врезки LLMExecutionSupervisor (ADR-1028-8 D5; kill-switch
     OFF → None = прежний канал байт-в-бит)."""
     try:
+        from services import model_slots as _slots
         from services import summary_llm_supervisor as _sup
+        profiles = (_slots.resolve_task_override_profiles(task_id)
+                    if task_id else None)
         return _sup.make_wrapped(llm, slot, correlation_id,
                                  operation=operation, module=module,
-                                 step=step, chat_id=chat_id)
+                                 step=step, chat_id=chat_id,
+                                 profiles=profiles)
     except Exception:      # pragma: no cover - врезка не рвёт канал
         logger.warning(
             "summary supervisor: wrap failed — legacy channel (байт-в-бит)",
@@ -1431,7 +1462,7 @@ def _supervise_call(llm, slot, correlation_id, *, operation: str,
 
 
 def _effective_base_url(llm, slot: L2Slot) -> str:
-    if slot.dedicated:
+    if slot.dedicated or getattr(slot, "task_managed", False):
         return slot.base_url
     return str(getattr(llm, "_base_url", "") or slot.base_url)
 

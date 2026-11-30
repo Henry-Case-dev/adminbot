@@ -40,6 +40,7 @@ import time
 import uuid
 
 from services import mca_gates
+from services.model_slots import task_call_kwargs
 from services.database import (
     EPISODE_CONTINUATION_STATUSES,
     EPISODE_MAPPING_STATUSES,
@@ -1985,7 +1986,8 @@ async def note_compiler_touch(db, chat_id: int, lore_row: dict, *,
                  event_a=f"пересказ компилятора: {story_text[:600]}",
                  event_b=(f"история {candidate.get('title')}: "
                           f"{str(candidate.get('summary') or '')[:600]}"))}],
-             temperature=0.0, chat_id=int(chat_id), role="service")
+             temperature=0.0, chat_id=int(chat_id),
+             **task_call_kwargs("mca.episodes"))
         verdict = validate_confirm_payload(parse_confirm_answer(answer))
     except Exception:
         logger.warning("[mca05] legacy mapping confirm failed",
@@ -2731,7 +2733,8 @@ class EpisodeService:
                     [{"role": "system", "content": build_extract_system()},
                      {"role": "user", "content": build_extract_user(
                          window_lines, participant_ids)}],
-                     temperature=0.0, chat_id=int(chat_id), role="service")
+                     temperature=0.0, chat_id=int(chat_id),
+             **task_call_kwargs("mca.episodes"))
                 payload = validate_extract_payload(
                     parse_extract_answer(raw), member_keys=member_keys,
                     participant_ids=set(participant_ids))
@@ -2878,7 +2881,8 @@ class EpisodeService:
                     [{"role": "system", "content": build_extract_system()},
                     {"role": "user", "content": build_extract_user(
                          window_lines, participant_ids)}],
-                    temperature=0.0, chat_id=int(chat_id), role="service")
+                    temperature=0.0, chat_id=int(chat_id),
+             **task_call_kwargs("mca.episodes"))
                 payload = validate_extract_payload(
                     parse_extract_answer(raw), member_keys=member_keys,
                     participant_ids=set(participant_ids))
@@ -3014,7 +3018,8 @@ class EpisodeService:
                               participants_a=",".join(ep_participants),
                               participants_b=",".join(_json_loads(
                                   other.get("participants_json"), [])))}],
-                        temperature=0.0, chat_id=int(chat_id), role="service")
+                        temperature=0.0, chat_id=int(chat_id),
+             **task_call_kwargs("mca.episodes"))
                     verdict = validate_confirm_payload(
                         parse_confirm_answer(raw))
                 except asyncio.CancelledError:

@@ -714,6 +714,8 @@ class CheckupService:
             # остановившаяся текстом при структурном пробеле, получает
             # продолжение в ТОМ ЖЕ цикле либо возвращает честный partial.
             from services.tool_loop import chat_with_tools
+            from services.model_slots import task_call_kwargs
+            _checkup_kwargs = task_call_kwargs("checkup.research")
             loop_result = await chat_with_tools(
                 self.llm,
                 [{"role": "system", "content": system},
@@ -722,7 +724,7 @@ class CheckupService:
                 chat_id=chat_id, module="checkup",
                 correlation_id=str(
                     (tool_runtime or {}).get("correlation_id") or ""),
-                ensure_research_completion=True, role="service")
+                ensure_research_completion=True, **_checkup_kwargs)
             raw = str(loop_result)
             research_state = (getattr(loop_result, "research_state", None)
                               or {})
@@ -764,11 +766,12 @@ class CheckupService:
                                          "delivered_artifact"):
                     research_note = research_partial_note(research_state)
         else:
+            from services.model_slots import task_call_kwargs
             raw = await self.llm.generate(
                 [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
-                ], role="service"
+                ], **task_call_kwargs("checkup.research")
             )
             # S3: исследование не выполнялось вовсе — это НЕ `complete`.
             # Доставка такого отчёта не доказывает полную диагностику.

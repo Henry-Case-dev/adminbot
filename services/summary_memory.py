@@ -45,6 +45,7 @@ from services import entity_resolver as node_resolver
 from services import hot_config as hot
 from services import mca_gates
 from services import mca_retrieval_context as _mca_rc
+from services.model_slots import task_call_kwargs
 from services.canonical_context import (
     format_context_item,
     format_speech_item,
@@ -2267,7 +2268,7 @@ async def _memorize_youtube(memory, chat_id: int, transcript: str) -> None:
         raw = await memory.llm.generate([
             {"role": "system", "content": _MEMORIZE_COMPRESS_PROMPT},
             {"role": "user", "content": text[-_FACT_EXTRACT_MAX_CHARS:]},
-        ], role="service")
+        ], **task_call_kwargs("memory.compress"))
         await memory.memorize_facts(chat_id, raw, "youtube_content")
     except LLMError as exc:
         logger.warning("[graphrag hook] youtube compress failed: %s", exc)
@@ -4251,7 +4252,7 @@ class MemoryManager:
         raw = await self.llm.generate([
             {"role": "system", "content": compress_prompt},
             {"role": "user", "content": user_content},
-        ], role="service")
+        ], **task_call_kwargs("memory.compress"))
         summary = str(raw or "").strip()
         if not summary:
             logger.warning("running summary: empty result | chat_id=%s", chat_id)
@@ -4323,7 +4324,7 @@ class MemoryManager:
                 {"role": "system", "content": hot.get(
                     "prompts.compress_system_prompt", COMPRESS_PROMPT)},
                 {"role": "user", "content": str(prev_l1_row["summary"] or "")}
-            ], role="service")) or "").strip()
+            ], **task_call_kwargs("memory.compress"))) or "").strip()
             if not summary:
                 logger.warning(
                     "level2: empty compress result — no write | chat_id=%s",
@@ -4732,7 +4733,8 @@ class MemoryManager:
             try:
                 return await self.llm.generate([
                     {"role": "system", "content": FACT_EXTRACT_PROMPT},
-                    {"role": "user", "content": tail}], role="service")
+                    {"role": "user", "content": tail}],
+                    **task_call_kwargs("memory.facts"))
             except LLMError as exc:
                 if attempt < max_retry:
                     logger.info("graphrag memorize: extract retry | attempt=%d/%d | error=%s",
@@ -4748,7 +4750,8 @@ class MemoryManager:
         try:
             return await self.llm.generate([
                 {"role": "system", "content": _FACT_RETRY_SYSTEM_PROMPT},
-                {"role": "user", "content": tail}], role="service")
+                {"role": "user", "content": tail}],
+                **task_call_kwargs("memory.facts"))
         except LLMError as exc:
             logger.debug("graphrag memorize: retry LLM error | error=%s", exc)
             return None
@@ -6242,7 +6245,7 @@ class MemoryManager:
                 {"role": "user", "content": (
                     f"<query>{escape_xml_text(str(query or ''))}</query>\n\n"
                     f"<candidates>\n{candidates}\n</candidates>")},
-            ], role="service")
+            ], **task_call_kwargs("memory.rerank"))
         except Exception as exc:
             latency_ms = int((time.monotonic() - started) * 1000)
             status = _mca_rc.classify_rerank_exception(exc)
@@ -7778,7 +7781,7 @@ class MemoryManager:
             [
                 {"role": "system", "content": COMPRESS_PROMPT},
                 {"role": "user", "content": user_content},
-            ], role="service"
+            ], **task_call_kwargs("memory.compress")
         )
         facts = [line.strip() for line in raw.splitlines() if line.strip()]
         return facts[:10]
@@ -7953,7 +7956,7 @@ class MemoryManager:
                 [
                     {"role": "system", "content": EXTRACT_PROMPT},
                     {"role": "user", "content": tail},
-                ], role="service"
+                ], **task_call_kwargs("memory.graph")
             )
             triplets = parse_triplets(raw)
             if not triplets:

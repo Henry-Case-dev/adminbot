@@ -91,9 +91,10 @@ class WebSummarizerService:
         if snapshot is not None:
             messages = chat_clock.attach_time_context(
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
+        from services.model_slots import task_call_kwargs
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="web_summarizer_service",
-            step="page", role="answers")
+            step="page", **task_call_kwargs("web.summary"))
         logger.info(
             "web summarizer LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,
