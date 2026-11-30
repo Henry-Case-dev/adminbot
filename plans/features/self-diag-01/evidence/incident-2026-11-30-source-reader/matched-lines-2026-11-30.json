@@ -1,0 +1,121 @@
+{
+  "schema": "self-diag-source-reader-incident-evidence/v1",
+  "captured_at_utc": "2026-11-30T18:10:00Z",
+  "capture_mode": "read-only (journalctl, sqlite3 mode=ro, git ls-tree/reflog, loopback /healthz); no writes, no restarts, no Telegram sends",
+  "source_host": "192.255.209.205:/var/www/admin_bot",
+  "journal_retention": {
+    "earliest_line_utc": "2026-11-28T06:09:34+00:00",
+    "latest_line_utc": "2026-11-30T18:07:58+00:00",
+    "disk_usage": "484.9M",
+    "window_07_10_lines": 13648,
+    "window_06_12_lines": 24163,
+    "incident_window_available": true
+  },
+  "identity": {
+    "deployed_at_incident": {
+      "sha": "30ec9a024",
+      "release_ref": "release/2.58.276",
+      "pulled_at_utc": "2026-11-29T12:07:53Z",
+      "process_pid": 1747729,
+      "process_first_log_line_utc": "2026-11-29T12:07:59+00:00",
+      "process_last_log_line_utc": "2026-11-30T17:22:4x (terminated by the 2.58.279 restart at 17:22:43-45)"
+    },
+    "next_deploys": [
+      {"sha": "56fcd0a39", "release_ref": "release/2.58.277", "pulled_at_utc": "2026-11-30T14:49:23Z"},
+      {"sha": "e07b5955a", "release_ref": "release/2.58.278", "pulled_at_utc": "2026-11-30T15:47:41Z"},
+      {"sha": "0824c9ddd", "release_ref": "2.58.279", "pulled_at_utc": "2026-11-30T17:22:43Z"}
+    ],
+    "current_after_incident": {
+      "sha": "0824c9ddd",
+      "version_reported_by_healthz": "2.58.279",
+      "healthz_loopback": "{\"status\":\"ok\",\"version\":\"2.58.279\"}",
+      "unit_active_since_utc": "2026-11-30T17:22:45Z",
+      "main_pid": 2251481
+    }
+  },
+  "correlation_ids": {
+    "incident_run_id": "49f87c668b304b75abc5022caff6d90b",
+    "incident_trace_id": "49f87c668b304b75abc5022caff6d90b",
+    "chat_id": "-1002661910336",
+    "incoming_message_id": 1250661,
+    "reply_message_id": 1250662,
+    "repeat_run_id_2026_11_29": "9e81c24dd2c54b3e813837739ebf019a",
+    "repeat_message_id_2026_11_29": 1250317
+  },
+  "incident_chain_2026_11_30": [
+    {"ts_utc": "2026-11-30T08:07:49.272Z", "source": "agentic_events", "event": "DECISION_START", "detail": "run_id=49f87c...; message_id=1250661"},
+    {"ts_utc": "2026-11-30T08:07:49.273Z", "source": "agentic_events", "event": "DECISION_COMPLETE", "detail": "action=silent reason=recent_reply trigger_type=keyword"},
+    {"ts_utc": "2026-11-30T08:07:40.905Z", "source": "mca_events", "event": "mca07_retrieval", "detail": "stage=retrieval outcome=success"},
+    {"ts_utc": "2026-11-30T08:08:01.815Z", "source": "agentic_events", "event": "L1_PLAN", "detail": "action=reply response_act=research bucket=high capabilities=source_code,deep_diagnostics,chat_history tools=read_source_code,inspect_runtime,get_recent_history inherited=True confidence=0.78 latency_ms=12510 input_chars=30080"},
+    {"ts_utc": "2026-11-30T08:08:01.817Z", "source": "mca_events", "event": "capability_check", "detail": "component=capability_registry outcome=failed status=unknown entity_id=source_code trace_id=49f87c..."},
+    {"ts_utc": "2026-11-30T08:08:01.817Z", "source": "mca_events", "event": "capability_check", "detail": "component=capability_registry outcome=failed status=unknown entity_id=deep_diagnostics trace_id=49f87c..."},
+    {"ts_utc": "2026-11-30T08:08:15.644Z", "source": "agentic_events", "event": "L1_CAPABILITY_REJECTED", "detail": "capability=source_code reason=tool_not_active"},
+    {"ts_utc": "2026-11-30T08:08:15.644Z", "source": "agentic_events", "event": "L1_CAPABILITY_REJECTED", "detail": "capability=deep_diagnostics reason=tool_not_active"},
+    {"ts_utc": "2026-11-30T08:08:15.645Z", "source": "agentic_events", "event": "TOOL_CALL_START", "detail": "tool=get_recent_history round=1"},
+    {"ts_utc": "2026-11-30T08:08:15.646Z", "source": "agentic_events", "event": "TOOL_CALL_START", "detail": "tool=execute_web_search round=1"},
+    {"ts_utc": "2026-11-30T08:08:16.408Z", "source": "agentic_events", "event": "TOOL_CALL_COMPLETE", "detail": "tool=get_recent_history status=ok out_chars=7207"},
+    {"ts_utc": "2026-11-30T08:08:17.215Z", "source": "agentic_events", "event": "TOOL_CALL_COMPLETE", "detail": "tool=execute_web_search status=ok out_chars=7044"},
+    {"ts_utc": "2026-11-30T08:08:20.846Z", "source": "agentic_events", "event": "TOOL_CALL_START", "detail": "tool=inspect_runtime round=1"},
+    {"ts_utc": "2026-11-30T08:08:20.849Z", "source": "diagnostic_policy", "event": "diag_call", "detail": "capability=deep_diagnostics action=run effect=allow reason_code=allowed_project_owner"},
+    {"ts_utc": "2026-11-30T08:08:20.851Z", "source": "mca_events", "event": "diagnostic_output_validated", "detail": "component=self_diag stage=inspect_runtime status=clean duration_ms=0"},
+    {"ts_utc": "2026-11-30T08:08:20.851Z", "source": "mca_events", "event": "tool_call", "detail": "component=tools stage=execute outcome=failed status=error tool=inspect_runtime args_fingerprint=7c955ea4c8bf60b3 duration_ms=4 attempt=1"},
+    {"ts_utc": "2026-11-30T08:08:20.851Z", "source": "agentic_events", "event": "TOOL_CALL_FAILED", "detail": "tool=inspect_runtime status=error error_code=unknown_tool_argument"},
+    {"ts_utc": "2026-11-30T08:08:20.854Z", "source": "direct_chat_service", "event": "tool-loop degraded", "detail": "reason=step_skipped rounds_used=2"},
+    {"ts_utc": "2026-11-30T08:08:29.783Z", "source": "mca_events", "event": "DIRECT_FRESH_GENERATION", "detail": "component=response_freshness reason_code=direct_fresh_generation message_id=1250662 causation_id=49f87c..."},
+    {"ts_utc": "2026-11-30T08:08:29.787Z", "source": "mca_events", "event": "direct_turn_context", "detail": "stage=turn_context outcome=success"},
+    {"ts_utc": "2026-11-30T08:08:20.853Z", "source": "mca_events", "event": "reply_search_evidence", "detail": "stage=search outcome=success search_status=ok"}
+  ],
+  "repeat_chain_2026_11_29": [
+    {"ts_utc": "2026-11-29T21:26:27.226Z", "source": "agentic_events", "event": "L1_PLAN", "detail": "run_id=9e81c24d...; message_id=1250317; tools include read_source_code"},
+    {"ts_utc": "2026-11-29T21:26:27.238Z", "source": "mca_events", "event": "capability_check", "detail": "status=unknown (x2: source_code, deep_diagnostics)"},
+    {"ts_utc": "2026-11-29T21:26:27.671Z", "source": "agentic_events", "event": "L1_CAPABILITY_REJECTED", "detail": "capability=deep_diagnostics reason=tool_not_active; then source_code reason=tool_not_active"},
+    {"ts_utc": "2026-11-29T21:26:27.672Z", "source": "agentic_events", "event": "TOOL_CALL_START", "detail": "tool=execute_web_search"},
+    {"ts_utc": "2026-11-29T21:26:28.841Z", "source": "agentic_events", "event": "TOOL_CALL_COMPLETE", "detail": "tool=execute_web_search status=ok"},
+    {"ts_utc": "2026-11-29T21:26:31.743Z", "source": "agentic_events", "event": "TOOL_CALL_START", "detail": "tool=inspect_runtime"},
+    {"ts_utc": "2026-11-29T21:26:31.803Z", "source": "agentic_events", "event": "TOOL_CALL_FAILED", "detail": "tool=inspect_runtime status=error"},
+    {"ts_utc": "2026-11-29T21:26:31.805Z", "source": "direct_chat_service", "event": "tool-loop degraded", "detail": "reason=step_skipped rounds_used=2"}
+  ],
+  "marker_census_06_12_utc": {
+    "source_reader": 0,
+    "SourceReader": 0,
+    "inspect_runtime": 8,
+    "self_diag": 171,
+    "checkup": 0,
+    "research": 6,
+    "capability": 23,
+    "tool_router": 20,
+    "ToolResult": 0,
+    "deployed_revision": 0,
+    "unreadable_file": 0,
+    "deployed_sha": 0,
+    "SafeFetcher": 0,
+    "SOURCE_READ": 0,
+    "continuation": 0,
+    "Traceback": 5
+  },
+  "durable_rows_mca_events": {
+    "rows_for_incident_trace": 17,
+    "capability_check_rows": 2,
+    "capability_check_entity_persisted": false,
+    "tool_call_rows_failed": 1,
+    "note": "entity_id присутствует только в journal-строке; в mca_events usage_json/error_json пусты"
+  },
+  "diagnostic_tool_outcomes_all_time": {
+    "inspect_runtime": {"failed": 13, "skipped": 7, "success": 0, "first_failed_utc": "2026-11-17T04:39:08Z", "last_failed_utc": "2026-11-30T08:08:20Z"},
+    "read_source_code": {"failed": 5, "skipped": 0, "success": 0, "first_failed_utc": "2026-11-13T09:42:55Z", "last_failed_utc": "2026-11-25T09:39:42Z"}
+  },
+  "effective_config_read_only": {
+    "env_file": "/var/www/admin_bot/.env (217 lines)",
+    "SOURCE_READ_ENABLED_env": "absent (code default True at 2.58.276)",
+    "SELF_DIAG_LOCAL_REPO_ROOT_env": "absent (code default \"\")",
+    "github_auth_env": "absent (GITHUB_TOKEN/GITHUB_PAT/GH_TOKEN not present)",
+    "process_env_check": "MainPID 2251481: SOURCE_READ_ENABLED=absent, SELF_DIAG_LOCAL_REPO_ROOT=absent, GITHUB_TOKEN=absent",
+    "unit": "EnvironmentFile=/var/www/admin_bot/.env; ExecStart=/var/www/admin_bot/venv/bin/python bot.py"
+  },
+  "limits": [
+    "SourceReader/SafeFetcher/GitHub-ветка не выполнялись вовсе — их собственных логов за окно нет (0 совпадений)",
+    "аргументы вызовов инструментов в логи не пишутся, только args_fingerprint",
+    "L1_*/agentic events не персистятся в БД (journal-only)",
+    "идентичность версии восстановлена по git reflog прод-чекаута + healthz, не по отдельному deploy-маркеру"
+  ]
+}
