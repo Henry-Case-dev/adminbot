@@ -1,7 +1,8 @@
 # MR-COMPLETE-03 backend — reusable text connections
 
 - Base: `41b7fba375d4974029d234d5df6d80d6633d4118` (MR-COMPLETE-01/02 candidate)
-- Candidate: `00e139331` on `feat/mr-complete-03-backend`
+- Candidate: `1b0274c63` on `feat/mr-complete-03-backend`
+  (implementation `00e139331`, evidence `4637df085`, test extension `1b0274c63`)
 - Scope: `services/model_slots.py`, `web/api/routes.py`,
   `tests/test_model_connections.py`, generated `tests/fixtures/routes_contract.json`.
 
