@@ -406,7 +406,13 @@ class TestPipelineResilience:
         llm = RoutedLLM()
         run = await FactCheckService(FakeAggregator(), llm) \
             .check_claim_envelope(_env())
-        assert run.verdict.factual_verdict == "supported"
+        # FCT-221 corrective (F2, review r1): без retrieval сырые блоки
+        # search_text — контекст, а не доказательство. Положительный вывод
+        # модели понижается, pipeline при этом жив и даты честно failed.
+        assert run.verdict.factual_verdict == "insufficient_evidence"
+        assert "unbacked_positive" in (run.verdict.uncertainty or {})
+        assert all(str(p.get("factual_verdict")) == "insufficient_evidence"
+                   for p in (run.verdict.parts or ()) if isinstance(p, dict))
         assert run.verdict_text
         assert run.evidence_rows[0]["date_parse_status"] == "failed"
         assert run.evidence_rows[0]["published_at"] is None

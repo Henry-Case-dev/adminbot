@@ -93,7 +93,9 @@ class TestPartialIsNotMixed:
         assert merged.factual_verdict == "insufficient_evidence"
 
     def test_conflicting_partial_evidence_is_mixed(self):
-        claim = _claim()
+        # FCT-221 corrective r2: синтезированная mixed-часть требует
+        # метрической привязки обеих сторон (дословной цитаты у неё нет).
+        claim = _claim(metrics=("2,1%",), units=("percent",))
         cov = dataclasses.replace(
             _coverage(claim, outcome=fsp.CLAIM_OUTCOME_CONFLICTING,
                       detail="evidence_conflicting"),
@@ -101,11 +103,13 @@ class TestPartialIsNotMixed:
                 fsp.ClaimEvidence(claim_id="c1", evidence_id="ev-1",
                                   url="https://example.org/a", role="supports",
                                   strength="direct", opened=True,
-                                  basis=("entity",), snippet_only=False),
+                                  basis=("number:2,1%+percent",),
+                                  snippet_only=False),
                 fsp.ClaimEvidence(claim_id="c1", evidence_id="ev-2",
                                   url="https://example.org/b",
                                   role="contradicts", strength="direct",
-                                  opened=True, basis=("entity",),
+                                  opened=True,
+                                  basis=("number:2,1%+percent",),
                                   snippet_only=False)),
             citation_ids=("ev-1", "ev-2"))
         merged = fsvc.merge_claim_coverage(
@@ -114,25 +118,27 @@ class TestPartialIsNotMixed:
         assert any(p.get("factual_verdict") == "mixed"
                    for p in merged.parts if isinstance(p, dict))
 
-    def test_negative_control_old_mapping_recreates_false_mixed(self,
-                                                               monkeypatch):
-        """Мутация «вернуть PARTIAL→mixed» обязана ломать контракт.
+    def test_negative_control_old_mapping_does_not_recreate_false_mixed(
+            self, monkeypatch):
+        """Даже возврат PARTIAL→mixed не даёт ложный верхний mixed.
 
-        Модель сказала supported, а evidence односторонний partial: при старом
-        маппинге серверная часть становится `mixed` и агрегатор выдаёт ложный
-        верхний `mixed`; при текущем — часть `insufficient`, верхний mixed
-        невозможен."""
+        FCT-193/FC-04.5: модель сказала supported, evidence односторонний
+        partial. На старом маппинге серверная часть стала бы `mixed`; теперь
+        synthesized-gate привязки (FCT-221 corrective) понижает часть без
+        двухсторонней метрики, поэтому ложный `mixed` не воспроизводится
+        ни при старом, ни при текущем маппинге. Оракул фиксирует новое,
+        более безопасное поведение и не ослабляет запрет ложного mixed."""
         claim = _claim()
         cov = _coverage(claim, outcome=fsp.CLAIM_OUTCOME_PARTIAL,
                         role="supports", detail="partial")
         old = dict(fsp.CLAIM_OUTCOME_TO_VERDICT)
         old[fsp.CLAIM_OUTCOME_PARTIAL] = "mixed"
         model_verdict = _verdict(factual="supported")
-        # старый маппинг → ложный mixed
         monkeypatch.setattr(fsp, "CLAIM_OUTCOME_TO_VERDICT", old)
         broken = fsvc.merge_claim_coverage(model_verdict, (cov,), ())
-        assert broken.factual_verdict == "mixed"
-        # текущий маппинг → mixed нет, часть честно insufficient
+        assert broken.factual_verdict != "mixed"
+        assert all(p.get("factual_verdict") != "mixed"
+                   for p in broken.parts if isinstance(p, dict))
         monkeypatch.undo()
         fixed = fsvc.merge_claim_coverage(model_verdict, (cov,), ())
         assert fixed.factual_verdict != "mixed"

@@ -583,15 +583,20 @@ class TestFactcheckPayloadEvents:
             requested_mode="contextual", analysis_as_of=1760000000)
         run = await FactCheckService(_FakeSearch(), llm) \
             .check_claim_envelope(env)
-        assert run.verdict.factual_verdict == "supported"
+        # FCT-221 corrective (F2, review r1): retrieval=None — сырые блоки
+        # search_text не являются доказательством. Positive модели честно
+        # понижается; событие temporal_verdict несёт отдельные маркеры
+        # оценки/публикации (проверяется ниже) и явный dg=unbacked_positive.
+        assert run.verdict.factual_verdict == "insufficient_evidence"
+        assert "unbacked_positive" in (run.verdict.uncertainty or {})
 
         verdict_events = _events(captured_events,
                                  tpe.STAGE_FC_TEMPORAL_VERDICT)
         assert len(verdict_events) == 1
         payload = _payload(verdict_events[0])
         assert payload["finish_reason"] == "parsed_json"
-        assert payload["decision"].startswith("v=supported")
-        assert "dg=none" in payload["decision"]
+        assert payload["decision"].startswith("v=insufficient_evidence")
+        assert "dg=unbacked_positive" in payload["decision"]
         # Разделение времён: оценка — ChatClock-блок, публикация — свои
         # поля (reason_code), не подменяются временем чата.
         assert payload["clock"]["clock_included"] is True

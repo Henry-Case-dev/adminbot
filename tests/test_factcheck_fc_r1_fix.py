@@ -769,7 +769,10 @@ class TestVapingReplayOffline:
         bridge_claim = "в городе N открыли новый мост длиной 500 метров."
         llm = AgreeLLM(parts_payload=[
             {"part_id": "p1", "factual_verdict": "supported",
-             "evidence_refs": ["ev-1"]},
+             "evidence_refs": ["ev-1"],
+             # FCT-221: положительная часть обязана цитировать реальный
+             # пассаж (открытая страница = bridge_claim).
+             "evidence_quotes": {"ev-1": bridge_claim}},
         ], top="insufficient_evidence")
         _agg, db, bot = await self._run(
             monkeypatch, llm, claim=bridge_claim,

@@ -761,7 +761,14 @@ async def test_sc10_partial_verdict_live_style_within_structure(
         "factual_verdict": "insufficient_evidence",
         "temporal_status": "current",
         "parts": [{"part_id": "p1", "text": units[0],
-                   "factual_verdict": "supported", "evidence_refs": []}]},
+                   "factual_verdict": "supported", "evidence_refs": [],
+                   # FCT-221 corrective (review r1 F2): положительная часть
+                   # обязана нести дословную цитату РЕАЛЬНОГО пассажа
+                   # открытой страницы S&P. ID evidence текущего прогона —
+                   # ev-N; покрываем несколько строк выдачи.
+                   "evidence_quotes": {
+                       f"ev-{i}": "S&P 500 falls 2.1% on October 30"
+                       for i in range(1, 9)}}]},
         text=writer)
     run, llm = await _run_service(outcome, units=units, llm=llm)
 
