@@ -10125,12 +10125,9 @@ body > .sticky-save[data-save-panel] {
 }
 .model-role-card__actions .btn-ghost,
 .model-role-card__actions .btn-accent { min-height: 36px; }
-.model-role-card__editor { margin-top: 12px; }
-.model-role-card__editor:empty { display: none; }
-/* Редактор живёт внутри карточки: внешняя «карточка в карточке» не нужна. */
-.model-role-card__editor .prov-block {
-  padding: 0; background: transparent; border: 0; box-shadow: none;
-}
+/* Единый хост редакторов подключений: заголовок группы + карточка. */
+.model-center__editors { min-width: 0; display: grid; gap: 12px; }
+.model-center__editors:not(:empty) { margin-top: 14px; }
 
 .model-tasks { min-width: 0; padding: 14px; }
 .model-tasks__head {

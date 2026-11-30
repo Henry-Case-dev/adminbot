@@ -1,0 +1,10 @@
+﻿{
+  "candidate": "809089dce516908ab8287d24d7392fddbeada265",
+  "model_center": 0,
+  "body_text_len": 0,
+  "app_children": 0,
+  "errors": [
+    "console: TypeError: providerGroupsFor is not a function\n    at Proxy.render (eval at aY (http://127.0.0.1:62368/static/vendor/vue.global.prod.min.js:14:318), <anonymous>:16688:164)\n    at rE (http://127.0.0.1:62368/static/vendor/vue.global.prod.min.js:7:8307)\n    at eb.fn (http://127.0.0.1:62368/static/vendo",
+    "console: TypeError: providerGroupsFor is not a function\n    at Proxy.render (eval at aY (http://127.0.0.1:62368/static/vendor/vue.global.prod.min.js:14:318), <anonymous>:16688:164)\n    at rE (http://127.0.0.1:62368/static/vendor/vue.global.prod.min.js:7:8307)\n    at eb.fn (http://127.0.0.1:62368/static/vendo"
+  ]
+}

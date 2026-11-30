@@ -9215,29 +9215,30 @@
         }
         return groups;
       },
-      // MODEL-ROUTING-UX-01: группы-контейнеры одной секции страницы.
-      // Через метод (не computed), потому что секций четыре и каждая
-      // рендерит свои контейнеры Teleport одновременно (v-show).
-      providerGroupsFor: function (section) {
-        return (this.providerGrouped || []).filter(function (g) {
-          return g.section === section && (g.blocks || []).length;
-        });
-      },
+      // MODEL-ROUTING-UX-01: группы-контейнеры одной секции страницы —
+      // метод (см. methods.providerGroupsFor): секций четыре, каждая рендерит
+      // свои контейнеры Teleport одновременно (v-show), поэтому шаблон
+      // вызывает его с аргументом. В computed он был бы массивом.
       // Секция — presentation-only; источник истины по блокам и ключам —
       // существующие PROVIDER_BLOCKS/каталог (Δ каталога = 0).
       modelSections: function () {
         return MODEL_CENTER_SECTIONS;
       },
-      // Блоки, которые реально рендерятся карточками страницы: direct/service
-      // живут в двух базовых карточках (Teleport в их editor-контейнеры),
-      // intel_* редактируются единым редактором назначения задачи, остальные —
-      // в своих секциях (media/embeddings/reliability).
-      providerRenderedBlocks: function () {
-        return (this.providerConnectionBlocks || []).filter(function (b) {
-          var section = PROVIDER_BLOCK_SECTION[b.id] || 'reliability';
-          if (section !== 'text') return true;
-          return MODEL_ROLE_HOSTED_BLOCKS.indexOf(b.id) >= 0;
-        });
+      // Карточки подключений, реально показанные сейчас: в «Текстовых»
+      // это только открытые редакторы двух базовых групп (собственное
+      // подключение каждой), в остальных секциях — все их группы.
+      modelCenterVisibleGroups: function () {
+        if (this.modelCenterSection !== 'text') {
+          return this.providerGroupsFor(this.modelCenterSection);
+        }
+        var open = this.connectionSettingsOpen || {};
+        var hosted = (this.providerConnectionBlocks || []).filter(
+          function (b) {
+            return MODEL_ROLE_HOSTED_BLOCKS.indexOf(b.id) >= 0 && open[b.id];
+          });
+        if (!hosted.length) return [];
+        return [{ id: 'role_editors', title: 'Редактор подключения',
+                  section: 'text', blocks: hosted }];
       },
       modelTaskEditorTask: function () {
         var id = this.modelTaskId;
@@ -18176,24 +18177,13 @@
         });
         this.modelCenterSection = known ? id : 'text';
       },
-      providerGroupIdForBlock: function (b) {
-        var id = b && b.id;
-        for (var i = 0; i < PROVIDER_GROUPS.length; i++) {
-          if ((PROVIDER_GROUPS[i].blocks || []).indexOf(id) >= 0) {
-            return PROVIDER_GROUPS[i].id;
-          }
-        }
-        return 'technical';
-      },
-      providerBlockAnchor: function (b) {
-        var id = b && b.id;
-        // direct/service_models: Teleport в editor-контейнер своей базовой
-        // карточки (иначе «Настроить» открывал бы пустоту).
-        if (id === 'direct') return '#text-routing-editor-direct';
-        if (id === 'service_models') {
-          return '#text-routing-editor-service_models';
-        }
-        return '#model-center-group-' + this.providerGroupIdForBlock(b);
+      // Группы-контейнеры одной секции. Именно МЕТОД: шаблон вызывает его с
+      // аргументом (`providerGroupsFor('media')`). В computed Vue вызвал бы
+      // getter без аргументов, и страница упала бы (`TypeError` при рендере).
+      providerGroupsFor: function (section) {
+        return (this.providerGrouped || []).filter(function (g) {
+          return g.section === section && (g.blocks || []).length;
+        });
       },
       isRoleHostedBlock: function (b) {
         return MODEL_ROLE_HOSTED_BLOCKS.indexOf(b && b.id) >= 0;
@@ -18337,9 +18327,12 @@
         this.modelTaskDirty = false;
         this.modelTaskError = '';
       },
-      closeModelTaskEditor: function () {
-        if (this.modelTaskSaving) return;
-        if (this.modelTaskDirty
+      closeModelTaskEditor: function (force) {
+        // force=true — закрытие после успешного сохранения/сброса: операция
+        // ещё держит modelTaskSaving, но редактор обязан закрыться и показать
+        // новое фактическое состояние (§0.4).
+        if (!force && this.modelTaskSaving) return;
+        if (!force && this.modelTaskDirty
             && !window.confirm('Закрыть без сохранения изменений?')) {
           return;
         }
@@ -18389,7 +18382,7 @@
           this.applyRoutingSnapshot(data);
           this.modelTaskDirty = false;
           this.toast('Назначение сохранено');
-          this.closeModelTaskEditor();
+          this.closeModelTaskEditor(true);
         } catch (e) {
           this.modelTaskError = (e && e.message)
             || 'Не удалось сохранить назначение';
@@ -18416,7 +18409,7 @@
           this.applyRoutingSnapshot(data);
           this.modelTaskDirty = false;
           this.toast('Задача снова наследует группу');
-          this.closeModelTaskEditor();
+          this.closeModelTaskEditor(true);
         } catch (e) {
           this.modelTaskError = (e && e.message)
             || 'Не удалось сбросить назначение';

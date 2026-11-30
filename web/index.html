@@ -5847,8 +5847,6 @@
                              ? 'text-green-400' : 'text-red-400'">
                         {{ blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].text }}
                       </div>
-                      <div :id="'text-routing-editor-' + (roleId === 'service' ? 'service_models' : 'direct')"
-                           class="model-role-card__editor"></div>
                     </article>
                   </div>
                   <div v-if="textRoutingLoading && !textRouting"
@@ -5918,33 +5916,20 @@
                   </div>
                 </section>
 
-                <!-- 2. Медиа: распознавание, транскрибация, видео, генерация. -->
+                <!-- 2. Медиа: распознавание, транскрибация, видео, генерация.
+                     Содержимое групп рендерит единый хост ниже: одна разметка
+                     карточки подключения без Teleport (см. комментарий там). -->
                 <section v-show="modelCenterSection === 'media'"
-                         class="model-center__pane" data-model-section="media">
-                  <template v-for="g in providerGroupsFor('media')" :key="'mg-' + g.id">
-                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
-                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
-                  </template>
-                </section>
+                         class="model-center__pane" data-model-section="media"></section>
 
                 <!-- 3. Эмбеддинги: отдельно от текстовых моделей. -->
                 <section v-show="modelCenterSection === 'embed'"
-                         class="model-center__pane" data-model-section="embed">
-                  <template v-for="g in providerGroupsFor('embed')" :key="'eg-' + g.id">
-                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
-                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
-                  </template>
-                </section>
+                         class="model-center__pane" data-model-section="embed"></section>
 
                 <!-- 4. Надёжность: общие таймауты/повторы/CB и технические
                      подключения (поисковые ключи остаются своим домом). -->
                 <section v-show="modelCenterSection === 'reliability'"
-                         class="model-center__pane" data-model-section="reliability">
-                  <template v-for="g in providerGroupsFor('reliability')" :key="'rg-' + g.id">
-                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
-                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
-                  </template>
-                </section>
+                         class="model-center__pane" data-model-section="reliability"></section>
 
                 <!-- Общий редактор индивидуального назначения (drawer). -->
                 <div v-if="modelTaskEditorTask" class="model-task-drawer"
@@ -6069,11 +6054,20 @@
                   </aside>
                 </div>
 
-                <Teleport v-for="b in providerRenderedBlocks" :key="b.id"
-                          :to="providerBlockAnchor(b)">
-                <section class="prov-block card p-4 w-full"
-                         :data-block="b.id"
-                         v-show="!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]">
+                <!-- Единый runtime-хост подключений: заголовки групп и сами
+                     карточки активной секции. НЕ Teleport: цели живут внутри
+                     страницы, которая монтируется по условию вкладки, поэтому
+                     на первом рендере их ещё нет в DOM и Teleport молча
+                     рендерил пустоту (review-r2 R2-UI-01). Одна разметка
+                     карточки, один владелец состояния. -->
+                <div class="model-center__editors" data-model-editors>
+                  <template v-for="g in modelCenterVisibleGroups" :key="'cg-' + g.id">
+                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
+                    <div class="model-center__group">
+                      <section v-for="b in g.blocks" :key="b.id"
+                               class="prov-block card p-4 w-full"
+                               :data-block="b.id"
+                               v-show="!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]">
                   <header class="prov-head flex items-center gap-2 mb-2">
                     <span class="prov-title text-sm font-bold">{{ b.title }}</span>
                     <span v-if="blockDisplayName(b)" class="prov-modules text-xs text-gray-500">{{ blockDisplayName(b) }}</span>
@@ -6328,9 +6322,12 @@
                         {{ blockResults[b.id].text }}
                       </span>
                     </div>
+                    </div>
                   </template>
                 </section>
-                </Teleport>
+                    </div>
+                  </template>
+                </div>
               </div>
               <!-- 10.9 (п.1) → 10.25 (F7): отдельная мастер-карта удалена —
                    мастер выведен в ОТДЕЛЬНЫЙ уровень §61, а персоны/ID/

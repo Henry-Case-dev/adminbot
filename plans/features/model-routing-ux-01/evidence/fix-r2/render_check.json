@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "checks": {
+    "viewport_desktop": {
+      "width": 1440,
+      "height": 900
+    },
+    "body_text_len": 2678,
+    "body_has_models": true,
+    "model_center_count": 1,
+    "role_cards": 2,
+    "task_rows": 9,
+    "active_tabs": 1,
+    "section_tabs": 4,
+    "answers_editor_visible": true,
+    "answers_editor_has_url": true,
+    "section_media_visible": true,
+    "section_media_blocks": 8,
+    "section_media_state": "media",
+    "section_embed_visible": true,
+    "section_embed_blocks": 5,
+    "section_embed_state": "embed",
+    "section_reliability_visible": true,
+    "section_reliability_blocks": 1,
+    "section_reliability_state": "reliability",
+    "section_text_visible": true,
+    "drawer_opened": true,
+    "drawer_choices": 3,
+    "drawer_closed_after_save": true,
+    "source_after_save": "Своя модель",
+    "drawer_closed_after_reset": true,
+    "source_after_reset": "Наследует служебную",
+    "console_errors_desktop": [],
+    "viewport_mobile": {
+      "width": 390,
+      "height": 844
+    },
+    "model_center_count_mobile": 1,
+    "mobile_body_text_len": 2575,
+    "mobile_role_cards": 2,
+    "mobile_task_rows": 9,
+    "mobile_horizontal_overflow_px": 0,
+    "console_errors_mobile": []
+  },
+  "failures": []
+}

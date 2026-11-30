@@ -31,17 +31,18 @@ def test_page_header_and_single_section_search():
 
 
 def test_four_internal_sections_exist_and_are_navigable():
-    for section in ("text", "media", "embed", "reliability"):
-        assert f':data-model-section-tab="s.id"' in INDEX or \
-            'data-model-section-tab' in INDEX
+    assert 'data-model-section-tab="s.id"' in INDEX
     assert "MODEL_CENTER_SECTIONS = [" in JS
     for label in ("Текстовые модели", "Медиа", "Эмбеддинги", "Надёжность"):
         assert f"label: '{label}'" in JS
     for section in ("text", "media", "embed", "reliability"):
         assert f'data-model-section="{section}"' in INDEX, section
-    for section in ("media", "embed", "reliability"):
-        assert f"providerGroupsFor('{section}')" in INDEX, section
-    # Секции живут одновременно (v-show), иначе Teleport-цели исчезают.
+    # Один runtime-хост отрисовывает группы активной секции (без Teleport:
+    # цели внутри условно монтируемой страницы не существуют на первом
+    # рендере — review-r2 R2-UI-01).
+    assert "modelCenterVisibleGroups" in JS
+    assert 'data-model-editors' in INDEX
+    assert JS.count("providerGroupsFor: function") == 1
     assert INDEX.count("v-show=\"modelCenterSection ===") >= 4
 
 
@@ -52,16 +53,15 @@ def test_two_base_cards_host_their_editors():
     assert "Пишет финальные ответы бота." in INDEX
     assert ("Планирует, анализирует, обрабатывает память и выполняет "
             "остальные текстовые задачи.") in INDEX
-    # Якоря редакторов и Teleport ровно в них.
-    assert "'text-routing-editor-' + (roleId === 'service'" in INDEX
-    assert "if (id === 'direct') return '#text-routing-editor-direct';" in JS
-    assert ("if (id === 'service_models') {\n"
-            "          return '#text-routing-editor-service_models';") in JS
     assert "MODEL_ROLE_HOSTED_BLOCKS = ['direct', 'service_models']" in JS
     assert "isRoleHostedBlock" in JS
-    # Показ/скрытие редактора управляется кнопкой «Настроить».
+    # Карточки группы и их редакторы рендерятся единым хостом; показ
+    # управляется кнопкой «Настроить» (никаких пустых Teleport-целей).
     assert "v-show=\"!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]\"" \
         in INDEX
+    assert 'data-model-role-settings="roleId"' in INDEX
+    assert 'data-model-role-editors' not in INDEX
+    assert "Teleport v-for=\"b in providerRenderedBlocks" not in INDEX
 
 
 def test_individual_task_registry_and_own_filter():
@@ -123,7 +123,7 @@ def test_sections_filter_the_surrounding_config_groups():
 def test_responsive_and_visual_style_preserved():
     for selector in (".model-center__tabs", ".model-role-grid",
                      ".model-task-row", ".model-task-drawer__panel",
-                     ".model-role-card__editor .prov-block"):
+                     ".model-center__editors"):
         assert selector in CSS, selector
     assert ("@media (max-width: 767px) {\n"
             "  .model-role-grid { grid-template-columns: minmax(0, 1fr); }") \
