@@ -22,6 +22,12 @@ def test_page_header_and_single_section_search():
     # Одно поле поиска на странице: legacy-дубль поиска скрыт на этой вкладке.
     assert "activeTab !== 'llm_providers'" in INDEX
     assert 'data-model-center-search' in INDEX
+    assert "Обновить диагностику" in INDEX
+    assert 'data-model-routing-admin-only' in INDEX
+    # Диагностика и редактор назначений — только глобальному администратору.
+    assert ('<div v-if="isGlobalAdmin" class="model-tasks card" '
+            'data-model-tasks>') in INDEX
+    assert 'v-if="isGlobalAdmin" class="badge shrink-0"' in INDEX
 
 
 def test_four_internal_sections_exist_and_are_navigable():

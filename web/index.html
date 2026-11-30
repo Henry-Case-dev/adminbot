@@ -5808,14 +5808,14 @@
                               : 'Планирует, анализирует, обрабатывает память и выполняет остальные текстовые задачи.' }}
                           </div>
                         </div>
-                        <span class="badge shrink-0"
+                        <span v-if="isGlobalAdmin" class="badge shrink-0"
                               :class="modelRoleBadge(roleId).cls"
                               :data-model-role-state="roleId">{{ modelRoleBadge(roleId).text }}</span>
                       </header>
-                      <div class="model-role-card__model" :data-role-primary="roleId">
+                      <div v-if="isGlobalAdmin" class="model-role-card__model" :data-role-primary="roleId">
                         {{ modelRolePrimary(roleId) }}
                       </div>
-                      <div class="model-role-card__meta" :data-role="roleId">
+                      <div v-if="isGlobalAdmin" class="model-role-card__meta" :data-role="roleId">
                         <div class="model-role-card__chain">{{ modelRoleChainLine(roleId) }}</div>
                         <div class="model-role-card__reserve">{{ modelRoleReserveLine(roleId) }}</div>
                       </div>
@@ -5828,19 +5828,20 @@
                         </button>
                         <button type="button" class="btn-accent text-xs"
                                 :data-model-role-test="roleId"
+                                v-if="isGlobalAdmin"
                                 :disabled="blockTesting[roleId === 'service' ? 'service_primary' : 'direct_main']"
                                 @click="testRoleConnection(roleId)">
                           {{ blockTesting[roleId === 'service' ? 'service_primary' : 'direct_main']
                             ? 'Проверка…' : 'Проверить' }}
                         </button>
-                        <button v-if="roleId === 'service'" type="button"
+                        <button v-if="isGlobalAdmin && roleId === 'service'" type="button"
                                 class="btn-ghost text-xs"
                                 data-model-service-inherit
                                 :disabled="serviceRoleBusy || !modelRoleConfigured('service')"
                                 title="Сбросить служебные профили: задачи снова наследуют основную модель"
                                 @click="resetServiceRole()">Использовать основную модель</button>
                       </div>
-                      <div v-if="blockResults[roleId === 'service' ? 'service_primary' : 'direct_main']"
+                      <div v-if="isGlobalAdmin && blockResults[roleId === 'service' ? 'service_primary' : 'direct_main']"
                            class="prov-test-status text-xs"
                            :class="blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].ok
                              ? 'text-green-400' : 'text-red-400'">
@@ -5857,8 +5858,13 @@
                   <div v-if="textRoutingError" class="text-xs text-amber-300" role="alert">
                     Эффективная цепочка временно недоступна — показаны сохранённые значения.
                   </div>
+                  <div v-if="!isGlobalAdmin" class="text-xs text-gray-500"
+                       data-model-routing-admin-only>
+                    Фактический маршрут моделей и индивидуальные назначения
+                    настраивает глобальный администратор.
+                  </div>
 
-                  <div class="model-tasks card" data-model-tasks>
+                  <div v-if="isGlobalAdmin" class="model-tasks card" data-model-tasks>
                     <header class="model-tasks__head">
                       <div class="model-tasks__head-text">
                         <div class="model-tasks__title">Индивидуальные настройки задач</div>
