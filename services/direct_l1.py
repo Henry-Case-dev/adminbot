@@ -1129,13 +1129,14 @@ def json_escape_snippet(text: str, limit: int = 400) -> str:
 
 @dataclass
 class L1ModelSlot:
-    """§1.6: резолв L1 slot. ``dedicated=False`` → inherit main."""
+    """Effective Direct L1 chain, including its inherited service profiles."""
 
     base_url: str = ""
     model: str = ""
     api_key: str = ""
     dedicated: bool = False
     source: str = "main"   # "l1" | "main"
+    profiles: tuple = ()
 
 
 def direct_l1_enabled() -> bool:
@@ -1489,74 +1490,59 @@ def _same_endpoint(left: str, right: str) -> bool:
     """Один и тот же endpoint (scheme+host+port+path), а не «оба непустые».
 
     Ключ принадлежит endpoint'у: перенос ключа на ДРУГОЙ адрес — утечка
-    секрета чужому провайдеру (P0 L1, 2026-11-17)."""
-    from urllib.parse import urlsplit
+    секрета чужому провайдеру (P0 L1, 2026-11-17). Единый канон —
+    ``model_slots.same_endpoint`` (тот же компаратор использует реестр задач).
+    """
+    from services.model_slots import same_endpoint
 
-    def _norm(value: str):
-        raw = str(value or "").strip().rstrip("/")
-        if not raw:
-            return None
-        try:
-            parts = urlsplit(raw)
-        except Exception:      # pragma: no cover - защитная ветка
-            return raw.lower()
-        if not parts.hostname:
-            return raw.lower()
-        return (parts.scheme.lower(), parts.hostname.lower(), parts.port,
-                parts.path.rstrip("/").lower())
-
-    left_norm, right_norm = _norm(left), _norm(right)
-    if left_norm is None or right_norm is None:
-        return False
-    return left_norm == right_norm
+    return same_endpoint(left, right)
 
 
 def resolve_l1_model(chat_id: int | None = None, *, hot_get=None,
-                     settings_obj=None) -> L1ModelSlot:
-    """§1.6 ``resolve_l1_model(chat_id)``: configured L1 slot (hot-first
-    ``models.direct_l1_base_url``/``models.direct_l1_model_name``/
-    ``keys.direct_l1_api_key``; env-фолбэк ``DIRECT_L1_*``) → пусто =
-    inherit main. Секрет не логируется (R17). Никогда не бросает.
+                     settings_obj=None, include_direct: bool = True) -> L1ModelSlot:
+    """Effective Direct planner slot from the canonical text-task registry.
 
-    P0 L1 (2026-11-17): ключ НИКОГДА не переносится на чужой endpoint. Если у
-    dedicated-слота свой адрес и нет своего ключа, слот остаётся без ключа
-    (`key_slot='none'`, `usable=False`) — попытка не выполняется, вместо
-    отправки main-ключа другому провайдеру. Тот же адрес, что у main, —
-    ключ main легитимен (он принадлежит этому endpoint'у)."""
+    The planner consumes ``direct.l1``: a complete saved L1 connection or a
+    reference override keeps precedence (dedicated leg); an incomplete saved
+    profile is skipped, never mixed with another endpoint's credential, and
+    the stage uses the effective service chain. ``include_direct=False``
+    resolves the shared service chain for the post-L1 fallback leg without
+    selecting the specialized profile again. Secrets are never logged;
+    fail-open.
+
+    P0 L1 (2026-11-17): ключ НИКОГДА не переносится на чужой endpoint —
+    это гарантирует ``model_slots._legacy_task_profile``: неполный слот не
+    становится маршрутом, а стадия идёт общей цепочкой.
+    """
     try:
-        hg = hot_get
-        if hg is None:
-            from services import hot_config as hot
-            hg = hot.get
-        st = settings_obj or settings
+        from services import model_slots as _slots
 
-        def _read(key: str, attr: str) -> str:
-            try:
-                return str(hg(key, getattr(st, attr, "")) or "").strip()
-            except Exception:      # pragma: no cover - защитная ветка
-                return ""
-
-        base = _read("models.direct_l1_base_url", "DIRECT_L1_BASE_URL")
-        model = _read("models.direct_l1_model_name", "DIRECT_L1_MODEL_NAME")
-        key = _read("keys.direct_l1_api_key", "DIRECT_L1_API_KEY")
-        main_base = _read("models.llm_base_url", "LLM_BASE_URL")
-        main_model = _read("models.llm_model_name", "LLM_MODEL_NAME")
-        main_key = _read("keys.llm_api_key", "LLM_API_KEY")
-        if base or model or key:
-            target_base = base or main_base
-            same_endpoint = _same_endpoint(target_base, main_base)
-            if key:
-                api_key = key
-            elif same_endpoint:
-                api_key = main_key          # ключ этого же endpoint'а
-            else:
-                api_key = ""                # НЕ переносим ключ чужому адресу
-            return L1ModelSlot(base_url=target_base,
-                               model=model or main_model,
-                               api_key=api_key,
-                               dedicated=True, source="l1")
+        read = _slots._make_reader(hot_get, settings_obj)
+        if include_direct:
+            override = _slots.resolve_task_override_profiles(
+                "direct.l1", hot_get=hot_get, settings_obj=settings_obj)
+            if override:
+                first = override[0]
+                return L1ModelSlot(
+                    base_url=first.base_url, model=first.model,
+                    api_key=first.api_key, dedicated=True,
+                    source=("l1" if first.source == "direct_l1" else "task"),
+                    profiles=tuple(override))
+        shared = _slots.resolve_text_profiles(
+            hot_get=hot_get, settings_obj=settings_obj)["service"]
+        if shared:
+            first = shared[0]
+            return L1ModelSlot(base_url=first.base_url, model=first.model,
+                               api_key=first.api_key, dedicated=False,
+                               source=("service" if first.source == "service"
+                                       else "answers"),
+                               profiles=tuple(shared))
+        main_base = read("models.llm_base_url", "LLM_BASE_URL")
+        main_model = read("models.llm_model_name", "LLM_MODEL_NAME")
+        main_key = read("keys.llm_api_key", "LLM_API_KEY")
         return L1ModelSlot(base_url=main_base, model=main_model,
-                           api_key=main_key, dedicated=False, source="main")
+                           api_key=main_key, dedicated=False, source="main",
+                           profiles=())
     except Exception:      # pragma: no cover - защитная ветка
         return L1ModelSlot(dedicated=False, source="main")
 

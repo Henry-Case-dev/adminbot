@@ -7172,13 +7172,29 @@ class DirectChatService:
                     async with typing_active(bot, chat_id):
                         _meta_react = getattr(
                             type(self.llm), "generate_with_metadata", None)
+                        # Stage decision (reply/react/silent) belongs to the L1
+                        # planner assignment: an individual L1 connection also
+                        # governs this short decision call.
+                        try:
+                            from services import model_slots as _model_slots
+                            _react_override = \
+                                _model_slots.resolve_task_override_profiles(
+                                    "direct.l1")
+                        except Exception:      # pragma: no cover
+                            _react_override = None
+                        _react_kwargs = {"role": "service"}
+                        if _react_override:
+                            _react_kwargs["profiles_override"] = tuple(
+                                _react_override)
                         if callable(_meta_react):
                             _react_completion = await _meta_react(
                                 self.llm,
                                 _llm_react.inject_react_task(payload),
                                 temperature=temperature, chat_id=chat_id,
                                 module="direct_chat", step="react",
-                                correlation_id=correlation_id, role="service")
+                                correlation_id=correlation_id,
+                                **_supported_kwargs(_meta_react,
+                                                    _react_kwargs))
                             raw_react = str(getattr(_react_completion, "text",
                                                     "") or "")
                             _remember_receipt(_delivery, "react",
@@ -7188,7 +7204,9 @@ class DirectChatService:
                                 _llm_react.inject_react_task(payload),
                                 temperature=temperature, chat_id=chat_id,
                                 module="direct_chat", step="react",
-                                correlation_id=correlation_id)
+                                correlation_id=correlation_id,
+                                **_supported_kwargs(self.llm.generate,
+                                                    _react_kwargs))
                     llm_reaction = _llm_react.extract_llm_reaction(raw_react)
                     if llm_reaction is None:
                         # Матрица — владелец action; LLM не ответила валидно →
@@ -7323,6 +7341,16 @@ class DirectChatService:
                                 bool(lore_enabled), bool(image_enabled),
                                 l1_plan, denied=_cap_denied,
                                 decision=_evidence_decision)
+                    # MODEL-ROUTING-UX-01 §0.2: the answer-forming stages below
+                    # (L1 tool phase → L2 Writer; legacy single/tool call) use
+                    # the individual Writer assignment when one is configured.
+                    from services import model_slots as _model_slots
+                    try:
+                        _writer_override = \
+                            _model_slots.resolve_task_override_profiles(
+                                "direct.writer")
+                    except Exception:      # pragma: no cover
+                        _writer_override = None
                     if direct_l1_on:
                         # §3.4 (review-fix 5, reviewer BLOCKER-1): tool-фаза
                         # исполняется ВСЕГДА. Reuse отменяет только СЕТЕВЫЕ
@@ -7406,6 +7434,13 @@ class DirectChatService:
                                 input_tokens=sum(
                                     count_tokens(str(m.get("content") or ""))
                                     for m in payload))
+                        # This legacy (non-L1) single call IS the user-facing
+                        # Writer stage: it publishes the answer, so it uses
+                        # the Answers group, never the service group.
+                        _tool_loop_kwargs = {"role": "answers"}
+                        if _writer_override:
+                            _tool_loop_kwargs["profiles_override"] = tuple(
+                                _writer_override)
                         raw = await chat_with_tools(
                             self.llm, payload,
                             tools=await active_tools_for_chat(
@@ -7417,7 +7452,7 @@ class DirectChatService:
                             correlation_id=correlation_id,
                             fallback_payload_adapter=_fb_adapter,
                             max_output_tokens=_tool_out_tokens,
-                            tool_plan=_tool_plan, role="service")
+                            tool_plan=_tool_plan, **_tool_loop_kwargs)
                         # UR-F шаг 1: receipt финального ответообразующего
                         # вызова (body после primary/fallback); continuation
                         # второго снимка не создаёт.
@@ -7455,11 +7490,16 @@ class DirectChatService:
                                     count_tokens(str(m.get("content") or ""))
                                     for m in payload)))
                         _single_kwargs["role"] = "answers"
+                        if _writer_override:
+                            _single_kwargs["profiles_override"] = tuple(
+                                _writer_override)
                         _meta_single = getattr(
                             type(self.llm), "generate_with_metadata", None)
                         if callable(_meta_single):
                             _single_completion = await _meta_single(
-                                self.llm, payload, **_single_kwargs)
+                                self.llm, payload,
+                                **_supported_kwargs(_meta_single,
+                                                    _single_kwargs))
                             raw = str(getattr(_single_completion, "text",
                                               "") or "")
                             _remember_receipt(_delivery, "single",
@@ -7467,7 +7507,9 @@ class DirectChatService:
                                               binding=_fb_binding)
                         else:
                             raw = await self.llm.generate(
-                                payload, **_single_kwargs)
+                                payload,
+                                **_supported_kwargs(self.llm.generate,
+                                                    _single_kwargs))
             except NoApiKeyForChat as exc:
                 # Раунд 10 (F-7 §5.2) + D03: sandbox-фраза
                 # content.no_key_reply (LLM НЕ вызывается; тишины нет —
@@ -8687,7 +8729,10 @@ class DirectChatService:
                     "chat_id": chat_id, "module": "direct_chat",
                     "correlation_id": correlation_id,
                     "max_output_tokens": (route.max_output_tokens
-                                          if route is not None else None),
+                                           if route is not None else None),
+                    "role": "service",
+                    "profiles_override": tuple(
+                        getattr(current_slot, "profiles", ()) or ()),
                 }
                 if route is not None and route.output_field:
                     call_kwargs["output_field"] = str(route.output_field)
@@ -8731,8 +8776,8 @@ class DirectChatService:
         owner_output = _l1.l1_max_output_tokens()
 
         def _main_only_hot(key, default=None):
-            # Слот main-ноги: те же ключи, что у обычного LLM-вызова, но БЕЗ
-            # dedicated-слота L1 (иначе main-нога ушла бы на L1-endpoint).
+            # Слот после явного Direct L1 override: общий служебный маршрут,
+            # без повторного выбора специализированного Direct подключения.
             if str(key).startswith(("models.direct_l1", "keys.direct_l1",
                                     "limits.direct_l1")):
                 return ""
@@ -8741,7 +8786,8 @@ class DirectChatService:
             except Exception:      # pragma: no cover - защитная ветка
                 return default
 
-        main_slot = _l1.resolve_l1_model(chat_id, hot_get=_main_only_hot)
+        main_slot = _l1.resolve_l1_model(
+            chat_id, hot_get=_main_only_hot, include_direct=False)
         legs: list[str] = []
         if slot.dedicated:
             legs.append("l1_slot")
@@ -10467,12 +10513,23 @@ class DirectChatService:
                 raise _Deadline()
             llm_calls += 1
             try:
+                _seg_kwargs = {"role": "service"}
+                try:
+                    from services import model_slots as _model_slots
+                    _seg_override = \
+                        _model_slots.resolve_task_override_profiles(
+                            "direct.history")
+                except Exception:      # pragma: no cover - защитная ветка
+                    _seg_override = None
+                if _seg_override:
+                    _seg_kwargs["profiles_override"] = tuple(_seg_override)
                 out = await asyncio.wait_for(
                     self.llm.generate(
                         [{"role": "user", "content": prompt}],
                         temperature=0.0, chat_id=chat_id,
                         module="direct_chat", step="history_segment",
-                        correlation_id=correlation_id),
+                        correlation_id=correlation_id,
+                        **_supported_kwargs(self.llm.generate, _seg_kwargs)),
                     timeout=remaining)
             except asyncio.TimeoutError:
                 raise _Deadline() from None
@@ -11432,7 +11489,15 @@ class DirectChatService:
             temperature=temperature, chat_id=chat_id, module="direct_chat",
             correlation_id=correlation_id,
             fallback_payload_adapter=_l2_fb_adapter,
-            max_output_tokens=_writer_max_tokens)
+            max_output_tokens=_writer_max_tokens, role="answers")
+        try:
+            from services import model_slots as _model_slots
+            _writer_chain = _model_slots.resolve_task_override_profiles(
+                "direct.writer")
+        except Exception:      # pragma: no cover - защитная ветка
+            _writer_chain = None
+        if _writer_chain:
+            _call_kwargs["profiles_override"] = tuple(_writer_chain)
 
         async def _call_l2(msgs, *, step: str):
             """Один вызов провайдера финальной стадии (первый или продолжение).
@@ -11442,10 +11507,13 @@ class DirectChatService:
             чтобы в трассе продолжение было видно отдельно (§7).
             """
             if callable(_meta_method):
-                return await _meta_method(self.llm, msgs, step=step,
-                                          **_call_kwargs)
+                return await _meta_method(
+                    self.llm, msgs, step=step,
+                    **_supported_kwargs(_meta_method, _call_kwargs))
             return _l2_cont.TextCompletion(
-                await self.llm.generate(msgs, step=step, **_call_kwargs))
+                await self.llm.generate(
+                    msgs, step=step,
+                    **_supported_kwargs(self.llm.generate, _call_kwargs)))
 
         async def _recover_l2_overflow(exc, messages):
             """SMART D6: РОВНО одна пересборка L2 в доказанном пределе.

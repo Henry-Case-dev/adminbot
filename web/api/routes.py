@@ -907,11 +907,102 @@ async def get_model_routing(
     """Effective text-model routing for the global Models & Connections page.
 
     This read-side view is independent of analytics feature switches and never
-    includes provider credentials.
+    includes provider credentials: role chains, the individual task registry
+    and reference-only overrides are exposed as model/provider names only.
     """
-    from services.model_slots import collect_text_routing
+    from services.model_slots import (collect_text_routing,
+                                      collect_text_task_routing)
 
-    return {"text_routing": collect_text_routing()}
+    return {"text_routing": collect_text_routing(),
+            "text_tasks": collect_text_task_routing()}
+
+
+class TextTaskAssignmentRequest(BaseModel):
+    """One task assignment: inherit, reference override or saved connection."""
+
+    mode: str = "inherit"
+    primary: str | None = None
+    reserve: str | None = None
+    base_url: str | None = None
+    model: str | None = None
+    display_name: str | None = None
+    secret: str | None = None
+
+
+class TextRoleResetRequest(BaseModel):
+    mode: str = "inherit"
+
+
+def _routing_snapshot() -> dict:
+    from services.model_slots import (collect_text_routing,
+                                      collect_text_task_routing)
+
+    return {"text_routing": collect_text_routing(),
+            "text_tasks": collect_text_task_routing()}
+
+
+async def _write_routing_entries(cache: ConfigCache, entries: list) -> None:
+    if not entries:
+        raise HTTPException(status_code=422, detail="нет изменений")
+    if not cache.pg_available:
+        raise HTTPException(status_code=503,
+                            detail="PostgreSQL недоступен (R6)")
+    try:
+        await cache.set_many([
+            (entry["key"], entry["value"], entry["category"])
+            for entry in entries
+        ])
+    except Exception as exc:      # ConfigCacheUnavailableError и прочее
+        raise HTTPException(
+            status_code=503,
+            detail="не удалось сохранить назначение модели") from exc
+
+
+@api_router.put("/model-routing/tasks/{task_id}")
+async def put_model_routing_task(
+    task_id: str,
+    payload: TextTaskAssignmentRequest,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Save/reset one individual text-task assignment (global admin only).
+
+    Reference overrides point at already complete connections; saved
+    specialized connections (L1, Summary, workers) are edited in place. The
+    endpoint is the single writer of the task registry, so there is no second
+    configuration source and no raw JSON editing.
+    """
+    from services.model_slots import plan_text_task_assignment
+
+    cache: ConfigCache = get_cache(request)
+    try:
+        entries = plan_text_task_assignment(task_id, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    await _write_routing_entries(cache, entries)
+    return _routing_snapshot()
+
+
+@api_router.put("/model-routing/roles/{role_id}")
+async def put_model_routing_role(
+    role_id: str,
+    payload: TextRoleResetRequest,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Reset the Service group to inherit Answers (not a feature switch)."""
+    from services.model_slots import plan_text_role_reset
+
+    if str(payload.mode or "").strip().lower() != "inherit":
+        raise HTTPException(status_code=422,
+                            detail="поддерживается только сброс к наследованию")
+    cache: ConfigCache = get_cache(request)
+    try:
+        entries = plan_text_role_reset(role_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    await _write_routing_entries(cache, entries)
+    return _routing_snapshot()
 
 
 async def _write_chat_overrides_with_retry(

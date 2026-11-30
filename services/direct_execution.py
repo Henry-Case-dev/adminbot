@@ -68,12 +68,25 @@ from services.tool_loop import (
 logger = logging.getLogger(__name__)
 
 
+def _tool_call_kwargs(callable_obj, kwargs: dict) -> dict:
+    """Только реально принимаемые kwargs (узкие двойники/подписчики)."""
+    try:
+        import inspect
+        parameters = inspect.signature(callable_obj).parameters
+    except (TypeError, ValueError):      # pragma: no cover - защитная ветка
+        return dict(kwargs)
+    if any(p.kind is p.VAR_KEYWORD for p in parameters.values()):
+        return dict(kwargs)
+    return {key: value for key, value in kwargs.items() if key in parameters}
+
+
 def _exc_brief(exc: BaseException, limit: int = 200) -> str:
     """EVOL-013: класс + однострочное ограниченное сообщение исключения
     для внутренних логов (R17: без repr/стека; переводы строк схлопнуты,
     строка усечена). Машинные коды деградации не меняются."""
     text = " ".join(str(exc).split())[:max(0, int(limit))]
     return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
+
 
 # ── Execution modes (§18C.7) ─────────────────────────────────────────────────
 
@@ -1316,10 +1329,21 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                 query_chars=limits.query_chars,
                 snippet_chars=limits.snippet_chars)
             try:
+                _orch_kwargs = {"role": "service"}
+                try:
+                    from services import model_slots as _model_slots
+                    _orch_override = \
+                        _model_slots.resolve_task_override_profiles(
+                            "direct.react")
+                except Exception:      # pragma: no cover - защитная ветка
+                    _orch_override = None
+                if _orch_override:
+                    _orch_kwargs["profiles_override"] = tuple(_orch_override)
                 raw_decision = await llm.generate(
                     messages, temperature=None, chat_id=chat_id,
                     module="direct_chat", step="orchestrator",
-                    correlation_id=correlation_id, role="service")
+                    correlation_id=correlation_id,
+                    **_tool_call_kwargs(llm.generate, _orch_kwargs))
             except asyncio.CancelledError:
                 raise
             except Exception as exc:

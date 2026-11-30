@@ -159,9 +159,11 @@ class TestD6NoF0Duplication:
 class TestInvariants:
     def test_catalog_delta_zero(self):
         from services import param_catalog as pc
-        assert len(pc.REGISTRY) == 668
-        assert len(pc.GROUPS) == 121
-        assert len(pc._TAB_BY_GROUP) == 119
+        # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY/GROUPS(+1)/_TAB_BY_GROUP(+1)
+        # for the explicit Service primary/reserve pair → 674/122/120/23/477.
+        assert len(pc.REGISTRY) == 674
+        assert len(pc.GROUPS) == 122
+        assert len(pc._TAB_BY_GROUP) == 120
         assert len(pc.TAB_RULES) == 23
         assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
 
@@ -187,6 +189,8 @@ class TestInvariants:
             "YOUTUBE_TRANSCRIPT_PROXY_USERNAME",
             "keys.direct_l1_api_key", "keys.summary_l1_api_key",
             "keys.summary_l2_api_key",
+            # MODEL-ROUTING-UX-01 §0.3: explicit Service primary/reserve pair.
+            "keys.service_primary_api_key", "keys.service_reserve_api_key",
         }
 
     def test_app_version_contract(self):

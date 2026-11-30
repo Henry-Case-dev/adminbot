@@ -1,0 +1,131 @@
+"""MODEL-ROUTING-UX-01 §0.4: контракт перестроенной страницы моделей.
+
+Проверяется структура, которую видит владелец (без запуска браузера):
+четыре внутренние секции, две базовые карточки с редакторами внутри,
+единый реестр индивидуальных назначений с фильтром «только свои модели»,
+общий редактор (inherit/own/reserve) и адаптивная раскладка.
+"""
+from __future__ import annotations
+
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+INDEX = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+JS = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+CSS = (ROOT / "web" / "static" / "app.css").read_text(encoding="utf-8")
+
+
+def test_page_header_and_single_section_search():
+    assert 'class="col-span-full model-center"' in INDEX
+    assert "Модели и подключения" in INDEX
+    assert "Выберите модели для ответов, внутренних задач и медиа" in INDEX
+    # Одно поле поиска на странице: legacy-дубль поиска скрыт на этой вкладке.
+    assert "activeTab !== 'llm_providers'" in INDEX
+    assert 'data-model-center-search' in INDEX
+
+
+def test_four_internal_sections_exist_and_are_navigable():
+    for section in ("text", "media", "embed", "reliability"):
+        assert f':data-model-section-tab="s.id"' in INDEX or \
+            'data-model-section-tab' in INDEX
+    assert "MODEL_CENTER_SECTIONS = [" in JS
+    for label in ("Текстовые модели", "Медиа", "Эмбеддинги", "Надёжность"):
+        assert f"label: '{label}'" in JS
+    for section in ("text", "media", "embed", "reliability"):
+        assert f'data-model-section="{section}"' in INDEX, section
+    for section in ("media", "embed", "reliability"):
+        assert f"providerGroupsFor('{section}')" in INDEX, section
+    # Секции живут одновременно (v-show), иначе Teleport-цели исчезают.
+    assert INDEX.count("v-show=\"modelCenterSection ===") >= 4
+
+
+def test_two_base_cards_host_their_editors():
+    assert "['answers', 'service']" in INDEX
+    assert 'data-model-role-state' in INDEX
+    assert "Основная модель" in INDEX and "Служебная модель" in INDEX
+    assert "Пишет финальные ответы бота." in INDEX
+    assert ("Планирует, анализирует, обрабатывает память и выполняет "
+            "остальные текстовые задачи.") in INDEX
+    # Якоря редакторов и Teleport ровно в них.
+    assert "'text-routing-editor-' + (roleId === 'service'" in INDEX
+    assert "if (id === 'direct') return '#text-routing-editor-direct';" in JS
+    assert ("if (id === 'service_models') {\n"
+            "          return '#text-routing-editor-service_models';") in JS
+    assert "MODEL_ROLE_HOSTED_BLOCKS = ['direct', 'service_models']" in JS
+    assert "isRoleHostedBlock" in JS
+    # Показ/скрытие редактора управляется кнопкой «Настроить».
+    assert "v-show=\"!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]\"" \
+        in INDEX
+
+
+def test_individual_task_registry_and_own_filter():
+    assert 'data-model-tasks' in INDEX
+    assert "Индивидуальные настройки задач" in INDEX
+    assert 'data-model-task-filter="all"' in INDEX
+    assert 'data-model-task-filter="own"' in INDEX
+    assert "modelTaskFilter === 'own'" in JS
+    assert "Только свои модели" in INDEX
+    assert 'data-model-task-group' in INDEX
+    assert 'data-model-task-edit' in INDEX
+    # Понятные человеческие названия стадий из единого реестра (backend).
+    registry = (ROOT / "services" / "model_slots.py").read_text(
+        encoding="utf-8")
+    for label in ("Планировщик ответа (L1)", "Финальный ответ (Writer)",
+                  "Историческая память", "Саморефлексия"):
+        assert label in registry, label
+    assert "modelOwnTasksCount" in JS
+
+
+def test_shared_assignment_editor_supports_inherit_own_and_reset():
+    assert 'data-model-task-editor' in INDEX
+    assert 'value="inherit"' in INDEX and 'value="own"' in INDEX
+    assert 'data-model-task-inherit-preview' in INDEX
+    assert 'data-model-task-own-preview' in INDEX
+    assert 'data-model-task-save' in INDEX
+    assert 'data-model-task-cancel' in INDEX
+    assert 'data-model-task-reset' in INDEX
+    assert "supports_reserve" in INDEX
+    assert "modelTaskReserveChoices" in JS
+    # Редактор собственного подключения (L1/память/сводки) не теряет
+    # display_name и предупреждает об унаследованном ключе.
+    assert "modelTaskEditorTask.legacy.secret_inherited" in INDEX
+    assert 'v-model="modelTaskDraft.display_name"' in INDEX
+    # Сброс не удаляет глобальные ключи и не делает массовый reset.
+    assert "Сбросить к наследованию" in INDEX
+    assert "'/api/model-routing/tasks/'" in JS
+    assert "'/api/model-routing/roles/service'" in JS
+
+
+def test_no_legacy_page_layout_leftovers():
+    assert "text-routing-card" not in INDEX
+    assert ".text-routing-card" not in CSS
+    assert "text-routing-editor-rest" not in INDEX
+    assert "Расширенные системные" in INDEX      # прочие вкладки сохранены
+    assert "Дополнительные параметры раздела" in INDEX
+
+
+def test_sections_filter_the_surrounding_config_groups():
+    assert "modelCenterKeySection" in JS
+    assert "modelCenterGroupVisible" in JS
+    assert ("if (this.activeTab !== 'llm_providers') return true;") in JS
+    # Неизвестные ключи не исчезают: они остаются в «Текстовых моделях».
+    assert "return 'text';" in JS
+    for section in ("reliability", "embed", "media"):
+        assert f"return '{section}';" in JS
+
+
+def test_responsive_and_visual_style_preserved():
+    for selector in (".model-center__tabs", ".model-role-grid",
+                     ".model-task-row", ".model-task-drawer__panel",
+                     ".model-role-card__editor .prov-block"):
+        assert selector in CSS, selector
+    assert ("@media (max-width: 767px) {\n"
+            "  .model-role-grid { grid-template-columns: minmax(0, 1fr); }") \
+        in CSS
+    assert ".model-task-drawer__panel {\n    width: 100%; border-radius: 0;" \
+        in CSS
+    # Жидкое стекло/прежние переменные, без новых тем и шрифтов.
+    assert "var(--glass-bg)" in CSS
+    assert "var(--z-modal)" in CSS
+    assert "backdrop-filter" not in CSS[CSS.index(".model-center {"):
+                                       CSS.index(".model-center {") + 4000]

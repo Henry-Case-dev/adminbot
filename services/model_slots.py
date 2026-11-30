@@ -24,6 +24,7 @@ warning-полем; R17 — наружу только числа/enum/имена
 """
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 
@@ -33,6 +34,7 @@ from services import auto_budget as auto
 from services import model_capacity as capacity
 
 logger = logging.getLogger(__name__)
+
 @dataclass(frozen=True)
 class TextModelProfile:
     """Атомарный text-профиль: адрес, модель и credential одного провайдера."""
@@ -168,6 +170,467 @@ def collect_text_routing() -> dict:
                         for profile in profiles["service"]],
         },
     }
+
+
+# ── MODEL-ROUTING-UX-01 §0.2–0.4: individual text-task registry ─────────────
+# One canonical registry of real text stages. ``role`` is the group the task
+# inherits when it has no individual setting; ``legacy`` names an existing
+# saved specialized connection (empty for stages that only inherit or
+# reference an already configured profile). The tuple is shared by the
+# runtime resolver, the read API and the Models & Connections editor — there
+# is no second resolver.
+TEXT_TASKS = (
+    ("direct.l1", "Планировщик ответа (L1)", "Ответы и планирование",
+     "Планирует ответ и принимает решение reply/react/silent.", "service",
+     "direct_l1"),
+    ("direct.react", "Анализ инструментов и результатов", "Фактчек и инструменты",
+     "Выбирает и проверяет шаги инструментов перед ответом.", "service", ""),
+    ("direct.history", "Историческая память", "Память и развитие",
+     "Выделяет факты из истории диалога.", "service", ""),
+    ("direct.writer", "Финальный ответ (Writer)", "Ответы и планирование",
+     "Формирует итоговый текст для пользователя.", "answers", ""),
+    ("summary.l1", "Кластеризатор сводки (L1)", "Сводки и контент",
+     "Группирует сообщения и извлекает факты.", "service", "summary_l1"),
+    ("summary.l2", "Финальная сводка (L2)", "Сводки и контент",
+     "Формирует итоговый текст сводки.", "answers", "summary_l2"),
+    ("intel.history", "Вехи и лор", "Память и развитие",
+     "Обрабатывает историческую память.", "service", "intel_history"),
+    ("intel.background", "Фоновые проверки", "Память и развитие",
+     "Оценка важности и анти-клише в фоне.", "service", "intel_bg"),
+    ("intel.reflection", "Саморефлексия", "Память и развитие",
+     "Извлекает и обновляет модель опыта.", "service", "intel_reflection"),
+)
+
+_TEXT_TASK_BY_ID = {task[0]: task for task in TEXT_TASKS}
+# Tasks whose runtime consumes the full individual chain (primary → reserve →
+# shared). Tasks with a dedicated slot resolver (L1/Summary/workers) have no
+# separate individual reserve: their chain continues with the shared group.
+_RESERVE_TASKS = frozenset(
+    {"direct.react", "direct.history", "direct.writer"})
+# One internal config value stores reference-only per-task assignments. It is
+# not part of the editable catalog surface: the registry endpoint validates
+# and writes it, so there is a single writer and no raw JSON editing.
+_TEXT_ROUTES_KEY = "models.text_task_routes"
+_CATEGORY_BY_PREFIX = {"models": "models", "keys": "keys"}
+
+
+def text_task_config_key(task_id: str) -> str:
+    """Config key holding the reference override of one task."""
+    if task_id not in _TEXT_TASK_BY_ID:
+        raise ValueError("unknown text task")
+    return _TEXT_ROUTES_KEY
+
+
+def _make_reader(hot_get=None, settings_obj=None):
+    """Stable hot-first reader (never raises) shared by resolver and API."""
+    getter = hot_get or hot.get
+    st = settings_obj or settings
+
+    def read(key: str, attr: str = "") -> str:
+        try:
+            return str(getter(key, getattr(st, attr, "")) or "").strip()
+        except Exception:      # pragma: no cover - защитная ветка
+            return ""
+
+    return read
+
+
+def same_endpoint(left: str, right: str) -> bool:
+    """Same provider endpoint (scheme+host+port+path), not merely non-empty."""
+    from urllib.parse import urlsplit
+
+    def _norm(value: str):
+        raw = str(value or "").strip().rstrip("/")
+        if not raw:
+            return None
+        try:
+            parts = urlsplit(raw)
+        except Exception:      # pragma: no cover - защитная ветка
+            return raw.lower()
+        if not parts.hostname:
+            return raw.lower()
+        return (parts.scheme.lower(), parts.hostname.lower(), parts.port,
+                parts.path.rstrip("/").lower())
+
+    left_norm, right_norm = _norm(left), _norm(right)
+    if left_norm is None or right_norm is None:
+        return False
+    return left_norm == right_norm
+
+
+def legacy_task_keys(prefix: str) -> dict:
+    """Existing config keys of a saved individual task connection."""
+    return {
+        "base_url": f"models.{prefix}_base_url",
+        "model": f"models.{prefix}_model_name",
+        "secret": f"keys.{prefix}_api_key",
+        "display_name": f"models.{prefix}_display_name",
+    }
+
+
+def _legacy_task_profile(task_id: str, read) -> "TextModelProfile | None":
+    """Saved specialized connection of a task (priority over references)."""
+    task = _TEXT_TASK_BY_ID.get(task_id)
+    if task is None:
+        raise ValueError("unknown text task")
+    prefix = task[5]
+    if not prefix:
+        return None
+    keys = legacy_task_keys(prefix)
+    base = read(keys["base_url"])
+    model = read(keys["model"])
+    secret = read(keys["secret"])
+    if prefix == "direct_l1":
+        # Existing L1 contract: some field set → dedicated leg; a missing key
+        # is legitimate only on the same endpoint as the main connection.
+        main_base = read("models.llm_base_url", "LLM_BASE_URL")
+        main_model = read("models.llm_model_name", "LLM_MODEL_NAME")
+        main_secret = read("keys.llm_api_key", "LLM_API_KEY")
+        if not (base or model or secret):
+            return None
+        target = base or main_base
+        if not secret and same_endpoint(target, main_base):
+            secret = main_secret
+        return _profile(prefix, target, model or main_model, secret,
+                        source="direct_l1")
+    return _profile(prefix, base, model, secret, source=prefix)
+
+
+def _task_routes(read) -> dict:
+    """Tolerant read of saved reference assignments (never raises)."""
+    raw = read(_TEXT_ROUTES_KEY)
+    data = raw
+    if isinstance(raw, str):
+        if not raw.strip():
+            return {}
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            logger.warning("invalid text task routes payload — ignored")
+            return {}
+    if not isinstance(data, dict):
+        return {}
+    routes = {}
+    for task_id, value in data.items():
+        if task_id not in _TEXT_TASK_BY_ID:
+            continue
+        try:
+            assignment = validate_text_task_assignment(
+                value, require_configured=False)
+        except ValueError:
+            continue
+        if assignment:
+            routes[task_id] = assignment
+    return routes
+
+
+def _known_profile_ids() -> set:
+    ids = {"answers.primary", "answers.reserve",
+           "service.primary", "service.reserve"}
+    ids.update(task[5] for task in TEXT_TASKS if task[5])
+    return ids
+
+
+def validate_text_task_assignment(value, *, profile_catalog=None,
+                                  require_configured: bool = True):
+    """Validate a safe reference-only override.
+
+    ``require_configured`` is strict on write (only complete profiles can be
+    selected) and tolerant on read (a saved reference stays visible even if
+    its profile was cleared later; runtime then skips it honestly).
+    """
+    if value is None or value == {}:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("assignment must be an object")
+    if set(value) - {"mode", "primary", "reserve"}:
+        raise ValueError("assignment has unexpected fields")
+    mode = str(value.get("mode") or "").strip().lower()
+    if mode != "own":
+        raise ValueError("assignment mode must be own")
+    primary = str(value.get("primary") or "").strip()
+    reserve = str(value.get("reserve") or "").strip()
+    if not primary:
+        raise ValueError("own assignment requires a primary profile")
+    if require_configured:
+        known = set(profile_catalog or {})
+    else:
+        known = _known_profile_ids()
+    if primary not in known:
+        raise ValueError("primary profile is not configured")
+    if reserve and reserve not in known:
+        raise ValueError("reserve profile is not configured")
+    if reserve == primary:
+        raise ValueError("primary and reserve profiles must differ")
+    assignment = {"mode": "own", "primary": primary}
+    if reserve:
+        assignment["reserve"] = reserve
+    return assignment
+
+
+def _append_unique(head, tail):
+    """Append shared profiles after individual ones, dropping exact dups."""
+    selected = list(head)
+    seen = {profile.identity for profile in selected}
+    for profile in tail:
+        if profile.configured and profile.identity not in seen:
+            selected.append(profile)
+            seen.add(profile.identity)
+    return tuple(selected)
+
+
+def _configured_profile_catalog(*, hot_get=None, settings_obj=None) -> dict:
+    """Complete, referenceable profiles (id → immutable profile)."""
+    read = _make_reader(hot_get, settings_obj)
+    profiles = resolve_text_profiles(hot_get=hot_get,
+                                     settings_obj=settings_obj)
+    catalog = {}
+    for role in ("answers", "service"):
+        for profile in profiles[role + "_profiles"]:
+            if profile.configured:
+                catalog[profile.name] = profile
+    for task in TEXT_TASKS:
+        prefix = task[5]
+        if not prefix:
+            continue
+        profile = _legacy_task_profile(task[0], read)
+        if profile is not None and profile.configured:
+            catalog[prefix] = profile
+    return catalog
+
+
+def resolve_task_text_profiles(task_id: str, role: str | None = None, *,
+                               hot_get=None,
+                               settings_obj=None):
+    """Effective immutable chain of one task: individual → shared group.
+
+    ``legacy`` saved connections keep their existing priority; a reference
+    override is the other individual form; otherwise the task inherits the
+    shared role chain (service → service reserve → answers → answers reserve).
+    """
+    task = _TEXT_TASK_BY_ID.get(task_id)
+    if task is None:
+        raise ValueError("unknown text task")
+    role = role or task[4]
+    read = _make_reader(hot_get, settings_obj)
+    shared = resolve_text_profiles(hot_get=hot_get,
+                                   settings_obj=settings_obj)[role]
+    legacy = _legacy_task_profile(task_id, read)
+    if legacy is not None and legacy.configured:
+        return _append_unique((legacy,), shared)
+    assignment = _task_routes(read).get(task_id)
+    if assignment is not None:
+        catalog = _configured_profile_catalog(hot_get=hot_get,
+                                              settings_obj=settings_obj)
+        primary = catalog.get(assignment["primary"])
+        if primary is not None:
+            selected = [primary]
+            reserve = catalog.get(assignment.get("reserve") or "")
+            if reserve is not None:
+                selected.append(reserve)
+            return _append_unique(selected, shared)
+    return tuple(shared)
+
+
+def resolve_task_override_profiles(task_id: str, *, hot_get=None,
+                                   settings_obj=None):
+    """Individual chain of a task or ``None`` when it simply inherits."""
+    task = _TEXT_TASK_BY_ID.get(task_id)
+    if task is None:
+        raise ValueError("unknown text task")
+    chain = resolve_task_text_profiles(task_id, task[4], hot_get=hot_get,
+                                       settings_obj=settings_obj)
+    shared = resolve_text_profiles(hot_get=hot_get,
+                                   settings_obj=settings_obj)[task[4]]
+    if tuple(chain) == tuple(shared):
+        return None
+    return tuple(chain)
+
+
+def _task_assignment_view(read, task_id, prefix) -> dict | None:
+    if not prefix:
+        return None
+    keys = legacy_task_keys(prefix)
+    legacy = _legacy_task_profile(task_id, read)
+    own_secret = read(keys["secret"])
+    effective_secret = bool(legacy and legacy.api_key)
+    return {
+        "available": True,
+        "configured": bool(legacy and legacy.configured),
+        "base_url": read(keys["base_url"]),
+        "model": read(keys["model"]),
+        "display_name": read(keys["display_name"]),
+        "secret_configured": effective_secret,
+        "secret_last4": (str(legacy.api_key)[-4:]
+                         if effective_secret else ""),
+        "secret_inherited": bool(effective_secret and not own_secret),
+        "supports_reserve": False,
+    }
+
+
+def collect_text_task_routing() -> list:
+    """Credential-free registry of real text tasks for API and editor."""
+    read = _make_reader()
+    catalog = _configured_profile_catalog()
+    routes = _task_routes(read)
+    try:
+        roles = {role["role"]: role
+                 for role in collect_text_routing()["roles"]}
+    except Exception:      # pragma: no cover - защитная ветка
+        roles = {}
+    tasks = []
+    for (task_id, label, group, description, role_id, prefix) in TEXT_TASKS:
+        assignment = routes.get(task_id)
+        legacy = _legacy_task_profile(task_id, read)
+        legacy_configured = bool(legacy and legacy.configured)
+        if assignment is not None:
+            source = "own"
+        elif legacy_configured:
+            source = "legacy"
+        else:
+            source = "inherited"
+        role = roles.get(role_id) or {}
+        choices = [
+            {"id": profile_id, **_profile_view(profile)}
+            for profile_id, profile in catalog.items()
+            if profile_id != prefix
+        ]
+        tasks.append({
+            "id": task_id,
+            "label": label,
+            "group": group,
+            "description": description,
+            "role": role_id,
+            "role_label": ("Основная модель" if role_id == "answers"
+                           else "Служебная модель"),
+            "source": source,
+            "source_label": {
+                "own": "Своя модель",
+                "legacy": "Своё подключение",
+                "inherited": ("Наследует основную модель"
+                              if role_id == "answers"
+                              else "Наследует служебную модель"),
+            }[source],
+            "assignment": assignment,
+            "inherited_label": ("основную модель" if role_id == "answers"
+                                else "служебную модель"),
+            "supports_reserve": task_id in _RESERVE_TASKS,
+            "legacy": _task_assignment_view(read, task_id, prefix),
+            "chain": [_profile_view(profile)
+                      for profile in resolve_task_text_profiles(
+                          task_id, role_id)],
+            "choices": choices,
+            "role_chain_configured": bool(role.get("configured")),
+        })
+    return tasks
+
+
+def _route_write(key: str, value) -> dict:
+    prefix = str(key or "").split(".", 1)[0]
+    return {"key": key, "value": value,
+            "category": _CATEGORY_BY_PREFIX.get(prefix, "models")}
+
+
+def plan_text_task_assignment(task_id: str, payload: dict) -> list:
+    """Validate and build the exact config writes for one task assignment.
+
+    Reference-only overrides point at existing complete connections; saved
+    specialized connections are edited in place. Nothing is written here.
+    Raises ``ValueError`` with a user-facing reason before any write.
+    """
+    task = _TEXT_TASK_BY_ID.get(task_id)
+    if task is None:
+        raise ValueError("неизвестная задача")
+    if not isinstance(payload, dict):
+        raise ValueError("некорректное назначение")
+    prefix = task[5]
+    read = _make_reader()
+    routes = _task_routes(read)
+    mode = str(payload.get("mode") or "").strip().lower()
+    entries = []
+
+    def _store_routes(new_routes):
+        value = (json.dumps(new_routes, ensure_ascii=False, sort_keys=True)
+                 if new_routes else "")
+        entries.append(_route_write(_TEXT_ROUTES_KEY, value))
+
+    if mode == "inherit":
+        if task_id in routes:
+            routes.pop(task_id, None)
+            _store_routes(routes)
+        if prefix:
+            keys = legacy_task_keys(prefix)
+            if any(read(keys[field]) for field in
+                   ("base_url", "model", "secret")):
+                for field in ("base_url", "model", "secret"):
+                    if read(keys[field]):
+                        entries.append(_route_write(keys[field], ""))
+        return entries
+
+    if mode != "own":
+        raise ValueError("режим должен быть «inherit» или «own»")
+
+    if prefix:
+        base = str(payload.get("base_url") or "").strip()
+        model = str(payload.get("model") or "").strip()
+        secret = str(payload.get("secret") or "").strip()
+        display_name = str(payload.get("display_name") or "").strip()
+        if not base or not model:
+            raise ValueError("укажите адрес сервера и модель")
+        current = _legacy_task_profile(task_id, read)
+        if not secret and not (current and current.api_key):
+            raise ValueError("укажите ключ подключения")
+        if str(payload.get("primary") or "").strip() or \
+                str(payload.get("reserve") or "").strip():
+            raise ValueError("у этой задачи собственное подключение")
+        keys = legacy_task_keys(prefix)
+        if read(keys["base_url"]) != base:
+            entries.append(_route_write(keys["base_url"], base))
+        if read(keys["model"]) != model:
+            entries.append(_route_write(keys["model"], model))
+        if read(keys["display_name"]) != display_name:
+            entries.append(_route_write(keys["display_name"], display_name))
+        if secret:
+            entries.append(_route_write(keys["secret"], secret))
+        if task_id in routes:
+            routes.pop(task_id, None)
+            _store_routes(routes)
+        return entries
+
+    if str(payload.get("base_url") or "").strip() or \
+            str(payload.get("secret") or "").strip():
+        raise ValueError("модель выбирается из существующих подключений")
+    primary = str(payload.get("primary") or "").strip()
+    reserve = str(payload.get("reserve") or "").strip()
+    catalog = _configured_profile_catalog()
+    if primary not in catalog:
+        raise ValueError("выберите настроенное подключение")
+    if reserve and reserve not in catalog:
+        raise ValueError("резервное подключение не настроено")
+    if reserve and reserve == primary:
+        raise ValueError("основное и резервное подключения должны различаться")
+    assignment = {"mode": "own", "primary": primary}
+    if reserve:
+        assignment["reserve"] = reserve
+    routes[task_id] = assignment
+    _store_routes(routes)
+    return entries
+
+
+def plan_text_role_reset(role_id: str) -> list:
+    """Explicit reset of the Service group to inherit Answers."""
+    if str(role_id or "").strip().lower() != "service":
+        raise ValueError("сброс доступен только для служебной модели")
+    read = _make_reader()
+    keys = (
+        "models.service_primary_base_url",
+        "models.service_primary_model_name",
+        "models.service_reserve_base_url",
+        "models.service_reserve_model_name",
+        "keys.service_primary_api_key",
+        "keys.service_reserve_api_key",
+    )
+    return [_route_write(key, "") for key in keys if read(key)]
 
 
 def _hot(key: str, default="") -> str:
@@ -374,4 +837,8 @@ def _react_metrics() -> dict:
 
 
 __all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
-           "resolve_text_profiles"]
+           "resolve_text_profiles", "TEXT_TASKS", "collect_text_task_routing",
+           "resolve_task_text_profiles", "resolve_task_override_profiles",
+           "text_task_config_key", "validate_text_task_assignment",
+           "plan_text_task_assignment", "plan_text_role_reset",
+           "legacy_task_keys", "same_endpoint", "_make_reader"]

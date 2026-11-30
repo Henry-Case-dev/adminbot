@@ -5741,79 +5741,333 @@
                   <div class="text-xs text-gray-500">Цифры определяются автоматически — вводить ничего не нужно.</div>
                 </div>
               </div>
-              <!-- A4/T-1207: LLM Провайдеры — блоки ПО МОДУЛЯМ; каждый =
-                   base_url + model + api key + «Проверить» (POST /api/llm/test). -->
-              <div v-if="activeTab === 'llm_providers'" class="col-span-full prov-grid">
-                <!-- 2.2.1 «Подключения» + F5 (§49): группы «Моделей и
-                     подключений» из существующих PROVIDER_BLOCKS (Δ каталога=0).
-                     P0 SMART: первая видимая группа — «Время ответа и защита». -->
-                <div class="hub-head" style="max-width: none;">
-                  <div class="hub-title">Модели и подключения</div>
-                  <div class="hub-sub">Адреса, модели, ключи и время ответа провайдеров, сгруппированные по назначению. Технические параметры — ниже, в «Расширенных настройках».</div>
+              <!-- MODEL-ROUTING-UX-01 §0.4: «Модели и подключения» перестроена
+                   вокруг фактического назначения моделей: четыре секции,
+                   две базовые группы на первом экране, реестр задач и общий
+                   редактор. Редакторы подключений живут в своих карточках
+                   (Teleport существующих блоков), технические параметры —
+                   ниже, в «Дополнительных параметрах раздела». -->
+              <div v-if="activeTab === 'llm_providers'" class="col-span-full model-center"
+                   data-model-center>
+                <header class="model-center__head">
+                  <div class="model-center__head-text">
+                    <div class="hub-title">Модели и подключения</div>
+                    <div class="hub-sub">Выберите модели для ответов, внутренних задач и медиа</div>
+                  </div>
+                  <button v-if="isGlobalAdmin" type="button"
+                          class="btn-ghost text-xs shrink-0"
+                          data-model-center-refresh
+                          :disabled="textRoutingLoading"
+                          @click="loadTextRouting()">
+                    {{ textRoutingLoading ? 'Обновление…' : 'Обновить диагностику' }}
+                  </button>
+                </header>
+                <div class="model-center__search card" data-model-center-search>
+                  <input class="field flex-1" type="search"
+                         placeholder="Поиск по назначениям и настройкам…"
+                         aria-label="Поиск по назначениям и настройкам"
+                         v-model="configSearch">
+                  <button v-if="configSearch" type="button"
+                          class="btn-ghost text-xs shrink-0"
+                          title="Очистить поиск"
+                          @click="configSearch = ''">✕<span class="sr-only">Очистить</span></button>
+                  <span v-if="isGlobalAdmin" class="model-center__own-count">
+                    {{ modelOwnTasksCount }} из {{ textTasks.length }} задач — свои модели
+                  </span>
                 </div>
-                <section v-if="isGlobalAdmin"
-                         class="col-span-full text-routing-overview"
-                         data-text-routing-overview>
-                  <div class="text-routing-grid">
+                <nav class="model-center__tabs" role="tablist"
+                     aria-label="Разделы моделей" data-model-center-tabs>
+                  <button v-for="s in modelSections" :key="'ms-' + s.id"
+                          type="button" role="tab"
+                          class="model-center__tab"
+                          :class="{ 'is-active': modelCenterSection === s.id }"
+                          :aria-selected="modelCenterSection === s.id"
+                          :data-model-section-tab="s.id"
+                          @click="selectModelSection(s.id)">
+                    <span class="model-center__tab-label">{{ s.label }}</span>
+                    <span class="model-center__tab-hint">{{ s.hint }}</span>
+                  </button>
+                </nav>
+
+                <!-- 1. Текстовые модели — вкладка по умолчанию. -->
+                <section v-show="modelCenterSection === 'text'"
+                         class="model-center__pane" data-model-section="text">
+                  <div class="model-role-grid">
                     <article v-for="roleId in ['answers', 'service']"
-                             :key="'route-' + roleId"
-                             class="text-routing-card">
-                      <div class="text-routing-card__head">
-                        <div>
-                          <div class="text-routing-card__title">
-                            {{ roleId === 'answers' ? 'Ответы' : 'Служебные задачи' }}
+                             :key="'role-' + roleId"
+                             class="model-role-card card"
+                             :data-model-role="roleId">
+                      <header class="model-role-card__head">
+                        <div class="model-role-card__head-text">
+                          <div class="model-role-card__title">
+                            {{ roleId === 'answers' ? 'Основная модель' : 'Служебная модель' }}
                           </div>
-                          <div class="text-routing-card__purpose">
+                          <div class="model-role-card__purpose">
                             {{ roleId === 'answers'
-                              ? 'Финальные ответы бота и выделенные Writer-стадии.'
-                              : 'Планирование, анализ, память и остальные текстовые задачи.' }}
+                              ? 'Пишет финальные ответы бота.'
+                              : 'Планирует, анализирует, обрабатывает память и выполняет остальные текстовые задачи.' }}
                           </div>
                         </div>
-                        <button class="btn-ghost text-xs" type="button"
+                        <span class="badge shrink-0"
+                              :class="modelRoleBadge(roleId).cls"
+                              :data-model-role-state="roleId">{{ modelRoleBadge(roleId).text }}</span>
+                      </header>
+                      <div class="model-role-card__model" :data-role-primary="roleId">
+                        {{ modelRolePrimary(roleId) }}
+                      </div>
+                      <div class="model-role-card__meta" :data-role="roleId">
+                        <div class="model-role-card__chain">{{ modelRoleChainLine(roleId) }}</div>
+                        <div class="model-role-card__reserve">{{ modelRoleReserveLine(roleId) }}</div>
+                      </div>
+                      <div class="model-role-card__actions">
+                        <button type="button" class="btn-ghost text-xs"
+                                :data-model-role-settings="roleId"
                                 @click="openTextRoleSettings(roleId)">
-                          {{ connectionSettingsOpen[roleId === 'service'
-                            ? 'service_models' : 'direct']
-                            ? 'Скрыть настройки' : 'Настроить' }}
+                          {{ connectionSettingsOpen[roleId === 'service' ? 'service_models' : 'direct']
+                            ? 'Скрыть редактор' : 'Настроить' }}
                         </button>
+                        <button type="button" class="btn-accent text-xs"
+                                :data-model-role-test="roleId"
+                                :disabled="blockTesting[roleId === 'service' ? 'service_primary' : 'direct_main']"
+                                @click="testRoleConnection(roleId)">
+                          {{ blockTesting[roleId === 'service' ? 'service_primary' : 'direct_main']
+                            ? 'Проверка…' : 'Проверить' }}
+                        </button>
+                        <button v-if="roleId === 'service'" type="button"
+                                class="btn-ghost text-xs"
+                                data-model-service-inherit
+                                :disabled="serviceRoleBusy || !modelRoleConfigured('service')"
+                                title="Сбросить служебные профили: задачи снова наследуют основную модель"
+                                @click="resetServiceRole()">Использовать основную модель</button>
                       </div>
-                      <div class="text-routing-card__chain"
-                           :data-role="roleId">
-                        {{ textRoutingProfileLine(textRoutingRole(roleId)) }}
+                      <div v-if="blockResults[roleId === 'service' ? 'service_primary' : 'direct_main']"
+                           class="prov-test-status text-xs"
+                           :class="blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].ok
+                             ? 'text-green-400' : 'text-red-400'">
+                        {{ blockResults[roleId === 'service' ? 'service_primary' : 'direct_main'].text }}
                       </div>
-                      <div class="text-routing-card__state">
-                        {{ textRoutingProfileState(textRoutingRole(roleId)) }}
-                      </div>
-                      <div :id="'text-routing-editor-' + (roleId === 'service'
-                               ? 'service_models' : 'direct')"
-                           class="text-routing-card__editor"></div>
+                      <div :id="'text-routing-editor-' + (roleId === 'service' ? 'service_models' : 'direct')"
+                           class="model-role-card__editor"></div>
                     </article>
                   </div>
                   <div v-if="textRoutingLoading && !textRouting"
-                       class="text-xs text-gray-400 mt-2" role="status">
+                       class="text-xs text-gray-400" role="status">
                     Загружается фактическая цепочка моделей.
                   </div>
-                <div v-if="textRoutingError"
-                       class="text-xs text-amber-300 mt-2" role="alert">
-                     Эффективная цепочка временно недоступна.
-                   </div>
-                 </section>
-                <div id="text-routing-editor-rest" class="col-span-full"></div>
-                <template v-for="g in providerGrouped" :key="'pg-' + g.id">
-                <div v-if="g.blocks.length"
-                     class="col-span-full text-sm font-bold text-violet-300 uppercase tracking-wide"
-                     :data-provider-group="g.id">{{ g.title }}</div>
-                </template>
-                <Teleport v-for="b in providerConnectionBlocks" :key="b.id"
-                          :to="b.id === 'direct'
-                            ? '#text-routing-editor-direct'
-                            : (b.id === 'service_models'
-                              ? '#text-routing-editor-service_models'
-                              : '#text-routing-editor-rest')"
-                          :disabled="b.id !== 'direct' && b.id !== 'service_models'">
+                  <div v-if="textRoutingError" class="text-xs text-amber-300" role="alert">
+                    Эффективная цепочка временно недоступна — показаны сохранённые значения.
+                  </div>
+
+                  <div class="model-tasks card" data-model-tasks>
+                    <header class="model-tasks__head">
+                      <div class="model-tasks__head-text">
+                        <div class="model-tasks__title">Индивидуальные настройки задач</div>
+                        <div class="model-tasks__hint">
+                          Своя модель у задачи имеет приоритет над группой. Сброс
+                          возвращает наследование и не меняет другие назначения.
+                        </div>
+                      </div>
+                      <div class="model-tasks__filter" role="group"
+                           aria-label="Фильтр индивидуальных настроек">
+                        <button type="button" class="btn-ghost text-xs"
+                                :class="{ 'btn-accent': modelTaskFilter === 'all' }"
+                                :aria-pressed="modelTaskFilter === 'all'"
+                                data-model-task-filter="all"
+                                @click="modelTaskFilter = 'all'">Все</button>
+                        <button type="button" class="btn-ghost text-xs"
+                                :class="{ 'btn-accent': modelTaskFilter === 'own' }"
+                                :aria-pressed="modelTaskFilter === 'own'"
+                                data-model-task-filter="own"
+                                @click="modelTaskFilter = 'own'">Только свои модели</button>
+                      </div>
+                    </header>
+                    <div v-if="!modelTaskGroups.length"
+                         class="text-xs text-gray-500" data-model-tasks-empty>
+                      Нет назначений по выбранному фильтру.
+                    </div>
+                    <div v-for="grp in modelTaskGroups" :key="'mtg-' + grp.title"
+                         class="model-task-group" :data-model-task-group="grp.title">
+                      <div class="model-task-group__title">{{ grp.title }}</div>
+                      <div v-for="t in grp.tasks" :key="'mt-' + t.id"
+                           class="model-task-row" :data-model-task="t.id">
+                        <div class="model-task-row__name">
+                          <div class="model-task-row__label">{{ t.label }}</div>
+                          <div class="model-task-row__desc">{{ t.description }}</div>
+                        </div>
+                        <div class="model-task-row__model">
+                          <div class="model-task-row__model-name">{{ modelTaskModelLabel(t) }}</div>
+                          <div class="model-task-row__model-chain">{{ modelTaskChainLine(t) }}</div>
+                        </div>
+                        <div class="model-task-row__source">
+                          <span class="badge" :class="modelTaskSourceBadge(t).cls"
+                                :data-task-source="t.source">{{ modelTaskSourceBadge(t).text }}</span>
+                        </div>
+                        <div class="model-task-row__action">
+                          <button type="button" class="btn-ghost text-xs"
+                                  :data-model-task-edit="t.id"
+                                  @click="openModelTaskEditor(t.id)">Настроить</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 2. Медиа: распознавание, транскрибация, видео, генерация. -->
+                <section v-show="modelCenterSection === 'media'"
+                         class="model-center__pane" data-model-section="media">
+                  <template v-for="g in providerGroupsFor('media')" :key="'mg-' + g.id">
+                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
+                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
+                  </template>
+                </section>
+
+                <!-- 3. Эмбеддинги: отдельно от текстовых моделей. -->
+                <section v-show="modelCenterSection === 'embed'"
+                         class="model-center__pane" data-model-section="embed">
+                  <template v-for="g in providerGroupsFor('embed')" :key="'eg-' + g.id">
+                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
+                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
+                  </template>
+                </section>
+
+                <!-- 4. Надёжность: общие таймауты/повторы/CB и технические
+                     подключения (поисковые ключи остаются своим домом). -->
+                <section v-show="modelCenterSection === 'reliability'"
+                         class="model-center__pane" data-model-section="reliability">
+                  <template v-for="g in providerGroupsFor('reliability')" :key="'rg-' + g.id">
+                    <div class="model-center__group-title" :data-provider-group="g.id">{{ g.title }}</div>
+                    <div :id="'model-center-group-' + g.id" class="model-center__group"></div>
+                  </template>
+                </section>
+
+                <!-- Общий редактор индивидуального назначения (drawer). -->
+                <div v-if="modelTaskEditorTask" class="model-task-drawer"
+                     data-model-task-editor>
+                  <div class="model-task-drawer__backdrop"
+                       @click="closeModelTaskEditor()"></div>
+                  <aside class="model-task-drawer__panel card" role="dialog"
+                         aria-modal="true"
+                         :aria-label="'Настройка: ' + modelTaskEditorTask.label">
+                    <header class="model-task-drawer__head">
+                      <div class="model-task-drawer__head-text">
+                        <div class="model-task-drawer__title">{{ modelTaskEditorTask.label }}</div>
+                        <div class="model-task-drawer__desc">{{ modelTaskEditorTask.description }}</div>
+                        <div class="model-task-drawer__id">
+                          {{ modelTaskEditorTask.group }} · <code>{{ modelTaskEditorTask.id }}</code>
+                          · наследует {{ modelTaskEditorTask.inherited_label }}
+                        </div>
+                      </div>
+                      <button type="button" class="btn-ghost text-xs shrink-0"
+                              aria-label="Закрыть" @click="closeModelTaskEditor()">✕</button>
+                    </header>
+                    <div class="model-task-drawer__body">
+                      <div class="model-task-drawer__modes">
+                        <label class="model-task-drawer__mode">
+                          <input type="radio" value="inherit" v-model="modelTaskDraft.mode"
+                                 @change="modelTaskDraftChanged()">
+                          <span>Наследовать {{ modelTaskEditorTask.inherited_label }}</span>
+                        </label>
+                        <label class="model-task-drawer__mode">
+                          <input type="radio" value="own" v-model="modelTaskDraft.mode"
+                                 @change="modelTaskDraftChanged()">
+                          <span>Своя модель</span>
+                        </label>
+                      </div>
+                      <div v-if="modelTaskDraft.mode === 'inherit'"
+                           class="model-task-drawer__note" data-model-task-inherit-preview>
+                        Будет действовать: {{ modelTaskInheritLine }}
+                      </div>
+                      <template v-else>
+                        <template v-if="modelTaskEditorTask.legacy">
+                          <label class="model-task-drawer__field">
+                            <span>Название (необязательно)</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.display_name"
+                                   placeholder="Например, «Быстрая модель памяти»"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <label class="model-task-drawer__field">
+                            <span>Адрес сервера</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.base_url"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <label class="model-task-drawer__field">
+                            <span>Модель</span>
+                            <input class="field" type="text" autocomplete="off"
+                                   v-model="modelTaskDraft.model"
+                                   @input="modelTaskDraftChanged()">
+                          </label>
+                          <div class="model-task-drawer__field">
+                            <span>Ключ</span>
+                            <secret-field
+                              :configured="modelTaskEditorTask.legacy.secret_configured"
+                              :last4="modelTaskEditorTask.legacy.secret_last4"
+                              :draft="modelTaskDraft.secret"
+                              :disabled="modelTaskSaving"
+                              placeholder="Новый ключ (заменить)…"
+                              @update:draft="modelTaskDraft.secret = $event; modelTaskDraftChanged()"></secret-field>
+                            <div v-if="modelTaskEditorTask.legacy.secret_inherited"
+                                 class="model-task-drawer__hint">
+                              Ключ берётся у основной модели — совпадает адрес сервера.
+                            </div>
+                          </div>
+                        </template>
+                        <template v-else>
+                          <label class="model-task-drawer__field">
+                            <span>Основное подключение</span>
+                            <select class="field" v-model="modelTaskDraft.primary"
+                                    @change="modelTaskDraftChanged()">
+                              <option value="">Выберите настроенное подключение…</option>
+                              <option v-for="c in modelTaskEditorTask.choices"
+                                      :key="'mc-' + c.id" :value="c.id">
+                                {{ c.model }} · {{ c.provider || c.base_url }}
+                              </option>
+                            </select>
+                          </label>
+                          <label v-if="modelTaskEditorTask.supports_reserve"
+                                 class="model-task-drawer__field">
+                            <span>Индивидуальная резервная (необязательно)</span>
+                            <select class="field" v-model="modelTaskDraft.reserve"
+                                    @change="modelTaskDraftChanged()">
+                              <option value="">Резервная не задана</option>
+                              <option v-for="c in modelTaskReserveChoices" :key="'mr-' + c.id"
+                                      :value="c.id">{{ c.model }} · {{ c.provider || c.base_url }}</option>
+                            </select>
+                          </label>
+                        </template>
+                        <div class="model-task-drawer__note" data-model-task-own-preview>
+                          Цепочка: {{ modelTaskOwnLine }}
+                        </div>
+                      </template>
+                      <div v-if="modelTaskError" class="text-xs text-red-300"
+                           role="alert" data-model-task-error>{{ modelTaskError }}</div>
+                    </div>
+                    <footer class="model-task-drawer__actions">
+                      <button type="button" class="btn-accent text-xs"
+                              data-model-task-save
+                              :disabled="modelTaskSaving || !modelTaskDirty"
+                              @click="saveModelTask()">
+                        {{ modelTaskSaving ? 'Сохранение…' : 'Сохранить' }}
+                      </button>
+                      <button type="button" class="btn-ghost text-xs"
+                              data-model-task-cancel
+                              :disabled="modelTaskSaving"
+                              @click="closeModelTaskEditor()">Отмена</button>
+                      <button v-if="modelTaskEditorTask.source !== 'inherited'"
+                              type="button" class="btn-ghost text-xs ml-auto"
+                              data-model-task-reset
+                              :disabled="modelTaskSaving"
+                              @click="resetModelTask()">Сбросить к наследованию</button>
+                    </footer>
+                  </aside>
+                </div>
+
+                <Teleport v-for="b in providerRenderedBlocks" :key="b.id"
+                          :to="providerBlockAnchor(b)">
                 <section class="prov-block card p-4 w-full"
                          :data-block="b.id"
-                         v-show="(b.id !== 'direct' && b.id !== 'service_models')
-                                  || connectionSettingsOpen[b.id]">
+                         v-show="!isRoleHostedBlock(b) || connectionSettingsOpen[b.id]">
                   <header class="prov-head flex items-center gap-2 mb-2">
                     <span class="prov-title text-sm font-bold">{{ b.title }}</span>
                     <span v-if="blockDisplayName(b)" class="prov-modules text-xs text-gray-500">{{ blockDisplayName(b) }}</span>
@@ -6076,7 +6330,10 @@
                    мастер выведен в ОТДЕЛЬНЫЙ уровень §61, а персоны/ID/
                    рубильники — в 6 collapsible owner-блоках PERMsoc
                    (currentTabGroups → _permsocOwnerGroups). -->
-              <div v-if="!(workspaceModule && workspaceTab === 'overview')"
+              <!-- MODEL-ROUTING-UX-01: на «Моделях и подключениях» единое поле
+                   поиска уже стоит в шапке страницы (одно состояние configSearch). -->
+              <div v-if="!(workspaceModule && workspaceTab === 'overview')
+                        && activeTab !== 'llm_providers'"
                    class="card p-3 col-span-full flex items-center gap-2"
                    data-config-search>
                 <input class="field flex-1" placeholder="Поиск по параметрам…" v-model="configSearch">
@@ -6609,9 +6866,9 @@
                    @toggle="activeTab === 'llm_providers' && toggleExpand(activeTab, 'prov-advanced', $event)">
                 <summary v-if="activeTab === 'llm_providers'"
                          class="select-none text-sm font-bold text-violet-300 uppercase tracking-wide col-span-full">
-                  Расширенные системные
+                  Дополнительные параметры раздела
                   <span class="text-xs text-gray-500 font-normal normal-case">
-                    ({{ providerAdvancedBlocks.length + currentTabGroups.length }})
+                    ({{ providerAdvancedBlocks.length + modelCenterGroupsCount }})
                   </span>
                   <span class="msr advanced-gear" aria-hidden="true">{{ iconGlyph('settings') }}</span>
                 </summary>
@@ -8312,7 +8569,9 @@
                    <details class="owner-block"> с РОВНО ОДНИМ тумблером в
                    <summary>; для остальных вкладок — прежняя карточка. -->
               <component :is="grp.owner ? 'details' : 'div'"
-                   v-if="activeTab !== 'prompts' && (grp.owner || basicItems(grp).length || advancedItems(grp).length)"
+                   v-if="activeTab !== 'prompts'
+                         && modelCenterGroupVisible(grp)
+                         && (grp.owner || modelCenterItems(grp).length || modelCenterAdvancedItems(grp).length)"
                    :class="grp.owner ? 'owner-block card p-4 col-span-full' : 'card p-4 col-span-full'"
                    :data-config-group="grp.id"
                    :id="'cfg-group-' + grp.id"
@@ -8353,12 +8612,12 @@
                      BUG-5 (ре-дизайн 10.2): сетка «Базовых» — только при
                      basicItems>0; «Расширенные» при advancedItems>0 (без
                      пустых «(0)»-блоков). -->
-                 <div class="grid gap-3 md:grid-cols-2" v-if="basicItems(grp).length">
+                 <div class="grid gap-3 md:grid-cols-2" v-if="modelCenterItems(grp).length">
                    <!-- H-F7-1 (fix, §62/§64/§66): внутри owner-блока (PERMsoc)
                         элементы раскладываются по витринным подгруппам с
                         РУССКИМИ заголовками; для прочих вкладок
                         permsocRenderItems → обычный плоский basicItems. -->
-                   <template v-for="item in permsocRenderItems(grp)"
+                   <template v-for="item in modelCenterRenderItems(grp)"
                              :key="item.__subheader ? 'subheader:' + item.__subheader : 'it:' + item.key">
                    <div v-if="item.__subheader"
                         class="permsoc-subgroup col-span-full flex items-center gap-2 pt-1">
@@ -8735,18 +8994,18 @@
                      видимым заголовком группы/описанием и «(N)» в summary
                      (D-2): вкладка структурно не пустая; BUG-5 «(0)» — не
                      рендерится (D-4). -->
-                <details class="advanced mt-4" v-if="advancedItems(grp).length > 0"
+                <details class="advanced mt-4" v-if="modelCenterAdvancedItems(grp).length > 0"
                          :open="advancedOpen"
                          @toggle="toggleExpand(activeTab, null, $event)">
                   <summary class="select-none text-sm font-semibold">
                     Расширенные системные
                     <span class="text-xs text-gray-500 font-normal">
-                      ({{ advancedItems(grp).length }})
+                      ({{ modelCenterAdvancedItems(grp).length }})
                     </span>
                     <span class="msr advanced-gear" aria-hidden="true">{{ iconGlyph('settings') }}</span>
                   </summary>
                   <div class="grid gap-3 md:grid-cols-2 mt-3">
-                    <div v-for="item in advancedItems(grp)"
+                    <div v-for="item in modelCenterAdvancedItems(grp)"
                          :key="item.key" class="card p-4" style="min-width:0;"
                          :class="{ 'is-save-failed': stickyFieldFailed(item.key) }">
                       <div class="flex items-center gap-2 min-w-0 mb-1">

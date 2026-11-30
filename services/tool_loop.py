@@ -1366,11 +1366,24 @@ def failure_state(stop_reason: str, items=None, *, finalize_error: str = "",
     }
 
 
+def _supports_kwarg(callable_obj, name: str) -> bool:
+    """Принимает ли callable kwarg (или ``**kwargs``). Тест-двойники — узкие."""
+    try:
+        import inspect
+        parameters = inspect.signature(callable_obj).parameters
+    except (TypeError, ValueError):      # pragma: no cover - защитная ветка
+        return False
+    if name in parameters:
+        return True
+    return any(p.kind is p.VAR_KEYWORD for p in parameters.values())
+
+
 async def _finalize_from_evidence(llm, payload_messages, *, stop_reason,
                                   items, temperature, chat_id, module,
                                   correlation_id, fallback_payload_adapter,
                                   max_output_tokens,
-                                  role: str | None = None) -> tuple[str, str]:
+                                  role: str | None = None,
+                                  profiles_override=None) -> tuple[str, str]:
     """Финальный LLM-вызов по накопленным данным (существующий Writer-путь).
 
     → ``(text, error)``: пустой ``text`` = вызов недоступен/пуст — вызывающий
@@ -1379,12 +1392,15 @@ async def _finalize_from_evidence(llm, payload_messages, *, stop_reason,
     messages = copy.deepcopy(payload_messages)
     messages.append({"role": "user",
                      "content": _finalize_directive(stop_reason, items)})
+    extra = {}
+    if profiles_override and _supports_kwarg(llm.generate, "profiles_override"):
+        extra["profiles_override"] = tuple(profiles_override)
     try:
         raw = await llm.generate(
             messages, temperature=temperature, chat_id=chat_id,
             module=module, step=FINALIZE_STEP, correlation_id=correlation_id,
             fallback_payload_adapter=fallback_payload_adapter,
-            max_output_tokens=max_output_tokens, role=role)
+            max_output_tokens=max_output_tokens, role=role, **extra)
     except NoApiKeyForChat as exc:
         logger.warning("[tools] finalize llm unavailable | reason=%s | "
                        "error=%s", stop_reason, type(exc).__name__)
@@ -1686,7 +1702,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                           max_output_tokens: int | None = None,
                           tool_plan: list[dict] | None = None,
                           ensure_research_completion: bool = False,
-                          role: str | None = None
+                          role: str | None = None,
+                          profiles_override=None
                           ) -> "ToolLoopResult":
     """→ ``ToolLoopResult`` (str) — финальный текст + телеметрия.
 
@@ -1938,7 +1955,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 correlation_id=correlation_id,
                 fallback_payload_adapter=fallback_payload_adapter,
                 max_output_tokens=max_output_tokens,
-                role="answers" if role is None else role)
+                role="answers" if role is None else role,
+                profiles_override=profiles_override)
             if text:
                 mode = "llm"
         if not text:
@@ -2178,6 +2196,10 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 and time.monotonic() > deadline):
             return await _finish_degraded(CHAIN_TIMEOUT_REASON)
         try:
+            _chat_extra = {}
+            if profiles_override and _supports_kwarg(
+                    llm.generate_chat, "profiles_override"):
+                _chat_extra["profiles_override"] = tuple(profiles_override)
             result = await llm.generate_chat(
                 payload_messages, temperature=temperature,
                 tools=tools, tool_choice="auto", chat_id=chat_id,
@@ -2189,7 +2211,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 tool_name=(pending_tool_name if round_index > 0 else ""),
                 fallback_payload_adapter=fallback_payload_adapter,
                 max_output_tokens=max_output_tokens,
-                role="service" if role is None else role)
+                role="service" if role is None else role,
+                **_chat_extra)
         except NoApiKeyForChat:
             raise
         except LLMError as exc:                 # провайдер/транспорт прервал раунд
@@ -2245,27 +2268,38 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 # UR-F шаг 1 (Q1): plain-фолбэк обязан вернуть receipt —
                 # у `generate()` его нет, поэтому идём metadata-вариантом.
                 _plain_meta = getattr(llm, "generate_with_metadata", None)
+                _plain_extra = {}
                 try:
                     if callable(_plain_meta):
+                        if profiles_override and _supports_kwarg(
+                                _plain_meta, "profiles_override"):
+                            _plain_extra["profiles_override"] = tuple(
+                                profiles_override)
                         _plain_completion = await _plain_meta(
                             payload_messages, temperature=temperature,
                             chat_id=chat_id, module=module, step="single",
                             correlation_id=correlation_id,
                             fallback_payload_adapter=fallback_payload_adapter,
                             max_output_tokens=max_output_tokens,
-                            role="answers" if role is None else role)
+                            role="answers" if role is None else role,
+                            **_plain_extra)
                         return _wrap(
                             str(getattr(_plain_completion, "text", "") or ""),
                             sent_body=getattr(_plain_completion, "sent_body",
                                               None), rounds=1,
                             not_executed_cause=not_executed)
+                    if profiles_override and _supports_kwarg(
+                            llm.generate, "profiles_override"):
+                        _plain_extra["profiles_override"] = tuple(
+                            profiles_override)
                     plain = await llm.generate(
                         payload_messages, temperature=temperature,
                         chat_id=chat_id, module=module, step="single",
                         correlation_id=correlation_id,
                         fallback_payload_adapter=fallback_payload_adapter,
                         max_output_tokens=max_output_tokens,
-                        role="answers" if role is None else role)
+                        role="answers" if role is None else role,
+                        **_plain_extra)
                     return _wrap(plain, rounds=1,
                                  not_executed_cause=not_executed)
                 except NoApiKeyForChat:
@@ -2305,8 +2339,12 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     "research=%s | cause=%s",
                     round_index + 1, len(text),
                     state.get("status"), state.get("cause") or "-")
+                # The tool-capable round is the stage-1 synthesizer. Its
+                # successful text is already the logical Writer result and
+                # must not trigger a second paid generation.
+                text = strip_reasoning_tags(text)
                 # БЛОК 7.2b (T-1921): страховка tool-пути (idempotent).
-                return _wrap(strip_reasoning_tags(text),
+                return _wrap(text,
                              sent_body=getattr(result, "sent_body", None))
             if tool_results:
                 # S1: пустой финальный текст при уже собранных результатах —

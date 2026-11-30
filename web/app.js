@@ -1356,17 +1356,50 @@
   // QRNG P4 / LLM-01 (§9 поручения, 17.11.2026): порядок — модели/подключения
   // первыми; «Время ответа и защита» (llm_guard) — ПОСЛЕДНЯЯ расширенная
   // группа. Поля/значения/транспорт не меняются (180/360 сохранены).
+  // MODEL-ROUTING-UX-01 §0.4: four internal sections of the rebuilt page.
+  var MODEL_CENTER_SECTIONS = [
+    { id: 'text', label: 'Текстовые модели',
+      hint: 'Ответы, служебные задачи и индивидуальные назначения' },
+    { id: 'media', label: 'Медиа',
+      hint: 'Распознавание изображений, транскрибация, видео и генерация' },
+    { id: 'embed', label: 'Эмбеддинги',
+      hint: 'Модель памяти, резервные профили и квоты' },
+    { id: 'reliability', label: 'Надёжность',
+      hint: 'Таймауты, повторы, circuit breaker и технические подключения' },
+  ];
+  // Блоки-подключения, которые редактируются прямо в двух базовых карточках
+  // («Основная модель» / «Служебная модель»), а не в отдельной секции.
+  var MODEL_ROLE_HOSTED_BLOCKS = ['direct', 'service_models'];
+  // Каждый блок-подключение принадлежит ровно одной секции страницы.
+  var PROVIDER_BLOCK_SECTION = {
+    direct: 'text', service_models: 'text',
+    intel_history: 'text', intel_background: 'text',
+    intel_reflection: 'text',
+    transcription: 'media', video_summary: 'media',
+    image_generation: 'media', vision: 'media',
+    embeddings: 'embed',
+    llm_guard: 'reliability',
+    search_keys: 'reliability', media_share: 'reliability',
+  };
   var PROVIDER_GROUPS = [
-    { id: 'prov_text', title: 'Ответы', blocks: ['direct'] },
-    { id: 'prov_service', title: 'Служебные задачи', blocks: ['service_models'] },
-    { id: 'prov_stt', title: 'Распознавание речи', blocks: ['transcription'] },
-    { id: 'prov_video', title: 'Видео', blocks: ['video_summary'] },
-    { id: 'prov_embeddings', title: 'Эмбеддинги', blocks: ['embeddings'] },
-    { id: 'prov_background', title: 'Фоновые задачи',
+    { id: 'prov_text', title: 'Ответы', section: 'text',
+      blocks: ['direct'] },
+    { id: 'prov_service', title: 'Служебные задачи', section: 'text',
+      blocks: ['service_models'] },
+    { id: 'prov_background', title: 'Фоновые задачи', section: 'text',
       blocks: ['intel_history', 'intel_background', 'intel_reflection'] },
-    { id: 'prov_images', title: 'Генерация изображений',
+    { id: 'prov_stt', title: 'Распознавание речи', section: 'media',
+      blocks: ['transcription'] },
+    { id: 'prov_video', title: 'Видео', section: 'media',
+      blocks: ['video_summary'] },
+    { id: 'prov_vision', title: 'Распознавание изображений', section: 'media',
+      blocks: ['vision'] },
+    { id: 'prov_images', title: 'Генерация изображений', section: 'media',
       blocks: ['image_generation'] },
-    { id: 'prov_policy', title: 'Время ответа и защита', blocks: ['llm_guard'] },
+    { id: 'prov_embeddings', title: 'Эмбеддинги', section: 'embed',
+      blocks: ['embeddings'] },
+    { id: 'prov_policy', title: 'Время ответа и защита', section: 'reliability',
+      blocks: ['llm_guard'] },
   ];
   // Модуль → блоки-подключения для его вкладки «Модели» (§46/§49).
   var MODULE_MODEL_BLOCKS = {
@@ -6820,6 +6853,7 @@
       // A4/T-1207: LLM-блоки по модулям + черновики/результаты теста.
       providerBlocks: PROVIDER_BLOCKS,
       textRouting: null,
+      textTasks: [],
       textRoutingLoading: false,
       textRoutingError: false,
       textRoutingRequestId: 0,
@@ -6839,6 +6873,16 @@
         // подключения («Настроить»). Значение — только UI-состояние раскрытия;
         // сохранение идёт существующим F0 write-path (`saveBlock`).
         connectionSettingsOpen: {},
+        // MODEL-ROUTING-UX-01 §0.4: internal sections of the rebuilt Models &
+        // Connections page, the per-task registry and its shared editor.
+        modelCenterSection: 'text',
+        modelTaskFilter: 'all',
+        modelTaskId: '',
+        modelTaskDraft: null,
+        modelTaskDirty: false,
+        modelTaskSaving: false,
+        modelTaskError: '',
+        serviceRoleBusy: false,
         // EVOL-044 (W11): перенос строк в редакторе длинного промпта.
         // По умолчанию перенос включён (как раньше); опция — только для
         // кода/промптов с длинными строками, чтобы не ломать чтение.
@@ -9147,9 +9191,9 @@
         });
         return { groups: groups, missing: missing };
       },
-      // §49/P0 SMART: 7 групп витрины «Моделей и подключений» — «Время
-      // ответа и защита» (llm_guard) + 6 групп подключений; каждый блок
-      // ровно один раз.
+      // §49/P0 SMART / MODEL-ROUTING-UX-01: каждая группа витрины помечена
+      // секцией страницы (text/media/embeddings/reliability); каждый
+      // блок-подключение входит ровно в одну группу.
       providerGrouped: function () {
         var blocks = this.providerConnectionBlocks || [];
         var byId = {};
@@ -9157,22 +9201,113 @@
         var groups = [];
         var seen = {};
         PROVIDER_GROUPS.forEach(function (g) {
-          if (g.id === 'prov_text' || g.id === 'prov_service') return;
           var list = [];
           (g.blocks || []).forEach(function (id) {
             if (byId[id] && !seen[id]) { list.push(byId[id]); seen[id] = true; }
           });
-          groups.push({ id: g.id, title: g.title, blocks: list });
+          groups.push({ id: g.id, title: g.title, section: g.section,
+                        blocks: list });
         });
-        var rest = blocks.filter(function (b) {
-          return !seen[b.id] && b.id !== 'direct'
-            && b.id !== 'service_models';
-        });
+        var rest = blocks.filter(function (b) { return !seen[b.id]; });
         if (rest.length) {
           groups.push({ id: 'technical', title: 'Технические подключения',
-                        blocks: rest });
+                        section: 'reliability', blocks: rest });
         }
         return groups;
+      },
+      // MODEL-ROUTING-UX-01: группы-контейнеры одной секции страницы.
+      // Через метод (не computed), потому что секций четыре и каждая
+      // рендерит свои контейнеры Teleport одновременно (v-show).
+      providerGroupsFor: function (section) {
+        return (this.providerGrouped || []).filter(function (g) {
+          return g.section === section && (g.blocks || []).length;
+        });
+      },
+      // Секция — presentation-only; источник истины по блокам и ключам —
+      // существующие PROVIDER_BLOCKS/каталог (Δ каталога = 0).
+      modelSections: function () {
+        return MODEL_CENTER_SECTIONS;
+      },
+      // Блоки, которые реально рендерятся карточками страницы: direct/service
+      // живут в двух базовых карточках (Teleport в их editor-контейнеры),
+      // intel_* редактируются единым редактором назначения задачи, остальные —
+      // в своих секциях (media/embeddings/reliability).
+      providerRenderedBlocks: function () {
+        return (this.providerConnectionBlocks || []).filter(function (b) {
+          var section = PROVIDER_BLOCK_SECTION[b.id] || 'reliability';
+          if (section !== 'text') return true;
+          return MODEL_ROLE_HOSTED_BLOCKS.indexOf(b.id) >= 0;
+        });
+      },
+      modelTaskEditorTask: function () {
+        var id = this.modelTaskId;
+        if (!id) return null;
+        return (this.textTasks || []).filter(function (t) {
+          return t.id === id;
+        })[0] || null;
+      },
+      modelTaskReserveChoices: function () {
+        var task = this.modelTaskEditorTask;
+        if (!task) return [];
+        var primary = this.modelTaskDraft ? this.modelTaskDraft.primary : '';
+        return (task.choices || []).filter(function (c) {
+          return c.id !== primary;
+        });
+      },
+      modelTaskGroups: function () {
+        var self = this;
+        var q = String(this.configSearch || '').trim().toLowerCase();
+        var onlyOwn = this.modelTaskFilter === 'own';
+        var order = [];
+        var byTitle = {};
+        (this.textTasks || []).forEach(function (t) {
+          if (onlyOwn && t.source === 'inherited') return;
+          if (q) {
+            var hay = [t.label, t.description, t.group, t.id,
+                       self.modelTaskModelLabel(t),
+                       self.modelTaskChainLine(t)].join(' ').toLowerCase();
+            if (hay.indexOf(q) < 0) return;
+          }
+          if (!byTitle[t.group]) {
+            byTitle[t.group] = { title: t.group, tasks: [] };
+            order.push(t.group);
+          }
+          byTitle[t.group].tasks.push(t);
+        });
+        return order.map(function (title) { return byTitle[title]; });
+      },
+      modelOwnTasksCount: function () {
+        return (this.textTasks || []).filter(function (t) {
+          return t.source !== 'inherited';
+        }).length;
+      },
+      modelCenterGroupsCount: function () {
+        var self = this;
+        return (this.currentTabGroups || []).filter(function (grp) {
+          return self.modelCenterGroupVisible(grp);
+        }).length;
+      },
+      // Предпросмотр фактической цепочки в общем редакторе задачи.
+      modelTaskInheritLine: function () {
+        var task = this.modelTaskEditorTask;
+        if (!task) return '';
+        return this.textRoutingProfileLine(this.textRoutingRole(task.role));
+      },
+      modelTaskOwnLine: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        if (!task) return '';
+        var tail = task.role === 'answers' ? 'общая цепочка ответов'
+                                           : 'общая служебная цепочка';
+        if (task.legacy) {
+          var own = String(d.model || '').trim() || 'модель';
+          return own + ' → ' + tail;
+        }
+        var parts = [];
+        if (d.primary) parts.push(this.modelProfileLabel(d.primary));
+        if (d.reserve) parts.push(this.modelProfileLabel(d.reserve));
+        parts.push(tail);
+        return parts.join(' → ');
       },
       // Модели workspace-модуля: его блоки-подключения (§49) в его группах.
       workspaceModelGroups: function () {
@@ -18034,6 +18169,306 @@
           }
         });
       },
+      // ── MODEL-ROUTING-UX-01: секции и группы страницы ───────────────────
+      selectModelSection: function (id) {
+        var known = MODEL_CENTER_SECTIONS.some(function (s) {
+          return s.id === id;
+        });
+        this.modelCenterSection = known ? id : 'text';
+      },
+      providerGroupIdForBlock: function (b) {
+        var id = b && b.id;
+        for (var i = 0; i < PROVIDER_GROUPS.length; i++) {
+          if ((PROVIDER_GROUPS[i].blocks || []).indexOf(id) >= 0) {
+            return PROVIDER_GROUPS[i].id;
+          }
+        }
+        return 'technical';
+      },
+      providerBlockAnchor: function (b) {
+        var id = b && b.id;
+        // direct/service_models: Teleport в editor-контейнер своей базовой
+        // карточки (иначе «Настроить» открывал бы пустоту).
+        if (id === 'direct') return '#text-routing-editor-direct';
+        if (id === 'service_models') {
+          return '#text-routing-editor-service_models';
+        }
+        return '#model-center-group-' + this.providerGroupIdForBlock(b);
+      },
+      isRoleHostedBlock: function (b) {
+        return MODEL_ROLE_HOSTED_BLOCKS.indexOf(b && b.id) >= 0;
+      },
+      // ── Две базовые группы: состояние и фактические цепочки ─────────────
+      modelRoleConfigured: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        return !!(role && role.profiles && role.profiles[0]
+                  && role.profiles[0].configured);
+      },
+      modelRoleBadge: function (roleId) {
+        if (!this.textRouting) {
+          return { cls: 'badge-muted', text: 'маршрут не загружен' };
+        }
+        if (roleId === 'service') {
+          return this.modelRoleConfigured('service')
+            ? { cls: 'badge-ok', text: 'настроена' }
+            : { cls: 'badge-muted', text: 'наследует основную' };
+        }
+        return this.modelRoleConfigured('answers')
+          ? { cls: 'badge-ok', text: 'настроена' }
+          : { cls: 'badge-warn', text: 'не настроена' };
+      },
+      modelRolePrimary: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        var p = role && role.profiles && role.profiles[0];
+        if (p && p.configured) {
+          return p.model + (p.provider ? ' · ' + p.provider : '');
+        }
+        return roleId === 'service' ? 'Наследует основную модель'
+                                    : 'Модель не задана';
+      },
+      modelRoleChainLine: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        if (!role) return 'Загрузка фактического маршрута…';
+        if (!(role.chain || []).length) {
+          return 'Нет полностью настроенного профиля';
+        }
+        return 'Цепочка: ' + this.textRoutingProfileLine(role);
+      },
+      modelRoleReserveLine: function (roleId) {
+        var role = this.textRoutingRole(roleId);
+        if (!role) return '';
+        var p = (role.profiles || [])[1];
+        return (p && p.configured) ? 'Резервная: ' + p.model
+                                   : 'Резервная не задана';
+      },
+      testRoleConnection: function (roleId) {
+        var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        var block = (this.providerBlocks || []).filter(function (b) {
+          return b.id === blockId;
+        })[0];
+        var target = block && block.subBlocks ? block.subBlocks[0] : block;
+        if (!target) {
+          this.toast('Подключение не найдено', 'err');
+          return;
+        }
+        return this.testBlock(target);
+      },
+      resetServiceRole: function () {
+        var self = this;
+        if (this.serviceRoleBusy) return;
+        if (!window.confirm(
+            'Сбросить служебную модель? Задачи снова будут наследовать '
+            + 'основную модель, сохранённые служебные профили будут очищены.')) {
+          return;
+        }
+        this.serviceRoleBusy = true;
+        this.api('/api/model-routing/roles/service', {
+          method: 'PUT', global: true,
+          body: JSON.stringify({ mode: 'inherit' }),
+        }).then(function (data) {
+          self.applyRoutingSnapshot(data);
+          self.toast('Служебная модель сброшена — наследует основную');
+        }).catch(function (e) {
+          self.toast('Не удалось сбросить: '
+                     + ((e && e.message) || e), 'err');
+        }).finally(function () { self.serviceRoleBusy = false; });
+      },
+      applyRoutingSnapshot: function (data) {
+        this.textRouting = (data && data.text_routing) || null;
+        this.textTasks = (data && data.text_tasks) || [];
+        if (this.modelTaskId && !this.modelTaskEditorTask) {
+          this.modelTaskId = '';
+          this.modelTaskDraft = null;
+          this.modelTaskDirty = false;
+        }
+      },
+      // ── Реестр задач: читаемые подписи ─────────────────────────────────
+      modelTaskModelLabel: function (t) {
+        var first = t && t.chain && t.chain[0];
+        if (!first) return 'Модель не задана';
+        return first.model || 'Модель не указана';
+      },
+      modelTaskChainLine: function (t) {
+        var chain = (t && t.chain) || [];
+        if (!chain.length) return 'Нет полностью настроенного профиля';
+        return chain.map(function (p) {
+          return p.model || 'модель';
+        }).join(' → ');
+      },
+      modelTaskSourceBadge: function (t) {
+        if (!t) return { cls: 'badge-muted', text: '—' };
+        if (t.source === 'own') {
+          return { cls: 'badge-info', text: 'Своя модель' };
+        }
+        if (t.source === 'legacy') {
+          return { cls: 'badge-info', text: 'Своё подключение' };
+        }
+        return {
+          cls: 'badge-muted',
+          text: t.role === 'answers' ? 'Наследует основную'
+                                     : 'Наследует служебную',
+        };
+      },
+      modelProfileLabel: function (id) {
+        var task = this.modelTaskEditorTask;
+        var found = ((task && task.choices) || []).filter(function (c) {
+          return c.id === id;
+        })[0];
+        if (!found) return 'не настроено';
+        return found.model + (found.provider ? ' · ' + found.provider : '');
+      },
+      // ── Общий редактор индивидуального назначения ──────────────────────
+      openModelTaskEditor: function (taskId) {
+        var task = (this.textTasks || []).filter(function (t) {
+          return t.id === taskId;
+        })[0];
+        if (!task) return;
+        var legacy = task.legacy || null;
+        this.modelTaskId = taskId;
+        this.modelTaskDraft = {
+          mode: task.source === 'inherited' ? 'inherit' : 'own',
+          primary: (task.assignment && task.assignment.primary) || '',
+          reserve: (task.assignment && task.assignment.reserve) || '',
+          base_url: legacy ? (legacy.base_url || '') : '',
+          model: legacy ? (legacy.model || '') : '',
+          display_name: legacy ? (legacy.display_name || '') : '',
+          secret: '',
+        };
+        this.modelTaskDirty = false;
+        this.modelTaskError = '';
+      },
+      closeModelTaskEditor: function () {
+        if (this.modelTaskSaving) return;
+        if (this.modelTaskDirty
+            && !window.confirm('Закрыть без сохранения изменений?')) {
+          return;
+        }
+        this.modelTaskId = '';
+        this.modelTaskDraft = null;
+        this.modelTaskDirty = false;
+        this.modelTaskError = '';
+      },
+      modelTaskDraftChanged: function () {
+        this.modelTaskDirty = true;
+        this.modelTaskError = '';
+      },
+      modelTaskPayload: function () {
+        var task = this.modelTaskEditorTask;
+        var d = this.modelTaskDraft || {};
+        if (!task) return null;
+        if (d.mode === 'inherit') return { mode: 'inherit' };
+        if (task.legacy) {
+          return {
+            mode: 'own',
+            base_url: String(d.base_url || '').trim(),
+            model: String(d.model || '').trim(),
+            display_name: String(d.display_name || '').trim(),
+            secret: String(d.secret || '').trim(),
+          };
+        }
+        var payload = {
+          mode: 'own',
+          primary: String(d.primary || '').trim(),
+        };
+        if (d.reserve) payload.reserve = String(d.reserve || '').trim();
+        return payload;
+      },
+      saveModelTask: async function () {
+        if (this.modelTaskSaving) return;
+        var task = this.modelTaskEditorTask;
+        var payload = this.modelTaskPayload();
+        if (!task || !payload) return;
+        this.modelTaskSaving = true;
+        this.modelTaskError = '';
+        try {
+          var data = await this.api(
+            '/api/model-routing/tasks/' + encodeURIComponent(task.id), {
+              method: 'PUT', global: true,
+              body: JSON.stringify(payload),
+            });
+          this.applyRoutingSnapshot(data);
+          this.modelTaskDirty = false;
+          this.toast('Назначение сохранено');
+          this.closeModelTaskEditor();
+        } catch (e) {
+          this.modelTaskError = (e && e.message)
+            || 'Не удалось сохранить назначение';
+        } finally {
+          this.modelTaskSaving = false;
+        }
+      },
+      resetModelTask: async function () {
+        var task = this.modelTaskEditorTask;
+        if (!task || this.modelTaskSaving) return;
+        if (!window.confirm('Сбросить «' + task.label
+            + '» к наследованию? Сохранённое индивидуальное подключение '
+            + 'будет очищено.')) {
+          return;
+        }
+        this.modelTaskSaving = true;
+        this.modelTaskError = '';
+        try {
+          var data = await this.api(
+            '/api/model-routing/tasks/' + encodeURIComponent(task.id), {
+              method: 'PUT', global: true,
+              body: JSON.stringify({ mode: 'inherit' }),
+            });
+          this.applyRoutingSnapshot(data);
+          this.modelTaskDirty = false;
+          this.toast('Задача снова наследует группу');
+          this.closeModelTaskEditor();
+        } catch (e) {
+          this.modelTaskError = (e && e.message)
+            || 'Не удалось сбросить назначение';
+        } finally {
+          this.modelTaskSaving = false;
+        }
+      },
+      // ── Фильтрация «Дополнительных параметров» по секции страницы ──────
+      modelCenterKeySection: function (key) {
+        var k = String(key || '');
+        if (/llm_timeout|llm_max_retries|llm_retry_|llm_total_budget|llm_cb_/.test(k)) {
+          return 'reliability';
+        }
+        if (/embedding|tokenizer|token_safety/.test(k)) return 'embed';
+        if (/^models\.(vision|image)|^keys\.(vision|image)|groq|openrouter|video|media_share|youtube/.test(k)) {
+          return 'media';
+        }
+        if (/tavily|exa/.test(k)) return 'reliability';
+        return 'text';
+      },
+      modelCenterItemVisible: function (item) {
+        if (!item || !item.key) return false;
+        if (this.activeTab !== 'llm_providers') return true;
+        return this.modelCenterKeySection(item.key) === this.modelCenterSection;
+      },
+      modelCenterItems: function (grp) {
+        if (this.activeTab !== 'llm_providers') return this.basicItems(grp);
+        var self = this;
+        return this.basicItems(grp).filter(function (item) {
+          return self.modelCenterItemVisible(item);
+        });
+      },
+      modelCenterAdvancedItems: function (grp) {
+        if (this.activeTab !== 'llm_providers') {
+          return this.advancedItems(grp);
+        }
+        var self = this;
+        return this.advancedItems(grp).filter(function (item) {
+          return self.modelCenterItemVisible(item);
+        });
+      },
+      modelCenterRenderItems: function (grp) {
+        if (this.activeTab !== 'llm_providers') {
+          return this.permsocRenderItems(grp);
+        }
+        return this.modelCenterItems(grp);
+      },
+      modelCenterGroupVisible: function (grp) {
+        if (this.activeTab !== 'llm_providers') return true;
+        return this.modelCenterItems(grp).length > 0
+          || this.modelCenterAdvancedItems(grp).length > 0;
+      },
       loadTextRouting: async function () {
         if (!this.isGlobalAdmin) return;
         var requestId = ++this.textRoutingRequestId;
@@ -18042,7 +18477,8 @@
         try {
           var data = await this.api('/api/model-routing', { global: true });
           if (requestId === this.textRoutingRequestId) {
-            this.textRouting = data && data.text_routing || null;
+            this.textRouting = (data && data.text_routing) || null;
+            this.textTasks = (data && data.text_tasks) || [];
           }
         } catch (e) {
           if (requestId === this.textRoutingRequestId) {

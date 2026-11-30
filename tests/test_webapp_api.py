@@ -417,6 +417,105 @@ class TestConfigMasking:
             denied = client.get("/api/model-routing", headers=_hdr(user_id))
             assert denied.status_code == 403
 
+    def test_model_routing_task_assignment_round_trip(self, client,
+                                                      monkeypatch):
+        values = {
+            "models.llm_base_url": "https://answers.example/v1",
+            "models.llm_model_name": "answers-main",
+            "keys.llm_api_key": "answers-secret",
+            "models.service_primary_base_url": "https://service.example/v1",
+            "models.service_primary_model_name": "service-main",
+            "keys.service_primary_api_key": "service-secret",
+        }
+        seed = client.post(
+            "/api/config",
+            json={"items": [{"key": key, "value": value}
+                            for key, value in values.items()]},
+            headers=_hdr(ADMIN_ID))
+        assert seed.status_code == 200, seed.text
+        cache = client.cache
+        monkeypatch.setattr(
+            "services.model_slots.hot.get",
+            lambda key, default=None: cache.get(key, default))
+
+        saved = client.put(
+            "/api/model-routing/tasks/direct.react",
+            json={"mode": "own", "primary": "service.primary"},
+            headers=_hdr(ADMIN_ID))
+        assert saved.status_code == 200, saved.text
+        tasks = {task["id"]: task for task in saved.json()["text_tasks"]}
+        assert tasks["direct.react"]["source"] == "own"
+        assert tasks["direct.react"]["chain"][0]["model"] == "service-main"
+        # Единственный источник записи — служебный ключ реестра, без дублей.
+        assert json.loads(cache.get("models.text_task_routes")) == {
+            "direct.react": {"mode": "own", "primary": "service.primary"}}
+        assert "service-secret" not in saved.text
+        assert "api_key" not in saved.text
+
+        reset = client.put(
+            "/api/model-routing/tasks/direct.react",
+            json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert reset.status_code == 200, reset.text
+        tasks = {task["id"]: task for task in reset.json()["text_tasks"]}
+        assert tasks["direct.react"]["source"] == "inherited"
+        assert cache.get("models.text_task_routes") in (None, "")
+
+        # Идемпотентный повторный сброс не выдаёт ложный успех.
+        again = client.put("/api/model-routing/tasks/direct.react",
+                           json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert again.status_code == 422
+
+        unknown = client.put("/api/model-routing/tasks/not.a.stage",
+                            json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert unknown.status_code == 422
+
+        for user_id in (MODERATOR_ID, USER_ID):
+            denied = client.put(
+                "/api/model-routing/tasks/direct.react",
+                json={"mode": "own", "primary": "service.primary"},
+                headers=_hdr(user_id))
+            assert denied.status_code == 403
+
+    def test_model_routing_role_reset_clears_service_profiles(self, client,
+                                                              monkeypatch):
+        values = {
+            "models.llm_base_url": "https://answers.example/v1",
+            "models.llm_model_name": "answers-main",
+            "keys.llm_api_key": "answers-secret",
+            "models.service_primary_base_url": "https://service.example/v1",
+            "models.service_primary_model_name": "service-main",
+            "keys.service_primary_api_key": "service-secret",
+        }
+        seed = client.post(
+            "/api/config",
+            json={"items": [{"key": key, "value": value}
+                            for key, value in values.items()]},
+            headers=_hdr(ADMIN_ID))
+        assert seed.status_code == 200, seed.text
+        cache = client.cache
+        monkeypatch.setattr(
+            "services.model_slots.hot.get",
+            lambda key, default=None: cache.get(key, default))
+
+        resp = client.put("/api/model-routing/roles/service",
+                          json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        assert cache.get("models.service_primary_base_url") in (None, "")
+        assert cache.get("keys.service_primary_api_key") in (None, "")
+        service = next(role for role in resp.json()["text_routing"]["roles"]
+                       if role["role"] == "service")
+        assert service["inherits_answers"] is True
+        assert service["chain"][0]["model"] == "answers-main"
+        assert "service-secret" not in resp.text
+
+        # Сброс «Ответов» невозможен: они базовая группа, а не override.
+        answers = client.put("/api/model-routing/roles/answers",
+                             json={"mode": "inherit"}, headers=_hdr(ADMIN_ID))
+        assert answers.status_code == 422
+        denied = client.put("/api/model-routing/roles/service",
+                            json={"mode": "inherit"}, headers=_hdr(USER_ID))
+        assert denied.status_code == 403
+
     def test_service_model_settings_round_trip_and_mask_secrets(self, client):
         values = {
             "models.service_primary_base_url": "https://service.example/v1",

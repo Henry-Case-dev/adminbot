@@ -10052,55 +10052,198 @@ body > .sticky-save[data-save-panel] {
   min-width: 0; margin-left: auto; text-align: right;
   color: var(--text-2); overflow-wrap: anywhere;
 }
-.text-routing-overview {
-  min-width: 0;
-  margin-bottom: 12px;
-  padding-bottom: 14px;
+/* MODEL-ROUTING-UX-01 §0.4: rebuilt «Модели и подключения» — full-width
+   sections, two base role cards, individual task registry and one shared
+   editor. Existing glass/theme variables only; no new visual language. */
+.model-center { min-width: 0; display: block; }
+.model-center__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.model-center__head-text { min-width: 0; }
+.model-center__search {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 12px;
+}
+.model-center__own-count {
+  color: var(--text-3); font-size: var(--tx-tiny); white-space: nowrap;
+}
+.model-center__tabs {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin: 14px 0 12px; padding-bottom: 8px;
   border-bottom: 1px solid var(--surface-border);
 }
-.text-routing-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.model-center__tab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  min-height: 44px; padding: 8px 14px; text-align: left; cursor: pointer;
+  border: 1px solid var(--surface-border); border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.03); color: var(--text-2);
+  transition: background .15s ease, color .15s ease;
 }
-.text-routing-card {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg);
-  box-shadow: var(--card-shadow);
+.model-center__tab:hover { color: var(--text-1); background: rgba(255, 255, 255, 0.06); }
+.model-center__tab.is-active {
+  color: #fff; background: rgba(139, 92, 246, 0.28);
+  border-color: rgba(139, 92, 246, 0.55);
 }
-.text-routing-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+.model-center__tab-label { font-size: var(--tx-small); font-weight: 650; }
+.model-center__tab-hint { font-size: var(--tx-tiny); color: var(--text-3); }
+.model-center__pane { min-width: 0; display: grid; gap: 14px; }
+.model-center__group-title {
+  margin-top: 4px; color: var(--text-2);
+  font-size: var(--tx-small); font-weight: 650;
+}
+.model-center__group { min-width: 0; display: grid; gap: 12px; }
+.model-center__group:empty { display: none; }
+
+.model-role-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px; align-items: start;
+}
+.model-role-card { min-width: 0; padding: 14px; }
+.model-role-card__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
   gap: 10px;
 }
-.text-routing-card__title {
-  font-size: 1rem;
-  font-weight: 650;
+.model-role-card__head-text { min-width: 0; }
+.model-role-card__title { font-size: 1rem; font-weight: 650; }
+.model-role-card__purpose {
+  margin-top: 5px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.45;
 }
-.text-routing-card__purpose,
-.text-routing-card__state {
-  margin-top: 5px;
-  color: var(--text-3);
-  font-size: var(--tx-tiny);
-  line-height: 1.45;
+.model-role-card__model {
+  margin-top: 12px; color: var(--text-1);
+  font-size: var(--tx-small); font-weight: 600; overflow-wrap: anywhere;
 }
-.text-routing-card__chain {
-  min-width: 0;
-  margin-top: 12px;
-  color: var(--text-1);
-  font-size: var(--tx-small);
-  line-height: 1.45;
+.model-role-card__meta { margin-top: 6px; display: grid; gap: 3px; }
+.model-role-card__chain {
+  color: var(--text-1); font-size: var(--tx-small);
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.model-role-card__reserve { color: var(--text-3); font-size: var(--tx-tiny); }
+.model-role-card__actions {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+}
+.model-role-card__actions .btn-ghost,
+.model-role-card__actions .btn-accent { min-height: 36px; }
+.model-role-card__editor { margin-top: 12px; }
+.model-role-card__editor:empty { display: none; }
+/* Редактор живёт внутри карточки: внешняя «карточка в карточке» не нужна. */
+.model-role-card__editor .prov-block {
+  padding: 0; background: transparent; border: 0; box-shadow: none;
+}
+
+.model-tasks { min-width: 0; padding: 14px; }
+.model-tasks__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.model-tasks__head-text { min-width: 0; }
+.model-tasks__title { font-size: 0.95rem; font-weight: 650; }
+.model-tasks__hint {
+  margin-top: 4px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.45; max-width: 62ch;
+}
+.model-tasks__filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.model-task-group { margin-top: 14px; }
+.model-task-group__title {
+  margin-bottom: 6px; color: var(--text-3);
+  font-size: var(--tx-tiny); text-transform: uppercase; letter-spacing: .05em;
+}
+.model-task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) auto auto;
+  gap: 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--surface-border);
+}
+.model-task-row__name, .model-task-row__model { min-width: 0; }
+.model-task-row__label { font-size: var(--tx-small); font-weight: 600; }
+.model-task-row__desc {
+  margin-top: 2px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.4;
+}
+.model-task-row__model-name {
+  font-size: var(--tx-small); overflow-wrap: anywhere;
+}
+.model-task-row__model-chain {
+  margin-top: 2px; color: var(--text-3);
+  font-size: var(--tx-tiny); overflow-wrap: anywhere;
+}
+.model-task-row__source { justify-self: start; }
+.model-task-row__action { justify-self: end; }
+
+.model-task-drawer {
+  position: fixed; inset: 0; z-index: var(--z-modal);
+  display: flex; justify-content: flex-end;
+}
+.model-task-drawer__backdrop {
+  position: absolute; inset: 0; background: rgba(4, 6, 12, 0.55);
+}
+.model-task-drawer__panel {
+  position: relative; z-index: 1; margin: 0;
+  width: min(560px, 100%); max-height: 100%; overflow-y: auto;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: var(--glass-bg); box-shadow: var(--card-shadow);
+  border-left: 1px solid var(--surface-border);
+}
+.model-task-drawer__head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px;
+}
+.model-task-drawer__head-text { min-width: 0; }
+.model-task-drawer__title { font-size: 1rem; font-weight: 650; }
+.model-task-drawer__desc {
+  margin-top: 4px; color: var(--text-3);
+  font-size: var(--tx-tiny); line-height: 1.45;
+}
+.model-task-drawer__id {
+  margin-top: 6px; color: var(--text-3); font-size: var(--tx-tiny);
   overflow-wrap: anywhere;
 }
+.model-task-drawer__body { display: grid; gap: 10px; min-width: 0; }
+.model-task-drawer__modes { display: grid; gap: 6px; }
+.model-task-drawer__mode {
+  display: flex; align-items: center; gap: 8px;
+  font-size: var(--tx-small); min-height: 32px;
+}
+.model-task-drawer__field {
+  display: grid; gap: 4px; min-width: 0; margin: 0;
+}
+.model-task-drawer__field > span {
+  color: var(--text-2); font-size: var(--tx-tiny);
+}
+.model-task-drawer__field .field { width: 100%; min-width: 0; }
+.model-task-drawer__note {
+  color: var(--text-2); font-size: var(--tx-tiny);
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.model-task-drawer__hint { color: var(--text-3); font-size: var(--tx-tiny); }
+.model-task-drawer__actions {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--surface-border);
+}
+.model-task-drawer__actions .btn-accent,
+.model-task-drawer__actions .btn-ghost { min-height: 36px; }
+
 @media (max-width: 767px) {
-  .text-routing-grid { grid-template-columns: minmax(0, 1fr); }
-  .text-routing-card { padding: 12px; }
-  .text-routing-card__head { align-items: center; }
-  .text-routing-card__head .btn-ghost { min-height: 44px; }
+  .model-role-grid { grid-template-columns: minmax(0, 1fr); }
+  .model-role-card { padding: 12px; }
+  .model-role-card__head { align-items: center; }
+  .model-role-card__actions .btn-ghost,
+  .model-role-card__actions .btn-accent { min-height: 44px; }
+  .model-center__tab { flex: 1 1 100%; }
+  .model-task-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .model-task-row__source, .model-task-row__action { justify-self: start; }
+  .model-task-row__action .btn-ghost { min-height: 44px; }
+  .model-task-drawer__panel {
+    width: 100%; border-radius: 0; border-left: 0;
+    max-height: 100%;
+  }
+  .model-task-drawer__actions .btn-accent,
+  .model-task-drawer__actions .btn-ghost { min-height: 44px; }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .model-role-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .module-history__status {

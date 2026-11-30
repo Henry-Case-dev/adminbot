@@ -84,7 +84,13 @@ class TestPermsocOwnerBlocks:
         # LOW-6 → F7 (L-F7-5): owner-блоки не фильтруются по items.length —
         # рендерятся ВСЕ 6 (Славик/Костик/Оля/Мимикрия/Общие реакции/
         # Расписания), даже если тело пустое (тумблер в <summary>).
-        assert "grp.owner || basicItems(grp).length || advancedItems(grp).length" in HTML
+        # MODEL-ROUTING-UX-01: к условию добавлен секционный фильтр страницы
+        # «Модели и подключения» (для остальных вкладок он всегда true), сам
+        # контракт «owner-блок не зависит от items» сохранён.
+        assert ("grp.owner || modelCenterItems(grp).length"
+                " || modelCenterAdvancedItems(grp).length") in HTML
+        assert "if (this.activeTab !== 'llm_providers') return true;" in JS
+        assert "this.modelCenterItems(grp).length > 0" in JS
         assert "PERMSOC_OWNER_BLOCKS.map" in JS
         assert "result.filter(function (r) { return r.items.length > 0; })" not in JS
 
@@ -227,8 +233,11 @@ class TestCatalog109:
         # 10.24 (F21/ADR-1024-22 D8): +1/+1/+1 → 459/98/96/20/418.
         # v6.3 B01 (W1-CHAT-INTEL): +10 REGISTRY (INITIATIVE_*), GROUPS/
         # _TAB_BY_GROUP/TAB_RULES/Settings без роста → 571/120/118/23/454.
-        assert len(pc.REGISTRY) == 668
-        assert len(pc.GROUPS) == 121
-        assert len(pc._TAB_BY_GROUP) == 119
+        # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY (service primary/reserve
+        # base_url/model_name + 2 keys), +1 GROUPS/_TAB_BY_GROUP
+        # (models_service) → 674/122/120/23/477.
+        assert len(pc.REGISTRY) == 674
+        assert len(pc.GROUPS) == 122
+        assert len(pc._TAB_BY_GROUP) == 120
         assert len(pc.TAB_RULES) == 23
         assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471

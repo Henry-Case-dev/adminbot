@@ -2923,44 +2923,31 @@ class LLMClient:
         "bg": "intel_bg",
         "reflection": "intel_reflection",
     }
-
-    def _worker_profile(self, role: str) -> tuple[str, str, str, bool]:
-        """(base_url, model, api_key, dedicated) для роли воркера.
-
-        dedicated=True только для полного профиля
-        (`models.intel_<role>_base_url`/`_model_name`/`keys.intel_<role>_api_key`).
-        Частичные старые поля остаются сохранёнными, но не смешиваются с
-        endpoint, моделью или ключом другого профиля. R17: ключ не логируется."""
-        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
-        if slug is None:
-            raise ValueError(f"unknown worker role: {role!r}")
-        raw_base = (hot.get(f"models.{slug}_base_url", "") or "").strip()
-        raw_model = (hot.get(f"models.{slug}_model_name", "") or "").strip()
-        raw_key = (hot.get(f"keys.{slug}_api_key", "") or "").strip()
-        dedicated = bool(raw_base and raw_model and raw_key)
-        return raw_base, raw_model, raw_key, dedicated
+    # Existing worker roles → canonical text-task identity of the registry.
+    _WORKER_TASKS = {
+        "intel_history": "intel.history",
+        "intel_bg": "intel.background",
+        "intel_reflection": "intel.reflection",
+    }
 
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,
                               chat_id: int | None = None) -> str:
         """Вызов выделенной LLM роли воркера (`history` | `background` |
-        `reflection`) с фоллбэком на основную модель (F3/T-1439, spec §5;
-        F1 round1014: `reflection`).
+        `reflection`) через канонический реестр текстовых задач.
 
-        Пустые поля выделенного подключения → ровно `generate` (байт-в-байт
-        старое поведение). При ошибке/пустом ответе dedicated — WARNING и
-        повтор вызова основной модели (fail-open). R17: ключи не логируются."""
-        from services.model_slots import TextModelProfile, resolve_text_profiles
+        The saved dedicated connection (`models.intel_*`) keeps its priority,
+        a reference override of the same task applies next, and the effective
+        service chain (→ answers → answers reserve) is the honest fallback.
+        Пустые поля → shared service chain (главная — terminal fallback).
+        R17: ключи не логируются."""
+        from services.model_slots import resolve_task_text_profiles
 
-        base, model, key, dedicated = self._worker_profile(role)
-        profiles = resolve_text_profiles()["service"]
-        if dedicated:
-            individual = TextModelProfile(
-                name=f"worker.{str(role or '').strip().lower()}",
-                base_url=base, model=model, api_key=key, source="worker")
-            profiles = (individual,) + tuple(
-                profile for profile in profiles
-                if profile.identity != individual.identity)
+        slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
+        if slug is None:
+            raise ValueError(f"unknown worker role: {role!r}")
+        task_id = self._WORKER_TASKS[slug]
+        profiles = resolve_task_text_profiles(task_id)
         completion = await self._generate_role_with_metadata(
             "service", messages, temperature=temperature, chat_id=chat_id,
             module="worker", step=str(role or "worker"),
@@ -2977,7 +2964,8 @@ class LLMClient:
                             tool_name: str = "",
                             fallback_payload_adapter=None,
                             max_output_tokens: int | None = None,
-                            role: str | None = None
+                            role: str | None = None,
+                            profiles_override=None
                             ) -> "LLMChatResult":
         """POST /chat/completions с tools/tool_choice (Эпик 04.09.2026, 3.3).
 
@@ -3013,7 +3001,8 @@ class LLMClient:
                 module=module, step=step, correlation_id=correlation_id,
                 tool_name=tool_name,
                 fallback_payload_adapter=fallback_payload_adapter,
-                max_output_tokens=max_output_tokens)
+                max_output_tokens=max_output_tokens,
+                profiles_override=profiles_override)
 
         # P0 SMART transport: hot-apply модели/адреса/политики на входе.
         self._refresh_chat_model()
@@ -3187,11 +3176,13 @@ class LLMClient:
         chat_id: int | None = None, module: str | None = None,
         step: str | None = None, correlation_id: str | None = None,
         tool_name: str = "", fallback_payload_adapter=None,
-        max_output_tokens: int | None = None) -> "LLMChatResult":
+        max_output_tokens: int | None = None,
+        profiles_override=None) -> "LLMChatResult":
         """Role chain for tool calls, preserving the normal transport ledger."""
         from services.model_slots import resolve_text_profiles
 
-        profiles = resolve_text_profiles().get(role, ())
+        profiles = (profiles_override if profiles_override is not None
+                    else resolve_text_profiles().get(role, ()))
         if not profiles:
             raise LLMError(f"no configured text profiles for role={role}")
         base_payload = {"messages": messages}
