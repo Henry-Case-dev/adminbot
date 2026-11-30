@@ -2990,33 +2990,27 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                               "вывод проверки — недостаточно данных")
             relation_binding = ""
             if outcome_verdict in _CLAIM_POSITIVE and not has_logical_basis:
-                # FCT-221 corrective (F1, п.2): серверно синтезированная
-                # часть проходит ТУ ЖЕ проверку привязки, что и явная часть
-                # модели (тот же `has_passage`-гейт). У неё нет
-                # `evidence_quotes`, поэтому при наличии пассажа дословная
-                # привязка невозможна: положительной часть остаётся только
+                # FCT-221 corrective (F1, п.2; review r1 F1): синтезированная
+                # сервером часть не имеет `evidence_quotes`, поэтому дословная
+                # привязка для неё невозможна. Positive-часть остаётся только
                 # при метрической привязке (number:<метрика>+<единица>) или
-                # помеченном основании самостоятельной проверки. Без пассажа
-                # поведение совпадает с явной частью (гейт не запускается).
+                # помеченном основании самостоятельной проверки. Отсутствие
+                # direct-evidence (snippet-only) привязкой не является — гейт
+                # совпадает с явной ветвью и НЕ зависит от наличия пассажа.
                 syn_cited = set(bound) & direct_ids
                 syn_metric = _metric_bindings(syn_cited, evidence_by_id)
-                syn_has_passage = any(
-                    passage_by_id.get(evidence_id) for evidence_id in syn_cited)
                 if outcome_verdict == "mixed":
                     syn_support = set(bound) & set(supporting)
                     syn_contradict = set(bound) & set(contradicting)
                     metric_bound = bool(syn_support & syn_metric) \
                         and bool(syn_contradict & syn_metric)
-                    require_binding = True
                 else:
                     side = set(supporting) if outcome_verdict == "supported" \
                         else set(contradicting)
-                    syn_side = set(bound) & side
-                    metric_bound = bool(syn_side & syn_metric)
-                    require_binding = bool(syn_side)
+                    metric_bound = bool((set(bound) & side) & syn_metric)
                 if metric_bound:
                     relation_binding = "metric"
-                elif require_binding and syn_has_passage:
+                else:
                     outcome_verdict = "insufficient_evidence"
                     gap = gap or (
                         "нет проверяемой привязки к доказательству: "
@@ -3158,8 +3152,19 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
     # случай остаётся честным insufficient_evidence с разбором в parts;
     # помеченное основание самостоятельной проверки (basis*, формальный
     # вывод) прямую ссылку заменяет.
-    if factual in ("supported", "mixed") and not any(
-            str(k).startswith("basis") for k in (verdict.uncertainty or {})):
+    #
+    # FCT-221 corrective r2 (review r1, FC-04.7 regression): агрегатор может
+    # сам понизить top `supported` до `insufficient_evidence`, если части
+    # остались без привязки. Тогда прежнее условие `factual in positive` не
+    # срабатывало и маркер `positive_without_direct_support` терялся. Маркер
+    # ставится и когда МОДЕЛЬ заявила positive, но прямого подтверждения по
+    # существу нет — это и есть диагностируемый случай, независимо от того,
+    # кто именно (агрегатор или этот guard) понизил top.
+    basis_marked = any(
+        str(k).startswith("basis") for k in (verdict.uncertainty or {}))
+    if not basis_marked and (
+            factual in ("supported", "mixed")
+            or model_factual in ("supported", "mixed")):
         direct_exists = any(
             str(getattr(e, "role", "")) == "supports"
             and not bool(getattr(e, "snippet_only", False))

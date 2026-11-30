@@ -78,30 +78,96 @@
 - `test_raw_search_text_positive_is_downgraded_with_gap` — остаётся `supported`;
 - `test_structural_refs_still_back_positive` — проходит (положительный контроль).
 
+## Итерация r2 (review r1)
+
+Проведена на `5ee318b61`; новый кандидат — коммит поверх него.
+
+- **FCT221R1-F1 (blocking) закрыт.** Synthesized-gate больше не зависит от
+  наличия пассажа: `require_binding=bool(syn_side)` удалён. Любая
+  synthesized positive-часть (`supported`/`refuted`/`mixed`) без валидированной
+  привязки (метрика `number:<метрика>+<единица>` или `basis*`) понижается до
+  `insufficient_evidence` + `gap_note`, включая snippet-only evidence и
+  multi-claim. Добавлены real-path тесты: single-claim snippet-only и
+  multi-claim (snippet-only c1 + открытый c2 с цитатой).
+- **FCT221R1-F2 (blocking) закрыт.** Три теста, зелёные на базе и красные на
+  r1-кандидате, приведены к новому контракту (покрытие сохранено):
+  * `test_asap8_v6_p1_d10_temporal.py::test_verdict_reached_with_garbage_dates`
+    — assertion `supported` заменён на `insufficient_evidence` +
+    `unbacked_positive`; «pipeline жив, даты честно failed» сохранено;
+  * `test_evol_fc_evidence_style.py::test_sc10_partial_verdict_live_style...`
+    — положительная часть несёт дословную цитату открытой страницы S&P;
+  * `test_ur26_init_fc_payloads.py::test_temporal_verdict_event_separation_markers`
+    — verdict-событие `v=insufficient_evidence; dg=unbacked_positive`, при этом
+    раздельные маркеры оценки/публикации проверяются как раньше.
+- **FC-04.7 regression исправлен.** Маркер `positive_without_direct_support`
+  ставится и тогда, когда агрегатор уже понизил top (модель заявила
+  `supported`/`mixed`, прямого `supports` нет). `refuted` намеренно не
+  затрагивается: у него нет supports по определению. Добавлен focused
+  regression test, красный на `30ec9a024`.
+- **Затронутые оракулы, обновлённые вместе с контрактом:**
+  `test_fc_trust_verdict.py` (CONFLICTING `mixed` теперь с метрической
+  привязкой обеих сторон; negative-control фиксирует, что даже старый маппинг
+  не даёт ложный `mixed`), `test_fc_trust_acceptance.py` (4/2 открывает
+  источники и цитирует их; refuted/mixed по неоткрытым сниппетам честно
+  понижаются), `test_fc_trust_relation_binding.py` (реальный `passage`),
+  `test_fc_trust_s4_reliability.py`, `test_factcheck_fc_r1_fix.py` (цитаты).
+- **Исправление отчёта r1:** утверждение «единственный провал —
+  `test_fc_backend_corrective`» было неверным. До этой итерации на кандидате
+  `5ee318b61` краснели ещё `test_asap8...:409`, `test_evol...:799`,
+  `test_ur26...:586` (не входили в выбранные `test_fc_trust_*`/
+  `test_factcheck_*`) плюс FC-04.7. Сейчас все они зелёные.
+
 ## Прогоны (venv `C:\Code\Python\adminbot\.venv`)
 
 - `pytest tests/test_fc_trust_relation_binding.py tests/test_fc_trust_retrieval.py
   tests/test_fc_trust_verdict.py tests/test_fc_trust_s1_contract.py
   tests/test_fc_trust_assertion_kind.py tests/test_fc_trust_acceptance.py
-  tests/test_fc_trust_fct221_corrective.py -q` → **205 passed, 7 skipped**.
-- `pytest tests/test_fc_trust_*.py tests/test_fc_backend_corrective.py
-  tests/test_rlr_acceptance_rows.py -q` → **386 passed, 7 skipped, 1 failed**:
-  единственный провал —
-  `test_fc_backend_corrective.py::test_fc04_positive_verdict_without_direct_support_downgraded`,
-  он **идентично падает на базе** (проверено в отдельном base-worktree; тест
-  ожидает `positive_without_direct_support`, но агрегатор возвращает
-  `insufficient_evidence` раньше — предсуществующий дефект/устаревший оракул,
-  вне scope FCT-221).
-- `pytest tests/test_factcheck_*.py -q` → **621 passed**.
+  tests/test_fc_trust_fct221_corrective.py tests/test_fc_backend_corrective.py -q`
+  → **234 passed, 7 skipped**.
+- `pytest tests/test_fc_trust_*.py tests/test_fc_backend_corrective.py -q`
+  → **374 passed, 7 skipped**.
+- `pytest tests/test_factcheck_*.py tests/test_asap8_v6_p1_d10_temporal.py
+  tests/test_evol_fc_evidence_style.py tests/test_ur26_init_fc_payloads.py -q`
+  → **678 passed**.
+- `pytest tests/test_asap8_v6_p1_d10_temporal.py
+  tests/test_evol_fc_evidence_style.py tests/test_ur26_init_fc_payloads.py
+  tests/test_fc_backend_corrective.py -q` → **83 passed**.
+- `pytest tests/test_fc_backend_corrective.py -q` → **26 passed**.
 - `python -m compileall -q services/factcheck_service.py
   services/factcheck_planner.py` → OK.
 - `git diff --check` → OK.
 
-## Оставшиеся границы
+## RED на базе (r2, отдельный worktree `30ec9a024`)
 
+Новый файл `test_fc_trust_fct221_corrective.py` (11 тестов): **10 failed,
+1 passed** (положительный контроль structural refs). В числе падающих —
+новые `test_synthesized_snippet_only_part_is_downgraded_single_claim`,
+`..._multi_claim` и `test_fc04_marker_survives_aggregate_downgrade`.
+Историческая r1-версия того же файла (8 тестов) на базе давала 7 failed / 1 passed.
+
+## Оставшиеся границы (честно)
+
+- **`check_claim_envelope(retrieval=None)` после F2 в принципе не способен
+  дать положительный вывод** для качественного тезиса: структурных refs/
+  пассажей на этом пути нет, сырой `search_text` доказательством не является.
+  Это осознанно принятая консервативность требования F2 (tool-маршрут
+  `tool_router`), а не скрытый дефект; при необходимости положительного
+  вывода tool-путь должен проходить через planner отдельной задачей.
+- **Refuted/mixed по неоткрытому сниппету понижаются.** Планировщик открывает
+  только `supports`/`qualifies`; противоречащий кандидат остаётся
+  `snippet_only` и прямым доказательством не является. Поэтому часть,
+  покрытие которой помечено `refuted`/`mixed`, но чья вторая сторона —
+  неоткрытый сниппет, теперь честно становится `insufficient_evidence` с
+  `gap_note`. Сценарий 8 приёмки обновлён под это поведение. Чтобы `refuted`
+  снова стал достижим, нужна отдельная задача на открытие/валидацию
+  противоречащих кандидатов (вне scope FCT-221 corrective).
+- O2 (review r1): model-часть, текст которой не совпал ни с одним
+  coverage-claim, по-прежнему не валидируется — предсуществующее, вне scope.
+- O4: минимальная длина цитаты не задана (контракт `decisions.md` §2.1
+  минимума не требует) — остаточный риск гейминга, не дефект правки.
+- FCT221-F3 (публичная подпись «первоисточник») остаётся остаточным
+  non-blocking разрывом исходного ревью; в этой правке не затрагивался.
 - Проверка code-level на реальных стадиях с двойниками только внешних
   границ (поиск/сеть/LLM); живой Telegram/провайдерный E2E и production не
   выполнялись — это задача независимого ревью/деплоя.
-- FCT221-F3 (публичная подпись «первоисточник») остаётся остаточным
-  non-blocking разрывом исходного ревью; в этой правке не затрагивался.
 - Deploy/SSH/push не выполнялись.

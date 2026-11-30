@@ -1014,6 +1014,41 @@ def _composite_agg():
     return PackAgg(routes=routes, default="")
 
 
+#: FCT-221 corrective (review r1 F1): snippet-only больше не подтверждает
+#: часть. Для сценария 4/2 открываем четыре источника и даём честному
+#: аналитику дословные цитаты их пассажей (как в остальной приёмке).
+_COMPOSITE_CONFIRMED = (
+    "Правительство перенесло новогодние каникулы на февраль 2027 года.",
+    "Минтруд увеличил выплаты на детей на 10 процентов с января 2027 года.",
+    "Центробанк снизил ключевую ставку на 0,5 процента в октябре 2026 года.",
+    "Мэрия Москвы отремонтировала 120 школ к сентябрю 2026 года.",
+)
+
+_COMPOSITE_PAGES = {
+    "https://gov.ru/kanikuly": (
+        "<html><body><p>Правительство перенесло новогодние каникулы на "
+        "февраль 2027 года. Кабмин утвердил перенос зимних каникул.</p>"
+        "</body></html>"),
+    "https://mintrud.ru/vyplaty": (
+        "<html><body><p>Минтруд увеличил выплаты на детей на 10 процентов "
+        "с января 2027 года. Выплаты проиндексированы на 10 процентов.</p>"
+        "</body></html>"),
+    "https://cbr.ru/stavka": (
+        "<html><body><p>Центробанк снизил ключевую ставку на 0,5 процента "
+        "в октябре 2026 года. Регулятор снизил ставку на 0,5 процента.</p>"
+        "</body></html>"),
+    "https://mos.ru/schools": (
+        "<html><body><p>Мэрия Москвы отремонтировала 120 школ к сентябрю "
+        "2026 года. В Москве завершён ремонт 120 школ.</p></body></html>"),
+}
+
+_COMPOSITE_QUOTED_PARTS = tuple(
+    {"text": sentence, "factual_verdict": "supported", "evidence_refs": [],
+     "evidence_quotes": {f"ev-{i}": sentence.rstrip(".")
+                         for i in range(1, 13)}}
+    for sentence in _COMPOSITE_CONFIRMED)
+
+
 def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
     """req_id: FCT-162, FCT-163, FCT-164, FCT-021.
 
@@ -1023,14 +1058,26 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
     * 4 из 6 частей подтверждены, 2 не найдены: подтверждённое сохраняется,
       верхний вывод не `mixed`, доставленный заголовок — «Недостаточно
       данных», а не ложное подтверждение;
-    * одна опровергнутая часть при остальных неизвестных не даёт `mixed`;
-    * две сильные стороны разных частей дают `mixed` с привязкой.
+    * одна покрытая как «опровергнутая» часть, но лишь по неоткрытому
+      сниппету, не даёт ложного «не подтверждается» и не даёт `mixed`;
+    * противоположные стороны без проверяемого пассажа не дают `mixed`
+      (FCT-221: сниппет не является прямым доказательством).
     """
     # ── 4/2.
+    # FCT-221 corrective: snippet-only не подтверждает часть, поэтому для
+    # сценария 4/2 открываем все четыре источника (OFF-бюджеты, как в
+    # stage-level прогонах этого файла). Иначе штатный cap primary_fetches=2
+    # оставляет половину подтверждений сниппетами, и они честно понижаются.
+    async def _off_limits(chat_id=None):
+        return OFF_LIMITS
+
+    monkeypatch.setattr(fsp, "resolve_factcheck_limits", _off_limits)
     four = _run_orch(
         monkeypatch, claim=COMPOSITE,
         rows=[_row(101, text=COMPOSITE, media_type="text")],
-        aggregator=_composite_agg(), temporal=True, page=_no_network(),
+        aggregator=_composite_agg(), temporal=True,
+        page=_page_map(_COMPOSITE_PAGES),
+        model_parts=_COMPOSITE_QUOTED_PARTS,
         writer_text="Проверил по доступным источникам.")
     assert four.outcome == orch.OUTCOME_VERDICT
     merged = four.service.merged
@@ -1074,10 +1121,18 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
                         for c in refuted.service.envelope_calls[0]["retrieval"].claims}
     assert refuted_outcomes.get("c1") == fsp.CLAIM_OUTCOME_REFUTED
     assert refuted.service.merged.factual_verdict != "mixed"
-    assert [p for p in refuted.service.merged.parts
-            if p.get("factual_verdict") == "refuted"]
-    assert "Не подтверждается" in refuted.visible or \
-        "Недостаточно данных для проверки" in refuted.visible
+    # FCT-221 corrective (review r1 F1): планировщик открывает только
+    # supports/qualifies; противоречащий кандидат остаётся неоткрытым
+    # сниппетом и прямым доказательством не является. Coverage может сказать
+    # «refuted», но итоговая часть честно insufficient с конкретным gap, а не
+    # ложное «не подтверждается».
+    assert not [p for p in refuted.service.merged.parts
+                if p.get("factual_verdict") == "refuted"]
+    refuted_c1 = next(p for p in refuted.service.merged.parts
+                      if p.get("claim_id") == "c1")
+    assert refuted_c1["factual_verdict"] == "insufficient_evidence"
+    assert refuted_c1["gap_note"]
+    assert "Недостаточно данных для проверки" in refuted.visible
 
     # ── Две стороны → mixed.
     mixed_claim = ("Ключевая ставка выросла на 0,5 процента в октябре 2026 "
@@ -1105,14 +1160,22 @@ def test_s7_08_per_claim_coverage_is_honest_and_mixed_is_real(monkeypatch):
                       for c in mixed.service.envelope_calls[0]["retrieval"].claims}
     assert fsp.CLAIM_OUTCOME_CONFIRMED in mixed_outcomes.values()
     assert fsp.CLAIM_OUTCOME_REFUTED in mixed_outcomes.values()
-    assert mixed.service.merged.factual_verdict == "mixed"
-    assert "Подтверждается частично" in mixed.visible
-    verdicts = {p.get("factual_verdict")
-                for p in mixed.service.merged.parts}
-    assert {"supported", "refuted"} <= verdicts
+    # FCT-221 corrective (review r1 F1): обе стороны без валидированного
+    # пассажа (опровержение — неоткрытый сниппет) не дают ложного mixed.
+    assert mixed.service.merged.factual_verdict != "mixed"
+    assert "Подтверждается частично" not in mixed.visible
     for part in mixed.service.merged.parts:
-        if part.get("factual_verdict") in ("supported", "refuted"):
+        verdict = part.get("factual_verdict")
+        assert verdict != "mixed"
+        if verdict in ("supported", "refuted"):
+            # Положительная часть допустима только с валидированной
+            # привязкой (метрика количественного тезиса); иначе — пробел.
+            assert part.get("relation_binding") in ("metric", "quote")
             assert part.get("evidence_refs")
+        elif part.get("claim_outcome") in (fsp.CLAIM_OUTCOME_CONFIRMED,
+                                           fsp.CLAIM_OUTCOME_REFUTED):
+            assert verdict == "insufficient_evidence"
+            assert part["gap_note"]
 
 
 # ══════════════════════════════════════════════════════════════════════════

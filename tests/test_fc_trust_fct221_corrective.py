@@ -23,6 +23,7 @@ TEST-LIFECYCLE: CONTRACT owner=FC-TRUST-01 slice=FCT-221-CORRECTIVE
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 
 from services import factcheck_planner as fsp
 from services import factcheck_service as fsvc
@@ -98,6 +99,27 @@ def _support_id(cov):
         if str(ev.role) == "supports":
             return str(ev.evidence_id)
     raise AssertionError("нет direct supports")
+
+
+OTHER_CLAIM = "Кабмин утвердил перенос зимних каникул на февраль 2027 года."
+OTHER_QUOTE = "Кабмин утвердил перенос зимних каникул"
+
+
+async def _reject_fetch(url, max_bytes=None, timeout=None):
+    # Штатный предел primary_fetches=0: страница не открывается — кандидат
+    # остаётся неоткрытым сниппетом (snippet_only).
+    raise RuntimeError(f"fetch disabled: {url}")
+
+
+def _snippet_coverage(claim=CLAIM):
+    """Реальный retrieval без открытия страниц: supports только snippet_only."""
+    outcome = asyncio.run(fsp.run_retrieval(
+        _plan(claim), aggregator=_PackAggregator(), fetch_text=_reject_fetch,
+        limits=fsp.FactcheckLimits(budgets_enabled=False, primary_fetches=0)))
+    cov = outcome.claims[0]
+    assert cov.outcome == fsp.CLAIM_OUTCOME_CONFIRMED
+    assert cov.displayable_evidence
+    return cov
 
 
 def _verdict(parts=(), factual="supported"):
@@ -197,6 +219,67 @@ def test_synthesized_part_is_not_unconditionally_supported():
     assert merged.factual_verdict == "insufficient_evidence"
 
 
+def test_synthesized_snippet_only_part_is_downgraded_single_claim():
+    """Review r1 F1: synthesized-часть при snippet-only evidence понижается.
+
+    У единственного подтверждения `snippet_only=True`, `direct_ids` пуст.
+    Прежний гейт `require_binding=bool(syn_side)` не запускался, и часть
+    оставалась `supported`. Новый контракт: positive без direct-пассажа и
+    метрики недопустим.
+    """
+    cov = _snippet_coverage()
+    evidence = next(e for e in cov.evidence if str(e.role) == "supports")
+    assert evidence.snippet_only is True and evidence.opened is False
+    merged = fsvc.merge_claim_coverage(_verdict([], "supported"), (cov,), ())
+    part = merged.parts[0]
+    assert part["factual_verdict"] == "insufficient_evidence"
+    assert part["relation_binding"] == ""
+    assert part["gap_note"]
+    assert merged.factual_verdict == "insufficient_evidence"
+    # FC-04.7 маркер: модель заявила positive, прямого источника нет.
+    assert "positive_without_direct_support" in (merged.uncertainty or {})
+
+
+def test_synthesized_snippet_only_part_is_downgraded_multi_claim():
+    """Review r1 F1, multi-claim: подтверждённая c2 не маскирует c1.
+
+    c1 — только неоткрытый сниппет (synthesized, без привязки); c2 — открытый
+    пассаж с дословной цитатой (явная часть модели). c1 обязан понизиться,
+    верхний вывод не может остаться `supported` из-за c2.
+    """
+    snip = _snippet_coverage()
+    opened = _confirmed_coverage()
+    # Оба реальных retrieval назначают ev-N с нуля; для одного merge разводим
+    # ID и даём второй части собственный текст/ID, чтобы матчер и цитата были
+    # однозначны. Пассаж и открытость взяты из реального прогона.
+    opened_evidence = tuple(
+        dataclasses.replace(ev, evidence_id=f"b-{ev.evidence_id}",
+                            claim_id="c2")
+        for ev in opened.evidence)
+    opened = dataclasses.replace(
+        opened,
+        claim=dataclasses.replace(opened.claim, claim_id="c2",
+                                  text=OTHER_CLAIM),
+        evidence=opened_evidence,
+        citation_ids=tuple(f"b-{cid}" for cid in opened.citation_ids))
+    open_id = next(str(ev.evidence_id) for ev in opened_evidence
+                   if str(ev.role) == "supports")
+    merged = fsvc.merge_claim_coverage(
+        _verdict([_part(OTHER_CLAIM, evidence_id=open_id,
+                        quotes={open_id: OTHER_QUOTE})], "supported"),
+        (snip, opened), ())
+    by_text = {str(p.get("text")): p for p in merged.parts
+               if isinstance(p, dict)}
+    snip_part = by_text[CLAIM]
+    open_part = by_text[OTHER_CLAIM]
+    assert snip_part["factual_verdict"] == "insufficient_evidence"
+    assert snip_part["relation_binding"] == ""
+    assert snip_part["gap_note"]
+    assert open_part["factual_verdict"] == "supported"
+    assert open_part["relation_binding"] == "quote"
+    assert merged.factual_verdict == "insufficient_evidence"
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # F2 — сырой search_text не является evidence
 # ══════════════════════════════════════════════════════════════════════════
@@ -245,3 +328,43 @@ def test_structural_refs_still_back_positive():
         retrieval.claims[0]))], "supported")
     kept = fsvc._downgrade_unbacked_positive(verdict, rows)
     assert kept.factual_verdict == "supported"
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# FC-04.7 — маркер positive_without_direct_support не теряется
+# ══════════════════════════════════════════════════════════════════════════
+
+def test_fc04_marker_survives_aggregate_downgrade():
+    """Review r1 (FC-04.7 regression): маркер ставится, даже если top уже
+    понижен агрегатором.
+
+    Модель заявила `supported`, evidence — только `qualifies` (нет прямого
+    подтверждения). После понижения непривязанной mixed-части агрегатор сам
+    возвращает `insufficient_evidence`; прежний guard срабатывал только на
+    `factual in positive` и терял `positive_without_direct_support`.
+    """
+    claim = fsp.ClaimUnit(
+        claim_id="c1", text="Тезис с косвенными источниками.",
+        claim_type="cause")
+    weak = fsp.ClaimEvidence(
+        claim_id="c1", evidence_id="ev-1", url="https://study.example/x",
+        role="qualifies", strength="indirect")
+    coverage = fsp.ClaimCoverage(
+        claim=claim, search_status="searched", status_detail="partial",
+        outcome=fsp.CLAIM_OUTCOME_PARTIAL, evidence=(weak,),
+        citation_ids=("ev-1",))
+    verdict = tf.TemporalVerdict(
+        factual_verdict="supported", temporal_status="current",
+        evaluated_period={}, assessment_mode="data_only", as_of=0,
+        parts=(
+            {"part_id": "c1", "text": claim.text,
+             "factual_verdict": "mixed", "evidence_refs": ["ev-1"]},
+            {"part_id": "c1b", "text": "вторая часть",
+             "factual_verdict": "supported", "evidence_refs": []},
+        ))
+    merged = fsvc.merge_claim_coverage(verdict, (coverage,), ())
+    assert merged.factual_verdict == "insufficient_evidence"
+    assert "positive_without_direct_support" in (merged.uncertainty or {})
+    part = next(p for p in merged.parts
+                if str(p.get("part_id")) == "c1")
+    assert part["factual_verdict"] == "insufficient_evidence"
