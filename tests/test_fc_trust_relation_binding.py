@@ -279,14 +279,16 @@ class TestEvidenceQuotesForm:
         assert verdict.parts[0]["factual_verdict"] == "supported"
 
 
-def _binding_coverage(*, role="supports", note="ЭкоПром снизила выбросы на 12%.",
+def _binding_coverage(*, role="supports", passage="ЭкоПром снизила выбросы на 12%.",
                       basis=("entity:ЭкоПром",), evidence_id="ev-1",
                       second=None, claim=None):
+    """Реальный durable-вид evidence: пассаж лежит в `passage` (FCT-221
+    corrective), а `note` — пояснение/пробел, не выдержка."""
     claim = claim or _claim()
     rows = [fsp.ClaimEvidence(
         claim_id=claim.claim_id, evidence_id=evidence_id,
         url="https://eco.example/1", role=role, strength="direct",
-        opened=True, note=note, basis=basis, snippet_only=False,
+        opened=True, note="", passage=passage, basis=basis, snippet_only=False,
         full_text_available=True)]
     citation_ids = [evidence_id]
     if second is not None:
@@ -318,7 +320,7 @@ class TestRelationBindingMerge:
         assert merged.parts[0]["relation_binding"] == "quote"
 
     def test_quote_normalization_handles_nfkc_casefold_spaces_and_outer_quotes(self):
-        cov = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        cov = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
         verdict = _binding_verdict(
             evidence_quotes={"ev-1": " «ЭКОПРОМ\u00a0снизила выбросы на 12%» "})
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
@@ -328,7 +330,7 @@ class TestRelationBindingMerge:
         "", "чужой текст", "снизила выбросы на 13%",
     ])
     def test_missing_or_non_contained_quote_downgrades(self, quote):
-        cov = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        cov = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
         verdict = _binding_verdict(evidence_quotes={"ev-1": quote})
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
         assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
@@ -336,7 +338,7 @@ class TestRelationBindingMerge:
         assert merged.parts[0]["gap_note"]
 
     def test_foreign_and_snippet_only_quotes_do_not_bind(self):
-        foreign = _binding_coverage(note="ЭкоПром снизила выбросы на 12%.")
+        foreign = _binding_coverage(passage="ЭкоПром снизила выбросы на 12%.")
         verdict = _binding_verdict(evidence_quotes={"ev-9": "чужая выдержка"})
         merged = fsvc.merge_claim_coverage(verdict, (foreign,), ())
         assert merged.parts[0]["factual_verdict"] == "insufficient_evidence"
@@ -370,7 +372,7 @@ class TestRelationBindingMerge:
             claim_id="c1", text="Government approved the bill.",
             entities=("Government",), claim_type="checkable_factual_claim")
         cov = _binding_coverage(
-            note="The article discusses another matter.",
+            passage="The article discusses another matter.",
             basis=("number:2025+year",), claim=claim)
         verdict = _binding_verdict()
         merged = fsvc.merge_claim_coverage(verdict, (cov,), ())
@@ -383,12 +385,12 @@ class TestRelationBindingMerge:
         support = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-1", role="supports",
             strength="direct", opened=True,
-            note="ЭкоПром снизила выбросы на 12%.",
+            passage="ЭкоПром снизила выбросы на 12%.",
             basis=("entity:ЭкоПром",), snippet_only=False)
         contradict = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-2", role="contradicts",
             strength="direct", opened=True,
-            note="ЭкоПром не снизила выбросы на 12%.",
+            passage="ЭкоПром не снизила выбросы на 12%.",
             basis=("entity:ЭкоПром",), snippet_only=False)
         cov = fsp.ClaimCoverage(
             claim=claim, search_status="source_read", status_detail="verified",
@@ -406,12 +408,12 @@ class TestRelationBindingMerge:
         support = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-1", role="supports",
             strength="direct", opened=True,
-            note="ЭкоПром снизила выбросы на 12%.",
+            passage="ЭкоПром снизила выбросы на 12%.",
             basis=("entity:ЭкоПром",), snippet_only=False)
         contradict = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-2", role="contradicts",
             strength="direct", opened=True,
-            note="ЭкоПром не снизила выбросы на 12%.",
+            passage="ЭкоПром не снизила выбросы на 12%.",
             basis=("entity:ЭкоПром",), snippet_only=False)
         cov = fsp.ClaimCoverage(
             claim=claim, search_status="source_read", status_detail="verified",
@@ -437,7 +439,7 @@ class TestRelationBindingMerge:
         contradict = fsp.ClaimEvidence(
             claim_id="c1", evidence_id="ev-2", role="contradicts",
             strength="direct", opened=True,
-            note="ЭкоПром не снизила выбросы.",
+            passage="ЭкоПром не снизила выбросы.",
             basis=("entity:ЭкоПром",), snippet_only=False)
         cov = fsp.ClaimCoverage(
             claim=claim, search_status="source_read", status_detail="verified",

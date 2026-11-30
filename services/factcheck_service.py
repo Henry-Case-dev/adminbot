@@ -520,10 +520,21 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
     if not refs:
         rows = tf.evidence_rows_from_results(
             fallback_results or "", max_rows=max_rows)
+        # FCT-221 corrective (F2): сырые блоки `search_text` — это НЕ
+        # evidence. Они остаются контекстом для аналитика, но помечаются,
+        # чтобы `_downgrade_unbacked_positive`/merge не принимали их за
+        # проверенный пассаж и не удерживали положительный вердикт.
+        rows = tuple({**row, "raw_search_text": True} for row in rows)
         return _pack_evidence(rows, budget_chars=budget, route=route,
                               degrade_rows=_temporal_max_evidence())
     rows = tf.evidence_rows_from_refs(
         refs, fallback_results=fallback_results, max_rows=max_rows)
+    # Если ни у одного структурного ref нет выдержки, `evidence_rows_from_refs`
+    # деградирует к повторному разбору `search_text`. Такие строки тоже не
+    # доказательство — помечаем их raw (см. F2 выше).
+    structural_refs = [ref for ref in refs
+                       if str(getattr(ref, "support", "") or "").strip()]
+    raw_fallback = not structural_refs
     full_support = {str(getattr(ref, "evidence_id", "")):
                     str(getattr(ref, "support", "") or "") for ref in refs}
     opened = _evidence_opening_index(retrieval)
@@ -545,6 +556,7 @@ def _evidence_delivery(retrieval, *, route: RouteCapacity | None,
         enriched.append({
             **row,
             "support": support,
+            "raw_search_text": bool(raw_fallback),
             "opened": bool(opened.get(eid, False)),
             "strength": strength.get(eid, ""),
             "relation": relation.get(eid) or row.get("relation"),
@@ -2867,7 +2879,8 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             text = text[1:-1].strip()
         return text
 
-    def _quote_bindings(part: dict, cited: set[str], evidence_by_id: dict) -> set[str]:
+    def _quote_bindings(part: dict, cited: set[str],
+                        passage_by_id: dict) -> set[str]:
         raw = part.get("evidence_quotes")
         if not isinstance(raw, dict):
             return set()
@@ -2877,8 +2890,11 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
             if evidence_id not in cited or not isinstance(quote, str):
                 continue
             normalized_quote = _norm_binding_text(quote)
-            passage = _norm_binding_text(
-                getattr(evidence_by_id.get(evidence_id), "note", ""))
+            # FCT-221 corrective: цитата проверяется по РЕАЛЬНОМУ пассажу
+            # (EvidenceRef.support / durable evidence row), а не по
+            # `note`-пояснению. План текста, не являющийся выдержкой, не
+            # может подтвердить дословное вхождение.
+            passage = _norm_binding_text(passage_by_id.get(evidence_id, ""))
             if normalized_quote and passage and normalized_quote in passage:
                 bound_quotes.add(evidence_id)
         return bound_quotes
@@ -2916,6 +2932,30 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
 
         supporting = _direct("supports")
         contradicting = _direct("contradicts")
+        direct_ids = set(supporting) | set(contradicting)
+        has_logical_basis = any(
+            str(k).startswith("basis") for k in (verdict.uncertainty or {}))
+        evidence_by_id = {
+            str(getattr(item, "evidence_id", "") or ""): item
+            for item in (getattr(cov, "evidence", ()) or ())
+        }
+        # FCT-221 corrective: пассаж для проверки цитаты берётся из
+        # фактической выдержки источника (`ClaimEvidence.passage`, которую
+        # заполняет планировщик из `EvidenceRef.support`), а у durable-строк
+        # прогона — из `support`. Сырые блоки `search_text` (`raw_search_text`)
+        # пассажем не считаются: сниппет не равен доказательству.
+        passage_by_id: dict[str, str] = {
+            evidence_id: str(getattr(item, "passage", "") or "")
+            for evidence_id, item in evidence_by_id.items()
+            if str(getattr(item, "passage", "") or "")}
+        for row in (evidence or ()):
+            if not isinstance(row, dict) or row.get("raw_search_text"):
+                continue
+            row_id = str(row.get("evidence_id") or "")
+            if row_id and row_id not in passage_by_id:
+                row_support = str(row.get("support") or "")
+                if row_support:
+                    passage_by_id[row_id] = row_support
         index = next((i for i, part in enumerate(parts)
                       if _claim_part_match(part, claim)), None)
         detail = str(getattr(cov, "status_detail", "") or "")
@@ -2948,12 +2988,47 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                 outcome_verdict = "insufficient_evidence"
                 gap = gap or ("источники по этому пункту есть, но общий "
                               "вывод проверки — недостаточно данных")
+            relation_binding = ""
+            if outcome_verdict in _CLAIM_POSITIVE and not has_logical_basis:
+                # FCT-221 corrective (F1, п.2): серверно синтезированная
+                # часть проходит ТУ ЖЕ проверку привязки, что и явная часть
+                # модели (тот же `has_passage`-гейт). У неё нет
+                # `evidence_quotes`, поэтому при наличии пассажа дословная
+                # привязка невозможна: положительной часть остаётся только
+                # при метрической привязке (number:<метрика>+<единица>) или
+                # помеченном основании самостоятельной проверки. Без пассажа
+                # поведение совпадает с явной частью (гейт не запускается).
+                syn_cited = set(bound) & direct_ids
+                syn_metric = _metric_bindings(syn_cited, evidence_by_id)
+                syn_has_passage = any(
+                    passage_by_id.get(evidence_id) for evidence_id in syn_cited)
+                if outcome_verdict == "mixed":
+                    syn_support = set(bound) & set(supporting)
+                    syn_contradict = set(bound) & set(contradicting)
+                    metric_bound = bool(syn_support & syn_metric) \
+                        and bool(syn_contradict & syn_metric)
+                    require_binding = True
+                else:
+                    side = set(supporting) if outcome_verdict == "supported" \
+                        else set(contradicting)
+                    syn_side = set(bound) & side
+                    metric_bound = bool(syn_side & syn_metric)
+                    require_binding = bool(syn_side)
+                if metric_bound:
+                    relation_binding = "metric"
+                elif require_binding and syn_has_passage:
+                    outcome_verdict = "insufficient_evidence"
+                    gap = gap or (
+                        "нет проверяемой привязки к доказательству: "
+                        "дословная цитата/метрика не подтверждена пассажем "
+                        "источника")
             parts.append({
                 "part_id": str(getattr(claim, "claim_id", "") or ""),
                 "text": str(getattr(claim, "text", "") or ""),
                 "factual_verdict": outcome_verdict,
                 "evidence_refs": list(bound),
-                **{**metadata, "gap_note": gap, "relation_binding": ""}})
+                **{**metadata, "gap_note": gap,
+                   "relation_binding": relation_binding}})
             continue
         matched.add(index)
         part = parts[index]
@@ -2970,20 +3045,12 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
         part_ids = {str(r) for r in (part.get("evidence_refs") or ())
                      if isinstance(r, str)}
         part["relation_binding"] = ""
-        evidence_by_id = {
-            str(getattr(item, "evidence_id", "") or ""): item
-            for item in (getattr(cov, "evidence", ()) or ())
-        }
-        direct_ids = set(supporting) | set(contradicting)
         cited_direct_ids = part_ids & direct_ids
-        quote_ids = _quote_bindings(part, cited_direct_ids, evidence_by_id)
+        quote_ids = _quote_bindings(part, cited_direct_ids, passage_by_id)
         metric_ids = _metric_bindings(cited_direct_ids, evidence_by_id)
         has_passage = any(
-            bool(str(getattr(evidence_by_id[evidence_id], "note", "") or ""))
-            for evidence_id in cited_direct_ids
-            if evidence_id in evidence_by_id)
-        has_logical_basis = any(
-            str(k).startswith("basis") for k in (verdict.uncertainty or {}))
+            bool(passage_by_id.get(evidence_id, ""))
+            for evidence_id in cited_direct_ids)
         if part_verdict == "supported":
             supporting_ids = part_ids & set(supporting)
             backed = bool(supporting_ids)
@@ -3188,7 +3255,12 @@ def _downgrade_unbacked_positive(verdict: tf.TemporalVerdict,
     (модель помечает basis — F7/F12). Части с положительным вердиктом без
     пометки понижаются тем же правилом (прецедент §3.5: положительный
     вердикт части без доказательства запрещён)."""
-    if evidence or verdict.factual_verdict not in (
+    # FCT-221 corrective (F2): сырой `search_text` (`raw_search_text`) — это
+    # контекст, а не проверенное evidence. Положительный вывод он не держит.
+    backing = tuple(
+        row for row in (evidence or ())
+        if not (isinstance(row, dict) and row.get("raw_search_text")))
+    if backing or verdict.factual_verdict not in (
             "supported", "refuted", "mixed"):
         return verdict
     uncertainty = dict(verdict.uncertainty or {})
@@ -3198,10 +3270,14 @@ def _downgrade_unbacked_positive(verdict: tf.TemporalVerdict,
         "внешние доказательства в этом прогоне отсутствуют, основание "
         "самостоятельной проверки не отмечено — подтверждением такой вывод "
         "считать нельзя")
+    gap_note = ("нет проверяемого источника/пассажа: сырая поисковая выдача "
+                "не является доказательством")
     parts = tuple(
         p if not (isinstance(p, dict) and p.get("factual_verdict")
                   in ("supported", "refuted", "mixed"))
-        else {**p, "factual_verdict": "insufficient_evidence"}
+        else {**p, "factual_verdict": "insufficient_evidence",
+              "relation_binding": "",
+              "gap_note": p.get("gap_note") or gap_note}
         for p in (verdict.parts or ()))
     return dataclasses.replace(
         verdict, factual_verdict="insufficient_evidence",

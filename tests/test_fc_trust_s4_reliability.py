@@ -441,12 +441,16 @@ class TestFCT1002ChatIsolation:
             "factual_verdict": "supported", "temporal_status": "current",
             "parts": [{"part_id": "c1", "text": claim_a,
                        "factual_verdict": "supported",
-                       "evidence_refs": ["ev-a"]}]}))
+                       "evidence_refs": ["ev-a"],
+                       # FCT-221: дословная цитата реального пассажа —
+                       # обязательная привязка positive-части.
+                       "evidence_quotes": {"ev-a": claim_a}}]}))
         service_b = fsvc.FactCheckService(aggregator=None, llm=_scripted_llm({
             "factual_verdict": "refuted", "temporal_status": "current",
             "parts": [{"part_id": "c1", "text": claim_b,
                        "factual_verdict": "refuted",
-                       "evidence_refs": ["ev-b"]}]}))
+                       "evidence_refs": ["ev-b"],
+                       "evidence_quotes": {"ev-b": claim_b}}]}))
 
         run_a, run_b = await asyncio.gather(
             service_a.check_claim_envelope(

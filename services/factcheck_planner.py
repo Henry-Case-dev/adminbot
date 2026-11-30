@@ -520,6 +520,12 @@ class ClaimEvidence:
     published_at: int | None = None
     event_at: int | None = None
     note: str = ""
+    #: FCT-221 corrective (01.12.2026): фактическая выдержка источника
+    #: (passage), по которой merge-стадия проверяет дословную привязку
+    #: `evidence_quotes`. ``note`` — пояснение/пробел (не пассаж!), поэтому
+    #: цитата, найденная в нём, доказательством не является. Реальный пассаж
+    #: здесь тот же `EvidenceRef.support`, что попал в durable evidence.
+    passage: str = ""
     #: FC-03.2: direct — источник прямо подтверждает/опровергает тезис;
     #: indirect — уточняет/косвенный (форум, корреляция без причинной связки)
     strength: str = ""
@@ -3025,6 +3031,7 @@ def _finalize_claim(run: _ClaimRun) -> ClaimCoverage:
             evidence_id=str(getattr(ref, "evidence_id", "") or ""),
             url=url, role=role, published_at=published_at,
             event_at=claim.event_at, note=note_item,
+            passage=support,
             strength=strength,
             title=_normalized_title(support),
             opened=opened,

@@ -468,6 +468,24 @@ def _roles(coverage):
     return tuple(str(e.role) for e in (coverage.evidence or ()))
 
 
+def _quoted_part(text, quote, *, part_id=""):
+    """Analyst-часть с дословной цитатой открытого пассажа (FCT-221).
+
+    Приёмочные сценарии проверяют retrieval/рендеринг, а не сам механизм
+    привязки (для него есть отдельные регрессионные тесты). Но положительный
+    вывод обязан нести валидную привязку, поэтому честный аналитик здесь
+    цитирует пассаж источника. ID evidence текущего прогона — ev-N; набор
+    покрывает до шести строк одной выдачи.
+    """
+    evidence_ids = tuple(f"ev-{i}" for i in range(1, 7))
+    part = {"text": text, "factual_verdict": "supported",
+            "evidence_refs": list(evidence_ids),
+            "evidence_quotes": {eid: quote for eid in evidence_ids}}
+    if part_id:
+        part["part_id"] = part_id
+    return part
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # Сценарий 1 — §5.1/5.2/5.24: пересланный пост, альбом, анкоры, Миронов.
 # req: FCT-150, FCT-151, FCT-173 (+ FCT-022/101 в live-части).
@@ -611,7 +629,10 @@ def test_s7_01_forwarded_calendar_plus_mironov_and_no_image():
             "года", "Кабмин утвердил перенос зимних каникул.",
             "https://government.ru/news/kanikuly", date="2026-11-10")),
         page=_page("<html><body><p>Правительство перенесло новогодние "
-                   "каникулы на февраль 2027 года.</p></body></html>"))
+                   "каникулы на февраль 2027 года.</p></body></html>"),
+        model_parts=(_quoted_part(
+            text_pub.text,
+            "перенесло новогодние каникулы на февраль 2027 года"),))
     assert text_result.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     assert text_result.merged.factual_verdict == "supported"
 
@@ -657,6 +678,9 @@ def test_s7_02_broken_ocr_flags_only_the_media_part(monkeypatch):
             "https://government.ru/news/kanikuly", date="2026-11-10")),)),
         page=_page("<html><body><p>Правительство перенесло новогодние "
                    "каникулы на февраль 2027 года.</p></body></html>"),
+        model_parts=(_quoted_part(
+            thesis,
+            "перенесло новогодние каникулы на февраль 2027 года"),),
         target_tg=81)
     assert result.outcome == orch.OUTCOME_VERDICT
     coverage = tuple(result.service.envelope_calls[0]["retrieval"].claims)
@@ -802,7 +826,10 @@ def test_s7_05_single_quality_source_suffices_and_copies_are_one_group():
             date="2026-11-10")),
         page=_page("<html><body><p>Правительство перенесло новогодние "
                    "каникулы на февраль 2027 года. Кабмин утвердил перенос "
-                   "зимних каникул на февраль.</p></body></html>"))
+                   "зимних каникул на февраль.</p></body></html>"),
+        model_parts=(_quoted_part(
+            claim,
+            "перенесло новогодние каникулы на февраль 2027 года"),))
     assert single.claims[0].outcome == fsp.CLAIM_OUTCOME_CONFIRMED
     assert single.merged.factual_verdict == "supported"
     assert single.links == ("https://government.ru/news/43872",)
