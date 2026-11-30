@@ -996,9 +996,14 @@ class SourceFetchError(Exception):
         self.stage = stage if stage in STAGES else STAGE_FETCH
         self.http = int(http or 0)
         self.retryable = bool(retryable)
+        # Закрытый тег остаётся дословным для внутренней логики исходов
+        # (`_outcome_for_error` сверяет его по списку); наружу — только через
+        # `to_payload()`/сообщение, где значение проходит существующий
+        # sanitizer проекта (SD1-D2-29: structured exception messages).
         self.detail = str(detail or "")[:60]
         super().__init__(f"code={self.code} | stage={self.stage} | "
-                         f"http={self.http} | detail={self.detail}")
+                         f"http={self.http} | "
+                         f"detail={_sanitize_diagnostic_text(self.detail)}")
 
     @property
     def reason_code(self) -> str:
@@ -1006,7 +1011,8 @@ class SourceFetchError(Exception):
 
     def to_payload(self) -> dict:
         return {"code": self.code, "stage": self.stage, "http": self.http,
-                "retryable": self.retryable, "detail": self.detail}
+                "retryable": self.retryable,
+                "detail": _sanitize_diagnostic_text(self.detail)}
 
 
 # ── структуры данных провайдера ─────────────────────────────────────────────
@@ -2350,15 +2356,106 @@ def _emit_stage(stage: str, outcome: str, *, reason_code: str = "",
         from services.mca_retrieval_context import emit_stage_event
         fields: dict = {}
         if reason_code:
-            fields["reason_code"] = str(reason_code)
+            fields["reason_code"] = _sanitize_diagnostic_text(reason_code)
         if duration_ms:
             fields["duration_ms"] = int(duration_ms)
         if extra:
-            fields["error_json"] = {k: v for k, v in extra.items()
-                                    if isinstance(v, (str, int, float, bool))}
+            fields["error_json"] = {
+                key: (_sanitize_diagnostic_text(value)
+                      if isinstance(value, str) else value)
+                for key, value in extra.items()
+                if isinstance(value, (str, int, float, bool))}
         emit_stage_event("source_" + str(stage), outcome, level=level, **fields)
     except Exception:      # pragma: no cover - наблюдаемость не рвёт поток
         pass
+
+
+def _sanitize_diagnostic_text(value) -> str:
+    """Один существующий sanitizer проекта на границе диагностики.
+
+    Переиспользуется публичная форма ``services.evidence_bundle.sanitize_text``
+    (тонкая обёртка над ``services.log_ring.sanitize``), а не заводится вторая
+    копия правил маскировки. Ничего не бросает: при недоступности sanitizer'а
+    значение закрывается, а не отдаётся как есть.
+    """
+    text = str(value or "")
+    if not text:
+        return ""
+    try:
+        from services.evidence_bundle import sanitize_text
+        return str(sanitize_text(text))
+    except Exception:      # pragma: no cover - защитная ветка
+        return "[redacted]"
+
+
+#: Листья payload'а, которые являются ДАННЫМИ прочитанного исходника, а не
+#: диагностикой: их нельзя маскировать, иначе чтение кода перестаёт быть
+#: точным. Запрет конфиденциальных файлов обеспечивает `path_is_denied` ДО
+#: чтения, а не постобработка содержимого.
+_SOURCE_CONTENT_KEYS = frozenset({"snippet", "line_text"})
+
+
+def _sanitize_diagnostic_value(value, *, content: bool = False):
+    """Рекурсивно маскировать строковые листья, не трогая данные исходника."""
+    if isinstance(value, str):
+        return value if content else _sanitize_diagnostic_text(value)
+    if isinstance(value, dict):
+        return {key: _sanitize_diagnostic_value(
+                    item, content=content or key in _SOURCE_CONTENT_KEYS)
+                for key, item in value.items()}
+    if isinstance(value, tuple):
+        return tuple(_sanitize_diagnostic_value(item, content=content)
+                     for item in value)
+    if isinstance(value, list):
+        return [_sanitize_diagnostic_value(item, content=content)
+                for item in value]
+    return value
+
+
+def _drop_redacted_reference(entry: dict) -> None:
+    """Снять подтверждение с записи, чей путь пришлось замаскировать.
+
+    Ссылка с маскированным значением внутри не является проверяемой ссылкой
+    на исходник: ``verified``/``verified_url``/``source_id`` закрываются,
+    сама запись остаётся (счётчики и порядок не расходятся с фактом поиска).
+    """
+    if "verified" in entry:
+        entry["verified"] = False
+    if "verified_url" in entry:
+        entry["verified_url"] = ""
+    if "source_id" in entry:
+        entry["source_id"] = ""
+
+
+def _sanitize_diagnostic_egress(payload: dict) -> dict:
+    """Санитизировать исходящий диагностический payload (SD1-D2-29).
+
+    Секретные значения не должны попадать в аргументы инструмента, retries,
+    structured exception messages, source references и трассы. Маскируются
+    ВСЕ строковые листья метаданных (включая вложенные ``source_selection``,
+    ``provenance``, ``continuation.next_arguments``, ``matches``/``files``);
+    дословными остаются только данные исходника (``snippet``/``line_text``).
+    Если маскировка затронула путь, подтверждение этой записи снимается.
+    """
+    if not isinstance(payload, dict):
+        return payload
+    raw_path = str(payload.get("path") or "")
+    raw_matches = [str(item.get("path") or "")
+                   for item in (payload.get("matches") or [])
+                   if isinstance(item, dict)]
+    raw_files = [str(item.get("path") or "")
+                 for item in (payload.get("files") or [])
+                 if isinstance(item, dict)]
+    clean = _sanitize_diagnostic_value(payload)
+    if raw_path and clean.get("path") != raw_path:
+        _drop_redacted_reference(clean)
+    for raw, item in zip(raw_matches, clean.get("matches") or []):
+        if raw and isinstance(item, dict) and item.get("path") != raw:
+            _drop_redacted_reference(item)
+    for raw, item in zip(raw_files, clean.get("files") or []):
+        if raw and isinstance(item, dict) and item.get("path") != raw:
+            _drop_redacted_reference(item)
+    return clean
 
 
 # ── оркестратор: discover → locate → fetch → follow-up ──────────────────────
@@ -2604,6 +2701,18 @@ class SourceReader:
                 symbol = symbol or decoded_cursor.get("symbol") or ""
         elif str(cursor or "").strip():
             state.cursor = {"kind": "invalid"}
+        # SD1-D2-29: аргументы диагностического инструмента приходят от модели
+        # и могут содержать значение секрета. Маскируем их ДО того, как они
+        # попадут в вызовы провайдера, retry-состояние, progress/idempotency
+        # идентификаторы, payload и continuation-курсоры.
+        url = _sanitize_diagnostic_text(url)
+        repo = _sanitize_diagnostic_text(repo)
+        query = _sanitize_diagnostic_text(query)
+        context_query = _sanitize_diagnostic_text(context_query)
+        ref = _sanitize_diagnostic_text(ref)
+        path = _sanitize_diagnostic_text(path)
+        symbol = _sanitize_diagnostic_text(symbol)
+        language = _sanitize_diagnostic_text(language)
         state.query = str(query or context_query or "").strip()[:500]
         state.requested_ref_original = str(ref or "").strip()
         state.requested_commit = (
@@ -2670,7 +2779,7 @@ class SourceReader:
             "progress_id": state.progress_id,
         })
         payload["source_selection"] = self._source_selection(state, payload)
-        return payload
+        return _sanitize_diagnostic_egress(payload)
 
     # -- основная логика -------------------------------------------------
     async def _run(self, state: "_RunState", *, url, repo, query, ref, path,
@@ -3862,6 +3971,15 @@ class SourceReader:
                            query: str, symbol: str) -> dict:
         """Opaque cursor продолжения поиска (тот же identity/ревизия)."""
         if not result.complete and result.next_index < len(result.candidate_paths):
+            raw_resume = str(result.resume_path or "")
+            resume_path = _sanitize_diagnostic_text(raw_resume)
+            if raw_resume and resume_path != raw_resume:
+                # Путь с секретным значением не кодируется в opaque cursor:
+                # продолжение честно недоступно вместо утечки в аргументах.
+                return _continuation_payload(
+                    kind="content_search", remaining=True,
+                    reason="source_reference_redacted",
+                    progress_id=state.progress_id)
             token = _cursor_encode({
                 "v": 1, "kind": "content_search",
                 "progress_id": state.progress_id,
@@ -3870,7 +3988,7 @@ class SourceReader:
                 "query": str(query or state.query or "")[:500],
                 "symbol": str(symbol or ""),
                 "scan_index": int(result.next_index),
-                "resume_path": str(result.resume_path or ""),
+                "resume_path": resume_path,
                 "resume_line": int(result.resume_line or 0),
             })
             return _continuation_payload(
@@ -4643,6 +4761,13 @@ class _ContentSearchResult:
 
     def matches_payload(self, *, verified: bool, repo: str, commit: str,
                         local: bool) -> list[dict]:
+        """Ссылки на совпадения; маскировка секретов — на выходе payload'а.
+
+        Здесь остаётся ровно один факт поиска на каждое совпадение (счётчики
+        ``match_count``/``ranked_materials`` считаются по тому же списку), а
+        маскировку значения и снятие подтверждения выполняет
+        ``_sanitize_diagnostic_egress`` — без расхождения чисел и списка.
+        """
         payload: list[dict] = []
         for match in self.ordered():
             line_end = int(match.line_end or match.line)
