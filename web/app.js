@@ -9301,12 +9301,6 @@
                    }) };
         }).filter(function (grp) { return grp.options.length; });
       },
-      modelTaskReserveChoices: function () {
-        var primary = this.modelTaskDraft ? this.modelTaskDraft.primary : '';
-        return this.modelTaskAssignmentChoices.filter(function (c) {
-          return c.id !== primary;
-        });
-      },
       modelTaskGroups: function () {
         var self = this;
         var q = String(this.configSearch || '').trim().toLowerCase();

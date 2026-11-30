@@ -484,3 +484,127 @@ def test_api_connection_validation_and_unknown_assignment(client, monkeypatch):
     assert unknown.status_code == 422
     # No connection rows were persisted by the rejected requests.
     assert cache.get("models.text_connections") in (None, "")
+
+
+def test_real_backend_snapshot_matches_ui_contract_and_mixed_assignment(
+        client, monkeypatch):
+    """End-to-end over the REAL routing endpoints (no routing-snapshot mock).
+
+    The page reads ``connections`` / ``text_tasks[].choices`` / ``chain`` from
+    ``GET /api/model-routing`` and writes CRUD + assignments through the same
+    endpoints. This test drives exactly that flow and proves a mixed
+    assignment (role profile primary, arbitrary connection reserve) is accepted
+    by the backend, so the UI may keep offering both groups together.
+    """
+    cache = _seed(client, monkeypatch, _base_values())
+
+    def _post(name, url, model, key):
+        response = client.post(
+            "/api/model-routing/connections",
+            json={"name": name, "base_url": url, "model": model,
+                  "api_key": key},
+            headers=_hdr(ADMIN_ID))
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    primary = _post("UI primary", "https://ui-p.example/v1", "ui-primary-model",
+                    "ui-secret-1111")
+    reserve = _post("UI reserve", "https://ui-r.example/v1", "ui-reserve-model",
+                    "ui-secret-2222")
+    pref = model_slots.connection_ref(primary["id"])
+    rref = model_slots.connection_ref(reserve["id"])
+
+    # The create view is exactly what the connection card renders.
+    for field in ("id", "name", "provider", "model", "base_url",
+                  "has_key", "key_last4", "in_use_by"):
+        assert field in primary, field
+    assert primary["has_key"] is True and primary["key_last4"] == "1111"
+
+    snapshot = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+    assert snapshot.status_code == 200, snapshot.text
+    body = snapshot.json()
+    assert set(body) >= {"text_routing", "text_tasks", "connections"}
+    assert sorted(item["id"] for item in body["connections"]) == \
+        sorted([primary["id"], reserve["id"]])
+    assert "ui-secret-1111" not in snapshot.text
+    tasks = {task["id"]: task for task in body["text_tasks"]}
+    factcheck = tasks["factcheck.analysis"]
+    choice_ids = {choice["id"] for choice in factcheck["choices"]}
+    # The editor offers both groups in one list, which is the studied mixing.
+    assert pref in choice_ids and rref in choice_ids
+    assert "service.primary" in choice_ids
+    assert factcheck["supports_reserve"] is True
+
+    # Mixed assignment: role profile as primary, arbitrary connection reserve.
+    mixed = client.put(
+        "/api/model-routing/tasks/factcheck.analysis",
+        json={"mode": "own", "primary": "service.primary", "reserve": rref},
+        headers=_hdr(ADMIN_ID))
+    assert mixed.status_code == 200, mixed.text     # backend accepts mixing
+    mixed_tasks = {task["id"]: task for task in mixed.json()["text_tasks"]}
+    factcheck = mixed_tasks["factcheck.analysis"]
+    assert factcheck["source"] == "own"
+    assert factcheck["assignment"] == {"mode": "own", "primary": "service.primary",
+                                       "reserve": rref}
+    models = [profile["model"] for profile in factcheck["chain"]]
+    assert models[0] == "service-main"
+    assert models[1] == "ui-reserve-model"
+
+    # Pure connection assignment on another task still resolves first.
+    own = client.put(
+        "/api/model-routing/tasks/direct.writer",
+        json={"mode": "own", "primary": pref},
+        headers=_hdr(ADMIN_ID))
+    assert own.status_code == 200, own.text
+    own_body = own.json()
+    writer = next(task for task in own_body["text_tasks"]
+                  if task["id"] == "direct.writer")
+    assert writer["chain"][0]["model"] == "ui-primary-model"
+    used = {item["id"]: item["in_use_by"] for item in own_body["connections"]}
+    assert used[primary["id"]] == ["direct.writer"]
+    assert used[reserve["id"]] == ["factcheck.analysis"]
+
+    # The stored token is exactly what the UI select sends (`'connection:' +
+    # conn.id`), so the snapshot and the assignment share one contract.
+    stored = model_slots._task_routes(model_slots._make_reader())
+    assert stored["direct.writer"]["primary"] == "connection:" + primary["id"]
+    assert stored["factcheck.analysis"]["reserve"] == \
+        "connection:" + reserve["id"]
+
+    # Delete: full snapshot plus deterministic affected ids, tasks inherit.
+    deleted = client.delete(
+        f"/api/model-routing/connections/{primary['id']}",
+        headers=_hdr(ADMIN_ID))
+    assert deleted.status_code == 200, deleted.text
+    deleted_body = deleted.json()
+    assert deleted_body["deleted"]["id"] == primary["id"]
+    assert deleted_body["affected_tasks"] == ["direct.writer"]
+    assert deleted_body["affected_roles"] == []
+    assert [item["id"] for item in deleted_body["connections"]] == \
+        [reserve["id"]]
+    tasks = {task["id"]: task for task in deleted_body["text_tasks"]}
+    assert tasks["direct.writer"]["source"] == "inherited"
+    # The other, still-referenced connection keeps its assignment.
+    assert tasks["factcheck.analysis"]["assignment"]["reserve"] == rref
+    assert tasks["factcheck.analysis"]["chain"][1]["model"] == \
+        "ui-reserve-model"
+    assert "ui-secret-1111" not in deleted.text
+    assert cache.get(model_slots.connection_secret_key(primary["id"])) in \
+        (None, "")
+
+
+def test_real_backend_keyless_connection_shape_for_render(client, monkeypatch):
+    """A keyless connection is a legal backend state the card must render."""
+    _seed(client, monkeypatch, _base_values())
+    created = client.post(
+        "/api/model-routing/connections",
+        json={"name": "Keyless UI", "base_url": "https://kl.example/v1",
+              "model": "kl-model"},
+        headers=_hdr(ADMIN_ID))
+    assert created.status_code == 201, created.text
+    view = created.json()
+    assert view["has_key"] is False
+    # The real backend sends "" (never a key); the UI helper tolerates both
+    # "" and null without throwing.
+    assert view["key_last4"] == ""
+    assert "api_key" not in created.text

@@ -91,7 +91,8 @@ def test_shared_assignment_editor_supports_inherit_own_and_reset():
     assert 'data-model-task-cancel' in INDEX
     assert 'data-model-task-reset' in INDEX
     assert "supports_reserve" in INDEX
-    assert "modelTaskReserveChoices" in JS
+    assert "modelTaskReserveChoiceGroups" in JS
+    assert "modelTaskReserveChoices" not in JS
     assert "modelTaskEditorTask.reserve_reason" in INDEX
     assert "data-model-task-reserve-note" in INDEX
     # Редактор собственного подключения (L1/память/сводки) не теряет

@@ -88,6 +88,17 @@ def test_models_page_renders_and_editor_behaves(chromium_available, tmp_path):
     assert checks["source_after_connection_delete"] == "Наследует служебную"
     assert checks["editor_inherit_after_delete"] is True
     assert checks["connections_empty_after_delete"] is True
+    # FR-1/FR-2: real response shapes (POST/PUT view → GET fallback, DELETE
+    # snapshot), real `c`+hex ids and a keyless connection rendered safely.
+    assert checks["connection_id_shape"] is True
+    assert checks["connection_create_uses_get_fallback"] is True
+    assert checks["connection_update_uses_get_fallback"] is True
+    assert checks["connection_delete_applies_snapshot"] is True
+    assert checks["keyless_connection_rendered"] is True
+    assert checks["keyless_connection_no_secret"] is True
+    assert checks["key_last4_null_safe"] is True
+    assert checks["key_last4_empty_safe"] is True
+    assert checks["keyless_connection_deleted"] is True
     # Мобильный viewport: страница реально отрисована без горизонтального
     # переполнения и без TypeError в консоли.
     assert checks["model_center_count_mobile"] == 1

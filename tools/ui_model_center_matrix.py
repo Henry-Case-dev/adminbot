@@ -21,6 +21,7 @@ import json
 import pathlib
 import sys
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
 
@@ -46,9 +47,21 @@ STATE: dict = {
 }
 
 # MR-COMPLETE-03: arbitrary reusable text connections served by this stub.
+# Shapes mirror the real endpoints: ids are ``c`` + 10 hex chars (the backend
+# generates ``"c" + uuid4().hex[:10]``), a key is optional and mutations answer
+# with the same bodies the product does (single view / delete snapshot).
 CONNECTIONS: dict = {}
-CONNECTION_NEXT_ID = [1]
 TASK_CONNECTION_ASSIGNMENTS: dict = {}
+GET_ROUTING_COUNT = [0]
+
+
+def _new_connection_id() -> str:
+    existing = set(CONNECTIONS)
+    while True:
+        candidate = "c" + uuid.uuid4().hex[:10]
+        if candidate not in existing:
+            return candidate
+
 
 ME = {
     "telegram_id": 5885953495,
@@ -123,11 +136,7 @@ def _conn_by_ref(ref):
     text = str(ref or "")
     if not text.startswith("connection:"):
         return None
-    try:
-        cid = int(text.split(":", 1)[1])
-    except (TypeError, ValueError):
-        return None
-    return CONNECTIONS.get(cid)
+    return CONNECTIONS.get(text.split(":", 1)[1])
 
 
 def _conn_profile_view(conn: dict) -> dict:
@@ -165,6 +174,42 @@ def _connections_public() -> list:
             sorted(CONNECTIONS.values(), key=lambda c: c["id"])]
 
 
+def _profile_view_from_catalog(profile) -> dict:
+    return {
+        "name": profile.name,
+        "provider": _provider_from_url(profile.base_url),
+        "model": profile.model,
+        "base_url": profile.base_url,
+        "configured": True,
+        "source": profile.source,
+        "inherited_from": None,
+    }
+
+
+def _assignment_chain(slots, assign: dict) -> list:
+    """Resolve a primary/reserve assignment exactly like the real backend.
+
+    ``connection:<id>`` resolves to the connection profile; any other id is a
+    role/legacy catalog profile, so mixed assignments are represented too.
+    """
+    chain = []
+    catalog = None
+    for slot in ("primary", "reserve"):
+        ref = str(assign.get(slot) or "").strip()
+        if not ref:
+            continue
+        conn = _conn_by_ref(ref)
+        if conn is not None:
+            chain.append(_conn_profile_view(conn))
+            continue
+        if catalog is None:
+            catalog = slots._configured_profile_catalog()
+        profile = catalog.get(ref)
+        if profile is not None:
+            chain.append(_profile_view_from_catalog(profile))
+    return chain
+
+
 def snapshot() -> dict:
     slots = _slots()
     data = {
@@ -177,17 +222,13 @@ def snapshot() -> dict:
         task = by_id.get(task_id)
         if task is None:
             continue
-        chain = []
-        for slot in ("primary", "reserve"):
-            conn = _conn_by_ref(assign.get(slot)) if assign.get(slot) else None
-            if conn is not None:
-                chain.append(_conn_profile_view(conn))
         task["source"] = "own"
         task["source_label"] = "Своя модель"
         task["assignment"] = {"primary": assign.get("primary"),
                               "reserve": assign.get("reserve")}
-        task["chain"] = chain
+        task["chain"] = _assignment_chain(slots, assign)
     return data
+
 
 
 def _clear_task_legacy(slots, task_id: str) -> None:
@@ -209,15 +250,19 @@ def apply_assignment(task_id: str, payload: dict) -> dict:
         _clear_task_legacy(slots, task_id)
         return snapshot()
     if primary.startswith("connection:") or reserve.startswith("connection:"):
-        if primary and not primary.startswith("connection:"):
-            raise ValueError("в заглушке нельзя смешивать ссылки и профили")
-        if reserve and not reserve.startswith("connection:"):
-            raise ValueError("в заглушке нельзя смешивать ссылки и профили")
+        # Mixed assignments are legal: a role/legacy profile may be primary
+        # while an arbitrary connection is the reserve (the backend accepts it).
         if not primary:
             raise ValueError("выберите основное подключение")
+        catalog = slots._configured_profile_catalog()
         for ref in (primary, reserve):
-            if ref and _conn_by_ref(ref) is None:
-                raise ValueError("подключение не найдено")
+            if not ref:
+                continue
+            if ref.startswith("connection:"):
+                if _conn_by_ref(ref) is None:
+                    raise ValueError("подключение не найдено")
+            elif ref not in catalog:
+                raise ValueError("модель не настроена")
         _clear_task_legacy(slots, task_id)
         TASK_CONNECTION_ASSIGNMENTS[task_id] = {
             "primary": primary, "reserve": reserve or None}
@@ -242,16 +287,14 @@ def create_connection(payload: dict) -> dict:
         raise ValueError("Адрес сервера должен начинаться с http:// или https://")
     if not model:
         raise ValueError("Укажите модель")
-    if not api_key:
-        raise ValueError("Укажите API-ключ")
-    cid = CONNECTION_NEXT_ID[0]
-    CONNECTION_NEXT_ID[0] += 1
+    cid = _new_connection_id()
     CONNECTIONS[cid] = {"id": cid, "name": name, "base_url": base_url,
                         "model": model, "api_key": api_key}
-    return snapshot()
+    # Real POST answers 201 with the single credential-free connection view.
+    return _public_connection(CONNECTIONS[cid])
 
 
-def update_connection(cid: int, payload: dict) -> dict:
+def update_connection(cid: str, payload: dict) -> dict:
     conn = CONNECTIONS.get(cid)
     if conn is None:
         raise ValueError("подключение не найдено")
@@ -270,22 +313,33 @@ def update_connection(cid: int, payload: dict) -> dict:
     key = str(payload.get("api_key") or "").strip()
     if key:                       # empty key keeps the stored secret
         conn["api_key"] = key
-    return snapshot()
+    # Real PUT answers 200 with the single credential-free connection view.
+    return _public_connection(conn)
 
 
-def delete_connection(cid: int) -> dict:
+def delete_connection(cid: str) -> dict:
     if cid not in CONNECTIONS:
         raise ValueError("подключение не найдено")
-    CONNECTIONS.pop(cid)
+    conn = CONNECTIONS.pop(cid)
     ref = f"connection:{cid}"
+    affected = []
     for task_id, assign in list(TASK_CONNECTION_ASSIGNMENTS.items()):
         if assign.get("primary") == ref:
             TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
+            affected.append(task_id)
         elif assign.get("reserve") == ref:
             assign["reserve"] = None
             if not assign.get("primary"):
                 TASK_CONNECTION_ASSIGNMENTS.pop(task_id, None)
-    return snapshot()
+            affected.append(task_id)
+    # Real DELETE answers 200 with the full snapshot plus deterministic
+    # affected ids and the deleted view, so no extra GET is needed.
+    data = snapshot()
+    data["deleted"] = _public_connection(dict(conn, api_key=""))
+    data["affected_tasks"] = sorted(affected)
+    data["affected_roles"] = []
+    return data
+
 
 
 def _config_items() -> list:
@@ -378,13 +432,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             conn_prefix = "/api/model-routing/connections/"
             if path.startswith(conn_prefix):
-                try:
-                    cid = int(unquote(path[len(conn_prefix):]))
-                except ValueError:
-                    self._json(404, {"detail": "unknown connection"})
-                    return
+                cid = unquote(path[len(conn_prefix):])
                 self._json(200, update_connection(cid, self._read_json()))
                 return
+
             if path == "/api/model-routing/roles/service":
                 slots = _slots()
                 payload = self._read_json()
@@ -410,7 +461,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/api/model-routing/connections":
-                self._json(200, create_connection(self._read_json()))
+                # Real POST answers 201 with the single connection view.
+                self._json(201, create_connection(self._read_json()))
                 return
         except ValueError as exc:
             self._json(422, {"detail": str(exc)})
@@ -422,12 +474,13 @@ class Handler(BaseHTTPRequestHandler):
         prefix = "/api/model-routing/connections/"
         if path.startswith(prefix):
             try:
-                cid = int(unquote(path[len(prefix):]))
+                cid = unquote(path[len(prefix):])
                 self._json(200, delete_connection(cid))
             except ValueError as exc:
                 self._json(422, {"detail": str(exc)})
             return
         self._json(404, {"detail": "unknown"})
+
 
     def _api_get(self, path: str) -> None:
         if path == "/api/me":
@@ -449,6 +502,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/model-routing":
             _install_state()
+            GET_ROUTING_COUNT[0] += 1
             self._json(200, snapshot())
             return
         if path == "/api/oversight/summary":
@@ -608,17 +662,23 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         page.fill("[data-model-connection-name]", name)
         page.fill("[data-model-connection-base-url]", url)
         page.fill("[data-model-connection-model]", model)
-        page.fill("[data-model-connection-key]", key)
+        if key:
+            page.fill("[data-model-connection-key]", key)
         page.click("[data-model-connection-save]")
         page.wait_for_selector("[data-model-connection-editor]", state="detached",
                                timeout=15000)
 
+    # POST answers with a single view, so the UI must reload the snapshot via
+    # GET; the row only appears if that fallback actually runs.
+    gets_before = GET_ROUTING_COUNT[0]
     create_connection("Основное доп. подключение",
                       "https://conn-a.example/v1", "conn-a-model",
                       "secret-aaaa1234")
     page.wait_for_function(
         "() => document.querySelectorAll('[data-model-connection]').length === 1",
         timeout=15000)
+    checks["connection_create_uses_get_fallback"] = (
+        GET_ROUTING_COUNT[0] > gets_before)
     row = page.locator("[data-model-connection]").first
     row_text = row.inner_text()
     checks["connection_created"] = True
@@ -629,6 +689,11 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
     checks["connection_secret_hidden"] = "secret-aaaa1234" not in row_text
     checks["connection_usage_initially_empty"] = "Не используется" in row_text
     conn_a_id = row.get_attribute("data-model-connection")
+    # Real ids are strings `c` + 10 hex chars, never integers.
+    checks["connection_id_shape"] = bool(
+        isinstance(conn_a_id, str) and len(conn_a_id) == 11
+        and conn_a_id[0] == "c"
+        and all(ch in "0123456789abcdef" for ch in conn_a_id[1:]))
 
     # Edit without a new key: empty api_key must keep the stored secret. The
     # full secret is never echoed back, so only last4 stays visible.
@@ -640,16 +705,20 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
     page.fill("[data-model-connection-name]",
               "Основное доп. подключение (изм.)")
     page.fill("[data-model-connection-key]", "")
+    gets_before = GET_ROUTING_COUNT[0]
     page.click("[data-model-connection-save]")
     page.wait_for_selector("[data-model-connection-editor]", state="detached",
                            timeout=15000)
     page.wait_for_function(
         "() => { const r = document.querySelector('[data-model-connection]');"
         " return r && r.innerText.includes('(изм.)'); }", timeout=15000)
+    checks["connection_update_uses_get_fallback"] = (
+        GET_ROUTING_COUNT[0] > gets_before)
     edited_text = page.locator("[data-model-connection]").first.inner_text()
     checks["connection_edit_updated"] = "(изм.)" in edited_text
     checks["connection_edit_key_kept"] = (
         "1234" in edited_text and "secret-aaaa1234" not in edited_text)
+
 
     create_connection("Резервное доп. подключение",
                       "https://conn-b.example/v1", "conn-b-model",
@@ -699,12 +768,16 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         page.screenshot(path=str(shot_dir / "models_desktop_connections.png"),
                         full_page=False)
 
-    # Deleting the primary connection clears the reference to inherit.
+    # Deleting the primary connection clears the reference to inherit. The
+    # response is a full snapshot plus affected ids, so it is applied directly.
     confirms_before = dialogs.count("confirm")
+    gets_before = GET_ROUTING_COUNT[0]
     page.click(f'[data-model-connection-delete="{conn_a_id}"]')
     page.wait_for_function(
         "() => document.querySelectorAll('[data-model-connection]').length === 1",
         timeout=15000)
+    checks["connection_delete_applies_snapshot"] = (
+        GET_ROUTING_COUNT[0] == gets_before)
     checks["connection_delete_confirmed"] = (
         dialogs.count("confirm") > confirms_before)
     page.wait_for_function(
@@ -727,6 +800,33 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         timeout=15000)
     checks["connections_empty_after_delete"] = page.locator(
         "[data-model-connections-empty]").count() == 1
+
+    # A keyless connection is a legal backend state (no credential is required
+    # to save it). It must render honestly and the key helper must tolerate a
+    # null/empty ``key_last4`` without throwing (the backend sends "").
+    create_connection("Без ключа", "https://keyless.example/v1",
+                      "keyless-model", "")
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 1",
+        timeout=15000)
+    keyless = page.locator("[data-model-connection]").first
+    keyless_text = keyless.inner_text()
+    checks["keyless_connection_rendered"] = "Ключ не задан" in keyless_text
+    checks["keyless_connection_no_secret"] = "••••" not in keyless_text
+    keyless_id = keyless.get_attribute("data-model-connection")
+    checks["key_last4_null_safe"] = page.evaluate(
+        "() => window.__adminbotVm.connectionKeyState("
+        "{has_key: false, key_last4: null})") == "Ключ не задан"
+    checks["key_last4_empty_safe"] = page.evaluate(
+        "() => window.__adminbotVm.connectionKeyState("
+        "{has_key: false, key_last4: ''})") == "Ключ не задан"
+    page.click(f'[data-model-connection-delete="{keyless_id}"]')
+    page.wait_for_function(
+        "() => document.querySelectorAll('[data-model-connection]').length === 0",
+        timeout=15000)
+    checks["keyless_connection_deleted"] = page.locator(
+        "[data-model-connections-empty]").count() == 1
+
 
 
 def main(argv=None) -> int:
@@ -907,6 +1007,28 @@ def main(argv=None) -> int:
         failures.append("desktop: editor not consistent after connection delete")
     if checks.get("connections_empty_after_delete") is not True:
         failures.append("desktop: connections empty state not restored")
+    if not checks.get("connection_id_shape"):
+        failures.append("desktop: connection id is not the real c+hex shape")
+    if not checks.get("connection_create_uses_get_fallback"):
+        failures.append(
+            "desktop: POST create did not trigger the snapshot GET fallback")
+    if not checks.get("connection_update_uses_get_fallback"):
+        failures.append(
+            "desktop: PUT update did not trigger the snapshot GET fallback")
+    if checks.get("connection_delete_applies_snapshot") is not True:
+        failures.append(
+            "desktop: DELETE did not apply the returned snapshot directly")
+    if checks.get("keyless_connection_rendered") is not True:
+        failures.append("desktop: keyless connection not rendered honestly")
+    if checks.get("keyless_connection_no_secret") is not True:
+        failures.append("desktop: keyless connection shows a fake key")
+    if checks.get("key_last4_null_safe") is not True:
+        failures.append("desktop: key_last4=null breaks the key helper")
+    if checks.get("key_last4_empty_safe") is not True:
+        failures.append("desktop: key_last4='' breaks the key helper")
+    if checks.get("keyless_connection_deleted") is not True:
+        failures.append("desktop: keyless connection was not deleted")
+
     if checks.get("model_center_count_mobile") != 1:
         failures.append("mobile: .model-center is not rendered")
     if checks.get("mobile_body_text_len", 0) < 200:
