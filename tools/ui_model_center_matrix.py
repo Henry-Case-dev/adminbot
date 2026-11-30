@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import pathlib
 import sys
 import threading
@@ -53,14 +54,29 @@ STATE: dict = {
 CONNECTIONS: dict = {}
 TASK_CONNECTION_ASSIGNMENTS: dict = {}
 GET_ROUTING_COUNT = [0]
+# F-3: the backend returns connections sorted by their random id, so the gate
+# must not depend on creation order. ``UI_MATRIX_ID_MODE=asc|desc`` deterministically
+# forces both sort orders (test infrastructure only); the default stays random.
+ID_MODE = (os.environ.get("UI_MATRIX_ID_MODE") or "random").strip().lower()
+_ID_COUNTER = [0]
 
 
 def _new_connection_id() -> str:
     existing = set(CONNECTIONS)
+    if ID_MODE in ("asc", "desc"):
+        while True:
+            _ID_COUNTER[0] += 1
+            number = _ID_COUNTER[0]
+            if ID_MODE == "desc":
+                number = 0xFFFFFFFFFF - number
+            candidate = "c" + format(number, "x").rjust(10, "0")
+            if candidate not in existing:
+                return candidate
     while True:
         candidate = "c" + uuid.uuid4().hex[:10]
         if candidate not in existing:
             return candidate
+
 
 
 ME = {
@@ -780,8 +796,21 @@ def _run_connection_checks(page, shot_dir: pathlib.Path | None,
         "() => document.querySelectorAll('[data-model-connection]').length === 2",
         timeout=15000)
     checks["connections_second_created"] = True
-    conn_b_id = page.locator("[data-model-connection]").nth(1).get_attribute(
-        "data-model-connection")
+    # F-3: locate by a stable semantic marker, never by DOM position. The
+    # backend returns connections sorted by (random) id, so nth(1) sometimes
+    # pointed at the primary and the reserve select — which excludes the
+    # primary by design — then failed to offer the reserve.
+    conn_b_row = page.locator("[data-model-connection]",
+                              has_text="Резервное доп. подключение").first
+    conn_b_id = conn_b_row.get_attribute("data-model-connection")
+    conn_a_row = page.locator("[data-model-connection]",
+                              has_text="(изм.)").first
+    checks["row_lookup_by_marker"] = (
+        conn_a_row.get_attribute("data-model-connection") == conn_a_id
+        and bool(conn_b_id) and conn_b_id != conn_a_id)
+    checks["connection_ids_sorted_ascending"] = (
+        [conn_a_id, conn_b_id] == sorted([conn_a_id, conn_b_id]))
+
 
     # Assign A as primary and B as reserve on a task that supports reserve.
     page.click('[data-model-task="direct.react"] [data-model-task-edit]')
