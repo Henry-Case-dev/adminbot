@@ -387,6 +387,78 @@ class TestConfigMasking:
         items = {i["key"]: i for i in resp.json()["items"]}
         assert items["limits.search_max_symbols"]["value"] == 8000
 
+    def test_model_routing_requires_global_admin_and_returns_public_view(
+            self, client, monkeypatch):
+        values = {
+            "models.llm_base_url": "https://answers.example/v1",
+            "models.llm_model_name": "answers-main",
+            "keys.llm_api_key": "answers-secret",
+            "models.service_primary_base_url": "https://service.example/v1",
+            "models.service_primary_model_name": "service-main",
+            "keys.service_primary_api_key": "service-secret",
+        }
+        monkeypatch.setattr(
+            "services.model_slots.hot.get",
+            lambda key, default=None: values.get(key, default))
+
+        response = client.get("/api/model-routing", headers=_hdr(ADMIN_ID))
+        assert response.status_code == 200, response.text
+        routing = response.json()["text_routing"]
+        service_role = next(role for role in routing["roles"]
+                            if role["role"] == "service")
+        assert service_role["profiles"][0]["model"] == "service-main"
+        assert service_role["chain"][0]["base_url"] \
+            == "https://service.example/v1"
+        assert "answers-secret" not in response.text
+        assert "service-secret" not in response.text
+        assert "api_key" not in response.text
+
+        for user_id in (MODERATOR_ID, USER_ID):
+            denied = client.get("/api/model-routing", headers=_hdr(user_id))
+            assert denied.status_code == 403
+
+    def test_service_model_settings_round_trip_and_mask_secrets(self, client):
+        values = {
+            "models.service_primary_base_url": "https://service.example/v1",
+            "models.service_primary_model_name": "service-main",
+            "models.service_reserve_base_url": "https://reserve.example/v1",
+            "models.service_reserve_model_name": "service-reserve",
+            "keys.service_primary_api_key": "service-primary-secret",
+            "keys.service_reserve_api_key": "service-reserve-secret",
+        }
+        response = client.post(
+            "/api/config",
+            json={"items": [{"key": key, "value": value}
+                             for key, value in values.items()]},
+            headers=_hdr(ADMIN_ID))
+        assert response.status_code == 200, response.text
+        assert set(response.json()["updated"]) == set(values)
+        assert {key: client.cache.get(key) for key in values} == values
+
+        readback = client.get("/api/config", headers=_hdr(ADMIN_ID))
+        assert readback.status_code == 200
+        items = {item["key"]: item for item in readback.json()["items"]}
+        for key in ("models.service_primary_base_url",
+                    "models.service_primary_model_name",
+                    "models.service_reserve_base_url",
+                    "models.service_reserve_model_name"):
+            assert items[key]["value"] == values[key]
+        assert items["keys.service_primary_api_key"]["value"] == {
+            "configured": True, "last4": "ecret"[-4:]}
+        assert items["keys.service_reserve_api_key"]["value"] == {
+            "configured": True, "last4": "ecret"[-4:]}
+        assert "service-primary-secret" not in readback.text
+        assert "service-reserve-secret" not in readback.text
+
+    def test_non_admin_cannot_write_service_model_secret(self, client):
+        response = client.post(
+            "/api/config",
+            json={"items": [{"key": "keys.service_primary_api_key",
+                             "value": "should-not-persist"}]},
+            headers=_hdr(MODERATOR_ID))
+        assert response.status_code == 403
+        assert client.cache.get("keys.service_primary_api_key") in (None, "")
+
 
 class TestConfigGroups8424:
     """84.24 (02.09.2026): groups[] + group/description в items + сортировка."""
@@ -1514,8 +1586,9 @@ class TestParamPermissionFlagsApi:
         # ASAP-VISION-SYNC-01 wave2 (31.10.2026): +12 PG-only ключей
         # распознавания (3 models + 9 limits) → categorized 570.
         # SMART-EXECUTION-RELIABILITY-01 §S13 (14.11.2026): +1 categorized —
-        # prompts.factcheck_subject_system_prompt → 619.
-        assert len(items) == len(categorized) == 642
+        # prompts.factcheck_subject_system_prompt → 619. MODEL-ROUTING-UX-01:
+        # два служебных профиля добавили 4 model-параметра и 2 секрета → 648.
+        assert len(items) == len(categorized) == 648
         m = items["limits.search_max_symbols"]
         assert m["category"] == "limits"
         assert m["group"] == "limits_search"

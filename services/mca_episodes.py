@@ -1985,7 +1985,7 @@ async def note_compiler_touch(db, chat_id: int, lore_row: dict, *,
                  event_a=f"пересказ компилятора: {story_text[:600]}",
                  event_b=(f"история {candidate.get('title')}: "
                           f"{str(candidate.get('summary') or '')[:600]}"))}],
-            temperature=0.0, chat_id=int(chat_id))
+             temperature=0.0, chat_id=int(chat_id), role="service")
         verdict = validate_confirm_payload(parse_confirm_answer(answer))
     except Exception:
         logger.warning("[mca05] legacy mapping confirm failed",
@@ -2731,7 +2731,7 @@ class EpisodeService:
                     [{"role": "system", "content": build_extract_system()},
                      {"role": "user", "content": build_extract_user(
                          window_lines, participant_ids)}],
-                    temperature=0.0, chat_id=int(chat_id))
+                     temperature=0.0, chat_id=int(chat_id), role="service")
                 payload = validate_extract_payload(
                     parse_extract_answer(raw), member_keys=member_keys,
                     participant_ids=set(participant_ids))
@@ -2876,9 +2876,9 @@ class EpisodeService:
             try:
                 raw = await self._llm.generate(
                     [{"role": "system", "content": build_extract_system()},
-                     {"role": "user", "content": build_extract_user(
+                    {"role": "user", "content": build_extract_user(
                          window_lines, participant_ids)}],
-                    temperature=0.0, chat_id=int(chat_id))
+                    temperature=0.0, chat_id=int(chat_id), role="service")
                 payload = validate_extract_payload(
                     parse_extract_answer(raw), member_keys=member_keys,
                     participant_ids=set(participant_ids))
@@ -3009,12 +3009,12 @@ class EpisodeService:
                                       f"{episode.get('summary')[:600]}"),
                              event_b=(f"{other.get('title')}: "
                                       f"{other.get('summary')[:600]}"),
-                             time_a=str(episode.get("event_start_ts") or ""),
-                             time_b=str(other.get("event_start_ts") or ""),
-                             participants_a=",".join(ep_participants),
-                             participants_b=",".join(_json_loads(
-                                 other.get("participants_json"), [])))}],
-                        temperature=0.0, chat_id=int(chat_id))
+                              time_a=str(episode.get("event_start_ts") or ""),
+                              time_b=str(other.get("event_start_ts") or ""),
+                              participants_a=",".join(ep_participants),
+                              participants_b=",".join(_json_loads(
+                                  other.get("participants_json"), [])))}],
+                        temperature=0.0, chat_id=int(chat_id), role="service")
                     verdict = validate_confirm_payload(
                         parse_confirm_answer(raw))
                 except asyncio.CancelledError:

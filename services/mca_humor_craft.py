@@ -465,7 +465,8 @@ async def evaluate_candidates(*, candidates: Sequence[str], chat_id: int = 0,
         await _asyncio.wait_for(
             llm.generate([{"role": "user", "content": prompt}],
                          temperature=0.0, module="humor",
-                         step="candidate_eval", max_output_tokens=64),
+                         step="candidate_eval", max_output_tokens=64,
+                         role="service"),
             timeout=CANDIDATE_EVAL_TIMEOUT_S)
     except Exception:
         logger.warning("[humor] candidate eval failed (ignored)", exc_info=True)

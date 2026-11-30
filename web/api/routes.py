@@ -900,6 +900,20 @@ async def get_config(
     return out
 
 
+@api_router.get("/model-routing")
+async def get_model_routing(
+    user: Annotated[WebAppUser, Depends(requires_global_admin())],
+):
+    """Effective text-model routing for the global Models & Connections page.
+
+    This read-side view is independent of analytics feature switches and never
+    includes provider credentials.
+    """
+    from services.model_slots import collect_text_routing
+
+    return {"text_routing": collect_text_routing()}
+
+
 async def _write_chat_overrides_with_retry(
     chat_id: int,
     new_overrides: dict,

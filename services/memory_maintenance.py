@@ -1252,7 +1252,8 @@ class MemoryMaintenanceService:
                 {"role": "system", "content": COMPRESS_PROMPT},
                 {"role": "user", "content":
                     "слей эти факты в один, ничего не потеряй:\n"
-                    + "\n".join(f"- {t}" for t in texts)}])
+                         + "\n".join(f"- {t}" for t in texts)}],
+                    role="service")
         except LLMError as exc:
             logger.warning("episode merge: LLM failed — cluster skipped | error=%s", exc)
             return None

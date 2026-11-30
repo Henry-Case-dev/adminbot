@@ -136,7 +136,7 @@ class YoutubeSummarizerService:
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="youtube_summarizer_service",
-            step="subtitles")
+            step="subtitles", role="answers")
         logger.info(
             "youtube summarizer LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,
@@ -186,7 +186,7 @@ class YoutubeSummarizerService:
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="youtube_summarizer_service",
-            step="local_file")
+            step="local_file", role="answers")
         logger.info(
             "youtube file-summary LLM OK | in_chars=%d out_chars=%d | "
             "latency_ms=%.0f", len(capped), len(raw),

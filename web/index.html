@@ -5751,12 +5751,69 @@
                   <div class="hub-title">Модели и подключения</div>
                   <div class="hub-sub">Адреса, модели, ключи и время ответа провайдеров, сгруппированные по назначению. Технические параметры — ниже, в «Расширенных настройках».</div>
                 </div>
+                <section v-if="isGlobalAdmin"
+                         class="col-span-full text-routing-overview"
+                         data-text-routing-overview>
+                  <div class="text-routing-grid">
+                    <article v-for="roleId in ['answers', 'service']"
+                             :key="'route-' + roleId"
+                             class="text-routing-card">
+                      <div class="text-routing-card__head">
+                        <div>
+                          <div class="text-routing-card__title">
+                            {{ roleId === 'answers' ? 'Ответы' : 'Служебные задачи' }}
+                          </div>
+                          <div class="text-routing-card__purpose">
+                            {{ roleId === 'answers'
+                              ? 'Финальные ответы бота и выделенные Writer-стадии.'
+                              : 'Планирование, анализ, память и остальные текстовые задачи.' }}
+                          </div>
+                        </div>
+                        <button class="btn-ghost text-xs" type="button"
+                                @click="openTextRoleSettings(roleId)">
+                          {{ connectionSettingsOpen[roleId === 'service'
+                            ? 'service_models' : 'direct']
+                            ? 'Скрыть настройки' : 'Настроить' }}
+                        </button>
+                      </div>
+                      <div class="text-routing-card__chain"
+                           :data-role="roleId">
+                        {{ textRoutingProfileLine(textRoutingRole(roleId)) }}
+                      </div>
+                      <div class="text-routing-card__state">
+                        {{ textRoutingProfileState(textRoutingRole(roleId)) }}
+                      </div>
+                      <div :id="'text-routing-editor-' + (roleId === 'service'
+                               ? 'service_models' : 'direct')"
+                           class="text-routing-card__editor"></div>
+                    </article>
+                  </div>
+                  <div v-if="textRoutingLoading && !textRouting"
+                       class="text-xs text-gray-400 mt-2" role="status">
+                    Загружается фактическая цепочка моделей.
+                  </div>
+                <div v-if="textRoutingError"
+                       class="text-xs text-amber-300 mt-2" role="alert">
+                     Эффективная цепочка временно недоступна.
+                   </div>
+                 </section>
+                <div id="text-routing-editor-rest" class="col-span-full"></div>
                 <template v-for="g in providerGrouped" :key="'pg-' + g.id">
                 <div v-if="g.blocks.length"
                      class="col-span-full text-sm font-bold text-violet-300 uppercase tracking-wide"
                      :data-provider-group="g.id">{{ g.title }}</div>
+                </template>
+                <Teleport v-for="b in providerConnectionBlocks" :key="b.id"
+                          :to="b.id === 'direct'
+                            ? '#text-routing-editor-direct'
+                            : (b.id === 'service_models'
+                              ? '#text-routing-editor-service_models'
+                              : '#text-routing-editor-rest')"
+                          :disabled="b.id !== 'direct' && b.id !== 'service_models'">
                 <section class="prov-block card p-4 w-full"
-                         v-for="b in g.blocks" :key="b.id" :data-block="b.id">
+                         :data-block="b.id"
+                         v-show="(b.id !== 'direct' && b.id !== 'service_models')
+                                  || connectionSettingsOpen[b.id]">
                   <header class="prov-head flex items-center gap-2 mb-2">
                     <span class="prov-title text-sm font-bold">{{ b.title }}</span>
                     <span v-if="blockDisplayName(b)" class="prov-modules text-xs text-gray-500">{{ blockDisplayName(b) }}</span>
@@ -6013,7 +6070,7 @@
                     </div>
                   </template>
                 </section>
-                </template>
+                </Teleport>
               </div>
               <!-- 10.9 (п.1) → 10.25 (F7): отдельная мастер-карта удалена —
                    мастер выведен в ОТДЕЛЬНЫЙ уровень §61, а персоны/ID/

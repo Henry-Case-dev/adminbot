@@ -10052,6 +10052,56 @@ body > .sticky-save[data-save-panel] {
   min-width: 0; margin-left: auto; text-align: right;
   color: var(--text-2); overflow-wrap: anywhere;
 }
+.text-routing-overview {
+  min-width: 0;
+  margin-bottom: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--surface-border);
+}
+.text-routing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.text-routing-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  box-shadow: var(--card-shadow);
+}
+.text-routing-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.text-routing-card__title {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.text-routing-card__purpose,
+.text-routing-card__state {
+  margin-top: 5px;
+  color: var(--text-3);
+  font-size: var(--tx-tiny);
+  line-height: 1.45;
+}
+.text-routing-card__chain {
+  min-width: 0;
+  margin-top: 12px;
+  color: var(--text-1);
+  font-size: var(--tx-small);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .text-routing-grid { grid-template-columns: minmax(0, 1fr); }
+  .text-routing-card { padding: 12px; }
+  .text-routing-card__head { align-items: center; }
+  .text-routing-card__head .btn-ghost { min-height: 44px; }
+}
 @media (max-width: 767px) {
   .module-history__status {
     margin-left: 0; text-align: left; width: 100%;

@@ -2639,7 +2639,8 @@ class NostalgiaWorker:
         if callable(worker_fn):
             return await worker_fn("background", messages,
                                    temperature=temperature)
-        return await self.llm.generate(messages, temperature=temperature)
+        return await self.llm.generate(messages, temperature=temperature,
+                                       role="service")
 
     async def _llm_once(self, candidate: dict, chat_id: int, *,
                         active: bool = False) -> str | None:

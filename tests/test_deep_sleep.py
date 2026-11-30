@@ -659,6 +659,64 @@ class TestWorkerRouter:
         assert seen["auth"] == "Bearer main-key"
 
     @pytest.mark.asyncio
+    async def test_empty_legacy_worker_profile_uses_service_route(self, monkeypatch):
+        seen = {}
+
+        def handler(request):
+            seen["url"] = str(request.url)
+            seen["auth"] = request.headers.get("authorization")
+            seen["payload"] = json.loads(request.content)
+            return httpx.Response(
+                200, json={"choices": [{"message": {"content": "service"}}]},
+                request=request)
+
+        _hot_cache(monkeypatch, {
+            "models.service_primary_base_url": "https://service.test/v1",
+            "models.service_primary_model_name": "service-model",
+            "keys.service_primary_api_key": "service-key",
+        })
+        client = _mock_client(handler, monkeypatch)
+        out = await client.generate_worker(
+            "background", [{"role": "user", "content": "q"}])
+        assert out == "service"
+        assert seen["url"] == "https://service.test/v1/chat/completions"
+        assert seen["auth"] == "Bearer service-key"
+        assert seen["payload"]["model"] == "service-model"
+
+    @pytest.mark.asyncio
+    async def test_dedicated_worker_falls_through_service_before_answers(
+            self, monkeypatch):
+        attempts = []
+
+        def handler(request):
+            attempts.append((str(request.url), request.headers.get("authorization")))
+            if "history.test" in str(request.url):
+                return httpx.Response(500, request=request)
+            return httpx.Response(
+                200, json={"choices": [{"message": {"content": "service"}}]},
+                request=request)
+
+        _hot_cache(monkeypatch, {
+            "models.intel_history_base_url": "https://history.test/v1",
+            "models.intel_history_model_name": "hist-model",
+            "keys.intel_history_api_key": "hist-key",
+            "models.service_primary_base_url": "https://service.test/v1",
+            "models.service_primary_model_name": "service-model",
+            "keys.service_primary_api_key": "service-key",
+        })
+        client = _mock_client(handler, monkeypatch)
+        out = await client.generate_worker(
+            "history", [{"role": "user", "content": "q"}])
+        assert out == "service"
+        assert attempts[-1] == (
+            "https://service.test/v1/chat/completions", "Bearer service-key")
+        assert all(
+            url == "https://history.test/v1/chat/completions"
+            and auth == "Bearer hist-key"
+            for url, auth in attempts[:-1])
+        assert len(attempts) == client._max_retries + 2
+
+    @pytest.mark.asyncio
     async def test_dedicated_error_falls_back_to_main(self, monkeypatch):
         def handler(request):
             if "history.test" in str(request.url):

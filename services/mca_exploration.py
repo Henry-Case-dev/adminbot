@@ -1847,7 +1847,7 @@ async def execute_association_pair_job(db, job_id: str, llm=None,
     try:
         raw = await llm.generate(
             [{"role": "user", "content": prompt}], temperature=0.0,
-            chat_id=chat_id)
+            chat_id=chat_id, role="service")
         raw_text = raw if isinstance(raw, str) else \
             (getattr(raw, "text", "") or "")
         classification = json.loads(str(raw_text).strip().strip("`") or "{}")

@@ -1319,7 +1319,7 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                 raw_decision = await llm.generate(
                     messages, temperature=None, chat_id=chat_id,
                     module="direct_chat", step="orchestrator",
-                    correlation_id=correlation_id)
+                    correlation_id=correlation_id, role="service")
             except asyncio.CancelledError:
                 raise
             except Exception as exc:

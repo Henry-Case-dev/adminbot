@@ -548,6 +548,11 @@ GROUPS: tuple[GroupSpec, ...] = (
               "Страховка от зависших запросов: жёсткий лимит и «рубильник».", 5),
     GroupSpec("models_extra_providers", "models", "Дополнительные провайдеры",
               "Groq — голосовые, OpenRouter — пересказы видео.", 6),
+    # MODEL-ROUTING-UX-01: общая текстовая цепочка служебных задач. Ключи
+    # остаются в keys_llm, чтобы сохранить действующий секретный ACL-контур.
+    GroupSpec("models_service", "models", "Служебная модель",
+              "Основная и резервная модели для планирования, анализа, памяти и "
+              "прочих внутренних текстовых задач.", 7),
     GroupSpec("models_video_summary", "models", "Видео-выжимка (OpenRouter)",
               "Модели, которые смотрят видео сами, и таймаут выжимки.", 8),
     # models (9; раунд 10.23, F5/ADR-1023-5 §D5): генерация изображений.
@@ -1325,9 +1330,9 @@ _KEYS: list[tuple] = [
 # (field, title_ru, type, group, description)
 _MODELS: list[tuple] = [
     ("LLM_BASE_URL", "Адрес основной нейросети", "str", "models_main",
-     "Адрес сервера нейросети. Меняется, только если переезжаете на другого провайдера."),
+      "Адрес сервера нейросети. Меняется, только если переезжаете на другого провайдера."),
     ("LLM_MODEL_NAME", "Модель основной нейросети", "str", "models_main",
-     "Название основной модели бота. От неё зависит качество и скорость почти всех ответов."),
+      "Название основной модели бота. От неё зависит качество и скорость почти всех ответов."),
     # ASAP-3.1 (round 1028, ADR-1028-3, санкция spec 10.1 #7): +1 ключ —
     # ручное окно модели (Developer override; 0/пусто = Авто). Env-слой —
     # прежний CHAT_MODEL_CONTEXT_WINDOW. pg_key содержит "window" → advanced
@@ -1492,6 +1497,20 @@ _MODELS: list[tuple] = [
 # (значения совпадают с прежними литералами: safe migration, status.llm[]
 # до/после идентичен). settings_field=None/env_name=None → PG-only.
 _MODELS_PG_ONLY: list[tuple] = [
+    # MODEL-ROUTING-UX-01: Service is opt-in and intentionally has no
+    # provider/model defaults. Empty Service profiles inherit Answers.
+    ("models.service_primary_base_url", "Служебная: адрес основной модели",
+     "models_service", None,
+     "Пусто — служебные задачи используют цепочку основной модели."),
+    ("models.service_primary_model_name", "Служебная: основная модель",
+     "models_service", None,
+     "Точная модель для планирования, анализа и фоновых задач."),
+    ("models.service_reserve_base_url", "Служебная: адрес резервной модели",
+     "models_service", None,
+     "Не активируется без полностью заданной служебной основной модели."),
+    ("models.service_reserve_model_name", "Служебная: резервная модель",
+     "models_service", None,
+     "Резерв служебной модели при недоступности основной."),
     ("models.groq_base_url", "Адрес сервиса Groq", "models_extra_providers",
      "SmartModule.transcriber.groq_transcriber.GROQ_BASE_URL",
      "Адрес сервера Groq для распознавания голосовых. Меняется при переезде на шлюз/прокси."),
@@ -1507,6 +1526,13 @@ _MODELS_PG_ONLY: list[tuple] = [
      "Модель распознавания OpenRouter", "models_extra_providers",
      "SmartModule.transcriber.openrouter_transcriber.OPENROUTER_TRANSCRIBE_MODEL",
      "Модель OpenRouter для распознавания голосовых. По умолчанию openrouter/free."),
+]
+
+# MODEL-ROUTING-UX-01: Service credentials use the existing protected key
+# category and ACL surface, while remaining PG-only catalog values.
+_SERVICE_KEYS_PG_ONLY: list[tuple[str, str]] = [
+    ("keys.service_primary_api_key", "Ключ служебной основной модели"),
+    ("keys.service_reserve_api_key", "Ключ служебной резервной модели"),
 ]
 
 # ── ASAP 5 (asap5-final-fixes, T-5256, 13C.1, ADR-1028-25 D11/§5): три
@@ -4295,6 +4321,10 @@ def _build_registry() -> dict[str, ParamSpec]:
         add(ParamSpec(None, None, CATEGORY_MODELS, title, "str",
                       code_source=code_source, pg_id=pg_id,
                       group=group, description=desc))
+    for pg_id, title in _SERVICE_KEYS_PG_ONLY:
+        add(ParamSpec(None, None, CATEGORY_KEYS, title, "str", secret=True,
+                      pg_id=pg_id, group="keys_llm",
+                      description="Пустое значение не активирует профиль."))
     # ASAP-2 round1027: 16 PG-only записей Hybrid/Legacy Summary (см. список).
     for (pg_id, category, title, typ, secret, group, desc
          ) in _SUMMARY_HYBRID_PG_ONLY:
@@ -5102,8 +5132,8 @@ TAB_RULES: tuple[tuple[str, tuple[tuple[str, object], ...]], ...] = (
         (CATEGORY_MODELS, frozenset({
             "models_main", "models_fallback", "models_embeddings",
             "models_llm_timeouts", "models_llm_guard",
-            "models_extra_providers", "models_video_summary",
-            "models_images",
+             "models_extra_providers", "models_video_summary",
+             "models_service", "models_images",
             # MCA-19 (10.43, ADR-1028-19 D5): модель распознавания
             # изображений — «один дом» с провайдерами.
             "models_vision"})),

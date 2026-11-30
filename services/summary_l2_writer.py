@@ -1398,7 +1398,8 @@ def _make_llm_call(llm, slot: L2Slot, correlation_id, *,
     if not slot.dedicated:
         async def _call(messages):
             return await llm.generate(messages, module=MODULE, step=STEP,
-                                      correlation_id=correlation_id)
+                                      correlation_id=correlation_id,
+                                      role="answers")
         return _call
 
     async def _call_dedicated(messages):

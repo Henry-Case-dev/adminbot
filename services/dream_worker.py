@@ -1437,7 +1437,8 @@ class DreamWorker:
         worker_fn = getattr(self.llm, "generate_worker", None)
         if callable(worker_fn):
             return await worker_fn(role, messages, temperature=temperature)
-        return await self.llm.generate(messages, temperature=temperature)
+        return await self.llm.generate(messages, temperature=temperature,
+                                       role="service")
 
     async def _llm_once(self, messages: list, prompt_text: str):
         """Один облачный LLM-вызов (NFR-1: только LLMClient-путь бота).

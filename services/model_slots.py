@@ -3,7 +3,8 @@ registry: backend отдаёт готовую структуру активны�
 (§18/§25 shape). Frontend НЕ вычисляет slots по хардкод-списку моделей (§13).
 
 Состав первого релиза — spec Q10 (binding):
-  * ``direct.primary``  — ``models.llm_base_url`` + ``models.llm_model_name``;
+   * ``answers`` / ``service`` — role-based text model chains;
+   * ``direct.primary``  — legacy budget/capacity view of the main model;
   * ``direct.fallback`` — fallback-пара Direct (если настроена; иначе слот
     не показывается);
   * ``summary.l1`` / ``summary.l2`` — слоты §82 (наследование от primary
@@ -24,6 +25,7 @@ warning-полем; R17 — наружу только числа/enum/имена
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from config.settings import settings
 from services import hot_config as hot
@@ -31,6 +33,141 @@ from services import auto_budget as auto
 from services import model_capacity as capacity
 
 logger = logging.getLogger(__name__)
+@dataclass(frozen=True)
+class TextModelProfile:
+    """Атомарный text-профиль: адрес, модель и credential одного провайдера."""
+
+    name: str
+    base_url: str
+    model: str
+    api_key: str
+    source: str = "configured"
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.base_url and self.model and self.api_key)
+
+    @property
+    def identity(self) -> tuple[str, str, str]:
+        return (self.base_url.rstrip("/"), self.model, self.api_key)
+
+
+def _profile(name: str, base_url, model, api_key, *, source="configured"):
+    """Собрать только целостный профиль; частичное заполнение не активируется."""
+    return TextModelProfile(name=name, base_url=str(base_url or "").strip(),
+                            model=str(model or "").strip(),
+                            api_key=str(api_key or "").strip(),
+                            source=source)
+
+
+def _profile_view(profile: TextModelProfile, *, inherited_from=None) -> dict:
+    return {
+        "name": profile.name,
+        "provider": capacity.detect_provider_class(profile.base_url),
+        "model": profile.model,
+        "base_url": profile.base_url,
+        "configured": profile.configured,
+        "source": profile.source,
+        "inherited_from": inherited_from,
+    }
+
+
+def resolve_text_profiles(*, hot_get=None, settings_obj=None) -> dict[str, tuple[TextModelProfile, ...]]:
+    """Снимок Answers/Service chains в каноническом порядке.
+
+    Answers reuses the existing main and legacy fallback pairs. Service values
+    are intentionally empty by default and therefore inherit Answers without
+    materialising an override. Duplicate complete profiles are removed by
+    endpoint/model/key identity; partial profiles remain visible to the UI but
+    never enter runtime traffic.
+    """
+    if hot_get is None:
+        hot_get = hot.get
+    st = settings_obj or settings
+
+    def read(key: str, attr: str = "") -> str:
+        try:
+            return str(hot_get(key, getattr(st, attr, "")) or "").strip()
+        except Exception:
+            return ""
+
+    answers_primary = _profile(
+        "answers.primary", read("models.llm_base_url", "LLM_BASE_URL"),
+        read("models.llm_model_name", "LLM_MODEL_NAME"),
+        read("keys.llm_api_key", "LLM_API_KEY"), source="answers")
+    answers_reserve = _profile(
+        "answers.reserve", read("models.llm_fallback_base_url",
+                                "LLM_FALLBACK_BASE_URL"),
+        read("models.llm_fallback_model", "LLM_FALLBACK_MODEL"),
+        read("keys.llm_fallback_api_key", "LLM_FALLBACK_API_KEY"),
+        source="answers")
+    service_primary = _profile(
+        "service.primary", read("models.service_primary_base_url"),
+        read("models.service_primary_model_name"),
+        read("keys.service_primary_api_key"), source="service")
+    service_reserve = _profile(
+        "service.reserve", read("models.service_reserve_base_url"),
+        read("models.service_reserve_model_name"),
+        read("keys.service_reserve_api_key"), source="service")
+
+    def unique(items):
+        result = []
+        seen = set()
+        for item in items:
+            if not item.configured or item.identity in seen:
+                continue
+            seen.add(item.identity)
+            result.append(item)
+        return tuple(result)
+
+    # A reserve is meaningful only after its matching primary is complete.
+    # Keep partial values in ``*_profiles`` for truthful UI, but never make a
+    # reserve-only configuration an active provider route.
+    answers_items = (answers_primary, answers_reserve) if answers_primary.configured \
+        else (answers_primary,)
+    service_items = ((service_primary, service_reserve)
+                     if service_primary.configured else ())
+    answers = unique(answers_items)
+    inherited_answers = (answers_items if answers_primary.configured
+                         else (answers_primary,))
+    service = unique((*service_items, *inherited_answers))
+    return {"answers": answers, "service": service,
+            "answers_profiles": (answers_primary, answers_reserve),
+            "service_profiles": (service_primary, service_reserve)}
+
+
+def collect_text_routing() -> dict:
+    """Return the credential-free effective role routes for API and UI."""
+    profiles = resolve_text_profiles()
+    roles = []
+    for role, configured_profiles in (
+            ("answers", profiles["answers_profiles"]),
+            ("service", profiles["service_profiles"])):
+        effective = profiles[role]
+        has_primary = configured_profiles[0].configured
+        roles.append({
+            "role": role,
+            "label": "Основная модель" if role == "answers"
+            else "Служебная модель",
+            "configured": has_primary,
+            "inherits_answers": role == "service" and not has_primary,
+            "chain": [_profile_view(profile, inherited_from=(
+                "answers" if role == "service"
+                and profile.source == "answers" else None))
+                for profile in effective],
+            "profiles": [_profile_view(profile)
+                         for profile in configured_profiles],
+        })
+    return {
+        "enabled": True,
+        "roles": roles,
+        "chains": {
+            "answers": [_profile_view(profile)
+                        for profile in profiles["answers"]],
+            "service": [_profile_view(profile)
+                        for profile in profiles["service"]],
+        },
+    }
 
 
 def _hot(key: str, default="") -> str:
@@ -95,6 +232,7 @@ async def collect_slots(*, chat_id: int | None = None) -> dict:
     policy_mode = await _direct_policy_mode(chat_id)
     slots: list[dict] = []
     warnings: list[str] = []
+    text_routing = collect_text_routing()
 
     async def _slot_entry(slot: str, label: str, base_url: str, model: str,
                           *, inherited_from: str | None = None,
@@ -152,7 +290,9 @@ async def collect_slots(*, chat_id: int | None = None) -> dict:
     # 1. Direct primary (+ policy Direct).
     if primary_model:
         await _slot_entry("direct.primary", "Прямые ответы", primary_base,
-                          primary_model, policy=policy_mode)
+                           primary_model, policy=policy_mode)
+
+    # Role cards are additive to the legacy slot list. Keys are never exposed.
     # 2. Direct fallback — слот только если пара настроена (§19).
     if fb_model:
         await _slot_entry("direct.fallback",
@@ -217,6 +357,7 @@ async def collect_slots(*, chat_id: int | None = None) -> dict:
         "chat_id": chat_id,
         "policy_mode": policy_mode,
         "slots": slots,
+        "text_routing": text_routing,
         "warnings": warnings,
         "summary_coverage": coverage,
         "capacity_metrics": capacity.capacity_metrics_snapshot(),
@@ -232,4 +373,5 @@ def _react_metrics() -> dict:
         return {}
 
 
-__all__ = ["collect_slots"]
+__all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
+           "resolve_text_profiles"]

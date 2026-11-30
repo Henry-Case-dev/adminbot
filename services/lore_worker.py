@@ -1881,7 +1881,8 @@ class LoreWorker:
         worker_fn = getattr(self._llm, "generate_worker", None)
         if callable(worker_fn):
             return await worker_fn(role, messages, temperature=temperature)
-        return await self._llm.generate(messages, temperature=temperature)
+        return await self._llm.generate(messages, temperature=temperature,
+                                        role="service")
 
     async def _dossier_llm(self, messages: list[dict]) -> str:
         """Вызов LLM воркера досье: роль background (F8/F3-T-1439)."""

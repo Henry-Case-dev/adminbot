@@ -1357,7 +1357,8 @@
   // первыми; «Время ответа и защита» (llm_guard) — ПОСЛЕДНЯЯ расширенная
   // группа. Поля/значения/транспорт не меняются (180/360 сохранены).
   var PROVIDER_GROUPS = [
-    { id: 'prov_text', title: 'Генерация текста', blocks: ['direct'] },
+    { id: 'prov_text', title: 'Ответы', blocks: ['direct'] },
+    { id: 'prov_service', title: 'Служебные задачи', blocks: ['service_models'] },
     { id: 'prov_stt', title: 'Распознавание речи', blocks: ['transcription'] },
     { id: 'prov_video', title: 'Видео', blocks: ['video_summary'] },
     { id: 'prov_embeddings', title: 'Эмбеддинги', blocks: ['embeddings'] },
@@ -1405,10 +1406,30 @@
     'запасная 2 → project-B — это 2 независимые квоты. Пусто — группа из ' +
     'списка алиасов (Developer-подблок ниже).';
   var PROVIDER_BLOCKS = [
+    { id: 'service_models', title: 'Служебная модель',
+      zone: 'primary',
+      modules: 'Планирование, анализ, память и внутренние стадии',
+      subBlocks: [
+        { id: 'service_primary', title: 'Основная служебная модель',
+          modules: 'Внутренние текстовые задачи',
+          fields: [
+            { key: 'models.service_primary_base_url', label: 'Адрес сервера', role: 'base_url' },
+            { key: 'models.service_primary_model_name', label: 'Модель', role: 'model' },
+            { key: 'keys.service_primary_api_key', label: 'Ключ', role: 'api_key', secret: true },
+          ] },
+        { id: 'service_reserve', title: 'Резервная служебная модель',
+          modules: 'После сбоя основной служебной модели',
+          fields: [
+            { key: 'models.service_reserve_base_url', label: 'Адрес сервера', role: 'base_url' },
+            { key: 'models.service_reserve_model_name', label: 'Модель', role: 'model' },
+            { key: 'keys.service_reserve_api_key', label: 'Ключ', role: 'api_key', secret: true },
+          ] },
+      ] },
     // Раунд 10.12 (ADR-1012-1 §2.2): parent-блок + subBlocks (как embeddings).
     // main+fallback, groq+openrouter(STT), video primary+fallback — merged
     // в один визуальный блок; id'ы сохранены (их ждут тесты/пробер).
-    { id: 'direct', title: 'Прямые ответы', modules: 'Прямые ответы',
+    { id: 'direct', title: 'Прямые ответы', zone: 'primary',
+      modules: 'Прямые ответы',
       subBlocks: [
         { id: 'direct_main', title: 'Основная модель', modules: 'Прямые ответы',
           fields: [
@@ -6796,8 +6817,12 @@
         memoryCatalogType: 'all',
         memoryCatalogOpenKey: '',
         memoryCatalogPersonId: null,
-        // A4/T-1207: LLM-блоки по модулям + черновики/результаты теста.
-        providerBlocks: PROVIDER_BLOCKS,
+      // A4/T-1207: LLM-блоки по модулям + черновики/результаты теста.
+      providerBlocks: PROVIDER_BLOCKS,
+      textRouting: null,
+      textRoutingLoading: false,
+      textRoutingError: false,
+      textRoutingRequestId: 0,
         blockDrafts: {},
         blockResults: {},
         blockTesting: {},
@@ -9132,13 +9157,17 @@
         var groups = [];
         var seen = {};
         PROVIDER_GROUPS.forEach(function (g) {
+          if (g.id === 'prov_text' || g.id === 'prov_service') return;
           var list = [];
           (g.blocks || []).forEach(function (id) {
             if (byId[id] && !seen[id]) { list.push(byId[id]); seen[id] = true; }
           });
           groups.push({ id: g.id, title: g.title, blocks: list });
         });
-        var rest = blocks.filter(function (b) { return !seen[b.id]; });
+        var rest = blocks.filter(function (b) {
+          return !seen[b.id] && b.id !== 'direct'
+            && b.id !== 'service_models';
+        });
         if (rest.length) {
           groups.push({ id: 'technical', title: 'Технические подключения',
                         blocks: rest });
@@ -9538,7 +9567,8 @@
       // блоков 2.2–2.5 (Reviewer CRITICAL).
       providerConnectionBlocks: function () {
         return (this.providerBlocks || []).filter(function (b) {
-          return b.zone !== 'advanced';
+          return b.zone !== 'advanced' || b.id === 'direct'
+            || b.id === 'service_models';
         });
       },
       providerAdvancedBlocks: function () {
@@ -17962,6 +17992,67 @@
           this.budgetsAutoError = true;
         } finally {
           this.budgetsAutoBusy = false;
+        }
+      },
+      textRoutingRoles: function () {
+        return (this.textRouting && this.textRouting.roles) || [];
+      },
+      textRoutingRole: function (id) {
+        return this.textRoutingRoles().find(function (role) {
+          return role.role === id;
+        }) || null;
+      },
+      textRoutingProfileLine: function (role) {
+        if (!role) return 'Маршрут пока не загружен';
+        var chain = role.chain || [];
+        if (!chain.length) return 'Нет полностью настроенного профиля';
+        return chain.map(function (profile) {
+          return (profile.model || 'Модель не указана') + ' · '
+            + (profile.provider || profile.base_url || 'провайдер');
+        }).join(' → ');
+      },
+      textRoutingProfileState: function (role) {
+        if (!role) return 'Загрузка фактического маршрута';
+        if (role.inherits_answers) return 'Наследует цепочку основной модели';
+        var profiles = role.profiles || [];
+        if (!profiles[0] || !profiles[0].configured) {
+          return 'Основное подключение не задано';
+        }
+        return profiles[1] && profiles[1].configured
+          ? 'Основное подключение и резерв настроены'
+          : 'Основное подключение настроено · резервная не задана';
+      },
+      openTextRoleSettings: function (roleId) {
+        var blockId = roleId === 'service' ? 'service_models' : 'direct';
+        var opening = !this.connectionSettingsOpen[blockId];
+        this.connectionSettingsOpen[blockId] = opening;
+        if (!opening) return;
+        this.$nextTick(function () {
+          var block = document.querySelector('[data-block="' + blockId + '"]');
+          if (block && typeof block.scrollIntoView === 'function') {
+            block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      },
+      loadTextRouting: async function () {
+        if (!this.isGlobalAdmin) return;
+        var requestId = ++this.textRoutingRequestId;
+        this.textRoutingLoading = true;
+        this.textRoutingError = false;
+        try {
+          var data = await this.api('/api/model-routing', { global: true });
+          if (requestId === this.textRoutingRequestId) {
+            this.textRouting = data && data.text_routing || null;
+          }
+        } catch (e) {
+          if (requestId === this.textRoutingRequestId) {
+            this.textRouting = null;
+            this.textRoutingError = true;
+          }
+        } finally {
+          if (requestId === this.textRoutingRequestId) {
+            this.textRoutingLoading = false;
+          }
         }
       },
       // §87: machine states → русский (badge источника capacity).
@@ -31218,6 +31309,15 @@
               this.maybeLoadVisionState();
             }
           }
+          if (b.fields && b.fields.some(function (field) {
+            return field.key.indexOf('models.llm_') === 0
+              || field.key.indexOf('models.service_') === 0
+              || field.key === 'keys.llm_api_key'
+              || field.key === 'keys.llm_fallback_api_key'
+              || field.key.indexOf('keys.service_') === 0;
+          })) {
+            await this.loadTextRouting();
+          }
         } catch (e) {
           if (e.status === 409 && e.message && e.message.code === 'conflict') {
             this.toast('Конфликт версии (409) — конфигурация обновлена', 'warn');
@@ -31537,7 +31637,10 @@
         // P0 Vision (D12/P0V-UI-DISPLAY): «LLM Провайдеры» — факты
         // фактического подключения Vision (GET /api/vision/state, fail-open,
         // кэш 30 с; RBAC-403 → секция без фактов, поведение прежнее).
-        if (id === 'llm_providers') this.maybeLoadVisionState();
+        if (id === 'llm_providers') {
+          this.maybeLoadVisionState();
+          this.loadTextRouting();
+        }
         // 3.5.1 (UX): скролл контента в начало при переключении вкладки.
         // HOTFIX9 D2 (T-2804, ADR-1025-17): в TMA/mobile/fullscreen скроллится
         // не document, а `main.scroll-area` (flex-колонка) — сбрасываем оба,

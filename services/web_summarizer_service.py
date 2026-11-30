@@ -93,7 +93,7 @@ class WebSummarizerService:
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
         raw = await self.llm.generate(
             messages, chat_id=chat_id, module="web_summarizer_service",
-            step="page")
+            step="page", role="answers")
         logger.info(
             "web summarizer LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,

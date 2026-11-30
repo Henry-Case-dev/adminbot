@@ -242,7 +242,8 @@ class LoreCompilerService:
         story = await self.llm.generate(
             [{"role": "system", "content": system},
              {"role": "user", "content": user}],
-            temperature=_LORE_STORY_TEMPERATURE, chat_id=chat_id)
+            temperature=_LORE_STORY_TEMPERATURE, chat_id=chat_id,
+            role="answers")
         story = str(story or "").strip()
         if not story:
             return {"status": "error", "message": "пустой ответ модели"}

@@ -148,7 +148,8 @@ class SearchService:
             messages = chat_clock.attach_time_context(
                 messages, snapshot, phase=chat_clock.PHASE_ANSWER)
         raw = await self.llm.generate(
-            messages, chat_id=chat_id, module="search_service", step="digest")
+            messages, chat_id=chat_id, module="search_service", step="digest",
+            role="answers")
         logger.info(
             "smartsearch LLM OK | out_chars=%d | latency_ms=%.0f",
             len(raw), (time.monotonic() - started) * 1000.0,
@@ -177,6 +178,7 @@ class SearchService:
                     )},
                 ],
                 chat_id=chat_id, module="search_service", step="rerank",
+                role="service",
             )
         except Exception as exc:
             logger.warning("smartsearch rerank failed — original results | error=%s", exc)

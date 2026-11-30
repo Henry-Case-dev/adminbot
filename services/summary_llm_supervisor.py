@@ -496,7 +496,8 @@ def _log_transport_clock(*, messages, chat_id, module, step,
 
 async def _primary_attempt(llm, state: SupervisedCallState, *, messages,
                            payload, slot, chat_id, module, step,
-                           correlation_id, deadline: float):
+                           correlation_id, deadline: float,
+                           role_profiles=()):
     """Primary-нога: РОВНО одна supervised-попытка (≤2 HTTP transport).
 
     * dedicated слот → ``_post`` per-call с транспорт-контрактом;
@@ -514,12 +515,16 @@ async def _primary_attempt(llm, state: SupervisedCallState, *, messages,
     # Wall-clock — только внешний fuse, НЕ health-метрика.
     if state.mode == MODE_STREAM:
         dedicated = slot is not None and bool(getattr(slot, "dedicated", False))
+        stream_profile = role_profiles[0] if role_profiles and not dedicated else None
         stream_key = (str(getattr(slot, "api_key", "") or "") if dedicated
-                      else None)
+                      else str(getattr(stream_profile, "api_key", "") or "")
+                      or None)
         stream_base = (str(getattr(slot, "base_url", "") or "") if dedicated
-                       else str(getattr(llm, "_base_url", "") or ""))
+                       else str(getattr(stream_profile, "base_url", "") or
+                                getattr(llm, "_base_url", "") or ""))
         stream_model = (str(getattr(slot, "model", "") or "") if dedicated
-                        else str(getattr(llm, "_chat_model", "") or ""))
+                        else str(getattr(stream_profile, "model", "") or
+                                 getattr(llm, "_chat_model", "") or ""))
 
         def _touch() -> None:
             state.last_activity_at = time.monotonic()
@@ -555,26 +560,33 @@ async def _primary_attempt(llm, state: SupervisedCallState, *, messages,
         return content, usage, str(slot.model or "")
     # Глобальный слот: генерируем через generate (key/analytics-паритет),
     # но с supervised transport-контрактом.
+    role = "service" if str(state.operation).lower() == "l1" else "answers"
     content = await llm.generate(
         messages, module=module, step=step, correlation_id=correlation_id,
-        chat_id=chat_id, supervised_transport=contract)
+        chat_id=chat_id, supervised_transport=contract, role=role,
+        profiles_override=role_profiles or None)
     # http_attempts — верхняя граница supervised-ноги (≤2); точный подсчёт
     # HTTP делает transport-тест (real attempt-count внутри _post).
     state.http_attempts += PRIMARY_MAX_HTTP
     state.last_activity_at = time.monotonic()
-    return content, None, str(getattr(llm, "_chat_model", "") or "")
+    primary = role_profiles[0] if role_profiles else None
+    return content, None, str(getattr(primary, "model", "") or
+                               getattr(llm, "_chat_model", "") or "")
 
 
 async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                             primary_exc, deadline: float,
-                            chat_id=None):
+                            chat_id=None, fallback_profile=None):
     """Fallback-нога Supervisor'а (§27–§28): resolve fallback capacity →
     compare required input → вмещает → тот же whole-window task (≤2 HTTP:
     1 fallback + ≤1 transport-retry); не вмещает → НЕ отправлять oversized
     (честный отказ + capacity-событие)."""
     from services import model_capacity as mc
-    fb_base = str(getattr(llm, "_fallback_base_url", "") or "")
-    fb_model = str(getattr(llm, "_fallback_model", "") or "")
+    fb_base = str(getattr(fallback_profile, "base_url", "") or
+                  getattr(llm, "_fallback_base_url", "") or "")
+    fb_model = str(getattr(fallback_profile, "model", "") or
+                   getattr(llm, "_fallback_model", "") or "")
+    fb_key = getattr(fallback_profile, "api_key", None)
     required = _payload_tokens(payload.get("messages") or [])
     reserve = _reserve_for_operation(state.operation)
     state.state = STATE_FALLBACK
@@ -626,7 +638,9 @@ async def _fallback_attempt(llm, state: SupervisedCallState, *, payload,
                          channel="fallback")
     for http_i in range(FALLBACK_MAX_HTTP):
         try:
-            response = await llm._post_fallback(payload, timeout=deadline)
+            response = await llm._post_fallback(
+                payload, timeout=deadline, base_url=fb_base or None,
+                model=fb_model or None, api_key=fb_key)
             state.http_attempts += 1
             state.last_activity_at = time.monotonic()
             status = getattr(response, "status_code", None)
@@ -745,12 +759,20 @@ async def execute_supervised(llm, *, messages, operation: str,
     started = time.perf_counter()
     caps = declare_execution_capabilities()
     mode = select_execution_mode(caps)
-    model = (str(getattr(slot, "model", "") or "") if slot is not None
-             and bool(getattr(slot, "dedicated", False))
-             else str(getattr(llm, "_chat_model", "") or ""))
-    provider = (str(getattr(slot, "base_url", "") or "") if slot is not None
-                and bool(getattr(slot, "dedicated", False))
-                else str(getattr(llm, "_base_url", "") or ""))
+    role = "service" if str(operation).lower() == "l1" else "answers"
+    try:
+        role_profiles = tuple(llm._text_role_profiles(role))
+    except Exception:
+        role_profiles = ()
+    dedicated = slot is not None and bool(getattr(slot, "dedicated", False))
+    primary_profile = role_profiles[0] if role_profiles and not dedicated else None
+    fallback_profile = role_profiles[1] if len(role_profiles) > 1 and not dedicated else None
+    model = (str(getattr(slot, "model", "") or "") if dedicated else
+             str(getattr(primary_profile, "model", "") or
+                 getattr(llm, "_chat_model", "") or ""))
+    provider = (str(getattr(slot, "base_url", "") or "") if dedicated else
+                str(getattr(primary_profile, "base_url", "") or
+                    getattr(llm, "_base_url", "") or ""))
     try:
         provider_host = _provider_host(provider)
     except Exception:
@@ -766,9 +788,7 @@ async def execute_supervised(llm, *, messages, operation: str,
         mode=mode)
     state.deadline = deadline
     state.deadline_source = deadline_source
-    payload = {"model": (slot.model if slot is not None
-                         and bool(getattr(slot, "dedicated", False))
-                         else getattr(llm, "_chat_model", "")),
+    payload = {"model": (slot.model if dedicated else model),
                "messages": messages}
     _RECENT_STATES.append(state)
     # UR-26.5/UR-30.4: supervised-вызов обслуживает payload стадии — фиксируем
@@ -806,7 +826,8 @@ async def execute_supervised(llm, *, messages, operation: str,
                     _primary_attempt(
                         llm, state, messages=messages, payload=payload,
                         slot=slot, chat_id=chat_id, module=module, step=step,
-                        correlation_id=correlation_id, deadline=deadline),
+                        correlation_id=correlation_id, deadline=deadline,
+                        role_profiles=role_profiles),
                     state, mode=mode, attempt_deadline=deadline,
                     inactivity=inactivity)
                 duration = (time.perf_counter() - started)
@@ -921,7 +942,9 @@ async def execute_supervised(llm, *, messages, operation: str,
                    level="WARN", reason_code=state.reason,
                    counts={"http_attempts": state.http_attempts,
                            "phase": "primary"})
-    active = bool(getattr(llm, "_fallback_active", False))
+    legacy_fallback_active = (fallback_profile is None and
+                              bool(getattr(llm, "_fallback_active", False)))
+    active = bool(fallback_profile or legacy_fallback_active)
     has_fallback = hasattr(llm, "_post_fallback")
     if not active or not has_fallback:
         state.state = STATE_FAILED
@@ -942,8 +965,9 @@ async def execute_supervised(llm, *, messages, operation: str,
                 _fallback_attempt(llm, state, payload=payload,
                                   primary_exc=primary_exc,
                                   deadline=min(deadline,
-                                               hard_deadline_seconds()),
-                                  chat_id=chat_id),
+                                                hard_deadline_seconds()),
+                                  chat_id=chat_id,
+                                  fallback_profile=fallback_profile),
                 state, mode=mode, attempt_deadline=max(
                     1.0, min(deadline, fuse - (time.perf_counter()
                                                - started))),
@@ -951,8 +975,10 @@ async def execute_supervised(llm, *, messages, operation: str,
         duration = time.perf_counter() - started
         state.state = STATE_OK
         state.reason = None
-        _record_ok(state, provider=str(getattr(llm, "_fallback_base_url", "")
-                                       or ""), model=used_model or "",
+        _record_ok(state, provider=(fallback_profile.base_url
+                                    if fallback_profile else
+                                    str(getattr(llm, "_fallback_base_url", "")
+                                        or "")), model=used_model or "",
                    duration_s=duration, chat_id=chat_id,
                    extra_counts={"fallback": True})
         return content, usage

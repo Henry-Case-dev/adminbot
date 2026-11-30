@@ -1434,7 +1434,8 @@ async def classify_rows(candidates: Sequence[WindowObservation], *,
             llm.generate(messages, temperature=0.1, module="humor",
                          step="humor_window_classify",
                          correlation_id=_uuid.uuid4().hex[:16],
-                         max_output_tokens=BATCH_MAX_TOKENS),
+                         max_output_tokens=BATCH_MAX_TOKENS,
+                         role="service"),
             timeout=BATCH_TIMEOUT_S)
     except Exception:
         logger.warning("[humor-feedback] classifier call failed", exc_info=True)

@@ -1369,7 +1369,8 @@ def failure_state(stop_reason: str, items=None, *, finalize_error: str = "",
 async def _finalize_from_evidence(llm, payload_messages, *, stop_reason,
                                   items, temperature, chat_id, module,
                                   correlation_id, fallback_payload_adapter,
-                                  max_output_tokens) -> tuple[str, str]:
+                                  max_output_tokens,
+                                  role: str | None = None) -> tuple[str, str]:
     """Финальный LLM-вызов по накопленным данным (существующий Writer-путь).
 
     → ``(text, error)``: пустой ``text`` = вызов недоступен/пуст — вызывающий
@@ -1383,7 +1384,7 @@ async def _finalize_from_evidence(llm, payload_messages, *, stop_reason,
             messages, temperature=temperature, chat_id=chat_id,
             module=module, step=FINALIZE_STEP, correlation_id=correlation_id,
             fallback_payload_adapter=fallback_payload_adapter,
-            max_output_tokens=max_output_tokens)
+            max_output_tokens=max_output_tokens, role=role)
     except NoApiKeyForChat as exc:
         logger.warning("[tools] finalize llm unavailable | reason=%s | "
                        "error=%s", stop_reason, type(exc).__name__)
@@ -1684,7 +1685,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                           fallback_payload_adapter=None,
                           max_output_tokens: int | None = None,
                           tool_plan: list[dict] | None = None,
-                          ensure_research_completion: bool = False
+                          ensure_research_completion: bool = False,
+                          role: str | None = None
                           ) -> "ToolLoopResult":
     """→ ``ToolLoopResult`` (str) — финальный текст + телеметрия.
 
@@ -1935,7 +1937,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 temperature=temperature, chat_id=chat_id, module=module,
                 correlation_id=correlation_id,
                 fallback_payload_adapter=fallback_payload_adapter,
-                max_output_tokens=max_output_tokens)
+                max_output_tokens=max_output_tokens,
+                role="answers" if role is None else role)
             if text:
                 mode = "llm"
         if not text:
@@ -2185,7 +2188,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 correlation_id=correlation_id,
                 tool_name=(pending_tool_name if round_index > 0 else ""),
                 fallback_payload_adapter=fallback_payload_adapter,
-                max_output_tokens=max_output_tokens)
+                max_output_tokens=max_output_tokens,
+                role="service" if role is None else role)
         except NoApiKeyForChat:
             raise
         except LLMError as exc:                 # провайдер/транспорт прервал раунд
@@ -2248,7 +2252,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                             chat_id=chat_id, module=module, step="single",
                             correlation_id=correlation_id,
                             fallback_payload_adapter=fallback_payload_adapter,
-                            max_output_tokens=max_output_tokens)
+                            max_output_tokens=max_output_tokens,
+                            role="answers" if role is None else role)
                         return _wrap(
                             str(getattr(_plain_completion, "text", "") or ""),
                             sent_body=getattr(_plain_completion, "sent_body",
@@ -2259,7 +2264,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                         chat_id=chat_id, module=module, step="single",
                         correlation_id=correlation_id,
                         fallback_payload_adapter=fallback_payload_adapter,
-                        max_output_tokens=max_output_tokens)
+                        max_output_tokens=max_output_tokens,
+                        role="answers" if role is None else role)
                     return _wrap(plain, rounds=1,
                                  not_executed_cause=not_executed)
                 except NoApiKeyForChat:

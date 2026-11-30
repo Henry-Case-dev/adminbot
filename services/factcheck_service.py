@@ -3725,7 +3725,7 @@ class FactCheckService:
         async def _generate(messages):
             return await self.llm.generate(
                 messages, module="factcheck", step="stage2",
-                correlation_id=correlation_id)
+                correlation_id=correlation_id, role="answers")
 
         # F3 (ADR-1023-3): plain-канал → guard от таблиц (без запрета буллитов,
         # буллиты в фактческе жанром не запрещены).
@@ -3801,7 +3801,8 @@ class FactCheckService:
             raw = await chat_with_tools(
                 self.llm, messages, tools=tools,
                 router=self.tool_router, ctx=ctx, chat_id=chat_id,
-                module="factcheck", correlation_id=correlation_id)
+                module="factcheck", correlation_id=correlation_id,
+                role="service")
             used_tools = True
             # MCA-15 (T-4931, D5): per-turn MetricResult-реестр хода —
             # numeric-гард фактчек-ответа (без второго измерения/судьи).
@@ -3818,7 +3819,7 @@ class FactCheckService:
         else:
             raw = await self.llm.generate(
                 messages, module="factcheck", step=step,
-                correlation_id=correlation_id)
+                correlation_id=correlation_id, role="service")
             logger.info(
                 "factcheck LLM OK | out_chars=%d | latency_ms=%.0f",
                 len(raw), (time.monotonic() - started) * 1000.0,
@@ -4798,7 +4799,7 @@ class FactCheckService:
         async def _generate(msgs):
             return await self.llm.generate(
                 msgs, module="factcheck", step="temporal_verbalize",
-                correlation_id=correlation_id)
+                correlation_id=correlation_id, role="answers")
 
         try:
             text, _stats = await verbalize_validated(

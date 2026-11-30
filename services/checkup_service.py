@@ -722,7 +722,7 @@ class CheckupService:
                 chat_id=chat_id, module="checkup",
                 correlation_id=str(
                     (tool_runtime or {}).get("correlation_id") or ""),
-                ensure_research_completion=True)
+                ensure_research_completion=True, role="service")
             raw = str(loop_result)
             research_state = (getattr(loop_result, "research_state", None)
                               or {})
@@ -768,7 +768,7 @@ class CheckupService:
                 [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
-                ]
+                ], role="service"
             )
             # S3: исследование не выполнялось вовсе — это НЕ `complete`.
             # Доставка такого отчёта не доказывает полную диагностику.

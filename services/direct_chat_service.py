@@ -7178,7 +7178,7 @@ class DirectChatService:
                                 _llm_react.inject_react_task(payload),
                                 temperature=temperature, chat_id=chat_id,
                                 module="direct_chat", step="react",
-                                correlation_id=correlation_id)
+                                correlation_id=correlation_id, role="service")
                             raw_react = str(getattr(_react_completion, "text",
                                                     "") or "")
                             _remember_receipt(_delivery, "react",
@@ -7417,7 +7417,7 @@ class DirectChatService:
                             correlation_id=correlation_id,
                             fallback_payload_adapter=_fb_adapter,
                             max_output_tokens=_tool_out_tokens,
-                            tool_plan=_tool_plan)
+                            tool_plan=_tool_plan, role="service")
                         # UR-F шаг 1: receipt финального ответообразующего
                         # вызова (body после primary/fallback); continuation
                         # второго снимка не создаёт.
@@ -7454,6 +7454,7 @@ class DirectChatService:
                                 input_tokens=sum(
                                     count_tokens(str(m.get("content") or ""))
                                     for m in payload)))
+                        _single_kwargs["role"] = "answers"
                         _meta_single = getattr(
                             type(self.llm), "generate_with_metadata", None)
                         if callable(_meta_single):

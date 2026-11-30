@@ -4115,7 +4115,7 @@ class SummaryGenerator:
             return content
         return await self.llm.generate(messages, module="summary", step=step,
                                        correlation_id=correlation_id,
-                                       chat_id=chat_id)
+                                       chat_id=chat_id, role="answers")
 
     async def _llm_generate(self, payload: list[dict], chat_id: int, *,
                             correlation_id: str | None = None,

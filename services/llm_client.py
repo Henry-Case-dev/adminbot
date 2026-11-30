@@ -401,6 +401,7 @@ class LLMChatResult:
     #: (`text`|`tool_calls`|`reasoning_only`|…). Аддитивно: прежние
     #: конструкторы/двойники без поля получают `text`.
     response_kind: str = "text"
+    fallback_chain: tuple["LLMProviderAttempt", ...] = ()
 
 
 # EMBED-META-WIRE (CANARY-03): метаданные embed-ответа провайдера.
@@ -2206,7 +2207,9 @@ class LLMClient:
     async def _post_fallback(self, payload: dict, path: str = "/chat/completions",
                              model: str | None = None,
                              timeout: float | None = None,
-                             sent: list | None = None) -> httpx.Response:
+                             sent: list | None = None,
+                             base_url: str | None = None,
+                             api_key: str | None = None) -> httpx.Response:
         """Epic 53 (62.4): РОВНО одна попытка на фоллбэке, БЕЗ ретраев.
 
         Тот же payload, model заменён на LLM_FALLBACK_MODEL (или переданную —
@@ -2220,8 +2223,9 @@ class LLMClient:
         ≤1 fallback-transport-retry из attempt-потолка ≤4 HTTP).
         """
         self._refresh_transport_policy()
-        client = self._get_fallback_client()
-        url = f"{self._fallback_base_url.rstrip('/')}{path}"
+        client = (self._get_fallback_client() if api_key is None else
+                  self._get_client(api_key))
+        url = f"{(base_url or self._fallback_base_url).rstrip('/')}{path}"
         fallback_payload = dict(payload)
         fallback_payload["model"] = model or self._fallback_model
         # INS-EXACT: журнал получает РОВНО это тело (с подменённой model),
@@ -2357,7 +2361,9 @@ class LLMClient:
                        fallback_payload_adapter=None,
                        supervised_transport: dict | None = None,
                        max_output_tokens: int | None = None,
-                       output_field: str | None = None) -> str:
+                       output_field: str | None = None,
+                       role: str | None = None,
+                       profiles_override=None) -> str:
         """Текстовый фасад: ровно ``(await generate_with_metadata(...)).text``.
 
         UR-18: сигнатура и возвращаемый ``str`` не менялись — все прежние
@@ -2371,7 +2377,8 @@ class LLMClient:
             fallback_payload_adapter=fallback_payload_adapter,
             supervised_transport=supervised_transport,
             max_output_tokens=max_output_tokens,
-            output_field=output_field)
+            output_field=output_field, role=role,
+            profiles_override=profiles_override)
         return completion.text
 
     async def generate_with_metadata(self, messages: list[dict[str, str]],
@@ -2382,9 +2389,11 @@ class LLMClient:
                                      correlation_id: str | None = None,
                                      fallback_payload_adapter=None,
                                      supervised_transport: dict | None = None,
-                                     max_output_tokens: int | None = None,
-                                     output_field: str | None = None
-                                     ) -> LLMCompletion:
+                                      max_output_tokens: int | None = None,
+                                      output_field: str | None = None,
+                                      role: str | None = None,
+                                      profiles_override=None
+                                      ) -> LLMCompletion:
         """POST /chat/completions → choices[0].message.content.
 
         Epic 60 (65.8, T-476): temperature — опциональный kwarg; None →
@@ -2439,6 +2448,19 @@ class LLMClient:
         логи, аналитика) НЕ менялось: это ровно прежний generate + сбор
         метаданных из уже полученного ответа (никаких новых LLM-вызовов).
         """
+        # An explicit role uses the atomic profile resolver. Calls without a
+        # role retain the established Answers transport for compatibility with
+        # older callers and specialized adapters.
+        if str(role or "").strip().lower() in {"answers", "service"}:
+            return await self._generate_role_with_metadata(
+                str(role).strip().lower(), messages, temperature=temperature,
+                chat_id=chat_id,
+                module=module, step=step, correlation_id=correlation_id,
+                fallback_payload_adapter=fallback_payload_adapter,
+                supervised_transport=supervised_transport,
+                max_output_tokens=max_output_tokens, output_field=output_field,
+                profiles_override=profiles_override)
+
         # P0 SMART transport: hot-apply модели/адреса/политики ДО сборки
         # payload — смена в админке действует на этот вызов без рестарта.
         self._refresh_chat_model()
@@ -2629,6 +2651,199 @@ class LLMClient:
             reasoning_chars=int(classified.reasoning_chars),
         )
 
+    async def _generate_role_with_metadata(
+        self, role: str, messages: list[dict[str, str]], *,
+        temperature: float | None = None, chat_id: int | None = None,
+        module: str | None = None, step: str | None = None,
+        correlation_id: str | None = None, max_output_tokens: int | None = None,
+        output_field: str | None = None, fallback_payload_adapter=None,
+        supervised_transport: dict | None = None,
+        profiles_override=None) -> LLMCompletion:
+        """Run one immutable role-chain snapshot through the existing transport."""
+        from services.model_slots import resolve_text_profiles
+
+        profiles = (profiles_override if profiles_override is not None else
+                    self._text_role_profiles(role))
+        # Existing callers may inject the legacy profile directly into the
+        # client while hot_config has no saved pair. Keep it as the terminal
+        # compatibility profile without moving it ahead of configured roles.
+        from services.model_slots import TextModelProfile
+        legacy_profile = TextModelProfile(
+            name="answers.primary", base_url=self._base_url,
+            model=self._chat_model, api_key=self._current_api_key(),
+            source="answers")
+        profiles = tuple(profiles)
+        if legacy_profile.configured and all(
+                candidate.identity != legacy_profile.identity
+                for candidate in profiles):
+            profiles = (*profiles, legacy_profile)
+        if supervised_transport is not None:
+            profiles = profiles[:1]
+        if not profiles:
+            raise LLMError(f"no configured text profiles for role={role}")
+        payload_base = {"messages": messages}
+        if temperature is not None:
+            payload_base["temperature"] = temperature
+        if max_output_tokens is not None:
+            try:
+                limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                limit = 0
+            if limit > 0:
+                field = (output_field if output_field in _OUTPUT_LIMIT_FIELDS
+                         else "max_tokens")
+                payload_base[field] = limit
+        failures: list[LLMProviderAttempt] = []
+        previous_error: BaseException | None = None
+        for profile_index, profile in enumerate(profiles):
+            payload = dict(payload_base)
+            if profile_index and fallback_payload_adapter is not None:
+                try:
+                    try:
+                        adapted = fallback_payload_adapter(payload)
+                    except TypeError:
+                        # Existing adapters may use the richer two-argument
+                        # contract. Role routing has no prepared object.
+                        adapted = fallback_payload_adapter(payload, None)
+                    if isinstance(adapted, tuple) and len(adapted) == 2:
+                        adapted = adapted[0]
+                    if not isinstance(adapted, dict) or not adapted.get("messages"):
+                        raise ValueError("invalid fallback payload shape")
+                    payload = adapted
+                except Exception as exc:
+                    previous_error = exc
+                    failures.append(LLMProviderAttempt(
+                        channel=profile.name, model=profile.model,
+                        provider=_provider_host(profile.base_url),
+                        error_type=type(exc).__name__,
+                        error=_safe_exc_text(exc)))
+                    continue
+            payload["model"] = profile.model
+            sent: list = []
+            source = "global"
+            api_key = profile.api_key
+            # Preserve the existing per-chat BYOK contract when the role chain
+            # reaches an Answers profile. The global key stays on this
+            # immutable profile snapshot; only the chat-owned credential may
+            # replace it for this logical call.
+            if (supervised_transport is None
+                    and profile.name == "answers.primary"
+                    and chat_id is not None):
+                try:
+                    byok_key, byok_source = await self._resolve_api_key_and_source(
+                        chat_id)
+                    if byok_source == "chat":
+                        api_key, source = byok_key, byok_source
+                except NoApiKeyForChat:
+                    raise
+            try:
+                post_kwargs = {
+                    "api_key": api_key,
+                    "base_url": profile.base_url,
+                    "sent": sent,
+                    "module": module,
+                    "step": step,
+                }
+                if supervised_transport is not None:
+                    post_kwargs.update({
+                        "budget": supervised_transport.get("budget"),
+                        "max_retries": int(
+                            supervised_transport.get("max_retries", 1)),
+                        "retry_statuses": tuple(
+                            supervised_transport.get("retry_statuses", ()) or ()),
+                        "timeout": supervised_transport.get("timeout"),
+                        "budget_reason_label": str(
+                            supervised_transport.get("budget_reason_label") or ""),
+                    })
+                response = await self._post(
+                    "/chat/completions", payload, **post_kwargs)
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    raise LLMBadResponseError(
+                        "role chain: invalid JSON response") from exc
+                classified = classify_chat_response(data)
+                if classified.kind != RESPONSE_KIND_TEXT or not classified.content:
+                    raise LLMBadResponseError(
+                        "role chain: no final text | "
+                        f"kind={classified.kind}")
+            except NoApiKeyForChat as exc:
+                self._record_sent_attempts(
+                    sent, payload=payload, messages=messages,
+                    module=module, step=step,
+                    correlation_id=correlation_id, chat_id=chat_id,
+                    status="error", error=type(exc).__name__)
+                raise
+            except LLMError as exc:
+                previous_error = exc
+                failures.append(LLMProviderAttempt(
+                    channel=profile.name, model=profile.model,
+                    provider=_provider_host(profile.base_url),
+                    error_type=type(exc).__name__,
+                    error=_safe_exc_text(exc)))
+                self._record_sent_attempts(
+                    sent, payload=payload, messages=messages, module=module,
+                    step=step, correlation_id=correlation_id, chat_id=chat_id,
+                    status="error", error=type(exc).__name__)
+                continue
+            content = classified.content
+            self._record_sent_call(
+                sent, payload=payload, messages=messages, module=module,
+                step=step, correlation_id=correlation_id, chat_id=chat_id)
+            await self._record_global_usage(chat_id, content, source=source)
+            usage = data.get("usage") if isinstance(data, dict) else None
+            await self._record_analytics(
+                usage, messages, content, source=source, module=module,
+                step=step, correlation_id=correlation_id, chat_id=chat_id,
+                model=profile.model)
+            finish_reason, finish_reason_raw = _choice_finish_reason(data)
+            return LLMCompletion(
+                text=content, finish_reason=finish_reason,
+                provider=_provider_host(profile.base_url), model=profile.model,
+                usage=usage if isinstance(usage, dict) else None,
+                max_output_tokens_sent=_sent_max_output_tokens(payload),
+                attempt=len(failures) + 1, correlation_id=correlation_id,
+                fallback_chain=tuple(failures),
+                finish_reason_raw=finish_reason_raw,
+                sent_body=copy.deepcopy(payload),
+                response_kind=classified.kind,
+                reasoning_chars=int(classified.reasoning_chars))
+        if previous_error is not None:
+            raise previous_error
+        raise LLMError(f"no configured text profiles for role={role}")
+
+    def _text_role_profiles(self, role: str):
+        """Return the configured role chain with legacy client values appended."""
+        from services.model_slots import TextModelProfile, resolve_text_profiles
+
+        normalized_role = str(role).strip().lower()
+        profiles = tuple(resolve_text_profiles().get(normalized_role, ()))
+        legacy_primary = TextModelProfile(
+            name="answers.primary", base_url=self._base_url,
+            model=self._chat_model, api_key=self._current_api_key(),
+            source="answers")
+        legacy_reserve = TextModelProfile(
+            name="answers.reserve", base_url=self._fallback_base_url,
+            model=self._fallback_model, api_key=self._current_fallback_key(),
+            source="answers")
+        if normalized_role == "service" and not profiles:
+            profiles = (legacy_primary, legacy_reserve)
+        elif legacy_primary.configured and all(
+                profile.identity != legacy_primary.identity
+                for profile in profiles):
+            profiles = (*profiles, legacy_primary)
+        if legacy_reserve.configured and all(
+                profile.identity != legacy_reserve.identity
+                for profile in profiles):
+            profiles = (*profiles, legacy_reserve)
+        unique_profiles = []
+        seen_profiles = set()
+        for profile in profiles:
+            if profile.configured and profile.identity not in seen_profiles:
+                seen_profiles.add(profile.identity)
+                unique_profiles.append(profile)
+        return tuple(unique_profiles)
+
     async def generate_background(self, messages: list[dict[str, str]], *,
                                   purpose: str, deadline: float,
                                   max_attempts: int) -> str:
@@ -2712,22 +2927,18 @@ class LLMClient:
     def _worker_profile(self, role: str) -> tuple[str, str, str, bool]:
         """(base_url, model, api_key, dedicated) для роли воркера.
 
-        dedicated=True только если задан хотя бы один из трёх ключей
-        (`models.intel_<role>_base_url`/`_model_name`/`keys.intel_<role>_api_key`);
-        иначе вызывающий идёт прямым путём основной модели (ADR-1013-1 §2.2).
-        Пустые поля подставляются значениями основной модели. R17: значение
-        ключа нигде не логируется."""
+        dedicated=True только для полного профиля
+        (`models.intel_<role>_base_url`/`_model_name`/`keys.intel_<role>_api_key`).
+        Частичные старые поля остаются сохранёнными, но не смешиваются с
+        endpoint, моделью или ключом другого профиля. R17: ключ не логируется."""
         slug = self._WORKER_ROLE_PREFIX.get(str(role or "").strip().lower())
         if slug is None:
             raise ValueError(f"unknown worker role: {role!r}")
         raw_base = (hot.get(f"models.{slug}_base_url", "") or "").strip()
         raw_model = (hot.get(f"models.{slug}_model_name", "") or "").strip()
         raw_key = (hot.get(f"keys.{slug}_api_key", "") or "").strip()
-        base = raw_base or self._base_url
-        model = raw_model or self._chat_model
-        key = raw_key or self._current_api_key()
-        dedicated = bool(raw_base or raw_model or raw_key)
-        return base, model, key, dedicated
+        dedicated = bool(raw_base and raw_model and raw_key)
+        return raw_base, raw_model, raw_key, dedicated
 
     async def generate_worker(self, role: str, messages: list[dict[str, str]],
                               *, temperature: float | None = None,
@@ -2739,41 +2950,22 @@ class LLMClient:
         Пустые поля выделенного подключения → ровно `generate` (байт-в-байт
         старое поведение). При ошибке/пустом ответе dedicated — WARNING и
         повтор вызова основной модели (fail-open). R17: ключи не логируются."""
+        from services.model_slots import TextModelProfile, resolve_text_profiles
+
         base, model, key, dedicated = self._worker_profile(role)
-        if not dedicated:
-            return await self.generate(messages, temperature=temperature,
-                                       chat_id=chat_id)
-        payload: dict = {"model": model, "messages": messages}
-        if temperature is not None:
-            payload["temperature"] = temperature
-        sent: list = [("primary", payload)]
-        try:
-            response = await self._post(
-                "/chat/completions", payload, api_key=key,
-                base_url=base, channel="chat",
-                module="worker", step=str(role or "worker"))
-            data = response.json()
-            content = data["choices"][0]["message"]["content"]
-            if not isinstance(content, str) or not content.strip():
-                raise LLMBadResponseError("worker llm: empty content")
-        except Exception as exc:
-            logger.warning(
-                "[worker_llm] dedicated failed → main | role=%s | error=%s",
-                role, type(exc).__name__)
-            self._record_sent_call(
-                sent, payload=payload, messages=messages,
-                module="worker", step=str(role or "worker"),
-                correlation_id=None, chat_id=chat_id, status="error",
-                error=type(exc).__name__)
-            return await self.generate(messages, temperature=temperature,
-                                       chat_id=chat_id)
-        self._record_sent_call(
-            sent, payload=payload, messages=messages, module="worker",
-            step=str(role or "worker"), correlation_id=None, chat_id=chat_id)
-        logger.info(
-            "[worker_llm] dedicated OK | role=%s | model=%s | out_chars=%d",
-            role, model, len(content))
-        return content
+        profiles = resolve_text_profiles()["service"]
+        if dedicated:
+            individual = TextModelProfile(
+                name=f"worker.{str(role or '').strip().lower()}",
+                base_url=base, model=model, api_key=key, source="worker")
+            profiles = (individual,) + tuple(
+                profile for profile in profiles
+                if profile.identity != individual.identity)
+        completion = await self._generate_role_with_metadata(
+            "service", messages, temperature=temperature, chat_id=chat_id,
+            module="worker", step=str(role or "worker"),
+            profiles_override=profiles)
+        return completion.text
 
     async def generate_chat(self, messages, *, temperature: float | None = None,
                             tools: list[dict] | None = None,
@@ -2784,7 +2976,8 @@ class LLMClient:
                             correlation_id: str | None = None,
                             tool_name: str = "",
                             fallback_payload_adapter=None,
-                            max_output_tokens: int | None = None
+                            max_output_tokens: int | None = None,
+                            role: str | None = None
                             ) -> "LLMChatResult":
         """POST /chat/completions с tools/tool_choice (Эпик 04.09.2026, 3.3).
 
@@ -2813,6 +3006,15 @@ class LLMClient:
         None/ошибка адаптера → payload байт-в-байт прежний (fail-open с
         громкой oversized-risk диагностикой, паритет generate()).
         """
+        if str(role or "").strip().lower() in {"answers", "service"}:
+            return await self._generate_role_chat(
+                str(role).strip().lower(), messages, temperature=temperature,
+                tools=tools, tool_choice=tool_choice, chat_id=chat_id,
+                module=module, step=step, correlation_id=correlation_id,
+                tool_name=tool_name,
+                fallback_payload_adapter=fallback_payload_adapter,
+                max_output_tokens=max_output_tokens)
+
         # P0 SMART transport: hot-apply модели/адреса/политики на входе.
         self._refresh_chat_model()
         self._refresh_transport_policy()
@@ -2978,6 +3180,120 @@ class LLMClient:
                        if isinstance(_sent_body(sent, payload)[1], dict)
                        else None),
         )
+
+    async def _generate_role_chat(
+        self, role: str, messages, *, temperature: float | None = None,
+        tools: list[dict] | None = None, tool_choice: str | dict = "auto",
+        chat_id: int | None = None, module: str | None = None,
+        step: str | None = None, correlation_id: str | None = None,
+        tool_name: str = "", fallback_payload_adapter=None,
+        max_output_tokens: int | None = None) -> "LLMChatResult":
+        """Role chain for tool calls, preserving the normal transport ledger."""
+        from services.model_slots import resolve_text_profiles
+
+        profiles = resolve_text_profiles().get(role, ())
+        if not profiles:
+            raise LLMError(f"no configured text profiles for role={role}")
+        base_payload = {"messages": messages}
+        if temperature is not None:
+            base_payload["temperature"] = temperature
+        if tools is not None:
+            base_payload["tools"] = tools
+            base_payload["tool_choice"] = tool_choice
+        if max_output_tokens is not None:
+            try:
+                limit = int(max_output_tokens)
+            except (TypeError, ValueError):
+                limit = 0
+            if limit > 0:
+                base_payload["max_tokens"] = limit
+        failures: list[LLMProviderAttempt] = []
+        last_error: BaseException | None = None
+        for index, profile in enumerate(profiles):
+            payload = dict(base_payload)
+            if index and fallback_payload_adapter is not None:
+                try:
+                    adapted = fallback_payload_adapter(payload)
+                    if isinstance(adapted, tuple) and len(adapted) == 2:
+                        adapted = adapted[0]
+                    if not isinstance(adapted, dict) or not adapted.get("messages"):
+                        raise ValueError("invalid fallback payload shape")
+                    payload = adapted
+                except Exception as exc:
+                    last_error = exc
+                    failures.append(LLMProviderAttempt(
+                        channel=profile.name, model=profile.model,
+                        provider=_provider_host(profile.base_url),
+                        error_type=type(exc).__name__,
+                        error=_safe_exc_text(exc)))
+                    continue
+            payload["model"] = profile.model
+            sent: list = []
+            api_key = profile.api_key
+            source = "global"
+            if profile.name == "answers.primary" and chat_id is not None:
+                byok_key, byok_source = await self._resolve_api_key_and_source(
+                    chat_id)
+                if byok_source == "chat":
+                    api_key, source = byok_key, byok_source
+            try:
+                response = await self._post(
+                    "/chat/completions", payload, api_key=api_key,
+                    base_url=profile.base_url, sent=sent, module=module,
+                    step=step)
+                try:
+                    data = response.json()
+                except ValueError as exc:
+                    raise LLMBadResponseError(
+                        "role chat: invalid JSON response") from exc
+                classified = classify_chat_response(data)
+                if classified.kind not in (
+                        RESPONSE_KIND_TEXT, RESPONSE_KIND_TOOL_CALLS) \
+                        and not classified.reasoning_only:
+                    raise LLMBadResponseError(
+                        "role chat: no usable completion | "
+                        f"kind={classified.kind}")
+            except NoApiKeyForChat as exc:
+                self._record_sent_attempts(
+                    sent, payload=payload, messages=messages, module=module,
+                    step=step, correlation_id=correlation_id, chat_id=chat_id,
+                    status="error", error=type(exc).__name__)
+                raise
+            except LLMError as exc:
+                last_error = exc
+                failures.append(LLMProviderAttempt(
+                    channel=profile.name, model=profile.model,
+                    provider=_provider_host(profile.base_url),
+                    error_type=type(exc).__name__,
+                    error=_safe_exc_text(exc)))
+                self._record_sent_attempts(
+                    sent, payload=payload, messages=messages, module=module,
+                    step=step, correlation_id=correlation_id, chat_id=chat_id,
+                    status="error", error=type(exc).__name__)
+                continue
+            content = (classified.content
+                       if classified.kind == RESPONSE_KIND_TEXT else None)
+            self._record_sent_call(
+                sent, payload=payload, messages=messages, module=module,
+                step=step, correlation_id=correlation_id, chat_id=chat_id)
+            await self._record_global_usage(chat_id, content, source=source)
+            await self._record_analytics(
+                data.get("usage") if isinstance(data, dict) else None,
+                messages, content, source=source, module=module, step=step,
+                correlation_id=correlation_id, chat_id=chat_id,
+                model=profile.model, tool_name=tool_name)
+            return LLMChatResult(
+                content=content,
+                tool_calls=list(classified.tool_calls) or None,
+                finish_reason=classified.finish_reason_raw,
+                reasoning=classified.reasoning,
+                response_kind=classified.kind,
+                sent_body=copy.deepcopy(payload),
+                fallback_chain=tuple(failures),
+            )
+        if last_error is not None:
+            raise last_error
+        raise LLMError(f"no configured text profiles for role={role}")
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         """POST /embeddings → data[i].embedding. Raises LLMError on any failure (R3).

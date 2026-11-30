@@ -3117,7 +3117,7 @@ class ExperienceReviewRunner:
                     step="semantic_extract",
                     correlation_id=uuid.uuid4().hex[:16],
                     max_output_tokens=budget,
-                    output_field=output_field),
+                    output_field=output_field, role="service"),
                 timeout=90)
             return {"state": "ok", "raw": raw, "budget": int(budget),
                     "budget_source": source, "attempt": int(attempt)}

@@ -544,7 +544,8 @@ async def resolve_check_subject(service, *, material_text: str,
         messages = [{"role": "system", "content": system},
                     {"role": "user", "content": user}]
         raw = await llm.generate(messages, module="factcheck",
-                                 step="subject_resolve", chat_id=chat_id)
+                                 step="subject_resolve", chat_id=chat_id,
+                                 role="service")
         from services.system2_handoff import parse_json_object
         decision = parse_json_object(str(raw))
         if not isinstance(decision, dict):
@@ -912,7 +913,7 @@ async def persona_short_reply(service, chat_id: int, *, instruction: str,
                        "time block | chat=%s", chat_id, exc_info=True)
     try:
         raw = await service.llm.generate(messages, module="factcheck",
-                                         step="short_reply")
+                                         step="short_reply", role="answers")
         text = cleanup_llm_text(strip_reasoning_tags(str(raw))).strip()
         if text:
             # RCI-04: сырой контекст/диагностика не должны выйти в Telegram,

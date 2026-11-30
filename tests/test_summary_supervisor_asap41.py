@@ -239,6 +239,76 @@ class TestAttemptCeiling:
 
 class TestFallbackDecision:
     @pytest.mark.asyncio
+    async def test_l1_supervisor_capacity_checks_service_reserve(self, monkeypatch):
+        """L1 keeps its role chain while Supervisor owns the single fallback
+        leg and checks that profile's capacity before sending the payload."""
+        from services import model_slots
+
+        profiles = (
+            model_slots.TextModelProfile(
+                "service.primary", "https://service.example/v1",
+                "service-main", "service-key", "service"),
+            model_slots.TextModelProfile(
+                "service.reserve", "https://service-reserve.example/v1",
+                "service-reserve", "service-reserve-key", "service"),
+            model_slots.TextModelProfile(
+                "answers.primary", "https://answers.example/v1",
+                "answers-main", "answers-key", "answers"),
+            model_slots.TextModelProfile(
+                "answers.reserve", "https://answers-reserve.example/v1",
+                "answers-reserve", "answers-reserve-key", "answers"),
+        )
+        monkeypatch.setattr(model_slots, "resolve_text_profiles",
+                            lambda: {"service": profiles,
+                                     "answers": profiles[2:]})
+        checks = []
+        from services import model_capacity
+
+        async def replan(*, base_url, model, required_input_tokens,
+                         reserved_output_tokens, current_mode,
+                         segment_artifacts_created=False):
+            checks.append((base_url, model))
+            margin = 131072 - required_input_tokens - reserved_output_tokens
+            return model_capacity.SummaryCapacityPlan(
+                mode=(model_capacity.MODE_WHOLE_WINDOW if margin >= 0 else
+                      model_capacity.MODE_CAPACITY_OVERFLOW),
+                reason="fits_effective_context" if margin >= 0 else
+                "serialized_payload_exceeds_effective_context",
+                provider="test", model=model,
+                effective_context_window=131072,
+                required_input_tokens=required_input_tokens,
+                reserved_output_tokens=reserved_output_tokens,
+                safety_margin_tokens=margin, window_source="runtime",
+                confidence="estimated", fallback_used=False)
+
+        monkeypatch.setattr(model_capacity, "replan_summary_capacity", replan)
+        requests = []
+
+        async def post(self, url, *, json=None, timeout=None, **kwargs):
+            requests.append((url, json["model"]))
+            if "service.example" in url:
+                raise httpx.ConnectError("service primary unavailable")
+            return _FakeResponse(_ok_payload("service reserve ответ"))
+
+        monkeypatch.setattr(httpx.AsyncClient, "post", post)
+        llm = _client(with_fallback=False)
+        content, _usage = await sup.execute_supervised(
+            llm, messages=[{"role": "user", "content": "тест"}],
+            operation="l1", correlation_id=RID, chat_id=None,
+            module=MODULE, step=STEP)
+
+        assert content == "service reserve ответ"
+        assert checks == [("https://service-reserve.example/v1",
+                           "service-reserve")]
+        assert requests == [
+            ("https://service.example/v1/chat/completions", "service-main"),
+            ("https://service.example/v1/chat/completions", "service-main"),
+            ("https://service-reserve.example/v1/chat/completions",
+             "service-reserve"),
+        ]
+        assert len(requests) <= sup.ATTEMPT_CEILING_HTTP
+
+    @pytest.mark.asyncio
     async def test_fallback_fits_same_whole_window_task(self, monkeypatch):
         """§27/§28: fallback capacity вмещает → тот же whole-window payload
         (семантика задачи инвариантна); РОВНО 1 fallback-provider HTTP."""
@@ -367,6 +437,7 @@ class TestPipelineIntegration:
             "retry_statuses"] == ()
         assert seen["kw"]["supervised_transport"][
             "budget_reason_label"] == "summary_supervised"
+        assert seen["kw"]["role"] == "service"
 
     @pytest.mark.asyncio
     async def test_writer_and_reviewer_go_through_supervisor(self):
@@ -387,6 +458,8 @@ class TestPipelineIntegration:
             [{"role": "user", "content": "x"}])
         assert seen[0]["supervised_transport"]["max_retries"] == 1
         assert seen[1]["supervised_transport"]["max_retries"] == 1
+        assert seen[0]["role"] == "answers"
+        assert seen[1]["role"] == "answers"
 
     @pytest.mark.asyncio
     async def test_legacy_generator_path_supervised(self):

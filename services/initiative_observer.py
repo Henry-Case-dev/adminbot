@@ -2816,9 +2816,9 @@ class InitiativeObserverRunner:
                 self._llm.generate(messages, temperature=0.2,
                                    chat_id=chat_id, module="initiative",
                                    step="skipped_digest",
-                                   correlation_id=self._child_run_id(chat_id,
-                                                                     "digest"),
-                                   max_output_tokens=220),
+                                    correlation_id=self._child_run_id(chat_id,
+                                                                      "digest"),
+                                    max_output_tokens=220, role="service"),
                 timeout=30)
             summary = " ".join(str(raw or "").split())[:500]
             if not summary:
@@ -2976,9 +2976,9 @@ class InitiativeObserverRunner:
                 self._llm.generate(messages, temperature=0.2,
                                    chat_id=chat_id, module="initiative",
                                    step="opportunity_eval",
-                                   correlation_id=self._child_run_id(chat_id,
-                                                                    "eval"),
-                                   max_output_tokens=300),
+                                    correlation_id=self._child_run_id(chat_id,
+                                                                     "eval"),
+                                    max_output_tokens=300, role="service"),
                 timeout=45)
         except Exception:
             logger.warning("[b01] opportunity eval failed | chat=%s",
@@ -3610,4 +3610,3 @@ async def _cursor_lag(db, payload: dict, entry: dict) -> int | None:
     if not newest or not seen:
         return None
     return max(0, newest - seen)
-
