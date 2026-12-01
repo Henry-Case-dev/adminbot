@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T06:35:00Z",
+  "updated": "2026-12-03T06:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17104,8 +17104,8 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "IN_PROGRESS - server-side grant issuance/verification/revocation for moderation, paid_directive, identity_change, external_send; admin free path; emergency stop; migration. Session ses_dcd5b6622ffehI7jqcqM7C4nkc.",
-      "EPIC-SHOP-01": "NOT_STARTED - one catalog with five products, order lifecycle, price 0, free admin/testing, history and management; server contour first, then Mini App/Widget/message UI. Depends on EPIC-GRANT-01 for managed effects.",
+      "EPIC-GRANT-01": "IN_PROGRESS - session ses_dcd5b6622ffehI7jqcqM7C4nkc; grants/stop foundation and migration.",
+      "EPIC-SHOP-01": "IN_PROGRESS (core) - catalog/pricing/order FSM/payment-contract pure modules with a storage interface, no DDL; session ses_dcd49b19fffeNi82DpDHLlJQXl. Durable store, bot handlers and UI follow after EPIC-GRANT-01 migration.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
