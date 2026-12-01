@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T09:55:00Z",
+  "updated": "2026-12-03T10:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17147,7 +17147,7 @@
       "shop_store": "v53 planned"
     },
     "release_2_58_292": {
-      "status": "ASSEMBLING",
+      "status": "REVIEWING",
       "base": "bfea4f164",
       "slices": [
         "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
@@ -17165,7 +17165,21 @@
         "scope": "finish assembly after server restart: union proof, version 2.58.292, evidence, tests"
       },
       "note": "Grants v52 and shop v53 follow in the next release after their correctives are approved.",
-      "resume_note": "Server restart interrupted the run after both merges; no version bump or report existed. The resumed builder verifies the unions and finishes the release."
+      "resume_note": "Server restart interrupted the run after both merges; no version bump or report existed. The resumed builder verifies the unions and finishes the release.",
+      "candidate": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+      "tree": "7346e45b454cf182c37eecc7fd6cd31a6a2438ef",
+      "commits": [
+        "be8c565f2 union",
+        "d5733d652 version 2.58.292",
+        "5e1fcc126 evidence"
+      ],
+      "review": {
+        "role": "Reviewer",
+        "status": "RUNNING",
+        "session": "ses_dccfe9396ffeHHhh5yzCWzsoE8",
+        "scope": "union hunk proof, file-count deviations vs approved reviews, version bump, scope, test parity, rollback"
+      },
+      "assembly_result": "14 files; union built by 3-way merge with 163 and 91 changed lines summing both candidates; directional diffs reproduce 15/21 hunks identically; single-source files blob-identical; 121 target tests (2 pre-existing), direct 461/7 and image 435/1 matching base; one known blank line at EOF kept for blob equality."
     }
   }
 }
