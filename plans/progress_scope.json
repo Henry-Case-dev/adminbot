@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-02T20:15:00Z",
+  "updated": "2026-12-02T21:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -5065,7 +5065,7 @@
       "blocked_by": [],
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "slice_delivered",
+      "execution_state": "ur_e_evidence_closed_ur_g_remaining",
       "current_assignment": {
         "role": "DevOps",
         "scope": "Authorized non-destructive delivery/proof of exact reviewed UR-C-SCHED evidence-only candidate; no product deployment or media change expected",
@@ -6703,7 +6703,39 @@
       "title": "Единый ответ: маршруты, время и расписание",
       "owner_input_refs": [
         "OI-2026-11-28-DELIVERY-RECONCILIATION"
-      ]
+      ],
+      "assignment": {
+        "role": "Builder",
+        "status": "COMPLETED",
+        "session": "ses_dce1ea74effe4rGBd9dIXaSzC0",
+        "candidate": "97a1dc1f0b8916e038789e37c602718552a2b277",
+        "integrated_commit": "b0b8aa0cf"
+      },
+      "state_correction_2026_12_02": "UR-17.1 stale reason (missing диалог.txt fixture) is false: tests/fixtures/unified_reply/historical_dialog_2026_11_04.json and tests/test_ur_17_historical_dialog.py exist in 2.58.290. direct_chat_service is free (AR-C4 delivered); web/app.js is owned by AR-C6, so UR-F residual must wait.",
+      "evidence_progress": {
+        "required_total": 261,
+        "verified": 161,
+        "pending": 100,
+        "moved": [
+          "UR-17",
+          "UR-17.3",
+          "UR-17.5",
+          "UR-17.6",
+          "UR-ACC-E5",
+          "UR-ACC-E6",
+          "UR-28.4"
+        ],
+        "ur_c_sched": "8/8 VERIFIED",
+        "open": {
+          "ur_e": 6,
+          "ur_g": 12,
+          "ur_c_clock": 9,
+          "ur_b": 11,
+          "ur_c": 44
+        },
+        "note": "Rows moved only with test references; UR-17.6 accepted-with-limitation; UR-30.1/UR-SAVETY remain PENDING because the proof covers evidence slices, not the whole epic."
+      },
+      "next_action": "UR-G acceptance trace and remaining UR-E/UR-C-CLOCK rows via the existing tests/test_ur_acceptance_trace.py plus read-only proofs; no product code; web/app.js stays with AR-C6."
     },
     {
       "id": "pvr-fc-corrective-01",
@@ -6991,7 +7023,7 @@
       "priority": "P0",
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "release_2_58_277_deployed_routing_2_58_278_pending",
+      "execution_state": "fct221_r3_f1_corrective_running",
       "current_assignment": {
         "role": "Builder",
         "scope": "FCT-192 S4/U2 relation binding only: server validation of Analyst evidence_quotes against cited current-run passage in merge_claim_coverage plus focused tests/evidence",
@@ -7481,7 +7513,18 @@
           "open_regression": "FCT-224-FC04.7: candidate 30ec9a0 regresses test_fc04_positive_verdict_without_direct_support_downgraded vs 04b8486f6; must be fixed before/with the next factcheck release; FCT-221 corrective candidate 5ee318b61 currently leaves it failing and calls it pre-existing, which is contradicted by the baseline comparison."
         },
         "note": "FCT-220 and FCT-223 remain external-dependent (independent replay and live provider E2E); FCT-226 keeps its historical PG before/after limitation. No production mutation."
-      }
+      },
+      "next_action": "Bounded read-only re-confirmation of FCT-221 on the deployed 2.58.290 bytes (lexical overlap != evidence, URL/fetch != primary source, raw search_text != evidence, quote-binding on the real rationale path); then bind FCT-221/227 rows and reconcile FCT-225. Evidence-only, no product code.",
+      "assignment": {
+        "role": "Builder",
+        "status": "RUNNING",
+        "session": "ses_dce0a0279ffeEtO2oZGXfZn9CQ",
+        "scope": "symmetric verdict aggregation: refuted top requires opened/direct contradicting basis; unopened snippet-only contradiction -> insufficient/mixed; real-path tests; map bookkeeping without self-approval"
+      },
+      "state_correction_2026_12_02": "Independent re-confirmation on 2.58.290 bytes: points 1-4 of FCT-221 confirmed, but FCT221-R3-F1 is blocking - a single unopened contradicting snippet still yields top verdict refuted while the only part is insufficient_evidence. Pre-existing on 30ec9a024, not introduced by 2.58.277. FCT-221 must NOT be marked VERIFIED yet; FCT-225 stays open (map still bound to 2.58.275, FCT-224/225 have no evidence); FCT-227 may move only to REVIEW with this constraint.",
+      "evidence_refs": [
+        "plans/features/fc-trust-01/evidence/fct-s8-2026-12-02/review-fct-221-r2.md#commit=84e32ceb1"
+      ]
     },
     {
       "id": "web-search-quality-01",
@@ -16551,7 +16594,7 @@
     "ar_c3": {
       "id": "AR-C3",
       "title": "MEDIA-PRODUCE-DELIVER: artifact vs delivery, references, no double debit",
-      "status": "E2E_PARTIAL_PROVIDER_GAP",
+      "status": "FIX_APPROVED_PENDING_RELEASE",
       "priority": "P0",
       "blocked_by": [
         "AR-C1"
@@ -16582,7 +16625,7 @@
         "review_artifact": "plans/reports/ar-c3-review-r1.md#sha256=620d2ecd826d9dc8bd32a30c4bf923ddb33828bb939f922f427b18f4ea817634",
         "result": "7 paths only; no direct_chat_service/prompts/other tools/providers/deps/DDL; canon 19 and edit_image references optional; single edit path submit_edit->cover_style_edit. Artifact (file+mca_media_assets) before send; one send; receipt with real tg_message_id and content_ref=artifact:<asset_id>; album base+1..N stable order; foreign chat rejected before provider/send; unsupported references honest; send failure retains artifact + delivery_unknown with no second provider call; one reserve/one commit-release, quota deny/release no debit, replay no new reserve/send; IMAGE_ARTIFACT_KEEP=500 is file retention not a product quota; old pins 16->19/14->17 were stale and new asserts are strict, no skips/deletions. Runs: 18 + 252 + 187 + 106 passed, compileall OK, 4 independent adversarial probes passed; the new set would be RED on base. Non-blocking N1-N8: bot_user_id is user not bot; commit after send leaves a crash window for C4; mca_vision backfill does not filter artifact rows; regex allows ../ in artifact path (internal ledger only); fail-open file write needs postdeploy writability check; album test uses identical bytes; no freq-consume deny test; handoff says 17->19 vs actual 16->19."
       },
-      "note": "Code deployed 2.58.288; generate produce/deliver/ledger/artifact/quota proven in the real test chat. Edit is blocked only by the configured provider lacking reference support; the code returns honest references_unsupported and makes no provider call. No duplicate or debit.",
+      "note": "AR-C3 generate E2E passed; the edit provider gap is fixed by the approved candidate and ships in 2.58.291. Live single-edit and 2-reference E2E remain blocked by the test-account Telegram session.",
       "fix_image_edit": {
         "status": "IN_PROGRESS",
         "base": "e10582249745b68bb218c40dbb0fe3cd067a977d",
@@ -16602,6 +16645,25 @@
         },
         "cause": "Live `image_capabilities.resolve_capabilities_auto(\"nanogpt\", base, \"qwen-image-3-pro\", edit)` returns image_edit=yes, max_input_images=None; sync `resolve_capabilities` used by `capability_registry._build_image_edit` returns unknown (no live discovery/cache), so image_edit is treated as not_configured before the handler. The single-base edit should not require extra references; duplicates/base-vs-reference counting and max_input_images parsing are being verified. The earlier `references_unsupported` interpretation is not the final cause.",
         "scope": "Use live/auto discovery (cached) in the image_edit capability check; parse max input images from NanoGPT metadata; do not count the base as an extra reference; dedupe by asset_id/sha; single-base edit passes, up to 3 refs if supported, honest only for genuine unsupported; focused tests + paid live probe; no model hardcode/provider switch."
+      },
+      "edit_fix": {
+        "candidate": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61",
+        "tree": "d0a61a70bd6c2ec731c942a082be474450f53fbd",
+        "base": "e10582249",
+        "branch": "fix/image-edit-capability",
+        "review": {
+          "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+          "commit": "32b814d80",
+          "artifact": "plans/reports/image-edit-capability-review-r1.md"
+        },
+        "root_cause": "capability gate used only the sync resolver (cold TTL -> conservative unknown); auto resolver treated that unknown as a catalog answer; parse_discovery read only endpoints[input_reference_constraints] while NanoGPT returns endpoints[].supported_parameters.max_input_images / input_image_constraints; base/ref dedupe was asset_id-only",
+        "evidence": "real catalog re-fetched and parsed: qwen-image-3-pro yes/3/references 2, text-to-image flux-2-klein-4b no; live paid probe: single base 419593 B, base+2 refs 269688 B; RED on base 18 failed",
+        "non_blocking": [
+          "R1-F1 no single-flight for simultaneous cold edits",
+          "R1-F2 confirmed edit with unpublished max_input_images reports references_unsupported with stronger wording",
+          "R1-F3 endpoint input limit accepted as edit proof when no layer says false",
+          "R1-F4 Builder RED count 14 vs actual 18"
+        ]
       }
     },
     "release_2_58_286": {
@@ -16894,13 +16956,34 @@
       "limitation": "Live Telegram E2E (simple image, complex without command words, explicit second command, error path) not executed: MTProto unreachable and the Telegram Web session of the test account is logged out (QR); honest external access prerequisite, not a candidate defect."
     },
     "release_2_58_291": {
-      "status": "PLANNED",
+      "status": "WAITING_AR_C6",
       "base": "24d7c2439",
       "slices": [
         "image-edit capability",
         "AR-C6"
       ],
-      "image_edit_candidate": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61"
+      "image_edit_candidate": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61",
+      "image_edit_review": "plans/reports/image-edit-capability-review-r1.md#commit=32b814d80 APPROVED_FOR_RELEASE_PREPARATION",
+      "note": "AR-C6 still building; assemble 2.58.291 after its review. Image-edit must be applied onto the 2.58.290 base (candidate base is e10582249)."
+    },
+    "ar_c6": {
+      "id": "AR-C6",
+      "status": "BUILDING",
+      "base": "24d7c2439",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\ar-c6-observability-6b1d4f02",
+      "branch": "feat/ar-c6-observability",
+      "candidate": "f85c46d9aa84992625511077521f875acdfca1d9",
+      "tree": "ee3e0308ae3a0390cd5bfbd9b256ce4827297823",
+      "evidence_head": "96973707f",
+      "first_result": "7 files +1783/-13: additive action layer in execution_graph_source, ACTION_* events, analytics read model, inspector block, 9 E2E tests, census; 332/389/387+5 pre-existing passed.",
+      "open_acceptance": "resolved inputs/bind provenance and per-call policy decisions not visible because emitters sit outside the original C6 ownership; source-media selection not durable (tg_message_id NULL).",
+      "extension_authorized": "Additive emissions in action_runtime.publish_outputs, tool_loop bind-skip/required-block, tool_router._publish_media_outputs, image_generation.deliver_artifact, plus durable source-media provenance via existing MediaRef/ledger fields; no behaviour change, no DDL, no prompts/settings.",
+      "assignment": {
+        "role": "Builder",
+        "status": "RUNNING",
+        "session": "ses_dce35c0c8ffeHWc2aZYr0w3moP",
+        "scope": "close acceptance #1 with additive provenance/policy emissions and durable source-media selection"
+      }
     }
   }
 }
