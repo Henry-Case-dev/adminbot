@@ -1,8 +1,28 @@
 """Permanent Telegram E2E harness for Adminbot's canonical test chat.
 
-This package is tooling, not product runtime: Telethon is listed only in
-``tools/telegram_e2e/requirements.txt`` and imported lazily.
+This package is tooling, not product runtime: Telethon and Playwright are
+listed only in ``tools/telegram_e2e/requirements.txt`` and imported lazily.
 """
+from tools.telegram_e2e.browser import (
+    BrowserIdentity,
+    BrowserRunner,
+    BrowserSession,
+    BrowserTarget,
+    check_browser_auth,
+    open_browser_runner,
+    profile_persistence,
+    require_authenticated,
+    resolve_browser_profile_dir,
+    resolve_browser_target,
+)
+from tools.telegram_e2e.browser_auth import (
+    AUTHENTICATED,
+    LOGIN_REQUIRED,
+    SERVER_REVOKED,
+    BrowserAuthReport,
+    PageState,
+    classify_auth,
+)
 from tools.telegram_e2e.client import (
     UserInfo,
     build_client,
@@ -13,6 +33,12 @@ from tools.telegram_e2e.client import (
     whoami,
 )
 from tools.telegram_e2e.errors import (
+    BrowserAuthError,
+    BrowserChatMismatch,
+    BrowserLoginRequired,
+    BrowserSessionRevoked,
+    BrowserUiError,
+    BrowserUnavailable,
     ChecksUnavailable,
     CredentialsMissing,
     FloodWaitExceeded,
@@ -22,6 +48,7 @@ from tools.telegram_e2e.errors import (
     SessionRevoked,
     TelegramE2EError,
     TelethonUnavailable,
+    TransportUnavailable,
     WaitTimeout,
 )
 from tools.telegram_e2e.runner import (
@@ -34,13 +61,36 @@ from tools.telegram_e2e.runner import (
     run_scenario_spec,
 )
 from tools.telegram_e2e.safety import TEST_CHAT_ID, assert_test_chat
+from tools.telegram_e2e.transport import (
+    DEFAULT_TRANSPORT,
+    TRANSPORTS,
+    TransportChoice,
+    normalize_transport,
+    open_transport,
+)
 
 __all__ = [
+    "AUTHENTICATED",
+    "BrowserAuthError",
+    "BrowserAuthReport",
+    "BrowserChatMismatch",
+    "BrowserIdentity",
+    "BrowserLoginRequired",
+    "BrowserRunner",
+    "BrowserSession",
+    "BrowserSessionRevoked",
+    "BrowserTarget",
+    "BrowserUiError",
+    "BrowserUnavailable",
     "ChecksUnavailable",
     "CredentialsMissing",
+    "DEFAULT_TRANSPORT",
     "FloodWaitExceeded",
+    "LOGIN_REQUIRED",
     "MessageRecord",
     "NotAuthorized",
+    "PageState",
+    "SERVER_REVOKED",
     "SafetyError",
     "Scenario",
     "ScenarioError",
@@ -49,15 +99,27 @@ __all__ = [
     "Step",
     "StepResult",
     "TEST_CHAT_ID",
+    "TRANSPORTS",
     "TelegramE2EError",
     "TelegramRunner",
     "TelethonUnavailable",
+    "TransportChoice",
+    "TransportUnavailable",
     "UserInfo",
     "WaitTimeout",
     "assert_test_chat",
     "build_client",
+    "check_browser_auth",
+    "classify_auth",
     "connect_client",
     "load_api_credentials",
+    "normalize_transport",
+    "open_browser_runner",
+    "open_transport",
+    "profile_persistence",
+    "require_authenticated",
+    "resolve_browser_profile_dir",
+    "resolve_browser_target",
     "resolve_session_path",
     "retry_flood_wait",
     "run_scenario_spec",

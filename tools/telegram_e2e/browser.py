@@ -1,0 +1,976 @@
+"""Browser transport for the permanent Telegram E2E harness.
+
+Two ways to reach the already-authenticated Telegram Web session:
+
+``cdp``
+    Attach to a running Chromium-family browser over
+    ``TELEGRAM_E2E_CDP``/``--cdp`` (for example ``http://127.0.0.1:9222``).
+    The existing context and its cookies/localStorage/IndexedDB are reused.
+    A new context is never created (that would lose the session) and the
+    user's browser is never closed.
+
+``persistent``
+    Launch a dedicated persistent profile outside the repository and outside
+    temporary directories.  Cookies, localStorage and IndexedDB survive
+    restarts.  The profile is never cleared, reset or deleted.
+
+Both modes keep the canonical-chat guard: every runner is constructed through
+``assert_test_chat`` and verifies the open chat title before acting.
+
+This module imports Playwright lazily; the product runtime and the ordinary
+test suite must not need it.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import os
+import tempfile
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Sequence
+
+from tools.telegram_e2e import browser_auth
+from tools.telegram_e2e.browser_auth import (
+    AUTHENTICATED,
+    LOGIN_REQUIRED,
+    SERVER_REVOKED,
+    BrowserAuthReport,
+    PageState,
+    classify_auth,
+)
+from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
+from tools.telegram_e2e.errors import (
+    BrowserAuthError,
+    BrowserChatMismatch,
+    BrowserLoginRequired,
+    BrowserSessionRevoked,
+    BrowserUiError,
+    BrowserUnavailable,
+    NotAuthorized,
+    SafetyError,
+    ScenarioError,
+    WaitTimeout,
+)
+from tools.telegram_e2e.runner import MessageRecord
+from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE, assert_test_chat
+from tools.telegram_e2e.telegram_web import (
+    TelegramWebPage,
+    parse_dom_messages,
+    variant_from_url,
+)
+
+PROFILE_ENV = "TELEGRAM_E2E_BROWSER_PROFILE"
+CDP_ENV = "TELEGRAM_E2E_CDP"
+HEADLESS_ENV = "TELEGRAM_E2E_BROWSER_HEADLESS"
+DEFAULT_BROWSER_PROFILE_DIR = (
+    DEFAULT_SESSION_DIR / "browser-profile"
+)
+DEFAULT_SCREENSHOT_DIR = DEFAULT_SESSION_DIR / "screenshots"
+
+MODE_CDP = "cdp"
+MODE_PERSISTENT = "persistent"
+
+
+@dataclass(frozen=True)
+class BrowserTarget:
+    """Where the browser session comes from (never carries secret values)."""
+
+    mode: str
+    cdp_url: str | None = None
+    profile_dir: Path | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        # Paths and CDP endpoints are deliberately omitted: they can contain
+        # account-specific or token-bearing data.
+        return {
+            "mode": self.mode,
+            "profile_persistence": profile_persistence(self.profile_dir)
+            if self.profile_dir is not None else "unknown",
+        }
+
+
+def _is_inside(path: Path, root: Path) -> bool:
+    try:
+        common = os.path.commonpath([
+            os.path.normcase(str(path.resolve())),
+            os.path.normcase(str(root.resolve())),
+        ])
+    except ValueError:
+        return False
+    return common == os.path.normcase(str(root.resolve()))
+
+
+def _temp_roots() -> list[Path]:
+    roots = [Path(tempfile.gettempdir())]
+    for name in ("TEMP", "TMP", "TMPDIR"):
+        value = os.getenv(name)
+        if value:
+            roots.append(Path(value))
+    if os.name == "posix":
+        roots.extend([Path("/tmp"), Path("/var/tmp")])
+    return roots
+
+
+def resolve_browser_profile_dir(
+    explicit: str | os.PathLike[str] | None = None,
+) -> Path:
+    """Resolve the dedicated persistent profile directory.
+
+    Priority: explicit argument -> ``TELEGRAM_E2E_BROWSER_PROFILE`` -> the
+    default under the workflow workspace.  Paths inside the repository or a
+    temporary directory are refused, because a throw-away profile silently
+    loses the authenticated session on the next run.
+    """
+    raw = explicit
+    if raw is None or str(raw).strip() == "":
+        raw = os.getenv(PROFILE_ENV)
+    if raw is None or str(raw).strip() == "":
+        raw = str(DEFAULT_BROWSER_PROFILE_DIR)
+
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    path = path.resolve()
+
+    if _is_inside(path, repo_root()):
+        raise SafetyError(
+            "refusing to keep the Telegram E2E browser profile inside the "
+            "repository"
+        )
+    for root in _temp_roots():
+        try:
+            resolved_root = root.resolve()
+        except OSError:
+            continue
+        if _is_inside(path, resolved_root):
+            raise SafetyError(
+                "refusing to keep the Telegram E2E browser profile in a "
+                "temporary directory"
+            )
+    if path.exists() and not path.is_dir():
+        raise SafetyError(
+            "the Telegram E2E browser profile path exists and is not a "
+            "directory"
+        )
+    return path
+
+
+def profile_persistence(profile_dir: Path | None) -> str:
+    """Classify a profile directory without reading any stored values."""
+    if profile_dir is None:
+        return browser_auth.PROFILE_UNKNOWN
+    try:
+        if not profile_dir.exists():
+            return browser_auth.FRESH_CONTEXT
+        if not profile_dir.is_dir():
+            return browser_auth.PROFILE_UNKNOWN
+        next(profile_dir.iterdir())
+    except StopIteration:
+        return browser_auth.FRESH_CONTEXT
+    except OSError:
+        return browser_auth.PROFILE_UNKNOWN
+    return browser_auth.PERSISTED_PROFILE
+
+
+def _validate_cdp_url(value: str) -> str:
+    text = str(value).strip()
+    if "://" not in text:
+        raise ValueError(
+            "TELEGRAM_E2E_CDP must be a URL such as http://127.0.0.1:9222"
+        )
+    scheme = text.split("://", 1)[0].lower()
+    if scheme not in {"http", "https", "ws", "wss"}:
+        raise ValueError("CDP endpoint scheme must be http(s) or ws(s)")
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(text)
+    if not parts.hostname:
+        raise ValueError("CDP endpoint URL needs a host")
+    return text
+
+
+def resolve_browser_target(
+    cdp: str | None = None,
+    profile: str | os.PathLike[str] | None = None,
+) -> BrowserTarget:
+    """Choose CDP attachment or the dedicated persistent profile."""
+    raw_cdp = cdp if cdp is not None else os.getenv(CDP_ENV)
+    raw_cdp = str(raw_cdp).strip() if raw_cdp is not None else ""
+    if raw_cdp:
+        if profile is not None:
+            raise ValueError(
+                "CDP attachment reuses the running browser's own profile; "
+                "do not pass a separate --browser-profile"
+            )
+        return BrowserTarget(mode=MODE_CDP, cdp_url=_validate_cdp_url(raw_cdp))
+    return BrowserTarget(
+        mode=MODE_PERSISTENT,
+        profile_dir=resolve_browser_profile_dir(profile),
+    )
+
+
+def _headless_default() -> bool:
+    raw = os.getenv(HEADLESS_ENV)
+    if raw is None or raw.strip() == "":
+        return False
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _import_playwright() -> Any:
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError as exc:  # pragma: no cover - depends on environment
+        raise BrowserUnavailable(
+            "Playwright is not installed in this interpreter; install "
+            "tools/telegram_e2e/requirements.txt in the isolated tool venv"
+        ) from exc
+    return async_playwright
+
+
+class BrowserSession:
+    """Owns a Playwright connection and the Telegram Web page adapter.
+
+    ``close()`` never closes a browser attached over CDP; it only disconnects.
+    A persistent context launched by us is closed (the profile stays on disk
+    and keeps its cookies/localStorage/IndexedDB).
+    """
+
+    def __init__(
+        self,
+        target: BrowserTarget,
+        *,
+        timeout_ms: int = 15000,
+        headless: bool | None = None,
+        playwright_factory: Callable[[], Any] | None = None,
+    ):
+        if target.mode == MODE_CDP and not target.cdp_url:
+            raise ValueError("CDP target requires an endpoint URL")
+        if target.mode == MODE_PERSISTENT and target.profile_dir is None:
+            raise ValueError("persistent target requires a profile directory")
+        self.target = target
+        self.timeout_ms = int(timeout_ms)
+        self.headless = _headless_default() if headless is None else bool(headless)
+        self._factory = playwright_factory
+        self._playwright: Any = None
+        self._browser: Any = None
+        self._context: Any = None
+        self._page: Any = None
+        self._owned_context = False
+        self._owned_page = False
+        self._console_lines: list[str] = []
+        self.adapter: TelegramWebPage | None = None
+
+    async def __aenter__(self) -> "BrowserSession":
+        await self.open()
+        return self
+
+    async def __aexit__(self, *exc_info: Any) -> None:
+        await self.close()
+
+    async def open(self) -> TelegramWebPage:
+        factory = self._factory or _import_playwright()
+        try:
+            self._playwright = await factory().start()
+        except Exception as exc:
+            raise BrowserUnavailable(
+                "Playwright could not start "
+                f"({type(exc).__name__}); install tools/telegram_e2e/"
+                "requirements.txt in the isolated tool venv"
+            ) from exc
+        try:
+            if self.target.mode == MODE_CDP:
+                await self._attach_cdp()
+            else:
+                await self._launch_persistent()
+        except BrowserUnavailable:
+            await self.close()
+            raise
+        except Exception as exc:
+            await self.close()
+            raise BrowserUnavailable(
+                "the browser could not be opened "
+                f"({type(exc).__name__}); check the CDP endpoint or the "
+                "dedicated profile"
+            ) from exc
+
+        page = self._page
+        page.on("console", self._record_console)
+        page.on("pageerror", self._record_page_error)
+        self.adapter = TelegramWebPage(
+            page,
+            variant=variant_from_url(getattr(page, "url", None)),
+            timeout_ms=self.timeout_ms,
+            console_lines=self._console_lines,
+        )
+        return self.adapter
+
+    async def _attach_cdp(self) -> None:
+        assert self._playwright is not None
+        self._browser = await self._playwright.chromium.connect_over_cdp(
+            self.target.cdp_url
+        )
+        contexts = list(self._browser.contexts)
+        if not contexts:
+            raise BrowserUnavailable(
+                "the CDP browser exposes no existing context; refusing to "
+                "create a new context that would lose the authenticated "
+                "Telegram Web session"
+            )
+        self._context = contexts[0]
+        pages = [page for page in self._context.pages]
+        telegram_pages = [
+            page for page in pages
+            if "web.telegram.org" in (getattr(page, "url", "") or "")
+        ]
+        if telegram_pages:
+            self._page = telegram_pages[0]
+        elif pages:
+            # Reuse an existing tab instead of opening a new one in the same,
+            # still authenticated context.
+            self._page = pages[0]
+        else:
+            self._page = await self._context.new_page()
+            self._owned_page = True
+
+    async def _launch_persistent(self) -> None:
+        assert self._playwright is not None
+        profile = self.target.profile_dir
+        assert profile is not None
+        profile.mkdir(parents=True, exist_ok=True)
+        self._context = await self._playwright.chromium.launch_persistent_context(
+            user_data_dir=str(profile),
+            headless=self.headless,
+        )
+        self._owned_context = True
+        pages = list(getattr(self._context, "pages", []) or [])
+        self._page = pages[0] if pages else await self._context.new_page()
+
+    def _record_console(self, message: Any) -> None:
+        try:
+            text = str(message.text)
+        except Exception:
+            return
+        self._console_lines.append(text[:300])
+        del self._console_lines[:-50]
+
+    def _record_page_error(self, error: Any) -> None:
+        self._console_lines.append(str(error)[:300])
+        del self._console_lines[:-50]
+
+    async def close(self) -> None:
+        # The user's CDP browser is never closed: only our connection stops.
+        if self._owned_page and self._page is not None:
+            try:
+                await self._page.close()
+            except Exception:
+                pass
+        if self._owned_context and self._context is not None:
+            try:
+                await self._context.close()
+            except Exception:
+                pass
+        if self._playwright is not None:
+            try:
+                await self._playwright.stop()
+            except Exception:
+                pass
+        self._page = None
+        self._context = None
+        self._browser = None
+        self._playwright = None
+
+
+def require_authenticated(report: BrowserAuthReport) -> None:
+    """Raise a typed error when the page is not an authorized user session."""
+    if report.state == AUTHENTICATED:
+        return
+    if report.state == SERVER_REVOKED:
+        raise BrowserSessionRevoked(
+            "Telegram Web reported a revoked or unregistered session "
+            f"({report.reason}); re-authorize the dedicated test account"
+        )
+    if report.state == LOGIN_REQUIRED:
+        raise BrowserLoginRequired(
+            "Telegram Web needs an interactive sign-in "
+            f"({report.reason}); a logged-out context is not proof of "
+            "server-side revocation"
+        )
+    raise BrowserUiError(
+        "Telegram Web page is not recognizable as a logged-in chat "
+        f"({report.reason})"
+    )
+
+
+@dataclass(frozen=True)
+class BrowserIdentity:
+    transport: str
+    chat_id: int
+    chat_title: str | None
+    ui_variant: str
+    authentication: str
+    reason: str
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "transport": self.transport,
+            "chat_id": self.chat_id,
+            "chat_title": self.chat_title,
+            "ui_variant": self.ui_variant,
+            "authentication": self.authentication,
+            "reason": self.reason,
+        }
+
+
+def _require_file(value: str | Path) -> str:
+    path = Path(value).expanduser()
+    if not path.is_file():
+        raise ValueError(f"file does not exist: {path}")
+    return str(path)
+
+
+class BrowserRunner:
+    """Telegram Web executor with the same primitives as ``TelegramRunner``.
+
+    Text, photo, album (2..10), reply, inline buttons, waiting, reading and
+    deleting own messages are supported.  Editing messages and voting in polls
+    are not implemented for the browser transport and raise
+    :class:`BrowserUiError` instead of pretending success.
+    """
+
+    transport = "browser"
+
+    def __init__(
+        self,
+        page: TelegramWebPage,
+        chat_id: int | str | None = TEST_CHAT_ID,
+        *,
+        screenshot_dir: str | os.PathLike[str] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    ):
+        # Safety runs before the adapter can be touched.
+        self.chat_id = assert_test_chat(chat_id)
+        self.page = page
+        self.clock = clock
+        self.sleep = sleep
+        self._screenshot_dir = (
+            Path(screenshot_dir).expanduser()
+            if screenshot_dir is not None
+            else DEFAULT_SCREENSHOT_DIR
+        )
+        self.authentication: BrowserAuthReport | None = None
+        self.chat_title: str | None = None
+        self.last_screenshot: str | None = None
+
+    async def open(self, *, timeout: float = 15.0) -> "BrowserRunner":
+        return await self._guard(
+            "open-chat",
+            self._open_impl(timeout=timeout),
+        )
+
+    async def _open_impl(self, *, timeout: float) -> "BrowserRunner":
+        await self.page.open_chat(self.chat_id)
+        deadline = self.clock() + timeout
+        report: BrowserAuthReport | None = None
+        while True:
+            state = await self.page.snapshot()
+            report = classify_auth(state)
+            if report.state in {AUTHENTICATED, SERVER_REVOKED, LOGIN_REQUIRED}:
+                break
+            if self.clock() >= deadline:
+                break
+            await self.sleep(0.5)
+        assert report is not None
+        require_authenticated(report)
+        self.authentication = report
+        title = (await self.page.snapshot()).chat_title
+        if not title:
+            title = await self._wait_for_title(self.clock() + timeout)
+        if not title:
+            raise BrowserChatMismatch(
+                "the canonical test chat title is not visible after opening it"
+            )
+        # The header may append a subtitle/member count on its own line; the
+        # first line is the chat title.
+        visible_title = title.strip().splitlines()[0].strip()
+        if visible_title != TEST_CHAT_TITLE:
+            raise BrowserChatMismatch(
+                "the open Telegram Web chat is not the canonical test chat"
+            )
+        self.chat_title = visible_title
+        return self
+
+    async def _wait_for_title(self, deadline: float) -> str | None:
+        while self.clock() < deadline:
+            await self.sleep(0.5)
+            title = (await self.page.snapshot()).chat_title
+            if title:
+                return title
+        return None
+
+    async def whoami(self) -> BrowserIdentity:
+        if self.authentication is None:
+            raise NotAuthorized("browser transport is not opened")
+        return BrowserIdentity(
+            transport=self.transport,
+            chat_id=self.chat_id,
+            chat_title=self.chat_title,
+            ui_variant=self.authentication.ui_variant,
+            authentication=self.authentication.state,
+            reason=self.authentication.reason,
+        )
+
+    async def capture_failure_screenshot(self, label: str) -> str | None:
+        """Best-effort screenshot outside the repository; never raises."""
+        try:
+            directory = self._screenshot_dir
+            if _is_inside(directory, repo_root()):
+                return None
+            directory.mkdir(parents=True, exist_ok=True)
+            safe_label = "".join(
+                char if char.isalnum() or char in {"-", "_"} else "-"
+                for char in label
+            )[:60] or "failure"
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            path = directory / f"{stamp}-{safe_label}.png"
+            await self.page.screenshot(path)
+            self.last_screenshot = str(path)
+            return self.last_screenshot
+        except Exception:
+            return None
+
+    def _record(self, item: dict[str, Any]) -> MessageRecord:
+        media = item.get("media")
+        media_kind = "photo" if media == "photo" else (
+            "media" if media == "media" else (
+                "text" if item.get("text") else "none"
+            )
+        )
+        return MessageRecord(
+            message_id=int(item["id"]),
+            date=None,
+            media_kind=media_kind,
+            text=item.get("text") or None,
+            sender_id=None,
+            chat_id=self.chat_id,
+            raw={"out": bool(item.get("own")), "buttons": int(item.get("buttons") or 0)},
+        )
+
+    async def get_messages(
+        self,
+        *,
+        limit: int | None = 50,
+        ids: int | list[int] | None = None,
+        search: str | None = None,
+    ) -> list[MessageRecord]:
+        raw = await self.page.get_dom_messages(limit if limit is not None else 0)
+        records = [self._record(item) for item in parse_dom_messages(raw)]
+        if ids is not None:
+            wanted = {ids} if isinstance(ids, int) else set(ids)
+            records = [r for r in records if r.message_id in wanted]
+        if search is not None:
+            needle = search.casefold()
+            records = [
+                r for r in records
+                if needle in (r.text or "").casefold()
+            ]
+        return records
+
+    async def get_message(self, message_id: int) -> MessageRecord | None:
+        records = await self.get_messages(ids=message_id, limit=0)
+        for record in records:
+            if record.message_id == message_id:
+                return record
+        return records[0] if records else None
+
+    @staticmethod
+    def _is_own(record: MessageRecord) -> bool:
+        raw = record.raw if isinstance(record.raw, dict) else {}
+        return bool(raw.get("out"))
+
+    @staticmethod
+    def _max_id(records: Sequence[MessageRecord]) -> int:
+        return max((r.message_id or 0) for r in records) if records else 0
+
+    async def _await_new_out(
+        self,
+        baseline: int,
+        *,
+        text: str | None = None,
+        timeout: float = 15.0,
+    ) -> MessageRecord:
+        deadline = self.clock() + timeout
+        needle = text.casefold() if text else None
+        while True:
+            records = await self.get_messages(limit=50)
+            for record in records:
+                if (record.message_id or 0) <= baseline:
+                    continue
+                if not self._is_own(record):
+                    continue
+                if needle is not None:
+                    if needle not in (record.text or "").casefold():
+                        continue
+                return record
+            if self.clock() >= deadline:
+                raise BrowserUiError(
+                    "Telegram Web did not show the sent message; the send may "
+                    "have failed or the chat is still loading"
+                )
+            await self.sleep(0.25)
+
+    async def _guard(self, label: str, operation: Awaitable[Any]) -> Any:
+        try:
+            return await operation
+        except (BrowserUiError, BrowserAuthError, BrowserChatMismatch):
+            await self.capture_failure_screenshot(label)
+            raise
+
+    async def send_text(
+        self,
+        text: str,
+        *,
+        reply_to: int | None = None,
+        parse_mode: str | None = None,
+        link_preview: bool | None = None,
+    ) -> MessageRecord:
+        if not isinstance(text, str) or not text:
+            raise ValueError("text must be a non-empty string")
+        if parse_mode is not None:
+            raise ValueError(
+                "parse_mode is not supported by the browser transport"
+            )
+        if link_preview is not None:
+            raise ValueError(
+                "link_preview is not supported by the browser transport"
+            )
+        return await self._guard(
+            "send-text",
+            self._send_text_impl(text, reply_to=reply_to),
+        )
+
+    async def _send_text_impl(
+        self, text: str, *, reply_to: int | None
+    ) -> MessageRecord:
+        baseline = self._max_id(await self.get_messages(limit=50))
+        if reply_to is not None:
+            await self.page.start_reply(reply_to)
+        await self.page.send_text(text)
+        return await self._await_new_out(baseline, text=text)
+
+    async def send_photo(
+        self,
+        photo: str | Path,
+        *,
+        caption: str | None = None,
+        reply_to: int | None = None,
+    ) -> MessageRecord:
+        return await self._guard(
+            "send-photo",
+            self._send_files_impl([photo], caption=caption, reply_to=reply_to),
+        )
+
+    async def _send_files_impl(
+        self,
+        files: Sequence[str | Path],
+        *,
+        caption: str | None,
+        reply_to: int | None,
+    ) -> MessageRecord:
+        paths = [_require_file(path) for path in files]
+        baseline = self._max_id(await self.get_messages(limit=50))
+        if reply_to is not None:
+            await self.page.start_reply(reply_to)
+        await self.page.send_files(paths, caption=caption)
+        return await self._await_new_out(baseline)
+
+    async def send_album(
+        self,
+        files: list[str | Path] | tuple[str | Path, ...],
+        *,
+        caption: str | None = None,
+        reply_to: int | None = None,
+    ) -> list[MessageRecord]:
+        if not isinstance(files, (list, tuple)):
+            raise ValueError("album files must be a list")
+        if not 2 <= len(files) <= 10:
+            raise ValueError("a Telegram album needs 2..10 files")
+        first = await self._guard(
+            "send-album",
+            self._send_files_impl(files, caption=caption, reply_to=reply_to),
+        )
+        # Return the contiguous own group that starts at the first new message
+        # instead of every later message (a fast bot reply must not be counted
+        # as an album item).
+        records = await self.get_messages(limit=50)
+        group: list[MessageRecord] = []
+        for record in sorted(
+            records, key=lambda item: item.message_id or 0
+        ):
+            if (record.message_id or 0) < (first.message_id or 0):
+                continue
+            if not self._is_own(record):
+                break
+            group.append(record)
+        return group or [first]
+
+    async def send_video(self, *args: Any, **kwargs: Any) -> MessageRecord:
+        raise BrowserUiError(
+            "video uploads are not implemented for the browser transport; "
+            "use the telethon transport"
+        )
+
+    async def send_document(self, *args: Any, **kwargs: Any) -> MessageRecord:
+        raise BrowserUiError(
+            "document uploads are not implemented for the browser transport; "
+            "use the telethon transport"
+        )
+
+    async def send_voice(self, *args: Any, **kwargs: Any) -> MessageRecord:
+        raise BrowserUiError(
+            "voice uploads are not implemented for the browser transport; "
+            "use the telethon transport"
+        )
+
+    async def reply_to(
+        self,
+        message_id: int,
+        *,
+        text: str | None = None,
+        photo: str | Path | None = None,
+        video: str | Path | None = None,
+        document: str | Path | None = None,
+        voice: str | Path | None = None,
+        file: str | Path | None = None,
+        caption: str | None = None,
+        parse_mode: str | None = None,
+        link_preview: bool | None = None,
+    ) -> MessageRecord:
+        if int(message_id) <= 0:
+            raise ValueError("message id must be positive")
+        media = [
+            ("photo", photo),
+            ("video", video),
+            ("document", document),
+            ("voice", voice),
+            ("file", file),
+        ]
+        provided = [(kind, value) for kind, value in media if value is not None]
+        if len(provided) > 1:
+            raise ValueError("reply_to accepts at most one media payload")
+        if provided:
+            kind, value = provided[0]
+            if kind != "photo":
+                raise BrowserUiError(
+                    f"the browser transport does not send {kind} replies"
+                )
+            if text is not None and caption is not None:
+                raise ValueError("use text or caption, not both, for media replies")
+            return await self.send_photo(
+                value,
+                caption=caption if caption is not None else text,
+                reply_to=message_id,
+            )
+        if text is None:
+            raise ValueError("reply_to needs text or a media payload")
+        return await self.send_text(
+            text,
+            reply_to=message_id,
+            parse_mode=parse_mode,
+            link_preview=link_preview,
+        )
+
+    async def edit_message(self, *args: Any, **kwargs: Any) -> MessageRecord:
+        raise BrowserUiError(
+            "editing messages is not implemented for the browser transport; "
+            "use the telethon transport"
+        )
+
+    async def vote_poll(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise BrowserUiError(
+            "poll voting is not implemented for the browser transport; use "
+            "the telethon transport"
+        )
+
+    async def click_inline_button(
+        self,
+        message_id: int,
+        button_index: int = 0,
+    ) -> dict[str, Any]:
+        if isinstance(button_index, bool) or not isinstance(button_index, int):
+            raise ScenarioError("button index must be a non-negative integer")
+        if button_index < 0:
+            raise ScenarioError("button index must be a non-negative integer")
+        record = await self.get_message(message_id)
+        if record is None:
+            raise ScenarioError("message not found for inline button click")
+        raw = record.raw if isinstance(record.raw, dict) else {}
+        total = int(raw.get("buttons") or 0)
+        if total == 0:
+            raise ScenarioError("message has no inline buttons")
+        if button_index >= total:
+            raise ScenarioError(
+                f"button index {button_index} is out of range: message has "
+                f"{total} button(s)"
+            )
+        await self._guard(
+            "click-inline",
+            self.page.click_inline_button(int(message_id), button_index),
+        )
+        return {
+            "message_id": int(message_id),
+            "button_index": button_index,
+            "clicked": True,
+        }
+
+    async def wait_for_message(
+        self,
+        *,
+        predicate: Callable[[MessageRecord], bool | Awaitable[bool]] | None = None,
+        query: str | None = None,
+        timeout: float = 30.0,
+        poll_interval: float = 1.0,
+        limit: int = 50,
+        since_id: int | None = None,
+        from_self: bool | None = None,
+    ) -> MessageRecord:
+        if timeout < 0:
+            raise ValueError("timeout must be >= 0")
+        if poll_interval <= 0:
+            raise ValueError("poll_interval must be > 0")
+        deadline = self.clock() + timeout
+        while True:
+            records = await self.get_messages(limit=limit)
+            for record in reversed(records):
+                if since_id is not None and (record.message_id or 0) <= since_id:
+                    continue
+                if from_self is not None and self._is_own(record) != from_self:
+                    continue
+                if query is not None:
+                    if query.casefold() not in (record.text or "").casefold():
+                        continue
+                if predicate is not None:
+                    matched = predicate(record)
+                    if inspect.isawaitable(matched):
+                        matched = await matched
+                    if not matched:
+                        continue
+                return record
+            remaining = deadline - self.clock()
+            if remaining <= 0:
+                raise WaitTimeout(f"no matching message within {timeout:.1f}s")
+            await self.sleep(min(poll_interval, remaining))
+
+    async def delete_own_messages(
+        self,
+        message_ids: list[int] | tuple[int, ...],
+        *,
+        revoke: bool = True,
+    ) -> list[int]:
+        """Delete own messages through the Telegram Web context menu.
+
+        ``revoke`` is accepted for interface parity with Telethon.  Telegram
+        Web decides "for everyone"/"for me" in its own confirmation dialog, so
+        the flag cannot be enforced from here; deletion is always limited to
+        outgoing bubbles.
+        """
+        ids = [int(message_id) for message_id in message_ids]
+        if not ids:
+            return []
+        records = await self.get_messages(ids=ids, limit=0)
+        by_id = {
+            record.message_id: record
+            for record in records
+            if record.message_id is not None
+        }
+        foreign = [
+            message_id for message_id in ids
+            if message_id in by_id and not self._is_own(by_id[message_id])
+        ]
+        if foreign:
+            raise ScenarioError(
+                "refusing to delete messages not sent by the test account"
+            )
+        to_delete = [message_id for message_id in ids if message_id in by_id]
+        if not to_delete:
+            return []
+        await self._guard("delete", self.page.delete_messages(to_delete))
+        return to_delete
+
+    async def delete_last_own(self, limit: int = 20) -> list[int]:
+        if limit <= 0:
+            raise ValueError("limit must be > 0")
+        records = await self.get_messages(limit=limit)
+        ids = [
+            record.message_id
+            for record in records
+            if record.message_id is not None and self._is_own(record)
+        ]
+        return await self.delete_own_messages(ids)
+
+
+async def open_browser_runner(
+    chat_id: int = TEST_CHAT_ID,
+    *,
+    cdp: str | None = None,
+    profile: str | os.PathLike[str] | None = None,
+    headless: bool | None = None,
+    timeout_ms: int = 15000,
+    screenshot_dir: str | os.PathLike[str] | None = None,
+) -> tuple[BrowserRunner, BrowserSession]:
+    """Open the browser transport and verify the canonical chat."""
+    assert_test_chat(chat_id)
+    target = resolve_browser_target(cdp=cdp, profile=profile)
+    session = BrowserSession(target, timeout_ms=timeout_ms, headless=headless)
+    try:
+        adapter = await session.open()
+        runner = BrowserRunner(adapter, chat_id, screenshot_dir=screenshot_dir)
+        await runner.open()
+        return runner, session
+    except BaseException:
+        await session.close()
+        raise
+
+
+async def check_browser_auth(
+    *,
+    cdp: str | None = None,
+    profile: str | os.PathLike[str] | None = None,
+    headless: bool | None = None,
+    timeout_ms: int = 15000,
+    chat_id: int = TEST_CHAT_ID,
+) -> dict[str, Any]:
+    """Report ``authenticated``/``login_required``/``server_revoked`` safely."""
+    assert_test_chat(chat_id)
+    target = resolve_browser_target(cdp=cdp, profile=profile)
+    session = BrowserSession(target, timeout_ms=timeout_ms, headless=headless)
+    try:
+        adapter = await session.open()
+        await adapter.open_chat(chat_id)
+        # Telegram Web renders the auth shell asynchronously; poll briefly so a
+        # slow load is not misreported as an unrecognized page.
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + max(1.0, timeout_ms / 1000.0)
+        state: PageState = await adapter.snapshot()
+        report = classify_auth(state)
+        while report.state == browser_auth.UNKNOWN and loop.time() < deadline:
+            await asyncio.sleep(0.5)
+            state = await adapter.snapshot()
+            report = classify_auth(state)
+        result = report.as_dict()
+        result["transport"] = "browser"
+        result["mode"] = target.mode
+        # The title itself can belong to an unrelated chat; report only whether
+        # it is the canonical one.
+        result["chat_title_matches"] = state.chat_title == TEST_CHAT_TITLE
+        result["note"] = (
+            "profile_persistence=fresh with a login screen means a new empty "
+            "context, not a revoked account; only explicit auth-key/session "
+            "markers are reported as server_revoked"
+        )
+        return result
+    finally:
+        await session.close()

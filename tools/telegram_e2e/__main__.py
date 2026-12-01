@@ -21,9 +21,20 @@ import asyncio
 import json
 import os
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
+from tools.telegram_e2e.browser import (
+    PROFILE_ENV,
+    BrowserRunner,
+    BrowserSession,
+    check_browser_auth,
+    open_browser_runner,
+    resolve_browser_profile_dir,
+    resolve_browser_target,
+)
 from tools.telegram_e2e.client import (
     connect_client,
     parse_proxy,
@@ -36,8 +47,20 @@ from tools.telegram_e2e.runner import (
     run_scenario_spec,
 )
 from tools.telegram_e2e.safety import TEST_CHAT_ID, assert_test_chat
+from tools.telegram_e2e.transport import (
+    DEFAULT_PROBE_TIMEOUT,
+    TRANSPORTS,
+    normalize_transport,
+    open_transport,
+)
 
 _MEDIA_ACTIONS = ("photo", "video", "document", "voice")
+_BROWSER_EXIT_CODES = {
+    "authenticated": 0,
+    "login_required": 3,
+    "server_revoked": 4,
+    "unknown": 5,
+}
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -55,10 +78,35 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="optional MTProto proxy URL")
     parser.add_argument("--max-flood-retries", type=int, default=2)
     parser.add_argument("--max-flood-wait", type=float, default=60.0)
+    parser.add_argument(
+        "--transport", default="auto", choices=TRANSPORTS,
+        help="telethon, browser, or auto (telethon preferred when usable)",
+    )
+    parser.add_argument(
+        "--cdp", default=None,
+        help="attach to a running browser over CDP (or TELEGRAM_E2E_CDP)",
+    )
+    parser.add_argument(
+        "--browser-profile", default=None,
+        help="dedicated persistent profile (or TELEGRAM_E2E_BROWSER_PROFILE)",
+    )
+    parser.add_argument(
+        "--browser-headless", action="store_true", default=None,
+        help="launch the dedicated profile headless (login must already exist)",
+    )
+    parser.add_argument(
+        "--telethon-probe-timeout", type=float,
+        default=DEFAULT_PROBE_TIMEOUT,
+        help="bounded Telethon probe for --transport auto; <=0 disables it",
+    )
 
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("whoami", help="show the authorized test account")
+    sub.add_parser(
+        "browser-check",
+        help="report authenticated / login_required / server_revoked",
+    )
 
     send = sub.add_parser("send", help="send a text or media message")
     payload = send.add_mutually_exclusive_group(required=True)
@@ -151,11 +199,28 @@ def _load_spec(args: argparse.Namespace) -> dict[str, Any]:
     return spec
 
 
+def _transport_plan(args: argparse.Namespace) -> dict[str, Any]:
+    """Describe the transport without opening anything (safe for --dry-run)."""
+    requested = normalize_transport(getattr(args, "transport", None))
+    plan: dict[str, Any] = {"requested": requested}
+    if requested in {"telethon", "auto"}:
+        plan["preferred"] = "telethon"
+    if requested in {"browser", "auto"}:
+        target = resolve_browser_target(
+            cdp=getattr(args, "cdp", None),
+            profile=getattr(args, "browser_profile", None),
+        )
+        plan["browser"] = target.as_dict()
+        plan["fallback"] = "browser"
+    return plan
+
+
 def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
     result: dict[str, Any] = {
         "dry_run": True,
         "command": args.command,
         "chat_id": chat_id,
+        "transport_plan": _transport_plan(args),
     }
     if args.command in {"send", "reply"}:
         payload = _payload_from_args(args)
@@ -184,6 +249,10 @@ def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
         result["steps"] = [step.name for step in parsed.steps]
     elif args.command == "whoami":
         result["note"] = "would connect and read the authorized account"
+    elif args.command == "browser-check":
+        result["note"] = (
+            "would open the browser transport and report the auth state"
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     return 0
 
@@ -259,21 +328,79 @@ async def _dispatch(args: argparse.Namespace, runner: TelegramRunner) -> Any:
     raise ValueError(f"unknown command: {args.command}")
 
 
+@dataclass
+class _BrowserHandle:
+    runner: BrowserRunner
+    session: BrowserSession
+
+
+async def _open_telethon(args: argparse.Namespace) -> TelegramRunner:
+    client = await connect_client(
+        session_path=args.session, proxy=args.proxy
+    )
+    return TelegramRunner(
+        client,
+        assert_test_chat(
+            args.chat_id if args.chat_id is not None else TEST_CHAT_ID
+        ),
+        max_flood_retries=args.max_flood_retries,
+        max_flood_wait_seconds=args.max_flood_wait,
+    )
+
+
+async def _open_browser(args: argparse.Namespace) -> _BrowserHandle:
+    runner, session = await open_browser_runner(
+        assert_test_chat(
+            args.chat_id if args.chat_id is not None else TEST_CHAT_ID
+        ),
+        cdp=args.cdp,
+        profile=args.browser_profile,
+        headless=args.browser_headless,
+    )
+    return _BrowserHandle(runner=runner, session=session)
+
+
+async def _close_opened(opened: Any) -> None:
+    handle = opened.handle
+    if isinstance(handle, _BrowserHandle):
+        await handle.session.close()
+        return
+    await safe_disconnect(getattr(handle, "client", handle))
+
+
+async def _run_browser_check(args: argparse.Namespace) -> int:
+    report = await check_browser_auth(
+        cdp=args.cdp,
+        profile=args.browser_profile,
+        headless=args.browser_headless,
+    )
+    print(
+        _redact(
+            json.dumps(report, ensure_ascii=False, indent=2, default=str),
+            args,
+        )
+    )
+    return _BROWSER_EXIT_CODES.get(str(report.get("state")), 5)
+
+
 async def _run(args: argparse.Namespace) -> int:
     chat_id = assert_test_chat(
         args.chat_id if args.chat_id is not None else TEST_CHAT_ID
     )
     if args.dry_run:
         return _dry_run(args, chat_id)
+    if args.command == "browser-check":
+        return await _run_browser_check(args)
 
-    client = await connect_client(session_path=args.session, proxy=args.proxy)
+    opened = await open_transport(
+        args.transport,
+        open_telethon=lambda: _open_telethon(args),
+        open_browser=lambda: _open_browser(args),
+        probe_timeout=args.telethon_probe_timeout,
+    )
+    handle = opened.handle
+    runner = handle.runner if isinstance(handle, _BrowserHandle) else handle
     try:
-        runner = TelegramRunner(
-            client,
-            chat_id,
-            max_flood_retries=args.max_flood_retries,
-            max_flood_wait_seconds=args.max_flood_wait,
-        )
         result = await _dispatch(args, runner)
         print(
             _redact(
@@ -286,8 +413,14 @@ async def _run(args: argparse.Namespace) -> int:
         if isinstance(result, dict) and result.get("ok") is False:
             return 1
         return 0
+    except Exception:
+        if isinstance(runner, BrowserRunner):
+            screenshot = await runner.capture_failure_screenshot("cli-failure")
+            if screenshot:
+                print(f"screenshot: {screenshot}", file=sys.stderr)
+        raise
     finally:
-        await safe_disconnect(client)
+        await _close_opened(opened)
 
 
 def _redact(text: str, args: argparse.Namespace | None = None) -> str:
@@ -314,6 +447,32 @@ def _redact(text: str, args: argparse.Namespace | None = None) -> str:
     try:
         session = str(resolve_session_path())
         secrets.extend([session, session + ".session"])
+    except Exception:
+        pass
+    # Browser transport locations can identify the account/profile; redact the
+    # CDP endpoint (and any embedded credentials) and the profile directory.
+    cdp = getattr(args, "cdp", None) if args is not None else None
+    if not cdp:
+        cdp = os.getenv("TELEGRAM_E2E_CDP")
+    if cdp:
+        cdp_text = str(cdp)
+        secrets.append(cdp_text)
+        try:
+            parts = urlsplit(cdp_text)
+            for value in (parts.username, parts.password):
+                if value:
+                    secrets.append(unquote(value))
+        except Exception:
+            pass
+    profile = getattr(args, "browser_profile", None) if args is not None else None
+    env_profile = os.getenv(PROFILE_ENV)
+    if profile:
+        secrets.append(str(profile))
+    if env_profile:
+        secrets.append(str(env_profile))
+    try:
+        if profile or not cdp:
+            secrets.append(str(resolve_browser_profile_dir(profile)))
     except Exception:
         pass
     # Replace the longest secret first so a full proxy URL is redacted

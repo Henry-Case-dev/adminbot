@@ -45,3 +45,32 @@ class ScenarioError(TelegramE2EError):
 
 class ChecksUnavailable(TelegramE2EError):
     """Read-only Adminbot correlation data is not available."""
+
+
+class TransportUnavailable(TelegramE2EError):
+    """Neither transport could be opened; the message names the reasons only."""
+
+
+class BrowserUnavailable(TelegramE2EError):
+    """Playwright is missing, the CDP endpoint is unusable, or the browser
+    could not be launched without losing the authenticated profile."""
+
+
+class BrowserAuthError(TelegramE2EError):
+    """The Telegram Web page is not usable by an authorized account."""
+
+
+class BrowserLoginRequired(BrowserAuthError):
+    """Telegram Web shows a login/QR state and needs an interactive sign-in."""
+
+
+class BrowserSessionRevoked(BrowserAuthError):
+    """Telegram Web reported an explicit revoked/unregistered session."""
+
+
+class BrowserChatMismatch(SafetyError):
+    """The open Telegram Web chat is not the canonical test chat."""
+
+
+class BrowserUiError(TelegramE2EError):
+    """The expected Telegram Web control was absent (fail-closed, no guessing)."""

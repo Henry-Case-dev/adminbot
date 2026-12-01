@@ -1,18 +1,42 @@
 ---
 name: adminbot-telegram-e2e
-description: Permanent MTProto/Telethon E2E runner for Adminbot's canonical test chat «Тестовая» — send/reply/edit/click/vote/wait/cleanup primitives, safety guard, declarative scenarios, read-only DB correlation.
+description: Permanent Telegram E2E runner for Adminbot's canonical test chat «Тестовая» — Telethon over MTProto plus a browser transport (CDP attach or durable authenticated Telegram Web profile); send/reply/click/wait/cleanup primitives, safety guard, declarative scenarios, auth diagnostics, read-only DB correlation.
 ---
 
 # Adminbot Telegram E2E
 
 Use this skill when a change needs a **real Telegram chat** interaction that
-cannot be proven by unit/integration tests: text/photo/album/video/document/
-voice delivery, replies to a specific message, message edits, inline-button
-presses, native poll votes, asynchronous bot replies, and correlation with
-Adminbot's own durable records.
+cannot be proven by unit/integration tests: text/photo/album delivery, replies
+to a specific message, inline-button presses, asynchronous bot replies, and
+correlation with Adminbot's own durable records.
 
 This is permanent infrastructure, not a one-off script. Do not build a second
 dev harness or an always-on LLM tester.
+
+## Two transports, one CLI
+
+`tools/telegram_e2e/` has one primitive surface and two executors:
+
+| transport | path | when |
+|---|---|---|
+| `telethon` | MTProto + dedicated session file | preferred whenever installed, reachable and authorized |
+| `browser` | Telegram Web in an authenticated browser | full fallback when MTProto is unreachable |
+| `auto` (default) | telethon probe → browser | Telethon wins when usable; otherwise the browser |
+
+The runner must **not** declare an external blocker while an authenticated
+browser session exists. A logged-out Playwright/Brave profile says nothing
+about the owner's embedded-browser session: different profile, different
+cookies.
+
+```powershell
+python -m tools.telegram_e2e --transport auto whoami
+python -m tools.telegram_e2e --transport browser --cdp http://127.0.0.1:9222 send --text "hello"
+python -m tools.telegram_e2e --transport browser browser-check
+```
+
+`browser` and `telethon` never fall back silently. Only `auto` chooses; an
+explicit transport that cannot open fails with its own typed error.
+
 
 ## Required environment
 
@@ -25,11 +49,15 @@ workspace:
 $toolVenv = Join-Path $env:USERPROFILE ".config\opencode\WorkspaceData\tool-venvs\telegram-e2e"
 python -m venv $toolVenv
 & "$toolVenv\Scripts\python.exe" -m pip install -r tools/telegram_e2e/requirements.txt
+# Only needed for the persistent-profile browser mode; CDP attach uses the
+# already-installed browser and needs no download.
+& "$toolVenv\Scripts\python.exe" -m playwright install chromium
 ```
 
 Run the harness with that interpreter, e.g.
 `& "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e whoami`.
-Never install Telethon, asyncpg or python-socks into the product `.venv`.
+Never install Telethon, Playwright, asyncpg or python-socks into the product
+`.venv`.
 
 Credentials reuse the project's existing names (never print them):
 
@@ -49,17 +77,59 @@ Optional MTProto proxy:
 - `ADMINBOT_TELEGRAM_PROXY=socks5://user:pass@host:port`
   (`socks4://` and `http://` are also accepted)
 
-## Network prerequisite (honest limitation)
+## Browser transport
 
-The current workstation cannot reach Telegram MTProto directly (six observed
-timeouts, no local proxy). The LightNight **Web** session is not a Telethon
-session. Therefore:
+Two browser modes, both preserving the authenticated Telegram Web session:
 
-- the harness is live-ready, but a live send needs a reachable MTProto path
-  (proxy or a host with MTProto access);
-- never fake a live send or present a mock as real E2E;
-- if MTProto is unreachable, record the exact blocked prerequisite and
-  continue independent work instead of asking the owner to test.
+1. **Attach over CDP** — `TELEGRAM_E2E_CDP` or `--cdp`, for example
+   `http://127.0.0.1:9222`. Playwright connects to the running browser and
+   reuses its existing context. It never creates a fresh context (that loses
+   cookies) and never closes the user's browser; closing the harness only
+   disconnects.
+2. **Dedicated persistent profile** — `launch_persistent_context` with a
+   profile outside the repository and outside temporary directories:
+   - default `~/.config/opencode/WorkspaceData/telegram-e2e/browser-profile`
+   - override `TELEGRAM_E2E_BROWSER_PROFILE`
+   - repo/temp paths are refused
+   - cookies **and localStorage and IndexedDB** survive restarts, so the
+     sign-in is durable
+
+Rules for the profile:
+
+- **Never reset, clear or delete it.** A wipe destroys the only durable
+  authenticated session and forces a new interactive QR login (owner action).
+- A logged-out **fresh/empty context** is not evidence of server-side
+  revocation. Only an explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED`
+  marker is reported as `server_revoked`.
+- `--browser-headless` is allowed for an already-authenticated profile; the
+  first interactive sign-in needs a visible window.
+- Do not copy the profile into the repo, an evidence bundle or a report.
+- The browser profile is not a Telethon session and cannot be converted into
+  one.
+
+## Authentication diagnostics
+
+```powershell
+python -m tools.telegram_e2e --transport browser browser-check
+```
+
+Reports one of:
+
+| state | meaning |
+|---|---|
+| `authenticated` | Telegram Web composer is visible |
+| `login_required` | QR/login form shown; `reason` distinguishes `fresh_context_login_required` (new empty context) from `persisted_profile_login_required` (populated profile without a session — suspicious, still not proof of revocation) |
+| `server_revoked` | explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED` marker in the page or console |
+
+The report contains booleans and fixed reason codes only: no cookies, storage
+values, tokens, phone numbers, session or profile paths. Exit codes:
+`0` authenticated, `3` login_required, `4` server_revoked, `5` unknown.
+
+Honest limit: the OpenCode embedded browser is a separate process. The
+harness cannot enumerate or attach to its profile without an explicit CDP
+endpoint; do not infer the embedded browser's login state from an unrelated
+Playwright/Brave run.
+
 
 ## Safety and chat identity
 
@@ -70,13 +140,18 @@ from config.test_environment import TEST_CHAT_ID
 ```
 
 `assert_test_chat()` runs before any external action and rejects foreign ids,
-the raw MTProto peer id and usernames. Do not hardcode the raw peer id in
-handlers. Do not send to owner chats or any other chat. Do not use production
-Adminbot admin rights, production bypasses or real Stars without separate
-permission. Financial scenarios belong in the official Telegram test
-environment; destructive fault injection belongs on an isolated stand.
+the raw MTProto peer id and usernames. The browser transport additionally
+opens the chat by `TEST_CHAT_ID` and verifies the visible chat title equals
+`TEST_CHAT_TITLE`; a mismatch raises `BrowserChatMismatch` before any send,
+click or delete. Do not hardcode the raw peer id in handlers. Do not send to
+owner chats or any other chat. Do not use production Adminbot admin rights,
+production bypasses or real Stars without separate permission. Financial
+scenarios belong in the official Telegram test environment; destructive fault
+injection belongs on an isolated stand.
 
 ## Primitives
+
+Telethon (`telethon` transport):
 
 ```python
 from tools.telegram_e2e.runner import TelegramRunner
@@ -98,28 +173,48 @@ await runner.delete_own_messages([record.message_id])
 await runner.delete_last_own(limit=10)
 ```
 
+Browser (`browser` transport, `BrowserRunner`):
+
+| primitive | browser |
+|---|---|
+| `send_text`, `send_photo`, `send_album` (2..10) | yes |
+| `reply_to` (text/photo) | yes |
+| `wait_for_message`, `get_messages`, `get_message` | yes (DOM) |
+| `click_inline_button` | yes |
+| `delete_own_messages`, `delete_last_own` | yes (own bubbles only) |
+| `edit_message`, `vote_poll`, video/document/voice | no — raises `BrowserUiError` |
+
 All primitives return compact `MessageRecord` / dict data (message id, date,
 media kind, text, sender/chat id). `raw` is kept for follow-up operations but
 is excluded from `repr` and `as_dict`, so ordinary logs do not contain full
 payloads. `delete_own_messages` refuses to delete messages not sent by the
-test account.
+test account. In the browser transport `sender_id` is `None` because Telegram
+Web does not expose the account id in the DOM; own messages are identified by
+the outgoing bubble flag, and deletion of a foreign bubble is refused.
+
+A missing DOM control is a loud `BrowserUiError`, never a guess; the harness
+captures a screenshot outside the repository on failure.
 
 ## CLI
 
 ```powershell
 python -m tools.telegram_e2e whoami
+python -m tools.telegram_e2e --transport browser browser-check
 python -m tools.telegram_e2e send --text "hello"
+python -m tools.telegram_e2e --transport browser --cdp http://127.0.0.1:9222 send --text "hello"
 python -m tools.telegram_e2e send --photo a.jpg --caption "photo"
 python -m tools.telegram_e2e send --album a.jpg b.jpg --caption "album"
 python -m tools.telegram_e2e reply --message-id 123 --text "reply"
 python -m tools.telegram_e2e wait --query "answer" --timeout 120
 python -m tools.telegram_e2e cleanup --last 10
 python -m tools.telegram_e2e scenario --file scenario.json
-python -m tools.telegram_e2e --dry-run send --text "validated only"
+python -m tools.telegram_e2e --dry-run --transport browser send --text "validated only"
 ```
 
-`--dry-run` validates the canonical chat id and payload without connecting or
-sending. The CLI never prints the API hash or session path.
+`--dry-run` validates the canonical chat id, payload and transport plan
+(including profile-path rules) without connecting, launching or sending. The
+CLI never prints the API hash, session path, CDP endpoint, profile path or
+browser storage.
 
 ## Declarative scenarios
 
@@ -162,18 +257,27 @@ Allowed actions: `send_text`, `send_photo`, `send_album`, `send_video`,
 `click_inline_button`, `vote_poll`, `wait_for_message`, `get_messages`,
 `delete_own_messages`.
 
+With `--transport browser`, steps that use `edit_message`, `vote_poll`,
+`send_video`, `send_document` or `send_voice` fail with `BrowserUiError`;
+keep those scenarios on Telethon, or use a text/photo-only scenario in the
+browser.
+
 ## Real vs integration vs mock
 
-- **Real Telegram E2E**: Telethon over MTProto to `TEST_CHAT_ID`, real bot
-  responses, real media and real message ids. Required when the contract is a
-  Telegram interaction.
+- **Real Telegram E2E**: Telethon over MTProto **or** Telegram Web driven in
+  the authenticated browser transport, both targeting `TEST_CHAT_ID`, with
+  real bot responses, real media and real server message ids. Required when
+  the contract is a Telegram interaction. The browser is a real executor, not
+  a mock; its limitation is DOM-level (no edit/poll/video/document/voice) and
+  localized selectors.
 - **Integration test**: project code with a fake Bot API/DB, no network. Good
   for logic, routing, persistence and error paths.
 - **Unit/mock test**: pure functions and fakes. Good for parsing, budgets,
   policy, formatting.
 
 Do not substitute a mock for a required real Telegram contract. Do not claim a
-live send succeeded when only a dry-run or mock ran.
+live send succeeded when only a dry-run or mock ran. A green test suite with a
+fake page is not evidence that a live browser send worked.
 
 ## Correlation with Adminbot records
 
@@ -201,8 +305,13 @@ them.
 - **Revoked session**: `AuthKeyUnregisteredError`/`SessionRevokedError` become
   typed `SessionRevoked`. Re-authorize the dedicated test account safely; do
   not terminate other sessions or change security settings.
+- **Browser auth**: `BrowserLoginRequired` / `BrowserSessionRevoked` /
+  `BrowserUiError` are distinct. A QR screen is not assumed to be a revoked
+  account; `browser-check` reports the honest state and whether the context
+  looked fresh or persisted.
 - **Cleanup**: delete only messages created by the test account. Do not remove
-  owner history or unrelated test artifacts.
+  owner history or unrelated test artifacts, and never clear the browser
+  profile.
 
 ## No owner QA
 

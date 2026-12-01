@@ -5,3 +5,6 @@ telethon>=1.36,<2
 python-socks[asyncio]>=2.4
 # Optional read-only correlation helper for the PG worker_budget table.
 asyncpg>=0.29,<1
+# Browser transport (CDP attach / persistent authenticated Telegram Web
+# profile). Tool-only: never installed into the product venv.
+playwright>=1.40,<2
