@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T11:35:00Z",
+  "updated": "2026-12-03T11:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17179,7 +17179,8 @@
         "artifact": "plans/reports/release-2.58.292-review.md",
         "result": "Union proven both directions (15/21 hunks identical), deviations match the approved reviews, 121 target tests with 2 pre-existing, direct 461/7 and image 435/1 matching base, version 5/9 reverse-equal, no prompts/media/DDL/handlers/web, rollback bfea4f164. The EOF blank line is accepted to preserve blob equality."
       },
-      "assembly_result": "14 files; union built by 3-way merge with 163 and 91 changed lines summing both candidates; directional diffs reproduce 15/21 hunks identically; single-source files blob-identical; 121 target tests (2 pre-existing), direct 461/7 and image 435/1 matching base; one known blank line at EOF kept for blob equality."
+      "assembly_result": "14 files; union built by 3-way merge with 163 and 91 changed lines summing both candidates; directional diffs reproduce 15/21 hunks identically; single-source files blob-identical; 121 target tests (2 pre-existing), direct 461/7 and image 435/1 matching base; one known blank line at EOF kept for blob equality.",
+      "live_e2e": "Production reports 2.58.292 (public health 200). Orchestrator sent a photo + caption «Бот, отредактируй это изображение: сделай фон синим» in «Тестовая» at 07:39 through the authenticated embedded browser (upload via file-input stash + DataTransfer; the modal send button ignores JS clicks, the message went out after focusing the caption and pressing Enter). Awaiting the bot reply; earlier turns took up to ~7 minutes because of an L1 planner timeout, so the wait is bounded, not a hang judgement."
     }
   }
 }
