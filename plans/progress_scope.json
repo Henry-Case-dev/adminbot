@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T21:14:00Z",
+  "updated": "2026-12-03T21:24:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9539,13 +9539,18 @@
     {
       "id": "FIX-DEPLOY-IDENTITY-STALE-01",
       "title": "Диагностика деплоя не должна показывать identity verified при неизвестном deployed SHA",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "priority": "P2",
       "queue_position": 62,
       "blocked_by": [],
       "source_path": "plans/reports/source-reader-repo-resolution-review-r1.md",
       "evidence": "deploy_identity.collect_identity returns code=verified_deployed when deployed_sha is None on the stale path, so runtime_probes report status=OK/verified=True/healthy=True and diagnostic_collector reports service_identity=verified with deployed_sha=null and no manifest_stale fact. No false SHA or match claim; the claim is broader than proven.",
-      "scope": "introduce a distinct code for \"running checkout verified, deployed SHA unknown\" or pass manifest_stale/deployed_sha=None into diagnostics; diagnostics must not report verified/healthy when the SHA is unknown; tests for stale -> not verified and fresh equal SHA -> verified; keep the source-reader note honesty without regression."
+      "scope": "introduce a distinct code for \"running checkout verified, deployed SHA unknown\" or pass manifest_stale/deployed_sha=None into diagnostics; diagnostics must not report verified/healthy when the SHA is unknown; tests for stale -> not verified and fresh equal SHA -> verified; keep the source-reader note honesty without regression.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcc0bc3d9ffeenTgFxnI5DAjv0",
+        "scope": "distinct state for running-checkout-verified with unknown deployed SHA, diagnostics must not claim verified/healthy without a manifest match, manifest_stale surfaced in facts, N6 version-match note, N7 unknown root; base f4cda1d8c"
+      }
     }
   ],
   "owner_inputs": [
