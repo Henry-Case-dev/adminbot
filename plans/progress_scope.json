@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T05:55:00Z",
+  "updated": "2026-12-03T06:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -8748,7 +8748,7 @@
     {
       "id": "MODEL-ROUTING-UX-01",
       "title": "Срочная маршрутизация текстовых моделей, наследование и реконструкция страницы «Модели и подключения»",
-      "status": "DONE",
+      "status": "VERIFIED",
       "priority": "P0",
       "queue_position": 55,
       "blocked_by": [],
@@ -9131,12 +9131,13 @@
         "status": "CLOSED_BY_DELIVERY",
         "delivered_in": "2.58.280",
         "note": "All three audit gaps (9-task registry, 3 reserves, no arbitrary connections) are delivered in 2.58.280."
-      }
+      },
+      "registry_note_2026_12_03": "Normalized DONE -> VERIFIED: delivery, review and production evidence are unchanged; the row no longer carries a stale actionable verdict. Reporter previously flagged these closed rows as needing fixes because of the DONE status plus historical negative verdict text, not because of a product defect."
     },
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
@@ -9209,9 +9210,17 @@
       "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
       "assignment": {
         "role": "Builder",
-        "status": "RUNNING",
+        "status": "COMPLETED",
         "session": "ses_dcd7c128effenxu2WbvhBn6OGI",
-        "scope": "reproduce tool_not_active / unknown_tool_argument on bfea4f164, fix active-tool formation and inspect_runtime argument contract, SourceReader must run, RED/GREEN, ACL-denied preserved"
+        "result": "Announced-tool snapshot threaded through meta and resolved against the union with the live snapshot; inspect_runtime forwards non-control top-level args to the typed validator, still rejects forbidden keys; real ordinary request reaches SourceReader with a verified read-only result; 6 new tests, RED 5 failed on base; pre-existing failures unchanged."
+      },
+      "candidate": "d737782141d5d78cec0e10fe1a5d531cc1ce1953",
+      "tree": "666e15afbe9f06b482ad58d15075e002ee03a5b5",
+      "review": {
+        "role": "Reviewer",
+        "status": "RUNNING",
+        "session": "ses_dcd57c809ffesLwQJl9nahAAED",
+        "scope": "two snapshots root cause, argument contract, real SourceReader path, RED/GREEN, ACL not weakened"
       }
     },
     {
@@ -9248,12 +9257,20 @@
         "session": "ses_dcd772fa3ffeDts1TbPrG4tEdC",
         "scope": "browser transport (CDP attach + persistent profile outside repo), auth diagnostics distinguishing empty context vs server revocation, eval/primitives, skill and AGENTS rules; no secrets"
       },
-      "owner_correction_2026_12_03": "The authenticated Telegram Web session exists in the OpenCode embedded browser (tab #-1005778012842, composer present, no QR). Earlier agent runs used a different logged-out profile and wrongly reported an external blocker. Browser transport must become a first-class fallback of the permanent runner; the dedicated profile must persist cookies/localStorage/IndexedDB outside the repo and never be reset."
+      "owner_correction_2026_12_03": "The authenticated Telegram Web session exists in the OpenCode embedded browser (tab #-1005778012842, composer present, no QR). Earlier agent runs used a different logged-out profile and wrongly reported an external blocker. Browser transport must become a first-class fallback of the permanent runner; the dedicated profile must persist cookies/localStorage/IndexedDB outside the repo and never be reset.",
+      "browser_transport": {
+        "candidate": "23b3b99f54d6675d6415a0ac703a8c18a5154106",
+        "tree": "f8e34efa54c5f26b7613efffa0f368d0b183afa4",
+        "branch": "feat/telegram-e2e-browser-transport",
+        "base": "2993eb5b2 (master with the harness)",
+        "review_session": "ses_dcd57c808ffe5XEb7Rsi2l749v",
+        "result": "transport telethon|browser|auto; CDP attach and persistent profile outside repo (cookies+localStorage+IndexedDB, never cleared); canonical-chat guard, own-message deletion only; auth diagnostics authenticated/login_required/server_revoked with fresh vs persisted context; 51+34 tests. Live not verified: Playwright chromium and system Chrome both ERR_CONNECTION_TIMED_OUT to web.telegram.org from this host while curl works; the authenticated path is the OpenCode embedded browser profile."
+      }
     },
     {
       "id": "HOTFIX-MODEL-PROBE-01",
       "title": "Хотфикс: проверка подключений моделей, жизненный цикл LLM-клиента, реальные окна контекста и диагностика лага опыта",
-      "status": "DONE",
+      "status": "VERIFIED",
       "priority": "P0",
       "queue_position": 58,
       "blocked_by": [],
@@ -9323,12 +9340,13 @@
         "delivery_ref": "plans/reports/release-2.58.289-delivery.md",
         "result": "Probe accepts canonical model_slots references (service primary/reserve, direct/answers aliases, connection:<id>, per-task primary/reserve) with own-key-only credentials and honest errors; LLMClient pool lifecycle removes the closed-client RuntimeError (production journal 8 occurrences before, 0 after); real fallback service->answers legs observed; context windows provider-verified for nemotron :free 1,000,000/65,536.",
         "deferred_req_ids": []
-      }
+      },
+      "registry_note_2026_12_03": "Normalized DONE -> VERIFIED: delivery, review and production evidence are unchanged; the row no longer carries a stale actionable verdict. Reporter previously flagged these closed rows as needing fixes because of the DONE status plus historical negative verdict text, not because of a product defect."
     },
     {
       "id": "PROBE-REASONING-EMPTY-01",
       "title": "Хотфикс пробы: ложный empty_response на reasoning-модели служебного блока",
-      "status": "DONE",
+      "status": "VERIFIED",
       "priority": "P1",
       "queue_position": 59,
       "blocked_by": [],
@@ -9368,7 +9386,8 @@
         "delivery_ref": "plans/reports/release-2.58.290-delivery.md",
         "result": "Chat-probe budget 256 and honest reasoning_only status; production probe stable ok across six real clicks on main and reserve, no empty_response, no false green on a wrong key.",
         "deferred_req_ids": []
-      }
+      },
+      "registry_note_2026_12_03": "Normalized DONE -> VERIFIED: delivery, review and production evidence are unchanged; the row no longer carries a stale actionable verdict. Reporter previously flagged these closed rows as needing fixes because of the DONE status plus historical negative verdict text, not because of a product defect."
     },
     {
       "id": "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
@@ -9379,7 +9398,7 @@
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-03-telegram-web-session.md",
       "source_note": "Live E2E on 2.58.291: capability layer ready (image_edit=yes, max=3, refs=2), L1 planned edit_image, but derive_simple_steps has no image_edit branch, so the step silently disappears; no provider call, artifact or debit. The writer repeated a stale claim from chat history.",
-      "scope": "Add image_edit derivation that uses the existing edit_image dispatch path (one send, one reserve/commit, no duplicate debit); make any planned capability without a derivation emit an explicit limitation instead of vanishing; RED/GREEN tests. No capability-layer changes, no prompts/settings/DDL."
+      "scope": "Universal media resolution (incoming photo with caption, reply-photo, history image, prior artifact), image_edit derivation into the real dispatch, one send/reserve/commit, honest failure text without third-party substitution; RED/GREEN for all four forms."
     }
   ],
   "owner_inputs": [
@@ -15918,7 +15937,7 @@
   },
   "epic_living_personality": {
     "id": "EPIC-LIVING-PERSONALITY",
-    "status": "ACTIVE_AFTER_SECTION_0_DELIVERY",
+    "status": "ACTIVE_EXECUTION",
     "single_instance": true,
     "sources": [
       {
@@ -15951,7 +15970,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "ACTION-RUNTIME complete. Remaining epic scope: sections 1-16 not covered by LP-11/12 and ACTION-RUNTIME, plus the live Telegram evidence once the test-account session is restored.",
+    "next_slice": "EPIC-GRANT-01 (in progress) -> EPIC-DIRECTIVE-01 and EPIC-SHOP-01/EPIC-STARS-01 -> EPIC-MODERATION-01 / EPIC-AVATAR-01 -> sections 11-16 gap check and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ are paused in a safe state, not abandoned; no new epic.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -17083,6 +17102,22 @@
       "delivered_in": "2.58.291",
       "delivery_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6"
     },
-    "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session"
+    "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
+    "remaining_slices": {
+      "EPIC-GRANT-01": "IN_PROGRESS - server-side grant issuance/verification/revocation for moderation, paid_directive, identity_change, external_send; admin free path; emergency stop; migration. Session ses_dcd5b6622ffehI7jqcqM7C4nkc.",
+      "EPIC-SHOP-01": "NOT_STARTED - one catalog with five products, order lifecycle, price 0, free admin/testing, history and management; server contour first, then Mini App/Widget/message UI. Depends on EPIC-GRANT-01 for managed effects.",
+      "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
+      "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
+      "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
+      "EPIC-AVATAR-01": "NOT_STARTED - global avatar purchase with preview and the separate personality vote.",
+      "EPIC-SECTIONS-11-16": "GAP_CHECK_REQUIRED - thematic memory/analytics, test-chat rule (delivered as AGENTS rule + harness), final §15 acceptance matrix; verify against current_task.md 16021+ before declaring done."
+    },
+    "delivered_slices": {
+      "SECTION-0_MODEL-ROUTING": "2.58.280",
+      "LP-11-A/B/C": "2.58.281-2.58.283",
+      "LP-12-A/B/C": "2.58.284-2.58.285",
+      "ACTION-RUNTIME-C1..C6": "2.58.286-2.58.291",
+      "TEST-CHAT_RULE_AND_HARNESS": "master a7af62c2a + browser transport candidate"
+    }
   }
 }
