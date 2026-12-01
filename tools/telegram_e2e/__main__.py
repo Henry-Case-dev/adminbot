@@ -417,7 +417,8 @@ async def _run(args: argparse.Namespace) -> int:
         if isinstance(runner, BrowserRunner):
             screenshot = await runner.capture_failure_screenshot("cli-failure")
             if screenshot:
-                print(f"screenshot: {screenshot}", file=sys.stderr)
+                print(f"screenshot: {_redact(screenshot, args)}",
+                      file=sys.stderr)
         raise
     finally:
         await _close_opened(opened)

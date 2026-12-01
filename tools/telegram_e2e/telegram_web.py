@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
-from tools.telegram_e2e.browser_auth import PageState
+from tools.telegram_e2e.browser_auth import PROFILE_UNKNOWN, PageState
 from tools.telegram_e2e.errors import BrowserUiError, BrowserUnavailable
 
 WEB_ORIGIN = "https://web.telegram.org"
@@ -218,11 +218,15 @@ class TelegramWebPage:
         variant: str | None = None,
         timeout_ms: int = 15000,
         console_lines: Sequence[str] | None = None,
+        profile_persistence: str = PROFILE_UNKNOWN,
     ):
         self._page = page
         self._variant = variant or variant_from_url(getattr(page, "url", None))
         self._timeout_ms = int(timeout_ms)
         self._console_lines = console_lines if console_lines is not None else []
+        # Supplied by the session: "fresh"/"persisted" for our durable
+        # profile, "unknown" for a CDP-attached browser we do not own.
+        self._profile_persistence = profile_persistence
 
     @property
     def page(self) -> Any:
@@ -307,6 +311,7 @@ class TelegramWebPage:
             notices=tuple(notices),
             console_lines=tuple(self._console_lines),
             storage_present=storage_present,
+            profile_persistence=self._profile_persistence,
         )
 
     async def _chat_title(self) -> str | None:

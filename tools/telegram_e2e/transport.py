@@ -24,11 +24,39 @@ import asyncio
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
-from tools.telegram_e2e.errors import TransportUnavailable
+from tools.telegram_e2e.errors import (
+    CredentialsMissing,
+    FloodWaitExceeded,
+    NotAuthorized,
+    SafetyError,
+    ScenarioError,
+    SessionRevoked,
+    TelethonUnavailable,
+    TransportUnavailable,
+)
 
 TRANSPORTS: tuple[str, ...] = ("telethon", "browser", "auto")
 DEFAULT_TRANSPORT = "auto"
 DEFAULT_PROBE_TIMEOUT = 8.0
+
+# ``auto`` falls back only when Telethon cannot be used as a transport:
+# unreachable/timed out, not authorized, revoked, rate-limited, or the tool
+# dependency is missing.  Misconfiguration (credentials, safety, paths) is a
+# real error and must surface instead of being masked by a browser attempt.
+FALLBACK_ERRORS: tuple[type[BaseException], ...] = (
+    asyncio.TimeoutError,
+    OSError,
+    TelethonUnavailable,
+    NotAuthorized,
+    SessionRevoked,
+    FloodWaitExceeded,
+)
+NON_FALLBACK_ERRORS: tuple[type[BaseException], ...] = (
+    CredentialsMissing,
+    SafetyError,
+    ScenarioError,
+    ValueError,
+)
 
 # Opening a transport returns an opaque runner/client.  These aliases keep the
 # callable signatures readable without coupling to Telethon or Playwright.
@@ -81,6 +109,13 @@ def _error_name(exc: BaseException) -> str:
     return type(exc).__name__
 
 
+def should_fallback(exc: BaseException) -> bool:
+    """True only for transport/auth failures that justify the browser."""
+    if isinstance(exc, NON_FALLBACK_ERRORS):
+        return False
+    return isinstance(exc, FALLBACK_ERRORS)
+
+
 async def open_transport(
     requested: str | None,
     *,
@@ -131,8 +166,11 @@ async def open_transport(
         raise
     except BaseException as exc:  # noqa: BLE001 - classified below
         # ``KeyboardInterrupt``/``SystemExit`` are BaseExceptions too; only a
-        # deliberate TimeoutError and ordinary exceptions become a fallback.
+        # deliberate TimeoutError and transport/auth failures become a
+        # fallback.  Misconfiguration surfaces unchanged.
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            raise
+        if not should_fallback(exc):
             raise
         telethon_error = (
             "timeout" if isinstance(exc, asyncio.TimeoutError)

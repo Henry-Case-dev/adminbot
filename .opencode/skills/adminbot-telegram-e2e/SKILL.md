@@ -87,10 +87,12 @@ Two browser modes, both preserving the authenticated Telegram Web session:
    cookies) and never closes the user's browser; closing the harness only
    disconnects.
 2. **Dedicated persistent profile** — `launch_persistent_context` with a
-   profile outside the repository and outside temporary directories:
+   profile outside **any checkout or git worktree** of the repository and
+   outside temporary directories:
    - default `~/.config/opencode/WorkspaceData/telegram-e2e/browser-profile`
    - override `TELEGRAM_E2E_BROWSER_PROFILE`
-   - repo/temp paths are refused
+   - repo (including the main checkout when running from a worktree),
+     nested-repo and temp paths are refused
    - cookies **and localStorage and IndexedDB** survive restarts, so the
      sign-in is durable
 
@@ -99,8 +101,14 @@ Rules for the profile:
 - **Never reset, clear or delete it.** A wipe destroys the only durable
   authenticated session and forces a new interactive QR login (owner action).
 - A logged-out **fresh/empty context** is not evidence of server-side
-  revocation. Only an explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED`
-  marker is reported as `server_revoked`.
+  revocation. `fresh_context_login_required` vs
+  `persisted_profile_login_required` is decided by whether the durable profile
+  existed **before** the browser launched, not by `localStorage` emptiness: a
+  populated profile can lose its session and still have empty storage.
+- On CDP attach the profile is not ours, so `browser-check` reports the
+  generic `login_required` rather than claiming fresh/persisted.
+- Only an explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED` marker is
+  reported as `server_revoked`.
 - `--browser-headless` is allowed for an already-authenticated profile; the
   first interactive sign-in needs a visible window.
 - Do not copy the profile into the repo, an evidence bundle or a report.
@@ -118,7 +126,7 @@ Reports one of:
 | state | meaning |
 |---|---|
 | `authenticated` | Telegram Web composer is visible |
-| `login_required` | QR/login form shown; `reason` distinguishes `fresh_context_login_required` (new empty context) from `persisted_profile_login_required` (populated profile without a session — suspicious, still not proof of revocation) |
+| `login_required` | QR/login form shown; `reason` is `fresh_context_login_required` when the durable profile did not exist before launch, `persisted_profile_login_required` when a populated profile lost its session (suspicious, still not proof of revocation), and plain `login_required` for CDP attach where the profile is not ours (storage emptiness is never used to claim "fresh") |
 | `server_revoked` | explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED` marker in the page or console |
 
 The report contains booleans and fixed reason codes only: no cookies, storage

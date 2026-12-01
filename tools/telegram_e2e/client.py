@@ -22,6 +22,7 @@ from tools.telegram_e2e.errors import (
     SessionRevoked,
     TelethonUnavailable,
 )
+from tools.telegram_e2e.paths import is_inside_repository, repo_root
 
 T = TypeVar("T")
 
@@ -77,28 +78,15 @@ def _import_telethon():
     return telethon
 
 
-def repo_root() -> Path:
-    """Repository root (``tools/telegram_e2e/client.py`` -> repo)."""
-    return Path(__file__).resolve().parents[2]
-
-
-def _is_inside(path: Path, root: Path) -> bool:
-    try:
-        common = os.path.commonpath([
-            os.path.normcase(str(path.resolve())),
-            os.path.normcase(str(root.resolve())),
-        ])
-    except ValueError:
-        return False
-    return common == os.path.normcase(str(root.resolve()))
-
-
 def resolve_session_path(session_path: str | os.PathLike[str] | None = None) -> Path:
-    """Resolve the Telethon SQLite session path and keep it outside the repo.
+    """Resolve the Telethon SQLite session path and keep it outside repos.
 
     Priority: explicit argument -> ``ADMINBOT_TELEGRAM_SESSION`` -> the
     default ``~/.config/opencode/WorkspaceData/telegram-e2e/lightnight``.
     Telethon appends ``.session`` to the returned base path.
+
+    Any checkout or git worktree of the project is refused, not only the one
+    the harness runs from (the same guard protects the browser profile).
     """
     raw = session_path
     if raw is None or str(raw).strip() == "":
@@ -111,9 +99,10 @@ def resolve_session_path(session_path: str | os.PathLike[str] | None = None) -> 
         path = Path.cwd() / path
     path = path.resolve()
 
-    if _is_inside(path, repo_root()):
+    if is_inside_repository(path):
         raise SafetyError(
-            "refusing to store the Telegram E2E session inside the repository"
+            "refusing to store the Telegram E2E session inside a "
+            "repository, checkout or git worktree"
         )
     return path
 
@@ -324,6 +313,11 @@ async def connect_client(
             raise SessionRevoked(
                 "the Telegram E2E session is revoked or no longer authorized"
             ) from exc
+        raise
+    except BaseException:
+        # ``asyncio.wait_for`` cancels the bounded ``auto`` probe; the
+        # half-open client must still be disconnected.
+        await safe_disconnect(client)
         raise
 
 

@@ -25,7 +25,6 @@ from __future__ import annotations
 import asyncio
 import inspect
 import os
-import tempfile
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -41,7 +40,7 @@ from tools.telegram_e2e.browser_auth import (
     PageState,
     classify_auth,
 )
-from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
+from tools.telegram_e2e.client import DEFAULT_SESSION_DIR
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
     BrowserChatMismatch,
@@ -53,6 +52,11 @@ from tools.telegram_e2e.errors import (
     SafetyError,
     ScenarioError,
     WaitTimeout,
+)
+from tools.telegram_e2e.paths import (
+    is_inside,
+    is_inside_repository,
+    is_inside_temp,
 )
 from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE, assert_test_chat
@@ -93,25 +97,8 @@ class BrowserTarget:
 
 
 def _is_inside(path: Path, root: Path) -> bool:
-    try:
-        common = os.path.commonpath([
-            os.path.normcase(str(path.resolve())),
-            os.path.normcase(str(root.resolve())),
-        ])
-    except ValueError:
-        return False
-    return common == os.path.normcase(str(root.resolve()))
-
-
-def _temp_roots() -> list[Path]:
-    roots = [Path(tempfile.gettempdir())]
-    for name in ("TEMP", "TMP", "TMPDIR"):
-        value = os.getenv(name)
-        if value:
-            roots.append(Path(value))
-    if os.name == "posix":
-        roots.extend([Path("/tmp"), Path("/var/tmp")])
-    return roots
+    """Backward-compatible alias for the shared path guard."""
+    return is_inside(path, root)
 
 
 def resolve_browser_profile_dir(
@@ -120,9 +107,10 @@ def resolve_browser_profile_dir(
     """Resolve the dedicated persistent profile directory.
 
     Priority: explicit argument -> ``TELEGRAM_E2E_BROWSER_PROFILE`` -> the
-    default under the workflow workspace.  Paths inside the repository or a
-    temporary directory are refused, because a throw-away profile silently
-    loses the authenticated session on the next run.
+    default under the workflow workspace.  Paths inside the repository, any
+    checkout/worktree of it, or a temporary directory are refused, because a
+    throw-away profile silently loses the authenticated session on the next
+    run.
     """
     raw = explicit
     if raw is None or str(raw).strip() == "":
@@ -135,21 +123,16 @@ def resolve_browser_profile_dir(
         path = Path.cwd() / path
     path = path.resolve()
 
-    if _is_inside(path, repo_root()):
+    if is_inside_repository(path):
         raise SafetyError(
-            "refusing to keep the Telegram E2E browser profile inside the "
-            "repository"
+            "refusing to keep the Telegram E2E browser profile inside a "
+            "repository, checkout or git worktree"
         )
-    for root in _temp_roots():
-        try:
-            resolved_root = root.resolve()
-        except OSError:
-            continue
-        if _is_inside(path, resolved_root):
-            raise SafetyError(
-                "refusing to keep the Telegram E2E browser profile in a "
-                "temporary directory"
-            )
+    if is_inside_temp(path):
+        raise SafetyError(
+            "refusing to keep the Telegram E2E browser profile in a "
+            "temporary directory"
+        )
     if path.exists() and not path.is_dir():
         raise SafetyError(
             "the Telegram E2E browser profile path exists and is not a "
@@ -261,6 +244,14 @@ class BrowserSession:
         self._owned_context = False
         self._owned_page = False
         self._console_lines: list[str] = []
+        # Captured before the launch: launching writes browser files, so a
+        # post-launch directory read would always look "persisted" and could
+        # never report a genuinely new context.
+        self.persistence = (
+            profile_persistence(target.profile_dir)
+            if target.mode == MODE_PERSISTENT
+            else browser_auth.PROFILE_UNKNOWN
+        )
         self.adapter: TelegramWebPage | None = None
 
     async def __aenter__(self) -> "BrowserSession":
@@ -304,6 +295,7 @@ class BrowserSession:
             variant=variant_from_url(getattr(page, "url", None)),
             timeout_ms=self.timeout_ms,
             console_lines=self._console_lines,
+            profile_persistence=self.persistence,
         )
         return self.adapter
 
@@ -450,6 +442,7 @@ class BrowserRunner:
         screenshot_dir: str | os.PathLike[str] | None = None,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+        recheck_chat: bool = False,
     ):
         # Safety runs before the adapter can be touched.
         self.chat_id = assert_test_chat(chat_id)
@@ -461,6 +454,9 @@ class BrowserRunner:
             if screenshot_dir is not None
             else DEFAULT_SCREENSHOT_DIR
         )
+        # A CDP-attached browser is shared with the owner: the tab can be
+        # navigated after open(), so mutating actions re-verify the chat.
+        self.recheck_chat = bool(recheck_chat)
         self.authentication: BrowserAuthReport | None = None
         self.chat_title: str | None = None
         self.last_screenshot: str | None = None
@@ -511,6 +507,20 @@ class BrowserRunner:
                 return title
         return None
 
+    async def _preflight(self) -> None:
+        """Re-verify auth and the canonical chat before a mutating action."""
+        if not self.recheck_chat:
+            return
+        state = await self.page.snapshot()
+        report = classify_auth(state)
+        require_authenticated(report)
+        title = (state.chat_title or "").strip().splitlines()
+        if not title or title[0].strip() != TEST_CHAT_TITLE:
+            raise BrowserChatMismatch(
+                "the open chat changed after open(); refusing to act on a "
+                "non-canonical chat"
+            )
+
     async def whoami(self) -> BrowserIdentity:
         if self.authentication is None:
             raise NotAuthorized("browser transport is not opened")
@@ -524,10 +534,17 @@ class BrowserRunner:
         )
 
     async def capture_failure_screenshot(self, label: str) -> str | None:
-        """Best-effort screenshot outside the repository; never raises."""
+        """Best-effort screenshot outside the repository; never raises.
+
+        A login/QR page can itself be a credential, so screenshots are only
+        taken for an already-authenticated session.
+        """
+        authentication = self.authentication
+        if authentication is None or authentication.state != AUTHENTICATED:
+            return None
         try:
             directory = self._screenshot_dir
-            if _is_inside(directory, repo_root()):
+            if is_inside_repository(directory):
                 return None
             directory.mkdir(parents=True, exist_ok=True)
             safe_label = "".join(
@@ -655,6 +672,7 @@ class BrowserRunner:
     async def _send_text_impl(
         self, text: str, *, reply_to: int | None
     ) -> MessageRecord:
+        await self._preflight()
         baseline = self._max_id(await self.get_messages(limit=50))
         if reply_to is not None:
             await self.page.start_reply(reply_to)
@@ -681,6 +699,7 @@ class BrowserRunner:
         reply_to: int | None,
     ) -> MessageRecord:
         paths = [_require_file(path) for path in files]
+        await self._preflight()
         baseline = self._max_id(await self.get_messages(limit=50))
         if reply_to is not None:
             await self.page.start_reply(reply_to)
@@ -816,6 +835,7 @@ class BrowserRunner:
                 f"button index {button_index} is out of range: message has "
                 f"{total} button(s)"
             )
+        await self._preflight()
         await self._guard(
             "click-inline",
             self.page.click_inline_button(int(message_id), button_index),
@@ -880,6 +900,7 @@ class BrowserRunner:
         ids = [int(message_id) for message_id in message_ids]
         if not ids:
             return []
+        await self._preflight()
         records = await self.get_messages(ids=ids, limit=0)
         by_id = {
             record.message_id: record
@@ -927,7 +948,13 @@ async def open_browser_runner(
     session = BrowserSession(target, timeout_ms=timeout_ms, headless=headless)
     try:
         adapter = await session.open()
-        runner = BrowserRunner(adapter, chat_id, screenshot_dir=screenshot_dir)
+        runner = BrowserRunner(
+            adapter,
+            chat_id,
+            screenshot_dir=screenshot_dir,
+            # In CDP mode the tab is the owner's: re-verify before mutating.
+            recheck_chat=(target.mode == MODE_CDP),
+        )
         await runner.open()
         return runner, session
     except BaseException:

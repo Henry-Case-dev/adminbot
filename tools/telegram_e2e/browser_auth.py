@@ -145,19 +145,18 @@ def classify_auth(state: PageState) -> BrowserAuthReport:
         )
 
     if state.has_qr or state.has_login_form:
-        fresh = (
-            state.profile_persistence == FRESH_CONTEXT
-            or state.storage_present is False
-        )
-        if fresh:
+        # The durable-profile signal decides the reason.  Storage emptiness is
+        # not evidence: a populated profile can lose its session and share
+        # storage; treating that as "fresh" is the misattribution we must
+        # avoid.
+        if state.profile_persistence == FRESH_CONTEXT:
             reason = "fresh_context_login_required"
-        elif state.profile_persistence == PERSISTED_PROFILE or (
-            state.storage_present is True
-        ):
+        elif state.profile_persistence == PERSISTED_PROFILE:
             # A populated profile that lost its session is suspicious, but the
             # page alone cannot prove a server-side revocation.
             reason = "persisted_profile_login_required"
         else:
+            # CDP attach: the profile is not ours, so neither claim is safe.
             reason = "login_required"
         if _contains_notice(combined, LOGOUT_NOTICE_MARKERS):
             reason += "+logged_out_notice"

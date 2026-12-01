@@ -9,7 +9,10 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
+import sys
 import tempfile
+import types
 from pathlib import Path
 
 import pytest
@@ -21,6 +24,7 @@ from tools.telegram_e2e.browser import (
     BrowserTarget,
     check_browser_auth,
     profile_persistence,
+    require_authenticated,
     resolve_browser_profile_dir,
     resolve_browser_target,
 )
@@ -38,8 +42,10 @@ from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
 from tools.telegram_e2e.errors import (
     BrowserChatMismatch,
     BrowserLoginRequired,
+    BrowserSessionRevoked,
     BrowserUiError,
     BrowserUnavailable,
+    CredentialsMissing,
     SafetyError,
     ScenarioError,
     TransportUnavailable,
@@ -83,11 +89,13 @@ class FakeWebPage:
         authenticated: bool = True,
         messages: list[dict] | None = None,
         fail_send: bool = False,
+        state: PageState | None = None,
     ):
         self.title = title
         self.authenticated = authenticated
         self.messages = list(messages or [])
         self.fail_send = fail_send
+        self.state = state
         self.calls: list[tuple] = []
         self.screenshots: list[str] = []
         self._next_id = 500
@@ -96,6 +104,8 @@ class FakeWebPage:
         self.calls.append(("open_chat", chat_id))
 
     async def snapshot(self) -> PageState:
+        if self.state is not None:
+            return self.state
         if not self.authenticated:
             return PageState(
                 url="https://web.telegram.org/a/",
@@ -254,6 +264,32 @@ async def test_auto_reports_both_failures_without_leaking_paths():
     assert "browser=BrowserUnavailable" in message
     assert "/private/session-dir" not in message
     assert "/private/profile-dir" not in message
+
+
+@pytest.mark.asyncio
+async def test_auto_does_not_fall_back_on_configuration_errors():
+    async def browser_must_not_open():
+        raise AssertionError("a configuration error must not be masked")
+
+    async def credentials():
+        raise CredentialsMissing("TELEGRAM_API_HASH is not configured")
+
+    with pytest.raises(CredentialsMissing):
+        await open_transport(
+            "auto",
+            open_telethon=credentials,
+            open_browser=browser_must_not_open,
+        )
+
+    async def unsafe_session():
+        raise SafetyError("session inside a repository")
+
+    with pytest.raises(SafetyError):
+        await open_transport(
+            "auto",
+            open_telethon=unsafe_session,
+            open_browser=browser_must_not_open,
+        )
 
 
 @pytest.mark.asyncio
@@ -440,6 +476,17 @@ def test_unrecognized_page_is_unknown_not_authenticated():
     report = classify_auth(PageState())
     assert report.state == UNKNOWN
     assert report.reason == "unrecognized_page"
+
+
+def test_unknown_profile_with_empty_storage_is_not_called_fresh():
+    report = classify_auth(PageState(
+        has_login_form=True,
+        storage_present=False,
+        profile_persistence=UNKNOWN,
+    ))
+    assert report.state == LOGIN_REQUIRED
+    assert report.reason == "login_required"
+    assert report.state != SERVER_REVOKED
 
 
 @pytest.mark.asyncio
@@ -672,6 +719,58 @@ async def test_browser_delete_refuses_foreign_messages():
 
 
 @pytest.mark.asyncio
+async def test_cdp_recheck_blocks_action_after_chat_change(tmp_path):
+    page = FakeWebPage()
+    runner = BrowserRunner(
+        page, TEST_CHAT_ID, screenshot_dir=tmp_path, recheck_chat=True
+    )
+    await runner.open()
+    page.title = "Рабочая конфа"
+    page.calls.clear()
+    with pytest.raises(BrowserChatMismatch):
+        await runner.send_text("не туда")
+    assert not [call for call in page.calls if call[0] == "send_text"]
+
+
+@pytest.mark.asyncio
+async def test_persistent_mode_does_not_pay_for_rechecks(tmp_path):
+    page = FakeWebPage()
+    runner = BrowserRunner(page, TEST_CHAT_ID, screenshot_dir=tmp_path)
+    await runner.open()
+    page.title = "Другое название"
+    record = await runner.send_text("ok")
+    assert record.text == "ok"
+
+
+@pytest.mark.asyncio
+async def test_login_screen_failure_writes_no_screenshot(tmp_path):
+    page = FakeWebPage(authenticated=False)
+    runner = BrowserRunner(page, TEST_CHAT_ID, screenshot_dir=tmp_path)
+    with pytest.raises(BrowserLoginRequired):
+        await runner.open()
+    assert page.screenshots == []
+
+
+@pytest.mark.asyncio
+async def test_browser_open_raises_typed_session_revoked(tmp_path):
+    revoked = PageState(
+        has_qr=True,
+        console_lines=("telegram error: AUTH_KEY_UNREGISTERED",),
+        profile_persistence=PERSISTED_PROFILE,
+    )
+    page = FakeWebPage(state=revoked)
+    runner = BrowserRunner(page, TEST_CHAT_ID, screenshot_dir=tmp_path)
+    with pytest.raises(BrowserSessionRevoked):
+        await runner.open()
+    assert page.screenshots == []
+
+
+def test_require_authenticated_unknown_state_is_typed():
+    with pytest.raises(BrowserUiError):
+        require_authenticated(classify_auth(PageState()))
+
+
+@pytest.mark.asyncio
 async def test_browser_failure_captures_screenshot_outside_repo(tmp_path):
     page = FakeWebPage(fail_send=True)
     runner = await _open_runner(page, screenshot_dir=tmp_path)
@@ -900,6 +999,46 @@ async def test_persistent_session_launches_profile_and_persists_it(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_connect_client_disconnects_when_probe_is_cancelled(
+    monkeypatch, tmp_path
+):
+    from tools.telegram_e2e.client import connect_client
+
+    entered = asyncio.Event()
+    state = {"disconnected": False}
+
+    class FakeTelegramClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def connect(self):
+            entered.set()
+            await asyncio.Event().wait()
+
+        async def disconnect(self):
+            state["disconnected"] = True
+
+        async def is_user_authorized(self):
+            return True
+
+    fake = types.ModuleType("telethon")
+    fake.TelegramClient = FakeTelegramClient
+    monkeypatch.setitem(sys.modules, "telethon", fake)
+    monkeypatch.setenv("TELEGRAM_API_ID", "1")
+    monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
+    monkeypatch.setenv(
+        "ADMINBOT_TELEGRAM_SESSION", str(tmp_path / "session")
+    )
+
+    task = asyncio.create_task(connect_client())
+    await asyncio.wait_for(entered.wait(), timeout=2)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert state["disconnected"] is True
+
+
+@pytest.mark.asyncio
 async def test_launch_failure_maps_to_typed_browser_error(tmp_path):
     class BadChromium:
         async def launch_persistent_context(self, **kwargs):
@@ -923,6 +1062,224 @@ async def test_launch_failure_maps_to_typed_browser_error(tmp_path):
         await session.open()
     assert "OSError" in str(info.value)
     assert "/secret/profile/path" not in str(info.value)
+
+
+# --------------------------------------------------------------------------
+# Live auth wiring: profile persistence must reach the snapshot/classifier
+# (review r1 finding F1)
+# --------------------------------------------------------------------------
+
+
+class FakeDomNode:
+    def __init__(self, page, selector: str, index: int):
+        self._page = page
+        self._selector = selector
+        self._index = index
+
+    async def is_visible(self) -> bool:
+        return self._page.counts.get(self._selector, 0) > self._index
+
+    async def inner_text(self) -> str:
+        if not await self.is_visible():
+            return ""
+        return self._page.texts.get(self._selector, "")
+
+    async def count(self) -> int:
+        return 0
+
+
+class FakeDomLocator:
+    def __init__(self, page, selector: str):
+        self._page = page
+        self._selector = selector
+
+    async def count(self) -> int:
+        return self._page.counts.get(self._selector, 0)
+
+    def nth(self, index: int) -> FakeDomNode:
+        return FakeDomNode(self._page, self._selector, index)
+
+
+class FakeDomPage:
+    """Page stub that renders a login screen and nothing else."""
+
+    def __init__(
+        self,
+        *,
+        login_form: bool = True,
+        qr: bool = False,
+        storage: bool | None = False,
+        url: str = "https://web.telegram.org/a/",
+    ):
+        self.url = url
+        self.counts = {
+            "input[name='phone']": 1 if login_form else 0,
+            ".auth-pages": 1 if login_form else 0,
+            ".qr-container": 1 if qr else 0,
+        }
+        self.texts: dict[str, str] = {}
+        self.storage = storage
+        self.goto_calls: list[str] = []
+
+    def on(self, event: str, handler) -> None:
+        return None
+
+    def locator(self, selector: str) -> FakeDomLocator:
+        return FakeDomLocator(self, selector)
+
+    async def evaluate(self, script: str):
+        return self.storage
+
+    async def goto(self, url: str, **kwargs) -> None:
+        self.goto_calls.append(url)
+        self.url = url
+
+
+def _profile_in_workspace(name: str) -> Path:
+    return DEFAULT_SESSION_DIR / f"{name}-{os.getpid()}"
+
+
+@pytest.mark.asyncio
+async def test_persisted_profile_reaches_snapshot_without_storage(tmp_path):
+    profile = _profile_in_workspace("persisted-profile")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    page = FakeDomPage(login_form=True, storage=False)
+    context = FakeContext([page])
+    pw = FakePlaywright(FakeChromium(context=context))
+    session = BrowserSession(
+        BrowserTarget(mode="persistent", profile_dir=profile),
+        playwright_factory=_factory(pw),
+        headless=True,
+    )
+    try:
+        adapter = await session.open()
+        state = await adapter.snapshot()
+        assert state.profile_persistence == PERSISTED_PROFILE
+        assert state.storage_present is False
+        report = classify_auth(state)
+        assert report.state == LOGIN_REQUIRED
+        assert report.reason == "persisted_profile_login_required"
+    finally:
+        await session.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_new_profile_reports_fresh_context_login_required(tmp_path):
+    profile = _profile_in_workspace("fresh-profile")
+    page = FakeDomPage(qr=True, login_form=False, storage=False)
+    context = FakeContext([page])
+    pw = FakePlaywright(FakeChromium(context=context))
+    session = BrowserSession(
+        BrowserTarget(mode="persistent", profile_dir=profile),
+        playwright_factory=_factory(pw),
+        headless=True,
+    )
+    try:
+        adapter = await session.open()
+        state = await adapter.snapshot()
+        assert state.profile_persistence == FRESH_CONTEXT
+        assert classify_auth(state).reason == "fresh_context_login_required"
+    finally:
+        await session.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_browser_check_reports_persisted_profile_end_to_end(monkeypatch):
+    profile = _profile_in_workspace("check-profile")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    page = FakeDomPage(login_form=True, storage=False)
+    context = FakeContext([page])
+    pw = FakePlaywright(FakeChromium(context=context))
+
+    def session_factory(target, **kwargs):
+        return BrowserSession(
+            target, playwright_factory=_factory(pw), **kwargs
+        )
+
+    monkeypatch.setattr(browser_mod, "BrowserSession", session_factory)
+    monkeypatch.setattr(
+        browser_mod,
+        "resolve_browser_target",
+        lambda **kwargs: BrowserTarget(mode="persistent", profile_dir=profile),
+    )
+    try:
+        report = await check_browser_auth()
+    finally:
+        shutil.rmtree(profile, ignore_errors=True)
+
+    assert report["state"] == LOGIN_REQUIRED
+    assert report["reason"] == "persisted_profile_login_required"
+    assert report["profile_persistence"] == PERSISTED_PROFILE
+
+
+# --------------------------------------------------------------------------
+# Repository guard: any checkout/worktree, not only the running one
+# (review r1 finding F2)
+# --------------------------------------------------------------------------
+
+
+def _main_checkout_root() -> Path | None:
+    """Main repository root derived from this worktree's ``.git`` file."""
+    marker = repo_root() / ".git"
+    if marker.is_dir():
+        return repo_root()
+    if not marker.is_file():
+        return None
+    try:
+        text = marker.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    for line in text.splitlines():
+        if line.lower().startswith("gitdir:"):
+            raw = line.split(":", 1)[1].strip()
+            gitdir = Path(raw)
+            if not gitdir.is_absolute():
+                gitdir = repo_root() / gitdir
+            parts = gitdir.resolve().parts
+            for index in range(len(parts) - 1, -1, -1):
+                if parts[index] == ".git":
+                    return Path(*parts[:index])
+    return None
+
+
+def test_profile_in_main_checkout_is_refused_from_worktree():
+    main_root = _main_checkout_root()
+    if main_root is None or main_root == repo_root():
+        pytest.skip("not running from a linked worktree")
+    with pytest.raises(SafetyError):
+        resolve_browser_profile_dir(main_root / "browser-profile")
+    with pytest.raises(SafetyError):
+        resolve_browser_profile_dir(main_root / ".cache" / "tg-profile")
+
+
+def test_profile_in_nested_repository_is_refused():
+    nested = DEFAULT_SESSION_DIR / f"nested-repo-{os.getpid()}"
+    (nested / ".git").mkdir(parents=True, exist_ok=True)
+    try:
+        with pytest.raises(SafetyError):
+            resolve_browser_profile_dir(nested / "browser-profile")
+    finally:
+        shutil.rmtree(nested, ignore_errors=True)
+
+
+def test_profile_outside_repositories_is_accepted():
+    candidate = DEFAULT_SESSION_DIR / f"valid-profile-{os.getpid()}"
+    assert resolve_browser_profile_dir(candidate) == candidate.resolve()
+
+
+def test_telethon_session_path_uses_the_same_repository_guard(monkeypatch):
+    from tools.telegram_e2e.client import resolve_session_path
+
+    main_root = _main_checkout_root()
+    if main_root is None or main_root == repo_root():
+        pytest.skip("not running from a linked worktree")
+    monkeypatch.setenv(
+        "ADMINBOT_TELEGRAM_SESSION", str(main_root / "lightnight")
+    )
+    with pytest.raises(SafetyError):
+        resolve_session_path()
 
 
 # --------------------------------------------------------------------------
@@ -981,6 +1338,19 @@ def test_cli_browser_check_exit_codes_and_redaction(monkeypatch, capsys):
 
     monkeypatch.setattr(cli, "check_browser_auth", report_ok)
     assert cli.main(["browser-check"]) == 0
+
+
+def test_cli_browser_check_revoked_returns_exit_4(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    async def report_revoked(*args, **kwargs):
+        return {
+            "state": "server_revoked",
+            "reason": "explicit_auth_key_unregistered",
+        }
+
+    monkeypatch.setattr(cli, "check_browser_auth", report_revoked)
+    assert cli.main(["browser-check"]) == 4
 
 
 def test_cli_browser_send_uses_browser_transport(monkeypatch, capsys):
