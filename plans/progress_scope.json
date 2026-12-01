@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T13:32:00Z",
+  "updated": "2026-12-03T13:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9484,7 +9484,19 @@
         "role": "Builder",
         "session": "ses_dccd3ea4cffej73Jtdm3Qjl98a",
         "scope": "root cause of the vision readiness race, immediate continue on completed analysis, event-driven bounded resumption, orphan pending_intent cleanup, tests; base 5e1fcc12"
-      }
+      },
+      "root_cause": {
+        "module": "services/mca_vision.py resolve_ready_for_asset + services/media_readiness.py assess_asset",
+        "mechanism": "the vision worker finished the job via cross-asset reuse by content_hash, so the new asset had no own mca_media_analyses row; the consumer kept a registry snapshot taken before set_media_asset_content_hash, so it looked up by asset_id (nothing) and by content_hash (empty) and reported pending/vision_queued although the job was completed",
+        "production_proof": "assets 32908a0c (tg 23) and bd08cf (tg 20) share content hash 996410c5; the only analysis row in the chat scope is id=12772 for bd08cf (ready, nvidia/nemotron-3.5-super-vl:free, completed 17:11:09); asset 32908a0c has no row; job 2a149a9b completed 19:39:55",
+        "deferral_job": "vision.pending_intent ce110a79 stayed queued and was closed only by the TTL sweep at 20:10:34 (vision_skipped_expired)"
+      },
+      "candidate_commit": "e13056ba273ac213fe7ec284299e8cc935a218f3",
+      "builder_status": "COMPLETED",
+      "builder_result": "fresh content-hash re-read in resolve_ready_for_asset; no cross-asset reuse when the durable hash binding failed; assess_asset asks the authoritative resolver first; deferred intent id is remembered and closed terminally with CAS on resume/completion/lock-timeout; 5 new tests RED on base and GREEN on candidate, broad sets show only pre-existing failures",
+      "builder_evidence": "5 new tests; 85 passed evol vision sets; 302/8 and 239/1 and 133/2 with the same pre-existing names on base",
+      "reviewer_assignment": "ses_dccb1cf98ffe7Se7FErH1SEgXr",
+      "open_observation": "L1_PLAN latency_ms=357981 in the live edit turn is planner-stage time per the builder and is not explained by this fix; the deploy check must measure the planner stage separately so the fix is not wrongly credited for the latency, and a repeat of a multi-minute planner call is a separate observation"
     }
   ],
   "owner_inputs": [
