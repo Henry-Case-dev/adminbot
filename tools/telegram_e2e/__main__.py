@@ -1,0 +1,346 @@
+"""CLI for the permanent Telegram E2E harness.
+
+Examples::
+
+    python -m tools.telegram_e2e whoami
+    python -m tools.telegram_e2e send --text "hello"
+    python -m tools.telegram_e2e send --album a.jpg b.jpg --caption "album"
+    python -m tools.telegram_e2e reply --message-id 123 --text "reply"
+    python -m tools.telegram_e2e wait --query "answer" --timeout 60
+    python -m tools.telegram_e2e cleanup --last 5
+    python -m tools.telegram_e2e scenario --file scenario.json
+    python -m tools.telegram_e2e --dry-run send --text "validated only"
+
+``--dry-run`` validates the canonical chat and payload without connecting or
+sending.  The CLI never prints the API hash or the session path.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+from tools.telegram_e2e.client import (
+    connect_client,
+    parse_proxy,
+    resolve_session_path,
+    safe_disconnect,
+)
+from tools.telegram_e2e.errors import ScenarioError, TelegramE2EError
+from tools.telegram_e2e.runner import (
+    TelegramRunner,
+    run_scenario_spec,
+)
+from tools.telegram_e2e.safety import TEST_CHAT_ID, assert_test_chat
+
+_MEDIA_ACTIONS = ("photo", "video", "document", "voice")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.telegram_e2e",
+        description="Telegram E2E runner for the canonical Adminbot test chat",
+    )
+    parser.add_argument("--dry-run", action="store_true",
+                        help="validate chat and payload without connecting")
+    parser.add_argument("--chat-id", type=int, default=None,
+                        help="must equal config.test_environment.TEST_CHAT_ID")
+    parser.add_argument("--session", default=None,
+                        help="Telethon session path (default outside repo)")
+    parser.add_argument("--proxy", default=None,
+                        help="optional MTProto proxy URL")
+    parser.add_argument("--max-flood-retries", type=int, default=2)
+    parser.add_argument("--max-flood-wait", type=float, default=60.0)
+
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("whoami", help="show the authorized test account")
+
+    send = sub.add_parser("send", help="send a text or media message")
+    payload = send.add_mutually_exclusive_group(required=True)
+    payload.add_argument("--text")
+    payload.add_argument("--photo")
+    payload.add_argument("--video")
+    payload.add_argument("--document")
+    payload.add_argument("--voice")
+    payload.add_argument("--album", nargs="+")
+    send.add_argument("--caption")
+    send.add_argument("--reply-to", type=int)
+
+    reply = sub.add_parser("reply", help="reply to a specific message")
+    reply.add_argument("--message-id", type=int, required=True)
+    reply_payload = reply.add_mutually_exclusive_group(required=True)
+    reply_payload.add_argument("--text")
+    reply_payload.add_argument("--photo")
+    reply_payload.add_argument("--video")
+    reply_payload.add_argument("--document")
+    reply_payload.add_argument("--voice")
+    reply.add_argument("--caption")
+
+    wait = sub.add_parser("wait", help="wait for a matching message")
+    wait.add_argument("--query")
+    wait.add_argument("--timeout", type=float, default=30.0)
+    wait.add_argument("--limit", type=int, default=50)
+    wait.add_argument("--since-id", type=int)
+    wait.add_argument("--from-self", action="store_true")
+
+    cleanup = sub.add_parser("cleanup", help="delete own test messages")
+    cleanup_group = cleanup.add_mutually_exclusive_group(required=True)
+    cleanup_group.add_argument("--message-id", nargs="+", type=int)
+    cleanup_group.add_argument("--last", type=int)
+
+    scenario = sub.add_parser("scenario", help="run a declarative scenario")
+    scenario_group = scenario.add_mutually_exclusive_group(required=True)
+    scenario_group.add_argument("--file")
+    scenario_group.add_argument("--json")
+
+    return parser
+
+
+def _validate_file(value: str) -> str:
+    path = Path(value).expanduser()
+    if not path.is_file():
+        raise ValueError(f"file does not exist: {path}")
+    return str(path)
+
+
+def _payload_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    if args.text is not None:
+        if not args.text:
+            raise ValueError("text must not be empty")
+        return {"kind": "text", "text": args.text}
+    for kind in _MEDIA_ACTIONS:
+        value = getattr(args, kind, None)
+        if value is not None:
+            return {
+                "kind": kind,
+                "path": _validate_file(value),
+                "caption": getattr(args, "caption", None),
+            }
+    album = getattr(args, "album", None)
+    if album is not None:
+        if not 2 <= len(album) <= 10:
+            raise ValueError("a Telegram album needs 2..10 files")
+        return {
+            "kind": "album",
+            "paths": [_validate_file(value) for value in album],
+            "caption": getattr(args, "caption", None),
+        }
+    raise ValueError("no payload selected")
+
+
+def _load_spec(args: argparse.Namespace) -> dict[str, Any]:
+    raw = args.file if getattr(args, "file", None) else getattr(args, "json", None)
+    if raw is None:
+        raise ScenarioError("scenario needs --file or --json")
+    if getattr(args, "file", None):
+        try:
+            raw = Path(raw).read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ScenarioError("scenario file is not readable") from exc
+    try:
+        spec = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ScenarioError("scenario JSON is invalid") from exc
+    if not isinstance(spec, dict):
+        raise ScenarioError("scenario spec must be a JSON object")
+    return spec
+
+
+def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
+    result: dict[str, Any] = {
+        "dry_run": True,
+        "command": args.command,
+        "chat_id": chat_id,
+    }
+    if args.command in {"send", "reply"}:
+        payload = _payload_from_args(args)
+        result["payload"] = payload
+        if args.command == "reply":
+            if args.message_id <= 0:
+                raise ValueError("message id must be positive")
+            result["message_id"] = args.message_id
+    elif args.command == "wait":
+        if args.timeout < 0:
+            raise ValueError("timeout must be >= 0")
+        result["query"] = args.query
+        result["timeout"] = args.timeout
+        result["since_id"] = args.since_id
+    elif args.command == "cleanup":
+        if args.last is not None and args.last <= 0:
+            raise ValueError("--last must be > 0")
+        result["message_id"] = args.message_id
+        result["last"] = args.last
+    elif args.command == "scenario":
+        spec = _load_spec(args)
+        from tools.telegram_e2e.runner import Scenario
+
+        parsed = Scenario.from_spec(spec)
+        result["scenario"] = parsed.name
+        result["steps"] = [step.name for step in parsed.steps]
+    elif args.command == "whoami":
+        result["note"] = "would connect and read the authorized account"
+    print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+    return 0
+
+
+async def _send_payload(
+    runner: TelegramRunner,
+    payload: dict[str, Any],
+    *,
+    reply_to: int | None = None,
+) -> Any:
+    kind = payload["kind"]
+    caption = payload.get("caption")
+    if kind == "text":
+        return await runner.send_text(payload["text"], reply_to=reply_to)
+    if kind == "album":
+        return await runner.send_album(
+            payload["paths"], caption=caption, reply_to=reply_to
+        )
+    method = getattr(runner, f"send_{kind}")
+    return await method(payload["path"], caption=caption, reply_to=reply_to)
+
+
+def _compact_result(value: Any) -> Any:
+    if isinstance(value, (list, tuple)):
+        return [
+            item.as_dict() if hasattr(item, "as_dict") else item
+            for item in value
+        ]
+    if hasattr(value, "as_dict"):
+        return value.as_dict()
+    return value
+
+
+async def _dispatch(args: argparse.Namespace, runner: TelegramRunner) -> Any:
+    if args.command == "whoami":
+        return (await runner.whoami()).as_dict()
+    if args.command == "send":
+        payload = _payload_from_args(args)
+        return _compact_result(
+            await _send_payload(runner, payload, reply_to=args.reply_to)
+        )
+    if args.command == "reply":
+        payload = _payload_from_args(args)
+        if payload["kind"] == "text":
+            return (
+                await runner.reply_to(args.message_id, text=payload["text"])
+            ).as_dict()
+        return (
+            await runner.reply_to(
+                args.message_id,
+                **{payload["kind"]: payload["path"]},
+                caption=payload.get("caption"),
+            )
+        ).as_dict()
+    if args.command == "wait":
+        record = await runner.wait_for_message(
+            query=args.query,
+            timeout=args.timeout,
+            limit=args.limit,
+            since_id=args.since_id,
+            from_self=True if args.from_self else None,
+        )
+        return record.as_dict()
+    if args.command == "cleanup":
+        if args.message_id:
+            deleted = await runner.delete_own_messages(args.message_id)
+        else:
+            deleted = await runner.delete_last_own(args.last)
+        return {"deleted": deleted}
+    if args.command == "scenario":
+        spec = _load_spec(args)
+        return (await run_scenario_spec(runner, spec)).as_dict()
+    raise ValueError(f"unknown command: {args.command}")
+
+
+async def _run(args: argparse.Namespace) -> int:
+    chat_id = assert_test_chat(
+        args.chat_id if args.chat_id is not None else TEST_CHAT_ID
+    )
+    if args.dry_run:
+        return _dry_run(args, chat_id)
+
+    client = await connect_client(session_path=args.session, proxy=args.proxy)
+    try:
+        runner = TelegramRunner(
+            client,
+            chat_id,
+            max_flood_retries=args.max_flood_retries,
+            max_flood_wait_seconds=args.max_flood_wait,
+        )
+        result = await _dispatch(args, runner)
+        print(
+            _redact(
+                json.dumps(result, ensure_ascii=False, indent=2, default=str),
+                args,
+            )
+        )
+        # A scenario step failure is a real failure even though it is a
+        # normal JSON result, so automation must see a non-zero exit code.
+        if isinstance(result, dict) and result.get("ok") is False:
+            return 1
+        return 0
+    finally:
+        await safe_disconnect(client)
+
+
+def _redact(text: str, args: argparse.Namespace | None = None) -> str:
+    secrets: list[str] = []
+    for name in ("TELEGRAM_API_HASH", "TELEGRAM_API_ID"):
+        value = os.getenv(name)
+        if value:
+            secrets.append(value)
+    proxy = getattr(args, "proxy", None) if args is not None else None
+    if not proxy:
+        proxy = os.getenv("ADMINBOT_TELEGRAM_PROXY")
+    if proxy:
+        proxy_text = str(proxy)
+        secrets.append(proxy_text)
+        try:
+            parsed_proxy = parse_proxy(proxy_text)
+        except Exception:
+            parsed_proxy = None
+        if isinstance(parsed_proxy, dict):
+            for key in ("username", "password"):
+                value = parsed_proxy.get(key)
+                if value:
+                    secrets.append(str(value))
+    try:
+        session = str(resolve_session_path())
+        secrets.extend([session, session + ".session"])
+    except Exception:
+        pass
+    # Replace the longest secret first so a full proxy URL is redacted
+    # before its individual username/password parts.
+    for secret in sorted({s for s in secrets if s}, key=len, reverse=True):
+        text = text.replace(secret, "<redacted>")
+    return text
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return asyncio.run(_run(args))
+    except TelegramE2EError as exc:
+        print(f"error: {type(exc).__name__}: {_redact(str(exc), args)}",
+              file=sys.stderr)
+        return 2
+    except (ValueError, OSError) as exc:
+        print(f"error: {type(exc).__name__}: {_redact(str(exc), args)}",
+              file=sys.stderr)
+        return 2
+    except Exception as exc:  # keep diagnostics without credential material
+        print(f"error: {type(exc).__name__}: {_redact(str(exc), args)}",
+              file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
