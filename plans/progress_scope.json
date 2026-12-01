@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T11:20:00Z",
+  "updated": "2026-12-03T11:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17127,7 +17127,7 @@
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
       "EPIC-GRANT-01": "F7 follow-ups IN PROGRESS at ses_dccec9d03ffefdGnBu5z6bTGM7 on a clean worktree from 01d5e8db1: durable re-read after commit, explicit control DB (F8), reopen checks after concurrent stop/clear, rollback on cancellation/BaseException, optional SAVEPOINT removal. Review baseline is 01d5e8db1; the old grants worktree dirty tree is a duplicate and must not be merged (discard after these fixes are reviewed).",
-      "EPIC-SHOP-01": "INTEGRATION v2 - candidate 8a2a32f3 (final handler/worker/refund-API/settings/reconcile delta on top of 2466c5502; 75 shop tests, action-runtime 174, param catalog 40). UI entrypoint /shop, chat cancel path and real Stars E2E remain. v52 MUST precede v53; grants port is fail-closed until then.",
+      "EPIC-SHOP-01": "MONEY-PATH CORRECTIVE at ses_dcce88cd7ffemDVOJw6AiYRBSA on 8a2a32f3: B1 confirmed payment must never be lost (record+refund), B2 refund outbox consumer/refundStarPayment/reconcile, B3 zero refund on paid order rejected, B4 moderation/vote grants typed scope or explicitly unavailable, B5 /paysupport real state + buyer ownership, B6 pre-checkout real availability, B8 pins; B7 migration order is a release-assembly guard. UI slice remains.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
