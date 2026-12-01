@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T12:32:00Z",
+  "updated": "2026-12-03T12:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9433,14 +9433,22 @@
         "session": "ses_dcd24da38ffe0j7Lh40CFKCI18",
         "scope": "root cause, four media forms, no duplicate edit path, one send/reserve/commit, writer text, unsupported hardening, pre-existing failures"
       },
-      "delivery": {
-        "release": "2.58.292",
-        "candidate": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
-        "review": "plans/reports/release-2.58.292-review.md (APPROVED_FOR_DEPLOY, 123d4c3bd)",
-        "delivery_record": "plans/reports/release-2.58.292-delivery.md (3d1dea18e)",
-        "live_proof": "photo+caption in «Тестовая» (tg 23) -> L1 image_edit -> art_8f56ae8bc131edbddf33e2d788d22f18 (edited image/png 378 981 B) -> delivered tg 24, mca_bot_outputs 2162; no SVG, no download failure, no third-party advice; visually confirmed edited photo",
-        "limitation": "0 image_reservation rows and unchanged worker_budget because flags.budgets_enabled=False (legacy mode) - existing behaviour, not introduced by this fix"
-      }
+      "execution_state": "completed",
+      "assigned_to": "Builder+Reviewer+DevOps",
+      "candidate_commit": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+      "builder_status": "COMPLETED",
+      "builder_result": "derive_simple_steps gained an image_edit branch, incoming/replied intake media are registered via mca_vision.register_intake_assets, execution goes through the router dispatch with one send/reserve/commit, and underived capabilities become explicit limitations",
+      "builder_evidence": "plans/reports/release-2.58.292-assembly.md",
+      "review_state": "approved_for_deploy",
+      "review_verdict": "APPROVED_FOR_DEPLOY",
+      "review_artifact": "plans/reports/release-2.58.292-review.md",
+      "review_candidate": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+      "delivery_role": "DevOps",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_session": "ses_dcdad439affeHLNJue43JhAu8r",
+      "delivery_result": "Production 2.58.292 identity 5e1fcc12, health 200 local+public, schema v51/134, settings untouched, disk 41.3 GB free; live turn in «Тестовая» produced art_8f56ae8bc131edbddf33e2d788d22f18 (edited image/png, 378 981 B) delivered as tg 24 with mca_bot_outputs 2162; no SVG, no download failure, no third-party advice; visually confirmed edited photo",
+      "delivery_evidence": "plans/reports/release-2.58.292-delivery.md (3d1dea18e)",
+      "delivery_limitation": "0 image_reservation rows and unchanged worker_budget because flags.budgets_enabled=False (legacy mode) - existing behaviour, not introduced by this fix"
     },
     {
       "id": "FIX-MEDIA-READINESS-RACE-01",
