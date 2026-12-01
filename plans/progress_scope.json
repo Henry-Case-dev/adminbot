@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T17:30:00Z",
+  "updated": "2026-12-03T17:42:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9250,11 +9250,12 @@
       "review_commit": "d82705ea5",
       "review_result": "Independent reproduction: base resolve_capabilities with a duplicated source_code yields one false tool_not_active and a \"tool is broken\" Writer note; candidate yields none. Strictness kept: a genuinely absent tool still produces exactly one rejection and no call; a disabled env gate cannot be revived by a stale announcement. 9 new tests (8 failed / 1 passed on base), 19-file 3 failed / 650 passed and 40-file 11 failed / 989 passed with identical failure names on base. Caveat accepted: if adaptive is disabled the turn gives a truthful no_derivation limitation instead of a false rejection; the live check must not treat \"no call\" as \"fix failed\".",
       "live_after_293": {
-        "when": "2026-12-01 ~22:03-22:05 UTC on production 2.58.293 (test chat -1005778012842)",
-        "request": "«Бот, посмотри свой код: как устроен сервис image_generation?»",
-        "reply": "«С исходниками опять мимо: читалка второй раз сдохла, выдаёт repo not found и 404…» followed by generic web-search content and an offer to read a file or a repository link",
-        "what_changed": "the false L1_CAPABILITY_REJECTED/tool_not_active is no longer the failure mode; the tool path now reports repo not found / 404",
-        "next": "confirm from the journal that read_source_code was invoked and which repo/path/commit and transport produced 404, then fix the source resolution (config or transport), not the capability layer"
+        "run": "e32c3e9f649d44bfb442ba0ce8818187, tg 27 -> reply tg 28 (mca_bot_outputs 2166) at 22:03:03-22:05:37 UTC",
+        "capability_fix": "L1_PLAN capabilities=source_code tools=read_source_code, latency 7880 ms; ZERO L1_CAPABILITY_REJECTED lines; read_source_attempted status=read and TOOL_CALL_START read_source_code — the 2.58.292 fix works",
+        "failure": "TOOL_CALL_FAILED error_code=source_missing; mca07_source_discover stage=source_discover outcome=failed reason_code=source_missing error_json={\"http\": 404, \"network_calls\": 1, \"retryable\": false}; [tools] read_source_code status=error stage=discover verified=False files=0 calls=1",
+        "root_cause": "the model-passed repo argument was not the canonical identity, so the GitHub provider ran a remote GET /repos/{owner}/{repo} (404, no token set); for the canonical identity Henry-Case-dev/adminbot the LocalSnapshotProvider would have resolved release/2.58.293 and commit 12ad31816 with zero network calls",
+        "identity_drift": "resolve_self_repo_identity gives deployed_sha 9923cc41 from a stale .deploy/release.json (2.58.275), so deployed_matches_checkout=False and verification=running_unverified despite the checkout being the deployed 12ad31816",
+        "fix": "in progress at ses_dcc544be1ffe1lqwmwAr73irRn from 12ad31816: canonical self-identity normalization (bare name/URL/path/service), local provider with 0 network calls, typed honest failure for a genuinely unknown external repo, and verification based on live facts instead of the stale manifest"
       }
     },
     {
