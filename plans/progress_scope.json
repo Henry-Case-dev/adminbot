@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T12:20:00Z",
+  "updated": "2026-12-03T12:32:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,12 +9137,12 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "READY_TO_SHIP",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
-      "execution_state": "registered_not_started",
+      "execution_state": "live_failure_reopened",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
       "source_path": "plans/owner_inputs/2026-12-01-self-diag-source-reader-incident.md",
       "source_sha256": "38A34EFEF2667820DE608C586B3EEF22ACBD17AA7A27BF0CEDB1D1C14465D7C5",
@@ -9208,7 +9208,11 @@
       "updated": "2026-12-01",
       "sequencing_note": "Owner order: start the incident only after EPIC-LIVING-PERSONALITY v0.6 delivery. MODEL-ROUTING-UX-01 is DONE, but the original dependency list is replaced by the actual owner sequencing prerequisite; evidence remains read-only preserved.",
       "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
-      "assignment": null,
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dccca52bdffezFy1lI3ZR51dTd",
+        "scope": "root cause of the tool_not_active rejection (direct_capabilities:140 vs direct_chat_service drift branch), single source of truth for the turn tool set, honest limitation path, tests; base 5e1fcc12"
+      },
       "candidate": "52a54fda9b4cafc5552fe759e14d6283a0727a3c",
       "tree": "6bdc1064da4cc1a2b51d5f8b73d823c449e6c8b4",
       "review": {
@@ -9218,6 +9222,14 @@
         "commit": "3bdbea586",
         "artifact": "plans/reports/self-diag-source-reader-review-r1.md#r2",
         "result": "F1 closed: a gate-dropped tool now yields an observable tool_not_active rejection without bypassing the gate; F2 initiative announcement threaded and verified end-to-end; F3 tests use the real turn path and a validator-valid payload; 109/2 pre-existing and 212/1 pre-existing."
+      },
+      "live_failure": {
+        "when": "2026-12-01 19:53:27-19:59:23 UTC on production 2.58.292 (test chat -1005778012842)",
+        "turn": "run 60bd1829c6cd4243a5e204a23d143ae2, L1_PLAN capabilities=source_code tools=read_source_code latency 15654 ms, no fallback",
+        "rejection": "L1_CAPABILITY_REJECTED capability=source_code reason=tool_not_active 69 ms after the plan",
+        "gate_state_after": "same process right after the turn: SOURCE_READ_ENABLED=True, read_source_code_enabled=True, active_tools_for_chat=17 including read_source_code and inspect_runtime, resolve(source_code)=ready/announced",
+        "effect": "no read_source_code or inspect_runtime call; execute_web_search ran instead; reply tg 26 / mca_bot_outputs 2163 said the code tool broke and gave generic external architecture - not source-grounded",
+        "note": "the 2.58.292 union of turn_announced_tools did not prevent the rejection; same class as the 2.58.276 incident"
       }
     },
     {
@@ -9400,7 +9412,7 @@
     {
       "id": "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
       "title": "Исправление: запланированный image_edit не исполняется в simple_tools и молча выпадает",
-      "status": "REVIEWING",
+      "status": "DONE",
       "priority": "P0",
       "queue_position": 60,
       "blocked_by": [],
@@ -9420,6 +9432,14 @@
         "status": "RUNNING",
         "session": "ses_dcd24da38ffe0j7Lh40CFKCI18",
         "scope": "root cause, four media forms, no duplicate edit path, one send/reserve/commit, writer text, unsupported hardening, pre-existing failures"
+      },
+      "delivery": {
+        "release": "2.58.292",
+        "candidate": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+        "review": "plans/reports/release-2.58.292-review.md (APPROVED_FOR_DEPLOY, 123d4c3bd)",
+        "delivery_record": "plans/reports/release-2.58.292-delivery.md (3d1dea18e)",
+        "live_proof": "photo+caption in «Тестовая» (tg 23) -> L1 image_edit -> art_8f56ae8bc131edbddf33e2d788d22f18 (edited image/png 378 981 B) -> delivered tg 24, mca_bot_outputs 2162; no SVG, no download failure, no third-party advice; visually confirmed edited photo",
+        "limitation": "0 image_reservation rows and unchanged worker_budget because flags.budgets_enabled=False (legacy mode) - existing behaviour, not introduced by this fix"
       }
     },
     {
@@ -17142,7 +17162,7 @@
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
       "EPIC-GRANT-01": "r3 review of 2804221b7 = NEEDS_FIXES with one blocking F9 (verified F7/F8 closed): consume_for_action on an expired grant with a raw aiosqlite connection self-deadlocks because the decorated _mark_expired is called from inside the already-locked consume_for_action and _write_scope re-takes the non-reentrant per-connection lock (origin 01d5e8db1). Fix in progress at ses_dcccb6f02ffezlGAwPyVz4Qizy from 2804221b7: unlocked core for the nested expiry, no inner commit inside the outer transaction, raw/wrapper/durable/reopen and concurrent regression tests. F7 (single-writer, durable re-read, reopen, cancellation rollback) and F8 (explicit control DB, 503 unbound) are independently verified closed. §9.1: global-admin API path recordable after F9; chat-admin own-scope and operator UI in the existing admin remain open.",
-      "EPIC-SHOP-01": "MONEY-PATH CORRECTIVE at ses_dcce88cd7ffemDVOJw6AiYRBSA on 8a2a32f3: B1 confirmed payment must never be lost (record+refund), B2 refund outbox consumer/refundStarPayment/reconcile, B3 zero refund on paid order rejected, B4 moderation/vote grants typed scope or explicitly unavailable, B5 /paysupport real state + buyer ownership, B6 pre-checkout real availability, B8 pins; B7 migration order is a release-assembly guard. UI slice remains.",
+      "EPIC-SHOP-01": "MONEY-PATH CANDIDATE 595ae466c (tree ccc79eb6) from 8a2a32f3, under independent review ses_dccca1818ffegeQZcPWssj8cJ6: B1 confirmed/late payments always durable with refund outbox (payment_unrecorded when the write fails), B2 outbox consumer with refundStarPayment and getStarTransactions reconciliation, B3 full-amount-only refunds, B4 typed moderation/vote scope, B5 async /paysupport with real state and ownership, B6 real availability in invoice/pre-checkout, B7 v53-without-grants startup guard, B8 pins. Remaining: real context_provider wiring, /shop storefront and typed target UI, SHOP_PAYLOAD_SECRET in prod, real Stars E2E, v52 before v53 assembly.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
