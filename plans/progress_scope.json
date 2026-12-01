@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T06:50:00Z",
+  "updated": "2026-12-03T07:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,7 +9137,7 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
@@ -9210,17 +9210,19 @@
       "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
       "assignment": {
         "role": "Builder",
-        "status": "COMPLETED",
+        "status": "RUNNING",
         "session": "ses_dcd7c128effenxu2WbvhBn6OGI",
-        "result": "Announced-tool snapshot threaded through meta and resolved against the union with the live snapshot; inspect_runtime forwards non-control top-level args to the typed validator, still rejects forbidden keys; real ordinary request reaches SourceReader with a verified read-only result; 6 new tests, RED 5 failed on base; pre-existing failures unchanged."
+        "scope": "emit an explicit observable rejection for every resolved tool that is not executable, keep the announced-tool recovery, thread announced tools into the initiative path, and make the tests go through the real turn path"
       },
       "candidate": "d737782141d5d78cec0e10fe1a5d531cc1ce1953",
       "tree": "666e15afbe9f06b482ad58d15075e002ee03a5b5",
       "review": {
         "role": "Reviewer",
-        "status": "RUNNING",
-        "session": "ses_dcd57c809ffesLwQJl9nahAAED",
-        "scope": "two snapshots root cause, argument contract, real SourceReader path, RED/GREEN, ACL not weakened"
+        "status": "COMPLETED",
+        "verdict": "NEEDS_FIXES",
+        "commit": "4cc3621e0",
+        "artifact": "plans/reports/self-diag-source-reader-review-r1.md",
+        "finding": "SDR-R1-F1: a resolved tool dropped by a real gate (per-chat fact_check / env source gate) is neither restored nor added to rejected, so the observable rejection and honest Writer notice disappear - a D15 contract regression. F2 initiative call site does not pass turn_announced_tools. F3 some tests construct the plan manually."
       }
     },
     {
