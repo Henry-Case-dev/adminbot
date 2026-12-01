@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T10:40:00Z",
+  "updated": "2026-12-03T10:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17147,7 +17147,7 @@
       "shop_store": "v53 planned"
     },
     "release_2_58_292": {
-      "status": "REVIEWING",
+      "status": "DEPLOYING",
       "base": "bfea4f164",
       "slices": [
         "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
@@ -17159,10 +17159,10 @@
       },
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-292-e41b7c60",
       "assignment": {
-        "role": "Builder",
+        "role": "DevOps",
         "status": "RUNNING",
-        "session": "ses_dcd0dc04bffeI6a6oY29iXnMvX",
-        "scope": "finish assembly after server restart: union proof, version 2.58.292, evidence, tests"
+        "session": "ses_dcdad439affeHLNJue43JhAu8r",
+        "scope": "deploy 5e1fcc12, identity/health/disk, live «посмотри свой код», image-edit baseline; Orchestrator runs the photo-edit E2E via the embedded browser"
       },
       "note": "Grants v52 and shop v53 follow in the next release after their correctives are approved.",
       "resume_note": "Server restart interrupted the run after both merges; no version bump or report existed. The resumed builder verifies the unions and finishes the release.",
@@ -17174,10 +17174,10 @@
         "5e1fcc126 evidence"
       ],
       "review": {
-        "role": "Reviewer",
-        "status": "RUNNING",
-        "session": "ses_dccfe9396ffeHHhh5yzCWzsoE8",
-        "scope": "union hunk proof, file-count deviations vs approved reviews, version bump, scope, test parity, rollback"
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "123d4c3bd",
+        "artifact": "plans/reports/release-2.58.292-review.md",
+        "result": "Union proven both directions (15/21 hunks identical), deviations match the approved reviews, 121 target tests with 2 pre-existing, direct 461/7 and image 435/1 matching base, version 5/9 reverse-equal, no prompts/media/DDL/handlers/web, rollback bfea4f164. The EOF blank line is accepted to preserve blob equality."
       },
       "assembly_result": "14 files; union built by 3-way merge with 163 and 91 changed lines summing both candidates; directional diffs reproduce 15/21 hunks identically; single-source files blob-identical; 121 target tests (2 pre-existing), direct 461/7 and image 435/1 matching base; one known blank line at EOF kept for blob equality."
     }
