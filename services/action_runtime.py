@@ -282,15 +282,36 @@ class TypedOutputs:
 
 
 def resolve_output(outputs, output_kind: str, *, chat_id: int | None = None,
-                   producer: str = "", now: float | None = None
-                   ) -> tuple[str, TypedRef | None]:
-    """Первый валидный выход вида → ``("", ref)`` либо ``(reason, None)``."""
+                   producer: str = "", now: float | None = None,
+                   allow_text: bool = False
+                   ) -> tuple[str, "TypedRef | str | None"]:
+    """Первый валидный выход вида → ``("", value)`` либо ``(reason, None)``.
+
+    AR-C1: ссылочные виды отдают ``TypedRef``; ``text`` по умолчанию —
+    ``type_mismatch`` (контракт C1, тесты не меняются). AR-C2 расширяет ту же
+    функцию: при ``allow_text=True`` текст шага отдаётся строкой, пустой
+    текст — ``missing_output`` (пустая строка НИКОГДА не подставляется в
+    аргумент). Если производитель опубликовал выходы, но запрошенного вида
+    среди них нет — это ``type_mismatch``, а не ``missing_output``.
+    """
     kind = str(output_kind or "")
+    typed = outputs if isinstance(outputs, TypedOutputs) else None
+    if kind == OUTPUT_TEXT:
+        if not allow_text:
+            return REASON_TYPE_MISMATCH, None
+        text = str((typed.text if typed is not None else "") or "")
+        if text:
+            return "", text
+        if typed is not None and typed.output_types():
+            return REASON_TYPE_MISMATCH, None
+        return REASON_MISSING_OUTPUT, None
     expected = OUTPUT_KIND_TO_REF_KIND.get(kind)
     if expected is None:
         return REASON_TYPE_MISMATCH, None
-    candidates = outputs.refs(kind) if isinstance(outputs, TypedOutputs) else ()
+    candidates = typed.refs(kind) if typed is not None else ()
     if not candidates:
+        if typed is not None and typed.output_types():
+            return REASON_TYPE_MISMATCH, None
         return REASON_MISSING_OUTPUT, None
     last_reason = ""
     for ref in candidates:

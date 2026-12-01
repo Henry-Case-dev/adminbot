@@ -83,10 +83,12 @@ import logging
 import re
 import time
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from config.settings import settings
+from services import action_runtime
 from services import tool_result
 from services.llm_client import (
     LLMBadResponseError,
@@ -1435,6 +1437,31 @@ def _plan_announced_tools(tools) -> set:
     return names
 
 
+def _normalize_plan_bind(raw_bind) -> dict:
+    """AR-C2: нормализовать ``{arg_path: {from_step, output, type?}}``.
+
+    Мягко: невалидная запись сохраняется с пустыми полями, чтобы исполнитель
+    сообщил причину и НЕ диспетчил шаг — «тихого drop» и пустого аргумента
+    нет. Сам план не исполняется здесь.
+    """
+    if not isinstance(raw_bind, Mapping):
+        return {}
+    result: dict = {}
+    for path, spec in raw_bind.items():
+        key = str(path or "").strip()
+        if not key:
+            continue
+        if isinstance(spec, Mapping):
+            result[key] = {
+                "from_step": str(spec.get("from_step") or "").strip(),
+                "output": str(spec.get("output") or "").strip(),
+                "type": str(spec.get("type") or "").strip(),
+            }
+        else:
+            result[key] = {"from_step": "", "output": "", "type": ""}
+    return result
+
+
 def normalize_tool_plan(raw_plan, *, announced=None) -> list:
     """Валидация плана (§38; никогда не бросает).
 
@@ -1443,6 +1470,8 @@ def normalize_tool_plan(raw_plan, *, announced=None) -> list:
     * ``arguments`` — dict (иначе {});
     * ``depends_on`` — только id валидных шагов (неизвестные отбрасываются);
     * ``failure_policy`` — ``required`` | ``optional`` (иное → ``optional``);
+    * ``bind`` (AR-C2) — ``{arg_path: {from_step, output, type?}}``; записи
+      нормализуются, но НЕ применяются (применение — при исполнении);
     * SMART-EXECUTION-RELIABILITY-01 §B1: нормализованный план НЕ обрезается
       по числу шагов (прежний ``PLAN_MAX_STEPS=6`` удалён); каждый валидный
       шаг исполняется, объём ограничивает явная политика при budgets ON."""
@@ -1473,7 +1502,8 @@ def normalize_tool_plan(raw_plan, *, announced=None) -> list:
                 if isinstance(raw_deps, (list, tuple)) else [])
         steps.append({"step_id": step_id, "tool": tool,
                       "arguments": dict(arguments),
-                      "depends_on": deps, "failure_policy": policy})
+                      "depends_on": deps, "failure_policy": policy,
+                      "bind": _normalize_plan_bind(item.get("bind"))})
     valid_ids = {s["step_id"] for s in steps}
     for step in steps:
         step["depends_on"] = [d for d in step["depends_on"]
@@ -1481,16 +1511,54 @@ def normalize_tool_plan(raw_plan, *, announced=None) -> list:
     return steps
 
 
+# ── AR-C2 (PLAN-BINDING): типизированные зависимости шага ────────────────────
+#: Исполнитель кладёт id текущего шага на ctx перед dispatch: производитель
+#: (handler/тест-стаб) читает его, чтобы опубликовать TypedOutputs шага.
+CURRENT_PLAN_STEP_ATTR = "current_plan_step"
+#: Причина «зависимый шаг снят из-за required-провала предка» (текст
+#: limitation; не входит в закрытый набор REASON_CODES AR-C1).
+REASON_REQUIRED_DEPENDENCY = "required_dependency"
+
+
+def _step_bind_map(step) -> dict:
+    bind = step.get("bind") if isinstance(step, dict) else None
+    return bind if isinstance(bind, dict) else {}
+
+
+def _step_input_deps(step, valid_ids) -> list:
+    """Входы шага: ordering (``depends_on``) + data (``bind.from_step``).
+
+    Учитываются только известные id: неизвестный ``from_step`` не меняет
+    топологию и получает ``invalid_dependency`` при исполнении, а не тихо
+    превращает шаг в участника цикла.
+    """
+    deps: list = []
+    for dep in step.get("depends_on") or ():
+        if dep in valid_ids and dep not in deps:
+            deps.append(dep)
+    for spec in _step_bind_map(step).values():
+        if not isinstance(spec, Mapping):
+            continue
+        dep = str(spec.get("from_step") or "").strip()
+        if dep in valid_ids and dep not in deps:
+            deps.append(dep)
+    return deps
+
+
 def _topo_order(steps: list) -> list:
     """Топологический порядок (Kahn): родители раньше детей; участники
-    цикла отбрасываются (bounded, детерминированно по порядку плана)."""
+    цикла отбрасываются (bounded, детерминированно по порядку плана).
+
+    AR-C2: рёбра данных (``bind.from_step``) — тоже зависимости порядка."""
     remaining = list(steps)
     ordered: list = []
     done: set = set()
+    valid_ids = {str(s.get("step_id")) for s in steps
+                 if isinstance(s, dict)}
     while remaining:
         progressed = False
         for step in list(remaining):
-            if all(dep in done for dep in step["depends_on"]):
+            if all(dep in done for dep in _step_input_deps(step, valid_ids)):
                 ordered.append(step)
                 done.add(step["step_id"])
                 remaining.remove(step)
@@ -1498,6 +1566,92 @@ def _topo_order(steps: list) -> list:
         if not progressed:      # цикл → зависшие шаги не исполняются
             break
     return ordered
+
+
+def _split_arg_path(path) -> list:
+    """Путь атрибута → сегменты (``target.message_id``, ``a[0].b``)."""
+    text = str(path or "").strip().replace("[", ".").replace("]", ".")
+    return [part for part in text.split(".") if part]
+
+
+def _set_arg(arguments: dict, path, value) -> bool:
+    """Установить значение по пути; ``False`` — путь пуст/неприменим."""
+    parts = _split_arg_path(path)
+    if not parts or not isinstance(arguments, dict):
+        return False
+    node = arguments
+    for part in parts[:-1]:
+        nxt = node.get(part)
+        if not isinstance(nxt, dict):
+            nxt = {}
+            node[part] = nxt
+        node = nxt
+    node[parts[-1]] = value
+    return True
+
+
+def _plan_chat_id(ctx) -> int | None:
+    try:
+        cid = getattr(ctx, "chat_id", None)
+        return int(cid) if isinstance(cid, int) and not isinstance(cid, bool) \
+            else None
+    except Exception:      # pragma: no cover - защитная ветка
+        return None
+
+
+def _expected_bind_kind(want_type: str, output_kind: str) -> str:
+    """Нормализовать ``type`` записи bind (алиасы str/string → text)."""
+    text = str(want_type or "").strip().lower()
+    if text in ("", output_kind):
+        return output_kind
+    if text in ("str", "string", "text"):
+        return action_runtime.OUTPUT_TEXT
+    return text
+
+
+def _resolve_step_bind(step, *, outputs_by_step, step_ids,
+                       chat_id) -> tuple[str, "dict | None"]:
+    """Разрешить ``bind`` шага из типизированных выходов предков.
+
+    → ``("", arguments)`` либо ``(reason_code, None)``. При любой ошибке шаг
+    НЕ исполняется: пустой аргумент не подставляется. Ссылочные выходы
+    кладутся в аргумент непрозрачным токеном (``encode_ref_token``), текст —
+    строкой.
+    """
+    bind = _step_bind_map(step)
+    arguments = dict(step.get("arguments") or {})
+    if not bind:
+        return "", arguments
+    denial = action_runtime.validate_bind_map(bind)
+    if not denial.get("allowed"):
+        return action_runtime.REASON_INVALID_DEPENDENCY, None
+    step_id = str(step.get("step_id") or "")
+    for path, spec in bind.items():
+        if not isinstance(spec, Mapping):
+            return action_runtime.REASON_INVALID_DEPENDENCY, None
+        from_step = str(spec.get("from_step") or "").strip()
+        if not from_step or from_step not in step_ids:
+            return action_runtime.REASON_INVALID_DEPENDENCY, None
+        if from_step == step_id:
+            return action_runtime.REASON_CYCLE, None
+        output_kind = str(spec.get("output") or "").strip()
+        if output_kind not in action_runtime.OUTPUT_KINDS:
+            return action_runtime.REASON_TYPE_MISMATCH, None
+        if _expected_bind_kind(str(spec.get("type") or ""), output_kind) \
+                != output_kind:
+            return action_runtime.REASON_TYPE_MISMATCH, None
+        reason, value = action_runtime.resolve_output(
+            outputs_by_step.get(from_step), output_kind,
+            chat_id=chat_id, allow_text=True)
+        if reason:
+            return reason, None
+        if value is None or (isinstance(value, str) and not value):
+            return action_runtime.REASON_MISSING_OUTPUT, None
+        if isinstance(value, action_runtime.TypedRef):
+            value = action_runtime.encode_ref_token(value)
+        if not _set_arg(arguments, path, value):
+            return action_runtime.REASON_INVALID_DEPENDENCY, None
+    return "", arguments
 
 
 def media_delivered(result) -> bool:
@@ -2013,9 +2167,63 @@ async def chat_with_tools(llm, messages: list[dict], *,
         emit_agentic_event(
             "TOOL_PLAN_CREATED", run_id=correlation_id, chat_id=chat_id,
             tools=[s["tool"] for s in plan_steps], round=0)
-        for step in _topo_order(plan_steps):
+        # ── AR-C2 (PLAN-BINDING): граф + причины, без «тихого drop» ────────
+        _plan_ids = {str(s["step_id"]) for s in plan_steps}
+        _ordered = _topo_order(plan_steps)
+        _ordered_ids = {str(s["step_id"]) for s in _ordered}
+        _plan_chat = _plan_chat_id(ctx)
+        _blocked: dict[str, str] = {}
+        for _s in plan_steps:
+            _sid = str(_s["step_id"])
+            if _sid not in _ordered_ids:
+                # Участники цикла (и всё, что от них зависит) не
+                # исполняются, но получают явную причину — не молчание.
+                _blocked[_sid] = action_runtime.REASON_CYCLE
+                plan_limitations.append(
+                    f"шаг {_sid} не выполнен "
+                    f"({action_runtime.REASON_CYCLE})")
+        _dependents: dict[str, list] = {}
+        for _s in plan_steps:
+            _sid = str(_s["step_id"])
+            for _dep in _step_input_deps(_s, _plan_ids):
+                _dependents.setdefault(_dep, []).append(_sid)
+        _outputs_by_step: dict[str, object] = {}
+        _outputs_by_fp: dict[str, object] = {}
+
+        def _block_downstream(failed_id: str, reason: str) -> None:
+            """Снять только транзитивных зависимых (независимые ветки живы)."""
+            stack = [failed_id]
+            while stack:
+                cur = stack.pop()
+                for nxt in _dependents.get(cur, ()):
+                    if nxt in _blocked:
+                        continue
+                    _blocked[nxt] = reason
+                    plan_limitations.append(
+                        f"шаг {nxt} не выполнен ({reason}: {cur})")
+                    stack.append(nxt)
+
+        for step in _ordered:
+            sid = str(step["step_id"])
             name = step["tool"]
-            arguments = step["arguments"]
+            # (0) зависимый/циклический шаг: dispatch не вызывается.
+            if sid in _blocked:
+                tool_trace.append({"round": 0, "tool": name, "ok": False,
+                                   "out_chars": 0, "reason": _blocked[sid]})
+                continue
+            # (0b) AR-C2: аргументы из типизированных выходов предков.
+            _bind_reason, _bound = _resolve_step_bind(
+                step, outputs_by_step=_outputs_by_step,
+                step_ids=_plan_ids, chat_id=_plan_chat)
+            if _bind_reason:
+                _blocked[sid] = _bind_reason
+                plan_limitations.append(
+                    f"шаг {sid} не выполнен ({_bind_reason})")
+                tool_trace.append({"round": 0, "tool": name, "ok": False,
+                                   "out_chars": 0, "reason": _bind_reason})
+                _block_downstream(sid, _bind_reason)
+                continue
+            arguments = _bound
             metered = name in METERED_TOOLS
             fp = _args_fingerprint(name, arguments)
             requests_by_fp.setdefault(fp, dict(arguments)
@@ -2037,6 +2245,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     plan_limitations.append(
                         f"шаг {step['step_id']} не выполнен "
                         f"({ROUTE_TERMINAL_REASON})")
+                    if step["failure_policy"] == "required":
+                        _block_downstream(sid, REASON_REQUIRED_DEPENDENCY)
                     continue
                 # (б) явная операторская политика объёма / аварийный fuse.
                 skip_code, limit_kind, limit_value = _volume_skip(
@@ -2081,6 +2291,8 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     plan_limitations.append(
                         f"шаг {step['step_id']} не выполнен "
                         f"({skip_code})")
+                    if step["failure_policy"] == "required":
+                        _block_downstream(sid, REASON_REQUIRED_DEPENDENCY)
                     continue
                 # (в) исполнение (существующий механизм; ошибка — структурный
                 # текст; R17: только класс исключения).
@@ -2089,7 +2301,16 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     chat_id=chat_id, tool=name, round=0)
                 started = time.monotonic()
                 try:
+                    # AR-C2: id шага доступен производителю TypedOutputs.
+                    try:
+                        setattr(ctx, CURRENT_PLAN_STEP_ATTR, sid)
+                    except Exception:
+                        pass
                     output = await router.dispatch(name, arguments, ctx)
+                    _typed = action_runtime.take_outputs(ctx, sid)
+                    if isinstance(_typed, action_runtime.TypedOutputs):
+                        _outputs_by_step[sid] = _typed
+                        _outputs_by_fp[fp] = _typed
                 except Exception as exc:
                     logger.warning(
                         "[tools] plan step failed | tool=%s | error=%s",
@@ -2135,8 +2356,9 @@ async def chat_with_tools(llm, messages: list[dict], *,
                         chat_id=chat_id, tool=name, round=0,
                         status=("failed" if not _contract_on() else status),
                         error_code=str(info.get("error_code") or "tool_error"))
-                # (г) failure_policy (§19): optional → limitation,
-                # required → честная деградация (пометка модели).
+                # (г) failure_policy (§19 + AR-C2): optional → limitation;
+                # required → limitation + блокировка ТОЛЬКО транзитивных
+                # зависимых (независимые ветки сохраняют результаты).
                 if status not in (tool_result.STATUS_OK,
                                   tool_result.STATUS_EMPTY):
                     err = str(info.get("error_code")
@@ -2145,6 +2367,7 @@ async def chat_with_tools(llm, messages: list[dict], *,
                         plan_limitations.append(
                             f"обязательный шаг {step['step_id']} "
                             f"не выполнился ({err})")
+                        _block_downstream(sid, REASON_REQUIRED_DEPENDENCY)
                     else:
                         plan_limitations.append(
                             f"шаг {step['step_id']} не выполнился ({err})")
@@ -2154,6 +2377,10 @@ async def chat_with_tools(llm, messages: list[dict], *,
                              or "ok")
                 info = dict(last_info_by_fp.get(fp)
                             or _classify(name, output))
+                # AR-C2: дубликат наследует типизированные выходы первого
+                # исполнения (зависимый шаг не остаётся без данных).
+                if fp in _outputs_by_fp:
+                    _outputs_by_step[sid] = _outputs_by_fp[fp]
                 # envelope дедуп-выдачи — тот же контракт, что в раундах.
                 _record(ctx, tool_results, _envelope(
                     -1, name, fp, info, metered=metered, duplicate=True,
@@ -2168,6 +2395,17 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 logger.info(
                     "[tools] plan duplicate skipped | tool=%s | step=%s | "
                     "reason=%s", name, step["step_id"], cached_reason)
+                # AR-C2: required-провал, унаследованный из кэша, тоже
+                # блокирует зависимых (иначе required-семантика дырявая).
+                if (status not in (tool_result.STATUS_OK,
+                                   tool_result.STATUS_EMPTY)
+                        and step["failure_policy"] == "required"):
+                    err = str(info.get("error_code")
+                              or info.get("error_type") or "error")[:64]
+                    plan_limitations.append(
+                        f"обязательный шаг {step['step_id']} "
+                        f"не выполнился ({err})")
+                    _block_downstream(sid, REASON_REQUIRED_DEPENDENCY)
             tool_trace.append({"round": 0, "tool": name,
                                "ok": (True if cached_reason
                                       else status in (tool_result.STATUS_OK,
@@ -2175,7 +2413,7 @@ async def chat_with_tools(llm, messages: list[dict], *,
                                "out_chars": len(output or "")})
             tool_context_parts.append(output)
             plan_parts.append(f"[{step['step_id']} | {name}]\n{output}")
-        if plan_parts:
+        if plan_parts or plan_limitations:
             _append_plan_block(
                 payload_messages,
                 _render_plan_block(plan_parts, plan_limitations))
@@ -2186,6 +2424,11 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 sum(1 for entry in tool_trace if entry.get("round") == 0
                     and entry.get("ok")),
                 len(plan_limitations), total_calls)
+        # AR-C2: не оставляем id планового шага на ctx для модельных раундов.
+        try:
+            setattr(ctx, CURRENT_PLAN_STEP_ATTR, None)
+        except Exception:
+            pass
     round_index = 0
     llm_rounds = 0
     no_progress_rounds = 0
