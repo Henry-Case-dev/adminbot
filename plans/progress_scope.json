@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T07:05:00Z",
+  "updated": "2026-12-03T07:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17106,8 +17106,8 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "IN_PROGRESS - session ses_dcd5b6622ffehI7jqcqM7C4nkc; grants/stop foundation and migration.",
-      "EPIC-SHOP-01": "IN_PROGRESS (core) - catalog/pricing/order FSM/payment-contract pure modules with a storage interface, no DDL; session ses_dcd49b19fffeNi82DpDHLlJQXl. Durable store, bot handlers and UI follow after EPIC-GRANT-01 migration.",
+      "EPIC-GRANT-01": "REVIEW - candidate b6db00da2 (migration v52: action_grants, grant_usages, control_state, managed_actions; issue/verify/revoke/consume, generation fencing, emergency stop, admin free path); ordinary chat unchanged; 12 new tests + 551 combined passed. Reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
+      "EPIC-SHOP-01": "IN_PROGRESS core (pure modules, no DDL) - session ses_dcd49b19fffeNi82DpDHLlJQXl; durable store must use migration v53 after grants v52.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
@@ -17120,6 +17120,11 @@
       "LP-12-A/B/C": "2.58.284-2.58.285",
       "ACTION-RUNTIME-C1..C6": "2.58.286-2.58.291",
       "TEST-CHAT_RULE_AND_HARNESS": "master a7af62c2a + browser transport candidate"
+    },
+    "migrations": {
+      "base": "v51",
+      "grants": "v52",
+      "shop_store": "v53 planned"
     }
   }
 }
