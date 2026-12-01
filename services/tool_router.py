@@ -8256,6 +8256,9 @@ class ToolRouter:
     #: носители дают обложку того же kind — W1 §7.2).
     _EDIT_SOURCE_KINDS = frozenset({"photo", "document", "sticker",
                                     "video_preview", "animation_preview"})
+    #: При равном tg_message_id сначала берётся ОРИГИНАЛ, не preview-вариант.
+    _EDIT_VARIANT_PRIORITY = {"photo": 0, "document": 0, "sticker": 1,
+                              "animation_preview": 2, "video_preview": 3}
 
     # ── AR-C3: медиа-источники edit-пути (produce → deliver) ─────────────
 
@@ -8318,9 +8321,27 @@ class ToolRouter:
             spec = self._edit_source_spec(asset, chat_id=int(chat_id))
             if spec["asset_id"]:
                 specs.append(spec)
-        specs.sort(key=lambda item: (int(item.get("tg_message_id") or 0),
-                                     str(item.get("asset_id") or "")))
-        return specs
+        specs.sort(key=lambda item: (
+            int(item.get("tg_message_id") or 0),
+            self._EDIT_VARIANT_PRIORITY.get(str(item.get("asset_kind") or ""),
+                                            9),
+            str(item.get("asset_id") or "")))
+        # Один исходник на сообщение: разные asset_id с тем же
+        # tg_message_id — варианты одной картинки (preview/масштаб), а не
+        # отдельные референсы; остаётся приоритетный вариант (оригинал).
+        unique: list[dict] = []
+        seen_messages: set[int] = set()
+        for spec in specs:
+            try:
+                message_key = int(spec.get("tg_message_id") or 0)
+            except (TypeError, ValueError):
+                message_key = 0
+            if message_key:
+                if message_key in seen_messages:
+                    continue
+                seen_messages.add(message_key)
+            unique.append(spec)
+        return unique
 
     async def _edit_bot_artifact_spec(self, db, chat_id, message_id):
         """Ранее доставленное ботом изображение → источник по (chat, message).
@@ -8570,9 +8591,32 @@ class ToolRouter:
         if ref_error:
             return _err(ref_error, "Дополнительные изображения недоступны")
         base_spec = base_specs[0]
-        seen = {spec["asset_id"] for spec in base_specs}
-        reference_specs = list(base_specs[1:]) + [
-            spec for spec in ref_specs if spec["asset_id"] not in seen]
+        # Дедупликация по идентичности актива (asset_id и/или sha256, AR-C3):
+        # база НИКОГДА не считается дополнительным референсом, а тот же байт,
+        # пришедший и как «следующий кадр альбома», и как явный reference
+        # (разные строки реестра с одинаковым содержимым), не отправляется
+        # провайдеру дважды. Порядок стабилен: база → кадры альбома → явные.
+        used_ids: set[str] = set()
+        used_hashes: set[str] = set()
+
+        def _take(spec: dict) -> bool:
+            asset_id = str(spec.get("asset_id") or "")
+            sha = str(spec.get("sha256") or "")
+            if asset_id and asset_id in used_ids:
+                return False
+            if sha and sha in used_hashes:
+                return False
+            if asset_id:
+                used_ids.add(asset_id)
+            if sha:
+                used_hashes.add(sha)
+            return True
+
+        _take(base_spec)
+        reference_specs: list[dict] = []
+        for spec in list(base_specs[1:]) + list(ref_specs):
+            if _take(spec):
+                reference_specs.append(spec)
         media_refs = [self._edit_media_ref(spec, int(ctx.chat_id))
                       for spec in [base_spec] + reference_specs]
         # Observation ДО провайдера: модель/наблюдатель видит, какие именно
@@ -8592,11 +8636,13 @@ class ToolRouter:
             ctx.chat_id, image_generation.KEY_API_KEY,
             getattr(settings, "IMAGE_API_KEY", "")) or "").strip()
         # COMP-13: провайдер без поддержки референсов — честный unsupported,
-        # никогда не text-to-image, выданная за edit.
+        # никогда не text-to-image, выданная за edit. AR-C3: лимит входных
+        # изображений берётся из verified discovery (тот же engine, TTL-кеш),
+        # иначе холодный sync-кеш отдавал бы «0 references» при живом каталоге.
         if reference_specs:
             try:
                 from services import image_capabilities as _icap
-                caps_obj = _icap.resolve_capabilities(
+                caps_obj = await _icap.resolve_capabilities_verified(
                     image_generation._provider_from_url(base_url), base_url,
                     model, operation=_icap.OPERATION_EDIT)
                 available = caps_obj.references_available

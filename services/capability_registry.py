@@ -545,10 +545,11 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
     ОТДЕЛЬНАЯ способность: «недоступность одной операции не означает
     недоступности остальных» (§18). Источники ТЕ ЖЕ реальные, что у
     генерации (модуль/ключ/модель/квота/наблюдаемые исходы), плюс
-    capability-цепочка ``image_capabilities`` (override/registry/кеш;
-    БЕЗ сетевых вызовов — конструктор модуля не делает probes): TRUE →
-    ready, FALSE → unsupported («модель не умеет edit»), UNKNOWN → честный
-    ``unknown`` (не выдумываем поддержку). Никаких сетевых вызовов."""
+    capability-цепочка ``image_capabilities`` (override/manual/runtime-кеш +
+    verified live-discovery с TTL-кешем, AR-C3): TRUE → ready, FALSE →
+    unsupported («модель не умеет edit»), UNKNOWN → честный ``unknown``
+    (не выдумываем поддержку). Discovery выполняется тем же engine, что и
+    edit-исполнение; недоступный каталог даёт консервативный unknown."""
     from services import image_generation as ig
     canonical = _canonical_tool_names()
     declared = "edit_image" in canonical
@@ -595,12 +596,14 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
         return _state(STATUS_NOT_CONFIGURED,
                       reason_code="image_provider_unconfigured",
                       detail=("key_absent" if not key else "model_absent"))
-    # Provider edit-capability (image_capabilities §16: override → registry
-    # → cached → conservative unknown; БЕЗ сети — discovery делает вызывающий
-    # контур, не реестр). COR-01: base_url — из того же effective-набора
-    # настроек чата, что model/key (один резолв и у проверки, и у исполнения),
-    # а ярлык провайдера берётся из РЕЗОЛВНУТОГО base_url — проверенная
-    # способность принадлежит тому провайдеру, который исполнит операцию.
+    # Provider edit-capability (image_capabilities §16: override → verified
+    # live-discovery (TTL-кеш) → conservative unknown). COR-01: base_url — из
+    # того же effective-набора настроек чата, что model/key (один резолв и у
+    # проверки, и у исполнения), а ярлык провайдера берётся из РЕЗОЛВНУТОГО
+    # base_url — проверенная способность принадлежит тому провайдеру, который
+    # исполнит операцию. AR-C3: sync-TTL-кеш сам по себе не мог получить
+    # discovery-ответ (консервативный unknown глушил его), поэтому здесь
+    # используется verified-резолвер: discovery-результат доходит до гейта.
     edit_known: str = ""
     try:
         from services import image_capabilities as cap
@@ -609,7 +612,7 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
             _hot_get(IMAGE_BASE_URL_KEY,
                      getattr(_settings(), "IMAGE_BASE_URL", ""))
             or "") or "").strip()
-        caps = cap.resolve_capabilities(
+        caps = await cap.resolve_capabilities_verified(
             ig._provider_from_url(base_url), base_url,
             model, operation=cap.OPERATION_EDIT)
         edit_known = str(getattr(caps, "image_edit", "") or "")

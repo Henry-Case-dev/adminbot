@@ -110,7 +110,12 @@ def _patch_edit_caps(monkeypatch, *, edit_value: str):
         caps_obj.image_edit = edit_value
         return caps_obj
 
+    async def _resolve_verified(provider, base_url, model, **kwargs):
+        return _resolve(provider, base_url, model, **kwargs)
+
     monkeypatch.setattr(icap, "resolve_capabilities", _resolve)
+    monkeypatch.setattr(icap, "resolve_capabilities_verified",
+                        _resolve_verified)
 
 
 # ════════════════════════════════════════════════════════════════════════════

@@ -22,7 +22,7 @@ import logging
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from config.settings import settings
 
@@ -489,6 +489,64 @@ def _prompt_limit_from_metadata(entry: dict | None
     return None
 
 
+def _positive_int(raw) -> int | None:
+    """Положительное целое из metadata-поля; иначе None (не выдумываем)."""
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def _max_input_images_from_entry(entry: dict) -> int | None:
+    """`max_input_images` из model/route metadata провайдера (§13/§37).
+
+    Проверяются оба реальных места каталога NanoGPT (`image-models?detailed`)
+    и endpoint-ответа: ``supported_parameters.max_input_images`` и
+    ``input_image_constraints.max_items`` /
+    ``input_reference_constraints.max_items``. Никаких модельных таблиц:
+    значение берётся ТОЛЬКО из опубликованного metadata; отсутствие → None.
+    """
+    if not isinstance(entry, dict):
+        return None
+    params = entry.get("supported_parameters")
+    if isinstance(params, dict):
+        value = _positive_int(params.get("max_input_images"))
+        if value is not None:
+            return value
+        for container_key in ("input_image_constraints",
+                              "input_reference_constraints"):
+            container = params.get(container_key)
+            if isinstance(container, dict):
+                value = _positive_int(container.get("max_items"))
+                if value is not None:
+                    return value
+    for container_key in ("input_image_constraints",
+                          "input_reference_constraints"):
+        container = entry.get(container_key)
+        if isinstance(container, dict):
+            value = _positive_int(container.get("max_items"))
+            if value is not None:
+                return value
+    return None
+
+
+def _endpoint_entries(endpoints: dict | None) -> list[dict]:
+    """Endpoint-записи discovery (§2.3).
+
+    NanoGPT отдаёт конверт ``{id, endpoints: [{…}]}`` с per-endpoint
+    ``supported_parameters``/``input_reference_constraints``; исторический
+    (и тестовый) контракт — плоский dict. Оба вида читаются одинаково,
+    без выдуманных полей.
+    """
+    if not isinstance(endpoints, dict):
+        return []
+    items = endpoints.get("endpoints")
+    if isinstance(items, list):
+        return [item for item in items if isinstance(item, dict)]
+    return [endpoints]
+
+
 def parse_discovery(model_entry: dict, endpoints: dict | None = None
                     ) -> ImageModelCapabilities:
     """Собрать capabilities из discovery-ответа провайдера (§3.7/§2.3).
@@ -518,35 +576,63 @@ def parse_discovery(model_entry: dict, endpoints: dict | None = None
     params = model_entry.get("supported_parameters") or {}
     if isinstance(params.get("resolutions"), list):
         caps.supported_sizes = [str(s) for s in params["resolutions"]]
+    # §13/§37: лимит входных изображений из live model metadata (реальные
+    # поля каталога NanoGPT: `max_input_images` / `input_image_constraints`).
+    # Один только лимит НЕ доказывает edit: text-to-image модели тоже могут
+    # публиковать input-constraints; edit остаётся из `capabilities`.
+    caps.max_input_images = _max_input_images_from_entry(model_entry)
     # T-4814: live model metadata → prompt_limit.
     model_limit = _prompt_limit_from_metadata(model_entry)
     if model_limit is not None:
         value, unit = model_limit
         caps.prompt_limit = PromptLimit(value=value, unit=unit,
                                         source=SOURCE_LIVE_MODEL)
-    if endpoints:
+    endpoint_entries = _endpoint_entries(endpoints)
+    if endpoint_entries:
         # T-4814: live route metadata → prompt_limit (только если model-слой
         # не дал значения).
         if not caps.prompt_limit.known:
-            route_limit = _prompt_limit_from_metadata(endpoints)
-            if route_limit is not None:
-                value, unit = route_limit
-                caps.prompt_limit = PromptLimit(value=value, unit=unit,
-                                                source=SOURCE_LIVE_ROUTE)
-        constraints = (endpoints.get("input_reference_constraints") or {})
-        if constraints.get("max_items") is not None:
-            try:
-                caps.max_input_images = int(constraints["max_items"])
-                caps.image_edit = TRUE
-            except (TypeError, ValueError):
-                pass
-        route = endpoints.get("route") or {}
-        if route.get("max_bytes") is not None:
-            try:
-                caps.max_input_bytes = int(route["max_bytes"])
-            except (TypeError, ValueError):
-                pass
-        if "supports_streaming" in endpoints:
+            for entry in endpoint_entries:
+                route_limit = _prompt_limit_from_metadata(entry)
+                if route_limit is not None:
+                    value, unit = route_limit
+                    caps.prompt_limit = PromptLimit(value=value, unit=unit,
+                                                    source=SOURCE_LIVE_ROUTE)
+                    break
+        for entry in endpoint_entries:
+            # Per-endpoint capabilities: явный TRUE на уровне маршрута —
+            # поддержка edit; FALSE не затирает уже подтверждённый TRUE
+            # (другой маршрут/слой), но фиксирует «не умеет» при unknown.
+            eprocs = entry.get("capabilities")
+            if isinstance(eprocs, dict):
+                if eprocs.get("image_to_image") is True \
+                        or eprocs.get("inpainting") is True:
+                    caps.image_edit = TRUE
+                elif eprocs.get("image_to_image") is False \
+                        and eprocs.get("inpainting") is False \
+                        and caps.image_edit == UNKNOWN:
+                    caps.image_edit = FALSE
+        for entry in endpoint_entries:
+            max_inputs = _max_input_images_from_entry(entry)
+            if max_inputs is not None:
+                caps.max_input_images = max_inputs
+                # Лимит входов сам по себе НЕ доказывает edit: text-to-image
+                # модели тоже публикуют input-constraints (проверено на
+                # реальном каталоге). Подтверждаем edit только если ни один
+                # слой не сказал явно «нет».
+                if caps.image_edit != FALSE:
+                    caps.image_edit = TRUE
+                break
+        for entry in endpoint_entries:
+            constraints = entry.get("input_reference_constraints")
+            if not isinstance(constraints, dict):
+                constraints = {}
+            route = constraints.get("route") or entry.get("route") or {}
+            if caps.max_input_bytes is None and isinstance(route, dict):
+                value = _positive_int(route.get("max_bytes"))
+                if value is not None:
+                    caps.max_input_bytes = value
+        if any("supports_streaming" in entry for entry in endpoint_entries):
             caps.async_jobs = False      # documented image routes non-streaming
     return caps
 
@@ -554,6 +640,14 @@ def parse_discovery(model_entry: dict, endpoints: dict | None = None
 # ── cache (§17/§71) ─────────────────────────────────────────────────────────
 
 _CACHE: dict[str, tuple[float, ImageModelCapabilities]] = {}
+# AR-C3: результаты live-discovery (`resolve_capabilities_auto`) хранятся
+# отдельно от `_CACHE`: sync-резолв пишет в `_CACHE` консервативный
+# `unknown` при каждом холодном вызове, и раньше auto-discovery принимал эту
+# запись за «готовый ответ» и НЕ ходил в каталог. Теперь auto уважает только
+# свои собственные попытки (успех ИЛИ честную неудачу), а найденный результат
+# зеркалится в `_CACHE`, чтобы его видел и sync-резолв (capability-gate и
+# исполнение используют один verified-набор).
+_DISCOVERY_CACHE: dict[str, tuple[float, ImageModelCapabilities]] = {}
 _DEFAULT_TTL_SECONDS = 900.0
 
 # COVER-400: learned safe ceilings живут ДОЛЬШЕ TTL-кеша capabilities.
@@ -575,12 +669,15 @@ def _ttl() -> float:
 def reset_cache() -> None:
     """Полный сброс (тесты/смена конфигурации): TTL-кеш + learned ceilings."""
     _CACHE.clear()
+    _DISCOVERY_CACHE.clear()
     _LEARNED_CEILINGS.clear()
 
 
 def invalidate(provider: str, base_url: str, model: str) -> None:
     """Инвалидация конкретной записи (§17: смена connection/model)."""
-    _CACHE.pop(_override_key(provider, base_url, model), None)
+    key = _override_key(provider, base_url, model)
+    _CACHE.pop(key, None)
+    _DISCOVERY_CACHE.pop(key, None)
 
 
 def _cache_key(provider: str, base_url: str, model: str,
@@ -604,6 +701,56 @@ def _cache_get(key: str):
 
 def _cache_put(key: str, caps: ImageModelCapabilities) -> None:
     _CACHE[key] = (time.monotonic(), caps)
+
+
+def _discovery_get(key: str):
+    entry = _DISCOVERY_CACHE.get(key)
+    if entry is None:
+        return None
+    ts, caps = entry
+    if (time.monotonic() - ts) > _ttl():
+        _DISCOVERY_CACHE.pop(key, None)
+        return None
+    return caps
+
+
+def _discovery_put(key: str, caps: ImageModelCapabilities) -> None:
+    """Результат live-discovery (успех ИЛИ честная неудача) → TTL-кеш."""
+    _DISCOVERY_CACHE[key] = (time.monotonic(), caps)
+
+
+def _merge_caps(primary: ImageModelCapabilities | None,
+                secondary: ImageModelCapabilities | None
+                ) -> ImageModelCapabilities | None:
+    """Discovery — база; известные поля более сильного кэша не теряются.
+
+    Нужен, чтобы verified discovery-ответ не затирал, например, выученный
+    prompt-limit (`runtime_safe`) или runtime-discovered лимит: поля
+    заполняются только там, где discovery оставил честный `unknown`/None.
+    """
+    if primary is None:
+        return replace(secondary) if secondary is not None else None
+    if secondary is None:
+        try:
+            return replace(primary)
+        except Exception:      # pragma: no cover - защитная ветка
+            return primary
+    try:
+        merged = replace(primary)
+    except Exception:      # pragma: no cover - защитная ветка
+        return primary
+    if not merged.prompt_limit.known and secondary.prompt_limit.known:
+        merged.prompt_limit = secondary.prompt_limit
+    if merged.image_edit == UNKNOWN and secondary.image_edit != UNKNOWN:
+        merged.image_edit = secondary.image_edit
+    if merged.text_to_image == UNKNOWN and secondary.text_to_image != UNKNOWN:
+        merged.text_to_image = secondary.text_to_image
+    if merged.max_input_images is None \
+            and secondary.max_input_images is not None:
+        merged.max_input_images = secondary.max_input_images
+    if merged.max_input_bytes is None and secondary.max_input_bytes is not None:
+        merged.max_input_bytes = secondary.max_input_bytes
+    return merged
 
 
 def record_runtime_limit(provider: str, base_url: str, model: str,
@@ -816,8 +963,21 @@ def _resolve_dynamic(provider: str, base_url: str, model: str, *,
         _cache_put(key, registry_caps)
         return registry_caps
 
-    # Уровень 5: cached runtime-discovered.
+    # Уровень 5: verified discovery (AR-C3) → cached runtime-discovered.
+    # Discovery-результат виден и sync-резолву: иначе capability-gate и
+    # исполнение работали бы с консервативным unknown при живом каталоге.
     cached = _cache_get(key)
+    discovered = _discovery_get(key)
+    if discovered is not None:
+        caps = _merge_caps(discovered, cached)
+        if caps is not None and not caps.prompt_limit.known:
+            learned = _LEARNED_CEILINGS.get(key)
+            if learned is not None:
+                value, unit = learned
+                caps.prompt_limit = PromptLimit(value=value, unit=unit,
+                                                source=SOURCE_RUNTIME_SAFE)
+        if caps is not None:
+            return caps
     if cached is not None and cached.prompt_limit.known:
         return cached
 
@@ -842,6 +1002,18 @@ def _resolve_dynamic(provider: str, base_url: str, model: str, *,
     return caps
 
 
+async def _discover_live(base_url: str, model: str):
+    """Одна live-discovery попытка провайдера (fail-open → None)."""
+    try:
+        from services.media_execution import detect_adapter
+        adapter = detect_adapter(base_url)
+        return await adapter.discover_capabilities(model)
+    except Exception:
+        logger.warning("[image_caps] auto discovery failed — conservative "
+                       "unknown | model=%s", str(model or "")[:60])
+        return None
+
+
 async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
                                     *, refresh: bool = False,
                                     operation: str | None = None
@@ -852,13 +1024,19 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
     endpoints — ЕДИНСТВЕННЫЕ маршруты, подтверждённые кодом, §2.2) выполняется
     здесь, а не только при переданном вызывающим готовом dict; TTL-кеш
     уважается (refresh → инвалидация). Недоступен каталог → conservative
-    `unknown` (честный unknown остаётся unknown, §21). Fail-open."""
+    `unknown` (честный unknown остаётся unknown, §21). Fail-open.
+
+    AR-C3: собственная история discovery (`_DISCOVERY_CACHE`) приоритетна.
+    Консервативный `unknown`, записанный sync-резолвом, НЕ считается ответом
+    каталога (раньше он глушил auto-discovery), а известный prompt-limit из
+    runtime-кэша/discovery не затирается (`_merge_caps`)."""
     provider = str(provider or "").strip()
     base_url = str(base_url or "").strip().rstrip("/")
     model = str(model or "").strip()
     key = _cache_key(provider, base_url, model)
     if refresh:
         _CACHE.pop(key, None)
+        _DISCOVERY_CACHE.pop(key, None)
     overrides = _override_map()
     for candidate in (_override_key(provider, base_url, model),
                       _override_key("*", base_url, model),
@@ -870,19 +1048,66 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
                 _cache_put(key, caps)
                 return _apply_manual(caps, provider, base_url, model,
                                      operation)
+    cached = _cache_get(key)
     if not refresh:
-        cached = _cache_get(key)
-        if cached is not None:
+        discovered = _discovery_get(key)
+        if discovered is not None:
+            return _apply_manual(_merge_caps(discovered, cached), provider,
+                                 base_url, model, operation)
+        # Информативный кэш (override/runtime limit/известный edit) — ответ;
+        # полностью консервативный unknown — повод реально сходить в каталог.
+        if cached is not None and (
+                cached.prompt_limit.known
+                or cached.image_edit in (TRUE, FALSE)
+                or cached.source not in (SOURCE_UNKNOWN, SOURCE_DISCOVERY)):
             return _apply_manual(cached, provider, base_url, model, operation)
-    try:
-        from services.media_execution import detect_adapter
-        adapter = detect_adapter(base_url)
-        caps = await adapter.discover_capabilities(model)
-    except Exception:
-        logger.warning("[image_caps] auto discovery failed — conservative "
-                       "unknown | model=%s", model[:60])
-        caps = None
+    caps = await _discover_live(base_url, model)
     if caps is None:
         caps = conservative_unknown()
-    _cache_put(key, caps)
-    return _apply_manual(caps, provider, base_url, model, operation)
+    _discovery_put(key, caps)
+    return _apply_manual(_merge_caps(caps, cached), provider, base_url, model,
+                         operation)
+
+
+async def resolve_capabilities_verified(provider: str, base_url: str,
+                                        model: str, *, refresh: bool = False,
+                                        operation: str | None = None
+                                        ) -> ImageModelCapabilities:
+    """AR-C3: verified capabilities для capability-gate И исполнения.
+
+    Единый контур §16/§21: sync-резолв (override/manual/TTL-кеш, без сети) →
+    если он уже даёт решающий ответ (``image_edit=no``, override, либо
+    ``yes`` с известным лимитом входных изображений) — он и используется.
+    Иначе выполняется штатный live-discovery того же engine (TTL-кеш,
+    fail-open): проверенный результат обязан дойти и до capability-проверки,
+    и до edit-исполнения, а не оставаться в отдельном кэше. Сеть — только при
+    отсутствии решающего ответа и не чаще TTL.
+
+    Модельная таблица НЕ создаётся: ответ приходит из discovery-метаданных
+    провайдера; недоступный каталог → честный ``unknown`` (не «умеет»).
+    """
+    provider = str(provider or "").strip()
+    base_url = str(base_url or "").strip().rstrip("/")
+    model = str(model or "").strip()
+    caps = resolve_capabilities(provider, base_url, model,
+                                refresh=refresh, operation=operation)
+    if caps.image_edit == FALSE:
+        return caps                      # подтверждённое «не умеет»
+    if caps.source == SOURCE_OVERRIDE:
+        return caps                      # явный developer override
+    if caps.image_edit == TRUE and caps.max_input_images is not None:
+        return caps                      # verified yes + verified лимит
+    key = _cache_key(provider, base_url, model)
+    if refresh:
+        _DISCOVERY_CACHE.pop(key, None)
+    discovered = _discovery_get(key)
+    if discovered is None:
+        discovered = await _discover_live(base_url, model)
+        if discovered is None:
+            discovered = conservative_unknown()
+        _discovery_put(key, discovered)
+    auto = _apply_manual(_merge_caps(discovered, _cache_get(key)), provider,
+                         base_url, model, operation)
+    if auto.image_edit in (TRUE, FALSE):
+        return auto                      # discovery дал решающий ответ
+    return caps if caps.image_edit == TRUE else auto

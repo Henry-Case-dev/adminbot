@@ -165,7 +165,12 @@ def _patch_edit_sources(monkeypatch, *, max_input_images=None,
         caps_obj.max_input_images = max_input_images
         return caps_obj
 
+    async def _resolve_verified(provider, base_url, model, **kwargs):
+        return _resolve(provider, base_url, model, **kwargs)
+
     monkeypatch.setattr(icap, "resolve_capabilities", _resolve)
+    monkeypatch.setattr(icap, "resolve_capabilities_verified",
+                        _resolve_verified)
 
 
 class _HotCfg:
