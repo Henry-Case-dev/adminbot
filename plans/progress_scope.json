@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T07:40:00Z",
+  "updated": "2026-12-03T07:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17118,7 +17118,7 @@
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
       "EPIC-GRANT-01": "REVIEW - candidate b6db00da2 (migration v52: action_grants, grant_usages, control_state, managed_actions; issue/verify/revoke/consume, generation fencing, emergency stop, admin free path); ordinary chat unchanged; 12 new tests + 551 combined passed. Reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
-      "EPIC-SHOP-01": "IN_PROGRESS core (pure modules, no DDL) - session ses_dcd49b19fffeNi82DpDHLlJQXl; durable store must use migration v53 after grants v52.",
+      "EPIC-SHOP-01": "CORE REVIEW - candidate 428ed685e (catalog 5 products, price 0 valid, admin bypass with ACL, quote freezing, order FSM with CAS/idempotency/TTL, HMAC XTR payload, pre-checkout/success verification, refund matrix), 43 tests; reviewer ses_dcd3869efffezwIuuGNmpu6Lwa. Durable store (v53), handlers, UI, payload secret, refund API remain.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
