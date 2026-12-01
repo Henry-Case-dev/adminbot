@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T16:45:00Z",
+  "updated": "2026-12-03T17:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,12 +9137,12 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "READY_TO_SHIP",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
-      "execution_state": "approved_waiting_release",
+      "execution_state": "capability_fix_shipped_tool_resolution_defect_open",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
       "source_path": "plans/owner_inputs/2026-12-01-self-diag-source-reader-incident.md",
       "source_sha256": "38A34EFEF2667820DE608C586B3EEF22ACBD17AA7A27BF0CEDB1D1C14465D7C5",
@@ -9248,7 +9248,14 @@
       "review_candidate": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
       "review_artifact": "plans/reports/source-reader-turn-resolution-review-r1.md",
       "review_commit": "d82705ea5",
-      "review_result": "Independent reproduction: base resolve_capabilities with a duplicated source_code yields one false tool_not_active and a \"tool is broken\" Writer note; candidate yields none. Strictness kept: a genuinely absent tool still produces exactly one rejection and no call; a disabled env gate cannot be revived by a stale announcement. 9 new tests (8 failed / 1 passed on base), 19-file 3 failed / 650 passed and 40-file 11 failed / 989 passed with identical failure names on base. Caveat accepted: if adaptive is disabled the turn gives a truthful no_derivation limitation instead of a false rejection; the live check must not treat \"no call\" as \"fix failed\"."
+      "review_result": "Independent reproduction: base resolve_capabilities with a duplicated source_code yields one false tool_not_active and a \"tool is broken\" Writer note; candidate yields none. Strictness kept: a genuinely absent tool still produces exactly one rejection and no call; a disabled env gate cannot be revived by a stale announcement. 9 new tests (8 failed / 1 passed on base), 19-file 3 failed / 650 passed and 40-file 11 failed / 989 passed with identical failure names on base. Caveat accepted: if adaptive is disabled the turn gives a truthful no_derivation limitation instead of a false rejection; the live check must not treat \"no call\" as \"fix failed\".",
+      "live_after_293": {
+        "when": "2026-12-01 ~22:03-22:05 UTC on production 2.58.293 (test chat -1005778012842)",
+        "request": "«Бот, посмотри свой код: как устроен сервис image_generation?»",
+        "reply": "«С исходниками опять мимо: читалка второй раз сдохла, выдаёт repo not found и 404…» followed by generic web-search content and an offer to read a file or a repository link",
+        "what_changed": "the false L1_CAPABILITY_REJECTED/tool_not_active is no longer the failure mode; the tool path now reports repo not found / 404",
+        "next": "confirm from the journal that read_source_code was invoked and which repo/path/commit and transport produced 404, then fix the source resolution (config or transport), not the capability layer"
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -17291,7 +17298,7 @@
       }
     },
     "release_2_58_293": {
-      "status": "DEPLOYING",
+      "status": "DONE",
       "base": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
       "base_version": "2.58.292",
       "target_version": "2.58.293",
@@ -17338,6 +17345,19 @@
         "commit": "aaacb33d2",
         "artifact": "plans/reports/release-2.58.293-review.md",
         "result": "Union verified: 15 of 16 single-source files byte-identical, tool_router hunks disjoint with a merge-tree reproducing the release blob, no reports in the product commit. Migration proven on a real v51 DB: +5 tables / +7 indexes, 0 altered columns on the 103 shared tables, schema_migrations 52/action_grants_v52, second initialize no-op, synthetic v53 applies after, chain ordered. Control DB bound after initialize; unbound route 503 with 0 writes. Tests: core 113/0 vs 58/0, action-runtime 174/0 both, direct 372+4 both, media 492+8+38 vs 490+8+40, migration 432+19 both; ALL_RELEASE_FAILURES_EXIST_AT_BASE True. Oracle strength probed with mutations (fail-open is_stopped, ignored policy denial) — both detected. Rollback code-only verified: 2.58.292 runs on a v52 DB. Non-blocking: v52 step comment says 4 tables while it creates 5; no committed test for hash_bound=False and the deferral wiring; pre-existing planner-stage double-answer risk."
+      },
+      "delivered": {
+        "prod_commit": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
+        "product_commit": "5a2d1485c1a71679cc0c2455977188fb2e490867",
+        "version": "2.58.293",
+        "health": "local 127.0.0.1/healthz 200 and public /healthz 200, both version 2.58.293; /api/status versions=[2.58.293]",
+        "unit": "active/running, NRestarts=0",
+        "schema": "user_version 51->52; tables 134->139 (+5 action_grants, action_grant_usages, action_control_state, action_control_audit, action_managed_actions); named indexes 127->134 (+7 idx_action_*); schema_migrations 40->41 with exactly one 52/action_grants_v52; changed columns on the 337 pre-existing objects = 0 (byte-identical sqlite_master vs the v51 snapshot); second restart fully no-op",
+        "control_binding": "Database initialized at 22:00:25.712 followed by the next startup step; ControlDatabaseUnavailable = 0; both action-control paths present in the served OpenAPI (not called)",
+        "journal": "new PID: ERROR 0, CRITICAL 0, Traceback 0, ImportError 0, client has been closed 0, HTTP 500 0, unknown_tool_argument 0, tool_not_active 0, vision warnings 0, one successful migration v52 line",
+        "disk": "40 GB free before and after, audit 19.5 GiB, cleanup deleted 0; migration took 469 s because of the standard pre-migration backup of an 8.1 GB DB",
+        "settings": "bot_settings 566 rows md5 97e2063e1ee40b1ff3f95cec7fea7d1c and max(updated_at) unchanged; .env unchanged",
+        "rollback": "git checkout -B release/2.58.293 5e1fcc12 && systemctl restart admin_bot (code-only; 2.58.292 runs on a v52 DB)"
       }
     }
   }
