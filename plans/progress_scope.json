@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T17:20:00Z",
+  "updated": "2026-12-03T17:30:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9520,10 +9520,13 @@
       "execution_state": "approved_waiting_release",
       "live_check_plan": "photo with already-analyzed bytes in «Тестовая»: log must show analysis=ready without pending/vision_queued or final_deferred; task_jobs vision.pending_intent terminal after the answer; one answer only after 10+ minutes; separately record L1_PLAN latency vs end-to-end so the fix is not credited with planner delay; unique photo control shows exactly one intent.",
       "live_proof": {
-        "when": "2026-12-01 ~22:10 UTC on production 2.58.293 (test chat -1005778012842)",
-        "input": "the same image bytes as tg 23 (content_hash 996410c5…) with the caption «Бот, что на этом изображении? Опиши коротко.»",
-        "reply": "same minute (10:10): «Опять он. Красный круг по центру белого фона, формат квадратный, края мягкие — похоже на цифровую графику или заглушку…» — a vision-grounded description instead of the previous ~6 minute deferral",
-        "status": "live behaviour confirms the fix; journal facts (analysis=ready, no pending_intent left, one reply, L1 latency) pending from DevOps"
+        "turn": "tg 29 / run 4cd5adbe925b478289011220a7a7a39a at 22:10:19-22:10:40 UTC on 2.58.293",
+        "readiness": "[direct] media readiness | analysis=ready | rev=2 — no pending, no vision_queued, no final_deferred anywhere in the turn window",
+        "deferral_jobs": "0 vision.pending_intent rows for the message and none created in 22:09-22:12; no queued/running leftovers",
+        "analysis_reuse": "new asset 750ce152 (message_key -1005778012842:29, content_hash 996410c5…) has 0 own analysis rows; the chat donor row id=12772 for asset bd08cf6e (tg 20, ready rev=2) supplied readiness — the cross-asset reuse is now visible to the consumer",
+        "reply": "exactly one reply, mca_bot_outputs 2167 / tg 30, source_feature=direct_chat, sent 22:10:40",
+        "timing": "30 s end-to-end (21 s from DIRECT_TRIGGER), L1_PLAN latency_ms=3980 — the planner is not the bottleneck in this turn",
+        "regressions": "user_version 52 with one 52/action_grants_v52 row, unit active NRestarts 0, 0 ERROR/Traceback in the turn window"
       }
     }
   ],
