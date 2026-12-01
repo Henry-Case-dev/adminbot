@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T10:55:00Z",
+  "updated": "2026-12-03T11:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17126,7 +17126,7 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "F7 CORRECTIVE - r2 closed F1-F6 but found stop/clear not atomic under concurrency on the shared aiosqlite connection (SAVEPOINT rollback undoes the other write; API can report success without stopping). Serialize grant/control mutations through the existing single-writer, audit in the same transaction, success only after committed re-read; concurrent regression tests; F8 explicit DB dependency. Session ses_dcd5b6622ffehI7jqcqM7C4nkc. §9.1 global-admin API stays open until this is reviewed.",
+      "EPIC-GRANT-01": "F7 FIX COMMITTED at 01d5e8db1 (all grant/control mutations through DatabaseService.serialized single-writer, per-connection lock for raw connections, 3 concurrent regression tests; F1-F6 remain closed). CONCURRENT-WRITER INCIDENT: a second builder was editing the same worktree; its uncommitted bot.py/action_grants.py/action_control.py changes are duplicate and must not be committed. Reconciliation in progress; review the committed SHA only. §9.1 stays open (no UI button, no chat-admin own-scope).",
       "EPIC-SHOP-01": "INTEGRATION v2 - candidate 8a2a32f3 (final handler/worker/refund-API/settings/reconcile delta on top of 2466c5502; 75 shop tests, action-runtime 174, param catalog 40). UI entrypoint /shop, chat cancel path and real Stars E2E remain. v52 MUST precede v53; grants port is fail-closed until then.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
