@@ -1,0 +1,30 @@
+VMQ-ONTO-01 D1 measured tests, 2026-11-30
+
+[focused]
+Command:
+py -3.12 -m pytest tests/test_vmq_mem_slice_d.py -k "bot_origin_profile or admissible_profile or subject_material_replaces_generic" -q
+Result: 3 passed, 40 deselected, 2 warnings, 4.39s
+
+[adjacent-old-row]
+Command:
+py -3.12 -m pytest tests/test_vmq_mem07_oldrow_reservation.py tests/test_vmq_oldrow_person_delivery.py -q
+Result: 30 passed, 2 warnings, 4.41s
+
+[full-vmq]
+Command: py -3.12 -m pytest tests/test_vmq*.py -q
+Result: 340 passed, 1 failed, 2 warnings, 56.43s
+Failure: tests/test_vmq_mem_slice_b.py::TestHistoricalMeaningSelection::test_quota_is_bounded_by_slots_and_never_adds_current_year
+Failure detail: expected len(accepted) <= 2, observed 4 from select_period_rows.
+Classification: pre-existing and outside D1 scope; no source or test change made.
+
+[checks]
+Candidate approved patch: 2 files, 79 insertions, 2 deletions.
+Candidate diff check: clean.
+Current target diff check: clean.
+Candidate cherry-pick file diff: empty (candidate files equal applied-equivalent files).
+
+[limits]
+No production/SSH, media, schema/settings/provider/network, or live-chat
+operation was performed. Pytest emitted unknown-config warnings for timeout
+and timeout_method. Full VMQ emitted a warning about 8 leaked aiosqlite
+connections.

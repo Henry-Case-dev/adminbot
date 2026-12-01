@@ -3,7 +3,7 @@
  "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
  "source_sha256": "11fd732fed30e5ea2b78b1951d2e8df8b483ff55fea92285f6da57fcc7637cd0",
  "candidate_commit": "f68e7631dede326995b985bf8c3849d62def1bcb",
- "deployed_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+ "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
  "deployed_commit_note_2026_11_11": "[историческая запись: верна до 2026-11-15] Верхнеуровневый deployed_commit карты = 952b9ebd (2.58.187) с 11.11.2026: на проде выкачена следующая ступень памяти — периодный добор с векторной ногой. Прежнее значение 0fed5845 (2.58.183) остаётся исторической записью слайса VMQ-MEM-TIME в deployment_evidence.follow_up_2_58_183 и не переоценивается: привязки девяти строк VMQ-TIME-01..09 к замороженному кандидату 709865f6 сохраняются. candidate_commit карты по-прежнему указывает на кандидата в ревью замороженного слайса (709865f6), поэтому проверка release-гейта «deployed == candidate» для этой карты заведомо не сходится: одна карта несёт разные кандидаты разных ступеней, и это открытый bookkeeping-факт, а не признак неверной выкладки или неверного кандидата. Release-гейт ступени проверяется по строке-кандидату этой ступени, а не по верхнеуровневому полю. [2026-11-11, продолжение] Прод после этого ушёл на 2.58.188 @ c087253d (ступень SELF-DIAG-01 D2, рестарт 09:21:08Z): 952b9ebd — его предок, файлы памяти 2.58.188 не меняет. Верхнеуровневый deployed_commit оставлен 952b9ebd как привязка ИМЕННО этой ступени памяти, а не как «текущая версия прода»; фактическая версия прода фиксируется в deployment_evidence.follow_up_2_58_187.prod_after_2026_11_11.",
  "current_production_2026_11_13": {
   "version": "2.58.198",
@@ -4966,6 +4966,38 @@
      "candidate_commit": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
      "artifact_path": "plans/features/vmq-onto-01/evidence/vmq-mem/owned-run-2026-11-28/review.md",
      "artifact_sha256": "3b49dc00f50b418ade6a077c4b9138452297697c296d7ea2ad147638a7fe4e31"
+    },
+    {
+     "type": "code",
+     "ref": "c92307c2e308ed610cbc2ccdc985a175d44e619c (D1) -> a6f32e22a69a2b532b47bc796c4147be160882b3 (absorbed cherry-pick)",
+     "observation": "The approved D1 product delta (services/direct_chat_service.py +12/-2, tests/test_vmq_mem_slice_d.py +67) has patch-id e0fc0cac8a883385962caee4784c6414e7e31f4b in both commits. The absorbed commit is an ancestor of the 2.58.291 production identity bfea4f1646adf9f678f3070f08d6b447dafb2aa6; on that tree the origin filter runs before the period_fill replacement decision.",
+     "candidate_commit": "c92307c2e308ed610cbc2ccdc985a175d44e619c",
+     "absorbed_commit": "a6f32e22a69a2b532b47bc796c4147be160882b3",
+     "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+     "covers_row_acceptance": false,
+     "covers_note": "D1 corrective only; row acceptance remains the owned-run review."
+    },
+    {
+     "type": "review",
+     "reviewer_role": "Reviewer",
+     "verdict": "Approved",
+     "verdict_text": "Approved for exact product candidate c92307c2e against base 1defb4e05 (scoped D1 review)",
+     "review_scope": "D1 period_fill row-loss corrective; not epic closure and not deployment approval",
+     "ref": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/reviewer-verdict-2026-11-30.md",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/reviewer-verdict-2026-11-30.md",
+     "artifact_sha256": "C5AB1E3906EAE76EB9BD5907839B014F3CD418B05787D9D27F9D25577FCAE6BB",
+     "candidate_commit": "c92307c2e308ed610cbc2ccdc985a175d44e619c",
+     "covers_row_acceptance": false,
+     "covers_note": "Scoped D1 review: focused 3/3, old-row 30/30, independent counterexample probe; broader failures recorded as pre-existing and out of D1 scope."
+    },
+    {
+     "type": "deployment",
+     "ref": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/closure.md + plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/delivery-proof.md",
+     "observation": "D1 is present in the 2.58.291 production identity bfea4f1646adf9f678f3070f08d6b447dafb2aa6 via a6f32e22a. The bounded delivery proof records an earlier read-only production observation at 2.58.276 (30ec9a024): active service, HTTP 200, absorbed D1 commit already present. No new deployment was performed by this bookkeeping task.",
+     "artifact_path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/closure.md",
+     "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+     "deployed_version": "2.58.291",
+     "covers_row_acceptance": false
     }
    ],
    "status_reason_2026_11_23": "PENDING → REVIEW по независимому измерению Reviewer (2b43bb9fb): сравнение выполнено, но строка не VERIFIED — vector leg не измерен, L1 memory_scope/response_act недоступны, Writer/Telegram не наблюдались, MEM-01..04 на деградированном пути NOT_ACHIEVED. Независимый approval (Approved) отсутствует: вердикт Reviewer — REVIEW.",
@@ -5004,7 +5036,24 @@
     "grounding": "owner_clause",
     "note": "Собственный owner-текст поправки; в карте продублирован через amendment_ref."
    },
-   "status_note": "VERIFIED in the row acceptance bounds. Open BACKLOG_ONLY findings from the run: MEM07-VEC-PF01 (dative C stays 2026-only, pre-existing), MEM07-R3-F01 (person links are not projected because person nodes are entity_type=fact while the persona card expects user), MEM07-R3-F02 (74.1% of edges and 73.2% of confirmed facts have no typed source ref), MEM07-R3-F03 (ids_sha256 is not an invariant of the run composition), MEM07-R3-F04 (nano-gpt gateway because apinet returns 503). L1/Writer was not observed live; the source assigns end-to-end retrieval to Architect and the independent history comparison to Reviewer, and the row acceptance lists only coverage, chronology, relevance and fabricated links, so the obligation is narrowed by the source rather than waived."
+   "status_note": "VERIFIED in the row acceptance bounds. Open BACKLOG_ONLY findings from the run: MEM07-VEC-PF01 (dative C stays 2026-only, pre-existing), MEM07-R3-F01 (person links are not projected because person nodes are entity_type=fact while the persona card expects user), MEM07-R3-F02 (74.1% of edges and 73.2% of confirmed facts have no typed source ref), MEM07-R3-F03 (ids_sha256 is not an invariant of the run composition), MEM07-R3-F04 (nano-gpt gateway because apinet returns 503). L1/Writer was not observed live; the source assigns end-to-end retrieval to Architect and the independent history comparison to Reviewer, and the row acceptance lists only coverage, chronology, relevance and fabricated links, so the obligation is narrowed by the source rather than waived.",
+   "d1_binding_2026_12_03": {
+    "product_candidate": "c92307c2e308ed610cbc2ccdc985a175d44e619c",
+    "product_base": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+    "absorbed_commit": "a6f32e22a69a2b532b47bc796c4147be160882b3",
+    "patch_id": "e0fc0cac8a883385962caee4784c6414e7e31f4b",
+    "review_artifact": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/reviewer-verdict-2026-11-30.md",
+    "review_sha256": "C5AB1E3906EAE76EB9BD5907839B014F3CD418B05787D9D27F9D25577FCAE6BB",
+    "assembly_artifact": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/assembly-evidence.md",
+    "assembly_sha256": "33FE18F685610CC5A51C53179DEF7C001942535F828CB189B6D1AE8B2CC2CF61",
+    "delivery_proof": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/delivery-proof.md",
+    "delivery_sha256": "312C634AD823CD49585EC6F3DC303804D3BA4920BDAA172CE9BEF79D2D07BBB8",
+    "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+    "deployed_version": "2.58.291",
+    "status_effect": "none (row already VERIFIED)",
+    "note": "D1 fixes loss of an accepted period_fill row under a bot-origin-only profile. The scoped D1 review does not re-cover the full row acceptance; the owned-run review on c0db22aa9 remains the row basis."
+   },
+   "d1_binding_note_2026_12_03": "D1 is delivered in 2.58.291 via the absorbed commit a6f32e22a. Status stays VERIFIED; the D1 evidence is additive to the existing owned-run acceptance."
   },
   {
    "source_id": "MAN-MEM-08",
@@ -17582,6 +17631,20 @@
    "role": "production до 2.58.220; rollback target",
    "until": "2026-11-20",
    "why_replaced": "2.58.220 deployed 2026-11-20 @ d03027b1 (deploy-2.58.220.md)"
+  },
+  {
+   "value": "c0db22aa957da51ea39e75b24de3e0dbdc8c1509",
+   "version": "2.58.238",
+   "until": "2026-12-03",
+   "why_replaced": "D1 bookkeeping corrected the global deployed identity to bfea4f164 / 2.58.291",
+   "role": "stale top-level pair: the commit is the 2.58.262 generation while the version string was 2.58.238"
+  },
+  {
+   "value": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+   "version": "2.58.291",
+   "branch": "release/2.58.291",
+   "role": "D1 bookkeeping production identity; D1 present via a6f32e22a",
+   "recorded_at": "2026-12-03"
   }
  ],
  "top_level_binding_note_2026_11_15": "candidate_commit и deployed_commit переведены на выложенную линию c97c06e4 (2.58.203). Прежние значения сохранены в candidate_commit_history/deployed_commit_history и в датированных блоках (candidate_note, deployed_commit_note_2026_11_11, current_production_2026_11_13/2026_11_15). Причина перевода: строки M-01..M-03 и VMQ-NEXT-02/05 получили уровень VERIFIED на точном выложенном кандидате по независимому ревью; release/delivery-гейты читают верхнеуровневые поля, поэтому без перевода гейт не мог бы проверить уже принятые строки. Это bookkeeping-перевод привязки, а не переоценка закрытых ранее evidence.",
@@ -18310,7 +18373,7 @@
   "not_an_owner_input": "факт производства, а не требование владельца"
  },
  "candidate_version": "2.58.217",
- "deployed_version": "2.58.238",
+ "deployed_version": "2.58.291",
  "current_production_2026_11_16": {
   "version": "2.58.208",
   "deployed_commit": "a32624033f04820792bcb44bc701c2d252a2bd8b",
@@ -23633,5 +23696,121 @@
    "previous": "f0dc7d878",
    "note": "VMQ-MEM-07 VERIFIED by Reviewer-owned vector run (evidence/vmq-mem/owned-run-2026-11-28/review.md sha256 3b49dc00). Other rows unchanged."
   }
- ]
+ ],
+ "deployed_commit_note_2026_12_03": "Global deployed identity corrected for the D1 bookkeeping: bfea4f1646adf9f678f3070f08d6b447dafb2aa6 (2.58.291, release/2.58.291). The prior top-level pair c0db22aa9 / 2.58.238 was stale. Dated historical blocks are preserved as history.",
+ "candidate_commit_note_2026_12_03": "Top-level candidate_commit/candidate_version were left unchanged (f68e7631d / 2.58.217 feature baseline); they are historical and not re-bound by this evidence-only bookkeeping.",
+ "current_production_2026_12_03": {
+  "recorded_at": "2026-12-03",
+  "version": "2.58.291",
+  "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+  "branch": "release/2.58.291",
+  "why_here": "D1 bookkeeping corrects the stale global deployed identity and binds the D1 corrective to the production line. D1 is present through the absorbed commit a6f32e22a, an ancestor of bfea4f164.",
+  "source": "Release/2.58.291 Git identity and APP_VERSION 2.58.291 verified locally; production identity per the coordinator task and the queue state_correction_2026_12_03.",
+  "live_observation": "Not re-observed in this bookkeeping task. The last bounded read-only production observation is recorded in delivery-proof.md at 2.58.276 (30ec9a024): service active, HTTP 200, D1 equivalent already present.",
+  "not_an_owner_input": true
+ },
+ "binding_2026_12_03_d1_assembly": {
+  "recorded_at": "2026-12-03",
+  "author_role": "Builder",
+  "scope": "VMQ-MEM-07 D1 period_fill row-loss corrective; evidence-only bookkeeping",
+  "product_candidate": "c92307c2e308ed610cbc2ccdc985a175d44e619c",
+  "product_base": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
+  "product_base_version": "2.58.259",
+  "candidate_patch_id": "e0fc0cac8a883385962caee4784c6414e7e31f4b",
+  "absorbed_commit": "a6f32e22a69a2b532b47bc796c4147be160882b3",
+  "absorbed_patch_id": "e0fc0cac8a883385962caee4784c6414e7e31f4b",
+  "absorbed_is_ancestor_of_deployed": true,
+  "assembly_candidate": "0259a58efde22e71a2806135e540d165e13533b6",
+  "assembly_candidate_parent": "04b8486f64b98bee5fd20dd767172add2ea4e96c",
+  "assembly_candidate_tree": "7a84ebb62827470622b0e27987f68cb8c85fe65c",
+  "assembly_scope": "documentation-only: adds evidence/d1-period-fill-2026-11-30-assembly/assembly-evidence.md over 04b8486f64; no product or test delta",
+  "assembly_is_ancestor_of_deployed": false,
+  "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+  "deployed_version": "2.58.291",
+  "deployed_branch": "release/2.58.291",
+  "row": "VMQ-MEM-07",
+  "row_status_effect": "none: VMQ-MEM-07 was already VERIFIED on c0db22aa9; this block adds the D1 code/review/deployment binding only",
+  "evidence": [
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/reviewer-verdict-2026-11-30.md",
+    "sha256": "C5AB1E3906EAE76EB9BD5907839B014F3CD418B05787D9D27F9D25577FCAE6BB",
+    "role": "scoped D1 independent review; Approved for c92307c2e against 1defb4e05"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/independent-review.md",
+    "sha256": "CC751759579E6AE26281C3CABCA25B2235FE9A105A36ABE047C564E328279513",
+    "role": "assembly independent review; Approved for 0259a58ef. Final artifact hash after resolving the assembly-evidence SHA256 placeholder (pre-resolution hash 2439D28D...848D)."
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/assembly-evidence.md",
+    "sha256": "33FE18F685610CC5A51C53179DEF7C001942535F828CB189B6D1AE8B2CC2CF61",
+    "role": "assembly identity, ancestry and focused test evidence"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/assembly.md",
+    "sha256": "382549DA640C8F0D4B91BA4CE1BE3FF352A5D3AD8CA551F210009231709C8EF1",
+    "role": "assembly narrative and exact delta inventory"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/delivery-proof.md",
+    "sha256": "312C634AD823CD49585EC6F3DC303804D3BA4920BDAA172CE9BEF79D2D07BBB8",
+    "role": "bounded no-op delivery proof; read-only production observation at 2.58.276 showed the absorbed D1 commit already present"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/independent-verification-2026-11-30.md",
+    "sha256": "7292752022EE688C6D1FE0D38CC0F38E0B4907861209986429E56F583B242453",
+    "role": "independent D1 verification (focused and adjacent runs)"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/inventory.txt",
+    "sha256": "A3A7A65E62D0C22FE1FE2636AB5C889CA833820B95A6D494B8FEE7F762FC40A7",
+    "role": "byte-level inventory of the two D1 product files"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/tests.txt",
+    "sha256": "3EBC61F322D41AC2EC3AE9E539D18EB63028F5076E8835821B2DB6FCA58E5AE6",
+    "role": "measured focused/adjacent/full-VMQ test runs"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/SHA256SUMS.txt",
+    "role": "bundle checksums (real hashes, no placeholders)"
+   },
+   {
+    "path": "plans/features/vmq-onto-01/evidence/d1-period-fill-2026-11-30-assembly/closure.md",
+    "role": "closure note: delivered scope, release, review, remaining open rows"
+   }
+  ],
+  "tests": {
+   "focused": "3 passed, 40 deselected (test_vmq_mem_slice_d.py D1 selection)",
+   "adjacent_old_row": "30 passed (test_vmq_mem07_oldrow_reservation.py + test_vmq_oldrow_person_delivery.py)",
+   "time09": "13 passed (test_vmq_time09_turn_coverage.py)",
+   "full_slice_d": "43 passed (test_vmq_mem_slice_d.py)",
+   "full_vmq": "340 passed, 1 pre-existing out-of-scope failure (test_vmq_mem_slice_b.py quota assertion)"
+  },
+  "proven": [
+   "the approved D1 delta is present on the 2.58.291 line via a6f32e22a with matching patch-id",
+   "the origin filter runs before the period_fill replacement on bfea4f164",
+   "focused D1 and adjacent old-row tests pass on the assembly baseline",
+   "the assembly candidate adds documentation only and no product/test file"
+  ],
+  "not_proven": [
+   "no live product behavior test was performed for D1",
+   "no deployment was performed by this bookkeeping task",
+   "the assembly commit 0259a58ef is not an ancestor of the production line; only the absorbed product delta is"
+  ],
+  "note": "D1 corrective only. VMQ-MEM-07 row acceptance remains the owned-run review on c0db22aa9; this block does not re-open or re-close it."
+ },
+ "counts_2026_12_03_d1": {
+  "recorded_at": "2026-12-03",
+  "total_required": 73,
+  "statuses": {
+   "VERIFIED": 28,
+   "REVIEW": 7,
+   "READY_FOR_LIVE": 7,
+   "PENDING": 31
+  },
+  "changed_rows": {},
+  "basis": "recount of 72 additional_requirements plus 1 required item (VMQ-A-01); D1 bookkeeping adds no status change",
+  "note": "The canonical queue progress block still shows 33 PENDING / 26 VERIFIED / 73 total; that snapshot is stale relative to this map (Q-01/Q-08 were closed earlier). No row was moved by D1."
+ }
 }

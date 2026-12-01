@@ -1,0 +1,29 @@
+VMQ-ONTO-01 D1 byte-level inventory, 2026-11-30
+
+Approved candidate: c92307c2e308ed610cbc2ccdc985a175d44e619c
+Approved base: 1defb4e05fc3ed5cd1566b46af4eac0abd73a814
+Current checkout: 04b8486f64b98bee5fd20dd767172add2ea4e96c
+Applied equivalent: a6f32e22a69a2b532b47bc796c4147be160882b3
+
+File: services/direct_chat_service.py
+Candidate Git blob: 6d80a672d1c3c4ead150d3c9d56e5859b2b976c0
+Candidate SHA-256: 389AAE2DE05F7721C7086A436AE1F9EC72A1667E24172BE4C3B40933F0CEFCA8
+Current Git blob: 6cb6bce2f56c3391ed3d6c9da40562b0fe6616e0
+Current SHA-256: 21A97DA582435A25C5482CD8C9A9E3D15BF7C5FFF65F3111CDC5ECE9ED0FBE5E
+Candidate tree mode: 100644
+Current tree mode: 100644
+Candidate-to-current: not byte-identical; later unrelated changes are present
+Candidate D1 delta: +12/-2 lines; file included in approved patch
+
+File: tests/test_vmq_mem_slice_d.py
+Candidate Git blob: ad1b67e845bdf80bfe419867500ecfeb1119576f
+Candidate SHA-256: B42048BB560C12EC47CCCF9E27D0EC8113CA5690CFC9015FD162EBCA4F173440
+Current Git blob: ad1b67e845bdf80bfe419867500ecfeb1119576f
+Current SHA-256: B42048BB560C12EC47CCCF9E27D0EC8113CA5690CFC9015FD162EBCA4F173440
+Candidate tree mode: 100644
+Current tree mode: 100644
+Candidate-to-current: byte-identical
+Candidate D1 delta: +67/-0 lines; file included in approved patch
+
+D1 patch inventory: exactly the two files above; no mca_retrieval_context.py,
+schema, settings, provider, network, media, queue, or checkpoint file.
