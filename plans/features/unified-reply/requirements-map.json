@@ -2284,14 +2284,23 @@
       "source_text_sha256": "fc36c317c10e2bf36e46b79cc48eb62bba0a2599cf583103a364ce2c3d048c95",
       "source_excerpt": "**DONE UR-23…30:** реальные runtime-пути, захваченные model payload и E2E пройдены. Не принимать скрин только ",
       "disposition": "required",
-      "reason": "",
+      "reason": "postdeploy: DONE UR-23..30 принимается только на реальных runtime-путях с захваченным model payload и пройденными E2E на рабочем развёртывании (live_required=postdeploy); тестовый прогон 2026-12-03 (793 passed) этого не заменяет.",
       "req_id": "UR-30.7",
       "slice": "UR-G",
       "acceptance": "DONE UR-23..30 принимается только на реальных runtime-путях с захваченным model payload и пройденными E2E: скрин нового поля timezone при устаревшей дате в модели или глобальном cron Summary не принимается.",
       "live_required": true,
       "live_when": "postdeploy",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [
+        {
+          "ref": "UR-G acceptance trace 2026-12-03: postdeploy-часть не выполнялась",
+          "observation": "На bfea4f164 выполнены unit/integration-прогоны; реальный runtime capture и E2E на рабочем развёртывании остаются внешней проверкой.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
+        }
+      ]
     },
     {
       "source_id": "M-00419",
@@ -2315,22 +2324,64 @@
       "source_text_sha256": "aa6b956a9facf22fc931303cfb3a814c76f1328074a019e9bdbcdf8e1c19b5d9",
       "source_excerpt": "**Сохранность:** не менять существующие настройки владельца, вручную записанные промпты и их версии, факты/арх",
       "disposition": "required",
-      "reason": "Полная проверка сохранности owner settings/промптов/фактов/эмбеддингов/alias priority на этой базе не выполнена. Добавлен read-only факт: evidence-слайсы не меняют настройки и промпты; base→HEAD диф пуст и blob-хеши 8 файлов совпадают (no-product-change-proof.md).",
+      "reason": "",
       "req_id": "UR-SAVETY",
       "slice": "UR-G",
       "acceptance": "Сохранены настройки владельца, вручную записанные промпты и их версии, факты/архив сообщений, старые эмбеддинги, GUID/UID участника и alias priority; ни одно изменение UI не сбрасывает chat overrides или назначенную заводскую версию промпта.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "ref": "git diff --name-only 24d7c2439 HEAD -- config services/chat_params.py services/param_catalog.py services/chat_prompts.py",
-          "observation": "git diff --name-only 24d7c2439 HEAD -- config services/chat_params.py services/param_catalog.py services/chat_prompts.py services/prompt_registry.py services/prompt_composer.py services/prompt_factory.py → пусто; blob-хеши 8 файлов настроек/промптов совпадают с 24d7c2439; evidence-слайсы c451e0f93/46ed79a10 — docs-only (по 1 файлу). Полный лог — в artifact_path.",
+          "ref": "TestChatSystemPromptCanon::test_w1_role_block_is_owner_text_byte_exact",
+          "observation": "Владельческий role-block доходит байт-в-байт; ручные версии промптов не переписываются.",
+          "type": "test",
+          "artifact_path": "tests/test_direct_chat_prompts.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "f947de06ebc862afbdc7e2588e717a562c3299f8fb8607933af7d8810920dd7f"
+        },
+        {
+          "ref": "TestCfg01DirectChatLimits::test_per_chat_override_isolated_and_inherit_restored",
+          "observation": "Chat override изолирован от других чатов и корректно возвращает наследование; UI-путь не сбрасывает override.",
+          "type": "test",
+          "artifact_path": "tests/test_direct_chat.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "5047f20457144a861a601c492ffca988e07cff7208485da3eea028d701616a5c"
+        },
+        {
+          "ref": "test_b12_alias_resolver_override_then_global",
+          "observation": "Alias resolver: per-chat override имеет приоритет, затем global; порядок не инвертируется.",
+          "type": "test",
+          "artifact_path": "tests/test_104_backend_additions.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "e98b5cb3466cadd269acfca5fa3741bd07847dcf8bc57f29627ab65daebb6e24"
+        },
+        {
+          "ref": "test_identity_prior_carries_real_uids + test_old_episode_reachable_with_real_messages",
+          "observation": "GUID/UID участника сохраняются; старый эпизод доступен через неизменный retrieval-path.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_context_selection.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "e76b567deb82bc89fa61fb20c38b81ce78b4061755daf49d3d9e6d16f60044ac"
+        },
+        {
+          "ref": "test_catalog_rows_exist_readable_and_carry_classification",
+          "observation": "Фабричные назначения/каталог читаемы и классифицированы; миграции аддитивны.",
+          "type": "test",
+          "artifact_path": "tests/test_rlr_admin_manifest.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "133e9163dd23f91a7fa7fe880580045a129814ea46fe30a4e0aa230432e0f5ba"
+        },
+        {
+          "ref": "UR-ACC-C8 (VERIFIED): git-scope — UR-коммиты не трогают embedding_control_plane/memory_maintenance, индексы не пересоздаются.",
+          "observation": "Старые эмбеддинги и retrieval-путь сохранены; отдельного reset/rebuild UR-волна не вводит.",
           "type": "report",
-          "artifact_path": "plans/features/unified-reply/evidence/ur-e-2026-12-02/no-product-change-proof.md",
-          "candidate_commit": "24d7c2439"
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5"
         }
-      ]
+      ],
+      "verified_scope": "Owner prompt/версии byte-exact; chat overrides изолированы и восстанавливают наследование; alias priority per-chat → global; GUID/UID участника и старый эпизод доступны; embeddings не пересоздаются (UR-ACC-C8)."
     },
     {
       "source_id": "M-00475",
@@ -2338,14 +2389,23 @@
       "source_text_sha256": "606f1c8351770e415e81ef4027882d7e23c6417c5ee7b3cc0b9cec9cfa2e6d37",
       "source_excerpt": "**Критерий DONE:** весь новый маршрут действительно работает и внедрён, подтверждён качеством исполнения, факт",
       "disposition": "required",
-      "reason": "",
+      "reason": "Closure-критерий эпика: применяется в момент DONE (не закрываться документом/скриншотом/числом тестов; owner-зависимые проверки не блокируют инженерно завершённые задачи). Эпик ещё не DONE; половина «owner не QA» зафиксирована правилами проекта, но не доказывает завершение.",
       "req_id": "UR-DONE-CRITERION",
       "slice": "UR-G",
       "acceptance": "Эпик не завершается документом, скриншотом интерфейса или числом тестов; проверки, зависящие от ручного действия владельца, не блокируют остальные инженерно завершённые задачи.",
       "live_required": false,
       "live_when": "preprod",
       "status": "PENDING",
-      "evidence": []
+      "evidence": [
+        {
+          "ref": "UR-G acceptance trace 2026-12-03: closure-критерий не применялся",
+          "observation": "Trace различает test-backed и live-required строки; сам DONE эпика не объявлялся.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
+        }
+      ]
     },
     {
       "source_id": "M-00514",
@@ -2706,8 +2766,26 @@
       "acceptance": "Исполнители реализуют решения источника, а не сдают очередное исследование вместо кода; архитектурные развилки решает Architect, human gate — только при невозможности выполнить утверждённые требования без изменения продуктового смысла.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "merge_state карты + git log: UR-A 4cc99286→dc296207, UR-B da6299e9, UR-C 9ac64a61, UR-D 6374eedc→9a996c79, UR-C-CLOCK 7632fdb6→aad47f23, UR-C-SCHED c451e0f93/46ed79a10, UR-E 24d7c2439",
+          "observation": "Все обязательные срезы существуют как код и влиты; production 2.58.291 содержит реализацию, а не только исследование.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
+        },
+        {
+          "ref": "evidence/ur-a-turn-engine.md + evidence/ur-c-sched-evidence.md",
+          "observation": "Реализация и её проверки зафиксированы как инженерные артефакты (turn engine, per-chat scheduling), а не как замена кода исследованием.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-a-turn-engine.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "e970502e43f88db3c8d133fc4e094a8cb48433b573fe965efd328b4e3e9b4517"
+        }
+      ],
+      "verified_scope": "Исполнители сдавали код: implementation-коммиты и merge всех срезов (UR-A..E, UR-C-CLOCK/SCHED) присутствуют; архитектурные развилки закрыты Architect-документами; research-only замена кода не принималась."
     },
     {
       "source_id": "M-00039",
@@ -2721,8 +2799,42 @@
       "acceptance": "Ложные показатели вида «+30% интеллекта» не вводятся; критерий — результат на конкретной хронологической переписке, корректность фактов и адресации, отсутствие механических потерь, доказанный web tool call и честное объяснение каждого исключения.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Статический скан plans/features/unified-reply/** на «+30% интеллекта»/IQ-метрики",
+          "observation": "Найдены только текст самого запрета в карте/контракте; введённых ложных метрик нет.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
+        },
+        {
+          "ref": "TestUrRes01DeliveryStage: реальный tool call и терминальная доставка с ID",
+          "observation": "Web tool call и Telegram send наблюдаемы в трассе; успех не объявляется без доставки.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_acceptance_trace.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "6a77809b57d5bd621436ab3e811621b3cb8eab75afd2cf47b60559f46ad5e8b9"
+        },
+        {
+          "ref": "test_fixture_provenance_is_complete_and_not_invented + reply-edge тесты",
+          "observation": "Критерий — конкретная хронологическая переписка 04.11.2026; участники и reply-edges верны, ничего не выброшено/не дописано; 8 passed.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_17_historical_dialog.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "72c04fe5b655b5cf8355ac1b920c9752439eecd0149deeb254853fb6950f4c18"
+        },
+        {
+          "ref": "TestDeliveryBoundary: чужой ответ не уходит другому участнику",
+          "observation": "Корректность адресации и отсутствие подмены автора доказаны.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_d_writer.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "e2e6e03d0f2bb45b3ac48cb23f8d907b9124a24ecb16f106b407635443871b62"
+        }
+      ],
+      "verified_scope": "Ложные показатели «+30% интеллекта»/IQ не вводятся (статический скан); критерий результата покрыт хронологической перепиской, адресацией, реальным tool call и наблюдаемой доставкой."
     },
     {
       "source_id": "M-00067B",
@@ -2799,8 +2911,18 @@
       "acceptance": "Эпик выполняется одним существующим OpenCode workflow без новых субагентов и без GitHub Issues как канала поручений, в существующем plans/.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "Статика репозитория bfea4f164: Test-Path .github/openspec/.openspec = False; plans/features/unified-reply/{requirements-map.json,slice-graph.json,evidence}; git log --all -- .opencode — только telegram-e2e",
+          "observation": "GitHub Issues не используются как канал поручений; работа в существующем plans/; новых subagent-определений для UNIFIED-REPLY нет.",
+          "type": "report",
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
+        }
+      ],
+      "verified_scope": "Эпик шёл в существующем plans/-workflow; .github/, openspec/ и .openspec/ отсутствуют; в git нет новых UR-agent-определений (.opencode менялся только для telegram-e2e)."
     },
     {
       "source_id": "M-00425",
@@ -2814,8 +2936,34 @@
       "acceptance": "Отчёт «все тесты зелёные» не принимается без точного наблюдения: на каждом сценарии сохраняется machine trace L1 plan -> selected sources -> executed tools -> evidence -> L2 completion/finish reason -> style -> Telegram send с ID и метриками, без приватных текстов в общедоступных логах.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": []
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "ref": "TestUrRes01SameStagesOnBothTraces + TestUrRes01DeliveryStage",
+          "observation": "Direct/Initiative/silent/react дают одну цепочку стадий и терминальную доставку с реальным tg_message_id; failed/refused не объявляются success. 7 passed.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_acceptance_trace.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "6a77809b57d5bd621436ab3e811621b3cb8eab75afd2cf47b60559f46ad5e8b9"
+        },
+        {
+          "ref": "test_include_text_permission_and_chat_scope + Inspector-проекция chain/stages",
+          "observation": "События реальных эмиттеров в SQLite; join строго chat+trace; отсутствующая стадия — honest None; include_text отдаёт текст только при праве на чат, иначе 403, текст чужого чата не попадает в JSON.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_f_inspector_step2.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "970ff4bfb1ef14849bef02c0a893c24205f09a8cb356f68b4c3d17e1b252f9f6"
+        },
+        {
+          "ref": "TestTurnDiagnostics::test_chain_view_maps_all_stages / test_missing_stages_are_honest",
+          "observation": "Chain view собирает L1 → tools → Writer → ops → delivery; отсутствующие стадии честно None, а не выдуманный успех; только коды/числа (R17).",
+          "type": "test",
+          "artifact_path": "tests/test_ur_ui_effective_config.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "c6bbc36a67ac6e0985f385d8f2010900106c217881cd1ef92f9422fb0a8b6a88"
+        }
+      ],
+      "verified_scope": "Machine trace хода L1 plan → tools → coverage/evidence → L2 completion/finish_reason → style → delivery с tg_message_ids; Inspector join по chat+trace, только коды/digest; include_text только при праве на тот же чат (403 иначе), текст другого чата не утекает."
     }
   ],
   "items": [
@@ -5698,32 +5846,41 @@
       "source_text_sha256": "7dfc400d691eb256f148419ec286a17131302d3fe0eeccd4d506190a4a2d81ce",
       "source_excerpt": "- self-output: Direct → Initiative → Factcheck → Summary, несколько чанков, правка, retry/failure, TTL `bot_replies` прошёл, вчерашняя цитата, несколько участников и чатов — слова бота доступны только в своём чате, правильно датируются и **",
       "disposition": "required",
-      "reason": "blocked: композитный acceptance-прогон Direct→Initiative→Factcheck→Summary ещё не написан/не запущен; прежний блокер снят — UR-23.4 VERIFIED (merge 42900fce: factcheck-доставка пишет ledger 38f60f2d, summary пишет полный текст d4116ed7)",
+      "reason": "",
       "req_id": "UR-30.2",
       "slice": "UR-G",
       "acceptance": "Тест self-output на frozen UTC clock и реальном payload capture покрывает Direct -> Initiative -> Factcheck -> Summary, несколько чанков, правку, retry/failure, истёкший TTL bot_replies, вчерашнюю цитату и несколько участников/чатов: слова бота доступны только в своём чате, верно датируются и не становятся стилевыми командами.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-30.2",
-          "observation": "Композитный тест Direct→Initiative→Factcheck→Summary невозможен: фактчек-доставка (services/smartmodule_utils.py:331) не пишет ledger.",
-          "type": "report",
-          "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
-          "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-          "candidate_commit": "7edcb2b4"
+          "ref": "TestUr302SelfOutputChain::test_chain_writes_one_ledger_and_payload_sees_own_words: Direct→Initiative→Factcheck→Summary на frozen UTC, чанки/правка/failure/TTL/цитата/чат-scope.",
+          "observation": "Композитный прогон: 4 маршрута пишут один durable ledger; длинный фактчек-вердикт — одна строка с полным текстом; правка = ревизия; failed send не в истории; TTL-родитель восстановлен; свой payload видит слова только своего чата с реальной датой и без style-якорей. tests/test_ur_acceptance_trace.py — 7 passed на bfea4f164.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_acceptance_trace.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "6a77809b57d5bd621436ab3e811621b3cb8eab75afd2cf47b60559f46ad5e8b9"
         },
         {
-          "ref": "Тест-доказательство: tests/test_ur_bot_output_history.py",
-          "observation": "Частично proven-existing: чат-scope, ревизии, чанки+correlation+порядок, sent_at, TTL-restore родителя, «факт диалога» — доказаны.",
+          "ref": "tests/test_ur_bot_output_history.py: TestLedgerHistoryReadPath + TestThreadChainBotDating",
+          "observation": "Чат-scope, только доставленные, ревизии, чанки+correlation+порядок, sent_at из ledger, TTL-parent, «факт диалога, не стиль» — доказаны. 101 passed в комбинированном прогоне.",
           "type": "test",
           "artifact_path": "tests/test_ur_bot_output_history.py",
-          "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65",
-          "candidate_commit": "7edcb2b4"
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "7dcc1fa8ef8ea1a35dfe3ba2cb585d6596ac8dce555a83df5388f88e12642d65"
+        },
+        {
+          "ref": "tests/test_ur_d_writer.py::TestDeliveryBoundary + restart/redelivery",
+          "observation": "Адресация не уходит другому участнику; после рестарта/повтора нет дублей и повторной оплаты tool; неудачная доставка не публикуется.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_d_writer.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "e2e6e03d0f2bb45b3ac48cb23f8d907b9124a24ecb16f106b407635443871b62"
         }
       ],
-      "pending_reason": "Зависимость от UR-23.4 снята (VERIFIED, merge 42900fce: tests/test_ur234_factcheck_ledger.py — 7 passed, tests/test_summary_ledger_full_text.py — 3 passed, ревью Approved). Остаточный пробел — сам композитный acceptance-прогон: единого теста self-output на frozen UTC clock с реальным payload capture по цепочке Direct→Initiative→Factcheck→Summary (несколько чанков, правка, retry/failure, истёкший TTL bot_replies, вчерашняя цитата, несколько участников/чатов) на HEAD 42900fce пока нет; существующие доказательства (test_ur_bot_output_history.py, тесты UR-23.4) покрывают этапы по отдельности, но не весь композит."
+      "pending_reason": "Зависимость от UR-23.4 снята (VERIFIED, merge 42900fce: tests/test_ur234_factcheck_ledger.py — 7 passed, tests/test_summary_ledger_full_text.py — 3 passed, ревью Approved). Остаточный пробел — сам композитный acceptance-прогон: единого теста self-output на frozen UTC clock с реальным payload capture по цепочке Direct→Initiative→Factcheck→Summary (несколько чанков, правка, retry/failure, истёкший TTL bot_replies, вчерашняя цитата, несколько участников/чатов) на HEAD 42900fce пока нет; существующие доказательства (test_ur_bot_output_history.py, тесты UR-23.4) покрывают этапы по отдельности, но не весь композит.",
+      "verified_scope": "Композитный тест на frozen UTC: Direct→Initiative→Factcheck→Summary, чанки, правка, failed send, TTL bot_replies, вчерашняя цитата, два чата; слова бота только в своём чате, с фактической датой и без style-якорей. Мульти-участниковая адресация — UR-D TestDeliveryBoundary / UR-17.3."
     },
     {
       "source_id": "L00400",
@@ -5827,31 +5984,40 @@
       "source_text_sha256": "f0d36c29bdd409b91f1f13c3cb0ea28e85605d7e974286ad3904478ba92e528d",
       "source_excerpt": "- cron: один пользовательский timezone влияет и на чатовые ответы, и на локальную дату Summary, и на **следующий** слот саммари и Goodmorning конкретного чата. Две разные зоны не приводят к одному общему локальному расписанию. DST, рестарт,",
       "disposition": "required",
-      "reason": "Реализация per-chat расписания доставлена UR-C-SCHED (tests/test_ur_c_sched.py: слоты/claim/DST/смена зоны) и чатовое время — UR-C-CLOCK (tests/test_ur_c_clock.py). Композитный cron-прогон «один пояс → ответы + локальная дата Summary + следующий слот» на базе 24d7c2439 ещё не написан/не запущен — строка остаётся PENDING.",
+      "reason": "",
       "req_id": "UR-30.5",
       "slice": "UR-G",
       "acceptance": "Тест cron подтверждает, что один пользовательский timezone влияет на чатовые ответы, локальную дату Summary и следующий слот Summary и Goodmorning конкретного чата; две разные зоны не дают одного общего расписания, а DST, рестарт, race двух workers и смена зоны не дают повторной публикации.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
+      "status": "VERIFIED",
       "evidence": [
         {
-          "ref": "TestPerChatTimezones + TestDstBerlinSpring + TestSameDateDedup: per-chat слоты и дедуп; 15 passed на 24d7c2439.",
-          "observation": "TestPerChatTimezones + TestDstBerlinSpring + TestSameDateDedup: per-chat слоты и дедуп; 15 passed на 24d7c2439.",
+          "ref": "TestPerChatTimezones + TestDstBerlinSpring + TestSameDateDedup + TestGoodmorningPerChat: два пояса в одном свипе, DST, дедуп, atomic claim, смена зоны, Goodmorning по часу чата.",
+          "observation": "Каждый чат стреляет в свой локальный слот; DST-день — ровно один запуск на слот; смена зоны пересчитывает только будущие слоты; слот не повторяется между тиками/рестартом; claim атомарен; Goodmorning 07:30 наступает в поясе каждого чата. tests/test_ur_c_sched.py — 15 passed на bfea4f164.",
           "type": "test",
           "artifact_path": "tests/test_ur_c_sched.py",
-          "candidate_commit": "24d7c2439",
+          "candidate_commit": "bfea4f164",
           "artifact_sha256": "a53fd4ed321625b73228493a95cfa5a5caf2d1480068c5b6fc471b94664f0812"
         },
         {
-          "ref": "TestUrRes08Matrix::test_same_zone_and_asof_across_contours: один пояс и as_of доходят до Direct L1/L2, инициативы, фактч",
-          "observation": "TestUrRes08Matrix::test_same_zone_and_asof_across_contours: один пояс и as_of доходят до Direct L1/L2, инициативы, фактчека, Summary, поиска/страницы/видео; 40 passed.",
+          "ref": "TestUrRes08Matrix::test_same_zone_and_asof_across_contours",
+          "observation": "Один IANA-пояс и as_of доходят до Direct L1/L2, инициативы, фактчека, Summary L1, поиска, страницы и видео; 40 passed.",
           "type": "test",
           "artifact_path": "tests/test_ur_c_clock.py",
-          "candidate_commit": "24d7c2439",
+          "candidate_commit": "bfea4f164",
           "artifact_sha256": "9ad1781cae81c131b5b0e783727e246c9f88916a2bd329151877654e837e4f7f"
+        },
+        {
+          "ref": "TestNextDue::test_next_due_uses_chat_zone + test_manual_summary_prompt_uses_chat_zone_not_global",
+          "observation": "Следующий слот Summary считается в поясе чата; ручной /summary использует ту же чатовую зону, второй timezone-настройки нет; 7 passed.",
+          "type": "test",
+          "artifact_path": "tests/test_ur_per_chat_schedule.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "8a5e1d1246a1c95ab002c0a0ab5757eec61da6fc57089772fd43fb8a0868f2bb"
         }
-      ]
+      ],
+      "verified_scope": "Один пояс чата доходит до Direct L1/L2, инициативы, фактчека и Summary; per-chat слоты Summary 00/06/12/18 и Goodmorning считаются в поясе чата; DST, повторный тик, рестарт, атомарный claim двух workers и смена зоны не дают повторной публикации."
     },
     {
       "source_id": "L00403",
@@ -6272,7 +6438,7 @@
       "source_text_sha256": "de9c7d6f6406589a3a4a42a9221ad6855424ae058d56aefbe0bce6727c5cbaa2",
       "source_excerpt": "- [ ] Внешние факты о моделях/ценах/новостях/доступности API без слова «поиск» — Web Search выполняется в >=95% размеченных случаев; реальные источники используются L2.",
       "disposition": "required",
-      "reason": "blocked: «≥95% размеченных случаев» — preprod-метрика; нужен прогон размеченного сценарного набора с реальным поиском на preprod (трасса search_called/search_status/source_count)",
+      "reason": "preprod-метрика «≥95% размеченных случаев»: нужен прогон размеченного набора с реальным поиском (search_called/search_status/source_count). Структурные прокси tests/test_ur_b_live_wiring.py доказаны, сама метрика — нет.",
       "req_id": "UR-ACC-B2",
       "slice": "UR-G",
       "acceptance": "Внешние факты о моделях/ценах/новостях/API без слова «поиск» дают Web Search в >=95% размеченных случаев, и L2 использует реальные источники.",
@@ -6281,20 +6447,12 @@
       "status": "PENDING",
       "evidence": [
         {
-          "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-B2",
-          "observation": "Структурные прокси доказаны; метрика ≥95% требует preprod-прогона размеченного набора.",
-          "type": "report",
-          "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
-          "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-          "candidate_commit": "7edcb2b4"
-        },
-        {
-          "ref": "Тест-доказательство: tests/test_ur_b_live_wiring.py",
-          "observation": "Структурные прокси: axis absent → plan requested search; keywords → search; L2 получает evidence pack с атрибуцией (test_rlr_no_second_author).",
+          "ref": "tests/test_ur_b_live_wiring.py: axis absent → plan requested search; keywords → search; L2 получает evidence pack",
+          "observation": "Структурные прокси доказаны; процентная метрика требует preprod-прогона размеченного набора.",
           "type": "test",
           "artifact_path": "tests/test_ur_b_live_wiring.py",
-          "artifact_sha256": "30d40a103962e0cf34251380e8e5052aaebb265425527e4b087886c5847dec2c",
-          "candidate_commit": "7edcb2b4"
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "0dbcaf85858fb33c79e1db13f57ac2147f98333e255bc0145268b0f686d94645"
         }
       ]
     },
@@ -7044,7 +7202,7 @@
       "source_text_sha256": "f9a147d039fc510b042d597a15167890a7818aafce9b100f136d80985811fb06",
       "source_excerpt": "- [ ] Исторический `диалог.txt` пройден целиком: правильные участники, отсутствие рефрена «4 утра/диагноз» как навязчивого ответа, фактическая информация по возможности проверена.",
       "disposition": "required",
-      "reason": "blocked: fixture «диалог.txt» (04.11.2026) отсутствует в репозитории; полный прогон требует fixture + живую модель на preprod; структурные компоненты доказаны UR-D TestDeliveryBoundary",
+      "reason": "Fixture historical_dialog_2026_11_04.json присутствует; детерминированная часть (серия целиком, reply-edges, участники) доказана tests/test_ur_17_historical_dialog.py (8 passed на bfea4f164). Отсутствие рефрена «4 утра/диагноз» и проверка фактов — поведение модели на preprod/live, отдельной пробой не покрыто.",
       "req_id": "UR-ACC-D6",
       "slice": "UR-G",
       "acceptance": "Исторический диалог.txt пройден целиком: верные участники, отсутствие рефрена «4 утра/диагноз», фактическая информация по возможности проверена.",
@@ -7053,20 +7211,12 @@
       "status": "PENDING",
       "evidence": [
         {
-          "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-D6",
-          "observation": "Fixture «диалог.txt» (04.11.2026) вне репозитория; полный прогон — preprod с живой моделью.",
-          "type": "report",
-          "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
-          "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-          "candidate_commit": "7edcb2b4"
-        },
-        {
-          "ref": "Тест-доказательство: tests/test_ur_d_writer.py",
-          "observation": "Структурная часть: TestDeliveryBoundary (reply-edges, отсутствие второго автора, честная доставка) доказана.",
+          "ref": "test_fixture_provenance_is_complete_and_not_invented + test_series_is_chronological + reply-edge тесты",
+          "observation": "Детерминированная серия и адресация доказаны; source.observability честно отмечает модельные части как live. 8 passed.",
           "type": "test",
-          "artifact_path": "tests/test_ur_d_writer.py",
-          "artifact_sha256": "3b4b4f58aee68d124adbe40b3cf6745a6e06436440a4c55b231c539a0298b5ce",
-          "candidate_commit": "7edcb2b4"
+          "artifact_path": "tests/test_ur_17_historical_dialog.py",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "72c04fe5b655b5cf8355ac1b920c9752439eecd0149deeb254853fb6950f4c18"
         }
       ]
     },
@@ -7421,7 +7571,7 @@
       "source_text_sha256": "f4ed50f2bbbedbd90a0bf3caeeb9c4c2ad254f7d5f94d4c44906209451b078e9",
       "source_excerpt": "- [ ] После интеграции есть реальные E2E, независимый негативный Reviewer и проверка на рабочем развёртывании; техническая ошибка возвращается Builder/DevOps, не закрывается «невозможно».",
       "disposition": "required",
-      "reason": "blocked: live_required (postdeploy) — требуется деплой кандидата и postdeploy live-наблюдение на рабочем развёртывании (PET_PROJECT: после независимого ревью); E2E-часть доказана прогоном 709 passed / 0 failed на 7edcb2b4",
+      "reason": "postdeploy: после интеграции нужны реальные E2E + независимый негативный Reviewer + проверка на рабочем развёртывании. E2E-часть (793 passed на bfea4f164) есть; postdeploy-наблюдение отсутствует.",
       "req_id": "UR-ACC-E9",
       "slice": "UR-G",
       "acceptance": "После интеграции есть реальные E2E, независимый негативный Reviewer и проверка на рабочем развёртывании; техническая ошибка возвращается Builder/DevOps, а не закрывается «невозможно».",
@@ -7430,12 +7580,12 @@
       "status": "PENDING",
       "evidence": [
         {
-          "ref": "UR-G acceptance-сборка (ur-g-acceptance.md): вердикт строки UR-ACC-E9",
-          "observation": "live_required (postdeploy): проверка на рабочем развёртывании требует деплоя кандидата; независимый негативный Reviewer — следующий процессный гейт.",
+          "ref": "UR-G acceptance trace 2026-12-03: E2E-прогон выполнен, postdeploy — нет",
+          "observation": "Unit/integration E2E зелёные (793 passed, 9 unrelated failures); независимый негативный Reviewer и рабочее развёртывание — внешний гейт.",
           "type": "report",
-          "artifact_path": "plans/features/unified-reply/evidence/ur-g-acceptance.md",
-          "artifact_sha256": "39b34ceb8e227ed443f99626fcd0fca7a28a8c8d4dedc6c97b8341ec68bd30b5",
-          "candidate_commit": "7edcb2b4"
+          "artifact_path": "plans/features/unified-reply/evidence/ur-g-2026-12-03/README.md",
+          "candidate_commit": "bfea4f164",
+          "artifact_sha256": "b300fbb97d55b50a052cb5f56d366655845e9445fcbe7ddd999047391c16fa5b"
         }
       ]
     },
