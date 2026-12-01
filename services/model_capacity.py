@@ -845,7 +845,10 @@ async def _adapter_openrouter_entry(base_url: str, model: str
 
     Item нужен capability-слою (reasoning/tools/json/output-поле) — без него
     потребитель получал бы только окно и вынужден был бы угадывать остальное."""
-    data = await _http_get_json("https://openrouter.ai/api/v1/models")
+    data = await _http_get_json(
+        "https://openrouter.ai/api/v1/models",
+        headers={"User-Agent": "adminbot-model-capacity/2.58.289",
+                 "Accept": "application/json"})
     items = data.get("data") if isinstance(data, dict) else None
     if not isinstance(items, list):
         return None
@@ -1107,6 +1110,24 @@ def catalog_item_for_model(items: list, model: str) -> dict | None:
     wanted = _model_candidates(model)
     if not wanted:
         return None
+    # Prefer the provider's FULL id literally.  `_model_candidates` also
+    # strips routing suffixes (`:free`, `:batch`, …), so a catalog that
+    # contains both `nvidia/x` and `nvidia/x:free` used to match both items
+    # and return None ("ambiguous").  The transport really asks for the
+    # exact id, so its own entry is the unambiguous answer.
+    raw_wanted = str(model or "").strip().lower().strip("/")
+    literal: list[dict] = []
+    if raw_wanted:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            raw_id = str(item.get("id") or "").strip().lower().strip("/")
+            if raw_id and raw_id == raw_wanted:
+                literal.append(item)
+        if len(literal) == 1:
+            return literal[0]
+        if len(literal) > 1:
+            return None                  # duplicate ids — do not guess
     exact: list[dict] = []
     by_base: dict[str, list[dict]] = {}
     for item in items:
@@ -2041,8 +2062,10 @@ async def _resolve_uncached(provider_class: str, base_url: str, name: str,
         _WARNED_UNKNOWN.add(normalize_model_id(name))
         logger.warning(
             "MODEL_CAPACITY_UNKNOWN_ESTIMATE | provider=%s | model=%s | "
-            "planning_window=%d | source=estimated_unknown — НЕ "
-            "provider-verified (каталог/реестр не дали значения)",
+            "planning_window=unknown | planning_estimate_tokens=%d | "
+            "source=estimated_unknown — НЕ provider-verified "
+            "(каталог/реестр не дали значения; это планировочная оценка, "
+            "а не подтверждённый лимит)",
             provider_class, name[:64], window)
     return CapacityResult(
         provider=provider_class, model=name,

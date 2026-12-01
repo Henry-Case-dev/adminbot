@@ -638,6 +638,10 @@ class TestProbeOpenAI:
             status_code = 200
             text = ""
 
+            def json(self):
+                return {"model": "m",
+                        "choices": [{"message": {"content": "pong"}}]}
+
         async def _fake_post(client, url, headers, body):
             return _Resp()
 
@@ -708,6 +712,9 @@ class TestProbeOpenAI:
         class _Resp:
             status_code = 200
             text = ""
+
+            def json(self):
+                return {"model": "emb", "data": [{"embedding": [0.1]}]}
 
         async def _fake_post(client, url, headers, body):
             seen["url"] = url

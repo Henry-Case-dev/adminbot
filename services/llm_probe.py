@@ -20,6 +20,15 @@
   * media_share — не сетевой: проверяет, что секрет задан.
 `llm_guard` намеренно НЕ в KNOWN_BLOCKS: это не сетевой провайдер, а таймауты/
 ретраи — UI не показывает кнопку «Проверить» для него.
+
+MODEL-ROUTING-UX-01: помимо legacy-блоков probe принимает новые идентификаторы
+через канонический ``services/model_slots``: ``service_primary``/
+``service_reserve`` (и алиасы service/direct/answers), произвольные
+``connection:<id>`` и индивидуальные текстовые задачи (``task:<id>`` /
+``task:<id>:reserve``). Ключ service-профиля резолвится оттуда же, без
+отдельного списка секретов. 2xx без валидного JSON/choices/content/embedding
+или с другой возвращённой моделью — НЕ успех (`invalid_response`/
+`empty_response`/`model_mismatch`).
 """
 import logging
 
@@ -45,8 +54,10 @@ _EMBEDDING_BLOCKS = frozenset({
     "embeddings", "embeddings_main",
     "embeddings_fallback1", "embeddings_fallback2",
 })
-# Все допустимые блоки (UI §6.2 + контракт §6.3).
+# Все legacy-допустимые блоки (UI §6.2 + контракт §6.3).
 # MINOR-2: `search_keys:tavily`/`search_keys:exa` — раздельные пробы ключей.
+# MODEL-ROUTING-UX-01: new service/answers/connection/task ids are intentionally
+# NOT duplicated here — ``probe_block`` resolves them through model_slots.
 KNOWN_BLOCKS = _LLM_BLOCKS | _EMBEDDING_BLOCKS | {
     "search_keys", "search_keys:tavily", "search_keys:exa",
     "media_share",
@@ -79,38 +90,59 @@ _BLOCK_SAVED_KEY: dict[str, str] = {
 _TIMEOUT_SECONDS = 15.0
 
 
-def _saved_api_key(block: str) -> str:
+def _saved_api_key(block: str, profile=None) -> str:
     """Сохранённый секрет блока из горячего конфига (R17: не логируется).
 
     ``hot.get(pg_key, settings_default)`` — кэш пуст/ключа нет → settings-дефолт
     (поведение до миграции). Ошибки резолва не роняют probe → "".
+
+    MODEL-ROUTING-UX-01: legacy ``_BLOCK_SAVED_KEY`` остаётся первым (включая
+    исторические фолбэки), а новые service/connection/task-блоки берут ключ из
+    канонического ``model_slots`` профиля. ``profile`` можно передать заранее,
+    чтобы не резолвить дважды; ключ наружу не возвращается.
     """
     pg_key = _BLOCK_SAVED_KEY.get(block)
-    if not pg_key:
-        return ""
+    if pg_key:
+        try:
+            from config.settings import settings
+            from services import hot_config as hot
+            from services.param_catalog import get_by_pg_key
+            spec = get_by_pg_key(pg_key)
+            default = ""
+            if spec is not None and spec.settings_field:
+                default = getattr(settings, spec.settings_field, "") or ""
+            value = (hot.get(pg_key, default) or "")
+            # Раунд 10.12 (OD-1): primary embed-путь в рантайме падает на
+            # keys.llm_api_key, если отдельный embed-ключ пуст. Probe «Проверить»
+            # должен зеркалить это (R17: ключ не логируется/не возвращается).
+            # Раунд 10.13 (F4, ADR-1013-1 §2.2): выделенные LLM Интеллекта при
+            # пустом ключе также фоллбэкаются на ключ основной модели.
+            if not value.strip() and pg_key in (
+                    "keys.embedding_api_key", "keys.intel_history_api_key",
+                    "keys.intel_bg_api_key", "keys.intel_reflection_api_key"):
+                value = hot.get("keys.llm_api_key", settings.LLM_API_KEY) or ""
+            return value
+        except Exception:
+            logger.warning("[llm_probe] не удалось получить сохранённый ключ блока",
+                           exc_info=True)
+            return ""
+    if profile is None:
+        profile = _resolve_reference_profile(block)
+    return (getattr(profile, "api_key", "") or "") if profile is not None else ""
+
+
+def _resolve_reference_profile(block: str):
+    """Канонический профиль нового service/connection/task-блока (или None).
+
+    Ленивый импорт: ``llm_probe`` не тянет model_slots на import-time.
+    """
     try:
-        from config.settings import settings
-        from services import hot_config as hot
-        from services.param_catalog import get_by_pg_key
-        spec = get_by_pg_key(pg_key)
-        default = ""
-        if spec is not None and spec.settings_field:
-            default = getattr(settings, spec.settings_field, "") or ""
-        value = (hot.get(pg_key, default) or "")
-        # Раунд 10.12 (OD-1): primary embed-путь в рантайме падает на
-        # keys.llm_api_key, если отдельный embed-ключ пуст. Probe «Проверить»
-        # должен зеркалить это (R17: ключ не логируется/не возвращается).
-        # Раунд 10.13 (F4, ADR-1013-1 §2.2): выделенные LLM Интеллекта при
-        # пустом ключе также фоллбэкаются на ключ основной модели.
-        if not value.strip() and pg_key in (
-                "keys.embedding_api_key", "keys.intel_history_api_key",
-                "keys.intel_bg_api_key", "keys.intel_reflection_api_key"):
-            value = hot.get("keys.llm_api_key", settings.LLM_API_KEY) or ""
-        return value
+        from services.model_slots import resolve_text_profile_reference
+        return resolve_text_profile_reference(block)
     except Exception:
-        logger.warning("[llm_probe] не удалось получить сохранённый ключ блока",
+        logger.warning("[llm_probe] не удалось разрешить профиль блока",
                        exc_info=True)
-        return ""
+        return None
 
 
 # S10.13-10: block → slug выделенной LLM Интеллекта (runtime-фолбэк
@@ -220,18 +252,21 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
     """Единый минимальный probe провайдера (ADR-109-3).
 
     ``kind``:
-      * ``chat`` → POST /chat/completions (max_tokens=1);
+      * ``chat`` → POST /chat/completions (max_tokens=32, enough for a
+        reasoning-model first token to become visible content);
       * ``embeddings`` → POST /embeddings;
       * ``stt`` → POST /audio/transcriptions с минимальным WAV (Groq/Whisper;
         chat-модель whisper не поддерживает, поэтому chat-probe всегда падал).
 
     Возвращает ``{ok, status, http_status, latency_ms[, error]}`` со статусами
-    ``ok | error | timeout | unreachable | not_configured``. Секреты не
-    возвращаются (R17): тело ошибки санитизируется."""
+    ``ok | error | timeout | unreachable | not_configured | invalid_response |
+    empty_response | model_mismatch``. Секреты не возвращаются (R17): тело
+    ошибки санитизируется; 2xx без валидного содержимого не считается успехом."""
     import time
     started = time.monotonic()
 
-    def _res(ok: bool, status: str, http_status=None, error=None) -> dict:
+    def _res(ok: bool, status: str, http_status=None, error=None,
+             **extra) -> dict:
         out = {
             "ok": ok,
             "status": status,
@@ -240,6 +275,7 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         }
         if error:
             out["error"] = error
+        out.update(extra)
         return out
 
     base, base_error = _safe_base(base_url)
@@ -247,6 +283,8 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         return _res(False, "not_configured", None, base_error)
     if not (api_key or "").strip():
         return _res(False, "not_configured", None, "ключ не задан")
+    if not (model or "").strip():
+        return _res(False, "not_configured", None, "модель не задана")
 
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -260,9 +298,14 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                     client, f"{base}/embeddings", _bearer(api_key),
                     {"model": model, "input": "ping"})
             else:
+                # max_tokens=1 was a false-negative trap for reasoning models:
+                # OpenRouter/nemotron spends the single token on reasoning and
+                # returns content=None with finish_reason=length. 32 tokens still
+                # keeps the diagnostic minimal while yielding a real content
+                # check; empty content still fails honestly.
                 resp = await _post_json(
                     client, f"{base}/chat/completions", _bearer(api_key),
-                    {"model": model, "max_tokens": 1,
+                    {"model": model, "max_tokens": 32,
                      "messages": [{"role": "user", "content": "ping"}]})
     except httpx.TimeoutException as exc:
         return _res(False, "timeout", None, sanitize_error(str(exc), api_key))
@@ -274,18 +317,80 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                     sanitize_error(str(exc), api_key))
 
     if resp.status_code < 400:
-        out = _res(True, "ok", resp.status_code)
-        # D11 (asap5-final-fixes, T-5257, 13C.3): фактическая размерность из
-        # ответа probe — вход классификации совместимости (same dim + другой
-        # model ≠ INSTANT_COMPATIBLE). R17: только число, без тела ответа.
+        requested = (model or "").strip()
+        # STT legacy: Groq/Whisper отвечает текстом/JSON; расшифровка тишины
+        # не обязана быть непустой. Контракт 2xx не ужесточаем без нужды.
+        if kind == "stt":
+            return _res(True, "ok", resp.status_code)
+        try:
+            data = resp.json()
+        except Exception:
+            return _res(False, "invalid_response", resp.status_code,
+                        "провайдер вернул не-JSON ответ")
+        if not isinstance(data, dict):
+            return _res(False, "invalid_response", resp.status_code,
+                        "провайдер вернул неожиданный ответ")
+        returned = data.get("model")
+        returned_model = str(returned).strip() if returned else ""
+
+        def _mismatch():
+            if returned_model and requested and returned_model != requested:
+                shown_returned = sanitize_error(returned_model, None)
+                shown_requested = sanitize_error(requested, None)
+                return _res(
+                    False, "model_mismatch", resp.status_code,
+                    f"провайдер вернул модель {shown_returned}, "
+                    f"запрошена {shown_requested}",
+                    requested_model=requested, returned_model=returned_model)
+            return None
+
         if kind == "embeddings":
-            try:
-                data = resp.json()
-                vec = ((data.get("data") or [{}])[0] or {}).get("embedding")
-                if isinstance(vec, list):
-                    out["dims"] = len(vec)
-            except Exception:
-                pass
+            entries = data.get("data")
+            if not isinstance(entries, list):
+                return _res(False, "invalid_response", resp.status_code,
+                            "в ответе нет data")
+            if not entries:
+                return _res(False, "empty_response", resp.status_code,
+                            "провайдер вернул пустой ответ")
+            first = entries[0] if isinstance(entries[0], dict) else {}
+            vec = first.get("embedding")
+            if not isinstance(vec, list) or not vec:
+                return _res(False, "empty_response", resp.status_code,
+                            "в ответе нет эмбеддинга")
+            mismatch = _mismatch()
+            if mismatch is not None:
+                return mismatch
+            out = _res(True, "ok", resp.status_code)
+            # D11 (asap5-final-fixes, T-5257, 13C.3): фактическая размерность
+            # из ответа probe — вход классификации совместимости. R17: только
+            # число, без тела ответа.
+            out["dims"] = len(vec)
+            out["requested_model"] = requested
+            if returned_model:
+                out["returned_model"] = returned_model
+            return out
+
+        # chat-контракт: 2xx без choices/content — не успех.
+        choices = data.get("choices")
+        if not isinstance(choices, list):
+            return _res(False, "invalid_response", resp.status_code,
+                        "в ответе нет choices")
+        if not choices:
+            return _res(False, "empty_response", resp.status_code,
+                        "провайдер вернул пустой ответ")
+        first = choices[0] if isinstance(choices[0], dict) else {}
+        message = first.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            return _res(False, "empty_response", resp.status_code,
+                        "в ответе нет содержимого")
+        mismatch = _mismatch()
+        if mismatch is not None:
+            return mismatch
+        out = _res(True, "ok", resp.status_code)
+        out["requested_model"] = requested
+        if returned_model:
+            out["returned_model"] = returned_model
         return out
     return _res(False, "error", resp.status_code,
                 sanitize_error(resp.text, api_key))
@@ -293,32 +398,64 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
 
 async def probe_block(block: str, base_url: str = "", model: str = "",
                       api_key: str = "") -> dict:
-    """Возвращает {"ok", "http_status", "latency_ms", "model"[, "error"]}."""
+    """Возвращает {"ok", "http_status", "latency_ms", "model"[, "error"]}.
+
+    MODEL-ROUTING-UX-01: блок принимается, если он legacy-known ИЛИ разрешается
+    каноническим ``model_slots`` (service/answers primary+reserve,
+    ``connection:<id>``, per-task ``task:<id>[:reserve]``). Переданные UI
+    base/model/key имеют приоритет (проба до сохранения), пустые поля
+    добираются из разрешённого профиля; неполный профиль → честный
+    ``not_configured``, а не ``неизвестный блок``.
+    """
     import time
     started = time.monotonic()
 
-    def _result(ok: bool, status, error=None) -> dict:
+    def _result(ok: bool, http_status, error=None, **extra) -> dict:
         out = {
             "ok": ok,
-            "http_status": status,
+            "http_status": http_status,
             "latency_ms": int((time.monotonic() - started) * 1000),
             "model": model,
         }
         if error:
             out["error"] = error
+        out.update(extra)
         return out
 
-    if block not in KNOWN_BLOCKS:
-        return _result(False, None, "неизвестный блок")
+    legacy = block in KNOWN_BLOCKS
+    profile = None
+    if legacy:
+        # S10.13-10: выделенные LLM Интеллекта при пустых base/model зеркалят
+        # runtime-фолбэк на основную модель (до резолва ключа/сети).
+        base_url, model = _intel_probe_fallback(block, base_url, model)
+    else:
+        profile = _resolve_reference_profile(block)
+        if profile is None:
+            return _result(False, None, "неизвестный блок")
+        # Переданные UI несохранённые значения не перетираем.
+        if not (base_url or "").strip():
+            base_url = profile.base_url
+        if not (model or "").strip():
+            model = profile.model
 
-    # S10.13-10: выделенные LLM Интеллекта при пустых base/model зеркалят
-    # runtime-фолбэк на основную модель (до резолва ключа/сети).
-    base_url, model = _intel_probe_fallback(block, base_url, model)
+    # Добираем недостающие base/model legacy-блока из резолвера (direct_*,
+    # intel_*), не трогая уже переданные поля.
+    if legacy and (not (base_url or "").strip()
+                   or not (model or "").strip()):
+        resolved = _resolve_reference_profile(block)
+        if resolved is not None:
+            if not (base_url or "").strip():
+                base_url = resolved.base_url
+            if not (model or "").strip():
+                model = resolved.model
 
     # 10.11 (ADR-1011-1): UI не перепечатывает сохранённый секрет (R17) —
-    # пустой api_key → резолвим сохранённый ключ блока (внутренне).
+    # пустой api_key → сохранённый ключ legacy-блока либо канонического профиля.
     if not (api_key or "").strip():
-        api_key = _saved_api_key(block)
+        api_key = (_saved_api_key(block, profile) if profile is not None
+                   else _saved_api_key(block))
+    if not (api_key or "").strip() and profile is not None:
+        api_key = profile.api_key or ""
 
     # media_share — не сетевой LLM: проверяем, что секрет задан.
     if block == "media_share":
@@ -360,9 +497,12 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
         kind = "chat"
     result = await probe_openai(base_url, api_key, model, kind=kind,
                                 timeout=_TIMEOUT_SECONDS)
-    if result["ok"]:
-        return _result(True, result["http_status"])
-    return _result(False, result["http_status"], result.get("error"))
+    extra = {}
+    for field in ("status", "requested_model", "returned_model", "dims"):
+        if field in result:
+            extra[field] = result[field]
+    return _result(result["ok"], result["http_status"],
+                   result.get("error"), **extra)
 
 
 async def _probe_search(client: httpx.AsyncClient, base: str,

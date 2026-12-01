@@ -1,6 +1,7 @@
 """Epic 24 — OpenAI-compatible LLM client (R4/R5, Section 33.4).
 
-One httpx.AsyncClient session per process (lazy creation, close() in on_shutdown).
+Per-credential httpx.AsyncClient pools (lazy, reference-counted; retired
+clients close after their last request and close() drains every channel).
 Endpoints: POST {base_url}/chat/completions and POST {base_url}/embeddings.
 
 Epic 47 (Section 56, D186/D187): ретраятся ВСЕ транзиентные ошибки —
@@ -208,11 +209,215 @@ def _provider_host(base_url: str) -> str:
         return "-"
 
 
-async def _aclose(client: httpx.AsyncClient) -> None:
-    try:
-        await client.aclose()
-    except Exception:  # pragma: no cover — закрытие старого клиента не критично
-        pass
+_CLOSED_CLIENT_MARKERS = (
+    "client has been closed",
+    "client is closed",
+    "cannot send a request",
+)
+
+
+def _is_closed_client_error(exc: BaseException) -> bool:
+    """True for httpx's RuntimeError raised when a client was closed.
+
+    httpx raises a plain ``RuntimeError`` (not ``httpx.TransportError``) from
+    ``AsyncClient.send`` after ``aclose()``; it must be retried/refreshed like
+    a transport failure, not escape as an untyped error.
+    """
+    if not isinstance(exc, RuntimeError):
+        return False
+    text = str(exc).strip().lower()
+    return any(marker in text for marker in _CLOSED_CLIENT_MARKERS)
+
+
+class _ClientPoolEntry:
+    """One pooled client with its reference count and retirement state."""
+
+    __slots__ = ("client", "key", "refs", "retired", "last_used", "drained",
+                 "closed")
+
+    def __init__(self, client: httpx.AsyncClient, key: str) -> None:
+        self.client = client
+        self.key = key
+        self.refs = 0
+        self.retired = False
+        self.last_used = 0
+        self.drained = asyncio.Event()
+        self.closed = False
+
+
+class _ClientPool:
+    """Per-key httpx.AsyncClient pool with refcounted retirement.
+
+    The old implementation kept one client per channel and closed it as soon
+    as another key arrived (fire-and-forget).  Any coroutine still holding
+    that client — or retrying with it — then failed with
+    ``RuntimeError: Cannot send a request, as the client has been closed``.
+
+    Now every credential owns a client; a client is closed only when no
+    request references it and it has been retired (LRU eviction, broken
+    transport, or ``close()``).  All mutation happens under an asyncio lock.
+    """
+
+    def __init__(self, factory, *, max_entries: int = 8) -> None:
+        self._factory = factory
+        self._max_entries = max(1, int(max_entries))
+        self._lock = asyncio.Lock()
+        self._entries: dict[str, _ClientPoolEntry] = {}
+        self._retired: set[_ClientPoolEntry] = set()
+        self._last: _ClientPoolEntry | None = None
+        self._tick = 0
+
+    @property
+    def current_client(self) -> httpx.AsyncClient | None:
+        return self._last.client if self._last is not None else None
+
+    @property
+    def current_key(self) -> str | None:
+        return self._last.key if self._last is not None else None
+
+    def _new_entry_locked(self, key: str) -> _ClientPoolEntry:
+        entry = _ClientPoolEntry(self._factory(key), key)
+        self._entries[key] = entry
+        self._last = entry
+        return entry
+
+    def _retire_locked(self, entry: _ClientPoolEntry) -> None:
+        if entry.retired:
+            return
+        entry.retired = True
+        if self._entries.get(entry.key) is entry:
+            self._entries.pop(entry.key, None)
+        if self._last is entry:
+            self._last = None
+        if entry.refs > 0:
+            # Still in use: release() closes it after the last request.
+            self._retired.add(entry)
+
+    @staticmethod
+    async def _close_entry(entry: _ClientPoolEntry) -> None:
+        if entry.closed:
+            entry.drained.set()
+            return
+        entry.closed = True
+        try:
+            await entry.client.aclose()
+        except Exception:  # pragma: no cover — cleanup must never raise
+            pass
+        entry.drained.set()
+
+    async def _close_many(self, entries) -> None:
+        for entry in entries:
+            await self._close_entry(entry)
+
+    def _evict_locked(self, keep_key: str) -> list[_ClientPoolEntry]:
+        """Retire idle LRU entries when the pool grows beyond its bound.
+
+        Busy entries are never evicted; the bound is a resource guard, not a
+        concurrency limit.
+        """
+        to_close: list[_ClientPoolEntry] = []
+        while len(self._entries) > self._max_entries:
+            candidates = [entry for entry in self._entries.values()
+                          if entry.key != keep_key and entry.refs <= 0
+                          and not entry.retired]
+            if not candidates:
+                break
+            victim = min(candidates, key=lambda entry: entry.last_used)
+            self._retire_locked(victim)
+            to_close.append(victim)
+        return to_close
+
+    async def acquire(self, key: str | None) -> _ClientPoolEntry:
+        """Return a live entry for ``key`` and take one reference."""
+        normalized = str(key or "")
+        to_close: list[_ClientPoolEntry] = []
+        async with self._lock:
+            entry = self._entries.get(normalized)
+            if entry is not None and entry.client.is_closed:
+                # Someone closed it outside the pool: never reuse it.
+                self._retire_locked(entry)
+                to_close.append(entry)
+                entry = None
+            if entry is None:
+                entry = self._new_entry_locked(normalized)
+            self._tick += 1
+            entry.last_used = self._tick
+            entry.refs += 1
+            self._last = entry
+            to_close.extend(self._evict_locked(keep_key=normalized))
+        await self._close_many(to_close)
+        return entry
+
+    async def release(self, entry: _ClientPoolEntry | None, *,
+                      broken: bool = False) -> None:
+        """Drop one reference; close retired entries after their last use."""
+        if entry is None:
+            return
+        to_close: list[_ClientPoolEntry] = []
+        async with self._lock:
+            entry.refs = max(0, entry.refs - 1)
+            if broken:
+                self._retire_locked(entry)
+            if entry.refs <= 0 and entry.retired:
+                self._retired.discard(entry)
+                to_close.append(entry)
+        await self._close_many(to_close)
+
+    async def close(self) -> None:
+        """Retire every client and drain in-flight requests before closing.
+
+        A busy client is closed by its last ``release()``; this method waits
+        for that drain so shutdown cannot pull a client from under a request.
+        """
+        async with self._lock:
+            entries = list(self._entries.values()) + list(self._retired)
+            for entry in entries:
+                entry.retired = True
+            self._entries.clear()
+            self._retired.clear()
+            self._last = None
+            idle = [entry for entry in entries if entry.refs <= 0]
+            busy = [entry for entry in entries if entry.refs > 0]
+        await self._close_many(idle)
+        for entry in busy:
+            await entry.drained.wait()
+
+    def get_sync(self, key: str | None) -> httpx.AsyncClient:
+        """Compatibility accessor for legacy synchronous callers/tests.
+
+        Production transport uses :meth:`acquire`; this path performs no
+        refcounting and is safe only when no concurrent request owns the
+        client (the previous public surface).  It still never returns a
+        client that is already closed.
+        """
+        normalized = str(key or "")
+        entry = self._entries.get(normalized)
+        to_close: list[_ClientPoolEntry] = []
+        previous = self._last
+        if (previous is not None and not previous.retired
+                and previous.key != normalized and previous.refs <= 0):
+            # Match the old single-client contract for synchronous callers:
+            # a key switch retires the previous idle client.
+            self._retire_locked(previous)
+            to_close.append(previous)
+        if entry is not None and entry.client.is_closed:
+            self._retire_locked(entry)
+            to_close.append(entry)
+            entry = None
+        if entry is None:
+            entry = self._new_entry_locked(normalized)
+        self._tick += 1
+        entry.last_used = self._tick
+        self._last = entry
+        to_close.extend(self._evict_locked(keep_key=normalized))
+        for victim in to_close:
+            self._retired.add(victim)
+            try:
+                asyncio.get_running_loop().create_task(
+                    self._close_entry(victim))
+            except RuntimeError:       # no running loop — GC will reap it
+                pass
+        return entry.client
 
 # Epic 53 (62.1): худший случай generate = бюджет primary + фоллбэк.
 # Epic 64: бюджет фоллбэка больше НЕ константа 30с — настройка
@@ -1177,16 +1382,16 @@ class LLMClient:
             self._fallback_timeout, settings.LLM_FALLBACK_TIMEOUT_SECONDS, 1.0)
         self._policy_fallback_max_retries = _policy_int(
             self._fallback_max_retries, settings.LLM_FALLBACK_MAX_RETRIES, 0)
-        self._client: httpx.AsyncClient | None = None
-        self._client_key: str | None = None
-        # Раунд 10.12 (ADR-1012-1 D1, OD-1): embed-канал имеет СВОЙ
-        # кэш httpx-клиента — иначе при разных chat/embed-ключах общий
-        # `_client` пересоздаётся на каждом вызове (churn).
-        self._embed_client: httpx.AsyncClient | None = None
-        self._embed_client_key: str | None = None
-        self._fallback_client: httpx.AsyncClient | None = None
-        self._fallback_key: str | None = None
-        self._embed_fallback_client: httpx.AsyncClient | None = None
+        # HOTFIX 2.58.289: per-key client pools.  One channel no longer holds
+        # a single mutable client, so a key/config switch cannot close a
+        # client that another coroutine is still using.  Chat/embed/fallback
+        # separation is preserved; retired clients are closed only after the
+        # last reference is released (see `_ClientPool`).
+        self._chat_pool = _ClientPool(self._new_chat_client)
+        self._embed_pool = _ClientPool(self._new_embed_client)
+        self._fallback_pool = _ClientPool(self._new_fallback_client)
+        self._embed_fallback_pool = _ClientPool(
+            lambda _key: self._new_embed_fallback_client())
         # Раунд 10 (F-7 §5.2): последний BYOK-источник (для счётчика).
         self._byok_source: str = "global"      # 'chat' | 'global'
         self._byok_chat_id: int | None = None
@@ -1619,96 +1824,113 @@ class LLMClient:
                 "[llm_client] embedding analytics record failed — fail-open",
                 exc_info=True)
 
-    @staticmethod
-    def _close_async(client: httpx.AsyncClient) -> None:
-        """Закрытие старого клиента при смене ключа (fire-and-forget)."""
-        try:
-            asyncio.create_task(_aclose(client))
-        except RuntimeError:
-            pass                     # нет running loop — GC подберёт
+    # ── pooled client factories (called under the pool lock) ───────────────
+    def _new_chat_client(self, key: str) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(self._timeout, connect=10.0),
+            headers={"Authorization": f"Bearer {key}"},
+        )
+
+    def _new_embed_client(self, key: str) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(self._effective_timeout(channel="embed"),
+                                  connect=10.0),
+            headers={"Authorization": f"Bearer {key}"},
+        )
+
+    def _new_fallback_client(self, key: str) -> httpx.AsyncClient:
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(self._fallback_timeout, connect=10.0),
+            headers={"Authorization": f"Bearer {key}"},
+        )
+
+    def _new_embed_fallback_client(self) -> httpx.AsyncClient:
+        # Shared unauthenticated client: the cascade key is a per-request
+        # Authorization header, so headers never leak between cascade keys.
+        return httpx.AsyncClient(
+            timeout=httpx.Timeout(self._embed_fallback_timeout, connect=10.0),
+        )
+
+    # ── compatibility views (old single-client attributes) ─────────────────
+    @property
+    def _client(self) -> httpx.AsyncClient | None:
+        return self._chat_pool.current_client
+
+    @property
+    def _client_key(self) -> str | None:
+        return self._chat_pool.current_key
+
+    @property
+    def _embed_client(self) -> httpx.AsyncClient | None:
+        return self._embed_pool.current_client
+
+    @property
+    def _embed_client_key(self) -> str | None:
+        return self._embed_pool.current_key
+
+    @property
+    def _fallback_client(self) -> httpx.AsyncClient | None:
+        return self._fallback_pool.current_client
+
+    @property
+    def _fallback_key(self) -> str | None:
+        return self._fallback_pool.current_key
+
+    @property
+    def _embed_fallback_client(self) -> httpx.AsyncClient | None:
+        return self._embed_fallback_pool.current_client
+
+    def _client_accessor_is_overridden(self, name: str) -> bool:
+        """True when a call site/Test double replaced a legacy accessor.
+
+        Existing tests and a few narrow adapters monkeypatch
+        ``_get_client``/``_get_fallback_client`` directly; those seams keep
+        working (without pooling) while normal instances use the pools.
+        """
+        bound = getattr(self, name, None)
+        if bound is None:
+            return False
+        base = getattr(LLMClient, name, None)
+        func = getattr(bound, "__func__", None)
+        if func is None:
+            return True                 # instance-level lambda/fake
+        return func is not base
 
     def _get_client(self, key: str | None = None) -> httpx.AsyncClient:
-        """Ленивый клиент; `key` — resolve-результат (раунд 10, F-7: BYOK
-        собственный ключ чата передаётся из public async-точек; None →
-        глобальный _current_api_key())."""
+        """Legacy synchronous accessor (tests/older callers).
+
+        Production transport acquires a reference-counted entry through
+        ``_chat_pool.acquire``; this compatibility path never returns a
+        client that is already closed.
+        """
         if key is None:
             key = self._current_api_key()
-        if self._client is not None and key != self._client_key:
-            self._close_async(self._client)
-            self._client = None
-        if self._client is None:
-            self._client = httpx.AsyncClient(
-                timeout=httpx.Timeout(self._timeout, connect=10.0),
-                headers={"Authorization": f"Bearer {key}"},
-            )
-            self._client_key = key
-        return self._client
+        return self._chat_pool.get_sync(key)
 
     def _get_embed_client(self, key: str | None = None) -> httpx.AsyncClient:
-        """Раунд 10.12 (OD-1): отдельный кэш httpx-клиента для embed-канала.
-
-        Зеркалит `_get_client`, но не делит `_client` с chat: при разных
-        chat/embed-ключах оба канала сохраняют свой клиент (без churn)."""
         if key is None:
             key = self._current_embed_api_key()
-        if self._embed_client is not None and key != self._embed_client_key:
-            self._close_async(self._embed_client)
-            self._embed_client = None
-        if self._embed_client is None:
-            self._embed_client = httpx.AsyncClient(
-                timeout=httpx.Timeout(self._effective_timeout(channel="embed"),
-                                      connect=10.0),
-                headers={"Authorization": f"Bearer {key}"},
-            )
-            self._embed_client_key = key
-        return self._embed_client
+        return self._embed_pool.get_sync(key)
 
     def _get_fallback_client(self) -> httpx.AsyncClient:
-        """Epic 53 (62.4): ленивый клиент фоллбэка, тот же таймаут-срез.
-        T-619: ключ фоллбэка — горячая точка (пересоздание при смене).
-        P0 SMART: клиент создаётся с СОБСТВЕННЫМ таймаутом фоллбэка (не
-        primary 180с); per-request окно всё равно передаётся в `_post_fallback`.
-        """
-        key = self._current_fallback_key()
-        if self._fallback_client is not None and key != self._fallback_key:
-            self._close_async(self._fallback_client)
-            self._fallback_client = None
-        if self._fallback_client is None:
-            self._fallback_client = httpx.AsyncClient(
-                timeout=httpx.Timeout(self._fallback_timeout, connect=10.0),
-                headers={"Authorization": f"Bearer {key}"},
-            )
-            self._fallback_key = key
-        return self._fallback_client
+        return self._fallback_pool.get_sync(self._current_fallback_key())
 
     def _get_embed_fallback_client(self) -> httpx.AsyncClient:
-        """Ленивый ОБЩИЙ клиент embed-фоллбэка БЕЗ auth на уровне клиента:
-        Bearer-ключ каскада ставится заголовком КОНКРЕТНОГО запроса
-        (_post_embed_fallback) — один клиент переиспользуется всеми ключами
-        (headers per-request безопасны). Per-request таймаут
-        EMBEDDING_FALLBACK_TIMEOUT_SECONDS — infra-тайминг (.env, не
-        каталог); url/модель/ключи фоллбэка — first-class каталог
-        (мини-апп «LLM Провайдеры» → «Эмбеддинги»)."""
-        if self._embed_fallback_client is None:
-            self._embed_fallback_client = httpx.AsyncClient(
-                timeout=httpx.Timeout(self._embed_fallback_timeout,
-                                       connect=10.0),
-            )
-        return self._embed_fallback_client
+        return self._embed_fallback_pool.get_sync("")
 
     async def close(self) -> None:
-        if self._client is not None:
-            await self._client.aclose()
-            self._client = None
-        if self._embed_client is not None:
-            await self._embed_client.aclose()
-            self._embed_client = None
-        if self._fallback_client is not None:
-            await self._fallback_client.aclose()
-            self._fallback_client = None
-        if self._embed_fallback_client is not None:
-            await self._embed_fallback_client.aclose()
-            self._embed_fallback_client = None
+        """Drain and close every pooled client (chat/embed/fallback).
+
+        Busy clients are closed by their last release; this waits for that
+        drain instead of pulling a client from under an in-flight request.
+        """
+        await asyncio.gather(
+            self._chat_pool.close(),
+            self._embed_pool.close(),
+            self._fallback_pool.close(),
+            self._embed_fallback_pool.close(),
+            return_exceptions=True,
+        )
 
     def _sleep_seconds(
         self,
@@ -1797,15 +2019,37 @@ class LLMClient:
         из горячего конфига и СНИМАЕТСЯ в локалы (in-flight изменения не
         влияют на текущую попытку). Per-request `httpx.Timeout` передаётся
         ВСЕГДА: `timeout` (если задан) либо действующий `LLM_TIMEOUT`
-        (для channel='embed' — min(…, 60с)); кэшированный клиент не
-        пересоздаётся. `module`/`step` — только R17-safe поля логов.
+        (для channel='embed' — min(…, 60с)). Клиент берётся из per-key pool
+        под блокировкой; транспортный сбой/закрытый клиент ретраится на
+        СВЕЖЕМ клиенте, а смена ключа другим вызовом не закрывает текущий.
+        `module`/`step` — только R17-safe поля логов.
         """
         # P0 SMART transport: hot-apply политики на входе вызова + СНИМОК
         # значений. Всё, что ниже, читает локалы — изменение настроек
         # посреди in-flight запроса не меняет текущую попытку.
         self._refresh_transport_policy()
-        client = (self._get_embed_client(api_key) if channel == "embed"
-                  else self._get_client(api_key))
+        # HOTFIX 2.58.289: acquire a reference-counted client from the
+        # channel pool for THIS credential.  Another coroutine switching to a
+        # different key can no longer close the client this call will retry
+        # with; retirement happens only after the last reference is released.
+        if channel == "embed":
+            key = (api_key if api_key is not None
+                   else self._current_embed_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_embed_client") else getattr(self, "_embed_pool", None))
+        else:
+            key = (api_key if api_key is not None
+                   else self._current_api_key())
+            pool = (None if self._client_accessor_is_overridden(
+                "_get_client") else getattr(self, "_chat_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_embed_client(api_key)
+                      if channel == "embed" else self._get_client(api_key))
+        entry_broken = False
         base = (base_url or self._base_url).rstrip("/")
         url = f"{base}{path}"
         request_len = len(str(payload))
@@ -1882,19 +2126,42 @@ class LLMClient:
                             sent.append(("primary", payload))
                         response = await client.post(url, json=payload,
                                                      **post_kwargs)
-                    except httpx.TransportError as exc:
-                        # Транзиентное (timeout/connect/read/.../protocol) → ретрай
+                    except (httpx.TransportError, RuntimeError) as exc:
+                        # Transport failures and the httpx "client has been
+                        # closed" RuntimeError are retryable on a FRESH client.
+                        # The old retry reused the same (possibly retired)
+                        # client; after a concurrent key switch it was already
+                        # closed and every retry raised RuntimeError instead
+                        # of reaching the provider.
+                        closed_client = _is_closed_client_error(exc)
+                        if not closed_client and not isinstance(
+                                exc, httpx.TransportError):
+                            raise
                         if attempt < call_retries:
                             sleep = self._sleep_seconds(
                                 attempt, base=snapshot_backoff,
                                 cap=snapshot_cap, jitter=snapshot_jitter)
                             logger.warning(
-                                "LLM request retry | url=%s | attempt=%d/%d | sleep=%.1fs | reason=%s",
+                                "LLM request retry | url=%s | attempt=%d/%d | "
+                                "sleep=%.1fs | reason=%s",
                                 url, attempt + 1, total_attempts, sleep,
                                 f"{type(exc).__name__}: {exc}",
                             )
+                            # Retire the failed client and continue on a
+                            # newly acquired one (never reuse a closed or
+                            # transport-broken client).
+                            if pool is not None:
+                                await pool.release(entry, broken=True)
+                                entry = None
+                                entry = await pool.acquire(key)
+                                client = entry.client
+                            else:
+                                client = (self._get_embed_client(api_key)
+                                          if channel == "embed"
+                                          else self._get_client(api_key))
                             await asyncio.sleep(sleep)
                             continue
+                        entry_broken = True
                         if isinstance(exc, httpx.TimeoutException):
                             # T-2500 (ADR-1025-7 D4): R17-safe причина
                             # (класс: ReadTimeout/ConnectTimeout/…) + провайдер.
@@ -2059,6 +2326,11 @@ class LLMClient:
                 f"LLM request timed out after {total_attempts} attempts: {url}",
                 cause_class="budget",
             ) from None
+        finally:
+            # Release the reference even on cancellation/timeout; a retired
+            # client is closed here if this was its last in-flight request.
+            if pool is not None:
+                await pool.release(entry, broken=entry_broken)
         if budget_exceeded:
             _LLM_STATS["timeouts"] += 1
             _LLM_STATS["budget_exhausted"] += 1
@@ -2223,8 +2495,23 @@ class LLMClient:
         ≤1 fallback-transport-retry из attempt-потолка ≤4 HTTP).
         """
         self._refresh_transport_policy()
-        client = (self._get_fallback_client() if api_key is None else
-                  self._get_client(api_key))
+        if api_key is None:
+            legacy = self._client_accessor_is_overridden(
+                "_get_fallback_client")
+            pool = None if legacy else getattr(self, "_fallback_pool", None)
+            key = self._current_fallback_key() if pool is not None else None
+        else:
+            legacy = self._client_accessor_is_overridden("_get_client")
+            pool = None if legacy else getattr(self, "_chat_pool", None)
+            key = api_key
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire(key)
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = (self._get_fallback_client() if api_key is None
+                      else self._get_client(api_key))
+        entry_broken = False
         url = f"{(base_url or self._fallback_base_url).rstrip('/')}{path}"
         fallback_payload = dict(payload)
         fallback_payload["model"] = model or self._fallback_model
@@ -2244,9 +2531,19 @@ class LLMClient:
                 explicit_fb = 0.0
             if explicit_fb > 0:
                 effective_fallback_timeout = explicit_fb
-        return await client.post(
-            url, json=fallback_payload,
-            timeout=httpx.Timeout(effective_fallback_timeout, connect=10.0))
+        try:
+            return await client.post(
+                url, json=fallback_payload,
+                timeout=httpx.Timeout(effective_fallback_timeout,
+                                      connect=10.0))
+        except (httpx.TransportError, RuntimeError) as exc:
+            if _is_closed_client_error(exc) or isinstance(
+                    exc, httpx.TransportError):
+                entry_broken = True
+            raise
+        finally:
+            if pool is not None:
+                await pool.release(entry, broken=entry_broken)
 
     async def _fallback_with_retries(self, payload: dict,
                                      sent: list | None = None
@@ -2302,16 +2599,35 @@ class LLMClient:
         embed-фоллбэка; Bearer <api_key> каскада — заголовок конкретного
         запроса (клиент без auth, ключей в нём нет). base_url/model —
         профиль D11 (13C.1): None → легаси-общие значения (паритет)."""
-        client = self._get_embed_fallback_client()
+        pool = (None if self._client_accessor_is_overridden(
+            "_get_embed_fallback_client")
+                else getattr(self, "_embed_fallback_pool", None))
+        entry = None
+        if pool is not None:
+            entry = await pool.acquire("")
+            client = entry.client
+        else:                      # legacy/test subclass without pools
+            client = self._get_embed_fallback_client()
+        entry_broken = False
         url = (f"{(base_url or self._embed_fallback_base_url).rstrip('/')}"
                "/embeddings")
         fallback_payload = dict(payload)
         fallback_payload["model"] = model or self._embed_fallback_model
         # P0 SMART: окно — СОБСТВЕННЫЙ таймаут embed-фоллбэка (не primary).
-        return await client.post(
-            url, json=fallback_payload,
-            headers={"Authorization": f"Bearer {api_key}"},
-            timeout=httpx.Timeout(self._embed_fallback_timeout, connect=10.0))
+        try:
+            return await client.post(
+                url, json=fallback_payload,
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=httpx.Timeout(self._embed_fallback_timeout,
+                                      connect=10.0))
+        except (httpx.TransportError, RuntimeError) as exc:
+            if _is_closed_client_error(exc) or isinstance(
+                    exc, httpx.TransportError):
+                entry_broken = True
+            raise
+        finally:
+            if pool is not None:
+                await pool.release(entry, broken=entry_broken)
 
     async def _embed_fallback_with_retries(self,
                                            payload: dict,

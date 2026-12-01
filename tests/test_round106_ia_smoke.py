@@ -310,6 +310,10 @@ class TestLlmProbeService:
             status_code = 200
             text = ""
 
+            def json(self):
+                return {"model": "m",
+                        "choices": [{"message": {"content": "pong"}}]}
+
         async def fake_post(client, url, headers, body):
             return _Resp()
 
@@ -336,6 +340,10 @@ class TestLlmProbeService:
         class _Resp:
             status_code = 200
             text = ""
+
+            def json(self):
+                return {"model": "m",
+                        "choices": [{"message": {"content": "pong"}}]}
 
         async def fake_post(client, url, headers, body):
             seen["auth"] = headers.get("Authorization")
@@ -582,8 +590,10 @@ class TestScannerR106Fixes:
         # base_url/model/quota_group у обеих запасных; легаси-общие поля
         # ушли из блоков) + Developer-подблок (raw alias-строка) →
         # 4-1+3+3+1 = 65 полей / 59 уникальных (нет зеркала F1/F2).
-        assert len(keys) == 65          # полей в блоках + subBlocks
-        assert len(set(keys)) == 60     # уникальных ключей
+        # MODEL-ROUTING-UX-01: карточка «Служебная модель» (+6 уникальных
+        # полей service_primary/service_reserve) → 71/66.
+        assert len(keys) == 71          # полей в блоках + subBlocks
+        assert len(set(keys)) == 66     # уникальных ключей
         # generic-фильтр только для llm_providers
         assert "(tab.id === 'llm_providers')" in JS
         # 10.11: subBlocks эмбеддингов покрыты рекурсивным обходом.

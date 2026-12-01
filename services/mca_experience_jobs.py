@@ -3097,6 +3097,29 @@ class ExperienceReviewRunner:
                 counters.get("semantic_truncated_recovered") or 0) + 1
         return call
 
+    def _note_semantic_model_switch(self, completion) -> None:
+        """Report a real service->reserve->answers switch (R17-safe).
+
+        The role chain always records failed legs in ``LLMCompletion``; the
+        semantic caller used the text-only facade and dropped that evidence.
+        Nothing is logged unless a fallback actually happened.
+        """
+        try:
+            if not getattr(completion, "fallback_used", False):
+                return
+            legs = []
+            for leg in getattr(completion, "fallback_chain", ()) or ():
+                legs.append(
+                    f"{getattr(leg, 'channel', '-')}:"
+                    f"{getattr(leg, 'model', '-')}:"
+                    f"{getattr(leg, 'error_type', '-')}")
+            logger.warning(
+                "[mca16] semantic model fallback | used=%s | legs=%s",
+                str(getattr(completion, "model", "-") or "-")[:64],
+                ";".join(legs)[:240] or "-")
+        except Exception:       # fail-open: reporting never breaks semantics
+            pass
+
     async def _semantic_llm_call(self, rows: list[dict], *, capability=None,
                                  attempt: int = 1) -> dict:
         """ОДИН LLM-вызов на батч; бюджет из capability/контракта (E-TRUNC)."""
@@ -3112,15 +3135,26 @@ class ExperienceReviewRunner:
         try:
             import asyncio as _asyncio
             from services.model_slots import task_call_kwargs
-            raw = await _asyncio.wait_for(
-                self._llm.generate(
-                    messages, temperature=0.1, module="experience",
-                    step="semantic_extract",
-                    correlation_id=uuid.uuid4().hex[:16],
-                    max_output_tokens=budget,
-                    output_field=output_field,
-                    **task_call_kwargs("mca.experience")),
-                timeout=90)
+            call_kwargs = dict(
+                temperature=0.1, module="experience",
+                step="semantic_extract",
+                correlation_id=uuid.uuid4().hex[:16],
+                max_output_tokens=budget,
+                output_field=output_field,
+                **task_call_kwargs("mca.experience"))
+            # Prefer the metadata facade so a service -> reserve -> answers
+            # switch is reported, not silent. Test doubles/older fakes that
+            # only expose `generate` keep working through the legacy call.
+            metadata_query = getattr(
+                self._llm, "generate_with_metadata", None)
+            if callable(metadata_query):
+                completion = await _asyncio.wait_for(
+                    metadata_query(messages, **call_kwargs), timeout=90)
+                raw = getattr(completion, "text", completion)
+                self._note_semantic_model_switch(completion)
+            else:
+                raw = await _asyncio.wait_for(
+                    self._llm.generate(messages, **call_kwargs), timeout=90)
             return {"state": "ok", "raw": raw, "budget": int(budget),
                     "budget_source": source, "attempt": int(attempt)}
         except Exception as exc:

@@ -214,6 +214,97 @@ def collect_text_connections(*, hot_get=None, settings_obj=None) -> list:
 # stable non-task keys and are resolved into the shared role chain.
 _ROLE_ASSIGNMENT_IDS = frozenset({"answers", "service"})
 
+# MODEL-ROUTING-UX-01: stable UI/legacy block ids → shared role profile slot.
+# This is the single alias map used by the probe and any other reader; it does
+# not own connection data, it points at the canonical profiles returned by
+# ``resolve_text_profiles``. A probe of a role block must see that block's own
+# profile even when it is incomplete: runtime may inherit Answers for Service,
+# but a probe must never borrow another block's credential. Inheritance stays
+# intact in ``resolve_text_profiles`` and ``resolve_task_text_profiles``.
+_ROLE_PROFILE_ALIASES = {
+    "answers": ("answers", 0),
+    "answers.primary": ("answers", 0),
+    "direct": ("answers", 0),
+    "direct.primary": ("answers", 0),
+    "direct_main": ("answers", 0),
+    "answers.reserve": ("answers", 1),
+    "direct.fallback": ("answers", 1),
+    "direct_fallback": ("answers", 1),
+    "service": ("service", 0),
+    "service.primary": ("service", 0),
+    "service_models": ("service", 0),
+    "service_primary": ("service", 0),
+    "service.reserve": ("service", 1),
+    "service_reserve": ("service", 1),
+}
+
+
+def _parse_task_reference(ref: str) -> tuple[str | None, bool]:
+    """``direct.writer`` / ``task:direct.writer`` / ``task:<id>:reserve``."""
+    if ref in _TEXT_TASK_BY_ID:
+        return ref, False
+    if not ref.startswith("task:"):
+        return None, False
+    rest = ref[len("task:"):]
+    reserve = False
+    if rest.endswith(":reserve"):
+        rest, reserve = rest[:-len(":reserve")], True
+    elif rest.endswith(":primary"):
+        rest = rest[:-len(":primary")]
+    if rest in _TEXT_TASK_BY_ID:
+        return rest, reserve
+    return None, False
+
+
+def resolve_text_profile_reference(ref, *, hot_get=None, settings_obj=None):
+    """Resolve a UI/legacy text reference to its canonical ``TextModelProfile``.
+
+    Supported references (no second configuration source is created):
+      * shared-role and existing model-center aliases from
+        ``_ROLE_PROFILE_ALIASES`` (answers/service primary and reserve);
+      * a real task id (``direct.writer``) or ``task:<id>`` for its effective
+        primary; ``task:<id>:reserve`` selects its effective reserve;
+      * ``connection:<id>`` for a reusable connection.
+
+    A partially configured profile is returned as-is so callers can report an
+    honest ``not_configured``; ``None`` means the reference itself is unknown.
+    Credentials are never printed or serialised.
+    """
+    ref = str(ref or "").strip()
+    if not ref:
+        return None
+    if ref in _ROLE_PROFILE_ALIASES:
+        role, index = _ROLE_PROFILE_ALIASES[ref]
+        profiles = resolve_text_profiles(hot_get=hot_get,
+                                         settings_obj=settings_obj)
+        # Return the requested slot even when partial. Do NOT substitute the
+        # runtime-inherited Answers profile: a Service probe must not send the
+        # Answers credential to a Service endpoint (review F1).
+        return profiles[f"{role}_profiles"][index]
+
+    if is_connection_ref(ref):
+        connection_id = ref[len(_CONNECTION_REF_PREFIX):]
+        if not _CONNECTION_ID_RE.fullmatch(connection_id):
+            return None
+        read = _make_reader(hot_get, settings_obj)
+        for record in _connection_records(read):
+            if record["id"] == connection_id:
+                return _connection_profile(record, read)
+        return TextModelProfile(name=ref, base_url="", model="", api_key="",
+                                source="connection")
+
+    task_id, reserve = _parse_task_reference(ref)
+    if task_id is not None:
+        chain = resolve_task_text_profiles(task_id, hot_get=hot_get,
+                                           settings_obj=settings_obj)
+        if reserve and len(chain) > 1:
+            return chain[1]
+        if not reserve and chain:
+            return chain[0]
+        return TextModelProfile(name=ref, base_url="", model="", api_key="",
+                                source="task")
+    return None
+
 
 def _role_assignment_profiles(role_id: str, read,
                               routes: dict | None = None
@@ -1410,7 +1501,7 @@ def _react_metrics() -> dict:
 __all__ = ["TextModelProfile", "collect_slots", "collect_text_routing",
            "resolve_text_profiles", "TEXT_TASKS", "collect_text_task_routing",
            "resolve_task_text_profiles", "resolve_task_override_profiles",
-           "task_call_kwargs", "accepts_kwarg",
+           "task_call_kwargs", "accepts_kwarg", "resolve_text_profile_reference",
            "text_task_config_key", "validate_text_task_assignment",
            "plan_text_task_assignment", "plan_text_role_reset",
            "plan_text_role_assignment",
