@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T15:45:00Z",
+  "updated": "2026-12-03T16:00:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17291,7 +17291,7 @@
       }
     },
     "release_2_58_293": {
-      "status": "REVIEW",
+      "status": "DEPLOYING",
       "base": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
       "base_version": "2.58.292",
       "target_version": "2.58.293",
@@ -17312,9 +17312,9 @@
       },
       "migration": "v52 (5 tables / 7 indexes); production is v51/134; shop v53 is NOT part of this release",
       "assignment": {
-        "role": "Reviewer",
-        "session": "ses_dcc8e331cffeIMzG5VyR8GDVxY",
-        "scope": "independent union/scope/version/migration/wiring/tests review, rollback statement, live-stage checklist"
+        "role": "DevOps",
+        "session": "ses_dcc77b808ffeYHXdmEBfBRqFUz",
+        "scope": "deploy exact ref, identity/health, schema 51->52 with the migration row and a no-op second restart, control binding, journal scan, disk audit/cleanup, saved settings, live baselines for the source-reader and photo checks; the Orchestrator sends the Telegram messages"
       },
       "note": "Includes grants v52, source-reader resolution and the media-readiness fix. The shop corrective 3840f40a3 and DIRECTIVE-01 stay out and follow in 2.58.294 after approval.",
       "candidate": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
@@ -17334,8 +17334,10 @@
         "risks": "tool_router.py is the only merge file (three independent checks passed); readiness RISK-1 double answer during a long planner is pre-existing; TEST-1 lacks committed hash_bound/_close_turn_deferral tests; §9.1 intentionally partial; v53 is the next release"
       },
       "review": {
-        "verdict": "PENDING",
-        "artifact": "plans/reports/release-2.58.293-review.md"
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "aaacb33d2",
+        "artifact": "plans/reports/release-2.58.293-review.md",
+        "result": "Union verified: 15 of 16 single-source files byte-identical, tool_router hunks disjoint with a merge-tree reproducing the release blob, no reports in the product commit. Migration proven on a real v51 DB: +5 tables / +7 indexes, 0 altered columns on the 103 shared tables, schema_migrations 52/action_grants_v52, second initialize no-op, synthetic v53 applies after, chain ordered. Control DB bound after initialize; unbound route 503 with 0 writes. Tests: core 113/0 vs 58/0, action-runtime 174/0 both, direct 372+4 both, media 492+8+38 vs 490+8+40, migration 432+19 both; ALL_RELEASE_FAILURES_EXIST_AT_BASE True. Oracle strength probed with mutations (fail-open is_stopped, ignored policy denial) — both detected. Rollback code-only verified: 2.58.292 runs on a v52 DB. Non-blocking: v52 step comment says 4 tables while it creates 5; no committed test for hash_bound=False and the deferral wiring; pre-existing planner-stage double-answer risk."
       }
     }
   }
