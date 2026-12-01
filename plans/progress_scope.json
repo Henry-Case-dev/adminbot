@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T14:35:00Z",
+  "updated": "2026-12-03T14:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17291,7 +17291,7 @@
       }
     },
     "release_2_58_293": {
-      "status": "ASSEMBLING",
+      "status": "REVIEW",
       "base": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
       "base_version": "2.58.292",
       "target_version": "2.58.293",
@@ -17312,11 +17312,31 @@
       },
       "migration": "v52 (5 tables / 7 indexes); production is v51/134; shop v53 is NOT part of this release",
       "assignment": {
-        "role": "Builder",
-        "session": "ses_dcca69db0ffeK2FAjwbhl8uyRj",
-        "scope": "union of both product diffs, per-file blob proof, v51->v52 migration proof on a DB copy, version 5/9, target tests and migration differential, assembly evidence"
+        "role": "Reviewer",
+        "session": "ses_dcc8e331cffeIMzG5VyR8GDVxY",
+        "scope": "independent union/scope/version/migration/wiring/tests review, rollback statement, live-stage checklist"
       },
-      "note": "Includes grants v52, source-reader resolution and the media-readiness fix. The shop corrective 3840f40a3 and DIRECTIVE-01 stay out and follow in 2.58.294 after approval."
+      "note": "Includes grants v52, source-reader resolution and the media-readiness fix. The shop corrective 3840f40a3 and DIRECTIVE-01 stay out and follow in 2.58.294 after approval.",
+      "candidate": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
+      "tree": "fed8d96502a9499c39206157fe981cb51fe940fb",
+      "product_commit": "5a2d1485c1a71679cc0c2455977188fb2e490867",
+      "product_tree": "424c26eb2e0544135291156c54d2b5dc5da886ac",
+      "branch": "release/2.58.293",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-293-ddefbb26a67e-155dba2e",
+      "assembly": {
+        "files": 21,
+        "diff": "+4056/-49",
+        "union": "16 files touched by exactly one candidate are byte-identical to that candidate blob; the only base-divergent file is services/tool_router.py where the three grants hunks do not intersect the 2.58.292 hunks and a merge-tree reproduces the release blob",
+        "migration_proof": "v51 DB created by the deployed 2.58.292 code: 51->52 adds exactly 12 objects (5 tables / 7 indexes), no removed or altered SQL, schema_migrations records 52/action_grants_v52, second initialize no-op, already-52 does not re-run, synthetic v53 applies afterwards, fresh 0->52 works, migration_steps 1..52 without duplicates; shop v53 absent",
+        "tests": "core 113/0 (base 58/0), action-runtime 174/0 both, direct 372/4 both with identical names, media 492 passed/38 skipped/8 both, migration differential 481/15 both; automatic junit comparison equal in every set",
+        "version": "5 files / 9 occurrences, reverse substitution restores each blob, historical strings untouched",
+        "wiring": "bot.py db.initialize() then action_grants.set_control_db(db); unbound route 503 grant_store_unavailable with no writes",
+        "risks": "tool_router.py is the only merge file (three independent checks passed); readiness RISK-1 double answer during a long planner is pre-existing; TEST-1 lacks committed hash_bound/_close_turn_deferral tests; §9.1 intentionally partial; v53 is the next release"
+      },
+      "review": {
+        "verdict": "PENDING",
+        "artifact": "plans/reports/release-2.58.293-review.md"
+      }
     }
   }
 }
