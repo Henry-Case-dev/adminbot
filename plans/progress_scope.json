@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T21:45:00Z",
+  "updated": "2026-12-03T22:00:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9550,7 +9550,12 @@
         "role": "Builder",
         "session": "ses_dcc0bc3d9ffeenTgFxnI5DAjv0",
         "scope": "distinct state for running-checkout-verified with unknown deployed SHA, diagnostics must not claim verified/healthy without a manifest match, manifest_stale surfaced in facts, N6 version-match note, N7 unknown root; base f4cda1d8c"
-      }
+      },
+      "candidate_commit": "d202a8f40bbfb3e5443c41a1c1168a580f3de1a8",
+      "builder_status": "COMPLETED",
+      "builder_result": "new verified_running_checkout code (running checkout confirmed by live facts, deployed SHA unknown); verified_deployed now requires a known matching SHA; stale path gives deployed_sha=None, manifest_stale=true, local_source_verification=local_unverified; runtime_probes reports status=stale/verified=False/healthy=None with manifest_stale facts; diagnostic_collector reports service_identity=unknown, source_verified=False and a CLAIM_UNKNOWN; N6 version match only with two known equal versions; N7 tri-state manifest state for an unavailable root. 8 files +126/-11; 119 deploy-identity, 19 canonical self-resolution, 75 diagnostic probes, 146 diagnostic group, 62 self-diag, 175 source-reader, 20 release manifest; 2 known selfdiag failures identical to base.",
+      "reviewer_assignment": "ses_dcbfcb336ffeWzySZnPL6Eoecs",
+      "builder_limitation": "one golden-recorder CLI test aborts the shell in the builder environment and was not proven; honest limitation, not a pass"
     }
   ],
   "owner_inputs": [
