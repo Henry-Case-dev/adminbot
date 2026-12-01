@@ -327,7 +327,49 @@ def resolve_output(outputs, output_kind: str, *, chat_id: int | None = None,
 OUTPUTS_ATTR = "action_runtime_outputs"
 
 
-def publish_outputs(ctx, step_id: str, outputs) -> bool:
+def _emit_action_produced(ctx, step_id: str, outputs: TypedOutputs,
+                          tool: str = "") -> None:
+    """AR-C6: аддитивная R17-safe эмиссия производства (fail-open).
+
+    Только когда шаг реально произвёл artifact (media-observation без
+    артефакта — не производство). Текст/байты/промпт не передаются."""
+    try:
+        artifacts = tuple(outputs.artifacts)
+        if not artifacts:
+            return
+        from services import agentic_events as _ae
+        run_id = (getattr(ctx, "correlation_id", None)
+                  or getattr(ctx, "run_id", None))
+        if not run_id:
+            return
+        asset = artifacts[0]
+        media = tuple(outputs.media)
+        input_kinds = [ref.kind for ref in media]
+        input_ids = [str(ref.ref_id) for ref in media]
+        provenance = ["%s:%s:%s" % (ref.kind, ref.producer or "?",
+                                    ref.origin or "?")
+                      for ref in (media + artifacts)]
+        source_message_id = (getattr(ctx, "media_target_message_id", None)
+                             or getattr(ctx, "reply_to_message_id", None))
+        if not isinstance(source_message_id, int) or isinstance(
+                source_message_id, bool):
+            source_message_id = None
+        _ae.emit_agentic_event(
+            _ae.ACTION_PRODUCED, run_id=str(run_id),
+            chat_id=getattr(ctx, "chat_id", None), step=str(step_id or ""),
+            tool=str(tool or "action"), status="ok",
+            output_types=list(outputs.output_types()),
+            refs=len(artifacts), asset_id=str(asset.ref_id),
+            asset_kind=str(asset.origin or ""),
+            sha256=(str(asset.sha256) if asset.sha256 else None),
+            input_kinds=input_kinds, input_ids=input_ids,
+            provenance=provenance, source="action_runtime",
+            source_message_id=source_message_id)
+    except Exception:      # pragma: no cover - наблюдаемость не рвёт вызов
+        return
+
+
+def publish_outputs(ctx, step_id: str, outputs, *, tool: str = "") -> bool:
     """Опубликовать ``TypedOutputs`` шага в per-call слот ``ctx`` (fail-safe).
 
     Слот живёт ровно один вызов, как ``tool_result``-сигнал; отдельный
@@ -347,6 +389,7 @@ def publish_outputs(ctx, step_id: str, outputs) -> bool:
             bucket = {}
             setattr(ctx, OUTPUTS_ATTR, bucket)
         bucket[step] = outputs
+        _emit_action_produced(ctx, step, outputs, tool=tool)
         return True
     except Exception:      # pragma: no cover - защитная ветка
         return False
@@ -471,11 +514,14 @@ class ActionAuthorization:
     reason_code: str = ""
     auth_class: str = AUTH_CLASS_DEFAULT
     policy: str = AUTH_POLICY_DEFAULT_ALLOW
+    origin: str = ""
+    capability: str = ""
 
     def as_dict(self) -> dict:
         return {"tool": self.tool, "allowed": self.allowed,
                 "reason_code": self.reason_code,
-                "auth_class": self.auth_class, "policy": self.policy}
+                "auth_class": self.auth_class, "policy": self.policy,
+                "origin": self.origin, "capability": self.capability}
 
 
 def authorize_action(ctx, tool_name: str, arguments=None) -> ActionAuthorization:
@@ -496,7 +542,9 @@ def authorize_action(ctx, tool_name: str, arguments=None) -> ActionAuthorization
             allowed=bool(decision.allowed),
             reason_code=str(decision.reason_code or ""),
             auth_class=str(decision.auth_class or AUTH_CLASS_DEFAULT),
-            policy=str(decision.policy or AUTH_POLICY_DEFAULT_ALLOW))
+            policy=str(decision.policy or AUTH_POLICY_DEFAULT_ALLOW),
+            origin=str(getattr(decision, "origin", "") or ""),
+            capability=str(getattr(decision, "capability", "") or ""))
     except Exception:      # pragma: no cover - защитная ветка
         return ActionAuthorization(tool=str(tool_name or ""))
 

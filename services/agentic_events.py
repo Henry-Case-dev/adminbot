@@ -88,6 +88,21 @@ SUMMARY_COVERAGE_DEGRADED = "SUMMARY_COVERAGE_DEGRADED"
 L1_PLAN = "L1_PLAN"
 L1_CAPABILITY_REJECTED = "L1_CAPABILITY_REJECTED"
 
+# ── AR-C6 (ACTION-RUNTIME-COMPOSITION-01, COMP-25): +3 события action-слоя ────
+# Аддитивно к закрытому enum (35→38). Аддитивные R17-safe имена для
+# производства/доставки/bind-skip; читаются inspector'ом через
+# `execution_graph_source.build_action_view`. Эмиттеры — существующие швы
+# runtime (publish_outputs/deliver/tool_loop bind-skip); имён инструментов и
+# текстов событие не несёт.
+ACTION_PRODUCED = "ACTION_PRODUCED"
+ACTION_DELIVERED = "ACTION_DELIVERED"
+ACTION_BIND_SKIPPED = "ACTION_BIND_SKIPPED"
+#: AR-C6 extension: разрешённый bind (resolved input) и per-call policy
+#: decision. Отдельные имена, потому что это не produce/deliver и они не
+#: должны раздувать event-кап: граф хранит их в отдельных bounded-списках.
+ACTION_BOUND = "ACTION_BOUND"
+ACTION_POLICY = "ACTION_POLICY"
+
 CORE_EVENT_TYPES = frozenset({
     DECISION_START, DECISION_COMPLETE, TOOL_PLAN_CREATED, TOOL_CALL_START,
     TOOL_CALL_COMPLETE, TOOL_CALL_FAILED, REACTION_SENT, MESSAGE_IGNORED,
@@ -114,9 +129,13 @@ BUDGET_EVENT_TYPES = frozenset({
 })
 # ASAP 7 (F1, §1.4/§1.5): Direct L1 Planner (аддитивно, 33→35).
 DIRECT_L1_EVENT_TYPES = frozenset({L1_PLAN, L1_CAPABILITY_REJECTED})
+# AR-C6 (COMP-25): action-слой inspector'а (аддитивно, 35→40).
+ACTION_EVENT_TYPES = frozenset({
+    ACTION_PRODUCED, ACTION_DELIVERED, ACTION_BIND_SKIPPED, ACTION_BOUND,
+    ACTION_POLICY})
 AGENTIC_EVENT_TYPES = frozenset(
     CORE_EVENT_TYPES | ANTI_CLICHE_EVENT_TYPES | DIRECT_EVENT_TYPES
-    | BUDGET_EVENT_TYPES | DIRECT_L1_EVENT_TYPES)
+    | BUDGET_EVENT_TYPES | DIRECT_L1_EVENT_TYPES | ACTION_EVENT_TYPES)
 
 # ── R17-whitelist полей (D5) ────────────────────────────────────────────────
 # Общие R17-safe поля, допустимые у любого события.
@@ -125,7 +144,9 @@ _COMMON_FIELDS = frozenset({
     "action", "tools", "reason", "duration_ms", "errors", "ts",
 })
 # Дополнительные (per-event) R17-safe поля.
-_TOOL_FIELDS = frozenset({"tool", "round", "status", "error_code", "out_chars"})
+_TOOL_FIELDS = frozenset({"tool", "round", "status", "error_code", "out_chars",
+                          # AR-C6: plan-step id + число typed-ссылок.
+                          "step", "refs"})
 _AGENTIC_EXTRA = frozenset({
     "target", "reaction", "outcome", "resolution", "sources", "facts",
     "slice", "prompt_chars", "latency_ms", "chars", "source", "reason_class",
@@ -224,10 +245,27 @@ EVENT_FIELDS = {
         # поля, что видит Inspector; endpoint — только host (без URL/токена).
         "provider", "endpoint_host", "key_slot"}),
     L1_CAPABILITY_REJECTED: frozenset({"capability", "reason"}),
+    # ── AR-C6 (COMP-25): action-слой inspector'а (R17-safe) ────────────────
+    ACTION_PRODUCED: frozenset({
+        "step", "tool", "status", "output_types", "asset_id", "asset_kind",
+        "sha256", "refs", "out_chars", "model", "provider", "source",
+        "input_kinds", "input_ids", "provenance", "source_message_id"}),
+    ACTION_DELIVERED: frozenset({
+        "step", "tool", "status", "asset_id", "outcome", "source",
+        "output_kind", "source_message_id"}),
+    ACTION_BIND_SKIPPED: frozenset({
+        "step", "tool", "reason", "round", "status", "from_step"}),
+    ACTION_BOUND: frozenset({
+        "step", "tool", "arg", "from_step", "output", "type", "ref_kind",
+        "ref_id", "producer", "origin"}),
+    ACTION_POLICY: frozenset({
+        "step", "tool", "status", "allowed", "reason", "auth_class",
+        "policy", "origin", "capability"}),
 }
 
 # ── валидация значений (R17: строки без пробелов = не текст) ───────────────
-_ID_FIELDS = frozenset({"run_id", "chat_id", "message_id", "target"})
+_ID_FIELDS = frozenset({"run_id", "chat_id", "message_id", "target",
+                        "source_message_id"})
 _NUM_FIELDS = frozenset({
     "duration_ms", "latency_ms", "chars", "prompt_chars", "facts", "slice",
     "out_chars", "round", "rounds", "capacity", "per_run", "initial_count",
@@ -245,12 +283,17 @@ _NUM_FIELDS = frozenset({
     "repetition_ngram_n",
     # ASAP 7 (F1, §1.5): числовые поля L1_PLAN.
     "input_chars", "confidence",
+    # AR-C6 (COMP-25): число опорных ссылок action-шага.
+    "refs",
 })
 _MODEL_FIELDS = frozenset({"model"})
 # Короткие непустые строки без пробелов (эмодзи-реакция R17-safe).
 _SHORT_STR_FIELDS = frozenset({"reaction"})
 _LIST_FIELDS = frozenset({"tools", "sources", "errors", "preserved_kinds",
-                          "capabilities"})
+                          "capabilities",
+                          # AR-C6: виды typed-выходов / входные refs / provenance.
+                          "output_types", "input_kinds", "input_ids",
+                          "provenance"})
 
 # Строгая «идентификаторная» форма: буквы/цифры/``_``/``-``/``:``/``.`` и БЕЗ
 # пробелов → свободный пользовательский текст (досье/промпт/сообщение) не

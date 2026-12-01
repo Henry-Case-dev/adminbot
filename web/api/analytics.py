@@ -56,7 +56,9 @@ _SELECT_STEPS_SQL = (
     # применён при записи (services/usage_events.sanitize_plan_meta).
     "plan_meta->>'latency_ms' AS latency_ms, "
     "plan_meta->>'l1_failure_mode' AS l1_failure_mode, "
-    "plan_meta->>'l1_finish_reason' AS l1_finish_reason "
+    "plan_meta->>'l1_finish_reason' AS l1_finish_reason, "
+    # AR-C6 F1: провайдер шага (если записан в plan_meta); NULL → UI «—».
+    "plan_meta->>'provider' AS provider "
     "FROM llm_usage_events WHERE correlation_id = $1 ORDER BY ts ASC, id ASC"
 )
 # S8/`L-F6S-1` (ADR-1026-10 D4): аддитивный `price_known` = BOOL_AND(price_known)
@@ -199,6 +201,8 @@ def _step_row(row) -> dict:
         "tool_name": str(row["tool_name"] or ""),
         "source": str(row["source"] or "global"),
         "model": str(row["model"] or ""),
+        # AR-C6 F1: provider из plan_meta (nullable; нет данных → "" → «—»).
+        "provider": _opt_str(row, "provider"),
         "input_tokens": _int(row["input_tokens"]),
         "output_tokens": _int(row["output_tokens"]),
         "tokens_estimated": bool(row["tokens_estimated"]),
@@ -241,11 +245,95 @@ def _context_limit_info() -> dict:
         return {"unlimited": False, "display": None}
 
 
-def _execution_response(run_id: str, snapshot, rows: list) -> dict:
-    """Нормализованный граф прогона + §112 (fail-open shape, D3/D6)."""
-    graph = execution_graph_source.build_graph(run_id, snapshot, rows)
+def _execution_response(run_id: str, snapshot, rows: list, *,
+                        receipts=None, artifacts=None, trace=None) -> dict:
+    """Нормализованный граф прогона + §112 + AR-C6 action-слой (fail-open)."""
+    graph = execution_graph_source.build_graph(
+        run_id, snapshot, rows, receipts=receipts, artifacts=artifacts,
+        trace=trace, capability_meta=_capability_meta())
     graph["metrics"]["context"] = _context_limit_info()
     return graph
+
+
+# ── AR-C6 (COMPOSITION-01, COMP-25): action-слой inspector'а ────────────────
+# Источники — существующие durable-строки (SQLite ledger/assets) и in-memory
+# turn_trace. Только id/коды/числа: content_text/content_hash-строки ответов
+# не читаются; приватные байты недоступны by design.
+_SELECT_RUN_RECEIPTS_SQL = (
+    "SELECT output_id, tg_message_id, output_kind, content_ref, "
+    "delivery_status, revision_no, sent_at, parent_message_ref "
+    "FROM mca_bot_outputs "
+    "WHERE correlation_id = ? ORDER BY output_id ASC LIMIT 8"
+)
+_SELECT_RUN_ARTIFACTS_SQL = (
+    "SELECT asset_id, message_key, chat_id, tg_message_id, asset_kind, "
+    "content_hash, mime, byte_size, revision, created_at "
+    "FROM mca_media_assets WHERE substr(message_key, 1, ?) = ? "
+    "ORDER BY created_at ASC LIMIT 8"
+)
+
+
+async def _sqlite_rows(db, sql: str, params: tuple) -> list:
+    """Read-only выборка из SQLite DatabaseService (fail-open → ``[]``)."""
+    if db is None:
+        return []
+    try:
+        cursor = await db.db.execute(sql, params)
+        rows = await cursor.fetchall()
+        return [dict(row) for row in (rows or [])]
+    except Exception:
+        logger.debug("[analytics] sqlite action read failed", exc_info=True)
+        return []
+
+
+def _turn_trace_view(run_id: str) -> dict | None:
+    """R17-safe срез существующей ``turn_trace`` для action-слоя.
+
+    Текстов/промптов в трассе нет; наружу — только коды/числа/id. Ошибка/
+    отсутствие трассы (другой процесс) → ``None`` (inspector честно пуст)."""
+    if not run_id:
+        return None
+    try:
+        from services import turn_trace
+        trace = turn_trace.get(run_id)
+        if trace is None:
+            return None
+        tools = [dict(item) for item in (getattr(trace, "tools", None) or [])
+                 if isinstance(item, dict)][:16]
+        return {
+            "l1": dict(getattr(trace, "l1", None) or {}),
+            "tools": tools,
+            "delivery": dict(getattr(trace, "delivery", None) or {}),
+            "coverage": dict(getattr(trace, "coverage", None) or {}),
+            "stop_reason": str(getattr(trace, "stop_reason", "") or ""),
+            "stop_outcome": str(getattr(trace, "stop_outcome", "") or ""),
+        }
+    except Exception:
+        logger.debug("[analytics] turn trace read failed", exc_info=True)
+        return None
+
+
+def _capability_meta() -> dict:
+    """Объявленные метаданные capability для фактически использованных tools.
+
+    Читается из существующего реестра (CAPABILITY_METADATA) через обратную
+    карту ``TOOL_CAPABILITY``; это декларация, не per-call решение."""
+    try:
+        from services import capability_registry as caps
+        from services import direct_capabilities as dc
+        out = {}
+        for tool, capability in dc.TOOL_CAPABILITY.items():
+            meta = caps.CAPABILITY_METADATA.get(capability)
+            if isinstance(meta, dict):
+                out[str(tool)] = dict(meta)
+        # Artifact-действия используют имя capability (image_edit/…): policy
+        # должна находиться и по нему, не только по tool-имени.
+        for capability, meta in caps.CAPABILITY_METADATA.items():
+            if isinstance(meta, dict):
+                out.setdefault(str(capability), dict(meta))
+        return out
+    except Exception:
+        return {}
 
 
 @analytics_router.get("/analytics/usage/latest")
@@ -368,7 +456,18 @@ async def execution_latest(
             logger.warning("[analytics] execution read failed — fail-open",
                            exc_info=True)
             rows = []
-    return _execution_response(rid, snapshot, rows)
+    # AR-C6: durable action/receipt-слой (SQLite ledger/assets) + turn_trace.
+    # Это read-only: строки ответов (content_text) не выбираются.
+    db = _pipeline_db(request)
+    receipts = await _sqlite_rows(db, _SELECT_RUN_RECEIPTS_SQL, (rid,))
+    artifacts: list = []
+    prefix = f"artifact:{rid}:"
+    if rid:
+        artifacts = await _sqlite_rows(
+            db, _SELECT_RUN_ARTIFACTS_SQL, (len(prefix), prefix))
+    return _execution_response(rid, snapshot, rows, receipts=receipts,
+                               artifacts=artifacts,
+                               trace=_turn_trace_view(rid))
 
 
 # ── MCA-23 (P2-B §35): агрегаты «Ответ (Pipeline)» — 24ч / 7 дней ───────────

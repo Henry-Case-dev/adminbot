@@ -102,7 +102,11 @@ from services.llm_client import (
     NoApiKeyForChat,
 )
 from services.reply_postprocess import strip_reasoning_tags
-from services.agentic_events import emit_agentic_event
+from services.agentic_events import (
+    ACTION_BIND_SKIPPED,
+    ACTION_BOUND,
+    emit_agentic_event,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1654,6 +1658,48 @@ def _resolve_step_bind(step, *, outputs_by_step, step_ids,
     return "", arguments
 
 
+def _emit_bind_provenance(*, ctx, correlation_id, chat_id, step, tool,
+                          outputs_by_step, chat_id_scope) -> None:
+    """AR-C6: аддитивно опубликовать resolved bind-входы (fail-open).
+
+    Для каждого ``bind``-пути: фактический source step, вид выхода, тип,
+    ref kind/id/producer/origin. Только коды/id; значение (текст/URL) не
+    передаётся. Ошибка/недоступность → молча пропуск (исполнение уже решено).
+    """
+    try:
+        bind = _step_bind_map(step)
+        if not bind:
+            return
+        step_id = str(step.get("step_id") or "")
+        for path, spec in bind.items():
+            if not isinstance(spec, Mapping):
+                continue
+            from_step = str(spec.get("from_step") or "").strip()
+            output_kind = str(spec.get("output") or "").strip()
+            declared_type = str(spec.get("type") or "").strip()
+            reason, value = action_runtime.resolve_output(
+                outputs_by_step.get(from_step), output_kind,
+                chat_id=chat_id_scope, allow_text=True)
+            if reason:
+                continue
+            ref_kind = ref_id = producer = origin = ""
+            if isinstance(value, action_runtime.TypedRef):
+                ref_kind = str(value.kind)
+                ref_id = str(value.ref_id)
+                producer = str(value.producer or "")
+                origin = str(value.origin or "")
+            emit_agentic_event(
+                ACTION_BOUND, run_id=correlation_id, chat_id=chat_id,
+                step=str(step_id), tool=str(tool),
+                arg=action_runtime.normalize_bind_path(path),
+                from_step=from_step, output=output_kind,
+                type=(declared_type or output_kind),
+                ref_kind=ref_kind, ref_id=ref_id, producer=producer,
+                origin=origin)
+    except Exception:      # pragma: no cover - наблюдаемость не рвёт план
+        return
+
+
 def media_delivered(result) -> bool:
     """§18-I: в envelopes прогона есть УСПЕШНЫЙ media-инструмент.
 
@@ -2182,6 +2228,10 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 plan_limitations.append(
                     f"шаг {_sid} не выполнен "
                     f"({action_runtime.REASON_CYCLE})")
+                emit_agentic_event(
+                    ACTION_BIND_SKIPPED, run_id=correlation_id,
+                    chat_id=chat_id, step=_sid, tool=str(_s["tool"]),
+                    reason=action_runtime.REASON_CYCLE, round=0)
         _dependents: dict[str, list] = {}
         for _s in plan_steps:
             _sid = str(_s["step_id"])
@@ -2201,6 +2251,12 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     _blocked[nxt] = reason
                     plan_limitations.append(
                         f"шаг {nxt} не выполнен ({reason}: {cur})")
+                    emit_agentic_event(
+                        ACTION_BIND_SKIPPED, run_id=correlation_id,
+                        chat_id=chat_id, step=nxt,
+                        tool=next((str(_s["tool"]) for _s in plan_steps
+                                   if str(_s["step_id"]) == nxt), "blocked"),
+                        reason=reason, from_step=cur, round=0)
                     stack.append(nxt)
 
         for step in _ordered:
@@ -2219,11 +2275,24 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 _blocked[sid] = _bind_reason
                 plan_limitations.append(
                     f"шаг {sid} не выполнен ({_bind_reason})")
+                _failed_from = ""
+                for _spec in _step_bind_map(step).values():
+                    if isinstance(_spec, Mapping) and _spec.get("from_step"):
+                        _failed_from = str(_spec.get("from_step"))
+                        break
+                emit_agentic_event(
+                    ACTION_BIND_SKIPPED, run_id=correlation_id,
+                    chat_id=chat_id, step=sid, tool=name,
+                    reason=_bind_reason, from_step=_failed_from, round=0)
                 tool_trace.append({"round": 0, "tool": name, "ok": False,
                                    "out_chars": 0, "reason": _bind_reason})
                 _block_downstream(sid, _bind_reason)
                 continue
             arguments = _bound
+            _emit_bind_provenance(
+                ctx=ctx, correlation_id=correlation_id, chat_id=chat_id,
+                step=step, tool=name, outputs_by_step=_outputs_by_step,
+                chat_id_scope=_plan_chat)
             metered = name in METERED_TOOLS
             fp = _args_fingerprint(name, arguments)
             requests_by_fp.setdefault(fp, dict(arguments)
@@ -2285,7 +2354,7 @@ async def chat_with_tools(llm, messages: list[dict], *,
                         chain_limit_code=skip_code)
                     emit_agentic_event(
                         "TOOL_CALL_FAILED", run_id=correlation_id,
-                        chat_id=chat_id, tool=name, round=0,
+                        chat_id=chat_id, tool=name, round=0, step=sid,
                         status="denied", error_code=skip_code)
                     tool_context_parts.append(denied)
                     plan_limitations.append(
@@ -2298,8 +2367,9 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 # текст; R17: только класс исключения).
                 emit_agentic_event(
                     "TOOL_CALL_START", run_id=correlation_id,
-                    chat_id=chat_id, tool=name, round=0)
+                    chat_id=chat_id, tool=name, round=0, step=sid)
                 started = time.monotonic()
+                _typed = None
                 try:
                     # AR-C2: id шага доступен производителю TypedOutputs.
                     try:
@@ -2345,15 +2415,21 @@ async def chat_with_tools(llm, messages: list[dict], *,
                     attempt=attempt, usage=info.get("usage"),
                     error_code=str(info.get("error_code") or ""))
                 status = str(info.get("status") or "")
+                _refs = 0
+                if isinstance(_typed, action_runtime.TypedOutputs):
+                    _refs = (len(_typed.media) + len(_typed.artifacts)
+                             + len(_typed.evidence) + len(_typed.messages))
                 if status in (tool_result.STATUS_OK, tool_result.STATUS_EMPTY):
                     emit_agentic_event(
                         "TOOL_CALL_COMPLETE", run_id=correlation_id,
-                        chat_id=chat_id, tool=name, round=0, status=status,
+                        chat_id=chat_id, tool=name, round=0, step=sid,
+                        status=status, refs=_refs,
                         out_chars=len(output or ""))
                 else:
                     emit_agentic_event(
                         "TOOL_CALL_FAILED", run_id=correlation_id,
-                        chat_id=chat_id, tool=name, round=0,
+                        chat_id=chat_id, tool=name, round=0, step=sid,
+                        refs=_refs,
                         status=("failed" if not _contract_on() else status),
                         error_code=str(info.get("error_code") or "tool_error"))
                 # (г) failure_policy (§19 + AR-C2): optional → limitation;
@@ -2388,7 +2464,7 @@ async def chat_with_tools(llm, messages: list[dict], *,
                 same_calls[fp] = same_calls.get(fp, 0) + 1
                 emit_agentic_event(
                     "TOOL_CALL_COMPLETE", run_id=correlation_id,
-                    chat_id=chat_id, tool=name, round=0,
+                    chat_id=chat_id, tool=name, round=0, step=sid,
                     status=(str(info.get("status") or "ok")
                             if _contract_on() else "ok"),
                     out_chars=len(output or ""))

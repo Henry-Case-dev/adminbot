@@ -10364,19 +10364,247 @@
       },
       // ═══ MCA-23 (P2-B, §33-§36): «Ответ (Pipeline)» — проекции.
       // Computed читаются шаблоном как свойства (урок H-ASAP31-2).
+      // AR-C6 (COMP-25): к planned-слою аддитивно добавляется action-слой
+      // (goal → actions → outcome → receipt) из /analytics/execution/latest:
+      // `goal/actions/action_comparison/delivery/models/policies`.
       responsePlan: function () {
         var g = this.responsePipeline;
         var p = g && g.planned;
-        return (p && p.nodes && p.nodes.length) ? p : null;
+        if (p && p.nodes && p.nodes.length) return p;
+        // Плана нет, но есть реальные действия/квитанции — показываем
+        // action-цепочку в том же timeline (без фиктивного плана).
+        if (g && ((g.actions && g.actions.length)
+            || (g.action_comparison && g.action_comparison.length)
+            || (g.models && g.models.length)
+            || g.goal || g.delivery)) {
+          return { nodes: [], comparison: [], summary: null, ts: null,
+                   actionOnly: true };
+        }
+        return null;
+      },
+      // Действия прогона — timeline-узлы (label/title/expected/reason_ru/axes).
+      // Поля — только реальные (нет данных → «—» / поле не выводится).
+      responseActionNodes: function () {
+        var g = this.responsePipeline;
+        var actions = (g && g.actions) || [];
+        var models = (g && g.models) || [];
+        var modelFor = function (tool) {
+          for (var i = 0; i < models.length; i++) {
+            if (models[i] && models[i].tool === tool) return models[i];
+          }
+          return null;
+        };
+        var label = function (status) {
+          var map = { ok: 'выполнено', empty: 'пусто', failed: 'упало',
+                      skipped: 'пропущено', unknown: 'неизвестно' };
+          return map[status] || status || '—';
+        };
+        var deliveryLabel = function (value) {
+          var map = { delivered: 'доставлено', unknown: 'доставка неизвестна',
+                      failed: 'доставка упала' };
+          return map[value] || value || '';
+        };
+        return actions.map(function (a, index) {
+          a = a || {};
+          var bits = [label(a.status)];
+          var dl = deliveryLabel(a.delivery_status);
+          if (dl) bits.push(dl);
+          if (a.receipt_message_id != null) bits.push('tg:' + a.receipt_message_id);
+          if (a.out_chars) bits.push(a.out_chars + ' симв.');
+          if (a.asset_id) bits.push(String(a.asset_id).slice(0, 16));
+          var reason = '';
+          if (a.policy_decision === 'deny') {
+            reason = 'Отказано policy: ' + (a.policy_reason || 'denied')
+              + (a.auth_class ? ' (класс ' + a.auth_class + ')' : '') + '.';
+          } else if (a.bound_inputs && a.bound_inputs.length) {
+            reason = 'Входы: ' + a.bound_inputs.join('; ') + '.';
+          } else if (a.asset_id && a.delivery_status === 'delivered') {
+            reason = 'Артефакт ' + String(a.asset_id).slice(0, 16)
+              + ' (' + (a.asset_kind || 'media') + ')'
+              + (a.source_message_id ? ' источник tg:' + a.source_message_id : '')
+              + ' доставлен сообщением tg:' + a.receipt_message_id + '.';
+          } else if (a.asset_id) {
+            reason = 'Артефакт ' + String(a.asset_id).slice(0, 16)
+              + ' создан, подтверждённой доставки нет (delivery_unknown).';
+          } else if (a.status === 'denied') {
+            reason = 'Что упало: ' + (a.tool || 'действие')
+              + ' отклонено policy (' + (a.policy_reason || 'denied') + ').';
+          } else if (a.status === 'failed') {
+            reason = 'Что упало: ' + (a.tool || 'действие') + ' ('
+              + (a.error || 'error') + ').';
+          } else if (a.status === 'skipped') {
+            reason = 'Шаг не выполнен: вход не разрешён ('
+              + (a.reason || 'skipped') + ').';
+          } else if (a.refs) {
+            reason = 'Опорных ссылок: ' + a.refs + '.';
+          }
+          var axes = {};
+          if (a.tool) axes.tool = a.tool;
+          if (a.kind) axes.kind = a.kind;
+          if (a.action_id) axes.action_id = a.action_id;
+          if (a.round != null) axes.round = a.round;
+          if (a.refs) axes.refs = a.refs;
+          if (a.output_types && a.output_types.length) {
+            axes.output_types = a.output_types.join(', ');
+          }
+          if (a.asset_id) axes.asset_id = a.asset_id;
+          if (a.asset_kind) axes.asset_kind = a.asset_kind;
+          if (a.sha256) axes.sha256 = String(a.sha256).slice(0, 16);
+          if (a.mime) axes.mime = a.mime;
+          if (a.byte_size != null) axes.byte_size = a.byte_size;
+          if (a.receipt_message_id != null) {
+            axes.receipt_message_id = a.receipt_message_id;
+          }
+          if (a.delivery_status) axes.delivery_status = a.delivery_status;
+          if (a.source_message_id) axes.source_message_id = a.source_message_id;
+          if (a.reason) axes.reason = a.reason;
+          if (a.policy_decision) axes.policy = a.policy_decision;
+          if (a.policy_reason) axes.policy_reason = a.policy_reason;
+          if (a.auth_class) axes.auth_class = a.auth_class;
+          if (a.bound_inputs && a.bound_inputs.length) {
+            axes.bound_inputs = a.bound_inputs.join('; ');
+          }
+          if (a.bound_from && a.bound_from.length) {
+            axes.bound_from = a.bound_from.join(', ');
+          }
+          var m = modelFor(a.tool);
+          if (m && m.model) axes.model = m.model;
+          if (a.provider || (m && m.provider)) {
+            axes.provider = a.provider || m.provider;
+          }
+          return {
+            key: 'act:' + (a.action_id || index),
+            label: 'Действие',
+            title: a.tool || '—',
+            expected: bits.join(' · ') || '—',
+            reason_ru: reason,
+            axes: axes,
+          };
+        });
+      },
+      // Goal-узел: реальные оси L1/плана (нет данных → узла нет).
+      responseGoalNode: function () {
+        var g = this.responsePipeline;
+        var goal = g && g.goal;
+        if (!goal) return null;
+        var actionLabels = { reply: 'ответ', react: 'реакция',
+                             silent: 'молчание', tool: 'инструменты' };
+        var bits = [];
+        if (goal.action) bits.push('факт: '
+          + (actionLabels[goal.action] || goal.action));
+        if (goal.planned_action) bits.push('план: '
+          + (actionLabels[goal.planned_action] || goal.planned_action));
+        if (goal.extent) bits.push('объём: ' + goal.extent);
+        if (goal.response_act) bits.push('акт: ' + goal.response_act);
+        if (goal.model) bits.push('модель: ' + goal.model);
+        if (goal.provider) bits.push('провайдер: ' + goal.provider);
+        var axes = {};
+        ['action', 'planned_action', 'response_act', 'extent', 'tone',
+         'bucket', 'source', 'fallback', 'confidence', 'inherited',
+         'latency_ms', 'input_chars', 'model', 'provider', 'requested',
+         'resolved', 'rejected'].forEach(function (key) {
+          var value = goal[key];
+          if (value == null || value === '' || value === false) return;
+          axes[key] = Array.isArray(value) ? value.join(', ') : value;
+        });
+        return {
+          key: 'goal',
+          label: 'Цель',
+          title: 'запрос хода',
+          expected: bits.join(' · ') || '—',
+          reason_ru: 'Решение/план из реальных событий L1 (без текста запроса).',
+          axes: axes,
+        };
+      },
+      // Модели/провайдеры прогона: реальные usage-строки + action-модели.
+      // Нет provider'а → честное «—», не выдуманное значение.
+      responseModelsNode: function () {
+        var g = this.responsePipeline;
+        var rows = (g && g.models) || [];
+        if (!rows.length) return null;
+        var lines = [];
+        var axes = {};
+        rows.forEach(function (row, index) {
+          row = row || {};
+          var step = row.step || ('row' + (index + 1));
+          var model = row.model || '—';
+          var provider = row.provider || '—';
+          lines.push(step + ': ' + model + ' / ' + provider);
+          axes['model:' + step] = model;
+          axes['provider:' + step] = provider;
+          if (row.tool) axes['tool:' + step] = row.tool;
+        });
+        return {
+          key: 'models',
+          label: 'Модели',
+          title: 'выбранные',
+          expected: lines.join(' · ') || '—',
+          reason_ru: 'Реальные usage-строки прогона; provider «—», '
+            + 'если он не записан.',
+          axes: axes,
+        };
+      },
+      // Outcome-only ход (нет цель/план/действия): показываем доставку,
+      // а не пустой timeline (O6).
+      responseDeliveryNode: function () {
+        var g = this.responsePipeline;
+        var d = g && g.delivery;
+        if (!d) return null;
+        var bits = [];
+        if (d.outcome) bits.push('итог: ' + d.outcome);
+        if (d.channel) bits.push('канал: ' + d.channel);
+        var ids = d.tg_message_ids || [];
+        if (ids.length) bits.push('tg:' + ids.join(','));
+        var receipts = d.receipts || [];
+        if (receipts.length) {
+          var refs = receipts.map(function (r) {
+            return (r && (r.content_ref || r.output_kind)) || '—';
+          });
+          bits.push(refs.join(' · '));
+        }
+        var axes = {};
+        if (d.status) axes.status = d.status;
+        if (d.outcome) axes.outcome = d.outcome;
+        if (d.channel) axes.channel = d.channel;
+        if (d.reason) axes.reason = d.reason;
+        if (ids.length) axes.tg_message_ids = ids.join(',');
+        return {
+          key: 'delivery',
+          label: 'Доставка',
+          title: 'итог хода',
+          expected: bits.join(' · ') || '—',
+          reason_ru: 'Доставка/квитанции из durable ledger и факта публикации.',
+          axes: axes,
+        };
       },
       responsePlanNodes: function () {
-        return (this.responsePlan && this.responsePlan.nodes) || [];
+        var planned = (this.responsePlan && this.responsePlan.nodes) || [];
+        var nodes = [];
+        var goal = this.responseGoalNode;
+        if (goal) nodes.push(goal);
+        var models = this.responseModelsNode;
+        if (models) nodes.push(models);
+        var out = nodes.concat(planned, this.responseActionNodes);
+        if (!out.length) {
+          var delivery = this.responseDeliveryNode;
+          if (delivery) out = [delivery];
+        }
+        return out;
       },
       responsePlanComparison: function () {
-        return (this.responsePlan && this.responsePlan.comparison) || [];
+        var planned = (this.responsePlan && this.responsePlan.comparison) || [];
+        var g = this.responsePipeline;
+        var actions = (g && g.action_comparison) || [];
+        return planned.concat(actions);
       },
       responsePlanSummary: function () {
-        return (this.responsePlan && this.responsePlan.summary) || null;
+        var rows = this.responsePlanComparison || [];
+        if (!rows.length) return null;
+        var summary = { match: 0, deviated: 0, missing: 0, extra: 0 };
+        rows.forEach(function (row) {
+          if (row && summary[row.status] != null) summary[row.status] += 1;
+        });
+        return summary;
       },
       // Честный пустой статус последнего ответа (§14 ASAP 6: без выдуманных %).
       responseLatestEmpty: function () {

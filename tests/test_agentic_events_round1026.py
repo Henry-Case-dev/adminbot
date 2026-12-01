@@ -66,11 +66,17 @@ class TestEventSchema:
         # SUMMARY_L1_CHUNKED/SUMMARY_COVERAGE_DEGRADED) — 28 → 33.
         # ASAP 7 (F1, §1.4/§1.5): +2 события L1 Planner
         # (L1_PLAN/L1_CAPABILITY_REJECTED) — 33 → 35.
-        assert len(ae.AGENTIC_EVENT_TYPES) == 35
+        # AR-C6 (COMP-25): +5 событий action-слоя
+        # (ACTION_PRODUCED/ACTION_DELIVERED/ACTION_BIND_SKIPPED/ACTION_BOUND/
+        # ACTION_POLICY) — 35 → 40. Осознанное аддитивное расширение enum.
+        assert len(ae.AGENTIC_EVENT_TYPES) == 40
         for name in ("MODEL_CAPACITY_RESOLVED", "AUTO_CONTEXT_BUDGET",
                      "DIRECT_REACT", "SUMMARY_L1_CHUNKED",
                      "SUMMARY_COVERAGE_DEGRADED",
-                     "L1_PLAN", "L1_CAPABILITY_REJECTED"):
+                     "L1_PLAN", "L1_CAPABILITY_REJECTED",
+                     "ACTION_PRODUCED", "ACTION_DELIVERED",
+                     "ACTION_BIND_SKIPPED", "ACTION_BOUND",
+                     "ACTION_POLICY"):
             assert name in ae.AGENTIC_EVENT_TYPES
         assert ae.SCHEMA_VERSION == "1"
 

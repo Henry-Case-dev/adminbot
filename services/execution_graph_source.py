@@ -35,6 +35,7 @@ SVG/Vue-компонента. Модуль:
 from __future__ import annotations
 
 import collections
+import re
 import threading
 import time
 
@@ -187,6 +188,11 @@ _USAGE_STEP_MAP = {STAGE_L1: "l1", STAGE_L2: "l2",
 # не раздуваем снапшот; R17-safe поля (фильтрует `agentic_events`).
 _AGENTIC_KEY = "agentic_events"
 _AGENTIC_MAX_EVENTS = 64
+#: AR-C6: bind-provenance и per-call policy — отдельные bounded-списки, чтобы
+#: не вытеснять 64-событийный журнал на длинных планах. In-memory, без DDL.
+_BOUND_KEY = "bound_inputs"
+_POLICY_KEY = "policy_decisions"
+_ACTION_LIST_MAX = 32
 # MCA-23 (P2-B, §33 current_task): planned-слой Direct-ответа живёт в ТОМ ЖЕ
 # in-memory снапшоте (ключ `planned`), отдельной telemetry-модели НЕТ
 # (§33: «Не строить отдельную вторую telemetry model»). Без DDL.
@@ -203,6 +209,19 @@ _AGENTIC_EVENT_FIELDS = frozenset({
     "target", "stage", "tool", "round", "status", "error_code", "counts",
     "source", "resolution", "reason_class", "latency_ms", "chars",
     "prompt_chars", "facts", "slice", "sources", "mode", "out_chars",
+    # AR-C6: L1-оси решения уже проходят whitelist `agentic_events.L1_PLAN`,
+    # но терялись при записи в граф — inspector не видел `goal`. Поля
+    # R17-safe (enum/коды/числа), без текста запроса/промпта.
+    "capabilities", "response_act", "extent", "tone", "bucket", "inherited",
+    "fallback", "confidence", "input_chars", "failure_mode", "finish_reason",
+    "output_field", "timeout_seconds", "deadline_seconds", "attempts",
+    "window_source", "window_estimated", "model", "provider", "endpoint_host",
+    "key_slot", "refs", "step", "asset_id", "asset_kind", "sha256",
+    "output_types", "output_kind",
+    # AR-C6 extension: bind-provenance и per-call policy.
+    "arg", "from_step", "output", "type", "ref_kind", "ref_id", "producer",
+    "origin", "allowed", "policy", "auth_class", "capability",
+    "input_kinds", "input_ids", "provenance", "source_message_id",
 })
 
 
@@ -240,6 +259,11 @@ class RunSnapshotStore:
             if (prior is not None and _PLANNED_KEY not in snapshot
                     and _PLANNED_KEY in prior[1]):
                 snapshot[_PLANNED_KEY] = prior[1][_PLANNED_KEY]
+            # AR-C6: не терять bind/policy-слой при перезаписи снапшота.
+            for list_key in (_BOUND_KEY, _POLICY_KEY):
+                if (prior is not None and list_key not in snapshot
+                        and list_key in prior[1]):
+                    snapshot[list_key] = prior[1][list_key]
             self._items[run_id] = (now, snapshot)
             self._items.move_to_end(run_id)
             while len(self._items) > self._maxlen:
@@ -264,6 +288,33 @@ class RunSnapshotStore:
                 if len(events) > _AGENTIC_MAX_EVENTS:
                     events = events[-_AGENTIC_MAX_EVENTS:]
                 snapshot[_AGENTIC_KEY] = events
+                self._items[run_id] = (now, snapshot)
+                self._items.move_to_end(run_id)
+                while len(self._items) > self._maxlen:
+                    self._items.popitem(last=False)
+        except Exception:      # pragma: no cover - best-effort
+            return
+
+    def append_bounded(self, run_id, list_key: str, row: dict,
+                       maxlen: int = _ACTION_LIST_MAX) -> None:
+        """AR-C6: аддитивно добавить R17-safe строку в bounded-список.
+
+        Отдельные списки bind/policy не конкурируют с 64-event журналом.
+        Fail-open, как остальные writer'ы снапшота."""
+        try:
+            run_id = str(run_id or "")
+            if not run_id or not list_key or not isinstance(row, dict):
+                return
+            now = time.monotonic()
+            with self._lock:
+                prior = self._items.get(run_id)
+                snapshot = dict(prior[1]) if prior is not None \
+                    else {"run_id": run_id}
+                rows = list(snapshot.get(list_key) or [])
+                rows.append(dict(row))
+                if len(rows) > max(1, int(maxlen)):
+                    rows = rows[-max(1, int(maxlen)):]
+                snapshot[list_key] = rows
                 self._items[run_id] = (now, snapshot)
                 self._items.move_to_end(run_id)
                 while len(self._items) > self._maxlen:
@@ -494,7 +545,11 @@ def record_agentic_event(event, **fields) -> None:
 
     Только известные R17-safe поля (неизвестные игнорируются — не расширяем
     поверхность утечки). Без ``run_id`` (воркер ``ANTI_CLICHE_*``) событие НЕ
-    попадает в чат-граф (D11) — остаётся только structured-log. Fail-open."""
+    попадает в чат-граф (D11) — остаётся только structured-log. Fail-open.
+
+    AR-C6: ``ACTION_BOUND``/``ACTION_POLICY`` живут в отдельных bounded-
+    списках снапшота (bind-provenance / policy decisions), чтобы длинный план
+    не вытеснял 64-событийный журнал; остальные события — как раньше."""
     try:
         name = str(event or "")
         if not name:
@@ -505,9 +560,41 @@ def record_agentic_event(event, **fields) -> None:
         rid = str(fields.get("run_id") or "")
         if not rid:
             return
+        if name == "ACTION_BOUND":
+            _store.append_bounded(rid, _BOUND_KEY,
+                                  {k: v for k, v in safe.items()
+                                   if k != "event"})
+            return
+        if name == "ACTION_POLICY":
+            _store.append_bounded(rid, _POLICY_KEY,
+                                  {k: v for k, v in safe.items()
+                                   if k != "event"})
+            return
         _store.append_agentic(rid, safe)
     except Exception:      # pragma: no cover - best-effort
         return
+
+
+def get_bound_inputs(run_id) -> list:
+    """AR-C6: разрешённые bind-входы прогона (пусто → ``[]``)."""
+    try:
+        snapshot = _store.get(run_id)
+        rows = snapshot.get(_BOUND_KEY) if isinstance(snapshot, dict) else None
+        return [dict(item) for item in rows
+                if isinstance(item, dict)] if isinstance(rows, list) else []
+    except Exception:      # pragma: no cover - защитная ветка
+        return []
+
+
+def get_policy_decisions(run_id) -> list:
+    """AR-C6: per-call policy decisions прогона (пусто → ``[]``)."""
+    try:
+        snapshot = _store.get(run_id)
+        rows = snapshot.get(_POLICY_KEY) if isinstance(snapshot, dict) else None
+        return [dict(item) for item in rows
+                if isinstance(item, dict)] if isinstance(rows, list) else []
+    except Exception:      # pragma: no cover - защитная ветка
+        return []
 
 
 def get_agentic_events(run_id) -> list:
@@ -604,6 +691,8 @@ def _l1_facts_from_events(events) -> dict:
         "bucket": _str_or_none(plan_event.get("bucket")) or "",
         "source": _str_or_none(plan_event.get("source")) or "",
         "fallback": _str_or_none(plan_event.get("fallback")) or "",
+        "model": _str_or_none(plan_event.get("model")) or "",
+        "provider": _str_or_none(plan_event.get("provider")) or "",
         "inherited": bool(plan_event.get("inherited")),
         "confidence": _num_or_none(plan_event.get("confidence")),
         "latency_ms": _num_or_none(plan_event.get("latency_ms")),
@@ -1303,6 +1392,875 @@ def planned_view(raw_planned, actual: dict) -> dict | None:
         return None
 
 
+# ── AR-C6 (ACTION-RUNTIME-COMPOSITION-01): action-слой наблюдаемости ────────
+# COMP-25: в существующем inspector'е видно `goal → plan → actions →
+# resolved inputs/provenance → outcome → delivery receipt`, выбранные
+# модели/провайдеры и объявленную policy. Источник — ТОЛЬКО реальные данные:
+# агентные события прогона, ``turn_trace`` (in-memory срез вызовов/доставки),
+# durable ``mca_bot_outputs`` (receipt с tg_message_id) и ``mca_media_assets``
+# (артефакт: kind/hash/mime/размер). Ни промптов, ни приватных байтов, ни
+# полной истории сообщений: только id/коды/числа/шаблонные причины.
+# Второй executor/registry не создаётся: action-слой аддитивен графу.
+
+ACTION_KIND_TOOL = "tool"
+ACTION_KIND_PRODUCE = "produce"
+ACTION_KIND_DELIVER = "deliver"
+ACTION_KIND_LABELS = {
+    ACTION_KIND_TOOL: "Вызов",
+    ACTION_KIND_PRODUCE: "Производство",
+    ACTION_KIND_DELIVER: "Доставка",
+}
+ACTION_STATUS_OK = "ok"
+ACTION_STATUS_EMPTY = "empty"
+ACTION_STATUS_FAILED = "failed"
+ACTION_STATUS_DENIED = "denied"
+ACTION_STATUS_SKIPPED = "skipped"
+ACTION_STATUS_UNKNOWN = "unknown"
+ACTION_STATUSES = frozenset({
+    ACTION_STATUS_OK, ACTION_STATUS_EMPTY, ACTION_STATUS_FAILED,
+    ACTION_STATUS_DENIED, ACTION_STATUS_SKIPPED, ACTION_STATUS_UNKNOWN})
+ACTION_DELIVERY_DELIVERED = "delivered"
+ACTION_DELIVERY_UNKNOWN = "unknown"
+ACTION_DELIVERY_FAILED = "failed"
+
+#: Bounded-слой: не раздуваем in-memory снапшот (как и planned/agentic).
+#: Границы ТОЛЬКО наблюдаемости (никогда не влияют на dispatch/handler):
+#:   * action-слой — последние ``ACTION_MAX_STEPS=16`` действий;
+#:   * bind-provenance / policy decisions — по 32 строки;
+#:   * журнал agentic-событий — 64 события. На очень длинном плане (~33+
+#:     шагов) `L1_PLAN` может быть вытеснен из журнала, и `goal` пропадёт
+#:     из inspector'а — это display-only потеря, исполнение не страдает.
+ACTION_MAX_STEPS = 16
+_ACTIONS_KEY = "action_steps"
+#: R17-whitelist полей action-шага: id/коды/enum/числа/шаблоны причин.
+_ACTION_FIELDS = frozenset({
+    "action_id", "step", "tool", "kind", "status", "error", "out_chars",
+    "duration_ms", "round", "refs", "output_types", "asset_id",
+    "asset_kind", "sha256", "mime", "byte_size", "receipt_message_id",
+    "source_message_id", "model", "provider", "auth_class", "policy",
+    "bound_from", "reason", "delivery_status", "source", "output_kind",
+    # AR-C6 extension: bind-provenance, per-call policy, входные refs.
+    "policy_decision", "policy_reason", "origin", "capability",
+    "bound_inputs", "input_kinds", "input_ids", "provenance",
+})
+_ACTION_NUM_FIELDS = frozenset({
+    "out_chars", "duration_ms", "round", "refs", "byte_size",
+    "receipt_message_id", "source_message_id",
+})
+_ACTION_LIST_FIELDS = frozenset({
+    "output_types", "bound_from", "bound_inputs", "input_kinds", "input_ids",
+    "provenance"})
+_ACTION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:@/\-]{0,127}$")
+_ACTION_CODE_RE = re.compile(r"^[A-Za-z0-9_.:@/\-]{1,96}$")
+_SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+
+
+def _action_code(value, limit: int = 64) -> str:
+    """Код/enum/id (без пробелов); любой свободный текст → ``""``."""
+    text = str(value if value is not None else "").strip()
+    if not text or len(text) > 96 or not _ACTION_CODE_RE.match(text):
+        return ""
+    return text[:limit]
+
+
+def _action_id(value) -> str:
+    text = str(value if value is not None else "").strip()
+    return text[:128] if text and _ACTION_ID_RE.match(text) else ""
+
+
+def _action_int(value) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _action_list(value, limit: int = 96) -> list:
+    if isinstance(value, (list, tuple, set)):
+        items = [_action_code(item, limit) for item in value]
+        return [item for item in items if item][:8]
+    code = _action_code(value, limit)
+    return [code] if code else []
+
+
+def _action_normalize(raw: dict) -> dict | None:
+    """R17-safe нормализация одного action-шага (небезопасное → drop)."""
+    if not isinstance(raw, dict):
+        return None
+    row: dict = {}
+    for key in _ACTION_FIELDS:
+        if key not in raw:
+            continue
+        value = raw[key]
+        if key in _ACTION_NUM_FIELDS:
+            num = _action_int(value)
+            if num is not None:
+                row[key] = num
+        elif key in _ACTION_LIST_FIELDS:
+            items = _action_list(value)
+            if items:
+                row[key] = items
+        else:
+            code = _action_code(value)
+            if code:
+                row[key] = code
+    if not row.get("tool") and not row.get("asset_id"):
+        return None
+    row.setdefault("kind", ACTION_KIND_TOOL)
+    if row["kind"] not in (ACTION_KIND_TOOL, ACTION_KIND_PRODUCE,
+                           ACTION_KIND_DELIVER):
+        row["kind"] = ACTION_KIND_TOOL
+    if row.get("status") and row["status"] not in ACTION_STATUSES:
+        row["status"] = {
+            "error": ACTION_STATUS_FAILED,
+            "timeout": ACTION_STATUS_FAILED,
+            "cancelled": ACTION_STATUS_FAILED,
+            "delivery_unknown": ACTION_STATUS_FAILED,
+        }.get(row["status"], ACTION_STATUS_UNKNOWN)
+    if row.get("sha256") and not _SHA256_RE.match(row["sha256"]):
+        row.pop("sha256", None)
+    return row
+
+
+def record_action_step(run_id, **fields) -> None:
+    """Аддитивно записать action-шаг в существующий in-memory снапшот.
+
+    Вызывается runtime-швом доставки/производства (fail-open): ошибка записи
+    не влияет на основной поток. Только R17-safe поля; неизвестные ключи
+    отбрасываются. Bounded ``ACTION_MAX_STEPS``; без DDL/persistence."""
+    try:
+        rid = str(run_id or "")
+        if not rid:
+            return
+        row = _action_normalize(fields)
+        if row is None:
+            return
+        snapshot = _store.get(rid)
+        if not isinstance(snapshot, dict):
+            snapshot = {"run_id": rid}
+        rows = snapshot.get(_ACTIONS_KEY)
+        rows = [dict(item) for item in rows
+                if isinstance(item, dict)] if isinstance(rows, list) else []
+        row.setdefault("action_id", f"a{len(rows) + 1}")
+        rows.append(row)
+        snapshot[_ACTIONS_KEY] = rows[-ACTION_MAX_STEPS:]
+        _store.put(rid, snapshot)
+    except Exception:      # pragma: no cover - best-effort, поток не рвём
+        return
+
+
+def get_action_steps(run_id) -> list:
+    """Записанные action-шаги прогона (пусто → ``[]``; не бросает)."""
+    try:
+        snapshot = _store.get(run_id)
+        rows = snapshot.get(_ACTIONS_KEY) if isinstance(snapshot, dict) else None
+        return [dict(item) for item in rows
+                if isinstance(item, dict)] if isinstance(rows, list) else []
+    except Exception:      # pragma: no cover - защитная ветка
+        return []
+
+
+def _actions_from_events(events) -> list:
+    """Action-шаги из РЕАЛЬНЫХ агентных событий (START/COMPLETE/FAILED пары).
+
+    ``TOOL_CALL_*`` — вызовы инструментов (round 0 = план, >0 = модельные
+    раунды); ``IMAGE_GENERATION_*`` — производство изображения; изображение
+    всегда ``produce`` (доставка подтверждается receipt'ом отдельно). Нет
+    пары START → длительность/статус честно ``unknown``, без выдумки."""
+    starts: dict = {}
+    rows: list = []
+    for event in (events or []):
+        if not isinstance(event, dict):
+            continue
+        name = str(event.get("event") or "")
+        tool = _action_code(event.get("tool"))
+        rnd = _action_int(event.get("round")) or 0
+        ts = _num_or_none(event.get("ts"))
+        if name == "TOOL_CALL_START":
+            starts.setdefault((tool, rnd), []).append(ts)
+            continue
+        if name in ("TOOL_CALL_COMPLETE", "TOOL_CALL_FAILED"):
+            queue = starts.get((tool, rnd)) or []
+            started = queue.pop(0) if queue else None
+            duration = (int(round((ts - started) * 1000))
+                        if ts is not None and started is not None else None)
+            status = _action_code(event.get("status")) or (
+                ACTION_STATUS_FAILED if name.endswith("_FAILED")
+                else ACTION_STATUS_OK)
+            rows.append({
+                "action_id": _action_code(event.get("step")) or None,
+                "tool": tool or "tool", "kind": ACTION_KIND_TOOL,
+                "status": status, "round": rnd,
+                "error": _action_code(event.get("error_code")),
+                "out_chars": _action_int(event.get("out_chars")) or 0,
+                "duration_ms": duration,
+                "refs": _action_int(event.get("refs")) or 0,
+                "reason": _action_code(event.get("reason_code")),
+            })
+            continue
+        if name == "IMAGE_CONTEXT_RESOLVED":
+            rows.append({
+                "tool": "image_context", "kind": ACTION_KIND_TOOL,
+                "status": ACTION_STATUS_OK, "round": rnd,
+                "reason": _action_code(event.get("resolution")),
+                "refs": len(event.get("sources") or ()),
+            })
+            continue
+        # ── AR-C6: аддитивные action-события (швы runtime) ─────────────────
+        if name == "ACTION_BIND_SKIPPED":
+            rows.append({
+                "action_id": _action_code(event.get("step")) or None,
+                "tool": tool or "action", "kind": ACTION_KIND_TOOL,
+                "status": ACTION_STATUS_SKIPPED, "round": rnd,
+                "reason": _action_code(event.get("reason"))
+                          or "invalid_dependency",
+                "bound_from": _action_list(event.get("from_step")),
+            })
+            continue
+        if name == "ACTION_PRODUCED":
+            rows.append({
+                "action_id": _action_code(event.get("step")) or None,
+                "tool": tool or "action", "kind": ACTION_KIND_PRODUCE,
+                "status": _action_code(event.get("status")) or ACTION_STATUS_OK,
+                "round": rnd,
+                "asset_id": _action_id(event.get("asset_id")) or None,
+                "asset_kind": _action_code(event.get("asset_kind")),
+                "sha256": str(event.get("sha256") or "") or None,
+                "output_types": _action_list(event.get("output_types")),
+                "refs": _action_int(event.get("refs")) or 0,
+                "out_chars": _action_int(event.get("out_chars")) or 0,
+                "model": _action_code(event.get("model")),
+                "provider": _action_code(event.get("provider")),
+                "source": _action_code(event.get("source")),
+                "input_kinds": _action_list(event.get("input_kinds")),
+                "input_ids": _action_list(event.get("input_ids")),
+                "provenance": _action_list(event.get("provenance")),
+                "source_message_id": _action_int(
+                    event.get("source_message_id")),
+            })
+            continue
+        if name == "ACTION_DELIVERED":
+            rows.append({
+                "action_id": _action_code(event.get("step")) or None,
+                "tool": tool or "reply", "kind": ACTION_KIND_DELIVER,
+                "status": _action_code(event.get("status")) or ACTION_STATUS_OK,
+                "round": rnd,
+                "asset_id": _action_id(event.get("asset_id")) or None,
+                "receipt_message_id": _action_int(event.get("message_id")),
+                "delivery_status": ACTION_DELIVERY_DELIVERED,
+                "output_kind": _action_code(event.get("output_kind")),
+                "output_types": _action_list(event.get("output_types")),
+                "source_message_id": _action_int(
+                    event.get("source_message_id")),
+            })
+            continue
+        if name.startswith("IMAGE_GENERATION_"):
+            queue = starts.get(("image_generation", 0)) or []
+            started = queue.pop(0) if queue else None
+            duration = (int(round((ts - started) * 1000))
+                        if ts is not None and started is not None else None)
+            if name == "IMAGE_GENERATION_START":
+                starts.setdefault(("image_generation", 0), []).append(ts)
+                continue
+            status = (ACTION_STATUS_FAILED if name.endswith("_FAILED")
+                      else ACTION_STATUS_OK)
+            rows.append({
+                "tool": "image_generation", "kind": ACTION_KIND_PRODUCE,
+                "status": status, "round": 0,
+                "source": _action_code(event.get("source")),
+                "reason": _action_code(event.get("reason_class")),
+                "duration_ms": _action_int(event.get("duration_ms")) or duration,
+                "output_types": ["artifact"] if status == ACTION_STATUS_OK else [],
+            })
+    return rows
+
+
+def _actions_from_trace(trace) -> list:
+    """Action-шаги из существующей ``turn_trace`` (in-memory срез хода).
+
+    Даёт статусы/коды ошибок/размеры/число опорных ссылок по каждому вызову
+    и факт доставки (Telegram message ids). Текстов и промптов в трассе нет.
+    Источник опционален: нет трассы (другой процесс/старт) → ``[]``."""
+    if not isinstance(trace, dict):
+        return []
+    rows: list = []
+    for item in list(trace.get("tools") or [])[:ACTION_MAX_STEPS]:
+        if not isinstance(item, dict):
+            continue
+        tool = _action_code(item.get("tool"))
+        if not tool:
+            continue
+        rows.append({
+            "tool": tool, "kind": ACTION_KIND_TOOL,
+            "status": _action_code(item.get("status")) or ACTION_STATUS_UNKNOWN,
+            "round": _action_int(item.get("round")) or 0,
+            "error": _action_code(item.get("error")),
+            "out_chars": _action_int(item.get("out_chars")) or 0,
+            "refs": _action_int(item.get("refs")) or 0,
+        })
+    delivery = trace.get("delivery")
+    if isinstance(delivery, dict):
+        ids = [msg for msg in (delivery.get("tg_message_ids") or [])
+               if isinstance(msg, int) and not isinstance(msg, bool)]
+        outcome = _action_code(delivery.get("outcome"))
+        if ids or outcome:
+            rows.append({
+                "tool": "reply", "kind": ACTION_KIND_DELIVER,
+                "status": (ACTION_STATUS_OK if outcome == "success"
+                           else ACTION_STATUS_SKIPPED if outcome
+                           else ACTION_STATUS_UNKNOWN),
+                "round": 0,
+                "delivery_status": (ACTION_DELIVERY_DELIVERED
+                                    if ids else ACTION_DELIVERY_UNKNOWN),
+                "receipt_message_id": ids[-1] if ids else None,
+                "reason": _action_code(delivery.get("reason")),
+                "output_kind": _action_code(delivery.get("channel")),
+                "output_types": ["text"],
+            })
+    return rows
+
+
+def _actions_from_artifacts(artifacts) -> list:
+    """Action-шаги производства из durable ``mca_media_assets`` (без байтов).
+
+    ``message_key="artifact:<run>:<action>"`` даёт привязку к прогону/шагу;
+    ``asset_kind`` (generated/edited), ``content_hash``, ``mime`` и размер —
+    реальная provenance артефакта. Недоставленный артефакт остаётся
+    ``produce`` без receipt (``delivery_status`` заполнит receipt-слой)."""
+    rows: list = []
+    for item in (artifacts or [])[:ACTION_MAX_STEPS]:
+        if not isinstance(item, dict):
+            continue
+        asset_id = _action_id(item.get("asset_id"))
+        if not asset_id:
+            continue
+        kind = _action_code(item.get("asset_kind"))
+        key = str(item.get("message_key") or "")
+        action_id = key.rsplit(":", 1)[-1] if key.startswith("artifact:") else ""
+        # Имя capability (не tool): «image_edit»/«image_generation» — так же
+        # декларирует реестр; это ярлык действия, не вызов модели.
+        tool = "image_edit" if kind == "edited" else "image_generation"
+        rows.append({
+            "action_id": _action_code(action_id) or None,
+            "tool": tool, "kind": ACTION_KIND_PRODUCE,
+            "status": ACTION_STATUS_OK, "round": 0,
+            "asset_id": asset_id, "asset_kind": kind,
+            "sha256": (str(item.get("content_hash") or "") or None),
+            "mime": _action_code(item.get("mime")),
+            "byte_size": _action_int(item.get("byte_size")),
+            "output_types": ["artifact"],
+        })
+    return rows
+
+
+def _attach_receipts(actions: list, receipts) -> list:
+    """Прикрепить durable-квитанции ``mca_bot_outputs`` к action-слою.
+
+    ``content_ref="artifact:<asset_id>"`` связывает доставку с производством;
+    текстовая квитанция (без asset) — отдельный ``deliver``-шаг. Только
+    ``tg_message_id``/``output_kind``/``delivery_status``; ``content_text``
+    никогда не читается и не отдаётся."""
+    for item in (receipts or [])[:ACTION_MAX_STEPS]:
+        if not isinstance(item, dict):
+            continue
+        msg_id = _action_int(item.get("tg_message_id"))
+        if msg_id is None:
+            continue
+        delivery = (_action_code(item.get("delivery_status"))
+                    or ACTION_DELIVERY_DELIVERED)
+        ref = str(item.get("content_ref") or "")
+        asset_id = (_action_id(ref.split(":", 1)[1])
+                    if ref.startswith("artifact:") else "")
+        matched = False
+        if asset_id:
+            for row in actions:
+                if row.get("asset_id") == asset_id:
+                    row["receipt_message_id"] = msg_id
+                    row["delivery_status"] = delivery
+                    row["output_kind"] = _action_code(item.get("output_kind"))
+                    parent = str(item.get("parent_message_ref") or "")
+                    if parent.startswith("tg:"):
+                        source_id = _action_int(parent.split(":", 1)[1])
+                        if source_id is not None:
+                            row.setdefault("source_message_id", source_id)
+                    matched = True
+                    break
+        if matched:
+            continue
+        actions.append({
+            "action_id": (asset_id or f"receipt:{msg_id}"),
+            "tool": "reply" if not asset_id else "image_generation",
+            "kind": ACTION_KIND_DELIVER if not asset_id
+                    else ACTION_KIND_PRODUCE,
+            "status": ACTION_STATUS_OK, "round": 0,
+            "asset_id": asset_id or None,
+            "delivery_status": delivery,
+            "receipt_message_id": msg_id,
+            "output_kind": _action_code(item.get("output_kind")),
+            "output_types": ["artifact"] if asset_id else ["text"],
+        })
+    return actions
+
+
+def _find_action(actions, *, step: str, tool: str):
+    """Найти action-шаг по step-id (приоритет) или tool (последний)."""
+    if step:
+        for row in actions:
+            if row.get("action_id") == step:
+                return row
+    if tool:
+        for row in reversed(actions):
+            if row.get("tool") == tool:
+                return row
+    return None
+
+
+def _attach_bind_inputs(actions: list, bound_rows) -> list:
+    """Прикрепить resolved bind-входы к действию-потребителю (R17-safe).
+
+    Токен ``arg=from_step.output:type:ref_kind:ref_id`` — только коды/id;
+    текст значения (расшифровка/страница) не сохраняется. Нет действия
+    (bind без dispatch) → создаётся ``unknown``-шаг с причиной."""
+    for raw in (bound_rows or [])[:_ACTION_LIST_MAX]:
+        if not isinstance(raw, dict):
+            continue
+        step = _action_code(raw.get("step")) or ""
+        tool = _action_code(raw.get("tool")) or "action"
+        arg = _action_code(raw.get("arg")) or "input"
+        from_step = _action_code(raw.get("from_step")) or "?"
+        output = _action_code(raw.get("output")) or "text"
+        type_ = _action_code(raw.get("type")) or output
+        ref_kind = _action_code(raw.get("ref_kind")) or ""
+        ref_id = _action_id(raw.get("ref_id")) or ""
+        token = "%s:%s.%s:%s" % (arg, from_step, output, type_)
+        if ref_kind or ref_id:
+            token += ":%s:%s" % (ref_kind or "ref", ref_id[:24])
+        target = _find_action(actions, step=step, tool=tool)
+        if target is None:
+            target = {"action_id": step or "bind:%s" % arg, "tool": tool,
+                      "kind": ACTION_KIND_TOOL, "status": ACTION_STATUS_UNKNOWN,
+                      "round": 0}
+            actions.append(target)
+        target.setdefault("bound_inputs", [])
+        if token not in target["bound_inputs"]:
+            target["bound_inputs"].append(token)
+    return actions
+
+
+def _attach_policy(actions: list, policy_rows) -> list:
+    """Прикрепить per-call policy decision (allow/deny + reason + class)."""
+    for raw in (policy_rows or [])[:_ACTION_LIST_MAX]:
+        if not isinstance(raw, dict):
+            continue
+        step = _action_code(raw.get("step")) or ""
+        tool = _action_code(raw.get("tool")) or "action"
+        allowed = raw.get("allowed") is True
+        reason = _action_code(raw.get("reason"))
+        auth_class = _action_code(raw.get("auth_class"))
+        policy = _action_code(raw.get("policy"))
+        origin = _action_code(raw.get("origin"))
+        target = _find_action(actions, step=step, tool=tool)
+        if target is None:
+            target = {"action_id": step or "policy:%s" % tool,
+                      "tool": tool, "kind": ACTION_KIND_TOOL,
+                      "status": (ACTION_STATUS_OK if allowed
+                                 else ACTION_STATUS_DENIED),
+                      "round": 0, "reason": reason}
+            actions.append(target)
+        target["policy_decision"] = "allow" if allowed else "deny"
+        if reason:
+            target["policy_reason"] = reason
+        if auth_class:
+            target["auth_class"] = auth_class
+        if policy:
+            target["policy"] = policy
+        if origin:
+            target["origin"] = origin
+        if not allowed and target.get("status") in (
+                None, "", ACTION_STATUS_UNKNOWN, ACTION_STATUS_OK):
+            target["status"] = ACTION_STATUS_DENIED
+    return actions
+
+
+def _merge_action_rows(derived: list, recorded: list) -> list:
+    """Слить производные и записанные шаги: записанные имеют приоритет.
+
+    Совпадение — по ``(tool, round)`` (runtime-шов пишет тот же вызов, что
+    уже виден в событиях); записанная строка заменяет производную, сохраняя
+    её реальные поля, если runtime их не передал."""
+    rows = [dict(item) for item in derived if isinstance(item, dict)]
+    for raw in recorded:
+        if not isinstance(raw, dict):
+            continue
+        row = dict(raw)
+        target_index = None
+        for index, existing in enumerate(rows):
+            if (row.get("action_id")
+                    and existing.get("action_id") == row.get("action_id")):
+                target_index = index
+                break
+            if (existing.get("tool") == row.get("tool")
+                    and existing.get("round") == row.get("round")
+                    and existing.get("asset_id") == row.get("asset_id")):
+                target_index = index
+                break
+        if target_index is None:
+            rows.append(row)
+        else:
+            merged = dict(rows[target_index])
+            merged.update({k: v for k, v in row.items() if v not in (None, "")})
+            rows[target_index] = merged
+    return rows
+
+
+def _dedupe_action_rows(rows: list) -> list:
+    """Слить дубли одного действия из событий/трассы/артефактов.
+
+    Приоритетный ключ — ``action_id`` (produce и deliver одного шага — одно
+    действие); иначе ``(tool, round, out_chars, asset/receipt)``. Недостающие
+    поля (refs/error/duration/asset/receipt) дополняются, а не теряются.
+    """
+    merged: list = []
+    index: dict = {}
+    for raw in rows:
+        if not isinstance(raw, dict):
+            continue
+        action_id = raw.get("action_id")
+        asset = raw.get("asset_id")
+        if asset:
+            key = ("asset", asset)
+        elif action_id:
+            key = ("id", action_id)
+        else:
+            key = (raw.get("tool"), raw.get("round"),
+                   raw.get("out_chars"),
+                   raw.get("receipt_message_id"))
+        if key not in index:
+            index[key] = len(merged)
+            merged.append(dict(raw))
+            continue
+        target = merged[index[key]]
+        for name, value in raw.items():
+            if target.get(name) in (None, "", [], 0) and value not in (
+                    None, "", [], 0):
+                target[name] = value
+    return merged
+
+
+def _merge_assetless_produces(rows: list) -> list:
+    """Склеить generic produce-событие с durable-артефактом того же вида.
+
+    ``IMAGE_GENERATION_*`` не знает asset_id, durable-строка артефакта знает;
+    это одно производство. Если артефакт есть, generic-строка без asset
+    уступает ему (артефакт — авторитетный факт производства)."""
+    rows = [dict(row) for row in rows if isinstance(row, dict)]
+    assetless = [row for row in rows if not row.get("asset_id")]
+    artifacts = [row for row in rows if row.get("asset_id")]
+    for artifact in artifacts:
+        target = None
+        for row in assetless:
+            if (row.get("kind") == artifact.get("kind") == ACTION_KIND_PRODUCE
+                    and row.get("tool") == artifact.get("tool")
+                    and row.get("status") == artifact.get("status")):
+                target = row
+                break
+        if target is None:
+            continue
+        for name, value in artifact.items():
+            if target.get(name) in (None, "", [], 0) and value not in (
+                    None, "", [], 0):
+                target[name] = value
+        assetless.remove(target)
+    if artifacts:
+        # Артефакт уже описан: generic image-pipeline produce не дублируем.
+        assetless = [row for row in assetless
+                     if not (row.get("kind") == ACTION_KIND_PRODUCE
+                             and row.get("tool") == "image_generation")]
+    return assetless + artifacts
+
+
+def _finalize_actions(rows: list) -> list:
+    """Отсортировать/ограничить/пронумеровать action-шаги (bounded 16)."""
+    cleaned = []
+    for index, raw in enumerate(rows):
+        row = _action_normalize(raw)
+        if row is None:
+            continue
+        row.setdefault("status", ACTION_STATUS_UNKNOWN)
+        row.setdefault("out_chars", 0)
+        row.setdefault("refs", 0)
+        row["_ord"] = index
+        cleaned.append(row)
+    cleaned.sort(key=lambda item: (int(item.get("round") or 0),
+                                   int(item.get("_ord") or 0)))
+    for row in cleaned:
+        row.pop("_ord", None)
+    cleaned = cleaned[-ACTION_MAX_STEPS:]
+    for index, row in enumerate(cleaned):
+        if not row.get("action_id"):
+            row["action_id"] = f"a{index + 1}"
+    return cleaned
+
+
+_ACTION_COMPARE_STATUS = {
+    ACTION_STATUS_FAILED: CMP_MISSING,
+    ACTION_STATUS_DENIED: CMP_MISSING,
+    ACTION_STATUS_SKIPPED: CMP_MISSING,
+    ACTION_STATUS_UNKNOWN: CMP_DEVIATED,
+}
+
+
+def _action_reason_ru(row: dict) -> str:
+    """Шаблонная human-причина (без сырого текста/промптов)."""
+    tool = row.get("tool") or "действие"
+    if row.get("policy_decision") == "deny":
+        return ("Отказано policy: %s (класс %s)."
+                % (row.get("policy_reason") or "denied",
+                   row.get("auth_class") or "—"))
+    if row.get("bound_inputs"):
+        return "Входы: %s." % "; ".join(row.get("bound_inputs")[:4])
+    if row.get("asset_id") and row.get("delivery_status") == \
+            ACTION_DELIVERY_DELIVERED:
+        source = (" источник tg:%s" % row.get("source_message_id")
+                  if row.get("source_message_id") else "")
+        return ("Артефакт %s (%s)%s доставлен сообщением tg:%s."
+                % (str(row.get("asset_id"))[:16],
+                   row.get("asset_kind") or "media", source,
+                   row.get("receipt_message_id")))
+    if row.get("asset_id"):
+        return ("Артефакт %s создан, подтверждённой доставки нет "
+                "(delivery_unknown)." % str(row.get("asset_id"))[:16])
+    if row.get("status") == ACTION_STATUS_DENIED:
+        return "Что упало: %s отклонено policy (%s)." % (
+            tool, row.get("policy_reason") or row.get("reason") or "denied")
+    if row.get("status") == ACTION_STATUS_FAILED:
+        return "Что упало: %s (%s)." % (tool, row.get("error") or "error")
+    if row.get("status") == ACTION_STATUS_SKIPPED:
+        return ("Шаг не выполнен: вход не разрешён (%s)."
+                % (row.get("reason") or "skipped"))
+    if row.get("receipt_message_id"):
+        return ("Доставлено сообщением tg:%s."
+                % row.get("receipt_message_id"))
+    if row.get("refs"):
+        return "Опорных ссылок: %d." % int(row.get("refs"))
+    return ""
+
+
+def _action_comparison(actions: list) -> list:
+    """Строки «План → Факт» для action-слоя (аддитивно planned-vs-actual)."""
+    rows = []
+    for row in actions:
+        status = str(row.get("status") or ACTION_STATUS_UNKNOWN)
+        delivery = str(row.get("delivery_status") or "")
+        if status in _ACTION_COMPARE_STATUS:
+            cmp = _ACTION_COMPARE_STATUS[status]
+        elif delivery == ACTION_DELIVERY_DELIVERED:
+            cmp = CMP_MATCH
+        elif row.get("asset_id") or delivery == ACTION_DELIVERY_UNKNOWN:
+            cmp = CMP_DEVIATED
+        else:
+            cmp = CMP_MATCH
+        planned = ", ".join(row.get("output_types") or ()) or (
+            row.get("policy") or "—")
+        actual = status
+        if delivery:
+            actual += " · " + delivery
+        if row.get("receipt_message_id"):
+            actual += " · tg:%s" % row.get("receipt_message_id")
+        if row.get("asset_id"):
+            actual += " · " + str(row.get("asset_id"))[:16]
+        rows.append(_cmp_row(
+            "action:%s" % row.get("action_id"),
+            planned, actual, cmp, _action_reason_ru(row)))
+        rows[-1]["label"] = "Действие"
+        rows[-1]["title"] = "%s · %s" % (
+            ACTION_KIND_LABELS.get(row.get("kind"), "Действие"),
+            row.get("tool") or "—")
+    return rows
+
+
+def _goal_block(events, planned) -> dict | None:
+    """``goal`` из реальных L1-фактов + действия planned-триггера."""
+    facts = _l1_facts_from_events(events)
+    goal: dict = {}
+    for key in ("action", "response_act", "extent", "tone", "bucket",
+                "source", "fallback", "confidence", "latency_ms",
+                "input_chars", "model", "provider"):
+        value = facts.get(key)
+        if value not in (None, ""):
+            goal[key] = value
+    if facts.get("inherited"):
+        goal["inherited"] = True
+    requested = facts.get("requested") or []
+    resolved = facts.get("resolved") or []
+    if requested:
+        goal["requested"] = list(requested)[:8]
+    if resolved:
+        goal["resolved"] = list(resolved)[:8]
+    rejected = facts.get("rejected") or []
+    if rejected:
+        goal["rejected"] = [cap for cap, _ in rejected][:8]
+    if isinstance(planned, dict):
+        for node in (planned.get("nodes") or []):
+            if isinstance(node, dict) and node.get("key") == PLAN_TRIGGER:
+                axes = node.get("axes") or {}
+                if axes.get("action"):
+                    goal.setdefault("planned_action", axes["action"])
+    return goal or None
+
+
+def _models_block(llm_rows, actions) -> list:
+    """Выбранные модели по РЕАЛЬНЫМ usage-строкам + action-шагам (без цены)."""
+    rows: list = []
+    seen: set = set()
+    for raw in (llm_rows or []):
+        if not isinstance(raw, dict):
+            continue
+        model = _action_code(raw.get("model"))
+        if not model:
+            continue
+        step = _action_code(raw.get("step")) or "step"
+        key = (step, model)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append({"step": step, "model": model,
+                     "tool": _action_code(raw.get("tool_name")) or None,
+                     "module": _action_code(raw.get("module")) or None,
+                     "provider": _action_code(raw.get("provider")) or None})
+    for row in actions:
+        model = _action_code(row.get("model"))
+        if not model:
+            continue
+        key = (row.get("tool") or "action", model)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append({"step": row.get("tool") or "action", "model": model,
+                     "tool": row.get("tool"), "module": None,
+                     "provider": _action_code(row.get("provider")) or None})
+    return rows[:12]
+
+
+def _delivery_block(snapshot, trace, receipts) -> dict | None:
+    """Outcome/канал/квитанции: только реальные факты (нет данных → ``None``)."""
+    block: dict = {}
+    status = publication_status_of(snapshot)
+    if status:
+        block["status"] = status
+    if isinstance(trace, dict):
+        delivery = trace.get("delivery")
+        if isinstance(delivery, dict):
+            for key in ("outcome", "channel", "reason"):
+                value = _action_code(delivery.get(key))
+                if value:
+                    block[key] = value
+            ids = [msg for msg in (delivery.get("tg_message_ids") or [])
+                   if isinstance(msg, int) and not isinstance(msg, bool)]
+            if ids:
+                block["tg_message_ids"] = ids[:8]
+    rows = []
+    for item in (receipts or [])[:8]:
+        if not isinstance(item, dict):
+            continue
+        msg_id = _action_int(item.get("tg_message_id"))
+        if msg_id is None:
+            continue
+        rows.append({
+            "output_id": _action_int(item.get("output_id")),
+            "tg_message_id": msg_id,
+            "output_kind": _action_code(item.get("output_kind")) or None,
+            "content_ref": _action_code(item.get("content_ref")) or None,
+            "delivery_status": _action_code(item.get("delivery_status")) or None,
+            "source_message_ref": (_action_code(item.get("parent_message_ref"))
+                                   or None),
+        })
+    if rows:
+        block["receipts"] = rows
+    return block or None
+
+
+def _policies_block(actions, capability_meta) -> list:
+    """Policy-блок: per-call решение (если записано) + объявленный класс.
+
+    ``decision``/``reason``/``origin`` — реальное решение ``action_policy``;
+    ``auth_class``/``effect``/``idempotent``/``retryable`` — объявленные
+    метаданные capability. Нет ни решения, ни метаданных → строки нет."""
+    if not isinstance(capability_meta, dict):
+        capability_meta = {}
+    rows: list = []
+    seen: set = set()
+    for action in actions:
+        tool = action.get("tool")
+        if not tool or tool in seen:
+            continue
+        meta = capability_meta.get(tool)
+        meta = meta if isinstance(meta, dict) else {}
+        decision = action.get("policy_decision")
+        if not meta and not decision:
+            continue
+        seen.add(tool)
+        row = {"tool": tool}
+        for key in ("auth_class", "effect", "state"):
+            value = _action_code(meta.get(key)) or _action_code(
+                action.get(key))
+            if value:
+                row[key] = value
+        if meta:
+            row["idempotent"] = bool(meta.get("idempotent"))
+            row["retryable"] = bool(meta.get("retryable"))
+        if decision:
+            row["decision"] = decision
+            row["origin"] = _action_code(action.get("origin")) or None
+            row["policy"] = _action_code(action.get("policy")) or None
+            row["reason"] = _action_code(action.get("policy_reason")) or None
+        rows.append(row)
+    # Объявленные классы инструментов, по которым не было вызова, не нужны;
+    # для фактически использованных без решения — только declared-строка.
+    return rows[:12]
+
+
+def build_action_view(run_id, snapshot, llm_rows, *, receipts=None,
+                      artifacts=None, trace=None, capability_meta=None
+                      ) -> dict:
+    """Собрать action-слой прогона из реальных источников (fail-open).
+
+    ``receipts``/``artifacts`` — уже прочитанные durable-строки
+    (SQLite-only ledger/asset store), ``trace`` — срез ``turn_trace``.
+    Ничего не выдумывается: отсутствующий источник → пустой вклад.
+    """
+    snapshot = snapshot if isinstance(snapshot, dict) else {}
+    events = snapshot.get(_AGENTIC_KEY)
+    events = events if isinstance(events, list) else []
+    planned = snapshot.get(_PLANNED_KEY)
+    recorded = [dict(item) for item in (snapshot.get(_ACTIONS_KEY) or [])
+                if isinstance(item, dict)]
+    bound_rows = snapshot.get(_BOUND_KEY)
+    bound_rows = bound_rows if isinstance(bound_rows, list) else []
+    policy_rows = snapshot.get(_POLICY_KEY)
+    policy_rows = policy_rows if isinstance(policy_rows, list) else []
+    derived = (_actions_from_events(events) + _actions_from_trace(trace)
+               + _actions_from_artifacts(artifacts))
+    actions = _finalize_actions(_merge_action_rows(
+        _dedupe_action_rows(derived), recorded))
+    actions = _attach_receipts(actions, receipts)
+    actions = _attach_bind_inputs(actions, bound_rows)
+    actions = _attach_policy(actions, policy_rows)
+    actions = _finalize_actions(_merge_assetless_produces(
+        _dedupe_action_rows(actions)))
+    return {
+        "actions": actions,
+        "comparison": _action_comparison(actions),
+        "goal": _goal_block(events, planned if isinstance(planned, dict)
+                            else None),
+        "models": _models_block(llm_rows, actions),
+        "delivery": _delivery_block(snapshot, trace, receipts),
+        "policies": _policies_block(actions, capability_meta),
+    }
+
+
 def _percentile(values: list, q: float):
     """Честный перцентиль (линейная интерполяция; пусто → ``None``)."""
     if not values:
@@ -1734,7 +2692,8 @@ def _link_sequence(nodes: list) -> list:
     return nodes
 
 
-def build_graph(run_id, snapshot, llm_rows) -> dict:
+def build_graph(run_id, snapshot, llm_rows, *, receipts=None, artifacts=None,
+                trace=None, capability_meta=None) -> dict:
     """Собрать нормализованный граф одного прогона (§25/D3/D6).
 
     Порядок узлов — канонический: filter → LLM (L1 → L2) → formatting →
@@ -1783,6 +2742,12 @@ def build_graph(run_id, snapshot, llm_rows) -> dict:
     if isinstance(raw_planned, dict):
         planned_block = planned_view(raw_planned, _actual_facts(
             snapshot, nodes, llm_rows))
+    # AR-C6 (COMP-25): action-слой — аддитивно, из реальных источников
+    # (события/трасса/durable квитанции/артефакты). Нет данных → пустые
+    # списки/None, без выдуманных действий.
+    action_view = build_action_view(
+        run_id, snapshot, llm_rows, receipts=receipts, artifacts=artifacts,
+        trace=trace, capability_meta=capability_meta)
     return {
         "run_id": run_id or None,
         "started_at": started_at,
@@ -1791,6 +2756,12 @@ def build_graph(run_id, snapshot, llm_rows) -> dict:
         "metrics": metrics_block(snapshot, llm_rows),
         "publication_status": publication_status_of(snapshot),
         "planned": planned_block,
+        "actions": action_view["actions"],
+        "action_comparison": action_view["comparison"],
+        "goal": action_view["goal"],
+        "models": action_view["models"],
+        "delivery": action_view["delivery"],
+        "policies": action_view["policies"],
         "empty": len(nodes) == 0,
     }
 

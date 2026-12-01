@@ -2330,6 +2330,26 @@ class ToolRouter:
         if decision is not None and not decision.allowed:
             logger.warning("[tools] action denied | tool=%s | reason=%s",
                            name, decision.reason_code or "denied")
+        # AR-C6: per-call policy decision (allow/deny/class/reason) —
+        # аддитивная R17-safe эмиссия до handler'а; решение не меняется.
+        if decision is not None:
+            try:
+                from services import agentic_events as _ae
+                _ae.emit_agentic_event(
+                    _ae.ACTION_POLICY,
+                    run_id=(getattr(ctx, "correlation_id", None)
+                            or getattr(ctx, "run_id", None)),
+                    chat_id=getattr(ctx, "chat_id", None),
+                    step=str(getattr(ctx, "current_plan_step", "") or ""),
+                    tool=name,
+                    status=("allowed" if decision.allowed else "denied"),
+                    allowed=bool(decision.allowed),
+                    reason=decision.reason_code, auth_class=decision.auth_class,
+                    policy=decision.policy, origin=decision.origin,
+                    capability=decision.capability)
+            except Exception:      # pragma: no cover - наблюдаемость
+                pass
+        if decision is not None and not decision.allowed:
             return (f"ОШИБКА {name}: действие отклонено "
                     f"({decision.reason_code or 'denied'})")
         started = time.monotonic()
@@ -8488,7 +8508,7 @@ class ToolRouter:
             if media_refs or artifact_refs:
                 outputs = _action_runtime.TypedOutputs(
                     step_id=step, media=media_refs, artifacts=artifact_refs)
-                _action_runtime.publish_outputs(ctx, step, outputs)
+                _action_runtime.publish_outputs(ctx, step, outputs, tool=tool)
             if receipt_message_id is not None:
                 chat_id = int(getattr(ctx, "chat_id", 0) or 0)
                 receipt = _action_runtime.DeliveryReceipt(

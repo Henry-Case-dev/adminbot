@@ -2557,17 +2557,41 @@ async def deliver_artifact(bot, production: ArtifactProduction, *,
     if artifact is not None and message_id is not None:
         try:
             from services import bot_output_ledger
-            receipt_id = await bot_output_ledger.record_media_output(
-                db, chat_id=chat_id, tg_message_id=int(message_id),
-                asset_id=artifact.asset_id, bot_user_id=bot_user_id,
+            parent_ref = (
+                f"tg:{int(artifact.source_message_id)}"
+                if artifact.source_message_id is not None else None)
+            receipt_id = await bot_output_ledger.record_delivered_output(
+                db, chat_id=chat_id, tg_message_id=int(message_id), text=None,
+                bot_user_id=bot_user_id, output_kind="media_caption",
                 correlation_id=production.correlation_id,
-                source_feature=source_feature)
+                source_feature=source_feature,
+                content_ref=f"artifact:{artifact.asset_id}",
+                parent_message_ref=parent_ref)
         except Exception:      # pragma: no cover - receipt не рвёт доставку
             receipt_id = None
     result.tg_message_id = (int(message_id)
                             if message_id is not None else None)
     result.delivery_receipt_id = receipt_id
     result.media_artifact = artifact
+    # AR-C6: аддитивная R17-safe квитанция действия (artifactId/tg id/источник).
+    try:
+        from services import agentic_events as _ae
+        _step = ""
+        if artifact is not None and str(artifact.message_key).startswith(
+                "artifact:"):
+            _step = str(artifact.message_key).rsplit(":", 1)[-1]
+        _ae.emit_agentic_event(
+            _ae.ACTION_DELIVERED, run_id=production.correlation_id,
+            chat_id=chat_id, step=_step,
+            tool=("image_edit" if (artifact is not None and str(
+                artifact.kind) == ARTIFACT_KIND_EDITED) else "image_generation"),
+            status="ok", asset_id=(artifact.asset_id if artifact else None),
+            message_id=int(message_id), output_kind="media_caption",
+            source=source_feature,
+            source_message_id=(artifact.source_message_id
+                               if artifact is not None else None))
+    except Exception:      # pragma: no cover - наблюдаемость
+        pass
     logger.info("[image] sent | chat=%s | bytes=%d | message_id=%s",
                 chat_id, len(result.content or b""), message_id)
     _emit_image("success", chat_id=chat_id,
