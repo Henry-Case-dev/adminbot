@@ -102,6 +102,39 @@ py -3 tools/ui_lp12c_social_control_plane.py                        # ok=true, 6
 добавляет (REGISTRY остаётся 676). Это единственная правка вне нового
 скоупа; она восстанавливает зелёный webapp-набор.
 
+## Corrective F1 (LP-12-C review r1) — только тесты
+
+Ревью `plans/reports/lp-12-c-review-r1.md` (commit `82fd10a3b`, SHA-256
+`B0A188E258C69C6D66A04848D0AAA7CDBD0E46176308A4C4A34E1F2656841E5E`)
+подтвердило продуктовое поведение и нашло один блокирующий дефект: пять
+устаревших пинов `REASON_CODES == 357` вне заявленного набора. Аддитивные
+коды LP-12-C подняли словарь 357→360; фактические имена в
+`services/mca_events.py` — `no_native_search`, `no_native_archive`,
+`board_not_allowed` (`no_backend` — причина substate, в словарь НЕ
+добавлялась). Пины обновлены ровно до 360 с комментарием; других
+`357`, привязанных к `REASON_CODES`, в `tests/` не осталось (grep = 0).
+
+```
+tests/test_mca19_block_f_round1043.py:212
+tests/test_mca20_integration_round1045.py:345
+tests/test_mca10b_random_applications_block_a_round1041.py:293
+tests/test_mca17c_invariants_round1047.py:53
+tests/test_mca20_rework1_f1_f2.py:387
+```
+
+Проверка «кандидат = база» на этих 5 файлах:
+
+```
+candidate: 7 failed, 75 passed
+base f10878d5a: 7 failed, 75 passed   # те же 7 имён; NEW=0
+```
+
+Предсуществующие 7 падений (не связаны с LP-12-C): `test_js_mirrors_mod_vision`,
+три `TestValidatorStage`, `test_analyst_and_verbalizer_get_same_envelope`,
+`test_age_is_not_falsehood_contextual`, `test_record_and_read_roundtrip`.
+
+Продуктовые блобы не менялись: `git diff --stat <product-commit>..HEAD -- services web` пуст. Новый F1-коммит — только 5 test-файлов и этот evidence.
+
 ## Честные ограничения
 
 1. **Живая проба 2ch.su не запускалась** с этой машины: Playwright-харнесс

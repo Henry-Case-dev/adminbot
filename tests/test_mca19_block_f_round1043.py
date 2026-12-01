@@ -209,7 +209,7 @@ def test_reason_codes_269():
     # lease_held, settings_rescaled, event_dropped_busy,
     # event_dropped_debounce, event_deferred_floor, random_miss,
     # random_unavailable, semantic_none, module_off; §17.2 расширяемый).
-    assert len(mca_events.REASON_CODES) == 357       # 309 → 311 → 314 → 320 → 325 → 330 → 341 → 357 (SMART I4)
+    assert len(mca_events.REASON_CODES) == 360       # LP-12-C +3: no_native_search/no_native_archive/board_not_allowed
     assert VISION_REASON_CODES <= mca_events.REASON_CODES
     assert {"empty_content", "code_defect"} <= mca_events.REASON_CODES
     # `no_text`/`pending`/`ready` — статусы MediaAnalysis, НЕ reason-коды
