@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-02T21:35:00Z",
+  "updated": "2026-12-03T00:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -7023,7 +7023,7 @@
       "priority": "P0",
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "fct221_r3_f1_corrective_running",
+      "execution_state": "s8_release_evidence_closed_map_reconciliation_open",
       "current_assignment": {
         "role": "Builder",
         "scope": "FCT-192 S4/U2 relation binding only: server validation of Analyst evidence_quotes against cited current-run passage in merge_claim_coverage plus focused tests/evidence",
@@ -7514,17 +7514,20 @@
         },
         "note": "FCT-220 and FCT-223 remain external-dependent (independent replay and live provider E2E); FCT-226 keeps its historical PG before/after limitation. No production mutation."
       },
-      "next_action": "Bounded read-only re-confirmation of FCT-221 on the deployed 2.58.290 bytes (lexical overlap != evidence, URL/fetch != primary source, raw search_text != evidence, quote-binding on the real rationale path); then bind FCT-221/227 rows and reconcile FCT-225. Evidence-only, no product code.",
-      "assignment": {
-        "role": "Builder",
-        "status": "RUNNING",
-        "session": "ses_dce0a0279ffeEtO2oZGXfZn9CQ",
-        "scope": "symmetric verdict aggregation: refuted top requires opened/direct contradicting basis; unopened snippet-only contradiction -> insufficient/mixed; real-path tests; map bookkeeping without self-approval"
-      },
+      "next_action": "FCT-225 map reconciliation: bind the fc-trust requirements map to the deployed 2.58.291 identity and record the reconciliation evidence; FCT-221/FCT-227 are VERIFIED on deployed bytes. Remaining S6 REVIEW rows (FCT-901..904, FCT-905 PENDING) and 27 S7 REVIEW rows are the next evidence work after the map is bound.",
+      "assignment": null,
       "state_correction_2026_12_02": "Independent re-confirmation on 2.58.290 bytes: points 1-4 of FCT-221 confirmed, but FCT221-R3-F1 is blocking - a single unopened contradicting snippet still yields top verdict refuted while the only part is insufficient_evidence. Pre-existing on 30ec9a024, not introduced by 2.58.277. FCT-221 must NOT be marked VERIFIED yet; FCT-225 stays open (map still bound to 2.58.275, FCT-224/225 have no evidence); FCT-227 may move only to REVIEW with this constraint.",
       "evidence_refs": [
         "plans/features/fc-trust-01/evidence/fct-s8-2026-12-02/review-fct-221-r2.md#commit=84e32ceb1"
-      ]
+      ],
+      "corrective": {
+        "candidate": "0929b9493e954539449fea166ee6b422c63e9d82",
+        "code_commit": "a320c4180",
+        "tree": "33fc4b3247847c284c013d2c0e5b819a5b255607",
+        "base": "24d7c2439",
+        "branch": "fct221-r3-fix-2026-12-02",
+        "result": "refuted top now symmetric: requires all parts refuted or basis*; merge_claim_coverage requires a direct non-snippet-only contradict or basis*, else insufficient_evidence with uncertainty.refuted_without_direct_support and a gap note; opened contradiction still refuted; supported/mixed unchanged; 13 new real-path tests, RED 4 failed on base; 361/626 suites passed; map: FCT-221 REVIEW with both evidence refs, FCT-225 PENDING, FCT-227 REVIEW with the constraint."
+      }
     },
     {
       "id": "web-search-quality-01",
@@ -15907,7 +15910,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "AR-C6 observability/E2E closure is BUILDING on 2.58.290 base; image-edit capability fix candidate 7ae5d2734 is under review; then release 2.58.291.",
+    "next_slice": "ACTION-RUNTIME complete. Remaining epic scope: sections 1-16 not covered by LP-11/12 and ACTION-RUNTIME, plus the live Telegram evidence once the test-account session is restored.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -16594,7 +16597,7 @@
     "ar_c3": {
       "id": "AR-C3",
       "title": "MEDIA-PRODUCE-DELIVER: artifact vs delivery, references, no double debit",
-      "status": "FIX_APPROVED_PENDING_RELEASE",
+      "status": "DELIVERED",
       "priority": "P0",
       "blocked_by": [
         "AR-C1"
@@ -16664,7 +16667,8 @@
           "R1-F3 endpoint input limit accepted as edit proof when no layer says false",
           "R1-F4 Builder RED count 14 vs actual 18"
         ]
-      }
+      },
+      "delivered_in": "2.58.288 generate; 2.58.291 edit capability"
     },
     "release_2_58_286": {
       "status": "DEPLOYED_AND_VERIFIED",
@@ -16956,34 +16960,88 @@
       "limitation": "Live Telegram E2E (simple image, complex without command words, explicit second command, error path) not executed: MTProto unreachable and the Telegram Web session of the test account is logged out (QR); honest external access prerequisite, not a candidate defect."
     },
     "release_2_58_291": {
-      "status": "WAITING_AR_C6",
+      "status": "DEPLOYED_VERIFIED",
       "base": "24d7c2439",
       "slices": [
         "image-edit capability",
-        "AR-C6"
+        "AR-C6",
+        "FCT221-R3-F1"
       ],
-      "image_edit_candidate": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61",
-      "image_edit_review": "plans/reports/image-edit-capability-review-r1.md#commit=32b814d80 APPROVED_FOR_RELEASE_PREPARATION",
-      "note": "AR-C6 still building; assemble 2.58.291 after its review. Image-edit must be applied onto the 2.58.290 base (candidate base is e10582249)."
+      "candidates": {
+        "image_edit": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61",
+        "ar_c6": "3d02018a0bfda05f130c25c9ae9aa8cac74bfb56",
+        "fct_r3": "a320c4180"
+      },
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-291-d5a7c930",
+      "branch": "release/2.58.291",
+      "assignment": {
+        "role": "DevOps",
+        "status": "RUNNING",
+        "session": "ses_dcdad439affeHLNJue43JhAu8r",
+        "scope": "deploy bfea4f164, identity/health/schema/disk, inspector on real data via Playwright+Browser Use (desktop+mobile, loading/empty/error), factcheck honesty, image edit if session available, rollback 24d7c2439"
+      },
+      "note": "tool_router.py is the only expected union (image-edit refs gate + AR-C6 dispatch policy emission); any other overlap must be reported before merging.",
+      "candidate": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+      "tree": "f02f9666d7a86b05bfac030dabba29daa8005bf2",
+      "commits": [
+        "f18a2aff1 image-edit",
+        "e971b4474 AR-C6",
+        "cea825b7c FCT221 code",
+        "4a182289c version",
+        "bfea4f164 evidence"
+      ],
+      "assembly_result": "26 files (21 product/test + 5 version); 20 files byte-identical; tool_router union proven both directions (4 AR-C3 hunks + 2 AR-C6 hunks, each symbol once); two plan documents taken from R2 head because the candidate still carried the R1 NEEDS_FIXES report and a placeholder; 50 target tests; profile failure sets identical to base; no prompts/media/requirements/DDL.",
+      "review": {
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "ac0e56aac",
+        "artifact": "plans/reports/release-2.58.291-review.md",
+        "result": "All 27 paths verified by blob: 6 image-edit, 10 AR-C6 product/test, 3 FCT, 5 version-only, 1 union. Union proven in both directions and by a runtime probe: exactly one ACTION_POLICY per dispatch with deny still not calling the handler; resolve_capabilities_verified present once. Version 5/9 reverse-equal, runtime 2.58.291. No prompts/media/requirements/DDL; web only app.js + analytics. 50 target tests; profile failure sets identical to base; rollback 24d7c2439.",
+        "non_blocking": [
+          "O1 no permanent test for ACTION_POLICY emission from real dispatch (covered by a one-off probe)",
+          "O2 the 13 js_unit failures give no signal (compensated by real computed e2e)",
+          "O3 the AR-C6 review document keeps the R1 header plus an R2 APPROVED section"
+        ]
+      },
+      "version": "2.58.291",
+      "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+      "deploy": "exact candidate, APP_VERSION 2.58.291, health 200 local+public, NRestarts 0, schema 51/134 quick_check ok with no migration, disk 19.5 GiB audit keep=2 cleanup 0 41.3 GB free, saved settings untouched; AR-C6 inspector on real runs shows models (provider honest dash), actions with asset_id/sha256/mime/byte_size, policy class/effect, delivery receipt tg:18183 artifact:art_9b73; Playwright desktop+mobile and independent Browser Use with loading/empty/error and no overflow/leaks; FCT221-R3-F1 confirmed on deployed code (13/13); no client-closed, no ImportError, no 500; rollback 24d7c2439.",
+      "limitation": "Live image edit (single + 2 references) not executed: the test account Telethon session is logged out, MTProto unreachable, Telegram Web shows QR. External access prerequisite, not a candidate defect. goal/bound inputs/per-call policy are in-memory for the live turn and are not present on historical runs after a restart (documented limitation)."
     },
     "ar_c6": {
       "id": "AR-C6",
-      "status": "BUILDING",
+      "status": "DELIVERED",
       "base": "24d7c2439",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\ar-c6-observability-6b1d4f02",
       "branch": "feat/ar-c6-observability",
-      "candidate": "f85c46d9aa84992625511077521f875acdfca1d9",
-      "tree": "ee3e0308ae3a0390cd5bfbd9b256ce4827297823",
-      "evidence_head": "96973707f",
+      "candidate": "3d02018a0bfda05f130c25c9ae9aa8cac74bfb56",
+      "tree": "3465a39a5d11f36df595a159a745e90975cf1b5f",
+      "evidence_head": "e2cb574d",
       "first_result": "7 files +1783/-13: additive action layer in execution_graph_source, ACTION_* events, analytics read model, inspector block, 9 E2E tests, census; 332/389/387+5 pre-existing passed.",
       "open_acceptance": "resolved inputs/bind provenance and per-call policy decisions not visible because emitters sit outside the original C6 ownership; source-media selection not durable (tg_message_id NULL).",
       "extension_authorized": "Additive emissions in action_runtime.publish_outputs, tool_loop bind-skip/required-block, tool_router._publish_media_outputs, image_generation.deliver_artifact, plus durable source-media provenance via existing MediaRef/ledger fields; no behaviour change, no DDL, no prompts/settings.",
-      "assignment": {
-        "role": "Builder",
-        "status": "RUNNING",
-        "session": "ses_dce35c0c8ffeHWc2aZYr0w3moP",
-        "scope": "close acceptance #1 with additive provenance/policy emissions and durable source-media selection"
-      }
-    }
+      "assignment": null,
+      "acceptance_1": "closed by extension: ACTION_PRODUCED with input provenance/source_message_id, ACTION_BOUND, ACTION_BIND_SKIPPED with reasons, ACTION_POLICY per dispatch (allow/deny/class/origin/reason), ACTION_DELIVERED with receipt parent_message_ref; inspector shows bound inputs, policy decisions, artifact provenance and source message; 13 E2E passed, emissions-vs-no-op parity proves no executor change.",
+      "open_gaps": [
+        "live Telegram E2E blocked by the test-account session",
+        "source-media durable only after successful delivery; failure keeps it in the bounded in-memory event until TTL (no DDL allowed)",
+        "bounded 32-item observability lists are a display boundary, not an execution limit"
+      ],
+      "review": {
+        "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+        "commit": "6e6f21ee8",
+        "artifact": "plans/reports/ar-c6-review-r1.md#R2",
+        "result": "F1 closed: real app.js computed on a real build_graph render model/provider in goal axes and a models node independent of tool_name, honest dash when absent; O1 mutation oracle fails exactly when ACTION_DELIVERED is removed while delivery/receipt still work; 16 e2e, 261/396/570/424 profiles, 13 js_unit and 5 fallback failures identical on base; R17 planted-secret probe clean; canon 19.",
+        "non_blocking": [
+          "N1 plan_meta provider currently always NULL (honest dash)",
+          "N2 _opt_str ident-form",
+          "N3 pre-existing nodes[].model passthrough",
+          "N4 batch composition not enumerated",
+          "N5 delivery node is fallback only"
+        ]
+      },
+      "delivered_in": "2.58.291",
+      "delivery_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6"
+    },
+    "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session"
   }
 }
