@@ -59,8 +59,12 @@ APP_VERSION: файл = 2.58.286, runtime import (venv/bin/python) = 2.58.286
 unit: active/enabled, NRestarts=0, MainPID=2466159, ExecMainStartTimestamp=2026-12-01 05:32:40 UTC
 ```
 
-Журнал `journalctl -u admin_bot --since "05:32:40Z"`: **302 строки**, `Traceback|ImportError` **0**,
-уровень ` ERROR ` **0**, HTTP `500` **0**. Стартовое окно содержит только локальную инициализацию,
+Журнал `journalctl -u admin_bot --since "05:32:40Z"` (проверено дважды, в 05:36 и 05:38): `Traceback|
+ImportError` **0**, HTTP `500` **0**. Записей уровня ` ERROR ` две — обе в 05:37:43 от
+`services.anticliche_worker` (`step=fetch status=error reason=sources_unavailable`,
+`step=refresh status=fetch_error reason=wikipedia`): тот же pre-existing дефект wikipedia-фетча, что
+наблюдался **до** выкладки в 05:02:17 (PID 2454728, идентичные reason-коды). Поверхностей AR-C1 он
+не касается. Стартовое окно содержит только локальную инициализацию,
 регистрацию планировщиков (uptime heartbeat, VisionMediaWorker), webapp lifespan и старт polling —
 исходящих LLM/провайдерских вызовов нет. Единственные «похожие» записи pre-existing и не относятся к
 релизу: `services.summary_memory` WARNING (embedding `status=superseded`, FTS-only) и
