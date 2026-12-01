@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-02T18:35:00Z",
+  "updated": "2026-12-02T20:15:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9181,7 +9181,7 @@
         "delivery_ref": "master:a7af62c2a",
         "result": "Permanent autonomous Telegram E2E harness delivered: tools/telegram_e2e (Telethon runner, canonical-chat safety guard, read-only correlation, CLI/scenarios), 34 contract tests, project skill, permanent AGENTS rule, session-journal ignores, canonical config/test_environment.py. Candidate 133633f06 independently reviewed APPROVED_FOR_INTEGRATION (r2) and integrated as a7af62c2a; 34 passed/1 skipped. No product runtime change or deploy.",
         "deferred_req_ids": [],
-        "limitations": "No live Telethon E2E: this host cannot reach MTProto (6 timeouts, no local proxy); harness is live-ready once a reachable MTProto path or trusted proxy exists. AR-C3 edit E2E remains tied to the image-edit capability fix. Live PG worker_budget date binding unverified."
+        "limitations": "No live Telethon E2E: this host cannot reach MTProto (6 timeouts, no local proxy); harness is live-ready once a reachable MTProto path or trusted proxy exists. AR-C3 edit E2E remains tied to the image-edit capability fix. Live PG worker_budget date binding unverified. Test-account Web session is logged out and MTProto is unreachable, so live scenarios in «Тестовая» remain blocked by a one-time QR/web login of the test account."
       },
       "delivery_state": "INTEGRATED"
     },
@@ -9263,7 +9263,7 @@
     {
       "id": "PROBE-REASONING-EMPTY-01",
       "title": "Хотфикс пробы: ложный empty_response на reasoning-модели служебного блока",
-      "status": "BUILDING",
+      "status": "DONE",
       "priority": "P1",
       "queue_position": 59,
       "blocked_by": [],
@@ -9272,11 +9272,37 @@
       "scope": "Diagnostic probe budget and honest reasoning-only handling; no false success; no product limits; no settings/keys changes; include in release 2.58.290.",
       "assignment": {
         "role": "Builder",
-        "status": "RUNNING",
+        "status": "COMPLETED",
         "session": "ses_dce9bc5c6ffeYskmuEbHXrhv9e",
-        "base": "47ca9e6c5",
-        "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\hotfix-probe-reasoning-4d7e2b91",
-        "branch": "hotfix/probe-reasoning"
+        "result": "Chat-probe budget 32 -> 256 (diagnostic payload); a reasoning-only 2xx with a message object and reasoning draft or reasoning_tokens>0 returns ok=true status=reasoning_only with a note; model_mismatch checked first and still wins; genuine empty/non-reasoning and malformed bodies stay errors; probe_block passes note; 33 probe tests (29+4), RED on base 3 failed; real production read-only: base 5/5 empty_response vs fixed 10/10 ok with requested=returned model."
+      },
+      "candidate": "36230c82b2c7164edd312f92a4b976224201995a",
+      "tree": "d4bae5e3a7c3b2fb390f00f68f6be6af6fcc7d5f",
+      "review": {
+        "role": "Reviewer",
+        "status": "COMPLETED",
+        "session": "ses_dce901898ffeGpJwscN9GiqXHg",
+        "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+        "review_commit": "123e7fe6a",
+        "review_artifact": "plans/reports/probe-reasoning-review-r1.md",
+        "result": "reasoning_only requires a message object plus real reasoning evidence; model_mismatch checked first; real 502/403 stay errors; 256 is a diagnostic payload only; 33 probe tests, RED on base; production read-only: base 3/5 empty_response, candidate 9/10 ok with one genuine 502 error."
+      },
+      "non_blocking": [
+        "N1 stale status docstring",
+        "N2 app.js healthLabel prints raw reasoning_only",
+        "N3 reasoning_details-only accepted though llm_client does not parse it",
+        "N4 probe toast does not show note"
+      ],
+      "delivered_in": "2.58.290",
+      "delivery": {
+        "kind": "deployment",
+        "version": "2.58.290",
+        "candidate": "36230c82b2c7164edd312f92a4b976224201995a",
+        "deployed_commit": "24d7c24392d5558d9c5f6d44a66bcb23b135022b",
+        "review_ref": "plans/reports/probe-reasoning-review-r1.md#commit=123e7fe6a",
+        "delivery_ref": "plans/reports/release-2.58.290-delivery.md",
+        "result": "Chat-probe budget 256 and honest reasoning_only status; production probe stable ok across six real clicks on main and reserve, no empty_response, no false green on a wrong key.",
+        "deferred_req_ids": []
       }
     }
   ],
@@ -15838,7 +15864,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "AR-C4 and AR-C5 F1 fixes approved; release 2.58.289 assembly+review+deploy; then AR-C6 observability/E2E and AR-C3 edit E2E after image-edit capability fix.",
+    "next_slice": "AR-C6 observability/E2E closure is BUILDING on 2.58.290 base; image-edit capability fix candidate 7ae5d2734 is under review; then release 2.58.291.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -16680,7 +16706,7 @@
     "ar_c5": {
       "id": "AR-C5",
       "title": "AUTHORIZATION-BOUNDARY: origin/actor/scope, composite after explicit command, paid boundary",
-      "status": "READY_TO_SHIP",
+      "status": "DELIVERED",
       "priority": "P0",
       "blocked_by": [
         "AR-C1"
@@ -16718,7 +16744,10 @@
         "N7 stale ToolContext.image_delivered docstring",
         "N8 dead declarative tables may be removed later",
         "N9 dependent step after an explicit image command still uses the direct pre-gate first - observe postdeploy"
-      ]
+      ],
+      "delivered_in": "2.58.290",
+      "delivery_commit": "24d7c24392d5558d9c5f6d44a66bcb23b135022b",
+      "live_e2e": "pending external Telegram access; deterministic tests and independent RED oracle passed"
     },
     "release_2_58_288": {
       "status": "DEPLOYED_E2E_PARTIAL",
@@ -16774,7 +16803,7 @@
     "ar_c4": {
       "id": "AR-C4",
       "title": "RECONCILIATION-CANCEL: restart, uncertain send, revocation, resume",
-      "status": "READY_TO_SHIP",
+      "status": "DELIVERED",
       "priority": "P0",
       "blocked_by": [
         "AR-C2",
@@ -16803,7 +16832,10 @@
         "review_artifact": "plans/reports/ar-c4-review-r1.md#sha256=CC46F317B385280D65F249659C2062FA57B3E4FA9B967C57253DFFF25EA4B954",
         "result": "F1 closed; diff limited to task_supervisor + reconciliation tests; 4 independent probes; 20/124/178+2 pre-existing/336+1 pre-existing passed; RED on 43040fbf6 confirmed."
       },
-      "release_blocked_by": "release 2.58.289 assembly"
+      "release_blocked_by": "release 2.58.289 assembly",
+      "delivered_in": "2.58.290",
+      "delivery_commit": "24d7c24392d5558d9c5f6d44a66bcb23b135022b",
+      "live_e2e": "pending external Telegram access; deterministic tests and independent RED oracle passed"
     },
     "release_2_58_289": {
       "status": "DEPLOYED_VERIFIED",
@@ -16815,16 +16847,60 @@
       "limitations": "N-1 probe max_tokens=32 gives intermittent empty_response on the reasoning service model (4/9 raw), tracked as PROBE-REASONING-EMPTY-01; service_reserve not configured by owner so the reserve leg is inactive in runtime; .deploy/release.json stale pre-existing."
     },
     "release_2_58_290": {
-      "status": "PLANNED",
+      "status": "DEPLOYED_VERIFIED",
+      "base": "47ca9e6c5e66ae6963bb27bd09fce056023fe4fb",
       "slices": [
         "AR-C4",
         "AR-C5",
         "PROBE-REASONING-EMPTY-01"
       ],
-      "base": "47ca9e6c5e66ae6963bb27bd09fce056023fe4fb",
       "ar_c4_candidate": "e55d3b959be56e54f361076d32f64a2015c6167d",
       "ar_c5_candidate": "3eb9ff4a3198899c64339543d2172ea09afe6ff3",
-      "note": "Assemble after the probe reasoning corrective is approved; AR-C5 must be applied as the net diff d60ce1cc6..3eb9ff4a, never the rejected f285cea97 commit."
+      "probe_candidate": "36230c82b2c7164edd312f92a4b976224201995a",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-290-arc45-9c3f2e18",
+      "branch": "release/2.58.290",
+      "assignment": {
+        "role": "DevOps",
+        "status": "RUNNING",
+        "session": "ses_dce55a927ffe5cL28DG22q4kTI",
+        "scope": "deploy 24d7c2439, identity/health/disk/journal, live Test chat scenarios (simple, complex without command words, explicit second command, error path), reconciliation facts, probe stability, rollback 47ca9e6c5"
+      },
+      "note": "AR-C5 must never carry f285cea97; AR-C4 files are untouched by the 2.58.289 hotfix so the cherry-pick should be clean.",
+      "candidate": "24d7c24392d5558d9c5f6d44a66bcb23b135022b",
+      "tree": "d0f4cc483cb2a10568bea40dd80a59a3a32ef0ba",
+      "commits": [
+        "1820a27f8/496b2f950/027dfe92b AR-C4",
+        "15f96500f AR-C5 net diff",
+        "a36a64e0e probe reasoning",
+        "914543371 version",
+        "24d7c2439 evidence"
+      ],
+      "assembly_result": "15/17 product/test files byte-identical; 2 deliberate unions: direct_chat_service (AR-C4 receipts + AR-C5 suppression removal) and action_runtime (AR-C5 3 hunks on the 2.58.289 base); 87 target tests passed; 23 files total; rollback 47ca9e6c5.",
+      "review": {
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "bac929b20",
+        "artifact": "plans/reports/release-2.58.290-review.md",
+        "result": "15/17 files byte-identical; unions verified as code: direct_chat_service contains only AR-C4 additions on top of AR-C5 (suppression gone, receipts on both paths), action_runtime contains AR-C5 3 hunks plus intact AR-C1/C2; no f285cea97; version 5/9; 87 target + 438 profile tests; pre-existing failures reproduced on 2.58.289; independent RED oracle confirms semantic composition.",
+        "non_blocking": [
+          "R290-N1 no dedicated test for the new text-path ensure_media_receipts call site",
+          "R290-N2 multi-artifact step with one send could over-credit - watch postdeploy",
+          "R290-N3 stale ToolContext.image_delivered docstring",
+          "R290-N4 declarative tables only"
+        ]
+      },
+      "version": "2.58.290",
+      "deployed_commit": "24d7c24392d5558d9c5f6d44a66bcb23b135022b",
+      "deploy": "exact candidate, health 200 local+public, NRestarts 0, schema 51/134 no migration, disk 40G free cleanup 0, settings untouched; probe stable ok on main+reserve, wrong key 401 honest, no false green; reconciliation counts sane, no double debit; rollback 47ca9e6c5.",
+      "limitation": "Live Telegram E2E (simple image, complex without command words, explicit second command, error path) not executed: MTProto unreachable and the Telegram Web session of the test account is logged out (QR); honest external access prerequisite, not a candidate defect."
+    },
+    "release_2_58_291": {
+      "status": "PLANNED",
+      "base": "24d7c2439",
+      "slices": [
+        "image-edit capability",
+        "AR-C6"
+      ],
+      "image_edit_candidate": "7ae5d2734e7a8e99fda7536f2f7aa3a86aca3d61"
     }
   }
 }
