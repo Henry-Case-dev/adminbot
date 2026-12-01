@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T20:25:00Z",
+  "updated": "2026-12-03T20:38:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9237,9 +9237,9 @@
         "why_not_snapshots": "the union of fetched and turn_announced was applied and L1_PLAN tools=read_source_code proves the tool was announced; no cache and no chat-scope difference for read_source_code",
         "repro": "resolve_capabilities(['source_code','source_code'], {'read_source_code'}) -> (['read_source_code'], [('source_code','tool_not_active')]) on the base"
       },
-      "candidate_commit": "6fd2f86cdf5c4e492e22cbd6cfca82a08bd90931",
-      "builder_status": "COMPLETED",
-      "builder_result": "resolve_self_repo_reference normalizes only provable forms (bare adminbot, canonical owner/name, GitHub URL with or without path, services/<file>.py, service name, loose owner/name only when target=self is known) before provider selection, so the canonical identity always uses LocalSnapshotProvider with zero network calls; unknown external repos get a typed repo_resolution without network for unparsed arguments; one canonical retry only when target=self is known; stale manifest detected via ancestry plus HEAD newer than deployed_at yields deployed_sha=null, manifest_stale=true, verified_running and deployed_matches_checkout=null, while a fresh manifest with a different SHA still yields sha_conflict",
+      "candidate_commit": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
+      "builder_status": "CORRECTED",
+      "builder_result": "the match wording is used only when deployed_sha == checkout_sha; otherwise the note states live facts and that the deployed SHA is unconfirmed, the payload carries manifest_stale/manifest_stale_reason, and local_source_verification is verified_deployed only with a known equal SHA (otherwise local_unverified). 3 files +123/-10 including the honest correction of an existing test that asserted verified_deployed with deployed_sha=None.",
       "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
       "reviewer_assignment": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
@@ -9259,8 +9259,8 @@
       },
       "procedural_note": "the builder attempted one SSH to production and received Permission denied; it did not retry, consistent with the fail2ban rule, but production access belongs to DevOps only",
       "corrective": {
-        "session": "ses_dcc20a7e3ffe8mQs3EOsRmkHcI",
-        "scope": "truthful note and manifest_stale in the payload when the SHA is unknown, N5 diagnostic honesty, stale-note assertion"
+        "session": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
+        "scope": "r2 review of the note/payload fix and the changed existing test; decide whether the residual deploy_identity code=verified_deployed for the stale path is acceptable or blocking"
       }
     },
     {
