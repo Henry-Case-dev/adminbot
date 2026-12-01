@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T12:05:00Z",
+  "updated": "2026-12-03T12:12:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9425,12 +9425,17 @@
     {
       "id": "FIX-MEDIA-READINESS-RACE-01",
       "title": "Устранить гонку готовности vision и зависший vision.pending_intent (фото-ход ждал ~6 минут при уже готовом анализе)",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "priority": "P1",
       "queue_position": 61,
       "blocked_by": [],
       "source_path": "plans/progress_scope.json#release_2_58_292.live_e2e",
-      "evidence": "Live 2.58.292 turn: vision analysis success 19:39:55 (asset 32908a0c), readiness check 19:40:10 reported analysis=pending reason=vision_queued, created vision.pending_intent job ce110a79 (queued, deadline 20:10:10), turn resumed only 19:45:50 (latency 357981 ms in L1_PLAN). The pending_intent job stayed queued after the turn completed."
+      "evidence": "Live 2.58.292 turn: vision analysis success 19:39:55 (asset 32908a0c), readiness check 19:40:10 reported analysis=pending reason=vision_queued, created vision.pending_intent job ce110a79 (queued, deadline 20:10:10), turn resumed only 19:45:50 (latency 357981 ms in L1_PLAN). The pending_intent job stayed queued after the turn completed.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dccd3ea4cffej73Jtdm3Qjl98a",
+        "scope": "root cause of the vision readiness race, immediate continue on completed analysis, event-driven bounded resumption, orphan pending_intent cleanup, tests; base 5e1fcc12"
+      }
     }
   ],
   "owner_inputs": [
