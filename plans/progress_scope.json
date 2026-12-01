@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T09:10:00Z",
+  "updated": "2026-12-03T09:30:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17126,8 +17126,8 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "CORRECTIVE - review NEEDS_FIXES: F1 migration pins (v51->v52, will be v53 later), F2 managed_action_gate fail-open without action_ref, F3 emergency switch unreachable (needs ACL-scoped admin endpoint), F4 empty scope must not authorize sensitive args, F5 is_stopped fail-closed, F6 admin_verified provenance. Session ses_dcd5b6622ffehI7jqcqM7C4nkc.",
-      "EPIC-SHOP-01": "INTEGRATION+CORRECTIVE - core review NEEDS_FIXES (S1 late payment after reservation, S2 refund-attention overwrites confirmed refund, S3 no free/admin terminal state, S4 no duration-tier pricing); integration builder ses_dcd373d4affemQmj1M4S7kF65d fixes S1-S4 then adds durable store v53, XTR handlers, outbox, settings and tests.",
+      "EPIC-GRANT-01": "CORRECTIVE RESUMED at ses_dcd0dc04affepYX4cz1GHeFdjm (server restart): uncommitted work includes action_grants, database, web/app.py, new action_control API and tests; finish F1-F6 and commit.",
+      "EPIC-SHOP-01": "INTEGRATION RESUMED at ses_dcd0dc042ffe63slI0qfwslly4 (server restart): HEAD 9402c21ae has v53 durable orders/handlers/S1-S4; continue remaining handlers, worker, settings, tests.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
@@ -17161,10 +17161,11 @@
       "assignment": {
         "role": "Builder",
         "status": "RUNNING",
-        "session": "ses_dcd109093ffeNxEVzfGXbXLKYW",
-        "scope": "apply both approved diffs, union direct_chat_service and tool_router with proof, version 2.58.292, evidence, tests"
+        "session": "ses_dcd0dc04bffeI6a6oY29iXnMvX",
+        "scope": "finish assembly after server restart: union proof, version 2.58.292, evidence, tests"
       },
-      "note": "Grants v52 and shop v53 follow in the next release after their correctives are approved."
+      "note": "Grants v52 and shop v53 follow in the next release after their correctives are approved.",
+      "resume_note": "Server restart interrupted the run after both merges; no version bump or report existed. The resumed builder verifies the unions and finishes the release."
     }
   }
 }
