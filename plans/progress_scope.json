@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T12:40:00Z",
+  "updated": "2026-12-03T12:46:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9448,7 +9448,16 @@
       "delivery_session": "ses_dcdad439affeHLNJue43JhAu8r",
       "delivery_result": "Production 2.58.292 identity 5e1fcc12, health 200 local+public, schema v51/134, settings untouched, disk 41.3 GB free; live turn in «Тестовая» produced art_8f56ae8bc131edbddf33e2d788d22f18 (edited image/png, 378 981 B) delivered as tg 24 with mca_bot_outputs 2162; no SVG, no download failure, no third-party advice; visually confirmed edited photo",
       "delivery_evidence": "plans/reports/release-2.58.292-delivery.md (3d1dea18e)",
-      "delivery_limitation": "0 image_reservation rows and unchanged worker_budget because flags.budgets_enabled=False (legacy mode) - existing behaviour, not introduced by this fix"
+      "delivery_limitation": "0 image_reservation rows and unchanged worker_budget because flags.budgets_enabled=False (legacy mode) - existing behaviour, not introduced by this fix",
+      "delivery": {
+        "kind": "deployment",
+        "candidate": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+        "deployed_commit": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+        "review_ref": "8F52BA6BF8DE25C7CD8EC0A83F406605FDDD820571E4CEFE1D52EA3C6E0FE6C7:plans/reports/release-2.58.292-review.md",
+        "delivery_ref": "994F8D9AA475B08FF080181C79CDFACF94CBD19FD69E0B1863AE99903C5EA500:plans/reports/release-2.58.292-delivery.md",
+        "result": "Planned image editing now executes end to end in production: the live «Тестовая» turn with a photo and the caption «сделай фон синим» produced art_8f56ae8bc131edbddf33e2d788d22f18 (edited image/png, 378 981 B) delivered as tg 24 with mca_bot_outputs 2162, no SVG, no download failure and no third-party advice; production 2.58.292, schema v51/134, settings untouched. Legacy budget mode means no image_reservation rows (existing behaviour).",
+        "deferred_req_ids": []
+      }
     },
     {
       "id": "FIX-MEDIA-READINESS-RACE-01",
