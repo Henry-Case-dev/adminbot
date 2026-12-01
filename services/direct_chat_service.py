@@ -265,7 +265,10 @@ from services.tool_router import (
     is_history_period_request,
     parse_history_sample,
 )
-from services.tool_schemas import active_tools, active_tools_for_chat
+from services.tool_schemas import (FACT_CHECK_TOOL_NAME,
+                                   SEARCH_SOCIAL_SOURCES_TOOL_NAME,
+                                   TOOL_CALLING_TOOLS, active_tools,
+                                   active_tools_for_chat)
 from services.typing_manager import typing_active
 from services.user_relations import STAGE_RU
 from services.nostalgia_prompts import format_nostalgia_hint
@@ -7094,9 +7097,9 @@ class DirectChatService:
             # reply-фактчека. Паритет прежнего поведения: нет reply →
             # текущее сообщение.
             _own_media = message_media_type(message)
-            _media_target_id = getattr(message, "message_id", None)
-            if not _own_media and _reply_message is not None:
-                _media_target_id = getattr(_reply_message, "message_id", None)
+            _media_target_id = self._resolved_media_target_id(
+                message, _reply_message, own_media=_own_media,
+                readiness=_media_readiness)
             tool_ctx = ToolContext(chat_id, query, bot=bot,
                                    reply_to_message_id=message.message_id,
                                    reply_source_message_id=getattr(
@@ -7336,7 +7339,9 @@ class DirectChatService:
                                 chat_id, correlation_id,
                                 bool(lore_enabled), bool(image_enabled),
                                 l1_plan, denied=_cap_denied,
-                                decision=_evidence_decision)
+                                decision=_evidence_decision,
+                                announced=(l1_meta or {}).get(
+                                    "turn_announced_tools"))
                     # MODEL-ROUTING-UX-01 §0.2: the answer-forming stages below
                     # (L1 tool phase → L2 Writer; legacy single/tool call) use
                     # the individual Writer assignment when one is configured.
@@ -9130,6 +9135,13 @@ class DirectChatService:
             correlation_id, plan, meta, chat_id=chat_id,
             fallback_flag=fallback_flag,
             latency_ms=latency_ms, input_chars=input_chars)
+        # SELF-DIAG-SOURCE-READER-INCIDENT-01: итоговый анонс хода (те же
+        # имена, что видел L1 Planner) отдаётся вызывающему. Tool-subset
+        # обязан разрешать capability против него, а не против независимого
+        # второго снимка (R17: только имена инструментов).
+        meta["turn_announced_tools"] = tuple(
+            str(n) for n in (getattr(req.tool_state, "announced", ()) or ())
+            if str(n or "").strip())
         return plan, meta
 
     async def _plan_direct_l1(self, chat_id: int, message, query: str,
@@ -9855,7 +9867,7 @@ class DirectChatService:
 
     async def _l1_tool_subset(self, chat_id: int, correlation_id, lore: bool,
                               image: bool, l1_plan, denied=(),
-                              *, decision=None) -> tuple:
+                              *, decision=None, announced=None) -> tuple:
         """§1.4: resolved-подсет схем tools (единственный анонс для цикла).
         Возврат ``(schemas, rejected)``; ``[]`` → тулов нет; hallucinated/
         неактивные → drop + L1_CAPABILITY_REJECTED (D15); low_confidence →
@@ -9865,12 +9877,29 @@ class DirectChatService:
         недоступны по реальному состоянию (нет ключа/модуль выключен/квота):
         их инструменты не анонсируются, а отказ фиксируется наблюдаемым кодом
         ``capability_not_ready`` (никакого «формально tool есть» без блокера).
+
+        SELF-DIAG-SOURCE-READER-INCIDENT-01: ``announced`` — итоговый анонс
+        ЭТОГО хода (тот же ``req.tool_state.announced``, который уже видел
+        L1 Planner). Второй независимый снимок ``active_tools_for_chat`` не
+        должен «отменять» capability, объявленную планировщику: иначе ход
+        получает ``tool_not_active`` при реально доступном инструменте
+        (production 2.58.276, L1_PLAN tools=read_source_code/inspect_runtime →
+        L1_CAPABILITY_REJECTED tool_not_active). ``announced=None`` сохраняет
+        прежнее поведение для вызовов без снимка хода.
         Никогда не бросает."""
         try:
             schemas = await active_tools_for_chat(chat_id, bool(lore),
                                                   bool(image))
-            announced = {t["function"]["name"] for t in schemas
-                         if isinstance(t, dict) and t.get("function")}
+            fetched = {t["function"]["name"] for t in schemas
+                       if isinstance(t, dict) and t.get("function")}
+            turn_announced = {str(n or "").strip()
+                              for n in (announced or ())
+                              if str(n or "").strip()}
+            # Источник истины разрешения = объединение фактического снимка и
+            # уже объявленного ходу набора. Пересечение с CAPABILITY_TOOLS и
+            # ACL выполняется ниже тем же `resolve_capabilities`; blanket
+            # allow нет.
+            authoritative = set(fetched) | turn_announced
             skip = ()
             plan = l1_plan or _l1.L1Plan()
             # ASAP-EVIDENCE-ROUTING-01 v3 (§0.2 C2): runtime-обязательные
@@ -9900,7 +9929,7 @@ class DirectChatService:
             requested = (tuple(plan.capabilities_needed or ())
                          + _diagnostic_caps + required)
             resolved, rejected = _caps.resolve_capabilities(
-                requested, announced, skip_capabilities=skip)
+                requested, authoritative, skip_capabilities=skip)
             denied_caps = {str(c or "").strip().lower()
                            for c in (denied or ()) if str(c or "").strip()}
             # §1.5 п.2 (C3): глобальный/чатовый рубильник сети действует и в
@@ -9950,7 +9979,69 @@ class DirectChatService:
             for cap, reason in rejected:
                 _caps.emit_capability_rejected(
                     cap, reason, chat_id=chat_id, run_id=correlation_id)
-            return _caps.schemas_for_names(resolved, schemas), tuple(rejected)
+            subset = _caps.schemas_for_names(resolved, schemas)
+            # SELF-DIAG-SOURCE-READER-INCIDENT-01: если инструмент был в
+            # итоговом анонсе хода, но выпал из второго снимка, возвращаем
+            # его каноническую схему при условии, что он по-прежнему
+            # объявлен текущими гейтами (`active_tools`). Это не расширение
+            # прав: имя уже прошло `resolve_capabilities`/ACL выше.
+            missing = [name for name in resolved
+                       if name not in fetched and name in turn_announced]
+            if missing:
+                try:
+                    enabled_now = {
+                        t["function"]["name"]
+                        for t in active_tools(bool(lore), bool(image))
+                        if isinstance(t, dict) and t.get("function")}
+                except Exception:      # pragma: no cover - защитная ветка
+                    enabled_now = set()
+                canonical = {
+                    t["function"]["name"]: t for t in TOOL_CALLING_TOOLS
+                    if isinstance(t, dict) and t.get("function")}
+                # Per-chat гейты (фактчек/соцсети) не восстанавливаем: их
+                # решение принимает только `active_tools_for_chat`, а не
+                # глобальный env-набор. Восстановление — исключительно для
+                # инструментов, чья доступность от чата не зависит.
+                per_chat_gated = {FACT_CHECK_TOOL_NAME,
+                                  SEARCH_SOCIAL_SOURCES_TOOL_NAME}
+                recovered = [canonical[name] for name in missing
+                             if name in enabled_now and name in canonical
+                             and name not in per_chat_gated]
+                if recovered:
+                    subset = list(subset) + recovered
+                    logger.warning(
+                        "[direct] tool announcement drift recovered | "
+                        "chat=%s | tools=%s", chat_id,
+                        ",".join(name for name in missing
+                                 if name in enabled_now
+                                 and name not in per_chat_gated))
+            # SDR-R1-F1 (review): resolved-tool, который не попал ни в
+            # исполняемый subset, ни в recovered, не исчезает молча. Реальная
+            # причина (per-chat/env-гейт) остаётся блокировкой, но capability
+            # получает наблюдаемый `L1_CAPABILITY_REJECTED` и честную
+            # пометку Writer'у (D15). Уже отклонённые net_off/denied/reuse
+            # пропускаются — их reason_code выставлен выше.
+            subset_names = {
+                str(((schema or {}).get("function") or {}).get("name") or "")
+                for schema in subset}
+            subset_caps = {_caps.capability_for_tool(name)
+                           for name in subset_names}
+            rejected_caps = {str(cap or "").strip().lower()
+                             for cap, _reason in rejected}
+            for tool_name in resolved:
+                if tool_name in subset_names or tool_name in blocked_tools:
+                    continue
+                capability = _caps.capability_for_tool(tool_name)
+                if not capability or capability in rejected_caps \
+                        or capability in subset_caps:
+                    continue
+                rejected = tuple(rejected) + ((capability,
+                                               _caps.REASON_NOT_ACTIVE),)
+                rejected_caps.add(capability)
+                _caps.emit_capability_rejected(
+                    capability, _caps.REASON_NOT_ACTIVE, chat_id=chat_id,
+                    run_id=correlation_id)
+            return subset, tuple(rejected)
         except Exception:      # pragma: no cover - защитная ветка
             return [], ()
 
@@ -15742,6 +15833,31 @@ class DirectChatService:
             logger.debug("[direct] resume intent complete failed",
                          exc_info=True)
 
+    @staticmethod
+    def _resolved_media_target_id(message, reply_message, *, own_media: bool,
+                                  readiness) -> int | None:
+        """Target message for media tools: own → reply → resolved history.
+
+        LIVE 2.58.291 (photo + caption edit): the text-only trigger message is
+        not a media target. When the canonical readiness resolver already
+        resolved a history/adjacent image, tools must receive that media
+        message id instead of the trigger id, otherwise edit_image sees
+        "no source image". No guessing: only assets the resolver returned.
+        """
+        target = getattr(message, "message_id", None)
+        if not own_media and reply_message is not None:
+            target = getattr(reply_message, "message_id", None)
+        if not own_media and reply_message is None and readiness is not None:
+            try:
+                ids = [int(state.tg_message_id)
+                       for state in (getattr(readiness, "assets", ()) or ())
+                       if getattr(state, "tg_message_id", None)]
+            except Exception:
+                ids = []
+            if ids:
+                target = ids[0]
+        return target
+
     async def _prepare_turn_media_evidence(self, chat_id, message, *, query: str,
                                            correlation_id: str = "",
                                            extra_markers=()):
@@ -15761,6 +15877,21 @@ class DirectChatService:
         try:
             from services import media_readiness
             reply = getattr(message, "reply_to_message", None)
+            # LIVE 2.58.291 (photo + caption edit): the direct turn must put
+            # the incoming image into the canonical durable registry BEFORE
+            # any MediaRef resolver runs. The summary observer registered
+            # assets, but the direct path could reach edit_image first and
+            # resolve no asset -> "could not download" instead of an edit.
+            # register_intake_assets is the same canonical intake seam
+            # (idempotent upsert; vision-master-gated).
+            try:
+                from services import mca_vision as _intake
+                await _intake.register_intake_assets(db, message)
+                if reply is not None:
+                    await _intake.register_intake_assets(db, reply)
+            except Exception:
+                logger.debug("[direct] media intake register failed",
+                             exc_info=True)
             # P0 26.11 (C1/F1): «своё медиа» — это ВИЗУАЛЬНЫЙ актив, а не
             # транспортный токен. Predicate берётся у канонического реестра
             # (`extract_image_assets` — тот же вызов, что пишет intake), поэтому
@@ -20157,6 +20288,14 @@ class DirectChatService:
             _turn_req, slot=slot, l1_messages=messages,
             l1_input_chars=len(context_text), message_id=None, meta=meta,
             started_monotonic=time.monotonic())
+        # SDR-R1-F2 (review): итоговый анонс хода едет вместе с планом до
+        # tool-фазы инициативы тем же путём, что в Direct.
+        if plan is not None:
+            try:
+                plan.turn_announced_tools = tuple(
+                    _plan_meta.get("turn_announced_tools") or ())
+            except Exception:      # pragma: no cover - защитная ветка
+                pass
         # ── UR-26.3: payload-событие решения L1 инициативы — модель/
         #    провайдер, finish/usage, chars/digest плана, наличие
         #    ChatClock-блока в отправленном payload и ЯВНЫЙ код решения
@@ -20610,7 +20749,9 @@ class DirectChatService:
                 try:
                     _init_schemas, _init_rejected = await self._l1_tool_subset(
                         chat_id, correlation_id, False, False, plan,
-                        decision=_initiative_decision)
+                        decision=_initiative_decision,
+                        announced=getattr(
+                            plan, "turn_announced_tools", None))
                     _init_raw = await self._l1_tool_phase(
                         None, _init_tool_ctx,
                         query=(_init_search_query or _goal_query),

@@ -972,6 +972,235 @@ async def test_structured_decision_announces_existing_tool_schemas():
 
 
 @pytest.mark.asyncio
+async def test_turn_announcement_is_authoritative_over_second_snapshot(
+        monkeypatch):
+    """Production 2.58.276: L1_PLAN уже разрешил read_source_code/
+    inspect_runtime, а независимый второй снимок `active_tools_for_chat`
+    перед tool-фазой выпал → ложный `tool_not_active`. Итоговый анонс хода
+    обязан быть источником истины для capability resolution, а каноническая
+    схема возвращается, если инструмент по-прежнему объявлен гейтами."""
+    from services.direct_chat_service import DirectChatService
+    from services import direct_chat_service as dcs
+
+    original = tool_schemas.active_tools_for_chat
+    full_names = tuple(sorted(
+        t["function"]["name"] for t in
+        await original(CHAT_ID, False, False)))
+    assert {"read_source_code", "inspect_runtime"} <= set(full_names)
+
+    calls = {"n": 0}
+
+    async def flaky(chat_id, lore=False, image=False):
+        calls["n"] += 1
+        rows = await original(chat_id, lore, image)
+        if calls["n"] == 1:
+            return rows
+        return [row for row in rows
+                if row["function"]["name"] not in
+                ("read_source_code", "inspect_runtime")]
+
+    monkeypatch.setattr(dcs, "active_tools_for_chat", flaky)
+    # Ход уже объявил инструменты планировщику (первый снимок).
+    await flaky(CHAT_ID, False, False)
+    service = DirectChatService.__new__(DirectChatService)
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "confidence": 0.78,
+        "diagnostic_research": {"needed": True, "target": "self",
+                                "sources": ["source_code", "runtime"]},
+    })
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr", False, False, plan, announced=full_names)
+    names = {s["function"]["name"] for s in schemas}
+    assert names == {"read_source_code", "inspect_runtime"}
+    assert rejected == ()
+
+
+@pytest.mark.asyncio
+async def test_denied_diagnostic_capabilities_stay_denied():
+    """Запрет чата/ACL не обходится восстановлением анонса."""
+    from services.direct_chat_service import DirectChatService
+
+    service = DirectChatService.__new__(DirectChatService)
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "confidence": 0.78,
+        "diagnostic_research": {"needed": True, "target": "self",
+                                "sources": ["source_code", "runtime"]},
+    })
+    announced = tuple(t["function"]["name"] for t in
+                      tool_schemas.active_tools(False, False))
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr", False, False, plan, denied=(
+            "source_code", "deep_diagnostics"), announced=announced)
+    assert schemas == []
+    assert {reason for _cap, reason in rejected} == {
+        caps.REASON_NOT_READY}
+
+
+@pytest.mark.asyncio
+async def test_per_chat_gated_tool_is_rejected_not_silent(monkeypatch):
+    """SDR-R1-F1: per-chat гейт (fact_check) оставляет capability
+    заблокированной, но observable rejection и Writer-пометка сохраняются."""
+    from services.direct_chat_service import DirectChatService
+    from services import direct_chat_service as dcs
+
+    announced = tuple(t["function"]["name"] for t in
+                      tool_schemas.active_tools(False, False))
+    assert "fact_check" in announced
+
+    async def fetched(_chat_id, lore=False, image=False):
+        return []                       # per-chat гейт убрал fact_check
+
+    monkeypatch.setattr(dcs, "active_tools_for_chat", fetched)
+    emitted = []
+    monkeypatch.setattr(
+        caps, "emit_capability_rejected",
+        lambda capability, reason, **kw: emitted.append((capability, reason)))
+    service = DirectChatService.__new__(DirectChatService)
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "confidence": 0.9,
+        "capabilities_needed": ["fact_check"]})
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr-gated", False, False, plan, announced=announced)
+    assert schemas == []
+    assert ("fact_check", "tool_not_active") in rejected
+    assert ("fact_check", "tool_not_active") in emitted
+
+
+@pytest.mark.asyncio
+async def test_env_gated_source_tool_is_rejected_not_silent(monkeypatch):
+    """SDR-R1-F1: выключенный env-гейт source access блокирует инструмент,
+    но source_code остаётся в rejected с честной причиной."""
+    from config.settings import settings
+    from services.direct_chat_service import DirectChatService
+
+    announced = tuple(t["function"]["name"] for t in
+                      tool_schemas.active_tools(False, False))
+    assert "read_source_code" in announced
+    monkeypatch.setattr(type(settings), "SOURCE_READ_ENABLED", False)
+    service = DirectChatService.__new__(DirectChatService)
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "confidence": 0.9,
+        "capabilities_needed": ["source_code"]})
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr-env-gated", False, False, plan, announced=announced)
+    assert schemas == []
+    assert ("source_code", "tool_not_active") in rejected
+
+
+@pytest.mark.asyncio
+async def test_execute_turn_records_announcement_used_by_tool_subset(
+        monkeypatch):
+    """SDR-R1-F3: анонс хода фиксируется реальным `_execute_turn` и именно он
+    (а не ручная копия) питает tool-subset."""
+    from types import SimpleNamespace
+
+    from services import direct_chat_service as dcs
+    from services import turn_types as _tt
+    from tests.test_direct_chat import FakeMemory, _make_service
+
+    class _Planner:
+        calls = 0
+
+        async def generate(self, messages, **kwargs):
+            self.calls += 1
+            return json.dumps({
+                "action": "reply", "confidence": 0.9,
+                "diagnostic_research": {
+                    "needed": True, "target": "self",
+                    "sources": ["source_code", "runtime"]},
+            }, ensure_ascii=False)
+
+    llm = _Planner()
+    service = _make_service(memory=FakeMemory(window=[]), llm=llm)
+    slot_meta = _tt.SlotBudgetMeta(budget_tokens=1000,
+                                   credential_source="global")
+    req = await service._build_turn_request(
+        trigger_type="direct", chat_id=CHAT_ID,
+        correlation_id="corr-execute", slot_meta=slot_meta,
+        lore_enabled=False, image_enabled=False)
+    plan, meta = await service._execute_turn(
+        req, slot=SimpleNamespace(dedicated=False, model="", base_url=""),
+        l1_messages=[{"role": "user", "content": "посмотри свой код"}],
+        l1_input_chars=20, meta={})
+    assert plan is not None and llm.calls == 1
+    announced = meta["turn_announced_tools"]
+    assert {"read_source_code", "inspect_runtime"} <= set(announced)
+
+    async def fetched(_chat_id, lore=False, image=False):
+        return []                       # второй снимок «потерял» tools
+
+    monkeypatch.setattr(dcs, "active_tools_for_chat", fetched)
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr-execute", False, False, plan, announced=announced)
+    assert {s["function"]["name"] for s in schemas} == {
+        "read_source_code", "inspect_runtime"}
+    assert rejected == ()
+
+
+@pytest.mark.asyncio
+async def test_capability_with_one_live_tool_is_not_falsely_rejected(
+        monkeypatch):
+    """Мульти-tool capability: живой `dig_into_lore` не должен получать
+    rejected из-за отсутствующего `compile_lore_story`."""
+    from services.direct_chat_service import DirectChatService
+    from services import direct_chat_service as dcs
+
+    announced = tuple(t["function"]["name"] for t in
+                      tool_schemas.active_tools(True, False))
+    assert {"dig_into_lore", "compile_lore_story"} <= set(announced)
+
+    async def fetched(_chat_id, lore=False, image=False):
+        return [tool_schemas.TOOL_DIG_INTO_LORE]
+
+    monkeypatch.setattr(dcs, "active_tools_for_chat", fetched)
+    service = DirectChatService.__new__(DirectChatService)
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "confidence": 0.9,
+        "capabilities_needed": ["historical_search"]})
+    schemas, rejected = await service._l1_tool_subset(
+        CHAT_ID, "corr-multi", False, False, plan, announced=announced)
+    assert {s["function"]["name"] for s in schemas} == {"dig_into_lore"}
+    assert rejected == ()
+
+
+@pytest.mark.asyncio
+async def test_initiative_plan_carries_turn_announcement():
+    """SDR-R1-F2: инициативный план несёт тот же анонс, что его L1-ход."""
+    from tests.test_direct_chat import FakeMemory, _make_service
+
+    class _Planner:
+        async def generate(self, messages, **kwargs):
+            return json.dumps({
+                "action": "reply", "confidence": 0.9,
+                "capabilities_needed": ["source_code"],
+            }, ensure_ascii=False)
+
+    service = _make_service(memory=FakeMemory(window=[]), llm=_Planner())
+    plan = await service.plan_initiative_decision(
+        CHAT_ID,
+        {"addressee_user_id": 1, "kind": "reply", "origin": "observer",
+         "goal": "ответить на свежую реплику"},
+        correlation_id="init-announcement")
+    assert plan is not None
+    assert "read_source_code" in getattr(plan, "turn_announced_tools", ())
+
+
+@pytest.mark.asyncio
+async def test_capability_registry_recognizes_diagnostic_capabilities():
+    """Incident 2.58.276: capability_check = unknown для source_code/
+    deep_diagnostics. Реестр обязан знать существующие read-only
+    инструменты (готовность = канон + env-гейт), а не отдавать unknown."""
+    from services import capability_registry as cr
+
+    for capability, tool_name in (
+            ("source_code", "read_source_code"),
+            ("deep_diagnostics", "inspect_runtime")):
+        state = await cr.resolve(capability, CHAT_ID, use_cache=False)
+        assert state.status == cr.STATUS_READY, (capability, state)
+        assert state.tool_name == tool_name
+
+
+@pytest.mark.asyncio
 async def test_tool_phase_forces_adaptive_only_for_structured_decision(
         monkeypatch):
     """Typed decision исполняется adaptive-контуром; без решения — как было."""
@@ -1161,3 +1390,74 @@ async def test_direct_l1_addendum_and_outage_keeps_previous_decision(
                if c["step"] == "l1_planner"]
     assert l1_user and "diagnostic_research" in l1_user[0]
 
+
+
+# ── 7. Обычный семантический запрос: capability → реальный SourceReader ────
+
+@pytest.mark.asyncio
+async def test_semantic_self_code_request_reaches_real_source_reader(
+        tmp_path, monkeypatch):
+    """Incident follow-up: запрос «посмотри свой код» в L1-пути должен
+    разрешить capability против анонса хода и реально дойти до SourceReader
+    (локальный snapshot кандидата), а не упасть в tool_not_active."""
+    from config.settings import settings
+    from services import diagnostic_collector as dc
+    from services import hot_config as hot
+    from services import runtime_probes as rp
+    from services.direct_chat_service import DirectChatService
+    from services.tool_loop import chat_with_tools
+    from tests.test_diagnostic_policy import ADMIN_ID, GROUP_A, FakeBot, FakeCache
+    from tests.test_diagnostic_probes import FakeFetcher
+
+    root, sha = _snapshot_repo(tmp_path)
+    monkeypatch.setattr(type(settings), "SELF_DIAG_LOCAL_REPO_ROOT", str(root))
+    monkeypatch.setattr(type(settings), "SOURCE_READ_ENABLED", True)
+    monkeypatch.setattr(type(settings), "SOURCE_READ_GITHUB_TOKEN", "")
+    hot.set_config_cache(FakeCache({ADMIN_ID: "admin"}))
+    try:
+        collector = dc.DiagnosticCollector(
+            deps=rp.ProbeDeps(
+                logs_fetcher=FakeFetcher(
+                    "2026-11-13 05:00:00 ERROR fixture-journal-line\n")),
+            limits=rp.ProbeLimits(probe_timeout_seconds=3.0,
+                                  max_output_chars=9000,
+                                  snapshot_ttl_seconds=15.0))
+        router = ToolRouter(ToolDeps(search=None, memory=None, aliases=None,
+                                     diagnostics=collector))
+        ctx = ToolContext(GROUP_A, "", user_id=ADMIN_ID, bot=FakeBot(),
+                          correlation_id="incident-direct")
+        identity = sr.resolve_self_repo_identity()
+        assert identity["deployed_sha"] == sha
+        ctx.diagnostic_research = identity
+
+        plan = l1.normalize_l1_plan({
+            "action": "reply", "confidence": 0.78,
+            "response_act": "research",
+            "diagnostic_research": {"needed": True, "target": "self",
+                                    "sources": ["source_code", "runtime"]},
+        })
+        announced = tuple(t["function"]["name"]
+                          for t in tool_schemas.active_tools(False, False))
+        service = DirectChatService.__new__(DirectChatService)
+        schemas, rejected = await service._l1_tool_subset(
+            GROUP_A, "incident-direct", False, False, plan,
+            announced=announced)
+        assert rejected == ()
+        assert {s["function"]["name"] for s in schemas} == {
+            "read_source_code", "inspect_runtime"}
+
+        llm = _RealPathLLM(final_text="Прочитал реальный код.")
+        result = await chat_with_tools(
+            llm, [{"role": "user", "content": "посмотри свой код"}],
+            tools=schemas, router=router, ctx=ctx, chat_id=GROUP_A,
+            correlation_id="incident-direct")
+        assert result == "Прочитал реальный код."
+        tool_messages = [m for m in llm.messages if m.get("role") == "tool"]
+        assert len(tool_messages) == 2
+        source_result = json.loads(tool_messages[0]["content"])
+        assert source_result["status"] == "ok", source_result
+        assert source_result["verified"] is True
+        assert source_result["commit"] == sha
+        assert "if telemetry is not None" in source_result["snippet"]
+    finally:
+        hot.set_config_cache(None)

@@ -1339,3 +1339,93 @@ class TestReadOnly:
             for marker in ('if "сбой" in', 'if "код" in', "CHECKUP_SYNONYMS",
                            "checkup_synonyms"):
                 assert marker not in text, (name, marker)
+
+# ── контракт аргументов: плоский вызов probe (incident follow-up) ──────────
+
+class TestFlatProbeArguments:
+    """LLM/adaptive orchestrator видит только описание инструмента и кладёт
+    аргументы probe на верхний уровень. Это должно валидироваться тем же
+    типизированным валидатором, а не отвергаться как unknown_tool_argument."""
+
+    @pytest.mark.asyncio
+    async def test_flattened_probe_arguments_reach_typed_validator(self, db):
+        calls = []
+
+        def handler(ctx):
+            calls.append(ctx)
+            return rp.ProbeObservation(
+                status=eb.STATUS_OK, facts={"arg": ctx.arguments},
+                source_id="probe:media.custom",
+                owner="test", coverage=eb.coverage(("x",), complete=True))
+
+        _register_custom(
+            handler=handler,
+            args={"limit": {"type": "integer", "minimum": 1, "maximum": 10}})
+        try:
+            router = _router(_collector(db), db=db)
+            out = await router.dispatch(
+                "inspect_runtime",
+                {"probe": "media.custom_probe", "limit": 5}, _ctx())
+            payload = json.loads(out)
+            assert payload["status"] == "ok"
+            assert payload["reason_code"] in (None, "")
+            assert calls and calls[0].arguments == {"limit": 5}
+        finally:
+            rp.unregister_probe("media.custom_probe")
+
+    @pytest.mark.asyncio
+    async def test_flattened_dangerous_argument_stays_denied(self, db):
+        calls = []
+        _register_custom(handler=lambda ctx: calls.append(ctx) or
+                         rp.ProbeObservation(
+                             status=eb.STATUS_OK, facts={},
+                             source_id="probe:media.custom", owner="test",
+                             coverage=eb.coverage(("x",), complete=True)))
+        try:
+            router = _router(_collector(db), db=db)
+            out = await router.dispatch(
+                "inspect_runtime",
+                {"probe": "media.custom_probe", "path": "/etc/passwd"},
+                _ctx())
+            payload = json.loads(out)
+            assert payload["status"] == "permission_denied"
+            assert payload["reason_code"] == "argument_not_allowed"
+            assert calls == []
+        finally:
+            rp.unregister_probe("media.custom_probe")
+
+    @pytest.mark.asyncio
+    async def test_unknown_argument_without_probe_is_still_rejected(self, db):
+        router = _router(_collector(db), db=db)
+        out = await router.dispatch(
+            "inspect_runtime", {"path": "/etc/passwd"}, _ctx())
+        payload = json.loads(out)
+        assert payload["status"] == "unsupported"
+        assert payload["reason_code"] == "unknown_tool_argument"
+
+    @pytest.mark.asyncio
+    async def test_flattened_window_fields_are_normalized(self, db):
+        seen = []
+
+        def handler(ctx):
+            seen.append((dict(ctx.arguments), ctx.time_window))
+            return rp.ProbeObservation(
+                status=eb.STATUS_OK, facts={"ok": True},
+                source_id="probe:media.custom", owner="test",
+                coverage=eb.coverage(("x",), complete=True))
+
+        _register_custom(
+            handler=handler,
+            args={"limit": {"type": "integer", "minimum": 1, "maximum": 10}})
+        try:
+            router = _router(_collector(db), db=db)
+            out = await router.dispatch(
+                "inspect_runtime",
+                {"probe": "media.custom_probe",
+                 "last_seconds": 3600, "limit": 5}, _ctx())
+            payload = json.loads(out)
+            assert payload["status"] == "ok"
+            assert seen and seen[0][0] == {"limit": 5}
+            assert seen[0][1] is not None      # since → time_window
+        finally:
+            rp.unregister_probe("media.custom_probe")

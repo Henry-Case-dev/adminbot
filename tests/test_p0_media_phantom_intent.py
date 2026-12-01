@@ -271,8 +271,11 @@ async def test_forwarded_audio_is_not_answered_with_unrelated_photo(service, db)
 )
 async def test_visual_media_stays_media_dependent(service, db, factory,
                                                  caption, tg_id):
-    """Фото/стикер/image-документ/animation/превью видео остаются зависимыми
-    и (пока цели в реестре нет) сохраняют одно намерение — как на базе."""
+    """Фото/стикер/image-документ/animation/превью видео остаются зависимыми;
+    прямой ход регистрирует собственный визуальный актив, поэтому цель уже
+    resolved (LIVE 2.58.291: отсутствие регистрации ломало edit_image для фото
+    с подписью). Пока анализ не готов, сохраняется ровно одно deferred-
+    намерение на это сообщение — не фантомное «цели нет»."""
     message = factory(tg_id)
     # Предикат реестра действительно находит визуальный актив.
     assert mca_vision.extract_image_assets(message), "ожидался визуальный актив"
@@ -281,7 +284,8 @@ async def test_visual_media_stays_media_dependent(service, db, factory,
         CHAT, message, query=caption or "", correlation_id="vis")
     assert readiness is not None, "визуальный ход не должен терять readiness"
     assert readiness.media_dependent is True
-    assert readiness.association_status == mr.ASSOC_MISSING  # цели ещё нет
+    assert readiness.association_status == mr.ASSOC_RESOLVED
+    assert readiness.assets
     intents = await _intents(db)
     assert len(intents) == 1
     payload = mr._intent_payload(intents[0])

@@ -6889,15 +6889,28 @@ class ToolRouter:
         from services import runtime_probes as probes
 
         args = arguments if isinstance(arguments, dict) else {}
-        allowed = {"area", "probe", "scope", "time_window", "cursor",
+        # SELF-DIAG-SOURCE-READER-INCIDENT-01: контракт аргументов должен
+        # совпадать с тем, как инструмент реально вызывается. L1/adaptive
+        # orchestrator видит только имя+описание (без JSON-схемы) и кладёт
+        # аргументы конкретного probe НА ВЕРХНИЙ уровень; прежняя проверка
+        # `key not in allowed` отвергала такой валидный по смыслу вызов как
+        # `unknown_tool_argument` (production: 13 отказов / 0 успехов).
+        # Здесь верхнеуровневые ключи, кроме управляющих, передаются тому же
+        # типизированному валидатору probe: неизвестные/запрещённые имена
+        # по-прежнему отвергаются (`unknown_argument`, `argument_not_allowed`),
+        # path/unit/sql/chat_id не получают доступа.
+        control = {"area", "probe", "scope", "time_window", "cursor",
                    "arguments"}
-        unknown = [key for key in args if key not in allowed]
-        if unknown:
-            return self._inspect_error("unknown_tool_argument", ctx)
+        flattened = {key: value for key, value in args.items()
+                     if key not in control}
         area = str(args.get("area") or "").strip()
         if area and area not in probes.AREAS:
             return self._inspect_error("unknown_area", ctx)
         probe = str(args.get("probe") or "").strip()
+        if flattened and not probe:
+            # Без probe нечего валидировать: прежний честный отказ (этот же
+            # код покрывает catalog-вызов с мусорными ключами).
+            return self._inspect_error("unknown_tool_argument", ctx)
         scope = str(args.get("scope") or "current_chat").strip()
         if scope not in probes.REQUEST_SCOPES:
             return self._inspect_error("invalid_scope", ctx)
@@ -6907,6 +6920,22 @@ class ToolRouter:
             op_args = {}
         if not isinstance(op_args, dict):
             return self._inspect_error("arguments_must_be_object", ctx)
+        # Верхнеуровневые аргументы probe: явно вложенные (`arguments`)
+        # имеют приоритет; остальные валидирует коллектор.
+        if flattened:
+            merged = dict(flattened)
+            merged.update(op_args)
+            op_args = merged
+        # Окно наблюдения: модель часто передаёт since/until/last_seconds
+        # напрямую, а не объектом `time_window`. Схема допускает оба
+        # представления по смыслу — нормализуем в той же точке.
+        time_window = args.get("time_window")
+        if time_window is None:
+            window_fields = {key: op_args.pop(key)
+                             for key in ("since", "until", "last_seconds")
+                             if key in op_args}
+            if window_fields:
+                time_window = window_fields
         try:
             collector = self._diagnostics()
         except Exception as exc:
@@ -6936,7 +6965,7 @@ class ToolRouter:
             }, ensure_ascii=False)
         request = dc.CollectionRequest(
             probe=probe, area=area, scope=scope,
-            time_window=args.get("time_window"), cursor=cursor,
+            time_window=time_window, cursor=cursor,
             arguments=op_args, chat_id=getattr(ctx, "chat_id", None),
             permission=getattr(ctx, "diagnostic_decision", None),
             request_id=secrets.token_hex(16))
@@ -8543,6 +8572,14 @@ class ToolRouter:
                     reason)
             except Exception:      # pragma: no cover - реестр не рвёт отказ
                 _msg, _block_id = message, ""
+            # LIVE 2.58.291 (photo + caption edit): a missing source/download
+            # failure is not a generic provider failure. Keep the precise,
+            # actionable reason for the Writer instead of "the generator
+            # couldn't handle it" or an external-service suggestion.
+            if reason in ("no_source_image", "download_failed",
+                          "reference_unavailable", "reference_missing",
+                          "ref_out_of_scope", "empty", "empty_prompt"):
+                _msg = message
             return json.dumps(
                 {"status": "error", "reason": reason, "message": _msg,
                  "message_id": _block_id}, ensure_ascii=False)
@@ -8684,6 +8721,44 @@ class ToolRouter:
                                 "изображения-референсы: редактирование с "
                                 "ними не выполнялось."},
                     ensure_ascii=False)
+        # A5/D7: one worker_budget reserve/commit for the edit call, the same
+        # ledger as generation. No debit on pre-reserve validation failures;
+        # failures after the reserve release exactly once; deliver_artifact
+        # commits exactly once on success/delivery failure.
+        try:
+            from services import image_generation as _ig
+            _action, idem_key, _reserve_reason = await _ig._reserve_or_consume(
+                ctx.chat_id, source="edit", message_id=None,
+                correlation_id=getattr(ctx, "correlation_id", None))
+        except Exception:      # pragma: no cover - fail-open legacy
+            _action, idem_key, _reserve_reason = "legacy", "", "failopen"
+        if _action == "deny":
+            return _err(str(_reserve_reason or "budget"),
+                        "Лимит редактирования исчерпан")
+        if _action == "already_ok":
+            # Idempotent replay within the same turn: the image was already
+            # produced and delivered; no second provider call or send.
+            try:
+                ctx.image_request_handled = True
+            except Exception:      # pragma: no cover
+                pass
+            return json.dumps(
+                {"status": "success", "reason": "already",
+                 "message": "Это изображение уже отредактировано в этом ходе",
+                 "operation": "edit", "already": True},
+                ensure_ascii=False)
+
+        async def _release_reserve(reason: str) -> None:
+            if not idem_key:
+                return
+            try:
+                from services import image_generation as _ig
+                await _ig._commit_or_release(
+                    idem_key, ctx.chat_id, generation_failed=True,
+                    error_code=str(reason or "edit_failed")[:64])
+            except Exception:      # pragma: no cover - fail-open
+                pass
+
         adapter = detect_adapter(base_url)
         paths: list[str] = []
         result = None
@@ -8693,6 +8768,7 @@ class ToolRouter:
                 if path is None:
                     reason = "download_failed" if spec is base_spec \
                         else "reference_unavailable"
+                    await _release_reserve(reason)
                     return _err(reason,
                                 "Исходное изображение не удалось скачать")
                 paths.append(path)
@@ -8720,6 +8796,7 @@ class ToolRouter:
                 else "error"
             logger.info("[tools] edit_image failed | chat=%s | reason=%s",
                         ctx.chat_id, reason)
+            await _release_reserve(reason)
             return _err(reason, "Редактирование не удалось")
 
         # ── ПРОИЗВОДСТВО: артефакт существует ДО отправки ─────────────────
@@ -8727,6 +8804,7 @@ class ToolRouter:
         if not content:
             # Пустой результат не выдаётся за успешное редактирование и не
             # отправляется как изображение.
+            await _release_reserve("empty")
             return _err("empty", "Редактирование не дало изображения")
         artifact = image_generation.make_artifact(
             ctx.chat_id, content,
@@ -8746,7 +8824,8 @@ class ToolRouter:
                           else "image_edit.png")),
             artifact=artifact, chat_id=int(ctx.chat_id),
             correlation_id=getattr(ctx, "correlation_id", None),
-            started_at=time.monotonic(), deliverable=True)
+            started_at=time.monotonic(), deliverable=True,
+            idem_key=idem_key)
         # ── ДОСТАВКА: ровно одна отправка + receipt (tg_message_id) ───────
         delivered = await image_generation.deliver_artifact(
             ctx.bot, production,

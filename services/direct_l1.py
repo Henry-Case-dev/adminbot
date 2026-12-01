@@ -614,13 +614,23 @@ class L1Plan:
                      "creative": "creative_writing",
                      "historical_recall": "historical_recall",
                      }.get(act, "social_chat")
+        delivery_hint = (self.delivery_hint if self.delivery_hint in
+                         ("plain", "rich", "media") else "plain")
+        # LIVE 2.58.291 (photo + caption edit): an edit/generation capability
+        # is a media delivery by definition. If L1 left the hint plain, a
+        # successfully delivered image must still suppress the Writer's stale
+        # text answer (media_writer_needed is hint-driven). A failed media
+        # step still reaches the Writer through media_delivered(raw)=False.
+        if any(str(cap or "").strip().lower()
+               in ("image_edit", "image_generation")
+               for cap in (self.capabilities_needed or ())):
+            delivery_hint = "media"
         return _extent.ResponsePlan(
             task_kind=task_kind,
             extent=rp_extent,
             structure=self.structure if self.structure in
             _extent.STRUCTURES else "chat",
-            delivery_hint=self.delivery_hint if self.delivery_hint in
-            ("plain", "rich", "media") else "plain",
+            delivery_hint=delivery_hint,
             tool_policy=self.tool_policy if self.tool_policy in
             ("none", "auto") else "auto",
             comic_strategy=self.comic_strategy if self.comic_strategy in

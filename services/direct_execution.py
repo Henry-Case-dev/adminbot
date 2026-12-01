@@ -486,6 +486,20 @@ _QUERY_CAPS: dict[str, tuple[str, ...]] = {
 }
 
 
+class _DerivationLimitations(list):
+    """Human-readable limitations + machine-readable ``unsupported``.
+
+    ``unsupported`` — planned capabilities/tools without a derivation branch.
+    They are NOT silently dropped: :func:`run_simple_tools` turns each entry
+    into an explicit ``EvidenceSource`` (``status=unsupported``), so the
+    Writer and the trace see the honest reason instead of silence.
+    """
+
+    def __init__(self, *args, unsupported=()):
+        super().__init__(*args)
+        self.unsupported: list[dict] = list(unsupported)
+
+
 def _memory_step_years(query: str) -> tuple[int, ...]:
     """Годы периода запроса для шага `query_chat_memory` (0 LLM).
 
@@ -536,7 +550,7 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
     не подменяется сырым текстом хода.
     """
     steps: list[dict] = []
-    limitations: list[str] = []
+    limitations = _DerivationLimitations()
     try:
         active = {str(t or "").strip() for t in (announced or ())}
         q = str(query or "").strip()
@@ -565,6 +579,7 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
             if not cap or cap in caps:
                 continue
             caps.append(cap)
+        has_image_edit = any(cap == "image_edit" for cap in caps)
         for cap in caps:
             if not cap:
                 continue
@@ -589,11 +604,42 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                     f"{cap}: дет. запуск запрещён (side-effect) — не исполнено")
                 continue
             if cap == "media_download":
+                if has_image_edit:
+                    # Editing supersedes re-sending the source image: the
+                    # edit step already delivers exactly one image. Keeping
+                    # download_media would (a) fail for a photo because that
+                    # tool resolves only URL/native video-document sources and
+                    # (b) send a second image when it could resolve.
+                    logger.info("[direct-exec] media_download superseded by "
+                                "image_edit | chat=%s", getattr(ctx, "chat_id",
+                                                               None))
+                    continue
                 index += 1
                 steps.append({"step_id": f"media_{index}",
                               "tool": "download_media",
                               "arguments": {}, "depends_on": [],
                               "failure_policy": "optional"})
+                continue
+            if cap == "image_edit":
+                # LIVE 2.58.291 (test chat tg:17): L1 planned image_edit,
+                # capability gate ready, but simple_tools had no branch for
+                # image_edit/edit_image -> the edit never became a step and
+                # silently disappeared (no provider call, no artifact, no
+                # debit). The step dispatches the EXISTING edit_image tool
+                # through the same router/authorization/capability/artifact/
+                # delivery path as the tool loop; sources (reply/album/earlier
+                # bot media) are resolved by the tool from ctx with the same
+                # MediaRef logic. No second edit implementation.
+                prompt = q
+                if not prompt:
+                    limitations.append(
+                        f"{cap}: пустой запрос редактирования — не исполнено")
+                    continue
+                index += 1
+                steps.append({"step_id": f"edit_{index}",
+                              "tool": "edit_image",
+                              "arguments": {"prompt": prompt},
+                              "depends_on": [], "failure_policy": "optional"})
                 continue
             if cap == "transcription":
                 index += 1
@@ -684,7 +730,15 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 continue
             mapping = _QUERY_CAPS.get(cap)
             if not mapping:
-                limitations.append(f"{cap}: нет дет. деривации — не исполнено")
+                text = f"{cap}: нет дет. деривации — не исполнено"
+                limitations.append(text)
+                # Root-cause hardening: a planned capability without a
+                # derivation branch must not vanish. run_simple_tools turns
+                # this machine entry into an explicit EvidenceSource so the
+                # Writer and the trace see the limitation.
+                limitations.unsupported.append({
+                    "capability": cap, "tool": cap,
+                    "reason": "no_derivation", "message": text})
                 continue
             for tool in mapping:
                 if tool in active:
@@ -1019,7 +1073,12 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             announced=announced, addressee=addressee,
             required_caps=required_caps, search_query=search_query,
             search_forbidden=search_forbidden)
-        if not steps:
+        # Planned capabilities/tools without a derivation branch are returned
+        # as machine entries. They must not vanish: each becomes an explicit
+        # step result (EvidenceSource status=unsupported) even when there are
+        # no executable steps at all.
+        unsupported = tuple(getattr(limitations, "unsupported", ()) or ())
+        if not steps and not unsupported:
             for line in limitations:
                 logger.info("[direct-exec] simple skip | %s", line)
             return None
@@ -1029,7 +1088,15 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
         budget = ChainBudget(budgets_enabled=_limits.budgets_enabled)
         tool_results: list = []
         tool_trace: list = []
-        evidence_sources: list[EvidenceSource] = []
+        evidence_sources: list[EvidenceSource] = [
+            EvidenceSource(
+                tool=str(item.get("tool") or item.get("capability") or ""),
+                status="unsupported",
+                error_code=str(item.get("reason") or "no_derivation"),
+                content=str(item.get("message") or ""),
+                total_chars=len(str(item.get("message") or "")))
+            for item in unsupported
+        ]
         done: set[str] = set()
         pending = list(_topo_order(steps) if steps else [])
         wave = 0
@@ -1079,6 +1146,11 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
             # SMART-EXECUTION-RELIABILITY-01: наблюдаемая политика цепочки
             # (budgets ON/OFF + явные потолки), а не молчаливые числа.
             "limits": budget.as_meta(),
+            # Honest derivation limitations travel with the result: the trace
+            # and the Writer note can see why a planned capability produced no
+            # executable step (including no_derivation).
+            "limitations": list(limitations),
+            "unsupported": [dict(item) for item in unsupported],
         }
         context = "\n".join(s.content for s in evidence_sources if s.content)
         logger.info(
