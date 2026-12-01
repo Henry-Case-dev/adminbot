@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T15:12:00Z",
+  "updated": "2026-12-03T15:16:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -16083,7 +16083,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "EPIC-GRANT-01 (in progress) -> EPIC-DIRECTIVE-01 and EPIC-SHOP-01/EPIC-STARS-01 -> EPIC-MODERATION-01 / EPIC-AVATAR-01 -> sections 11-16 gap check and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ are paused in a safe state, not abandoned; no new epic.",
+    "next_slice": "2.58.293 assembly review -> deploy (grants v52 + source-reader + media readiness) -> live source-reader and photo checks. Then 2.58.294 with the approved shop money path (v53, strictly after v52) plus the shop backend/web UI slice. Then DIRECTIVE-01 (v54 only after v53) -> EPIC-MODERATION-01 / EPIC-AVATAR-01 -> sections 11-16 gap check and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ stay paused in a safe state; no new epic.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
