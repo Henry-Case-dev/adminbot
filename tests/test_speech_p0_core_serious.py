@@ -310,7 +310,7 @@ def test_l1_rule_routes_material_to_research_and_opinion_to_answer():
     P0-GOAL-MEDIA (25.11.2026): активные правила — редакция P0GM; правило 7
     дополнительно различает конечный результат и материал, ветка «разбор
     материала» сохранена."""
-    rules = cp._DIRECT_L1_PLANNER_RULES_P0GM
+    rules = cp._DIRECT_L1_PLANNER_RULES_SC12
     assert "Просьба оценить человека" not in rules
     assert "response_act=research" in rules
     assert "structure=answer" in rules

@@ -980,8 +980,8 @@ class TestMca23Migration:
         # RLR-03.3 (REMOVE-LEGACY-REPHRASING v2.0, 05.11.2026): L1-планер —
         # ревизия EVR5 (619290834387, поле preserve_source_facts); L2-канон
         # не менялся.
-        # P0T-REPLY-01 (28.11.2026): активные байты L1 — ревизия R4
-        # (64a80fb8c4ff); целевые байты отката на 2.58.113 не изменились.
+        # P0T-REPLY-01 (28.11.2026): прежние активные байты L1 — ревизия R4
+        # (SC0 64a80fb8c4ff); целевые байты отката на 2.58.113 не изменились.
         # LP-12-B (01.12.2026): активные байты L1 — ревизия SC12
         # (8e6536a6226d); L2 не менялся.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,

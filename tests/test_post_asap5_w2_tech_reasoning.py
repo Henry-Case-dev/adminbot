@@ -325,8 +325,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR2) == "09f3d533d173"
     # UNIFIED-REPLY UR-06/UR-03: слепок EVR3 = прежние активные байты
     # (ef61a9dd6798). P0-GOAL-MEDIA: ревизия P0GM (ce6931304b24); P0T-REPLY-01:
-    # активные байты R4 (64a80fb8c4ff), прежние активные — слепок EVR6
-    # (619290834387).
+    # прежние активные байты R4 (SC0, 64a80fb8c4ff), текущие — SC12
+    # (8e6536a6226d); слепок EVR6 — 619290834387.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR3) == "ef61a9dd6798"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR6) == "619290834387"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"

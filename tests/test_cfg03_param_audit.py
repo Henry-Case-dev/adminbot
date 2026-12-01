@@ -532,7 +532,7 @@ class TestPins:
         # VMQ-MEM-TIME (10.11.2026): +5 ключей limits.graph_hist_* /
         # limits.graph_mmr_fetch_k_historical → 643.
         # SELF-DIAG-01 D4-B: +1 flags.self_diag_repo_origin → 644.
-        assert len(tsv) - 1 == 668
+        assert len(tsv) - 1 == 676
         screen_keys = set()
         for line in (ROOT / "plans/docs/screen-map-round1025.md").read_text(
                 encoding="utf-8").splitlines():

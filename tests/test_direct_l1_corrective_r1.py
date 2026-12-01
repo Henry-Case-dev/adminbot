@@ -144,8 +144,12 @@ def test_l1_rules_positive_criteria_present():
         + cp._DIRECT_L1_FINAL_GOAL_P0GM
         + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM)
     assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm_canon
-    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == p0gm_canon.replace(
+    assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm_canon.replace(
         cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+        cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+            cp._DIRECT_L1_PLANNER_RULES_P0GM,
+            cp._DIRECT_L1_PLANNER_RULES_SC12)
     assert '"action": "reply|react|silent"' in new_canon
 
 

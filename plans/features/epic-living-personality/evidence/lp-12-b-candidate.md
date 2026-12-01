@@ -68,9 +68,13 @@ evidence-коммит, без push/deploy.
   test_prompt_migrations.py test_soul1_capability_registry.py
   test_ur_search_first.py test_lp11c_topic_consumers.py` — **169 passed**
   (включая новый LP-12-B файл). Прогон всех изменённых test-файлов:
-  **66 failed / 2237+ passed**; на базе `307ec2535` тот же набор даёт
-  **113 failed** — новых падений **0**, 47 предсуществующих закрыто
-  механическим обновлением устаревших счётчиков.
+  **65 failed / 2260 passed**; на базе `307ec2535` тот же набор (без нового
+  файла) даёт **113 failed** — новых падений **0**, 48 предсуществующих
+  закрыто механическим обновлением устаревших счётчиков. После corrective
+  F1 отдельно проверены 47 prompt/registry-файлов: candidate **26 failed**
+  против base **37 failed**, новых **0**, закрыто **11**; все 23 ранее новых
+  теста проходят `23 passed`; два webapp-файла — `2 passed` для исправленных
+  count-пинов.
 
 ## Команды и результаты
 
@@ -116,3 +120,30 @@ git diff --check                                                          # EXIT
    `board+thread+num`.
 5. Live-проба 2ch не запускалась (A8 optional); production-деплой и
    effective-state проверяет DevOps после ревью.
+
+## Corrective F1 (review r1, commit 99af7022)
+
+Продуктовый кандидат не менялся: `e77f9b23b` остаётся tip продукта; правки
+только в 18 test-файлах. Обновлены все 23 stale-пина вне 71-файлового набора:
+активный SHA канона `8e6536a6226d`, `FACTORY_SET_SHA256_12 = 25c48d093c8e`,
+метка `l1-planner-social-selection`, композиции/rollback через
+`PREV_DIRECT_L1_PLANNER_SC0` и `_DIRECT_L1_PLANNER_RULES_SC12`, registry
+`676/123/121`, `flags: 111`, secret rows `48`, meta `676/411/275`.
+Тесты не ослаблены: проверки по-прежнему сравнивают точные байты/счётчики;
+исторический fixture `round1025` (`668/267`) не переписывался.
+
+Проверки corrective:
+```
+pytest -q <23 ранее новых test-id>                       # 23 passed
+pytest -q <47 prompt/registry файлов>                    # 26 failed, base 37, new 0
+pytest -q <71 изменённый test-файл>                      # 65 failed, base 113, new 0, closed 48
+pytest -q <A9 + LP-12-B>                                 # 169 passed
+python tools/gen_param_registry_round1025.py --check     # CHECK OK, EXIT 0
+python -m compileall -q services tests                   # EXIT 0
+git diff --check                                         # EXIT 0
+```
+Целевой grep по `l1-planner-delivery-scope`, `1c03efc3e98b`, active
+`64a80fb8c4ff`-пинам, `count(..._RULES_P0GM)`, `674/122/flags:109`,
+`secret_rows==46`, `"668" in meta` — **0 совпадений**; оставшиеся `64a80…`
+относятся только к легитимному слепку `PREV_DIRECT_L1_PLANNER_SC0`.
+

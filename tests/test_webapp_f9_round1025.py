@@ -160,10 +160,12 @@ class TestInvariants:
     def test_catalog_delta_zero(self):
         from services import param_catalog as pc
         # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY/GROUPS(+1)/_TAB_BY_GROUP(+1)
-        # for the explicit Service primary/reserve pair → 674/122/120/23/477.
-        assert len(pc.REGISTRY) == 674
-        assert len(pc.GROUPS) == 122
-        assert len(pc._TAB_BY_GROUP) == 120
+        # for the explicit Service primary/reserve pair → 674/122/120/23/477;
+        # LP-12-B: +2 flags / +1 group (flags_social_sources) →
+        # 676/123/121/23/477.
+        assert len(pc.REGISTRY) == 676
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
         assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
 

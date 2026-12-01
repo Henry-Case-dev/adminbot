@@ -555,7 +555,8 @@ class TestGroups8424:
         # ASAP 7 (F3, §3.2): +2 — flags_intent (mod_initiative),
         # limits_intent (mod_initiative) → GROUPS 115.
         # EVOL-031 (30.10.2026): −2 группы (smart_cache flags/limits) → 119.
-        assert len(GROUPS) == 122
+        # LP-12-B: +1 группа flags_social_sources → 123.
+        assert len(GROUPS) == 123
         categories_in_groups = {g.category for g in GROUPS}
         assert categories_in_groups == set(CATEGORIES)
 
@@ -727,9 +728,10 @@ class TestGroups8424:
         # +6 memory (random.ibm.* лимиты) → keys 38, memory 68.
         # FCT-303 (28.11.2026, FC-TRUST-01 S3): +9 PG-only limits
         # (limits.factcheck_* ресурсного контракта retrieval; группа
-        # limits_factcheck in-place) → limits 278, итого 668.
+        # limits_factcheck in-place) → limits 278; LP-12-B +2 flags →
+        # flags 111, итого 650.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 278, "flags": 109, "reactions": 39,
+                          "limits": 278, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 
