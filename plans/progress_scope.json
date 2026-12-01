@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T17:05:00Z",
+  "updated": "2026-12-03T17:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9518,7 +9518,13 @@
       "review_result": "Independent RED/GREEN on the base (5 failed exactly on the defect) and the candidate (5 passed). Stale snapshot now returns ready; a genuinely unanalyzed or in-progress asset still waits; a foreign chat with the same hash is not ready; a failed hash binding forces a real VLM call with its own row; deferral close is CAS and idempotent; the TTL sweep does not fight it. Regression sets identical to the base (213/208, 241/8, 291/39, 288, 162/17 with the same pre-existing names). Scope only mca_vision.py, media_readiness.py, direct_chat_service.py and tests; direct_capabilities.py untouched.",
       "nonblocking": "TEST-1: no committed tests for hash_bound=False and the _handle_turn -> _close_turn_deferral wiring (probed only). RISK-1 pre-existing: the sweep can resume while a long planner is still running, so two answers remain possible; the fix does not create that race and narrows it. OBS-1: no automatic follow-up after a pending answer, by contract.",
       "execution_state": "approved_waiting_release",
-      "live_check_plan": "photo with already-analyzed bytes in «Тестовая»: log must show analysis=ready without pending/vision_queued or final_deferred; task_jobs vision.pending_intent terminal after the answer; one answer only after 10+ minutes; separately record L1_PLAN latency vs end-to-end so the fix is not credited with planner delay; unique photo control shows exactly one intent."
+      "live_check_plan": "photo with already-analyzed bytes in «Тестовая»: log must show analysis=ready without pending/vision_queued or final_deferred; task_jobs vision.pending_intent terminal after the answer; one answer only after 10+ minutes; separately record L1_PLAN latency vs end-to-end so the fix is not credited with planner delay; unique photo control shows exactly one intent.",
+      "live_proof": {
+        "when": "2026-12-01 ~22:10 UTC on production 2.58.293 (test chat -1005778012842)",
+        "input": "the same image bytes as tg 23 (content_hash 996410c5…) with the caption «Бот, что на этом изображении? Опиши коротко.»",
+        "reply": "same minute (10:10): «Опять он. Красный круг по центру белого фона, формат квадратный, края мягкие — похоже на цифровую графику или заглушку…» — a vision-grounded description instead of the previous ~6 minute deferral",
+        "status": "live behaviour confirms the fix; journal facts (analysis=ready, no pending_intent left, one reply, L1 latency) pending from DevOps"
+      }
     }
   ],
   "owner_inputs": [
