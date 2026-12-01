@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T19:35:00Z",
+  "updated": "2026-12-03T19:48:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9243,12 +9243,12 @@
       "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
       "reviewer_assignment": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
-      "review_state": "approved_for_release_preparation",
-      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_state": "needs_fixes",
+      "review_verdict": "NEEDS_FIXES",
       "review_candidate": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
-      "review_artifact": "plans/reports/source-reader-turn-resolution-review-r1.md",
-      "review_commit": "d82705ea5",
-      "review_result": "Independent reproduction: base resolve_capabilities with a duplicated source_code yields one false tool_not_active and a \"tool is broken\" Writer note; candidate yields none. Strictness kept: a genuinely absent tool still produces exactly one rejection and no call; a disabled env gate cannot be revived by a stale announcement. 9 new tests (8 failed / 1 passed on base), 19-file 3 failed / 650 passed and 40-file 11 failed / 989 passed with identical failure names on base. Caveat accepted: if adaptive is disabled the turn gives a truthful no_derivation limitation instead of a false rejection; the live check must not treat \"no call\" as \"fix failed\".",
+      "review_artifact": "plans/reports/source-reader-repo-resolution-review-r1.md",
+      "review_commit": "016e2e1c2",
+      "review_result": "Live failure reproduced on the base (target=self with a non-canonical name produced source_missing and one network call). On the candidate every own-repo form (adminbot, service name, owner/name, services/x.py, URLs with and without path, loose owner/name when target=self) resolves to provider=local_snapshot with 0 network calls, a real commit and a real snippet; unknown external repos are typed and not rewritten; the canonical retry is at most one, inline, and not triggered by URLs; path safety holds (.env/private.key/absolute/traversal -> path_denied); stale manifest yields manifest_stale=true, deployed_sha=null, verification=verified_running, deployed_matches_checkout=null while a fresh foreign SHA still yields sha_conflict. 16 new tests (12 failed / 4 passed on base), 143 deploy-identity/source-reader, 474/2 diagnostics, 614/7 direct with identical names on base. Blocking F1: the tool note claims the deployed SHA matches the checkout in the stale case while deployed_sha is empty and manifest_stale is absent from the payload.",
       "live_after_293": {
         "run": "e32c3e9f649d44bfb442ba0ce8818187, tg 27 -> reply tg 28 (mca_bot_outputs 2166) at 22:03:03-22:05:37 UTC",
         "capability_fix": "L1_PLAN capabilities=source_code tools=read_source_code, latency 7880 ms; ZERO L1_CAPABILITY_REJECTED lines; read_source_attempted status=read and TOOL_CALL_START read_source_code — the 2.58.292 fix works",
@@ -9257,7 +9257,11 @@
         "identity_drift": "resolve_self_repo_identity gives deployed_sha 9923cc41 from a stale .deploy/release.json (2.58.275), so deployed_matches_checkout=False and verification=running_unverified despite the checkout being the deployed 12ad31816",
         "fix": "in progress at ses_dcc544be1ffe1lqwmwAr73irRn from 12ad31816: canonical self-identity normalization (bare name/URL/path/service), local provider with 0 network calls, typed honest failure for a genuinely unknown external repo, and verification based on live facts instead of the stale manifest"
       },
-      "procedural_note": "the builder attempted one SSH to production and received Permission denied; it did not retry, consistent with the fail2ban rule, but production access belongs to DevOps only"
+      "procedural_note": "the builder attempted one SSH to production and received Permission denied; it did not retry, consistent with the fail2ban rule, but production access belongs to DevOps only",
+      "corrective": {
+        "session": "ses_dcc20a7e3ffe8mQs3EOsRmkHcI",
+        "scope": "truthful note and manifest_stale in the payload when the SHA is unknown, N5 diagnostic honesty, stale-note assertion"
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
