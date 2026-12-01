@@ -1623,38 +1623,69 @@ async def _settle_attempted(db, *, store, plan: dict, reservation: dict,
                          reason_code=REASON_RECEIPT_MISSING)
         return "receipt_missing"
     if status == JOB_FAILED:
-        _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="failed",
-                         reason_code=REASON_ARTIFACT_MISSING)
-        return "failed"
+        row = plan.get("row") or {}
+        prior = str(row.get("reason_code") or row.get("error_code") or "")
+        if REASON_ARTIFACT_MISSING in (
+                str(row.get("reason_code") or ""),
+                str(row.get("error_code") or "")):
+            # Настоящий терминал «байтов нет»: `_deliver_once` уже закрыл
+            # резерв с delivery_failed — второй записи нет, причина честная.
+            _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                             outcome="failed",
+                             reason_code=REASON_ARTIFACT_MISSING)
+            return "failed"
+        # F1 (review AR-C4 r1): production-reaper (`mca_watchdog` →
+        # `takeover_stale`) завершает ЗАХВАЧЕННУЮ попытку как
+        # `failed/attempts_exhausted`. Для медиа-доставки это НЕ «результат
+        # пропал», а НЕИЗВЕСТНЫЙ исход отправки: резерв закрывается ровно
+        # одним commit(delivery_failed=True), строка получает честный
+        # `interrupted/delivery_unknown`. Слепого повтора и повторной
+        # генерации нет; ложный `artifact_missing` не эмитится.
+        if prior:
+            logger.info("[ar-c4] reaper terminal on media delivery | "
+                        "asset=%s | prior=%s", asset_id, prior)
+        return await _settle_unknown_outcome(
+            store=store, plan=plan, reservation=reservation,
+            asset_id=asset_id, chat_id=chat_id, pg=pg)
     if status == JOB_RUNNING:
         # Попытку держит ЖИВОЙ доставщик (heartbeat свежий — иначе строка уже
         # снята takeover'ом): сверка не вмешивается в чужую работу.
         _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="skipped",
                          reason_code="attempt_in_progress")
         return "skipped"
+    return await _settle_unknown_outcome(
+        store=store, plan=plan, reservation=reservation, asset_id=asset_id,
+        chat_id=chat_id, pg=pg)
+
+
+async def _settle_unknown_outcome(*, store, plan: dict, reservation: dict,
+                                  asset_id: str, chat_id: int, pg,
+                                  reason: str = DELIVERY_UNKNOWN_REASON) -> str:
+    """Неизвестный исход доставки: без отправки, один честный терминал.
+
+    Деньги: открытый резерв закрывается ровно одним
+    `commit(delivery_failed=True)`; уже закрытый `committed` без
+    `delivery_failed` означает подтверждённую отправку с потерянной
+    ledger-строкой → `receipt_missing`. Повторной отправки и платного вызова
+    здесь нет ни на одном пути; `delivery_unknown` пишется и в `reason_code`,
+    и в `error_code` — существующий guard F-S5A-01/F-S5B-01 запрещает
+    resume/retry/re-arm такой строки."""
     reservation_status = str(reservation.get("status") or "")
     delivery_failed = bool(reservation.get("delivery_failed"))
-    if reservation_status == "committed" and not delivery_failed:
-        # Отправка подтверждена штатным commit, ledger-строка потеряна:
-        # второй отправки нет — это ровно одно сообщение и одно списание.
-        await store.finish(
-            str(plan.get("job_id") or ""), status=JOB_INTERRUPTED,
-            reason_code=REASON_RECEIPT_MISSING, result_ref=f"artifact:{asset_id}",
-            recovery=True)
-        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
-                         outcome="skipped",
-                         reason_code=REASON_RECEIPT_MISSING)
-        return "receipt_missing"
-    # Исход попытки неизвестен: слепого повтора нет, платный вызов не нужен.
     await _close_reservation(pg, str(reservation.get("reservation_key") or ""),
                              delivery_failed=True)
+    receipt_missing = (reservation_status == "committed"
+                       and not delivery_failed)
+    code = (REASON_RECEIPT_MISSING if receipt_missing
+            else str(reason or DELIVERY_UNKNOWN_REASON))
     await store.finish(
         str(plan.get("job_id") or ""), status=JOB_INTERRUPTED,
-        reason_code=DELIVERY_UNKNOWN_REASON,
+        reason_code=code,
+        error_code=(None if receipt_missing else code),
         result_ref=f"artifact:{asset_id}", recovery=True)
     _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="skipped",
-                     reason_code=DELIVERY_UNKNOWN_REASON)
-    return "delivery_unknown"
+                     reason_code=code)
+    return "receipt_missing" if receipt_missing else "delivery_unknown"
 
 
 async def _deliver_once(db, *, store, job_id: str, token: int, asset_id: str,

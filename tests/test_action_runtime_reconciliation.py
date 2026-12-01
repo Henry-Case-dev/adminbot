@@ -810,6 +810,80 @@ async def test_watchdog_media_reconciliation_without_bot_is_inert(
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 13) F1 (review r1): production-reaper (takeover_stale) → unknown outcome
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+@pytest.mark.asyncio
+async def test_reaper_terminal_unknown_outcome_is_delivery_unknown(
+        tmp_path, pg_env, monkeypatch):
+    """Захваченная попытка → репер `failed/attempts_exhausted` → unknown.
+
+    Производственный путь: `mca_watchdog.sweep` → `takeover_stale`. Исход
+    отправки НЕИЗВЕСТЕН: резерв закрывается одним commit(delivery_failed=True),
+    строка получает `interrupted/delivery_unknown`, ложного `artifact_missing`
+    нет, слепого повтора/платного вызова нет."""
+    pg, state, _limits = pg_env
+    db = await _db(tmp_path)
+    provider = _fake_generate(monkeypatch)
+    artifact, idem_key = await _seed_produced(db, pg)
+    await _age_produced(db, state, idem_key)
+    store = ts.TaskJobStore(db)
+    plan = await ts.plan_media_delivery(
+        db, asset_id=artifact.asset_id, chat_id=CHAT, idem_key=idem_key)
+    assert plan["claimed"] is True
+    # Процесс «завис» внутри отправки: attempt=1/1, heartbeat протух.
+    await db.write_transaction(
+        lambda conn: conn.execute(
+            "UPDATE task_jobs SET heartbeat_at = ? WHERE job_id = ?",
+            (int(time.time()) - 3600, plan["job_id"])), op_name="simulate_hang")
+
+    from services import mca_vision
+    from services import mca_watchdog
+    from services import media_readiness
+    monkeypatch.setattr(media_readiness, "_RESUME_HANDLER", None)
+    bot = _FakeBot()
+    worker = mca_vision.VisionMediaWorker(db, bot)
+    worker._store = store
+    # 1) Штатная уборка ДО репера: живую (running) попытку не трогает.
+    await worker._maintenance_sweep()
+    assert bot.calls == []
+
+    # 2) Production-reaper: существующий watchdog, без recover_stale-подмены.
+    result = await mca_watchdog.sweep(
+        db, store, detect_progress_stall=False, track_incidents=False)
+    assert plan["job_id"] in result["takeover"]["failed"]
+    row = await store.get(plan["job_id"])
+    assert row["status"] == ts.JOB_FAILED
+    assert row["reason_code"] == "attempts_exhausted"
+
+    # 3) Следующий проход сверки: честный unknown, без отправки.
+    commits = await _commit_counter(monkeypatch)
+    worker._maint_at = 0.0
+    await worker._maintenance_sweep()
+    assert bot.calls == []                       # слепого повтора нет
+    assert provider["n"] == 0                    # перегенерации нет
+    assert [c["delivery_failed"] for c in commits] == [True]   # ровно один
+    assert state.res[idem_key]["status"] == "committed"
+    assert state.res[idem_key]["delivery_failed"] is True
+    row = await store.get(plan["job_id"])
+    assert row["status"] == ts.JOB_INTERRUPTED
+    assert row["reason_code"] == ts.DELIVERY_UNKNOWN_REASON
+    assert row["error_code"] == ts.DELIVERY_UNKNOWN_REASON
+    assert ts.has_delivery_unknown(row) is True
+    assert ts.REASON_ARTIFACT_MISSING not in (
+        str(row["reason_code"]), str(row["error_code"]))
+    assert not await _receipts(db, CHAT, f"artifact:{artifact.asset_id}")
+
+    # 4) Повторный проход: ни второй отправки, ни второго списания.
+    worker._maint_at = 0.0
+    await worker._maintenance_sweep()
+    assert bot.calls == [] and len(commits) == 1
+    assert (await store.get(plan["job_id"]))["reason_code"] \
+        == ts.DELIVERY_UNKNOWN_REASON
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # 11) Провайдер не вызывается ни на одном пути сверки (0 платных вызовов)
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -817,19 +891,40 @@ async def test_watchdog_media_reconciliation_without_bot_is_inert(
 @pytest.mark.asyncio
 async def test_reconciliation_never_calls_provider(tmp_path, pg_env,
                                                   monkeypatch):
-    pg, _state, _limits = pg_env
+    pg, state, _limits = pg_env
     db = await _db(tmp_path)
     provider = _fake_generate(monkeypatch)
-    artifact, _idem_key = await _seed_produced(db, pg)
+    artifact, idem_key = await _seed_produced(db, pg)
     sends: list[dict] = []
     await ts.reconcile_media_deliveries(
         db, bot=object(), pg=pg, now=_now(), send=_sender(sends))
-    # Артефакт, которого нет на диске: доставки нет, но и генерации нет.
-    ghost = ig.make_artifact(CHAT, b"\x89PNG\r\n\x1a\nGHOST", run_id="ghost",
-                             action_id="generate")
-    await ig.persist_artifact(db, ghost)
-    ghost_file = ig.artifact_dir() / ghost.filename
-    ghost_file.unlink()
+    assert len(sends) == 1
+    # Отодвинуть уже закрытую пару, чтобы следующая связка была однозначной.
+    await _age_produced(db, state, idem_key, seconds=3600)
+    # Артефакт с потерянными байтами (файл удалён): честный `artifact_missing`,
+    # без доставки и без платного вызова.
+    lost, lost_key = await _seed_produced(
+        db, pg, message_id=502, content=b"\x89PNG\r\n\x1a\nLOST")
+    (ig.artifact_dir() / lost.filename).unlink()
+    commits = await _commit_counter(monkeypatch)
     await ts.reconcile_media_deliveries(
         db, bot=object(), pg=pg, now=_now(), send=_sender(sends))
-    assert provider["n"] == 0
+    assert provider["n"] == 0                    # провайдер не вызывался
+    store = ts.TaskJobStore(db)
+    lost_job = await store.by_coalesce_key(
+        ts.media_delivery_key(lost.asset_id))
+    assert lost_job["status"] == ts.JOB_FAILED
+    assert lost_job["reason_code"] == ts.REASON_ARTIFACT_MISSING
+    assert state.res[lost_key]["status"] == "committed"
+    assert state.res[lost_key]["delivery_failed"] is True
+    assert [c["delivery_failed"] for c in commits] == [True]
+    # Настоящий «байтов нет» остаётся `failed/artifact_missing` (F1-ветка не
+    # подменяет его на delivery_unknown) и не повторяется.
+    await ts.reconcile_media_deliveries(
+        db, bot=object(), pg=pg, now=_now() + 1, send=_sender(sends))
+    lost_job = await store.by_coalesce_key(
+        ts.media_delivery_key(lost.asset_id))
+    assert lost_job["status"] == ts.JOB_FAILED
+    assert lost_job["reason_code"] == ts.REASON_ARTIFACT_MISSING
+    assert len(commits) == 1
+    assert len(sends) == 1
