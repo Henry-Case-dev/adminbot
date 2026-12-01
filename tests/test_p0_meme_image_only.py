@@ -322,8 +322,14 @@ def _fake_generator(bot, *, ok=True, reason="ok"):
 @pytest.mark.asyncio
 async def test_b_explicit_request_success_sends_only_the_image(monkeypatch):
     """(b) Явный запрос «Бот, нарисуй мем …»: ровно ОДИН исходящий вызов —
-    фото; ни одного текстового сообщения после него, ни подписи под фото."""
-    from tests.test_direct_chat import _bot, _make_service, _message, _user
+    фото; ни одного текстового сообщения после него, ни подписи под фото.
+
+    AR-C5 (COMP-05, владелец 01.12.2026): одиночность сообщения обеспечивает
+    САМА МОДЕЛЬ — блок `<image_result>` говорит, что картинка отправлена, и
+    просит пустой ответ, если просьба исчерпана. Фреймворк непустой ответ не
+    глушит, поэтому здесь модель отвечает пустой строкой."""
+    from tests.test_direct_chat import (
+        FakeLLM, _bot, _make_service, _message, _user)
 
     hot = _patch_image_env(monkeypatch)
     bot = _bot()
@@ -343,7 +349,7 @@ async def test_b_explicit_request_success_sends_only_the_image(monkeypatch):
     monkeypatch.setattr(
         "services.image_generation.generate_and_send",
         _fake_generator(bot))
-    service = _make_service(tool_router=MagicMock())
+    service = _make_service(llm=FakeLLM(text=""), tool_router=MagicMock())
     user = _user()
     try:
         await service.handle(
@@ -467,6 +473,10 @@ async def test_f1_image_answered_turn_creates_no_follow_up_intent(
     не создаёт durable follow_up (иначе через 15 мин ушло бы ВТОРОЕ, уже
     текстовое сообщение по отвеченному запросу).
 
+    AR-C5 (COMP-05): модель по инструкции блока `<image_result>` отвечает
+    пустой строкой — картинка и есть ответ; фреймворк ход не глушит, а
+    фиксирует его отвеченным.
+
     Мутация: снять пометку хода в `finally` `_handle_turn`
     (`if self._image_delivered_this_turn(...): self._mark_turn_text_replied`)
     — на реальной БД появляется intent `origin=unanswered_question` для
@@ -482,7 +492,7 @@ async def test_f1_image_answered_turn_creates_no_follow_up_intent(
     bot, calls = _counting_bot()
     monkeypatch.setattr("services.image_generation.generate_and_send",
                         _fake_generator(bot))
-    service = DirectChatService(FakeMemory(), db, FakeLLM(text="внутренний текст"),
+    service = DirectChatService(FakeMemory(), db, FakeLLM(text=""),
                                 AliasResolver("{}"), bot_id=12345,
                                 tool_router=MagicMock())
     user = _user()
@@ -550,9 +560,12 @@ async def test_f3_breaker_closes_after_image_only_turn(monkeypatch):
     breaker залипает в HALF_OPEN и `allow_request()` отказывает ВСЕМ чатам до
     перезапуска процесса.
 
-    Мутация: убрать `self._breaker.on_success()` из подавляющей ветки —
-    состояние остаётся HALF_OPEN, а следующий ход получает аварийную фразу
-    вместо обычного ответа."""
+    AR-C5 (COMP-05): модель молчит по инструкции блока (пустой ответ), и
+    сброс CB живёт в ветке «доставленный артефакт = ответ».
+
+    Мутация: убрать `self._breaker.on_success()` из ветки доставленного
+    артефакта — состояние остаётся HALF_OPEN, а следующий ход получает
+    аварийную фразу вместо обычного ответа."""
     from services.llm_circuit_breaker import (
         STATE_CLOSED, STATE_OPEN, LLMCircuitBreaker)
     from tests.test_direct_chat import FakeLLM, _message, _make_service, _user
@@ -565,7 +578,8 @@ async def test_f3_breaker_closes_after_image_only_turn(monkeypatch):
     bot, calls = _counting_bot()
     monkeypatch.setattr("services.image_generation.generate_and_send",
                         _fake_generator(bot))
-    service = _make_service(llm=FakeLLM(text="Нормальный ответ"),
+    llm = FakeLLM(text="")
+    service = _make_service(llm=llm,
                             tool_router=MagicMock(), breaker=breaker)
     user = _user()
     try:
@@ -580,6 +594,7 @@ async def test_f3_breaker_closes_after_image_only_turn(monkeypatch):
 
         # следующий обычный ход обслуживается, а не блокируется breaker'ом
         calls.clear()
+        llm.text = "Нормальный ответ"
         await service.handle(bot, _message(text="как дела?", message_id=35,
                                            user=user), user)
         assert calls == ["text"], calls

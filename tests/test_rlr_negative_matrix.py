@@ -511,17 +511,21 @@ async def test_owner_no_quotes_no_emoji_exactly_one_mechanical_pass(
 
 
 # ════════════════════════════════════════════════════════════════════════════
-# (ж) R-08.19 — отправленная картинка: второго текста от Writer'а нет
+# (ж) R-08.19 — отправленная картинка + молчание модели = одно сообщение
 # ════════════════════════════════════════════════════════════════════════════
 
 @pytest.mark.asyncio
-async def test_tool_delivered_media_suppresses_second_text(tmp_path,
-                                                           monkeypatch):
-    """(ж) Картинка доставлена инструментом → ровно одно исходящее сообщение.
+async def test_image_only_turn_with_model_silence_sends_one_message(
+        tmp_path, monkeypatch):
+    """(ж) Картинка доставлена, модель по инструкции блока `<image_result>`
+    молчит → ровно одно исходящее сообщение.
+
+    AR-C5 (COMP-05): одиночность сообщения — решение МОДЕЛИ (пустой ответ),
+    а не подавление непустого текста фреймворком.
 
     Подменяется ТОЛЬКО провайдер генерации (`_fake_generator`), отправку фото
-    делает реальный `telegram_send.send_photo`; подавление текста — реальная
-    ветка `handle`. Идемпотентность (`record/send`) проверяется durable-
+    делает реальный `telegram_send.send_photo`; решение о молчании приходит
+    из L2-ответа. Идемпотентность (`record/send`) проверяется durable-
     маркером: повторная доставка того же update не даёт второго фото/текста.
     """
     from services.direct_chat_service import DirectChatService as _DCS
@@ -548,8 +552,7 @@ async def test_tool_delivered_media_suppresses_second_text(tmp_path,
     monkeypatch.setattr("services.image_generation.generate_and_send",
                         _fake_generator(bot))
 
-    llm = StepLLM(l1=_plan_json(), l2="ВНУТРЕННИЙ ТЕКСТ WRITER'А",
-                  single="ВНУТРЕННИЙ ТЕКСТ WRITER'А")
+    llm = StepLLM(l1=_plan_json(), l2="", single="")
     # Реальные пре-гейты (как в проде): не подменяем их, иначе изображение
     # никогда не запрашивается и тест доказывал бы пустоту.
     svc = _make_service(llm=llm, cache=cache, tool_router=MagicMock())
@@ -575,6 +578,10 @@ async def test_tool_delivered_media_suppresses_second_text(tmp_path,
 
         # Калибровка: обычный текстовый ход ТЕМ ЖЕ ботом всё равно отвечает
         # текстом — значит «ни одного текста» выше не артефакт наблюдения.
+        # (Модель этого хода молчит только по инструкции картинки; вне её
+        # непустой ответ доставляется как обычно — AR-C5 COMP-05.)
+        llm.l2_text = "обычный ответ"
+        llm.single_text = "обычный ответ"
         await svc.handle(bot, _message(text="как дела?", message_id=1102,
                                        chat_id=-1009911), user)
         assert [k for k, _ in calls] == ["photo", "text"], calls

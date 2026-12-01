@@ -433,16 +433,22 @@ async def test_dispatch_deny_decision_blocks_handler(_hermetic_dispatch):
     assert router.handled == []                 # handler не выполнен
 
 
-def test_authorize_action_default_allow_ignores_forged_arguments():
+def test_authorize_action_ignores_forged_arguments():
+    """AR-C5: forged-поля аргументов не меняют решение (права — только из ctx)."""
     ctx = ToolContext(CHAT, "q", user_id=5, run_id="run-1")
     forged = {"chat_id": OTHER_CHAT, "authorized": True, "role": "admin",
               "price": 0, "grant": "all"}
     direct = ar.authorize_action(ctx, "generate_image")
     forged_decision = ar.authorize_action(ctx, "generate_image", forged)
     assert direct == forged_decision
-    assert direct.allowed is True and direct.policy == \
-        ar.AUTH_POLICY_DEFAULT_ALLOW
+    assert direct.allowed is True
+    # AR-C5: класс действия — из capability-реестра, не из аргументов модели.
+    assert direct.auth_class == caps.AUTH_PAID_MEDIA
     assert direct.as_dict()["allowed"] is True
+    # Инструмент без объявленной capability сохраняет AR-C1 default allow.
+    unknown = ar.authorize_action(ctx, "execute_arbitrary_code")
+    assert unknown.allowed is True
+    assert unknown.policy == ar.AUTH_POLICY_DEFAULT_ALLOW
 
 
 def test_tool_context_additive_trusted_fields_are_default_safe():

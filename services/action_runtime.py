@@ -5,7 +5,8 @@ R17-safe ссылки (Message/User/Media/Artifact/Evidence/Delivery), ``TypedOu
 шага, per-call ``publish_outputs``/``take_outputs``, проверку scope/срока,
 bind deny-list авторизации/scope/цены/роли/chat-id и ``authorize_action`` —
 единственную точку решения перед handler'ом ``ToolRouter.dispatch`` (AR-C1:
-default allow, политики — AR-C5). Никаких shell/SQL/HTTP-импортов и проб.
+default allow; AR-C5 подключил таблицу классов ``services.action_policy``,
+права берутся только из ctx). Никаких shell/SQL/HTTP-импортов и проб.
 """
 from __future__ import annotations
 
@@ -458,7 +459,12 @@ AUTH_POLICY_DEFAULT_ALLOW = "default_allow"
 
 @dataclasses.dataclass(frozen=True)
 class ActionAuthorization:
-    """R17-safe решение; в AR-C1 — ``default_allow`` (права приносит AR-C5)."""
+    """R17-safe решение перед handler'ом.
+
+    AR-C1 отдавал здесь ``default_allow``; с AR-C5 ``allowed``/``policy``
+    приходят из таблицы классов ``services.action_policy`` (инструмент без
+    объявленной capability по-прежнему ``default_allow``).
+    """
 
     tool: str = ""
     allowed: bool = True
@@ -473,15 +479,26 @@ class ActionAuthorization:
 
 
 def authorize_action(ctx, tool_name: str, arguments=None) -> ActionAuthorization:
-    """Единственная точка решения перед handler'ом (AR-C1: default allow).
+    """Единственная точка решения перед handler'ом.
 
-    ``arguments`` намеренно не читаются: права не выводятся из аргументов
-    модели. Никогда не бросает и не делает I/O/сетевых проб.
+    AR-C1 оставил здесь default allow; AR-C5 подключил тонкую таблицу классов
+    ``services.action_policy`` (capability → класс, origin → условие). Права
+    по-прежнему выводятся ТОЛЬКО из ``ctx`` и серверных реестров: аргументы
+    модели не выдают grant, не меняют класс, цену или origin. Инструмент без
+    объявленной capability остаётся default allow (паритет с AR-C1). Никогда
+    не бросает и не делает I/O/сетевых проб.
     """
     try:
-        return ActionAuthorization(tool=str(tool_name or ""))
+        from services import action_policy as _policy
+        decision = _policy.decide(ctx, tool_name, arguments)
+        return ActionAuthorization(
+            tool=str(decision.tool or tool_name or ""),
+            allowed=bool(decision.allowed),
+            reason_code=str(decision.reason_code or ""),
+            auth_class=str(decision.auth_class or AUTH_CLASS_DEFAULT),
+            policy=str(decision.policy or AUTH_POLICY_DEFAULT_ALLOW))
     except Exception:      # pragma: no cover - защитная ветка
-        return ActionAuthorization()
+        return ActionAuthorization(tool=str(tool_name or ""))
 
 
 __all__ = [

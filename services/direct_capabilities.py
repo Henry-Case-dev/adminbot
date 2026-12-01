@@ -572,6 +572,60 @@ def emit_capability_rejected(capability, reason, *, chat_id=None,
         pass
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# AR-C5 (§7; COMP-05/18/19/20): ОДИН обобщённый маппинг capability ⇄ tool и
+# декларативный инвентарь ветвей. Состав хода (COMP-05) здесь НЕ решается:
+# «картинка + ещё задача» определяется смыслом запроса моделью, а не
+# лексическим инвентарём шагов.
+# ═══════════════════════════════════════════════════════════════════════════
+
+#: Обобщённый ОБРАТНЫЙ маппинг tool → capability, построенный из
+#: ``CAPABILITY_TOOLS`` (второго реестра нет). Нужен границе полномочий:
+#: класс действия известен по capability, а dispatch получает имя инструмента.
+TOOL_CAPABILITY: dict[str, str] = {
+    tool: capability
+    for capability, tools in CAPABILITY_TOOLS.items()
+    for tool in tools
+}
+
+
+def capability_for_tool(tool_name) -> str:
+    """Capability инструмента ("" — инструмент не объявлен ни одной capability)."""
+    return TOOL_CAPABILITY.get(str(tool_name or "").strip(), "")
+
+
+def tools_for_capability(capability) -> tuple[str, ...]:
+    """Инструменты capability по единственной таблице ``CAPABILITY_TOOLS``."""
+    return CAPABILITY_TOOLS.get(str(capability or "").strip().lower(), ())
+
+
+#: Инвентарь детерминированных intent-ветвей → инструменты. Строится из
+#: ``INTENT_CAPABILITY`` + ``CAPABILITY_TOOLS``: новых семей формулировок нет.
+INTENT_TOOLS: dict[str, tuple[str, ...]] = {
+    intent: tools_for_capability(capability)
+    for intent, capability in INTENT_CAPABILITY.items()
+}
+
+#: Ветви, дающие ПОЛНОМОЧИЕ на действие. Только явная команда пользователя:
+#: маркеры формы запроса (поиск/фактчек/память) — наблюдательный сигнал, а не
+#: grant (P1 semantic-routing, 2026-11-10 §7: поручение — явная команда реестра
+#: либо план L1). Инъекция из OCR/веба/памяти/ответа инструмента/купленного Core
+#: не создаёт ветвь и не расширяет права (COMP-19).
+AUTHORIZING_INTENTS = frozenset({INTENT_CREATE_IMAGE})
+
+#: Группа канонической команды (``command_registry.FUNCTIONAL_COMMANDS``) →
+#: существующая capability. Новых формулировок не вводится — это связь двух
+#: существующих реестров. Таблица НЕ участвует в определении состава хода
+#: (AR-C5 COMP-05: «картинка + другой шаг» решается семантикой, а не лексикой).
+COMMAND_GROUP_CAPABILITY: dict[str, str] = {
+    "search": "web_search",
+    "youtube": "transcription",
+    "web": "fetch_url",
+    "download": "media_download",
+    "checkup": "health",
+}
+
+
 __all__ = [
     "CAPABILITY_TOOLS", "REASON_UNKNOWN", "REASON_NO_TOOL",
     "REASON_NOT_ACTIVE", "REASON_LOW_CONFIDENCE", "resolve_capabilities",
@@ -589,4 +643,9 @@ __all__ = [
     "REASON_CREATE_NEGATED", "REASON_CREATE_DEICTIC",
     "REASON_CREATE_REPORTED", "REASON_CREATE_FORWARDED",
     "REASON_CREATE_SELF", "REASON_EDIT_REQUEST",
+    # AR-C5: единый обобщённый маппинг capability ⇄ tool + инвентарь ветвей.
+    # Лексического инвентаря шагов здесь НЕТ: состав хода решает семантика
+    # (COMP-05), а не списки команд/маркеров.
+    "TOOL_CAPABILITY", "capability_for_tool", "tools_for_capability",
+    "INTENT_TOOLS", "AUTHORIZING_INTENTS", "COMMAND_GROUP_CAPABILITY",
 ]
