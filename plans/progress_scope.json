@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T08:40:00Z",
+  "updated": "2026-12-03T08:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9400,13 +9400,27 @@
     {
       "id": "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
       "title": "Исправление: запланированный image_edit не исполняется в simple_tools и молча выпадает",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 60,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-03-telegram-web-session.md",
       "source_note": "Live E2E on 2.58.291: capability layer ready (image_edit=yes, max=3, refs=2), L1 planned edit_image, but derive_simple_steps has no image_edit branch, so the step silently disappears; no provider call, artifact or debit. The writer repeated a stale claim from chat history.",
-      "scope": "Universal media resolution (incoming photo with caption, reply-photo, history image, prior artifact), image_edit derivation into the real dispatch, one send/reserve/commit, honest failure text without third-party substitution; RED/GREEN for all four forms."
+      "scope": "Universal media resolution (incoming photo with caption, reply-photo, history image, prior artifact), image_edit derivation into the real dispatch, one send/reserve/commit, honest failure text without third-party substitution; RED/GREEN for all four forms.",
+      "candidate": "b1303eefbde98e1f7c167695ee9056149d2bd28f",
+      "tree": "6c1ff56be746d867be993107e3cc44f91764ebdc",
+      "assignment": {
+        "role": "Builder",
+        "status": "COMPLETED",
+        "session": "ses_dcd66c1b1ffe9CARgJmTRk8SJE",
+        "result": "Added the missing image_edit derivation that dispatches edit_image through the existing router; registers incoming/replied images via mca_vision.register_intake_assets before MediaRef resolution, resolves history via the asset tg_message_id and prior artifacts via the ledger; download_media is superseded in an edit turn; one send and one reserve/commit; any capability without a derivation becomes an explicit unsupported limitation. 12 new tests, RED 10 failed on base."
+      },
+      "review": {
+        "role": "Reviewer",
+        "status": "RUNNING",
+        "session": "ses_dcd24da38ffe0j7Lh40CFKCI18",
+        "scope": "root cause, four media forms, no duplicate edit path, one send/reserve/commit, writer text, unsupported hardening, pre-existing failures"
+      }
     }
   ],
   "owner_inputs": [
