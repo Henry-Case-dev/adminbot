@@ -75,3 +75,74 @@ Remaining unproven (must not be presented as live): real DOM contract on WebA/We
 4. Cherry-pick this report commit (docs-only) or copy `plans/reports/telegram-e2e-browser-review-r1.md` to master. No push/deploy by the reviewer; this is tool-only infrastructure and needs no product deploy. Do not install Playwright into the product venv.
 
 
+
+---
+
+# Independent review r2 — corrective for F1/F2
+
+- Corrective candidate: `1bd5dee758947babc7e60495a4ff7a6b82e92fd9` (tree `baec3ba34bcec913037d0e179cc3613e97396daa`), parent `5046208d5` (r1 report); code parent `23b3b99f5`.
+- Base unchanged: `2993eb5b2`. Branch unchanged: `feat/telegram-e2e-browser-transport`.
+- Corrective diff: 10 files, +664/−78 — `paths.py` (new), `browser.py`, `browser_auth.py`, `telegram_web.py`, `transport.py`, `client.py`, `__main__.py`, tests, SKILL, AGENTS. No product code, settings or runtime requirements.
+
+## Verdict: APPROVED_FOR_INTEGRATION
+
+F1 and F2 are closed; N1–N6 are implemented as claimed; the test suite is honest and RED was reproduced on the old code. Residual items below are non-blocking. The live browser path remains unverified for the r1 environment reason (unchanged), and nothing here is live evidence.
+
+## F1 closed — persistence is carried from the durable profile, not from storage
+
+- `BrowserSession.__init__` captures `profile_persistence(target.profile_dir)` before any launch (a post-launch read would always look persisted), passes it into `TelegramWebPage`, and `snapshot()` puts it into `PageState` (`browser.py:244-258`, `295-300`; `telegram_web.py:218-231`, `311-315`).
+- `classify_auth` now branches only on `profile_persistence`: `fresh_context_login_required` only for `fresh`, `persisted_profile_login_required` only for `persisted`, generic `login_required` for `unknown` (CDP). `storage_present` is no longer used to claim "fresh" (`browser_auth.py:147-165`).
+- Independent probe with the real `BrowserSession` + adapter (fake Playwright, login form visible, empty `localStorage`):
+  - populated profile -> `persistence=persisted`, `reason=persisted_profile_login_required` (the r1 misattribution is gone);
+  - absent profile -> `persistence=fresh`, `reason=fresh_context_login_required` (negative branch correct);
+  - CDP target -> `persistence=unknown`, `reason=login_required` for both empty and non-empty storage.
+- End-to-end `check_browser_auth` test asserts `state/reason/profile_persistence` through the real session wiring.
+
+## F2 closed — the guard covers every checkout of the repository
+
+- New shared `tools/telegram_e2e/paths.py`: `repository_roots()` = package repo root + current git top-level + main checkout derived from a linked worktree's `.git` file; `is_inside_repository()` also walks ancestors for any `.git` entry (nested repos, other worktrees); `is_inside_temp()` keeps the temp rule. `client.resolve_session_path` uses the same helper, so the Telethon session and the browser profile cannot diverge.
+- Independent probe from the candidate worktree:
+  - `C:\Code\Python\adminbot\browser-profile` -> refused;
+  - `C:\Code\Python\adminbot\.cache\tg-profile` -> refused;
+  - sibling worktree `...\ar-c1-action-contract-...\browser-profile` -> refused;
+  - `C:\Code\Python\adminbot\.git\..\browser-profile` -> refused;
+  - nested repo under the workspace -> refused; temp -> refused;
+  - external `...\WorkspaceData\telegram-e2e\browser-profile` and the default -> accepted;
+  - Telethon session in the main checkout -> refused; external session -> accepted.
+- `repository_roots()` on this host contains the worktree and `C:\Code\Python\adminbot`; the default profile has no `.git` ancestor, so it stays valid.
+
+## N1–N6
+
+- **N1**: `transport.should_fallback` returns True only for `TimeoutError`/`OSError`/`TelethonUnavailable`/`NotAuthorized`/`SessionRevoked`/`FloodWaitExceeded`; `CredentialsMissing`, `SafetyError`, `ScenarioError`, `ValueError` surface. Test `test_auto_does_not_fall_back_on_configuration_errors` covers credentials and safety.
+- **N2**: `open_browser_runner` sets `recheck_chat=True` for CDP only; `_preflight()` re-checks auth and the canonical title before text/photo/album/reply/inline-click/delete. Tests cover CDP blocking after a title change and persistent mode not paying for rechecks.
+- **N3**: `connect_client` gained `except BaseException` that disconnects the half-open client on probe cancellation; `test_connect_client_disconnects_when_probe_is_cancelled` proves it.
+- **N4**: `capture_failure_screenshot` returns None unless `authentication.state == AUTHENTICATED`; tests prove no screenshot on login and on revoked-open.
+- **N5**: the CLI screenshot path is passed through `_redact`.
+- **N6**: typed `BrowserSessionRevoked` on open, typed `BrowserUiError` for the unknown state, and CLI exit code 4 are tested.
+
+## Tests, RED and scope
+
+- `pytest tests/test_telegram_e2e_browser.py tests/test_telegram_e2e_runner.py` -> **101 passed, 1 skipped** (67 browser + 34 runner; the skip is the pre-existing telethon-not-installed test). No test was removed: the runner test file is unchanged from base.
+- RED reconstructed against `23b3b99f5` (old tools + new tests in an isolated temp tree): 5 failed / 2 skipped. `test_unknown_profile_with_empty_storage_is_not_called_fresh`, `test_persisted_profile_reaches_snapshot_without_storage`, `test_new_profile_reports_fresh_context_login_required`, `test_browser_check_reports_persisted_profile_end_to_end` and `test_profile_in_nested_repository_is_refused` fail; the two worktree-only F2 tests skip in that reconstruction because the temp tree is not a worktree. The main-checkout F2 case was reproduced directly with the old guard: it accepted `C:\Code\Python\adminbot\browser-profile` and the main-checkout Telethon session path, while the new guard refuses both.
+- `python -m compileall -q tools/telegram_e2e` -> rc 0; `git diff --check 5046208d5 1bd5dee75` -> clean.
+- Scope: the full candidate diff touches only `tools/telegram_e2e/`, its tests, the skill, AGENTS and the review report; `requirements.txt` is tool-only and unchanged by the corrective.
+
+## Residual non-blocking observations
+
+1. `capture_failure_screenshot` still writes an authenticated screenshot when `BrowserChatMismatch` is raised after a successful auth (e.g. the owner's other chat is displayed), because `authentication` is set before the title check. Consider skipping screenshots on title mismatch.
+2. `auto` now surfaces any Telethon exception not in the fallback list; that is deliberately conservative, but a transient non-`OSError` transport error would not try the browser. Keep the list under review if such errors appear.
+3. `test_profile_in_main_checkout_is_refused_from_worktree` skips when the suite runs from the main checkout (the scenario does not apply there); CI on master does not exercise the worktree case.
+4. N5 (screenshot-path redaction) is implemented but not directly asserted by a test.
+
+## Live path
+
+Unchanged from r1: Playwright-driven Chromium cannot reach Telegram infrastructure from this host (curl HTTP 200, Chromium `ERR_CONNECTION_TIMED_OUT`, `example.com` loads), so the real DOM contract and real send/delete remain unproven. No live Telegram action was performed in r2 and no mock is presented as live.
+
+## Integration steps
+
+1. `git checkout master`
+2. `git cherry-pick 23b3b99f5` (browser transport; clean — master touched only `plans/` since the base)
+3. `git cherry-pick 1bd5dee75` (F1/F2 corrective; the AGENTS hunk applies on top of step 2)
+4. `git cherry-pick 5046208d5` (r1 report) and then the r2 report commit, or copy the final `plans/reports/telegram-e2e-browser-review-r1.md`; docs-only.
+5. AGENTS merge note: keep items 3 and 6 as updated by the corrective (any checkout/worktree + temp refusal; durable-profile reason; CDP re-check). No conflict expected because master has not changed AGENTS.md since `2993eb5b2`.
+6. No push/deploy by the reviewer; this is tool-only infrastructure and needs no product deploy. Do not install Playwright into the product venv.
