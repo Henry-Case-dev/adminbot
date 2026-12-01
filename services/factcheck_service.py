@@ -3183,6 +3183,41 @@ def merge_claim_coverage(verdict: tf.TemporalVerdict, coverage, evidence
                                        parts=tuple(parts),
                                        uncertainty=uncertainty,
                                        reason=verdict.reason)
+    # FCT221-R3-F1 (независимая перепроверка 02.12.2026): симметрично FC-04.7
+    # итоговый `refuted` не держится неоткрытым сниппетом. Опора
+    # «опровергнуто» — прямое (не-snippet) contradicting evidence или
+    # помеченное основание самостоятельной проверки; иначе честный
+    # insufficient_evidence, причина остаётся в uncertainty/части.
+    if not basis_marked and (
+            factual == "refuted" or model_factual == "refuted"):
+        direct_refute = any(
+            str(getattr(e, "role", "")) == "contradicts"
+            and not bool(getattr(e, "snippet_only", False))
+            for cov in coverage or ()
+            for e in (getattr(cov, "displayable_evidence", ()) or ()))
+        if not direct_refute:
+            factual = "insufficient_evidence"
+            uncertainty = dict(verdict.uncertainty or {})
+            uncertainty.setdefault(
+                "refuted_without_direct_support",
+                "опровергающего источника по существу тезиса в этом прогоне "
+                "не открыто: неоткрытый сниппет — не опровержение, итоговый "
+                "вывод не поднимается до «опровергнуто»")
+            parts = [dict(p) for p in parts]
+            for part in parts:
+                if part.get("factual_verdict") == "refuted":
+                    part["factual_verdict"] = "insufficient_evidence"
+                    part["relation_binding"] = ""
+                if part.get("factual_verdict") == "insufficient_evidence" \
+                        and not part.get("gap_note"):
+                    part["gap_note"] = (
+                        "неоткрытый/сниппетный источник не подтверждает "
+                        "опровержение — нужен открытый источник или прямое "
+                        "основание проверки")
+            return dataclasses.replace(verdict, factual_verdict=factual,
+                                       parts=tuple(parts),
+                                       uncertainty=uncertainty,
+                                       reason=verdict.reason)
     reason = verdict.reason
     if factual in _CLAIM_POSITIVE and str(reason or "") in \
             _TECHNICAL_RETRIEVAL_REASONS:

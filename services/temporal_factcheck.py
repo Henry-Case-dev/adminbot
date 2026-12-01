@@ -699,6 +699,10 @@ def _aggregate_factual_verdict(top: str, parts: tuple, *,
       insufficient_evidence — кроме основания самостоятельной проверки
       (uncertainty ``basis*``, proof_basis=logical): формальный вывод
       принудительно «недостаточностью» не подменяется;
+    * ``supported`` и ``refuted`` симметричны: верхний статус требует, чтобы
+      ВСЕ части его подтверждали. Неоткрытый сниппет/непроверенная остальная
+      часть не дают итогового «опровергнуто» — честный insufficient_evidence,
+      кроме основания самостоятельной проверки (``basis*``);
     * статусы из старых частей не поднимаются (C1.9: понижение валидатором
       не откатывается агрегатом).
 
@@ -735,11 +739,15 @@ def _aggregate_factual_verdict(top: str, parts: tuple, *,
             return top                  # формальный вывод (proof_basis=logical)
         return "insufficient_evidence"  # mixed без опоры в частях
     # top supported/refuted: двухстороннее содержание частей раскрывает
-    # односторонний верхний статус; supported с неподтверждёнными частями —
-    # частичный случай (FC-04.5), кроме формального вывода (basis*).
+    # односторонний верхний статус; supported/refuted с несовпадающими
+    # частями — частичный случай (FC-04.5), кроме формального вывода (basis*).
+    # FCT221-R3-F1: refuted симметричен supported — неоткрытый сниппет не
+    # держит «опровергнуто», если ни одна часть не опровергнута по существу.
     if both_sides:
         return "mixed"
     if top == "supported" and not all_supported and not basis_marked:
+        return "insufficient_evidence"
+    if top == "refuted" and not all_refuted and not basis_marked:
         return "insufficient_evidence"
     return top
 
