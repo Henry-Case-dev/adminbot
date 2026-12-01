@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T08:25:00Z",
+  "updated": "2026-12-03T08:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17112,7 +17112,7 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "REVIEW - candidate b6db00da2 (migration v52: action_grants, grant_usages, control_state, managed_actions; issue/verify/revoke/consume, generation fencing, emergency stop, admin free path); ordinary chat unchanged; 12 new tests + 551 combined passed. Reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
+      "EPIC-GRANT-01": "CORRECTIVE - review NEEDS_FIXES: F1 migration pins (v51->v52, will be v53 later), F2 managed_action_gate fail-open without action_ref, F3 emergency switch unreachable (needs ACL-scoped admin endpoint), F4 empty scope must not authorize sensitive args, F5 is_stopped fail-closed, F6 admin_verified provenance. Session ses_dcd5b6622ffehI7jqcqM7C4nkc.",
       "EPIC-SHOP-01": "INTEGRATION+CORRECTIVE - core review NEEDS_FIXES (S1 late payment after reservation, S2 refund-attention overwrites confirmed refund, S3 no free/admin terminal state, S4 no duration-tier pricing); integration builder ses_dcd373d4affemQmj1M4S7kF65d fixes S1-S4 then adds durable store v53, XTR handlers, outbox, settings and tests.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
