@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T09:30:00Z",
+  "updated": "2026-12-03T09:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17126,8 +17126,8 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "CORRECTIVE RESUMED at ses_dcd0dc04affepYX4cz1GHeFdjm (server restart): uncommitted work includes action_grants, database, web/app.py, new action_control API and tests; finish F1-F6 and commit.",
-      "EPIC-SHOP-01": "INTEGRATION RESUMED at ses_dcd0dc042ffe63slI0qfwslly4 (server restart): HEAD 9402c21ae has v53 durable orders/handlers/S1-S4; continue remaining handlers, worker, settings, tests.",
+      "EPIC-GRANT-01": "R2 REVIEW - candidate 09961d015 (F1-F6: head pins, gate ref+scope, ACL admin /api/action-control/stop|clear with confirm/generation CAS/audit, sensitive scope, fail-closed is_stopped, server-derived admin); 15+6+9 tests, differential matches base; reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
+      "EPIC-SHOP-01": "INTEGRATION REVIEW - candidate 2466c5502: S1-S4 fixed, v53 shop_orders/events/ledger/idempotency, atomic verify+mark_paid, refund outbox, XTR handlers, admin/free authorized_unpaid, tiers; 49+15 tests; reviewer ses_dcd0ba154ffegfpZF2QxqqH14Q. Release must apply v52 before/with v53; UI/worker/secret remain.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
