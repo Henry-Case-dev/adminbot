@@ -146,4 +146,3 @@ git diff --check                                         # EXIT 0
 `64a80fb8c4ff`-пинам, `count(..._RULES_P0GM)`, `674/122/flags:109`,
 `secret_rows==46`, `"668" in meta` — **0 совпадений**; оставшиеся `64a80…`
 относятся только к легитимному слепку `PREV_DIRECT_L1_PLANNER_SC0`.
-
