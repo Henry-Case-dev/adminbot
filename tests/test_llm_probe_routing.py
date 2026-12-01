@@ -71,6 +71,32 @@ def _chat_payload(model, content="pong"):
     return {"model": model, "choices": [{"message": {"content": content}}]}
 
 
+def _reasoning_payload(model, *, reasoning="Думаю над запросом.",
+                       finish_reason="length", reasoning_key="reasoning",
+                       usage_reasoning=None, content=None):
+    """Provider shape measured in 2.58.289 production verification.
+
+    A reasoning model can spend the whole diagnostic output budget on
+    reasoning and return ``content=None`` with ``finish_reason=length``.
+    OpenAI-compatible providers expose the draft under different message
+    fields (``reasoning``/``reasoning_content``/``thinking``) and/or as
+    ``usage.completion_tokens_details.reasoning_tokens``.
+    """
+    message = {"content": content}
+    if reasoning is not None:
+        message[reasoning_key] = reasoning
+    payload = {
+        "model": model,
+        "choices": [{"finish_reason": finish_reason, "message": message}],
+    }
+    if usage_reasoning is not None:
+        payload["usage"] = {
+            "completion_tokens": usage_reasoning,
+            "completion_tokens_details": {"reasoning_tokens": usage_reasoning},
+        }
+    return payload
+
+
 def _patch_post(monkeypatch, payload):
     seen = {}
 
@@ -442,6 +468,81 @@ def test_chat_empty_choices_and_content_are_empty_response(monkeypatch):
         assert res["status"] == "empty_response", (payload, res)
 
 
+def test_reasoning_only_completion_is_honest_nonfatal_success(monkeypatch):
+    """RED on 2.58.289: nemotron returned content=None + finish_reason=length
+    after spending the 32-token budget on reasoning. The endpoint/model/key
+    demonstrably work, so this must not be reported as ``empty_response``.
+    """
+    _patch_hot(monkeypatch, _values())
+    _patch_post(monkeypatch, _reasoning_payload("service-main"))
+
+    res = asyncio.run(llm_probe.probe_block("service_primary"))
+
+    assert res["ok"] is True, res
+    assert res["status"] == "reasoning_only", res
+    assert res["http_status"] == 200, res
+    assert "reasoning" in res.get("note", "").lower(), res
+    assert res["requested_model"] == "service-main"
+    assert res["model"] == "service-main"
+
+
+def test_reasoning_only_accepts_provider_aliases_and_usage(monkeypatch):
+    """Reasoning draft lives under different provider fields / usage counters."""
+    _patch_hot(monkeypatch, _values())
+    payloads = (
+        _reasoning_payload("service-main", reasoning="thought",
+                           reasoning_key="reasoning_content"),
+        _reasoning_payload("service-main", reasoning="thought",
+                           reasoning_key="thinking"),
+        # Some providers strip the draft but still report reasoning tokens.
+        _reasoning_payload("service-main", reasoning=None,
+                           usage_reasoning=31),
+    )
+    for payload in payloads:
+        _patch_post(monkeypatch, payload)
+        res = asyncio.run(llm_probe.probe_block("service_primary"))
+        assert res["ok"] is True, (payload, res)
+        assert res["status"] == "reasoning_only", (payload, res)
+
+
+def test_reasoning_only_still_reports_model_mismatch(monkeypatch):
+    """A reasoning-only answer from the WRONG model is still not success."""
+    _patch_hot(monkeypatch, _values())
+    _patch_post(monkeypatch, _reasoning_payload("other-model"))
+
+    res = asyncio.run(llm_probe.probe_block("service_primary"))
+
+    assert res["ok"] is False, res
+    assert res["status"] == "model_mismatch", res
+    assert res["requested_model"] == "service-main"
+    assert res["returned_model"] == "other-model"
+
+
+def test_empty_answer_without_reasoning_stays_empty_response(monkeypatch):
+    """Honesty guard: length-truncated but no reasoning evidence is empty."""
+    _patch_hot(monkeypatch, _values())
+    payloads = (
+        {
+            "model": "service-main",
+            "choices": [{"finish_reason": "length",
+                         "message": {"content": None}}],
+        },
+        # Usage counters alone with no message object is not a legitimate
+        # completion shape — do not turn malformed payloads into success.
+        {
+            "model": "service-main",
+            "choices": [{"finish_reason": "length"}],
+            "usage": {"completion_tokens_details": {"reasoning_tokens": 31}},
+        },
+    )
+    for payload in payloads:
+        _patch_post(monkeypatch, payload)
+        res = asyncio.run(llm_probe.probe_block("service_primary"))
+        assert res["ok"] is False, (payload, res)
+        assert res["status"] == "empty_response", (payload, res)
+        assert "note" not in res, (payload, res)
+
+
 def test_invalid_json_is_not_ok(monkeypatch):
     _patch_hot(monkeypatch, _values())
     _patch_post(monkeypatch, ValueError("not json"))
@@ -516,13 +617,15 @@ def test_http_error_body_is_preserved_and_sanitized(monkeypatch):
 
 
 def test_chat_probe_uses_reasoning_safe_token_cap(monkeypatch):
-    """max_tokens=1 made OpenRouter reasoning models return empty content."""
+    """max_tokens=1/32 made OpenRouter reasoning models return empty content."""
     _patch_hot(monkeypatch, _values())
     seen = _patch_post(monkeypatch, _chat_payload("service-main"))
 
     asyncio.run(llm_probe.probe_block("service_primary"))
 
-    assert seen["body"]["max_tokens"] == 32
+    # Diagnostic output budget, large enough for a reasoning model to also
+    # emit final content. Not a product quota.
+    assert seen["body"]["max_tokens"] == 256
 
 
 def test_stt_2xx_keeps_legacy_success(monkeypatch):

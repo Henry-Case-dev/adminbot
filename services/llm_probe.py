@@ -246,14 +246,60 @@ def _silent_wav(seconds: float = 0.3, rate: int = 16000) -> bytes:
     return buf.getvalue()
 
 
+#: Reasoning-черновик провайдеры кладут в разные поля сообщения. Набор совпадает
+#: с runtime-клиентом (`services/llm_client._REASONING_ALIASES`), но probe
+#: намеренно не импортирует тяжёлый llm_client (см. модульный контракт выше).
+_REASONING_ALIASES = ("reasoning_content", "reasoning", "thinking")
+
+#: Провайдерские значения finish_reason «output оборван по лимиту длины».
+_TRUNCATION_FINISH_REASONS = frozenset({"length", "max_tokens"})
+
+
+def _has_reasoning_evidence(message, data) -> bool:
+    """Есть ли в 2xx-ответе доказательство reasoning-генерации.
+
+    Reasoning-модель (OpenRouter/nemotron и др.) может израсходовать весь
+    диагностический output-бюджет на рассуждение и вернуть ``content=None``
+    с ``finish_reason=length``. Это рабочий эндпоинт/модель/ключ, а не пустой
+    ответ провайдера. Содержимое черновика здесь только проверяется — наружу
+    не возвращается и не логируется (R17).
+    """
+    if isinstance(message, dict):
+        for alias in _REASONING_ALIASES:
+            raw = message.get(alias)
+            if isinstance(raw, str) and raw.strip():
+                return True
+        # Новый OpenRouter-формат: структурированные фрагменты рассуждения.
+        details = message.get("reasoning_details")
+        if isinstance(details, list) and details:
+            return True
+    usage = data.get("usage") if isinstance(data, dict) else None
+    usage_details = (usage.get("completion_tokens_details")
+                     if isinstance(usage, dict) else None)
+    if isinstance(usage_details, dict):
+        try:
+            if int(usage_details.get("reasoning_tokens") or 0) > 0:
+                return True
+        except (TypeError, ValueError):
+            pass
+    return False
+
+
+def _finish_reason(first_choice) -> str:
+    value = (first_choice.get("finish_reason")
+             if isinstance(first_choice, dict) else None)
+    return str(value or "").strip().lower()
+
+
 async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                        kind: str = "chat",
                        timeout: float = _TIMEOUT_SECONDS) -> dict:
     """Единый минимальный probe провайдера (ADR-109-3).
 
     ``kind``:
-      * ``chat`` → POST /chat/completions (max_tokens=32, enough for a
-        reasoning-model first token to become visible content);
+      * ``chat`` → POST /chat/completions (max_tokens=256 — диагностический
+        output-бюджет, достаточный reasoning-модели, чтобы вернуть и
+        рассуждение, и финальный content; это не продуктовый лимит);
       * ``embeddings`` → POST /embeddings;
       * ``stt`` → POST /audio/transcriptions с минимальным WAV (Groq/Whisper;
         chat-модель whisper не поддерживает, поэтому chat-probe всегда падал).
@@ -298,14 +344,17 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                     client, f"{base}/embeddings", _bearer(api_key),
                     {"model": model, "input": "ping"})
             else:
-                # max_tokens=1 was a false-negative trap for reasoning models:
-                # OpenRouter/nemotron spends the single token on reasoning and
-                # returns content=None with finish_reason=length. 32 tokens still
-                # keeps the diagnostic minimal while yielding a real content
-                # check; empty content still fails honestly.
+                # max_tokens=1 (and even 32) was a false-negative trap for
+                # reasoning models: OpenRouter/nemotron spends the budget on
+                # reasoning and returns content=None with finish_reason=length.
+                # 256 keeps the diagnostic payload small but is enough for a
+                # real reasoning model to also emit final content; a remaining
+                # reasoning-only answer is reported honestly below, not as
+                # empty_response. This is a diagnostic budget, not a product
+                # quota.
                 resp = await _post_json(
                     client, f"{base}/chat/completions", _bearer(api_key),
-                    {"model": model, "max_tokens": 32,
+                    {"model": model, "max_tokens": 256,
                      "messages": [{"role": "user", "content": "ping"}]})
     except httpx.TimeoutException as exc:
         return _res(False, "timeout", None, sanitize_error(str(exc), api_key))
@@ -382,6 +431,28 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         message = first.get("message")
         content = message.get("content") if isinstance(message, dict) else None
         if not isinstance(content, str) or not content.strip():
+            # Reasoning-модель может потратить весь диагностический
+            # output-бюджет на reasoning и вернуть content=None с
+            # finish_reason=length. Эндпоинт/модель/ключ при этом рабочие —
+            # сообщаем честный non-fatal статус reasoning_only, но НЕ выдаём
+            # его за ok-контент. Реальная ошибка провайдера, чужая модель и
+            # пустой ответ без reasoning остаются ошибкой.
+            if isinstance(message, dict) and _has_reasoning_evidence(
+                    message, data):
+                mismatch = _mismatch()
+                if mismatch is not None:
+                    return mismatch
+                out = _res(True, "reasoning_only", resp.status_code)
+                note = ("ответ без финального content: модель вернула "
+                        "только reasoning")
+                if _finish_reason(first) in _TRUNCATION_FINISH_REASONS:
+                    note += (f" (finish_reason={_finish_reason(first)}: "
+                             "диагностический output-бюджет исчерпан)")
+                out["note"] = note
+                out["requested_model"] = requested
+                if returned_model:
+                    out["returned_model"] = returned_model
+                return out
             return _res(False, "empty_response", resp.status_code,
                         "в ответе нет содержимого")
         mismatch = _mismatch()
@@ -498,7 +569,8 @@ async def probe_block(block: str, base_url: str = "", model: str = "",
     result = await probe_openai(base_url, api_key, model, kind=kind,
                                 timeout=_TIMEOUT_SECONDS)
     extra = {}
-    for field in ("status", "requested_model", "returned_model", "dims"):
+    for field in ("status", "requested_model", "returned_model", "dims",
+                  "note"):
         if field in result:
             extra[field] = result[field]
     return _result(result["ok"], result["http_status"],
