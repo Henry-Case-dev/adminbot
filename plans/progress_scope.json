@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T12:12:00Z",
+  "updated": "2026-12-03T12:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17141,7 +17141,7 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "F7 follow-ups IN PROGRESS at ses_dccec9d03ffefdGnBu5z6bTGM7 on a clean worktree from 01d5e8db1: durable re-read after commit, explicit control DB (F8), reopen checks after concurrent stop/clear, rollback on cancellation/BaseException, optional SAVEPOINT removal. Review baseline is 01d5e8db1; the old grants worktree dirty tree is a duplicate and must not be merged (discard after these fixes are reviewed).",
+      "EPIC-GRANT-01": "r3 review of 2804221b7 = NEEDS_FIXES with one blocking F9 (verified F7/F8 closed): consume_for_action on an expired grant with a raw aiosqlite connection self-deadlocks because the decorated _mark_expired is called from inside the already-locked consume_for_action and _write_scope re-takes the non-reentrant per-connection lock (origin 01d5e8db1). Fix in progress at ses_dcccb6f02ffezlGAwPyVz4Qizy from 2804221b7: unlocked core for the nested expiry, no inner commit inside the outer transaction, raw/wrapper/durable/reopen and concurrent regression tests. F7 (single-writer, durable re-read, reopen, cancellation rollback) and F8 (explicit control DB, 503 unbound) are independently verified closed. §9.1: global-admin API path recordable after F9; chat-admin own-scope and operator UI in the existing admin remain open.",
       "EPIC-SHOP-01": "MONEY-PATH CORRECTIVE at ses_dcce88cd7ffemDVOJw6AiYRBSA on 8a2a32f3: B1 confirmed payment must never be lost (record+refund), B2 refund outbox consumer/refundStarPayment/reconcile, B3 zero refund on paid order rejected, B4 moderation/vote grants typed scope or explicitly unavailable, B5 /paysupport real state + buyer ownership, B6 pre-checkout real availability, B8 pins; B7 migration order is a release-assembly guard. UI slice remains.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
