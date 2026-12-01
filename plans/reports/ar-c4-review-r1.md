@@ -6,6 +6,8 @@
 **Входы:** `plans/features/epic-living-personality/action-runtime-composition-plan.md` §2.5/§3 AR-C4/§5 COMP-12/14/15/16/17/21/22; `plans/owner_inputs/2026-11-30-action-runtime-composition.md`.
 **Роль:** read-only Reviewer. Деплой/push/SSH/product-правки не выполнялись.
 
+> **r2 (`e55d3b959`):** F1 закрыт; действующий вердикт — **APPROVED_FOR_RELEASE_PREPARATION**, подробности в разделе «Ревизия r2» в конце.
+
 ## Вердикт
 
 **NEEDS_FIXES** — один блокирующий дефект F1: при аварии/таймауте уже захваченной попытки доставки исход «неизвестен» терминализируется не как `delivery_unknown`, а как `failed/attempts_exhausted`, и открытый резерв денег не закрывается. Остальные требования AR-C4 и расписание сверки выполнены; дублирующей отправки не найдено. Деплой-риск (миграции/зависимости) отсутствует, поэтому после точечной правки F1 кандидат пригоден к release preparation.
@@ -103,3 +105,44 @@
 ## Итог
 
 `43040fbf6` реализует заявленную композицию (6 путей, без DDL/флагов/зависимостей), корректно проводит сверку через существующую уборку vision-воркера, не дублирует отправку в replay/committed/grace-ветках и не вызывает платного провайдера. Блокирует **F1**: unknown-исход уже захваченной попытки терминализируется как `failed/attempts_exhausted` вместо `delivery_unknown`, резерв не закрывается, тест-оракул использовал `recover_stale` вместо production `takeover_stale`. **NEEDS_FIXES**; после правки F1 и повторного ревью затронутой ветки — release preparation.
+
+## Ревизия r2 — F1 corrective (`e55d3b959`)
+
+**Новый HEAD:** `e55d3b959be56e54f361076d32f64a2015c6167d` (tree `c4733a0ab31373a3234a2e6e7a57ba1f623db8d9`); родитель/предыдущий кандидат `43040fbf6`; база `e10582249745b68bb218c40dbb0fe3cd067a977d` (2.58.288).
+**Вердикт r2:** **APPROVED_FOR_RELEASE_PREPARATION** — F1 закрыт, регрессий не найдено; N1–N7 остаются неблокирующими.
+
+### Scope ревизии
+
+- `git diff --name-status 43040fbf6..e55d3b959` — 2 пути: `services/task_supervisor.py` (+49/−18), `tests/test_action_runtime_reconciliation.py` (+104/−9). Полный diff к базе по-прежнему 6 путей (5 product + тест), новых файлов нет.
+- Новых DDL/таблиц/флагов/зависимостей нет; добавленных `.commit(`, `CREATE/ALTER`, импортов в diff — 0. `_settle_unknown_outcome` использует существующие `_close_reservation` и `store.finish`.
+- Изменённые строки: `_settle_attempted` FAILED-ветка `task_supervisor.py:1625-1649`, новый `_settle_unknown_outcome` `:1661-1688`, fallback для прочих статусов `:1656-1658`.
+
+### Закрытие F1
+
+- FAILED с `artifact_missing` в `reason_code`/`error_code` остаётся прежним терминалом: emit `failed/artifact_missing`, деньги не трогаются (их уже закрыл `_deliver_once`). Все прочие FAILED (production-reaper `attempts_exhausted`) уходят в `_settle_unknown_outcome`.
+- `_settle_unknown_outcome`: ровно один `commit(delivery_failed=True)` из `reserved` (guard `reservation_state=='reserved'` внутри `_close_reservation`); `committed` без `delivery_failed` → `receipt_missing` без изменения денег; иначе `interrupted` + `delivery_unknown` в `reason_code` **и** `error_code`. Отправки и платного вызова нет ни на одном пути.
+- Независимые probes (r2, 4/4, временный файл удалён): (1) reaper+reserved → `delivery_unknown`, один commit(True), 0 send, 0 провайдера, два повторных прохода без второго commit/send, `requeue` → False; (2) reaper+committed(False) → `receipt_missing`, 0 commit, 0 send, `error_code=None`; (3) reaper+committed(True) → `delivery_unknown`, 0 commit; (4) настоящий `artifact_missing` остаётся `failed/artifact_missing`, один commit(True), повторные проходы его не конвертируют.
+- RED/GREEN: временный worktree на `43040fbf6` с новым тестом → `test_reaper_terminal_unknown_outcome_is_delivery_unknown` FAILED на `assert [c["delivery_failed"] for c in commits] == [True]` (старый код: `[]`); усиленный `test_reconciliation_never_calls_provider` PASSED и на старом коде (путь true-missing не менялся). На `e55d3b959` — 20/20. Временный worktree удалён (`git worktree remove`, без `--force`; путь отсутствует), probe-файлы удалены, `git status` пуст.
+
+### Идемпотентность и guard
+
+- Повторные sweeps: 0 send, один commit, состояние `interrupted/delivery_unknown` не переигрывается и не «вооружается» заново; `store.requeue` → `False`; `takeover_stale` строку не трогает (не `running`).
+- `delivery_unknown` в обоих полях → `has_delivery_unknown(row) is True`; существующий guard F-S5A-01/F-S5B-01 блокирует resume/retry/re-arm.
+
+### Тесты (независимо выбранные наборы, venv `C:\Code\Python\adminbot\.venv`)
+
+- `tests/test_action_runtime_reconciliation.py` → **20 passed** (7.00 s), skip/xfail 0.
+- 4 action-runtime файла (contract/media/plan/reconciliation) → **124 passed** (7.14 s).
+- mca19 A–G + rework + 2 evol_vision → **178 passed / 2 failed** — те же пре-существующие (`test_vision_routes_in_fixture_baseline`, `test_js_mirrors_mod_vision`; `web/app.js`, `web/api/routes.py`, fixture не менялись).
+- 10 расширенных файлов (mca11/image/unified/asap5/p0_meme/mca01/mca17a/smart_corrective) → **336 passed / 1 failed** — `test_write_points_go_through_single_writer` (census `database.py:239!=207`); `database.py`/`summary_memory.py`/`memory_maintenance.py` и тест не менялись, добавленных `.commit(` — 0, т.е. пре-существующий allowlist-drift.
+- `py_compile services/task_supervisor.py` → exit 0; `git diff --check 43040fbf6..e55d3b959` → чисто.
+
+### N1–N7 и новое наблюдение
+
+N1–N7 не изменились. N6 (утечка aiosqlite в тестах) теперь 19 соединений вместо 18 — только тест-гигиена, не блокер.
+**N8 (новое, неблокирующее):** микро-окно между `store.finish(JOB_FAILED/artifact_missing)` и `_close_reservation` в `_deliver_once` (`task_supervisor.py:1738-1743`): авария ровно между ними оставит `reserved` при строке `failed/artifact_missing`, и ветка artifact_missing деньги не закрывает. Повторной отправки нет, окно — миллисекунды, поведение ревизией не изменено.
+
+### Деплой
+
+- Миграций/зависимостей нет; postdeploy и rollback — как в §7 r1. Дополнительно: первый проход после выката один раз конвертирует исторические `failed/attempts_exhausted` строки в 6-часовом окне в `interrupted/delivery_unknown` с одним `commit(delivery_failed=True)` и без повторной отправки (это и есть цель F1); проверить лог `[ar-c4] reaper terminal on media delivery` и отсутствие парных медиа.
+- Честные пробелы те же, что в r1: production-прогон на реальных данных и live Telegram E2E не выполнялись (read-only, без деплоя/SSH).
