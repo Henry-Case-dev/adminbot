@@ -3,7 +3,7 @@
   "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
   "source_sha256": "7e25f03e5dac117659643144bda18ca5e4984e781583142952c6b311e401f041",
   "candidate_commit": "936bc31a76971e47e7f101bcddc1e7656d7c7270",
-  "deployed_commit": "8daef97c86307327d93a932de9cb2e6f11f1dbb2",
+  "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
   "strict_evidence": true,
   "slice_graph_path": "slice-graph.json",
   "task_id": "fc-trust-01",
@@ -4802,7 +4802,7 @@
       "source_text_sha256": "d5f2c0f6c08c255d33c476cda915969ad0cfd9a033af8e3b11321eb3ac0003a2",
       "source_excerpt": "- Переиспользовать существующий `pipeline_run_id`/`correlation_id`, события и UI, не создавать новый большой раздел. В **Статусе/Аналитике фактчека** показывать последние фактические прогоны и агрегаты: сколько тезисов извлечено/проверено/н",
       "disposition": "required",
-      "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
+      "reason": "Still REVIEW on the deployed 2.58.291 bytes. The existing temporal panel shows the last runs, execution_status/execution_cause, snippet_only/date_unknown/verdict_mismatch shares and honest nulls for entity_collision/media_partial (tests/test_fc_trust_s6_aggregates.py, tests/test_fc_trust_s6_aggregate_api.py, web/app.js temporalAggregateText). It does not yet show extracted/checked/unchecked claim counts, per-claim queries, providers, opened/read page counts, accepted/rejected evidence with reasons, final coverage, latency or API/token costs; those remain the open delta.",
       "req_id": "FCT-901",
       "slice": "FCT-S6-OBSERVABILITY",
       "acceptance": "В существующих Статусе и Аналитике фактчека видны последние фактические прогоны и агрегаты: извлечено/проверено/непроверено тезисов, запросы по каждому, провайдеры, причины отказов, открытые и прочитанные страницы, принятые и отвергнутые доказательства с причинами, итоговый coverage, latency и расходы API/токенов при наличии измерений.",
@@ -4876,7 +4876,8 @@
           "sufficiency": "partial",
           "delta": "C4.14 требует трассу реального запроса, но не UI-панель."
         }
-      ]
+      ],
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md."
     },
     {
       "source_id": "L00183",
@@ -4884,7 +4885,7 @@
       "source_text_sha256": "37e1c844c4a444c339c2a6614102c55cd860812ff6da44b4eb78025c6b0a070b",
       "source_excerpt": "- Прослеживаемая трасса: `target → claim_id → query → search candidate → fetched passage → semantic relation → evidence_id → part verdict → final verdict → Writer payload → фактически отправленный текст`.",
       "disposition": "required",
-      "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
+      "reason": "Still REVIEW on the deployed 2.58.291 bytes. Durable linkage is proven for target/claim -> evidence rows (url, support passage, relation, evidence_id, opened, strength) -> final verdict -> deliver stage -> sent-text correlation via mca_bot_outputs (tests/test_fc_trust_s6_run_link.py). The search query and the per-part verdict are not persisted in the run/evidence rows, so the full chain target -> claim -> query -> search candidate -> fetched passage -> semantic relation -> evidence_id -> part verdict -> final verdict -> Writer payload -> sent text is not traceable end to end.",
       "req_id": "FCT-902",
       "slice": "FCT-S6-OBSERVABILITY",
       "acceptance": "Трасса прослеживается целиком: target → claim_id → query → search candidate → fetched passage → semantic relation → evidence_id → part verdict → final verdict → Writer payload → фактически отправленный текст.",
@@ -4958,7 +4959,8 @@
           "sufficiency": "partial",
           "delta": "UR-20.8 покрывает последовательность изменений текста для Direct."
         }
-      ]
+      ],
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md."
     },
     {
       "source_id": "L00184",
@@ -4966,7 +4968,7 @@
       "source_text_sha256": "ca61227dd89f46b9fc2369fca65c57d7a20252ca773683d0e94dbf9f9a0c1aba",
       "source_excerpt": "- Отдельные счётчики для `off_topic`, `snippet_only`, `date_unknown`, `source_unreadable`, `budget_exhausted`, `provider_failed`, `entity_collision`, `media_partial`, `verdict_mismatch`, `fallback`. Значения только из событий реального запу",
       "disposition": "required",
-      "reason": "Counters are computed and reviewed; the panel/API wiring and the two missing signals (entity_collision, media_partial) are a separate step.",
+      "reason": "Still REVIEW on the deployed 2.58.291 bytes. The aggregate computes snippet_only_share, date_unknown_share and verdict_mismatch_share from stored rows and returns None (not 0) for entity_collision/media_partial because no durable field exists (tests/test_fc_trust_s6_aggregates.py). off_topic, source_unreadable, budget_exhausted, provider_failed and fallback are not wired into the panel aggregate, and the two missing signals remain absent; the ten-counter acceptance is therefore not met.",
       "req_id": "FCT-903",
       "slice": "FCT-S6-OBSERVABILITY",
       "acceptance": "Счётчики off_topic, snippet_only, date_unknown, source_unreadable, budget_exhausted, provider_failed, entity_collision, media_partial, verdict_mismatch, fallback наполняются только событиями реального запуска, а не mock-значениями или заглушками UI.",
@@ -5024,7 +5026,8 @@
           "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
         }
       ],
-      "current_task_line": 10922
+      "current_task_line": 10922,
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); open delta recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md."
     },
     {
       "source_id": "L00185",
@@ -5032,13 +5035,13 @@
       "source_text_sha256": "68ed929464f8592aec4df7bce5e3dbd38e4dfe6eeaf95923e35e4719f88b6601",
       "source_excerpt": "- В приватной диагностике доступна разборка конкретного run. Публичный Telegram-ответ не содержит trace id, chain-of-thought, системные промпты, внутренние конфиги и технические поля.",
       "disposition": "required",
-      "reason": "Run data, linkage and legacy run are implemented and reviewed; the aggregates and the acceptance list of forbidden states belong to S6-U2 and S7.",
+      "reason": "",
       "req_id": "FCT-904",
       "slice": "FCT-S6-OBSERVABILITY",
       "acceptance": "В приватной диагностике доступна разборка конкретного run, а публичный Telegram-ответ не содержит trace id, chain-of-thought, системных промптов, внутренних конфигов и технических полей.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "test",
@@ -5088,6 +5091,22 @@
           "artifact_sha256": "3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692",
           "ref": "plans/features/fc-trust-01/evidence/release-2.58.272/deploy-2.58.272.md sha256=3421d784615d80f8475a274c8738a5511f1f4abb19c9c61986e5c371e7171692; plans/features/fc-trust-01/evidence/release-2.58.272/assembly.md sha256=a323c6cb9614feb43f8f6d50d1f23cacad2315273ec94b7f8da1d208f12ff170",
           "observation": "Release 2.58.272 deployed at a2195fe3f9289d75461f27c7278d52779e2b812a: version 2.58.272 from three sources, unit active with NRestarts 0, schema stayed v50 with quick_check ok, settings 558 rows with the same max(updated_at) and no deploy writes, prompts 29, routes sha256 5c20750a and app.js 20e87aa8 identical on disk and in production, GET /api/factcheck/temporal/aggregate returns 401 without initData and the body carries no secrets, journal 21.8 min with 0 traceback and 0 SQL errors, 44G free, rollback dry-run rc 0. FACTCHECK_PIPELINE_V2_ENABLED effective source is the saved hot/PG row (true, written 20.10, not overwritten) with no env override; a live MiniApp render of the panel and a real factcheck run through v2 were not executed."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "artifact_path": "tests/test_mca20_integration_round1045.py",
+          "ref": "tests/test_mca20_integration_round1045.py::TestRoutes::test_run_json_compact_vs_full (run on bfea4f164; see plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md)",
+          "observation": "Private diagnostics: _factcheck_run_json(compact=False) returns the full run with claim_text and parsed stage_trace, while compact=True omits claim_text (R17); the two temporal run routes are registered. This is the per-run unpacking surface behind the global-admin /api/factcheck/temporal/runs/{run_id} endpoint."
+        },
+        {
+          "type": "test",
+          "candidate_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "artifact_path": "tests/test_fc_trust_acceptance.py",
+          "ref": "tests/test_fc_trust_acceptance.py::test_s7_11_public_boundary_and_prompt_canon (run on bfea4f164; see plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md)",
+          "observation": "Public factcheck text contains none of the internal markers (evidence_id, execution_status, execution_cause, status_detail, reason_code, assertion_kind, evidence_refs, pipeline_run_id, factual_verdict, api_key/API_KEY/sk-/TAVILY_API_KEY), links come only from the EvidenceMap, and the prompt canon is byte-unchanged."
         }
       ],
       "current_task_line": 10923,
@@ -5106,7 +5125,8 @@
           "sufficiency": "partial",
           "delta": "FCP-01 про отсутствие служебных полей в ответе."
         }
-      ]
+      ],
+      "status_note": "Closed on the deployed 2.58.291 bytes: the global-admin run-detail route returns the full run (claim_text, stage_trace) plus evidence for a concrete run, while the public answer carries none of the internal markers; tests run on bfea4f164 (2026-12-03)."
     },
     {
       "source_id": "L00186",
@@ -5114,7 +5134,7 @@
       "source_text_sha256": "202b4b5e2a2643f8ad77752f3461e4f20c75994fcb9e03f1793030bec09879b0",
       "source_excerpt": "- Если поле может содержать API-ключ или приватное сообщение, не хранить/показывать секреты. Для аудита оставлять минимальные якоря, digest и разрешённые выдержки с управлением доступом; исходные чувствительные входные материалы не отправля",
       "disposition": "required",
-      "reason": "",
+      "reason": "Still PENDING on the deployed 2.58.291 bytes. Covered in part: the aggregate API body carries no secrets/claim text (tests/test_fc_trust_s6_aggregate_api.py::test_no_secrets_or_private_text_in_body), the compact run list omits claim_text (tests/test_mca20_integration_round1045.py::TestRoutes::test_run_json_compact_vs_full), and the public text boundary rejects internal markers (tests/test_fc_trust_acceptance.py::test_s7_11_public_boundary_and_prompt_canon). Not proven: a storage-level test that API keys/private message bodies never enter the durable run/evidence rows and that the minimal-anchor/digest/excerpt access-control contract holds (review r2 B-2).",
       "req_id": "FCT-905",
       "slice": "FCT-S6-OBSERVABILITY",
       "acceptance": "API-ключи и приватные сообщения не хранятся и не показываются; для аудита остаются минимальные якоря, digest и разрешённые выдержки с управлением доступом, а чувствительные входные материалы не уходят во внешние поисковики без необходимости.",
@@ -5131,7 +5151,8 @@
           "sufficiency": "partial",
           "delta": "FC-07.1 требует не утекать приватный текст чата; правило про секреты, digest и выдержки — дельта."
         }
-      ]
+      ],
+      "status_note": "Re-verified on bfea4f164 (2026-12-03); the missing storage-level secret test is recorded in plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md."
     },
     {
       "source_id": "L00187",
@@ -7008,9 +7029,29 @@
       "acceptance": "Все затронутые FC/FCP-карты сверены с deployed SHA: обоснованно закрытые строки имеют доказательства, реально открытые остались открытыми и не маскируют завершение текущей части.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "PENDING",
-      "evidence": [],
-      "current_task_line": 11022
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "review",
+          "candidate_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "artifact_path": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md",
+          "artifact_sha256": "98ac6119e5706824fa3369310e3ecb1d0bafce601c6da172a6e51fa4dab7e1e6",
+          "ref": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md",
+          "observation": "Reconciliation of the fc-trust-01 map against production 2.58.291 (bfea4f164): the global identity is bound to the deployed commit/version/tree/branch, every remaining non-VERIFIED row is listed with its honest status/reason, FCT-904 is the only row moved to VERIFIED on test evidence, and the pre-existing stale 2.58.276 delivery ref is recorded without changing FCT-906."
+        },
+        {
+          "type": "production",
+          "candidate_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "artifact_path": "plans/reports/release-2.58.291-delivery.md",
+          "artifact_sha256": "f332c30e99fa6fd7026012a4efd414f3e27a8449974692d03ed65381a2295041",
+          "ref": "plans/reports/release-2.58.291-delivery.md",
+          "observation": "Production 2.58.291 is deployed at bfea4f164 (tree f02f9666, branch release/2.58.291); health 200, schema 51/134 unchanged, rollback code-only 24d7c2439. This is the deployed state the map is bound to."
+        }
+      ],
+      "current_task_line": 11022,
+      "status_note": "Closed by the 2026-12-03 reconciliation against production 2.58.291 (bfea4f164): the map identity is bound to the deployed state, every remaining non-VERIFIED row is listed with its honest status/reason, and only FCT-904 moved to VERIFIED on test evidence."
     },
     {
       "source_id": "L00285",
@@ -7455,7 +7496,9 @@
     "gate_output": "plans/features/fc-trust-01/evidence/release-2.58.259/gate-release.txt",
     "note": "S2-строки (FCT-022/101..106/701) не перепривязывались: их evidence относится к 2.58.257 (кандидат 70e03c97f), и их postrelease_wait не проходит текущую проверку gate (live_required=false при postrelease_wait) — это отдельный недосмотр карты, не связанный с 2.58.259."
   },
-  "deployed_version": "2.58.275",
+  "deployed_version": "2.58.291",
+  "deployed_tree": "f02f9666d7a86b05bfac030dabba29daa8005bf2",
+  "deployed_branch": "release/2.58.291",
   "release_binding": [
     {
       "release": "2.58.262",
@@ -7663,6 +7706,76 @@
     ],
     "still_open": [
       "FCT-225 (map reconciliation; map binding still 2.58.275)"
-    ]
+    ],
+    "superseded_by": "binding_2026_12_03_2_58_291",
+    "superseded_note": "Historical re-confirmation block. FCT-225 was still open at this point; it is closed and the map identity is bound to bfea4f164 / 2.58.291 in the 2026-12-03 reconciliation block."
+  },
+  "binding_2026_12_03_2_58_291": {
+    "at": "2026-12-03",
+    "release": "2.58.291",
+    "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+    "deployed_version": "2.58.291",
+    "tree": "f02f9666d7a86b05bfac030dabba29daa8005bf2",
+    "branch": "release/2.58.291",
+    "previous_deployed": "24d7c24392d5558d9c5f6d44a66bcb23b135022b / 2.58.290",
+    "scope": "FCT-225 map reconciliation: bind the fc-trust-01 map to production 2.58.291, re-verify the S6 observability rows on the deployed code/tests, and record every remaining non-VERIFIED row honestly.",
+    "reconciliation": {
+      "artifact_path": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-03/map-reconciliation.md",
+      "artifact_sha256": "98ac6119e5706824fa3369310e3ecb1d0bafce601c6da172a6e51fa4dab7e1e6",
+      "moved_to_verified": [
+        "FCT-904"
+      ],
+      "closed_by_reconciliation": [
+        "FCT-225"
+      ],
+      "left_review": [
+        "FCT-901",
+        "FCT-902",
+        "FCT-903"
+      ],
+      "left_pending": [
+        "FCT-905"
+      ],
+      "remaining_non_verified_items": 121,
+      "remaining_non_verified_additional": 29
+    },
+    "evidence_refs": [
+      {
+        "path": "plans/reports/release-2.58.291-delivery.md",
+        "sha256": "f332c30e99fa6fd7026012a4efd414f3e27a8449974692d03ed65381a2295041"
+      },
+      {
+        "path": "plans/reports/release-2.58.291-assembly.md",
+        "sha256": "03300570e377aa546400bf0e1798bf743ea36e3cda962a87e84eace6322e2930"
+      },
+      {
+        "path": "plans/reports/release-2.58.291-review.md",
+        "sha256": "ff0fa58e6a0c9c0f3e1db4d5e2a493fa540f639d1a38de0e23afb102ea2c7198"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-02/review-fct-221-r2.md",
+        "sha256": "ff1d4021351c2126d053f4ef7d82e9ff9273ff391e9875019534ef9b6067488f"
+      },
+      {
+        "path": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-02/r3-f1-implementation.md",
+        "sha256": "f44200618c1869facd5ad95ff2b4da86b8156e6e365373899e05b4b8119b69e2"
+      },
+      {
+        "path": "plans/reports/fct221-r3-review-r1.md",
+        "sha256": "999d16357138907db794302d716e1e2c4928bf491fddb87193b83c018ae5f0f5"
+      }
+    ],
+    "fct_221_227": "FCT-221 and FCT-227 were already VERIFIED on the deployed 2.58.291 bytes; this reconciliation keeps them VERIFIED and records the re-confirmation and R3 review refs without changing their evidence.",
+    "s6_recheck": {
+      "base": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+      "command": "pytest tests/test_fc_trust_s6_aggregates.py tests/test_fc_trust_s6_aggregate_api.py tests/test_fc_trust_s6_run_link.py tests/test_fc_trust_acceptance.py::test_s7_11_public_boundary_and_prompt_canon tests/test_mca20_integration_round1045.py::TestRoutes::test_run_json_compact_vs_full -q",
+      "result": "27 passed",
+      "fct221_r3": "pytest tests/test_fc_trust_fct221_r3_top_refuted.py -q -> 13 passed"
+    },
+    "staleness": [
+      "FCT-906 evidence points to plans/reports/release-2.58.276-delivery.md with sha256 452b381038b37c0abbed4b42f379ed564a01187f30c020484c7f378b1d6b12f, but the only git blob for that path is empty (e3b0c442...); the recorded delivery artifact is not present in the repository. FCT-906 status was not changed.",
+      "The 2.58.291 assembly/review existed only on the release branch, while the delivery report referenced them from the planning checkout; this reconciliation adds both to the planning tree."
+    ],
+    "note": "No product/test/prompt/settings/DDL change in this reconciliation; plans/evidence only. candidate_commit remains the last map-level candidate (936bc31a7) because no VERIFIED row is bound to it; per-row evidence carries the actual reviewed candidates and deployed commits."
   }
 }
