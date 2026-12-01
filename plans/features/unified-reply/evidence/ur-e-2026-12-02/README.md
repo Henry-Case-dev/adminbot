@@ -109,3 +109,7 @@ UR-G       35/47 (12 PENDING)
   межходовый рефрен не наблюдаем; доказан только отказ объявлять его проверенным.
 - `UR-30.1`/`UR-SAVETY` остаются PENDING: read-only proof покрывает только эти evidence-слайсы,
   не весь эпик.
+
+## Historical traceability (added 2026-12-02)
+
+The UR-C-SCHED delivery is older than the map implied: per-chat schedules existed by 2.58.161 (`slot_claims` v42, ChatClock DST/fold), and commit `9d5bcc729` records "UR-28.4 review r2 APPROVED - bind VERIFIED, UR-C-SCHED 7/7" (2.58.246). The PENDING reason on UR-28.4 was therefore stale since at least 2.58.246. The builder evidence commits `c451e0f93` and `46ed79a10` are docs-only commits on the 2.58.275 line and are not ancestors of `24d7c2439`; the rows above are closed by tests executed on the 2.58.290 base, not by a reference to a file that does not exist in that base.
