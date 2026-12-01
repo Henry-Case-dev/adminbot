@@ -72,12 +72,14 @@ class TestToolSchema:
         # остаётся 9-м; transcribe_video — в конец); A2 (ADR-1026-15 D5):
         # +fetch_article → 11.
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
-        # ASAP5 §20 (edit-route): +edit_image → 15 (в конец, первые 14
-        # байт-в-байт; generate_image остаётся 9-м).
+        # SELF-DIAG-01 (+inspect_runtime/prompt_readback) и LP-12-B
+        # (+search_social_sources) довели канон до 19; AR-C3 канон не меняет
+        # (edit_image получает только опциональное свойство references).
         assert names == _FIRST_EIGHT + [
             "generate_image", "transcribe_video", "fetch_article",
             "get_user_context", "recognize_image", "fact_check",
-            "edit_image", "read_source_code"]
+            "edit_image", "read_source_code", "inspect_runtime",
+            "prompt_readback", "search_social_sources"]
         assert names[8] == "generate_image"
         assert IMAGE_GENERATION_TOOL_NAME == "generate_image"
 
@@ -95,17 +97,21 @@ class TestToolSchema:
 
     def test_active_tools_gate(self):
         # F19: transcribe_video default ON; A2: fetch_article default ON
-        # (оба присутствуют в обоих наборах).
+        # (оба присутствуют в обоих наборах). Хвостовые self-diag/social
+        # инструменты входят в активный набор (канон 19; см. выше).
         assert [t["function"]["name"] for t in active_tools()] == \
             _FIRST_EIGHT + ["transcribe_video", "fetch_article",
                             "get_user_context", "recognize_image",
-                            "fact_check", "read_source_code"]
+                            "fact_check", "read_source_code",
+                            "inspect_runtime", "prompt_readback",
+                            "search_social_sources"]
         assert [t["function"]["name"]
                 for t in active_tools(image_generation_enabled=True)] == \
             _FIRST_EIGHT + ["generate_image", "transcribe_video",
                             "fetch_article", "get_user_context",
                             "recognize_image", "fact_check", "edit_image",
-                            "read_source_code"]
+                            "read_source_code", "inspect_runtime",
+                            "prompt_readback", "search_social_sources"]
 
     def test_factcheck_tools_unchanged(self):
         from services.tool_schemas import factcheck_tools
@@ -282,9 +288,10 @@ class TestPreGateIntegration:
                                              user=user), user)
         names = [t["function"]["name"] for t in captured["tools"]]
         # F19: transcribe_video (default ON); A2: fetch_article (default ON);
-        # A6: get_user_context (default ON) → 8 базовых + 4 хвостовых
-        # (MCA-19, ADR-1028-19 §8.6: +recognize_image).
-        assert len(names) == 14
+        # A6: get_user_context (default ON); SELF-DIAG-01 (+inspect_runtime/
+        # prompt_readback) и LP-12-B (+search_social_sources) → 17 активных
+        # без двух image-инструментов (канон 19).
+        assert len(names) == 17
         assert "generate_image" not in names
 
     @pytest.mark.asyncio

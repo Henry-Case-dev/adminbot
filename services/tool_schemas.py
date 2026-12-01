@@ -966,6 +966,28 @@ TOOL_EDIT_IMAGE = {
                     "required": ["chat_id", "message_id"],
                     "additionalProperties": False,
                 },
+                "references": {
+                    "type": "array",
+                    "description": ("Optional MessageRefs to ADDITIONAL "
+                                    "source images used as references for "
+                                    "the edit (for example the other images "
+                                    "of an album). The target keeps the base "
+                                    "role; every reference is passed to the "
+                                    "provider as a separate image, never "
+                                    "silently dropped. Omit when one image "
+                                    "is enough."),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "chat_id": {"type": "integer",
+                                        "description": "Telegram chat id."},
+                            "message_id": {"type": "integer",
+                                           "description": "Telegram message id."},
+                        },
+                        "required": ["chat_id", "message_id"],
+                        "additionalProperties": False,
+                    },
+                },
             },
             "required": ["prompt"],
             "additionalProperties": False,

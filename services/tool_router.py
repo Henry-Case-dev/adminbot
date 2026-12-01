@@ -8130,20 +8130,22 @@ class ToolRouter:
                     db=getattr(deps, "db", None),
                     memory=getattr(deps, "memory", None))
                 image_context_memory.attach_image_memory(request, data)
-            result = await image_generation.run_image_request(
-                request, bot=ctx.bot,
-                correlation_id=getattr(ctx, "correlation_id", None))
+            with image_generation.artifact_db_scope(self._tool_db(ctx)):
+                result = await image_generation.run_image_request(
+                    request, bot=ctx.bot,
+                    correlation_id=getattr(ctx, "correlation_id", None))
         else:
             # A5 (ADR-1026-17 D3): source="tool" — idem-дискриминатор
             # входа (резерв/журнал); генератор и контракт прежние.
             # CFG-02B (§02B.3): участник — тот же вход, что у A3-ветки.
             request = None
-            result = await image_generation.generate_and_send(
-                ctx.bot, ctx.chat_id, prompt,
-                reply_to_message_id=ctx.reply_to_message_id,
-                correlation_id=getattr(ctx, "correlation_id", None),
-                source="tool",
-                user_id=getattr(ctx, "user_id", None))
+            with image_generation.artifact_db_scope(self._tool_db(ctx)):
+                result = await image_generation.generate_and_send(
+                    ctx.bot, ctx.chat_id, prompt,
+                    reply_to_message_id=ctx.reply_to_message_id,
+                    correlation_id=getattr(ctx, "correlation_id", None),
+                    source="tool",
+                    user_id=getattr(ctx, "user_id", None))
         # MCA-11 (ADR-1028-13 D3/D4): out-of-band сигнал медиа-пути —
         # `delivery_unknown` при неясной Telegram-доставке (без слепого
         # повтора, A21) и usage-детализация (цена провайдера не заявляется
@@ -8161,6 +8163,14 @@ class ToolRouter:
                            "retryable": False})
         if signal:
             _tool_result.set_signal(ctx, signal)
+        # AR-C3: typed-выход шага — артефакт и receipt (наблюдаемость; в
+        # модельно-видимый payload не попадают). Артефакт уже произведён до
+        # отправки; ссылка публикуется после подтверждённой доставки.
+        self._publish_media_outputs(
+            ctx, "generate_image",
+            artifacts=[result.media_artifact] if getattr(
+                result, "media_artifact", None) is not None else (),
+            receipt_message_id=getattr(result, "tg_message_id", None))
         if result.ok:
             # SOUL-1 W10 (SOUL-AMD.5.12): «вызов успешно завершён» — отдельное
             # наблюдаемое состояние (result.ok=False при send_failed).
@@ -8247,22 +8257,241 @@ class ToolRouter:
     _EDIT_SOURCE_KINDS = frozenset({"photo", "document", "sticker",
                                     "video_preview", "animation_preview"})
 
-    async def _edit_image(self, arguments: dict, ctx: ToolContext) -> str:
-        """ASAP5 §20 (edit-route): пользовательский маршрут Direct Chat →
-        СУЩЕСТВУЮЩИЙ ``media_execution`` edit-путь
-        (``detect_adapter`` → ``submit_edit`` → ``cover_style_edit.edit_image``).
+    # ── AR-C3: медиа-источники edit-пути (produce → deliver) ─────────────
 
-        Изменение исходника ≠ создание нового: генерация здесь НЕ вызывается,
-        новая независимая генерация не выдаётся за изменение оригинала.
-        Исходник: ``target`` (chat_id+message_id) из аргументов, иначе
-        reply-цель хода; активы — канонический реестр ``mca_media_assets``,
-        скачивание — существующий ``mca_vision.download_telegram_file``.
-        Операция выбирается через Capability Registry (`image_edit`); модель
-        без edit-capability получает честный ``unsupported`` (не генерацию).
-        Результат отправляется существующей доставкой
-        (`telegram_send.send_photo`), исход связывается с запросом (reply).
-        Ошибка никогда не выдаётся за успешное редактирование. R17: без
-        промпта/URL/ключа в логах."""
+    def _tool_db(self, ctx):
+        """DatabaseService того же хода: deps.db приоритетен, затем ctx.db."""
+        deps = getattr(self, "deps", None)
+        db = getattr(deps, "db", None)
+        return db if db is not None else getattr(ctx, "db", None)
+
+    def _edit_source_spec(self, asset: dict, *, chat_id: int,
+                          producer: str = "telegram") -> dict:
+        """Актив реестра → внутренний spec источника (стабильный asset_id)."""
+        asset_id = str(asset.get("asset_id") or "")
+        if not asset_id:
+            # Совместимость с реестровыми строками без явного id: та же
+            # детерминированная идентичность mca-19 (не «первый файл»).
+            try:
+                from services.mca_vision import make_asset_id
+                asset_id = make_asset_id(
+                    int(chat_id), asset.get("tg_message_id") or 0,
+                    str(asset.get("file_unique_id") or ""),
+                    str(asset.get("size_variant") or "default"))
+            except Exception:
+                asset_id = ""
+        return {
+            "asset_id": asset_id,
+            "tg_message_id": asset.get("tg_message_id"),
+            "media_group_id": str(asset.get("media_group_id") or ""),
+            "asset_kind": str(asset.get("asset_kind") or ""),
+            "file_id": str(asset.get("file_id") or ""),
+            "mime": str(asset.get("mime") or ""),
+            "sha256": str(asset.get("content_hash") or ""),
+            "producer": producer,
+            "local": None,
+        }
+
+    async def _edit_target_specs(self, db, chat_id, message_id) -> list:
+        """Все пригодные изображения сообщения/альбома (stable order).
+
+        Существующий resolver `media_readiness.resolve_target_media` отдаёт
+        альбом целиком (base + references), поэтому дополнительные кадры не
+        теряются и не подменяются «первым файлом»."""
+        if db is None or not message_id:
+            return []
+        try:
+            from services import media_readiness
+            resolved = await media_readiness.resolve_target_media(
+                db, chat_id=int(chat_id), message_id=int(message_id))
+        except Exception:
+            logger.warning("[tools] edit_image source resolve failed | chat=%s",
+                           chat_id)
+            return []
+        if str(resolved.get("association_status") or "") \
+                != media_readiness.ASSOC_RESOLVED:
+            return []
+        specs: list[dict] = []
+        for asset in resolved.get("assets") or ():
+            if str(asset.get("asset_kind") or "") not in self._EDIT_SOURCE_KINDS:
+                continue
+            spec = self._edit_source_spec(asset, chat_id=int(chat_id))
+            if spec["asset_id"]:
+                specs.append(spec)
+        specs.sort(key=lambda item: (int(item.get("tg_message_id") or 0),
+                                     str(item.get("asset_id") or "")))
+        return specs
+
+    async def _edit_bot_artifact_spec(self, db, chat_id, message_id):
+        """Ранее доставленное ботом изображение → источник по (chat, message).
+
+        Артефакт ищется ТОЛЬКО через ledger этого чата; чужой чат не читается.
+        """
+        if db is None or not message_id:
+            return None
+        try:
+            from services import bot_output_ledger
+            record = await bot_output_ledger.resolve_bot_output_by_tg(
+                db, int(chat_id), int(message_id))
+            asset_id = bot_output_ledger.artifact_asset_id_from_output(record)
+        except Exception:
+            return None
+        if not asset_id:
+            return None
+        artifact = image_generation.load_artifact_bytes(
+            asset_id, chat_id=int(chat_id))
+        if artifact is None:
+            return None
+        return {
+            "asset_id": artifact.asset_id,
+            "tg_message_id": int(message_id),
+            "media_group_id": "",
+            "asset_kind": "edited",
+            "file_id": "",
+            "mime": artifact.mime,
+            "sha256": artifact.sha256,
+            "producer": "image_generation",
+            "local": artifact.content,
+        }
+
+    @staticmethod
+    def _edit_reference_items(references) -> tuple[list, str]:
+        """Список MessageRef-референсов (list-aware, AR-C3/F-1).
+
+        Принимает реальный JSON-массив и bind-style отображение
+        ``{"0": ref, "1": ref}`` (AR-C2 setter не list-aware): индексы обязаны
+        быть плотными ``0..N-1``, иначе честный ``reference_missing`` — без
+        молчаливой потери референса и без доступа по ``path[0]`` наугад.
+        """
+        if references is None:
+            return [], ""
+        if isinstance(references, (list, tuple)):
+            return list(references), ""
+        if isinstance(references, dict):
+            if "chat_id" in references and "message_id" in references:
+                return [references], ""
+            indexed: list[tuple[int, object]] = []
+            for key, value in references.items():
+                try:
+                    index = int(key)
+                except (TypeError, ValueError):
+                    return [], "reference_missing"
+                if index < 0:
+                    return [], "reference_missing"
+                indexed.append((index, value))
+            indexed.sort(key=lambda item: item[0])
+            if [index for index, _ in indexed] != list(range(len(indexed))):
+                return [], "reference_missing"
+            return [value for _index, value in indexed], ""
+        return [], "reference_missing"
+
+    async def _edit_reference_specs(self, db, chat_id, references) -> tuple:
+        """Явные MessageRef-референсы: строго тот же чат, без молчаливых потерь."""
+        items, items_error = self._edit_reference_items(references)
+        if items_error:
+            return [], items_error
+        specs: list[dict] = []
+        seen: set[str] = set()
+        for ref in items:
+            if not isinstance(ref, dict):
+                return [], "reference_missing"
+            try:
+                ref_chat = int(ref.get("chat_id"))
+                ref_msg = int(ref.get("message_id"))
+            except (TypeError, ValueError):
+                return [], "reference_missing"
+            if ref_chat != int(chat_id):
+                # Переход в другой чат запрещён (как у recognize_image).
+                return [], "ref_out_of_scope"
+            found = await self._edit_target_specs(db, chat_id, ref_msg)
+            if not found:
+                return [], "reference_missing"
+            for spec in found:
+                if spec["asset_id"] in seen:
+                    continue
+                seen.add(spec["asset_id"])
+                specs.append(spec)
+        return specs, ""
+
+    async def _prepare_edit_source(self, ctx, spec: dict) -> str | None:
+        """Источник → временный файл с реальным суффиксом (byte-exact)."""
+        import os
+        import tempfile
+
+        from services import mca_vision
+        local = spec.get("local")
+        if local:
+            data = bytes(local)
+            mime = str(spec.get("mime") or "") or \
+                image_generation.sniff_image_mime(data)
+        else:
+            file_id = str(spec.get("file_id") or "")
+            if not file_id:
+                return None
+            try:
+                img = await mca_vision.download_telegram_file(ctx.bot, file_id)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                return None
+            data = bytes(img.data)
+            mime = str(getattr(img, "mime", "") or "") or \
+                image_generation.sniff_image_mime(data)
+        suffix = _EDIT_SOURCE_SUFFIX_BY_MIME.get(mime, ".png")
+        fd, path = tempfile.mkstemp(suffix=suffix)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        return path
+
+    @staticmethod
+    def _edit_media_ref(spec: dict, chat_id: int):
+        """MediaRef исходного актива (typed observation до провайдера)."""
+        try:
+            return _action_runtime.MediaRef(
+                ref_id=str(spec["asset_id"]), chat_scope=int(chat_id),
+                origin=str(spec.get("asset_kind") or "photo"),
+                producer=str(spec.get("producer") or "telegram"),
+                sha256=str(spec.get("sha256") or "") or None)
+        except Exception:
+            return None
+
+    def _publish_media_outputs(self, ctx, tool: str, *, media=(),
+                               artifacts=(), receipt_message_id=None) -> None:
+        """Опубликовать typed-выходы шага (AR-C1) — вне модельного payload."""
+        try:
+            step = str(getattr(ctx, "run_id", None) or tool)
+            media_refs = tuple(ref for ref in media if ref is not None)
+            artifact_refs = tuple(
+                item.as_ref() for item in artifacts
+                if item is not None and hasattr(item, "as_ref"))
+            if media_refs or artifact_refs:
+                outputs = _action_runtime.TypedOutputs(
+                    step_id=step, media=media_refs, artifacts=artifact_refs)
+                _action_runtime.publish_outputs(ctx, step, outputs)
+            if receipt_message_id is not None:
+                chat_id = int(getattr(ctx, "chat_id", 0) or 0)
+                receipt = _action_runtime.DeliveryReceipt(
+                    ref_id=f"tg:{chat_id}:{int(receipt_message_id)}",
+                    chat_scope=chat_id, origin="telegram",
+                    producer="telegram_send",
+                    tg_message_id=int(receipt_message_id),
+                    delivered_at=time.time())
+                setattr(ctx, "action_delivery_receipt", receipt.as_dict())
+        except Exception:      # наблюдаемость не рвёт само действие
+            logger.debug("[tools] media outputs publish failed", exc_info=True)
+
+    async def _edit_image(self, arguments: dict, ctx: ToolContext) -> str:
+        """ASAP5 §20 + AR-C3 (MEDIA-PRODUCE-DELIVER): изменение СУЩЕСТВУЮЩЕГО
+        изображения через единственный edit-путь
+        (``media_execution.submit_edit`` → ``cover_style_edit``).
+
+        AR-C3: источники — typed ``MediaRef`` исходных активов (reply/альбом/
+        ранее доставленное ботом медиа; строго тот же чат), затем ПРОИЗВОДСТВО
+        артефакта (``produce``: байты + durable ``ArtifactRef`` ДО отправки) и
+        отдельная ДОСТАВКА (ровно одна отправка + receipt с реальным
+        ``tg_message_id``). Один вызов провайдера; сбой отправки не удаляет
+        артефакт и не повторяет платный вызов. R17: без промпта/URL/ключа в
+        логах."""
 
         def _err(reason: str, message: str) -> str:
             try:
@@ -8279,9 +8508,6 @@ class ToolRouter:
 
         if not await image_generation.resolve_module_enabled(ctx.chat_id):
             return _err("module_disabled", "Генерация изображений отключена")
-        # Операция выбирается через Capability Registry: модель без
-        # edit-capability → честный unsupported (спекулятивная генерация
-        # вместо edit запрещена §20).
         try:
             from services import capability_registry as _capreg
             state = await _capreg.resolve("image_edit", ctx.chat_id)
@@ -8289,8 +8515,6 @@ class ToolRouter:
                 return _err("edit_unsupported",
                             "Модель не умеет редактировать изображения")
             if state.status != "ready":
-                # Только ПОДТВЕРЖДЁННАЯ capability ведёт к исполнению (§20:
-                # операция выбирается реестром); не-ready → честный отказ.
                 return _err(state.reason_code or state.status,
                             "Редактирование сейчас недоступно")
         except asyncio.CancelledError:
@@ -8300,7 +8524,8 @@ class ToolRouter:
         prompt = self._require_str(arguments, "prompt")
         if not prompt:
             return _err("empty_prompt", "Не указан prompt")
-        # ── Исходник: target из аргументов → reply-цель хода ─────────────
+
+        # ── Источник: target аргумента → разрешённая медиа-цель хода ──────
         target = arguments.get("target") if isinstance(arguments, dict) \
             else None
         src_chat = src_msg = None
@@ -8314,102 +8539,114 @@ class ToolRouter:
                 # Переход в другой чат запрещён (как у recognize_image).
                 src_chat = src_msg = None
         if src_msg is None:
-            rid = getattr(ctx, "reply_to_message_id", None)
-            try:
-                rid = int(rid) if rid is not None else None
-            except (TypeError, ValueError):
-                rid = None
-            if rid:
-                src_chat, src_msg = int(ctx.chat_id), rid
-        # deps.db — DatabaseService (метод get_media_assets_for_message).
-        db = getattr(self.deps, "db", None)
-        if db is None or not hasattr(db, "get_media_assets_for_message"):
-            db = getattr(ctx, "db", None)
-        assets: list[dict] = []
-        if src_msg is not None and db is not None and \
-                hasattr(db, "get_media_assets_for_message"):
-            try:
-                assets = await db.get_media_assets_for_message(
-                    int(ctx.chat_id), int(src_msg))
-            except Exception:
-                assets = []
-        candidates = [a for a in assets
-                      if str(a.get("asset_kind")) in self._EDIT_SOURCE_KINDS]
-        if not candidates:
-            # Честный отказ: исходник не найден. НИКАКОЙ генерации «вместо»
-            # (§20: новая независимая генерация не выдаётся за изменение).
+            for attr in ("media_target_message_id",
+                         "reply_source_message_id", "reply_to_message_id"):
+                raw = getattr(ctx, attr, None)
+                try:
+                    rid = int(raw) if raw is not None else None
+                except (TypeError, ValueError):
+                    rid = None
+                if rid:
+                    src_chat, src_msg = int(ctx.chat_id), rid
+                    break
+        db = self._tool_db(ctx)
+        base_specs: list[dict] = []
+        if src_msg is not None:
+            base_specs = await self._edit_target_specs(db, ctx.chat_id, src_msg)
+            if not base_specs:
+                bot_spec = await self._edit_bot_artifact_spec(
+                    db, ctx.chat_id, src_msg)
+                if bot_spec is not None:
+                    base_specs = [bot_spec]
+        if not base_specs:
+            # Честный отказ: исходник не найден. НИКАКОЙ генерации «вместо».
             return _err("no_source_image",
                         "Исходное изображение не найдено: пришли картинку "
                         "или сделай Reply на неё")
-        file_id = str(candidates[0].get("file_id") or "")
-        if not file_id:
-            return _err("no_source_image",
-                        "Исходное изображение недоступно (нет file_id)")
-        # ── Скачивание исходника (существующий Bot API-путь) ──────────────
-        import os
-        import tempfile
-        from services import mca_vision
+        references = arguments.get("references") \
+            if isinstance(arguments, dict) else None
+        ref_specs, ref_error = await self._edit_reference_specs(
+            db, ctx.chat_id, references)
+        if ref_error:
+            return _err(ref_error, "Дополнительные изображения недоступны")
+        base_spec = base_specs[0]
+        seen = {spec["asset_id"] for spec in base_specs}
+        reference_specs = list(base_specs[1:]) + [
+            spec for spec in ref_specs if spec["asset_id"] not in seen]
+        media_refs = [self._edit_media_ref(spec, int(ctx.chat_id))
+                      for spec in [base_spec] + reference_specs]
+        # Observation ДО провайдера: модель/наблюдатель видит, какие именно
+        # исходники участвуют (base + references), без «первого файла».
+        self._publish_media_outputs(ctx, "edit_image", media=media_refs)
+
+        # ── effective-настройки чата (тот же резолв, что у capability) ────
+        from services import capability_registry as _capcfg
         from services.media_execution import detect_adapter
-        src_path = ""
-        try:
-            img = await mca_vision.download_telegram_file(ctx.bot, file_id)
-            # COR-01: реальный формат исходника сохраняется — суффикс
-            # временного файла по сниффер-MIME (не безусловный .png).
-            suffix = _EDIT_SOURCE_SUFFIX_BY_MIME.get(
-                str(getattr(img, "mime", "") or ""), ".png")
-            fd, src_path = tempfile.mkstemp(suffix=suffix)
-            with os.fdopen(fd, "wb") as fh:
-                fh.write(bytes(img.data))
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            if src_path:
+        base_url = str(await _capcfg.chat_value(
+            ctx.chat_id, image_generation.KEY_BASE_URL,
+            getattr(settings, "IMAGE_BASE_URL", "")) or "").strip()
+        model = str(await _capcfg.chat_value(
+            ctx.chat_id, image_generation.KEY_MODEL,
+            getattr(settings, "IMAGE_MODEL", "")) or "").strip()
+        api_key = str(await _capcfg.chat_value(
+            ctx.chat_id, image_generation.KEY_API_KEY,
+            getattr(settings, "IMAGE_API_KEY", "")) or "").strip()
+        # COMP-13: провайдер без поддержки референсов — честный unsupported,
+        # никогда не text-to-image, выданная за edit.
+        if reference_specs:
+            try:
+                from services import image_capabilities as _icap
+                caps_obj = _icap.resolve_capabilities(
+                    image_generation._provider_from_url(base_url), base_url,
+                    model, operation=_icap.OPERATION_EDIT)
+                available = caps_obj.references_available
+            except Exception:
+                available = None
+            if available is None or int(available) < len(reference_specs):
+                # COMP-13: honest unsupported — провайдеру НЕ передаётся
+                # text-to-image вместо edit; исход фиксируется в реестре.
                 try:
-                    os.unlink(src_path)
-                except OSError:
+                    _capreg.record_outcome(
+                        "image_edit", chat_id=ctx.chat_id, ok=False,
+                        code="references_unsupported")
+                except Exception:      # pragma: no cover
                     pass
-            logger.warning("[tools] edit_image source download failed | "
-                           "chat=%s | error=%s", ctx.chat_id,
-                           type(exc).__name__)
-            return _err("download_failed",
-                        "Исходное изображение не удалось скачать")
-        # ── Исполнение: существующий submit_edit-маршрут ──────────────────
+                return json.dumps(
+                    {"status": "error",
+                     "reason": "references_unsupported",
+                     "message": "Модель не поддерживает дополнительные "
+                                "изображения-референсы: редактирование с "
+                                "ними не выполнялось."},
+                    ensure_ascii=False)
+        adapter = detect_adapter(base_url)
+        paths: list[str] = []
         result = None
         try:
-            # COR-01: effective-настройки чата тем же резолвом, что у проверки
-            # capability (`capability_registry.chat_value` = per-chat override
-            # → hot → default) — провайдер исполнения совпадает с проверенным;
-            # новых конфигурационных систем нет.
-            from services import capability_registry as _capcfg
-            base_url = str(await _capcfg.chat_value(
-                ctx.chat_id, image_generation.KEY_BASE_URL,
-                getattr(settings, "IMAGE_BASE_URL", "")) or "").strip()
-            model = str(await _capcfg.chat_value(
-                ctx.chat_id, image_generation.KEY_MODEL,
-                getattr(settings, "IMAGE_MODEL", "")) or "").strip()
-            api_key = str(await _capcfg.chat_value(
-                ctx.chat_id, image_generation.KEY_API_KEY,
-                getattr(settings, "IMAGE_API_KEY", "")) or "").strip()
-            adapter = detect_adapter(base_url)
+            for spec in [base_spec] + reference_specs:
+                path = await self._prepare_edit_source(ctx, spec)
+                if path is None:
+                    reason = "download_failed" if spec is base_spec \
+                        else "reference_unavailable"
+                    return _err(reason,
+                                "Исходное изображение не удалось скачать")
+                paths.append(path)
+            # Единственный вызов провайдера: base = paths[0], references =
+            # paths[1:] (существующий submit_edit-контракт).
             result = await adapter.submit_edit(
-                prompt=prompt, model=model, image_paths=[src_path],
+                prompt=prompt, model=model, image_paths=list(paths),
                 api_key=api_key, chat_id=ctx.chat_id,
                 correlation_id=getattr(ctx, "correlation_id", None))
         except asyncio.CancelledError:
-            if src_path:
-                try:
-                    os.unlink(src_path)
-                except OSError:
-                    pass
             raise
         except Exception as exc:
             logger.warning("[tools] edit_image failed | chat=%s | error=%s",
                            ctx.chat_id, type(exc).__name__)
             result = None
         finally:
-            if src_path:
+            import os
+            for path in paths:
                 try:
-                    os.unlink(src_path)
+                    os.unlink(path)
                 except OSError:
                     pass
         if result is None or not getattr(result, "ok", False):
@@ -8418,26 +8655,54 @@ class ToolRouter:
             logger.info("[tools] edit_image failed | chat=%s | reason=%s",
                         ctx.chat_id, reason)
             return _err(reason, "Редактирование не удалось")
-        # ── Доставка: существующий путь отправки изображений ──────────────
-        from aiogram.types import BufferedInputFile
-        from services import capability_registry as _capreg
-        from services import telegram_send
-        try:
-            photo = BufferedInputFile(
-                bytes(result.content or b""), filename="image_edit.png")
-            rid = getattr(ctx, "reply_to_message_id", None)
-            if rid is not None:
-                await telegram_send.send_photo(ctx.bot, ctx.chat_id, photo,
-                                               reply_to_message_id=int(rid))
-            else:
-                await telegram_send.send_photo(ctx.bot, ctx.chat_id, photo)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            logger.warning("[tools] edit_image delivery failed | chat=%s | "
-                           "error=%s", ctx.chat_id, type(exc).__name__)
-            return _err("send_failed",
-                        "Отредактированное изображение не удалось отправить")
+
+        # ── ПРОИЗВОДСТВО: артефакт существует ДО отправки ─────────────────
+        content = bytes(result.content or b"")
+        if not content:
+            # Пустой результат не выдаётся за успешное редактирование и не
+            # отправляется как изображение.
+            return _err("empty", "Редактирование не дало изображения")
+        artifact = image_generation.make_artifact(
+            ctx.chat_id, content,
+            kind=image_generation.ARTIFACT_KIND_EDITED,
+            filename="image_edit.png",
+            run_id=(getattr(ctx, "run_id", None)
+                    or getattr(ctx, "correlation_id", None)),
+            action_id="edit", message_id=src_msg)
+        await image_generation.persist_artifact(db, artifact)
+        self._publish_media_outputs(
+            ctx, "edit_image", media=media_refs,
+            artifacts=[artifact] if artifact is not None else ())
+        production = image_generation.ArtifactProduction(
+            result=image_generation.GenerationResult(
+                ok=True, reason="ok", content=content,
+                filename=(artifact.filename if artifact is not None
+                          else "image_edit.png")),
+            artifact=artifact, chat_id=int(ctx.chat_id),
+            correlation_id=getattr(ctx, "correlation_id", None),
+            started_at=time.monotonic(), deliverable=True)
+        # ── ДОСТАВКА: ровно одна отправка + receipt (tg_message_id) ───────
+        delivered = await image_generation.deliver_artifact(
+            ctx.bot, production,
+            reply_to_message_id=getattr(ctx, "reply_to_message_id", None),
+            db=db, bot_user_id=getattr(ctx, "user_id", None),
+            source_feature="image_edit")
+        if not delivered.ok:
+            try:
+                _capreg.record_outcome("image_edit", chat_id=ctx.chat_id,
+                                       ok=False, code="send_failed")
+            except Exception:      # pragma: no cover
+                pass
+            _tool_result.set_signal(ctx, {
+                "status": _tool_result.STATUS_DELIVERY_UNKNOWN,
+                "error_code": "delivery_unknown", "retryable": False})
+            return json.dumps(
+                {"status": "error", "reason": "delivery_unknown",
+                 "message": "Отредактированное изображение не удалось "
+                            "отправить: доставка неизвестна",
+                 "artifact": ({"asset_id": artifact.asset_id}
+                              if artifact is not None else None)},
+                ensure_ascii=False)
         _capreg.record_outcome("image_edit", chat_id=ctx.chat_id, ok=True,
                                code="ok")
         # Маркер прогона: edit на этом ходу обработан — повторный
@@ -8446,6 +8711,10 @@ class ToolRouter:
             ctx.image_request_handled = True
         except Exception:      # pragma: no cover
             pass
+        self._publish_media_outputs(
+            ctx, "edit_image", media=media_refs,
+            artifacts=[artifact] if artifact is not None else (),
+            receipt_message_id=delivered.tg_message_id)
         logger.info("[tools] edit_image sent | chat=%s | bytes=%d",
                     ctx.chat_id, len(result.content or b""))
         return json.dumps(
@@ -8453,7 +8722,13 @@ class ToolRouter:
              "message": "Изображение отредактировано и отправлено в чат",
              "operation": "edit",
              "source": {"chat_id": int(ctx.chat_id),
-                        "message_id": int(src_msg) if src_msg else None}},
+                        "message_id": int(src_msg) if src_msg else None},
+             "artifact": ({"asset_id": artifact.asset_id,
+                           "kind": artifact.kind,
+                           "stored": bool(artifact.stored)}
+                          if artifact is not None else None),
+             "references": len(reference_specs),
+             "message_id": delivered.tg_message_id},
             ensure_ascii=False)
 
     # ── helpers dig (T-820; переиспользуют _require_query/_resolve_name) ──

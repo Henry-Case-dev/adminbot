@@ -166,6 +166,39 @@ async def send_photo(bot, chat_id: int, photo, **kwargs: Any):
     return await bot.send_photo(chat_id, photo, **kwargs)
 
 
+def media_message_id(message) -> int | None:
+    """Реальный ``message_id`` медиа-отправки (без выдуманного id).
+
+    Транспорт отдаёт aiogram ``Message``; тестовые/простые транспорты могут
+    отдать int или dict. Нераспознанное — ``None`` (честный unknown, а не 0).
+    """
+    if isinstance(message, bool):
+        return None
+    if isinstance(message, int):
+        return message if message > 0 else None
+    if isinstance(message, dict):
+        value = message.get("message_id")
+    else:
+        value = getattr(message, "message_id", None)
+    if isinstance(value, bool):
+        return None
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed > 0 else None
+
+
+async def send_photo_with_id(bot, chat_id: int, photo, **kwargs: Any
+                             ) -> int | None:
+    """Медиа-отправка, возвращающая РЕАЛЬНЫЙ ``message_id``.
+
+    Обёртка над тем же ``send_photo`` (единый egress-контур); сбой отправки
+    пробрасывается как раньше. ``None`` — транспорт не подтвердил id.
+    """
+    return media_message_id(await send_photo(bot, chat_id, photo, **kwargs))
+
+
 # ── Раунд 10.23 (F6, ADR-1023-6 §Decision 4): Article (sendRichMessage) ─────
 
 def looks_rich(text: str) -> bool:

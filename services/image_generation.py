@@ -33,9 +33,13 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
+import contextvars
 import dataclasses
+import hashlib
 import logging
 import os
+import pathlib
 import random
 import re
 import tempfile
@@ -195,6 +199,12 @@ class GenerationResult:
     filename: str = "image.jpg"
     meta: dict = field(default_factory=dict)
     retry_after_seconds: float | None = None
+    # AR-C3 (MEDIA-PRODUCE-DELIVER): произведённый артефакт отделён от
+    # доставки — результат несёт его ссылку и реальный Telegram message_id
+    # доставки. Поля аддитивны: прежние потребители читают ok/reason/content.
+    media_artifact: "ImageArtifact | None" = None
+    tg_message_id: int | None = None
+    delivery_receipt_id: int | None = None
 
 
 @dataclass
@@ -717,13 +727,15 @@ def _build_memory_prompt(request: ImageRequest) -> str:
 
 
 async def run_image_request(request: ImageRequest, *, bot=None,
-                            correlation_id: str | None = None
-                            ) -> GenerationResult:
+                            correlation_id: str | None = None,
+                            db=None) -> GenerationResult:
     """Единая точка сходимости (A3/D2): единый раннер → СУЩЕСТВУЮЩИЙ
     генератор ``generate_and_send`` (§104: генерация не переписывается).
     Обвязка не меняет модель/провайдер/ключи/параметры/ошибки/публикацию.
     A5 (ADR-1026-17 D3): источник входа (``direct``|``tool``) прокидывается
-    в idem-ключ резерва; ``original_message_id`` — текущий message_id."""
+    в idem-ключ резерва; ``original_message_id`` — текущий message_id.
+    AR-C3: ``db`` — тот же DatabaseService для durable артефакта/receipt
+    (None → артефакт живёт в памяти, receipt честно не пишется)."""
     prompt = build_final_prompt(request)
     source = str(getattr(request, "source", "direct") or "direct")
     # A9 (ADR-1026-22 D5): IMAGE_CONTEXT_RESOLVED — resolution/sources/числа
@@ -748,14 +760,16 @@ async def run_image_request(request: ImageRequest, *, bot=None,
         chat_id=getattr(request, "chat_id", None), source=source,
         prompt_chars=len(prompt))
     started = time.monotonic()
-    result = await generate_and_send(
-        bot, request.chat_id, prompt,
-        reply_to_message_id=request.original_message_id,
-        correlation_id=correlation_id,
-        source=source,
-        # CFG-02B (§02B.3): участник для режима per_user (тот же вход, что
-        # у memory-обогащения; None → общий запас чата).
-        user_id=getattr(request, "requester_id", None))
+    db = _artifact_db(db)
+    with artifact_db_scope(db):
+        result = await generate_and_send(
+            bot, request.chat_id, prompt,
+            reply_to_message_id=request.original_message_id,
+            correlation_id=correlation_id,
+            source=source,
+            # CFG-02B (§02B.3): участник для режима per_user (тот же вход, что
+            # у memory-обогащения; None → общий запас чата).
+            user_id=getattr(request, "requester_id", None))
     duration_ms = int((time.monotonic() - started) * 1000)
     if getattr(result, "ok", False):
         emit_agentic_event(
@@ -2114,139 +2128,476 @@ async def _commit_or_release(idem_key: str, chat_id: int, *,
                        "chat=%s", chat_id)
 
 
-async def generate_and_send(bot, chat_id: int, prompt: str, *,
-                            reply_to_message_id=None,
-                            correlation_id: str | None = None,
-                            source: str = "direct",
-                            user_id: int | None = None) -> GenerationResult:
-    """Сгенерировать и отправить изображение в чат (байты из памяти).
+# ═══════════════════════════════════════════════════════════════════════════
+# AR-C3 (ACTION-RUNTIME-01 / COMPOSITION-01, §2.2): ПРОИЗВОДСТВО АРТЕФАКТА
+# отделено от ДОСТАВКИ.
+#
+# ``produce_artifact`` — reserve → провайдер → durable артефакт (файл + строка
+# ``mca_media_assets``); ``deliver_artifact`` — РОВНО одна отправка в Telegram,
+# receipt в ``mca_bot_outputs`` (``content_ref="artifact:<asset_id>"``) и ровно
+# один commit/release резерва. ``generate_and_send`` — тонкая обёртка
+# produce+deliver (прежний публичный контракт и прежние исходы).
+#
+# Новый провайдер/таблица/квота не вводятся: идентичность артефакта — тот же
+# детерминированный asset_id (`mca_media_assets`), деньги — прежний
+# ``worker_budget`` (один reserve и один commit/release на логическое действие).
+# ═══════════════════════════════════════════════════════════════════════════
+ARTIFACT_KIND_GENERATED = "generated"
+ARTIFACT_KIND_EDITED = "edited"
+ARTIFACT_KINDS = frozenset({ARTIFACT_KIND_GENERATED, ARTIFACT_KIND_EDITED})
+ARTIFACT_DIR_ENV = "IMAGE_ARTIFACT_DIR"
+ARTIFACT_KEEP_ENV = "IMAGE_ARTIFACT_KEEP"
+_ARTIFACT_KEEP_DEFAULT = 500
 
-    R17: keyed-URL провайдера не покидает сервер; в Telegram уходит
-    ``BufferedInputFile`` без подписи.
+#: DatabaseService текущего logical action (per-task ContextVar, не глобал).
+#: Позволяет прокинуть БД в produce/deliver через существующий раннер БЕЗ
+#: нового kwarg у функций, которые тесты/вызовы уже подменяют по старой
+#: подписи (обратная совместимость контракта не ломается).
+_ARTIFACT_DB: contextvars.ContextVar = contextvars.ContextVar(
+    "image_artifact_db", default=None)
 
-    A5 (ADR-1026-17 D2/D7, §29): ЖИЗНЕННЫЙ ЦИКЛ квоты —
-    ``reserve → generate → commit/release`` вокруг НЕИЗМЕННОГО генератора
-    (§104): резерв до платного вызова (лимит → честный отказ без расхода);
-    сбой генерации (результат не создан) → release (квота возвращена);
-    успех генерации → commit ДО отправки (расход уже состоялся), сбой
-    доставки → commit + ``delivery_failed``; авто-повторной платной
-    генерации ради доставки НЕТ. ``source`` — idem-дискриминатор входа
-    (direct|tool). ``message_id`` берётся из ``reply_to_message_id``
-    (оба входа A3 кладут туда текущий ``message.message_id``).
 
-    CFG-02B (§02B.4–§02B.7, ADR-1031-1): частотный лимитер — ОДИН контур
-    для всех пользовательских путей. Порядок: read-only проверка активной
-    паузы ДО дневного журнала/квоты (такой отказ ничего не пишет и не
-    расходует суточную квоту) → дневной резерв/legacy → атомарное списание
-    заряда серии ПЕРЕД платным вызовом → генерация. Replay (``already``)
-    лимитер не трогает — повторная обработка того же сообщения заряд НЕ
-    списывает. ``user_id`` — участник (режим per-user); None → общий запас
-    чата (личного счётчика-обхода не появляется).
+@contextlib.contextmanager
+def artifact_db_scope(db):
+    """Ограничить durable-БД артефакта текущим логическим действием."""
+    token = _ARTIFACT_DB.set(db)
+    try:
+        yield db
+    finally:
+        _ARTIFACT_DB.reset(token)
 
-    A5/D3-replay: тот же ключ (ретрай/повторная доставка update) → ВТОРАЯ
-    платная генерация НЕ запускается: committed/reserved → «уже обработано»
-    (ok=True, reason='already'); released/denied → прежний journaled-отказ
-    (ok=False, без нового списания и без генерации). Kill-switch/fail-open
-    OFF → legacy-путь байт-в-байт (consume внутри generate)."""
+
+def _artifact_db(db):
+    """Явный db приоритетен; иначе — scope текущего действия."""
+    return db if db is not None else _ARTIFACT_DB.get()
+
+
+_ARTIFACT_SUFFIX_BY_MIME = {
+    "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp",
+    "image/gif": ".gif",
+}
+_ARTIFACT_MIME_BY_SUFFIX = {value: key
+                            for key, value in _ARTIFACT_SUFFIX_BY_MIME.items()}
+
+
+@dataclass
+class ImageArtifact:
+    """Произведённый артефакт изображения (R17-safe: без промпта/URL/ключа).
+
+    ``asset_id`` — детерминированный id (та же идентичность, что у
+    ``mca_media_assets``); ``content`` — байты в памяти; на диске артефакт
+    лежит как ``<asset_id><suffix>`` (durable, переживает доставку/рестарт
+    в пределах существующего локального lifecycle)."""
+
+    asset_id: str
+    chat_id: int
+    content: bytes
+    filename: str = "image.jpg"
+    mime: str = "image/jpeg"
+    kind: str = ARTIFACT_KIND_GENERATED
+    sha256: str = ""
+    source_message_id: int | None = None
+    message_key: str = ""
+    stored: bool = False
+
+    def as_ref(self):
+        """ArtifactRef (AR-C1) для typed-выходов шага."""
+        from services import action_runtime as _ar
+        return _ar.ArtifactRef(
+            ref_id=self.asset_id, chat_scope=int(self.chat_id),
+            origin=self.kind, producer="image_generation",
+            sha256=self.sha256 or None)
+
+
+@dataclass
+class ArtifactProduction:
+    """Результат производства: артефакт существует ДО любой отправки.
+
+    ``deliverable`` — резерв открыт и артефакт готов; ``deliver_artifact``
+    обязан ровно один раз закрыть резерв (commit/release)."""
+
+    result: GenerationResult
+    artifact: ImageArtifact | None = None
+    chat_id: int | None = None
+    idem_key: str = ""
+    source: str = "direct"
+    correlation_id: str | None = None
+    started_at: float = 0.0
+    deliverable: bool = False
+
+
+def artifact_dir() -> pathlib.Path:
+    """Managed-каталог артефактов (env override; без нового хранилища)."""
+    raw = os.getenv(ARTIFACT_DIR_ENV, "").strip()
+    if raw:
+        return pathlib.Path(raw)
+    return pathlib.Path(__file__).resolve().parents[1] / "var" / "image_artifacts"
+
+
+def sniff_image_mime(data: bytes | None) -> str:
+    """MIME по сигнатуре байтов (без догадок из промпта/URL)."""
+    blob = bytes(data or b"")
+    if blob.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if blob.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    if blob[:4] == b"RIFF" and blob[8:12] == b"WEBP":
+        return "image/webp"
+    if blob.startswith(b"GIF8"):
+        return "image/gif"
+    return ""
+
+
+def _artifact_suffix(mime: str, filename: str = "") -> tuple[str, str]:
+    """(mime, suffix) по факту: filename/MIME → сниффер → jpeg-дефолт."""
+    known = str(mime or "").strip().lower()
+    suffix = _ARTIFACT_SUFFIX_BY_MIME.get(known, "")
+    if not suffix:
+        suffix = pathlib.Path(str(filename or "")).suffix.lower()
+        if suffix == ".jpeg":
+            suffix = ".jpg"
+        known = _ARTIFACT_MIME_BY_SUFFIX.get(suffix, "")
+    if not known:
+        known = "image/jpeg"
+        suffix = ".jpg"
+    return known, suffix
+
+
+def make_artifact(chat_id: int, content: bytes, *, kind: str = "",
+                  filename: str = "", mime: str = "",
+                  run_id: str | None = None, action_id: str | None = None,
+                  message_id: int | None = None) -> ImageArtifact | None:
+    """Собрать артефакт из байтов (детерминированный asset_id).
+
+    Один и тот же логический результат (чат + run/action + байты) даёт один
+    asset_id — повторная запись/доставка не создаёт второй артефакт."""
+    blob = bytes(content or b"")
+    if not blob:
+        return None
+    resolved_mime, suffix = _artifact_suffix(
+        mime or sniff_image_mime(blob), filename)
+    digest = hashlib.sha256(blob).hexdigest()
+    artifact_kind = str(kind or ARTIFACT_KIND_GENERATED)
+    if artifact_kind not in ARTIFACT_KINDS:
+        artifact_kind = ARTIFACT_KIND_GENERATED
+    seed = "|".join((str(int(chat_id)), artifact_kind, str(run_id or ""),
+                     str(action_id or ""), str(message_id or ""), digest))
+    asset_id = "art_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:32]
+    return ImageArtifact(
+        asset_id=asset_id, chat_id=int(chat_id), content=blob,
+        filename=f"{asset_id}{suffix}", mime=resolved_mime,
+        kind=artifact_kind, sha256=digest, source_message_id=message_id,
+        message_key=f"artifact:{run_id or ''}:{action_id or ''}")
+
+
+def _artifact_keep() -> int:
+    try:
+        return max(1, int(os.getenv(ARTIFACT_KEEP_ENV,
+                                    str(_ARTIFACT_KEEP_DEFAULT))))
+    except (TypeError, ValueError):
+        return _ARTIFACT_KEEP_DEFAULT
+
+
+def _prune_artifacts(directory: pathlib.Path) -> None:
+    """Bounded retention локальных артефактов (проектное правило диска)."""
+    keep = _artifact_keep()
+    try:
+        entries = [p for p in directory.iterdir() if p.is_file()]
+    except OSError:
+        return
+    if len(entries) <= keep:
+        return
+    try:
+        entries.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return
+    for stale in entries[keep:]:
+        try:
+            stale.unlink()
+        except OSError:
+            pass
+
+
+async def persist_artifact(db, artifact: ImageArtifact | None) -> bool:
+    """Сохранить артефакт (файл + метаданные ``mca_media_assets``).
+
+    Файл — managed-каталог ``IMAGE_ARTIFACT_DIR`` (durable, с bounded
+    retention). Метаданные — существующий реестр активов, без новой таблицы:
+    ``asset_kind ∈ {generated, edited}``, ``message_key="artifact:<run>:<action>"``.
+    Fail-open: сбой записи не отменяет уже состоявшееся производство."""
+    if artifact is None:
+        return False
+    try:
+        directory = artifact_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        target = directory / artifact.filename
+        if not target.exists():
+            target.write_bytes(artifact.content)
+        _prune_artifacts(directory)
+        artifact.stored = True
+    except OSError:
+        logger.warning("[image] artifact file write failed | chat=%s",
+                       artifact.chat_id)
+    if db is None or not hasattr(db, "upsert_media_asset"):
+        return artifact.stored
+    try:
+        await db.upsert_media_asset({
+            "asset_id": artifact.asset_id,
+            "message_key": artifact.message_key or None,
+            "chat_id": artifact.chat_id,
+            "tg_message_id": None,
+            "asset_kind": artifact.kind,
+            "file_id": None,
+            "file_unique_id": None,
+            "size_variant": "artifact",
+            "mime": artifact.mime,
+            "byte_size": len(artifact.content),
+            "width": None,
+            "height": None,
+            "media_group_id": None,
+            "revision": 1,
+        })
+        if artifact.sha256 and hasattr(db, "set_media_asset_content_hash"):
+            await db.set_media_asset_content_hash(
+                artifact.asset_id, artifact.sha256)
+    except Exception:
+        logger.warning("[image] artifact metadata write failed | chat=%s",
+                       artifact.chat_id, exc_info=False)
+    return artifact.stored
+
+
+def load_artifact_bytes(asset_id: str, *,
+                        chat_id: int | None = None) -> ImageArtifact | None:
+    """Прочитать ранее произведённый артефакт по ``asset_id`` (None — нет)."""
+    raw = str(asset_id or "").strip()
+    if not raw or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_.:@/\-]{0,127}$", raw):
+        return None
+    try:
+        matches = sorted(artifact_dir().glob(f"{raw}.*"))
+    except OSError:
+        return None
+    for path in matches:
+        try:
+            blob = path.read_bytes()
+        except OSError:
+            continue
+        if not blob:
+            continue
+        mime = _ARTIFACT_MIME_BY_SUFFIX.get(path.suffix.lower(), "")
+        return ImageArtifact(
+            asset_id=raw, chat_id=int(chat_id or 0), content=blob,
+            filename=path.name, mime=mime or sniff_image_mime(blob),
+            kind="artifact", sha256=hashlib.sha256(blob).hexdigest(),
+            message_key=f"artifact:{raw}", stored=True)
+    return None
+
+
+async def produce_artifact(bot, chat_id: int, prompt: str, *,
+                           reply_to_message_id=None,
+                           correlation_id: str | None = None,
+                           source: str = "direct",
+                           user_id: int | None = None,
+                           db=None,
+                           run_id: str | None = None,
+                           action_id: str | None = None) -> ArtifactProduction:
+    """ПРОИЗВЕСТИ изображение (резерв → провайдер → durable артефакт).
+
+    Жизненный цикл квоты (A5/D7): read-only freq-проверка → атомарный резерв
+    (или legacy consume) → частота → генерация. При отказе/сбое генерации
+    резерв освобождается здесь же ровно один раз. При успехе резерв остаётся
+    открытым: его закрывает ``deliver_artifact`` ровно одним commit/release.
+    """
     started = time.monotonic()
+    db = _artifact_db(db)
     # §02B.6: отказ по активной паузе — ДО журнала/квоты/платного вызова.
     freq = await image_freq_state(chat_id, user_id)
     if freq.applied and not freq.allowed:
         _emit_image("skipped", reason_code="cooldown", chat_id=chat_id)
         logger.info("[image] freq limit | chat=%s | remaining=%ss",
                     chat_id, int(freq.remaining_seconds))
-        return GenerationResult(ok=False, reason=FREQ_REASON,
-                                retry_after_seconds=freq.remaining_seconds)
+        return ArtifactProduction(
+            result=GenerationResult(ok=False, reason=FREQ_REASON,
+                                    retry_after_seconds=freq.remaining_seconds),
+            chat_id=chat_id, source=source, correlation_id=correlation_id,
+            started_at=started)
     action, idem_key, reason = await _reserve_or_consume(
         chat_id, source=source, message_id=reply_to_message_id,
         correlation_id=correlation_id)
     if action == "deny":
-        # MCA-17: отказ бюджета — ожидаемый skip (не failed-механика).
         _emit_image("skipped", reason_code=_image_reason_code(reason),
                     chat_id=chat_id)
-        return GenerationResult(ok=False, reason=str(reason or "budget")[:64])
+        return ArtifactProduction(
+            result=GenerationResult(ok=False, reason=str(reason or "budget")[:64]),
+            chat_id=chat_id, source=source, correlation_id=correlation_id,
+            started_at=started)
     if action == "already_ok":
-        # D3: прежний исход committed/reserved — генерация уже выполнена
-        # (или in-flight); повторный платный вызов и повторная отправка НЕТ.
         _emit_image("skipped", reason_code="action_idempotent_replay",
                     chat_id=chat_id)
-        return GenerationResult(ok=True, reason="already")
-    # §02B.4: заряд серии — атомарно перед платной попыткой (replay выше
-    # заряд не трогает). Отказ здесь — гонка с параллельным запросом при
-    # остатке 1: дневной резерв уже создан → освобождаем его (квота
-    # возвращается, журнал фиксирует исход freq_limit — повтор НЕ генерирует).
+        return ArtifactProduction(
+            result=GenerationResult(ok=True, reason="already"),
+            chat_id=chat_id, source=source, correlation_id=correlation_id,
+            started_at=started)
     if freq.applied:
-        charged = await image_freq_consume(chat_id, user_id,
-                                           limits=freq.limits)
+        charged = await image_freq_consume(chat_id, user_id, limits=freq.limits)
         if not charged.allowed:
             if action == "reserve":
                 await _commit_or_release(idem_key, chat_id,
                                          generation_failed=True,
                                          error_code=FREQ_REASON)
             _emit_image("skipped", reason_code="cooldown", chat_id=chat_id)
-            return GenerationResult(ok=False, reason=FREQ_REASON,
-                                    retry_after_seconds=
-                                    charged.remaining_seconds)
+            return ArtifactProduction(
+                result=GenerationResult(
+                    ok=False, reason=FREQ_REASON,
+                    retry_after_seconds=charged.remaining_seconds),
+                chat_id=chat_id, idem_key=idem_key, source=source,
+                correlation_id=correlation_id, started_at=started)
     if action == "reserve":
         result = await generate(prompt, chat_id=chat_id,
                                 correlation_id=correlation_id,
                                 consume_budget=False)
     else:
-        # Kill-switch/master OFF/fail-open → legacy-путь байт-в-байт
-        # (consume внутри generate; D8 fail-open legacy).
+        # Kill-switch/master OFF/fail-open → legacy-путь байт-в-байт.
         result = await generate(prompt, chat_id=chat_id,
                                 correlation_id=correlation_id)
     if not result.ok:
-        # Сбой генерации (результат не создан) → release (D7).
         await _commit_or_release(
             idem_key, chat_id, generation_failed=True,
             error_code=str(result.reason or "generation_failed")[:64])
         _emit_image("failed", reason_code=_image_reason_code(result.reason),
                     chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
+        return ArtifactProduction(
+            result=result, chat_id=chat_id, idem_key=idem_key, source=source,
+            correlation_id=correlation_id, started_at=started)
+    artifact = make_artifact(
+        chat_id, bytes(result.content or b""),
+        kind=ARTIFACT_KIND_GENERATED, filename=result.filename,
+        run_id=run_id or correlation_id, action_id=action_id or "generate",
+        message_id=(int(reply_to_message_id)
+                    if reply_to_message_id is not None else None))
+    if artifact is not None:
+        await persist_artifact(db, artifact)
+    result.media_artifact = artifact
+    return ArtifactProduction(
+        result=result, artifact=artifact, chat_id=chat_id, idem_key=idem_key,
+        source=source, correlation_id=correlation_id, started_at=started,
+        deliverable=True)
+
+
+async def deliver_artifact(bot, production: ArtifactProduction, *,
+                           reply_to_message_id=None, db=None,
+                           bot_user_id: int | None = None,
+                           source_feature: str = "image_generation"
+                           ) -> GenerationResult:
+    """ДОСТАВИТЬ произведённый артефакт ровно одной отправкой.
+
+    Успех/сбой доставки закрывают открытый резерв РОВНО ОДИН раз:
+    commit(delivery_failed=False) либо commit(delivery_failed=True) — повторной
+    платной генерации ради доставки нет. Артефакт при сбое НЕ удаляется.
+    Receipt пишется только после подтверждённой отправки, с реальным
+    ``tg_message_id`` и ``content_ref="artifact:<asset_id>"``.
+    """
+    result = production.result
+    if not result.ok or str(result.reason or "") == "already":
         return result
+    db = _artifact_db(db)
+    chat_id = int(production.chat_id if production.chat_id is not None
+                  else 0)
+    artifact = production.artifact
+    if artifact is None and result.content:
+        artifact = make_artifact(
+            chat_id, bytes(result.content), filename=result.filename,
+            run_id=production.correlation_id,
+            action_id="deliver", message_id=(
+                int(reply_to_message_id)
+                if reply_to_message_id is not None else None))
+        result.media_artifact = artifact
+    started = production.started_at or time.monotonic()
     if bot is None:
-        # Успех генерации, доставка невозможна: платный вызов состоялся →
-        # commit + delivery_failed=true (§28 «расход уже мог произойти»);
-        # без бота POSITIVE delivery-исход недостижим.
-        await _commit_or_release(idem_key, chat_id, generation_failed=False,
+        await _commit_or_release(production.idem_key, chat_id,
+                                 generation_failed=False,
                                  delivery_failed=True)
-        _emit_image("failed", reason_code="delivery_unknown",
-                    chat_id=chat_id,
+        _emit_image("failed", reason_code="delivery_unknown", chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
-        return GenerationResult(ok=False, reason="no_bot")
-    # Успех генерации → commit (расход уже состоялся; §28), затем доставка.
-    await _commit_or_release(idem_key, chat_id, generation_failed=False)
+        return GenerationResult(ok=False, reason="no_bot",
+                                content=result.content,
+                                filename=result.filename,
+                                media_artifact=artifact)
     from aiogram.types import BufferedInputFile
     from services import telegram_send
-    photo = BufferedInputFile(result.content, filename=result.filename)
-    delivery_failed = False
+    filename = artifact.filename if artifact is not None else result.filename
+    photo = BufferedInputFile(bytes(result.content or b""), filename=filename)
     try:
         if reply_to_message_id:
-            await telegram_send.send_photo(
-                bot, chat_id, photo, reply_to_message_id=reply_to_message_id)
+            message_id = await telegram_send.send_photo_with_id(
+                bot, chat_id, photo,
+                reply_to_message_id=int(reply_to_message_id))
         else:
-            await telegram_send.send_photo(bot, chat_id, photo)
+            message_id = await telegram_send.send_photo_with_id(
+                bot, chat_id, photo)
     except asyncio.CancelledError:
         raise
     except Exception as exc:
-        # §28: успешный результат, не доставленный в Telegram, — РАСХОД
-        # (commit уже выполнен); флаг delivery_failed=true (учёт); повторная
-        # платная генерация НЕ запускается (D7).
-        delivery_failed = True
+        # §28: результат произведён (расход состоялся), доставка не удалась —
+        # артефакт сохранён, повторной платной генерации нет.
         logger.warning("[image] send failed | chat=%s | error=%s",
                        chat_id, type(exc).__name__)
-        await _commit_or_release(idem_key, chat_id, generation_failed=False,
+        await _commit_or_release(production.idem_key, chat_id,
+                                 generation_failed=False,
                                  delivery_failed=True)
-        _emit_image("failed", reason_code="delivery_unknown",
-                    chat_id=chat_id,
+        _emit_image("failed", reason_code="delivery_unknown", chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
-        return GenerationResult(ok=False, reason="send_failed")
-    logger.info("[image] sent | chat=%s | bytes=%d | delivery_failed=%s",
-                chat_id, len(result.content or b""), delivery_failed)
+        return GenerationResult(ok=False, reason="send_failed",
+                                content=result.content, filename=filename,
+                                media_artifact=artifact)
+    # Подтверждённая отправка → ровно один commit (расход уже состоялся).
+    await _commit_or_release(production.idem_key, chat_id,
+                             generation_failed=False, delivery_failed=False)
+    receipt_id = None
+    if artifact is not None and message_id is not None:
+        try:
+            from services import bot_output_ledger
+            receipt_id = await bot_output_ledger.record_media_output(
+                db, chat_id=chat_id, tg_message_id=int(message_id),
+                asset_id=artifact.asset_id, bot_user_id=bot_user_id,
+                correlation_id=production.correlation_id,
+                source_feature=source_feature)
+        except Exception:      # pragma: no cover - receipt не рвёт доставку
+            receipt_id = None
+    result.tg_message_id = (int(message_id)
+                            if message_id is not None else None)
+    result.delivery_receipt_id = receipt_id
+    result.media_artifact = artifact
+    logger.info("[image] sent | chat=%s | bytes=%d | message_id=%s",
+                chat_id, len(result.content or b""), message_id)
     _emit_image("success", chat_id=chat_id,
                 duration_ms=int((time.monotonic() - started) * 1000))
     return result
+
+
+async def generate_and_send(bot, chat_id: int, prompt: str, *,
+                            reply_to_message_id=None,
+                            correlation_id: str | None = None,
+                            source: str = "direct",
+                            user_id: int | None = None,
+                            db=None,
+                            run_id: str | None = None,
+                            action_id: str | None = None) -> GenerationResult:
+    """Тонкая обёртка AR-C3: ``produce_artifact`` + ``deliver_artifact``.
+
+    Публичный контракт прежний: успех возвращает ``GenerationResult(ok=True)``,
+    сбой доставки — ``ok=False``/``send_failed``, replay — ``ok=True``/
+    ``already``. Деньги: один reserve и РОВНО один commit/release на действие.
+    """
+    production = await produce_artifact(
+        bot, chat_id, prompt, reply_to_message_id=reply_to_message_id,
+        correlation_id=correlation_id, source=source, user_id=user_id, db=db,
+        run_id=run_id, action_id=action_id)
+    if not production.deliverable:
+        return production.result
+    return await deliver_artifact(
+        bot, production, reply_to_message_id=reply_to_message_id, db=db,
+        bot_user_id=user_id)
 
 
 async def maybe_handle_keyword(ctx, query: str, *, aliases=None, db=None,
@@ -2297,19 +2648,21 @@ async def maybe_handle_keyword(ctx, query: str, *, aliases=None, db=None,
             original_message_id=getattr(ctx, "reply_to_message_id", None))
         await _enrich_request_with_memory(
             request, query, aliases=aliases, db=db, memory=memory)
-        result = await run_image_request(
-            request, bot=bot,
-            correlation_id=getattr(ctx, "correlation_id", None))
+        with artifact_db_scope(db):
+            result = await run_image_request(
+                request, bot=bot,
+                correlation_id=getattr(ctx, "correlation_id", None))
     else:
-        result = await generate_and_send(
-            bot, chat_id, prompt_text,
-            reply_to_message_id=getattr(ctx, "reply_to_message_id", None),
-            # F7 rework: пре-гейт встраивается в дерево ответа — тот же сквозной
-            # correlation_id, что у Stage-1/Stage-2 (иначе step='image' создаёт
-            # новую одиночную ноду в дашборде).
-            correlation_id=getattr(ctx, "correlation_id", None),
-            # CFG-02B (§02B.3): участник — тот же вход, что у A3-ветки.
-            user_id=getattr(ctx, "user_id", None))
+        with artifact_db_scope(db):
+            result = await generate_and_send(
+                bot, chat_id, prompt_text,
+                reply_to_message_id=getattr(ctx, "reply_to_message_id", None),
+                # F7 rework: пре-гейт встраивается в дерево ответа — тот же
+                # сквозной correlation_id, что у Stage-1/Stage-2 (иначе
+                # step='image' создаёт новую одиночную ноду в дашборде).
+                correlation_id=getattr(ctx, "correlation_id", None),
+                # CFG-02B (§02B.3): участник — тот же вход, что у A3-ветки.
+                user_id=getattr(ctx, "user_id", None))
     if result.ok:
         _record_image_outcome(result, chat_id=getattr(ctx, "chat_id", None))
         note = _memory_reply_note(request) if request is not None else ""

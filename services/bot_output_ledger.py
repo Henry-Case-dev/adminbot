@@ -83,13 +83,18 @@ async def record_delivered_output(
         output_kind: str = "direct_reply", sent_at: int | None = None,
         parent_message_ref: str | None = None, correlation_id: str | None
         = None, source_feature: str | None = None, revision_no: int = 1,
-        created_at: int | None = None) -> int | None:
+        created_at: int | None = None,
+        content_ref: str | None = None) -> int | None:
     """Записать ДОСТАВЛЕННЫЙ output (после успешной send).
 
     `db` может быть None — тогда берётся default-binding
     (`bind_default_db`; send-пути summary/relays/download без DI).
     DB недоступна → None (честный skip, без записи — фикс round-1 M-4
     НЕ создаёт скрытых fallback-хранилищ).
+
+    ``content_ref`` (AR-C3) — аддитивная ссылка на доставленный медиа-объект
+    (``artifact:<asset_id>``); без неё прежнее поведение caption-строки
+    сохраняется байт-в-байт.
 
     Недоставленный draft НЕ записывается write-path'ом фичи — «недоставленное
     ≠ слова бота» (§4); это решение фиксируется событием
@@ -114,9 +119,10 @@ async def record_delivered_output(
             parent_message_ref=parent_message_ref,
             output_kind=validate_kind(output_kind),
             content_text=(str(text) if text else None),
-            content_ref=(f"caption_of:{int(tg_message_id)}"
-                         if caption and not text and tg_message_id is not None
-                         else None),
+            content_ref=(str(content_ref)[:200] if content_ref else
+                         (f"caption_of:{int(tg_message_id)}"
+                          if caption and not text and tg_message_id is not None
+                          else None)),
             content_hash=content_hash(text, caption),
             correlation_id=correlation_id,
             source_feature=source_feature,
@@ -189,6 +195,38 @@ async def record_factcheck_reply(
         bot_user_id=bot_user_id, output_kind="direct_reply",
         parent_message_ref=parent_message_ref, correlation_id=correlation_id,
         source_feature="factcheck")
+
+
+async def record_media_output(
+        db, *, chat_id: int, tg_message_id: int | None, asset_id: str,
+        bot_user_id: int | None = None, correlation_id: str | None = None,
+        source_feature: str | None = "image_generation",
+        sent_at: int | None = None) -> int | None:
+    """AR-C3: receipt доставленного медиа-артефакта (тот же durable ledger).
+
+    Пишется ТОЛЬКО после подтверждённой отправки; ``content_ref`` —
+    ``artifact:<asset_id>`` (typed ArtifactRef), ``tg_message_id`` — реальный
+    id сообщения Telegram. Текст/caption не заявляются (media-only строка).
+    Таксономия не расширяется: доставленный медиа-объект — существующий
+    ``media_caption`` (прецедент video/goodmorning), отличает его
+    ``content_ref``, а не новый kind. Fail-open."""
+    token = str(asset_id or "").strip()
+    if not token:
+        return None
+    return await record_delivered_output(
+        db, chat_id=int(chat_id), tg_message_id=tg_message_id, text=None,
+        bot_user_id=bot_user_id, output_kind="media_caption",
+        correlation_id=correlation_id, source_feature=source_feature,
+        sent_at=sent_at, content_ref=f"artifact:{token}")
+
+
+def artifact_asset_id_from_output(record: dict | None) -> str:
+    """``artifact:<asset_id>`` из ledger-строки (не artifact → пусто)."""
+    if not isinstance(record, dict):
+        return ""
+    ref = str(record.get("content_ref") or "")
+    prefix = "artifact:"
+    return ref[len(prefix):] if ref.startswith(prefix) else ""
 
 
 async def resolve_bot_output_by_tg(db, chat_id: int,
