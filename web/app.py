@@ -219,6 +219,10 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
 
     from web.api.routes import api_router
     app.include_router(api_router, prefix="/api")
+    # EPIC-GRANT-01 §9.1: reachable admin control path for the durable
+    # managed-action emergency stop (global admin via existing ACL; no LLM).
+    from web.api.action_control import action_control_router
+    app.include_router(action_control_router, prefix="/api")
     # Раунд 7 (chat-lore-management-v2, T-779, E1): раздел «Лор чатов».
     # Отдельный APIRouter (spec §3.8) — включение рядом с api_router.
     from web.api.chat_lore import chat_lore_router

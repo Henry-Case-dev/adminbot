@@ -217,6 +217,11 @@ class MediaReadiness:
     quote_text: str = ""
     trace_id: str = ""
     consumer: str = ""
+    #: durable-джоба `vision.pending_intent`, созданная ЭТИМ ходом при
+    #: откладывании (пусто — откладывания не было). Владелец хода закрывает
+    #: её терминально на любом завершении (`close_deferred_intent`), иначе
+    #: строка висит queued до TTL, хотя ответ уже доставлен.
+    deferred_intent_id: str = ""
 
     # ── производные признаки ────────────────────────────────────────────────
     @property
@@ -661,33 +666,54 @@ async def assess_asset(db, *, chat_id: int, asset: dict) -> MediaAssetState:
 
     Различает: готовый результат (`ready`/`no_text`), идущую работу
     (`pending`), терминальный отказ с нормализованной причиной и «анализа ещё
-    не было» (`missing`). Причина отказа НИКОГДА не пустая."""
+    не было» (`missing`). Причина отказа НИКОГДА не пустая.
+
+    Готовность читается ТОЙ ЖЕ точкой, что использует сам worker
+    (`mca_vision.resolve_ready_for_asset): актива-гранула → cross-asset
+    reuse по `content_hash`. Снимок актива у вызывающего мог быть получен ДО
+    привязки хеша/завершения джобы, поэтому строка реестра перечитывается —
+    иначе завершённый анализ (в т.ч. записанный как reuse чужой строки, без
+    собственной analysis-строки) выглядел как `pending`."""
     asset = asset or {}
     asset_id = str(asset.get("asset_id") or "")
+    if not asset_id or db is None:
+        base = MediaAssetState(
+            asset_id=asset_id,
+            media_group_id=str(asset.get("media_group_id") or ""),
+            tg_message_id=int(asset.get("tg_message_id") or 0),
+            asset_kind=str(asset.get("asset_kind") or ""))
+        return dataclasses.replace(base, reason_code="vision_missing_source")
+    if not mca_gates.vision_enabled():
+        base = MediaAssetState(
+            asset_id=asset_id,
+            media_group_id=str(asset.get("media_group_id") or ""),
+            tg_message_id=int(asset.get("tg_message_id") or 0),
+            asset_kind=str(asset.get("asset_kind") or ""))
+        return dataclasses.replace(base, analysis_status=ANALYSIS_DISABLED,
+                                   reason_code="vision_disabled")
+    fresh = await _asset_row_by_id(db, asset_id, int(chat_id))
+    if fresh:
+        asset = {**asset, **fresh}
     base = MediaAssetState(
         asset_id=asset_id,
         media_group_id=str(asset.get("media_group_id") or ""),
         tg_message_id=int(asset.get("tg_message_id") or 0),
         asset_kind=str(asset.get("asset_kind") or ""))
-    if not asset_id or db is None:
-        return dataclasses.replace(base, reason_code="vision_missing_source")
-    if not mca_gates.vision_enabled():
-        return dataclasses.replace(base, analysis_status=ANALYSIS_DISABLED,
-                                   reason_code="vision_disabled")
     scope = mca_vision.access_scope_for(int(chat_id))
-    outcome = await mca_vision.asset_vision_outcome(db, asset_id, scope)
-    latest = await mca_vision.latest_asset_analysis(db, asset_id, scope)
-    if latest is not None and str(latest.get("status") or "") in READY_ANALYSIS:
+    ready = await mca_vision.resolve_ready_for_asset(db, asset, scope)
+    if ready is not None:
         return dataclasses.replace(
             base,
-            analysis_status=str(latest.get("status") or "ready"),
-            analysis_revision=int(latest.get("revision") or 1),
-            analysis_id=int(latest.get("id") or 0),
-            model=str(latest.get("analyzer_model") or ""),
-            config_revision=str(latest.get("analyzer_config_revision") or ""),
-            ocr_blocks=_rows_blocks(latest),
-            visual_description=str(latest.get("visual_description") or ""),
-            uncertainty=_row_uncertainty(latest))
+            analysis_status=str(ready.get("status") or "ready"),
+            analysis_revision=int(ready.get("revision") or 1),
+            analysis_id=int(ready.get("id") or 0),
+            model=str(ready.get("analyzer_model") or ""),
+            config_revision=str(ready.get("analyzer_config_revision") or ""),
+            ocr_blocks=_rows_blocks(ready),
+            visual_description=str(ready.get("visual_description") or ""),
+            uncertainty=_row_uncertainty(ready))
+    latest = await mca_vision.latest_asset_analysis(db, asset_id, scope)
+    outcome = await mca_vision.asset_vision_outcome(db, asset_id, scope)
     if outcome is not None:
         status = str(outcome.get("status") or "failed")
         reason = str(outcome.get("reason") or "") or \
@@ -2109,6 +2135,36 @@ async def claim_resume_for_turn(db, *, chat_id: int, message_id: int,
 async def complete_resume_intent(db, job_id: str) -> bool:
     """Закрыть возобновлённое намерение ПОСЛЕ успешной доставки ответа."""
     return await _consume_intent(db, str(job_id or ""))
+
+
+async def close_deferred_intent(db, job_id: str, *,
+                                reason: str = "stage_skipped") -> bool:
+    """Терминально закрыть отложенное намерение, которое больше не нужно.
+
+    Вызывается владельцем хода, когда ход завершился сам (ответ доставлен
+    либо ход честно закончен другим путём): второй ответ из sweep'а не нужен,
+    а строка `vision.pending_intent` не должна оставаться `queued` до TTL.
+    CAS по `queued/running`: уже закрытое/возобновлённое намерение не
+    перезаписывается. Причина — существующий код словаря, исход честный."""
+    if db is None or not job_id:
+        return False
+    now = int(time.time())
+
+    async def _body(conn):
+        cur = await conn.execute(
+            "UPDATE task_jobs SET status='cancelled', reason_code=?, "
+            "finished_at=?, updated_at=? WHERE job_id=? AND status IN "
+            "('queued','running')", (str(reason or "stage_skipped"), now, now,
+                                     str(job_id)))
+        return cur.rowcount or 0
+
+    try:
+        return bool(await db.write_transaction(_body,
+                                               op_name="intent_close_on_turn"))
+    except Exception:
+        logger.debug("[media_readiness] deferred intent close failed",
+                     exc_info=True)
+        return False
 
 
 async def expire_stale_intents(db, *, now: int | None = None,

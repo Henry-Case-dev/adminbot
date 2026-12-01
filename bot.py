@@ -41,6 +41,7 @@ if sentry_dsn:
         traces_sample_rate=1.0,
     )
 from services.database import DatabaseService
+from services import action_grants
 from services.scheduler import SchedulerService
 from services.media_picker import MediaService
 from services.dead_page_relay import DeadPageRelay
@@ -344,6 +345,10 @@ async def on_startup():
     _runtime_sqlite_db = db
     await db.initialize()
     logger.info("Database initialized")
+    # F8: the action-control (emergency stop) route gets its SQLite database
+    # from an explicit binding, not from an unrelated fail-open lore runtime
+    # slot. Unbound => the route fails closed (503).
+    action_grants.set_control_db(db)
 
     # ── ASAP-3.2 (T-4198, ADR-1028-5 D5): durable media jobs — SQLite db
     # для `task_jobs` (REUSE v14, ΔDDL=0) + restart recovery (§30): известный

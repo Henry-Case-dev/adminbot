@@ -3593,17 +3593,48 @@ def analysis_from_row(row: dict | None) -> VisionAnalysis | None:
         error_reason=str(row.get("error_reason") or ""))
 
 
+async def _fresh_asset_content_hash(db, asset: dict | None) -> str:
+    """Фактический `content_hash` актива (read-only).
+
+    Вызывающий часто держит снимок реестра, сделанный ДО того, как vision-
+    worker привязал хеш (`set_media_asset_content_hash`). Такой снимок
+    содержит пустой `content_hash`, и кеш по содержимому (cross-asset reuse,
+    D19/§15) становится невидимым именно в момент, когда он нужен: worker
+    завершил джобу переиспользованием чужой готовой строки, а собственной
+    analysis-строки у нового актива нет. Читаем хеш из той же таблицы, что
+    пишет worker. Ошибка чтения → значение из снимка (fail-open)."""
+    content_hash = str((asset or {}).get("content_hash") or "")
+    if content_hash:
+        return content_hash
+    asset_id = str((asset or {}).get("asset_id") or "")
+    if db is None or not asset_id:
+        return ""
+    try:
+        cur = await db.db.execute(
+            "SELECT content_hash FROM mca_media_assets WHERE asset_id=?",
+            (asset_id,))
+        row = await cur.fetchone()
+    except Exception:
+        logger.debug("[vision] content hash refresh failed", exc_info=True)
+        return ""
+    return str((row["content_hash"] if row is not None else "") or "")
+
+
 async def resolve_ready_for_asset(db, asset: dict | None,
                                   access_scope: str) -> dict | None:
     """Единая точка чтения готового анализа (T-5119 «сначала кеш»):
     по asset-грануле → по content_hash (та же область доступа; TH-5).
     W2 (ASAP5 §13/§14): переиспользуемые исходы — ready И no_text
     («текста нет» — успешный результат, а не вечное ожидание).
-    Автор/дата/пересылка — вызывающий берёт из ТЕКУЩЕГО сообщения."""
+    Автор/дата/пересылка — вызывающий берёт из ТЕКУЩЕГО сообщения.
+
+    `content_hash` при отсутствии в снимке перечитывается из реестра
+    (`_fresh_asset_content_hash`): иначе завершённый анализ, сохранённый
+    worker'ом как cross-asset reuse, не виден ожидающему потребителю."""
     if db is None or not asset:
         return None
     asset_id = str(asset.get("asset_id") or "")
-    content_hash = str(asset.get("content_hash") or "")
+    content_hash = await _fresh_asset_content_hash(db, asset)
     try:
         ready = await db.get_ready_analysis(
             asset_id, access_scope,
@@ -4113,9 +4144,17 @@ async def process_asset_job(job: dict, *, db=None, bot=None,
                          operation_id=asset_id, job_id=job.get("job_id"))
     # content_hash → CAS-привязка (D19; ключ кросс-ассетного кеша).
     content_hash = hashlib.sha256(image.data).hexdigest()
+    hash_bound = True
     try:
         await db.set_media_asset_content_hash(asset_id, content_hash)
     except Exception:
+        # Без durable-привязки хеша cross-asset reuse не станет авторитетным
+        # состоянием для потребителей: у актива не будет ни своей analysis-
+        # строки, ни ссылки по содержимому (live 2.58.292: ровно такая
+        # невидимая для readiness «завершённая» джоба). Поэтому в этом случае
+        # кеш по содержимому не применяем — выполняется обычный анализ и
+        # пишется собственная строка актива.
+        hash_bound = False
         logger.warning("[vision] content hash bind failed", exc_info=True)
 
     # Кеш по СОДЕРЖИМОМУ (D19/A77): тот же content_hash в этой области
@@ -4124,7 +4163,7 @@ async def process_asset_job(job: dict, *, db=None, bot=None,
     # W2 (ASAP5 §13/§15): ready И no_text — оба success-исхода.
     scope = access_scope_for(chat_id)
     ready_by_hash = None
-    if content_hash:
+    if content_hash and hash_bound:
         try:
             ready_by_hash = await find_reusable_analysis_by_content_hash(
                 db, content_hash, scope)

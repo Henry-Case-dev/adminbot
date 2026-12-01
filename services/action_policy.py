@@ -81,7 +81,8 @@ ORIGINS = frozenset({
     ORIGIN_EXPLICIT_COMMAND, ORIGIN_ORDINARY, ORIGIN_AUTONOMOUS})
 
 #: Origin → условия, которые он удовлетворяет САМ (без серверного grant).
-#: ``grant`` не удовлетворяет ни один origin: механизма выдачи нет.
+#: ``grant`` не удовлетворяет ни один origin: полномочие выдаёт только
+#: durable-хранилище ``services.action_grants`` (проверка на dispatch).
 ORIGIN_SATISFIES: dict[str, frozenset[str]] = {
     ORIGIN_EXPLICIT_COMMAND: frozenset({
         REQUIRE_NONE, REQUIRE_USER_TURN, REQUIRE_EXISTING_GATE}),
@@ -94,6 +95,7 @@ ORIGIN_SATISFIES: dict[str, frozenset[str]] = {
 POLICY_ALLOW = "allow"
 POLICY_USER_QUOTA = "user_quota"
 POLICY_EXISTING_GATE = "existing_gate"
+POLICY_GRANT = "grant"
 POLICY_GRANT_REQUIRED = "grant_required"
 POLICY_NO_USER_TURN = "no_user_turn"
 POLICY_DENY = "deny"
@@ -302,8 +304,38 @@ def decide(ctx, tool_name: str, arguments=None) -> PolicyDecision:
     satisfies = ORIGIN_SATISFIES.get(origin, frozenset())
 
     if requirement == REQUIRE_GRANT:
-        allowed, reason = False, REASON_GRANT_REQUIRED
-        policy = POLICY_GRANT_REQUIRED
+        # AR-GRANT (EPIC-LIVING-PERSONALITY v0.6 §5.3/§6.2/§7.6/§9.1):
+        # the durable store is consulted at dispatch time. The decision is
+        # bound server-side by ``action_grants.verify_dispatch``; arguments
+        # (including forged ``grant``/``authorization_ref``) never select it.
+        grant_decision = None
+        try:
+            from services import action_grants as _grants
+            grant_decision = _grants.pending_dispatch_decision()
+        except Exception:      # pragma: no cover - defensive
+            grant_decision = None
+        decision_capability = str(
+            getattr(grant_decision, "capability", "") or "")
+        decision_class = str(getattr(grant_decision, "auth_class", "") or "")
+        applies = (grant_decision is not None
+                   and str(getattr(grant_decision, "tool", "") or "") in
+                   ("", tool)
+                   and (not decision_capability
+                        or decision_capability == capability)
+                   and (not decision_class or decision_class == auth_class))
+        if applies and bool(getattr(grant_decision, "allowed", False)):
+            allowed, reason, policy = True, "", POLICY_GRANT
+            # Even a valid grant does not authorize a chat scope different
+            # from the trusted context (COMP-18 parity for grant classes).
+            if not declares_target(tool) and foreign_chat_claim(
+                    arguments, ctx):
+                allowed, reason, policy = False, REASON_CROSS_CHAT_TARGET, \
+                    POLICY_DENY
+        else:
+            allowed = False
+            reason = ((str(getattr(grant_decision, "reason_code", "") or "")
+                       if applies else "") or REASON_GRANT_REQUIRED)
+            policy = POLICY_GRANT_REQUIRED
     elif requirement not in satisfies:
         allowed, reason = False, REASON_NO_USER_TURN
         policy = POLICY_NO_USER_TURN
@@ -336,8 +368,9 @@ __all__ = [
     "AUTH_IDENTITY_CHANGE", "AUTH_EXTERNAL_SEND", "GRANT_AUTH_CLASSES",
     "AUTH_CLASS_REQUIREMENT", "ORIGIN_EXPLICIT_COMMAND", "ORIGIN_ORDINARY",
     "ORIGIN_AUTONOMOUS", "ORIGINS", "ORIGIN_SATISFIES", "POLICY_ALLOW",
-    "POLICY_USER_QUOTA", "POLICY_EXISTING_GATE", "POLICY_GRANT_REQUIRED",
-    "POLICY_NO_USER_TURN", "POLICY_DENY", "REASON_GRANT_REQUIRED",
+    "POLICY_USER_QUOTA", "POLICY_EXISTING_GATE", "POLICY_GRANT",
+    "POLICY_GRANT_REQUIRED", "POLICY_NO_USER_TURN", "POLICY_DENY",
+    "REASON_GRANT_REQUIRED",
     "REASON_NO_USER_TURN",
     "REASON_CROSS_CHAT_TARGET", "TARGET_CLAIM_KEYS", "PolicyDecision",
     "user_turn", "is_explicit_command", "origin_of", "capability_of",

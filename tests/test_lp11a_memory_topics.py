@@ -137,10 +137,12 @@ async def _seed_main(db) -> dict:
 
 @pytest.mark.asyncio
 async def test_migration_v51_additive_and_idempotent(tmp_path):
-    db = await _new_db(tmp_path / "v51.db")
+    path = tmp_path / "v51.db"
+    db = await _new_db(path)
+    head = max(step.version for step in DatabaseService.migration_steps())
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 51
+        assert (await cursor.fetchone())[0] == head
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('mca_topics','mca_topic_links') ORDER BY name")
@@ -159,23 +161,41 @@ async def test_migration_v51_additive_and_idempotent(tmp_path):
         steps = {step.version: step.name
                  for step in DatabaseService.migration_steps()}
         assert steps[51] == mt.MEMORY_TOPICS_MIGRATION_STEP_NAME
-        # Повторный запуск шага и раннера — no-op, книга без дублей.
-        await db._migrate_memory_topics_v51()
-        await db._migrate_memory_topics_v51()
+        # Повторный запуск раннера — no-op, голова схемы и книга без дублей.
+        # (Прямой повтор шага v51 понизил бы user_version на базе с более
+        # поздними аддитивными шагами; идемпотентность шага проверяет
+        # повторный initialize после перезапуска ниже.)
         await db._run_migrations()
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 51
+        assert (await cursor.fetchone())[0] == head
         cursor = await db.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=51")
         assert (await cursor.fetchone())["c"] == 1
     finally:
         await db.close()
 
+    # Restart on the same file: re-running initialize is a no-op at the head
+    # and does not duplicate the migration book or its tables.
+    restarted = DatabaseService(str(path))
+    await restarted.initialize()
+    try:
+        cursor = await restarted.db.execute("PRAGMA user_version")
+        assert (await cursor.fetchone())[0] == head
+        cursor = await restarted.db.execute(
+            "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=51")
+        assert (await cursor.fetchone())["c"] == 1
+        cursor = await restarted.db.execute(
+            "SELECT COUNT(*) AS c FROM sqlite_master WHERE type='table' AND "
+            "name IN ('mca_topics','mca_topic_links')")
+        assert (await cursor.fetchone())["c"] == 2
+    finally:
+        await restarted.close()
+
 
 @pytest.mark.asyncio
 async def test_v50_db_upgrades_to_v51_without_touching_existing_data(
         tmp_path, monkeypatch):
-    """Прод-сценарий: схема 50 → 51, существующая история не меняется."""
+    """Прод-сценарий: схема 50 → текущая голова, история не меняется."""
     monkeypatch.setattr(memory_backup_mod, "migration_backup", _noop_backup)
     path = tmp_path / "v50_to_v51.db"
     original_steps = DatabaseService.migration_steps
@@ -203,9 +223,10 @@ async def test_v50_db_upgrades_to_v51_without_touching_existing_data(
 
     upgraded = DatabaseService(str(path))
     await upgraded.initialize()
+    head = max(step.version for step in DatabaseService.migration_steps())
     try:
         cursor = await upgraded.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 51
+        assert (await cursor.fetchone())[0] == head
         cursor = await upgraded.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('mca_topics','mca_topic_links') ORDER BY name")
@@ -233,7 +254,7 @@ async def test_v50_db_upgrades_to_v51_without_touching_existing_data(
     await reopened.initialize()
     try:
         cursor = await reopened.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 51
+        assert (await cursor.fetchone())[0] == head
         cursor = await reopened.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=51")
         assert (await cursor.fetchone())["c"] == 1

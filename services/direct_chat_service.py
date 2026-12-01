@@ -5960,6 +5960,12 @@ class DirectChatService:
         _media_readiness = await self._prepare_turn_media_evidence(
             chat_id, message, query=query, correlation_id=correlation_id,
             extra_markers=_extra_media_markers)
+        # Отложенное намерение ЭТОГО хода (если Vision не успел): ход-владелец
+        # закрывает его терминально на любом своём завершении — иначе строка
+        # `vision.pending_intent` остаётся queued до TTL после уже доставленного
+        # ответа (live 2.58.292: orphan `ce110a79…`).
+        _deferred_intent_id = str(
+            getattr(_media_readiness, "deferred_intent_id", "") or "")
         # VMQ-V (VOICE-01 P0): голосовые source-ref'ы готовятся там же —
         # bounded-ожидание STT не держит per-chat слот; Writer получает
         # фактический текст, а не маркер «[медиа: voice]».
@@ -5979,6 +5985,7 @@ class DirectChatService:
             await _reply(bot, chat_id, random.choice(CHAT_LOCK_BUSY_PHRASES),
                          message.message_id)
             self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть
+            await self._close_turn_deferral(_deferred_intent_id)
             return
         # MCA-22 (C7, T-4307; ADR-1028-6 D8): update-identity дедуп — строгий
         # ключ `(chat_id, tg_message_id, revision)` в smart_cache (24 h),
@@ -8412,6 +8419,10 @@ class DirectChatService:
             # пришлёт ВТОРОЕ (уже текстовое) сообщение по отвеченному запросу.
             if self._image_delivered_this_turn(_image_delivery, tool_ctx):
                 self._mark_turn_text_replied(chat_id)     # F6: ход отвечен
+            # Отложенное намерение этого хода закрывается на ЛЮБОМ его
+            # завершении (ответ/молчание/обработанная ошибка): второй ответ из
+            # resume-sweep'а не нужен, строка не остаётся queued до TTL.
+            await self._close_turn_deferral(_deferred_intent_id)
             # EVOL-031: запись исхода попытки в дедуп-кэш удалена вместе
             # с replay-веткой — ни ответы, ни маркеры «молчания» не
             # сохраняются для воспроизведения.
@@ -15809,6 +15820,26 @@ class DirectChatService:
             return actor, "revoked"
         return actor, ""
 
+    async def _close_turn_deferral(self, job_id) -> None:
+        """Терминально закрыть отложенное намерение, созданное этим ходом.
+
+        Ход уже завершился (ответ доставлен или ход честно закончен), поэтому
+        resume-sweep не должен присылать второй ответ, а durable-строка не
+        должна висеть `queued` до TTL. Fail-open: сбой закрытия не меняет
+        исход хода."""
+        if not job_id:
+            return
+        db = getattr(self, "db", None)
+        if db is None:
+            return
+        try:
+            from services import media_readiness
+            await media_readiness.close_deferred_intent(
+                db, str(job_id), reason="stage_skipped")
+        except Exception:
+            logger.debug("[direct] turn deferral close failed",
+                         exc_info=True)
+
     async def _complete_resume_intent(self, intent) -> None:
         """Закрыть возобновлённое намерение ПОСЛЕ доставки ответа.
 
@@ -16006,10 +16037,17 @@ class DirectChatService:
                 # запрос сохраняется durable и будет возобновлён; содержимое
                 # изображения не выдумывается (Writer получает честный pending).
                 try:
-                    await media_readiness.defer_until_ready(
+                    deferred = await media_readiness.defer_until_ready(
                         db, readiness, consumer="direct",
                         message_id=getattr(message, "message_id", None),
                         query=query, notify=False)
+                    if deferred.get("job_id"):
+                        # Ход-владелец намерения: на любом своём завершении он
+                        # закроет эту джобу терминально (`close_deferred_intent`),
+                        # чтобы строка не висела queued до TTL после ответа.
+                        readiness = dataclasses.replace(
+                            readiness,
+                            deferred_intent_id=str(deferred.get("job_id")))
                 except Exception:
                     logger.debug("[direct] defer failed", exc_info=True)
             return readiness

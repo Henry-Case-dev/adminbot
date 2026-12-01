@@ -2118,7 +2118,8 @@ class ToolContext:
                  turn_as_of: int = 0,
                  run_id: str | None = None,
                  step_outputs: dict | None = None,
-                 policy_revision: int = 0) -> None:
+                 policy_revision: int = 0,
+                 authorization_ref=None) -> None:
         self.chat_id = chat_id
         self.query = str(query or "")
         # P0-CORRECTIVE HC-COV: одна точка фиксации времени хода (int epoch).
@@ -2236,6 +2237,18 @@ class ToolContext:
             self.policy_revision = int(policy_revision or 0)
         except (TypeError, ValueError):
             self.policy_revision = 0
+        # AR-GRANT: ссылка на durable grant. Ставится ТОЛЬКО серверным
+        # кодом (заказ/сессия/одобренный опрос); аргументы модели и текст
+        # чата сюда не попадают. Строка/список непрозрачных id; проверка —
+        # ``services.action_grants.verify_dispatch`` перед handler'ом.
+        if isinstance(authorization_ref, str):
+            authorization_ref = authorization_ref.strip() or None
+        elif isinstance(authorization_ref, (list, tuple, set, frozenset)):
+            authorization_ref = tuple(
+                str(ref).strip() for ref in authorization_ref if ref)
+        else:
+            authorization_ref = None
+        self.authorization_ref = authorization_ref
 
     def result_for(self, tool_name: str) -> dict | None:
         """A2 (ADR-1026-15 D1/D6): последний envelope-результат инструмента.
@@ -2323,10 +2336,31 @@ class ToolRouter:
         # меняется); идентичность/права authorize_action берёт только из ctx,
         # модельные arguments в решение не входят. Fail-open: сбой хука не
         # ломает существующий dispatch.
+        #
+        # AR-GRANT (EPIC-LIVING-PERSONALITY v0.6 §5.3/§6.2/§7.6/§9.1):
+        # для grant-классов проверка идёт по durable-хранилищу ДО решения
+        # политики. Источник grant id — только доверенный ctx (server code);
+        # args модели его не выбирают. Сбой проверки → deny (fail-closed)
+        # внутри verify_dispatch, а не default allow.
+        grant_token = None
+        try:
+            from services import action_grants as _grants
+            grant_decision = await _grants.verify_dispatch(
+                self.deps.db, ctx, name, arguments)
+            grant_token = _grants.bind_dispatch_decision(grant_decision)
+        except Exception:      # pragma: no cover - защитная ветка
+            grant_token = None
         try:
             decision = _action_runtime.authorize_action(ctx, name, arguments)
         except Exception:      # pragma: no cover - защитная ветка
             decision = None
+        finally:
+            if grant_token is not None:
+                try:
+                    from services import action_grants as _grants
+                    _grants.reset_dispatch_decision(grant_token)
+                except Exception:      # pragma: no cover - защитная ветка
+                    pass
         if decision is not None and not decision.allowed:
             logger.warning("[tools] action denied | tool=%s | reason=%s",
                            name, decision.reason_code or "denied")

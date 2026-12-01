@@ -112,15 +112,27 @@ def resolve_capabilities(requested, active_tool_names,
     Порядок resolved — по порядку объявления capability (дет.); дубликат
     tool от разных capabilities схлопывается. Неизвестное имя → drop с
     reason; известное без активного тула → ``tool_not_active``; пустая
-    таблица (statistics) → ``no_tool``. Никогда не бросает."""
+    таблица (statistics) → ``no_tool``. Никогда не бросает.
+
+    SELF-DIAG source-reader live turn (2.58.292): одно и то же имя capability
+    может прийти из нескольких осей плана (``capabilities_needed`` +
+    ``diagnostic_research``; тот же ``_l1_tool_subset`` складывает их в один
+    ``requested``). Повтор имени — это ОДИН запрос, а не второй «отказ»:
+    раньше уже разрешённый tool делал ``hit=False`` у дубликата и готовый
+    инструмент ложно объявлялся ``tool_not_active``. Теперь имена
+    дедуплицируются (события отказа тоже), а ``hit`` означает «хотя бы один
+    tool этой capability активен», независимо от того, был он добавлен раньше.
+    """
     resolved: list[str] = []
     rejected: list[tuple[str, str]] = []
     active = {str(t or "").strip() for t in (active_tool_names or ())}
     skipped = {str(c or "").strip().lower() for c in (skip_capabilities or ())}
+    seen: set[str] = set()
     for raw in (requested or ()):
         name = str(raw or "").strip().lower()
-        if not name:
+        if not name or name in seen:
             continue
+        seen.add(name)
         if name in skipped:
             rejected.append((name, REASON_LOW_CONFIDENCE))
             continue
@@ -133,9 +145,10 @@ def resolve_capabilities(requested, active_tool_names,
             continue
         hit = False
         for tool in tools:
-            if tool in active and tool not in resolved:
-                resolved.append(tool)
+            if tool in active:
                 hit = True
+                if tool not in resolved:
+                    resolved.append(tool)
         if not hit:
             rejected.append((name, REASON_NOT_ACTIVE))
     return resolved, rejected

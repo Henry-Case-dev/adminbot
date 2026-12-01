@@ -1902,6 +1902,16 @@ _SCHEMA_VERSION_FACTCHECK_RUN_LINK = 50
 #: не затрагиваются.
 _SCHEMA_VERSION_MEMORY_TOPICS = 51
 
+#: EPIC-LIVING-PERSONALITY v0.6 (§3/§5.3/§6.2/§7.6/§9.1): v52 — durable
+#: action grants/control: `action_grants`, `action_grant_usages`,
+#: `action_control_state`, `action_control_audit`,
+#: `action_managed_actions` + indexes. DDL — дословно
+#: в модуле-владельце (`services.action_grants`), шаг только применяет его.
+#: Аддитивно (`CREATE ... IF NOT EXISTS`), backfill нет, существующие
+#: таблицы не меняются, PG — no-op. Откат: DROP пяти таблиц +
+#: `PRAGMA user_version = 51`; старый код их не читает.
+_SCHEMA_VERSION_ACTION_GRANTS = 52
+
 _FACTCHECK_RUN_LINK_COLUMNS: tuple[tuple[str, str], ...] = (
     ("correlation_id", "TEXT"),
 )
@@ -2970,6 +2980,7 @@ class DatabaseService:
         from services import memory_communities  # v44: DDL сообществ у владельца
         from services import self_diag_samples  # v49: DDL срезов у владельца
         from services import memory_topics  # v51: DDL реестра тем у владельца
+        from services import action_grants  # v52: DDL grant/stop у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3260,6 +3271,14 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_MEMORY_TOPICS,
                           memory_topics.MEMORY_TOPICS_MIGRATION_STEP_NAME,
                           lambda svc: svc._migrate_memory_topics_v51()),
+            # EPIC-LIVING-PERSONALITY v0.6 (§3/§5.3/§6.2/§7.6/§9.1): v52 —
+            # durable grant/stop foundation: 4 аддитивные таблицы + индексы.
+            # DDL — в модуле-владельце (`services.action_grants`), шаг его
+            # только применяет. Backfill нет, PG — no-op, старый код таблицы
+            # не читает (cold revert безопасен).
+            MigrationStep(_SCHEMA_VERSION_ACTION_GRANTS,
+                          action_grants.ACTION_GRANTS_MIGRATION_STEP_NAME,
+                          lambda svc: svc._migrate_action_grants_v52()),
         ]
 
     @staticmethod
@@ -3978,6 +3997,38 @@ class DatabaseService:
                     memory_topics.MCA_TOPIC_LINKS_TABLE)
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_MEMORY_TOPICS}")
+        await self.db.commit()
+
+    async def _migrate_action_grants_v52(self) -> None:
+        """v52 (EPIC-LIVING-PERSONALITY v0.6 §3/§5.3/§6.2/§7.6/§9.1).
+
+        Аддитивно: `action_grants` (durable server grants),
+        `action_grant_usages` (идемпотентное потребление),
+        `action_control_state` (emergency stop),
+        `action_control_audit` (аудит stop/clear) и
+        `action_managed_actions` (отменяемые managed actions) + индексы.
+        Ни одной правки существующих таблиц, ни UPDATE/DELETE/backfill.
+        DDL — дословно в модуле-владельце (`services.action_grants`), шаг
+        применяет именно его. Повтор/legacy-БД — no-op
+        (`CREATE ... IF NOT EXISTS`). PG — no-op (операционный SQLite-реестр).
+        Откат поведенческий: старый код таблицы не читает; полный откат —
+        DROP пяти таблиц + `PRAGMA user_version = 51`.
+        """
+        from services import action_grants
+        for statement in action_grants.ACTION_GRANTS_DDL_SQLITE:
+            await self.db.execute(statement)
+        for statement in action_grants.ACTION_GRANTS_INDEX_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info(
+            "[database] migration v52: %s/%s/%s/%s/%s tables ready",
+            action_grants.ACTION_GRANTS_TABLE,
+            action_grants.ACTION_GRANT_USAGES_TABLE,
+            action_grants.ACTION_CONTROL_TABLE,
+            action_grants.ACTION_CONTROL_AUDIT_TABLE,
+            action_grants.ACTION_MANAGED_ACTIONS_TABLE)
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_ACTION_GRANTS}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,
