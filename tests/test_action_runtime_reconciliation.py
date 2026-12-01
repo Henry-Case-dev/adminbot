@@ -724,6 +724,92 @@ def test_send_recheck_is_the_existing_layer(monkeypatch):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 12) Периодическая уборка (существующий vision worker) вызывает сверку
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class _FakeBot:
+    """Минимальный транспорт: реальный путь `telegram_send.send_photo`."""
+
+    def __init__(self, message_id=TG_SENT_ID):
+        self.message_id = message_id
+        self.calls: list[dict] = []
+
+    async def send_photo(self, chat_id, photo, **kwargs):
+        self.calls.append({"chat_id": int(chat_id),
+                           "bytes": bytes(getattr(photo, "data", b"") or b""),
+                           "kwargs": dict(kwargs)})
+        return types.SimpleNamespace(message_id=self.message_id)
+
+
+async def _age_produced(db, state, idem_key, *, seconds=600):
+    """Состарить артефакт и резерв (сверка не трогает свежие действия)."""
+    await db.write_transaction(
+        lambda conn: conn.execute(
+            "UPDATE mca_media_assets SET created_at = created_at - ?",
+            (int(seconds),)), op_name="age_artifact")
+    state.res[idem_key]["created_at"] -= datetime.timedelta(seconds=seconds)
+
+
+@pytest.mark.asyncio
+async def test_watchdog_maintenance_sweep_reaches_media_reconciliation(
+        tmp_path, pg_env, monkeypatch):
+    """Тик уборки → `_request_maintenance` → сверка AR-C4 (production seam)."""
+    pg, state, _limits = pg_env
+    db = await _db(tmp_path)
+    provider = _fake_generate(monkeypatch)
+    artifact, idem_key = await _seed_produced(db, pg)
+    await _age_produced(db, state, idem_key)
+    from services import mca_vision
+    from services import media_readiness
+    monkeypatch.setattr(media_readiness, "_RESUME_HANDLER", None)
+
+    bot = _FakeBot()
+    worker = mca_vision.VisionMediaWorker(db, bot)
+    worker._store = ts.TaskJobStore(db)
+    worker._request_maintenance()
+    await worker.drain(timeout=15.0)
+
+    assert len(bot.calls) == 1                    # доставка состоялась
+    assert bot.calls[0]["bytes"] == ARTIFACT_BYTES
+    assert provider["n"] == 0                     # платного вызова не было
+    assert state.res[idem_key]["status"] == "committed"
+    rows = await _receipts(db, CHAT, f"artifact:{artifact.asset_id}")
+    assert len(rows) == 1 and rows[0]["tg_message_id"] == TG_SENT_ID
+    store = ts.TaskJobStore(db)
+    job = await store.by_coalesce_key(ts.media_delivery_key(artifact.asset_id))
+    assert job["status"] == ts.JOB_COMPLETED
+
+    # Следующий проход уборки не отправляет второй раз.
+    worker._maint_at = 0.0
+    worker._request_maintenance()
+    await worker.drain(timeout=15.0)
+    assert len(bot.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_watchdog_media_reconciliation_without_bot_is_inert(
+        tmp_path, pg_env, monkeypatch):
+    pg, state, _limits = pg_env
+    db = await _db(tmp_path)
+    _fake_generate(monkeypatch)
+    artifact, idem_key = await _seed_produced(db, pg)
+    await _age_produced(db, state, idem_key)
+    from services import mca_vision
+    from services import media_readiness
+    monkeypatch.setattr(media_readiness, "_RESUME_HANDLER", None)
+
+    worker = mca_vision.VisionMediaWorker(db, bot=None)
+    worker._store = ts.TaskJobStore(db)
+    await worker._maintenance_sweep()
+
+    assert state.res[idem_key]["status"] == "reserved"   # деньги не тронуты
+    assert await ts.TaskJobStore(db).by_coalesce_key(
+        ts.media_delivery_key(artifact.asset_id)) is None
+    assert not await _receipts(db, CHAT, f"artifact:{artifact.asset_id}")
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # 11) Провайдер не вызывается ни на одном пути сверки (0 платных вызовов)
 # ═══════════════════════════════════════════════════════════════════════════
 

@@ -4662,7 +4662,8 @@ class VisionMediaWorker:
         for stage, factory in (("recover_stale", self._recover_stale),
                                ("expire_deferred", self._expire_deferred),
                                ("resume_intents", self._resume_intents),
-                               ("expire_intents", self._expire_intents)):
+                               ("expire_intents", self._expire_intents),
+                               ("media_reconcile", self._media_reconcile)):
             try:
                 await asyncio.wait_for(
                     factory(), timeout=VISION_SWEEP_STAGE_TIMEOUT_SECONDS)
@@ -4675,6 +4676,34 @@ class VisionMediaWorker:
         dur = time.monotonic() - started
         if dur >= float(VISION_TICK_SECONDS):
             logger.debug("[vision] maintenance sweep slow | dur=%.2fs", dur)
+
+    async def _media_reconcile(self) -> None:
+        """AR-C4: сверка «произведено, но не доставлено» (restart/uncertain).
+
+        Единственная продуктовая точка вызова
+        `task_supervisor.reconcile_media_deliveries`: durable-артефакт AR-C3
+        без ledger-квитанции доставляется ТЕМ ЖЕ байтами (0 платных вызовов),
+        неизвестный исход остаётся `delivery_unknown`, отменённый не
+        доставляется. Каденс — штатная уборка (`VISION_MAINTENANCE_SECONDS`),
+        фаза bounded/fail-open как остальные этапы. Без бота доставки нет
+        вовсе (иначе `send` был бы заведомо невозможен)."""
+        if self._bot is None or self._db is None:
+            return
+        try:
+            from services import task_supervisor
+            summary = await task_supervisor.reconcile_media_deliveries(
+                self._db, bot=self._bot)
+            if summary.get("delivered") or summary.get("delivery_unknown") \
+                    or summary.get("cancelled"):
+                logger.info(
+                    "[vision] media delivery reconciled | delivered=%s "
+                    "unknown=%s cancelled=%s receipt_missing=%s skipped=%s",
+                    summary.get("delivered"), summary.get("delivery_unknown"),
+                    summary.get("cancelled"), summary.get("receipt_missing"),
+                    summary.get("skipped"))
+        except Exception:
+            logger.debug("[vision] media delivery reconcile failed",
+                         exc_info=True)
 
     async def _resume_intents(self) -> None:
         """Возобновление отложенных запросов «просьба → изображение» (§5).
