@@ -197,3 +197,29 @@ class TestToolSchemas:
         # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback);
         # LP-12-B = 19 (search_social_sources в хвосте).
         assert len(TOOL_CALLING_TOOLS) == 19
+
+    def test_canon_unchanged_by_action_runtime_contract(self):
+        """AR-C1: типизированные ссылки/envelope живут out-of-band и НЕ
+        добавляют инструмент, аргумент или новую схему в канон."""
+        names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
+        assert len(names) == 19
+        assert len(set(names)) == 19
+        assert names[0] == "query_chat_memory"
+        assert names[-1] == "search_social_sources"
+        blob = json.dumps(TOOL_CALLING_TOOLS, ensure_ascii=False)
+        for out_of_band in ("typed_outputs", "artifact_refs",
+                            "delivery_refs", "provenance"):
+            assert out_of_band not in blob
+
+    def test_all_canon_tool_schemas_are_closed_object_schemas(self):
+        """Аддитивная проверка формы: каждый канонический инструмент —
+        function-схема с object-параметрами и closed additionalProperties."""
+        for tool in TOOL_CALLING_TOOLS:
+            assert tool["type"] == "function"
+            fn = tool["function"]
+            assert fn["name"] and fn["description"].strip()
+            params = fn["parameters"]
+            assert params["type"] == "object"
+            assert params["additionalProperties"] is False
+            assert isinstance(params.get("required", []), list)
+            json.dumps(tool)

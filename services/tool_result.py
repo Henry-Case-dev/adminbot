@@ -10,7 +10,9 @@
 * ``retryable`` — закрытые правила транзиентных причин (D2);
 * сборка канонической envelope-записи (существующие ключи + аддитивные:
   ``category/retryable/duration_ms/usage/external_operation_id/evidence_refs/
-  partial``) — R17-safe, сырой output не персистится;
+  partial``; AR-C1 объявляет в каноне также ``typed_outputs/artifact_refs/
+  delivery_refs/provenance`` без изменения текущей эмиссии) — R17-safe, сырой
+  output не персистится;
 * idempotency key side effects (D3): детерминированный ``sha1-16``
   (``chat|corr|tool|args_fingerprint|op_kind``), в события/envelope — только
   хэш; провайдерская идемпотентность — где API её поддерживает, exactly-once
@@ -105,9 +107,14 @@ LEGACY_ENVELOPE_KEYS = frozenset({
 })
 
 #: Envelope-ключи канонической формы (legacy + аддитивные; ADR D1 §2.2).
+#: AR-C1: ``typed_outputs``/``artifact_refs``/``delivery_refs``/``provenance``
+#: объявлены в контракте аддитивно; текущий ``make_envelope`` их не эмитит
+#: (поведение не меняется, legacy-набор и OFF-паритет сохранены) — их
+#: заполняют последующие слайсы через per-call слот ``action_runtime``.
 CANONICAL_ENVELOPE_KEYS = LEGACY_ENVELOPE_KEYS | frozenset({
     "category", "retryable", "duration_ms", "usage", "external_operation_id",
-    "evidence_refs", "partial",
+    "evidence_refs", "partial", "typed_outputs", "artifact_refs",
+    "delivery_refs", "provenance",
 })
 
 #: Единицы/область/причина лимитов (D4/T-4951): закрытые виды. UI — mca-17c.

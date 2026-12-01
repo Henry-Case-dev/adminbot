@@ -97,6 +97,7 @@ from services.search_aggregator import (
 )
 from services.smartmodule_urls import extract_urls, extract_youtube_video_id
 from services import auto_budget
+from services import action_runtime as _action_runtime
 from services import source_reuse
 from services import tool_result as _tool_result
 from services.tool_schemas import _memory_lookup_enabled
@@ -2114,7 +2115,10 @@ class ToolContext:
                  image_request_handled: bool = False,
                  speech=None,
                  diagnostic_research: dict | None = None,
-                 turn_as_of: int = 0) -> None:
+                 turn_as_of: int = 0,
+                 run_id: str | None = None,
+                 step_outputs: dict | None = None,
+                 policy_revision: int = 0) -> None:
         self.chat_id = chat_id
         self.query = str(query or "")
         # P0-CORRECTIVE HC-COV: одна точка фиксации времени хода (int epoch).
@@ -2218,6 +2222,20 @@ class ToolContext:
         self.diagnostic_research: dict | None = (
             dict(diagnostic_research)
             if isinstance(diagnostic_research, dict) else None)
+        # AR-C1 (ACTION-RUNTIME-01): аддитивные trusted-поля действия.
+        # ``run_id`` — id прогона/шага для типизированных выходов и receipts;
+        # ``step_outputs`` — per-turn снимок опубликованных AR-C1-выходов
+        # (копия, чтобы caller не мутировал контекст задним числом);
+        # ``policy_revision`` — ревизия применённой серверной политики (0 =
+        # политика слайса AR-C1, default allow). Идентичность/права по-прежнему
+        # берутся только отсюда (ctx), не из аргументов модели.
+        self.run_id = str(run_id) if run_id is not None else None
+        self.step_outputs = (dict(step_outputs)
+                             if hasattr(step_outputs, "items") else {})
+        try:
+            self.policy_revision = int(policy_revision or 0)
+        except (TypeError, ValueError):
+            self.policy_revision = 0
 
     def result_for(self, tool_name: str) -> dict | None:
         """A2 (ADR-1026-15 D1/D6): последний envelope-результат инструмента.
@@ -2300,6 +2318,20 @@ class ToolRouter:
         blocked = await self._diagnostic_guard(name, ctx)
         if blocked is not None:
             return blocked
+        # AR-C1 (ACTION-RUNTIME-01 §2.4): единственная точка серверного
+        # решения перед handler'ом. Слайс AR-C1 — default allow (политика не
+        # меняется); идентичность/права authorize_action берёт только из ctx,
+        # модельные arguments в решение не входят. Fail-open: сбой хука не
+        # ломает существующий dispatch.
+        try:
+            decision = _action_runtime.authorize_action(ctx, name, arguments)
+        except Exception:      # pragma: no cover - защитная ветка
+            decision = None
+        if decision is not None and not decision.allowed:
+            logger.warning("[tools] action denied | tool=%s | reason=%s",
+                           name, decision.reason_code or "denied")
+            return (f"ОШИБКА {name}: действие отклонено "
+                    f"({decision.reason_code or 'denied'})")
         started = time.monotonic()
         if name == "read_source_code":
             self._emit_diag_tool_event(

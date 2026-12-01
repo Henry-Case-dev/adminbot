@@ -122,6 +122,15 @@ class CapabilityState:
     last_result: str = RESULT_UNKNOWN      # completed-состояние вызова
     last_result_code: str = ""
     detail: str = ""                       # короткий машинный код (без секретов)
+    #: AR-C1 (ACTION-RUNTIME-01 §2.4): аддитивные машинные метаданные действия.
+    #: Заполняются из реального реестра (см. ``CAPABILITY_METADATA``), не из
+    #: наличия ключа. ``auth_class`` — категория авторизации, не решение:
+    #: политику исполнения приносит AR-C5, default allow остаётся в AR-C1.
+    output_types: tuple[str, ...] = ()     # закрытые виды результата
+    effect: str = ""                       # read|create|transform|diagnose|download
+    idempotent: bool = False               # безопасен ли слепой повтор
+    retryable: bool = False                # допустим ли transient-повтор
+    auth_class: str = ""                   # memory_read|external_read|paid_media|admin
     #: LP-12-B (§12.2/§12.6): подобъекты одной capability (per-platform truth).
     #: Пустая tuple не сериализуется — ``as_dict()`` существующих состояний
     #: остаётся байт-совместимым.
@@ -151,6 +160,12 @@ class CapabilityState:
             "last_result": self.last_result,
             "last_result_code": self.last_result_code,
             "detail": self.detail,
+            # AR-C1: аддитивные машинные метаданные (R17-safe).
+            "output_types": list(self.output_types),
+            "effect": self.effect,
+            "idempotent": bool(self.idempotent),
+            "retryable": bool(self.retryable),
+            "auth_class": self.auth_class,
         }
         if self.substates:
             data["substates"] = [state.as_dict() for state in self.substates]
@@ -935,6 +950,122 @@ def _settings():
     return settings
 
 
+# ── AR-C1: машинные метаданные действия по capability ──────────────────────
+#: Закрытые эффекты действия (не текст для пользователя).
+EFFECT_READ = "read"
+EFFECT_CREATE = "create"
+EFFECT_TRANSFORM = "transform"
+EFFECT_DIAGNOSE = "diagnose"
+EFFECT_DOWNLOAD = "download"
+EFFECTS = frozenset({
+    EFFECT_READ, EFFECT_CREATE, EFFECT_TRANSFORM, EFFECT_DIAGNOSE,
+    EFFECT_DOWNLOAD,
+})
+
+#: Категории авторизации = существующие категории mca-11 (не новый ACL).
+AUTH_MEMORY_READ = "memory_read"
+AUTH_EXTERNAL_READ = "external_read"
+AUTH_PAID_MEDIA = "paid_media"
+AUTH_ADMIN = "admin"
+AUTH_CLASSES = frozenset({
+    AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
+})
+
+#: Реальные метаданные существующих capability. Это НЕ источник статуса:
+#: ``ready`` по-прежнему выводится только из гейтов/ключа/модели/квоты/
+#: наблюдаемого исхода в билдерах выше. Таблица лишь описывает характер
+#: действия (выход/эффект/повторяемость/класс авторизации).
+CAPABILITY_METADATA: dict[str, dict] = {
+    "image_generation": {
+        "output_types": ("image",), "effect": EFFECT_CREATE,
+        "idempotent": False, "retryable": False,
+        "auth_class": AUTH_PAID_MEDIA},
+    "image_edit": {
+        "output_types": ("image",), "effect": EFFECT_TRANSFORM,
+        "idempotent": False, "retryable": False,
+        "auth_class": AUTH_PAID_MEDIA},
+    "web_search": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "fact_check": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "social_sources": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "health": {
+        "output_types": ("text",), "effect": EFFECT_DIAGNOSE,
+        "idempotent": True, "retryable": False,
+        "auth_class": AUTH_ADMIN},
+    "video_summary": {
+        "output_types": ("text",), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "chat_memory": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_MEMORY_READ},
+    "chat_history": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_MEMORY_READ},
+    "statistics": {
+        "output_types": ("text",), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": False,
+        "auth_class": AUTH_MEMORY_READ},
+    "user_memory": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_MEMORY_READ},
+    "historical_search": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_MEMORY_READ},
+    "image_understanding": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "transcription": {
+        "output_types": ("text",), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "media_download": {
+        "output_types": ("artifact",), "effect": EFFECT_DOWNLOAD,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "fetch_url": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "source_read": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "source_code": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_READ,
+        "idempotent": True, "retryable": True,
+        "auth_class": AUTH_EXTERNAL_READ},
+    "deep_diagnostics": {
+        "output_types": ("text", "evidence"), "effect": EFFECT_DIAGNOSE,
+        "idempotent": True, "retryable": False,
+        "auth_class": AUTH_ADMIN},
+}
+
+
+def _with_metadata(state: CapabilityState) -> CapabilityState:
+    """Добавить AR-C1-метаданные известной capability (статус не трогается)."""
+    meta = CAPABILITY_METADATA.get(state.capability_id)
+    if not meta:
+        return state
+    try:
+        return dataclasses.replace(state, **meta)
+    except Exception:      # pragma: no cover - защитная ветка
+        return state
+
+
 #: Реестр билдеров: capability → как строится состояние (реальные источники).
 async def resolve(capability_id: str, chat_id: int | None = None, *,
                   use_cache: bool = True, now: float | None = None
@@ -1050,6 +1181,9 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             capability_id=cap, status=STATUS_UNKNOWN,
             reason_code="resolve_error", detail="source_error",
             checked_at=_now_iso(), source="runtime")
+    # AR-C1: метаданные характера действия (выходы/эффект/повтор/авторизация)
+    # добавляются к известной capability; статус и reason_code не меняются.
+    state = _with_metadata(state)
     if use_cache:
         _CACHE[key] = (ts, state)
     return state
@@ -1315,5 +1449,8 @@ __all__ = [
     "failure_message_for_reason", "failure_code_for_reason",
     "failure_code_for_status", "clarify_text", "message_block_id",
     "CLARIFY_BLOCK_ID", "notice_block", "emit_capability_event",
-    "image_quota_state",
+    "image_quota_state", "CAPABILITY_METADATA", "EFFECTS", "AUTH_CLASSES",
+    "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
+    "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
+    "AUTH_PAID_MEDIA", "AUTH_ADMIN",
 ]
