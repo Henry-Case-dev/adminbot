@@ -201,6 +201,31 @@ SELECT_ROW_SQL = (
     "SELECT day, scope, metric, used FROM worker_budget "
     "WHERE day = $1 AND scope = $2 AND metric = $3"
 )
+# ── AR-C4 (§2.5/COMP-15): READ-ONLY сверка журнала ─────────────────────────
+# Запросы ниже только читают `image_reservation`: они НЕ пишут, НЕ меняют
+# reserve/commit/release-семантику и не создают второй счётчик. Нужны, чтобы
+# восстановление после рестарта видело «резерв без терминального исхода» и
+# точный статус конкретной строки (reserved/committed/delivery_failed).
+RESERVATION_OPEN_SQL = (
+    "SELECT reservation_key, chat_id, source, message_id, day, status, "
+    "delivery_failed, created_at FROM image_reservation "
+    "WHERE status = 'reserved' AND created_at <= $1 "
+    "ORDER BY created_at LIMIT $2"
+)
+RESERVATION_STATE_SQL = (
+    "SELECT reservation_key, chat_id, source, message_id, day, status, "
+    "delivery_failed, created_at FROM image_reservation "
+    "WHERE reservation_key = $1"
+)
+# Окно журнала (reserved + committed) — read-only пара к артефактам без
+# квитанции; нужна сверке, чтобы отличить «резерв открыт» от «доставлено, но
+# receipt потерян». Никаких записей.
+RESERVATION_WINDOW_SQL = (
+    "SELECT reservation_key, chat_id, source, message_id, day, status, "
+    "delivery_failed, created_at FROM image_reservation "
+    "WHERE status IN ('reserved', 'committed') AND created_at >= $1 "
+    "AND created_at <= $2 ORDER BY created_at LIMIT $3"
+)
 
 _warning_dedup: set[str] = set()
 
@@ -878,6 +903,112 @@ async def release_image(pg, idem_key: str,
     except Exception:
         logger.warning("[worker_budget] release_image failed (fail-open) | "
                        "metric=%s", METRIC_IMAGE_CALLS)
+
+
+# ── AR-C4: READ-ONLY сверка «резерв без терминального исхода» ───────────────
+# Семантика reserve/commit/release НЕ меняется: это только чтение журнала.
+# Жизненный цикл (commit/release) остаётся ровно один на логическое действие и
+# выполняется вызывающим (см. `image_generation` и AR-C4-восстановление).
+
+
+def _reservation_row(row) -> dict:
+    """Строка журнала → R17-safe dict (только id/коды/числа)."""
+    if row is None:
+        return {}
+    data = dict(row)
+    return {
+        "reservation_key": str(data.get("reservation_key") or ""),
+        "chat_id": data.get("chat_id"),
+        "source": str(data.get("source") or ""),
+        "message_id": data.get("message_id"),
+        "day": data.get("day"),
+        "status": str(data.get("status") or ""),
+        "delivery_failed": bool(data.get("delivery_failed")),
+        "created_at": data.get("created_at"),
+    }
+
+
+async def reserved_without_commit(pg, *, older_than_seconds: int = 900,
+                                  limit: int = 50,
+                                  now: datetime.datetime | None = None
+                                  ) -> list[dict]:
+    """Строки журнала в статусе `reserved` старше окна ожидания (read-only).
+
+    «Резерв без терминального исхода»: производство состоялось, но
+    commit/release не выполнился (падение процесса между produce и deliver).
+    Только чтение — ни одного UPDATE/INSERT; деньги закрывает вызывающий
+    штатным `commit_image`/`release_image` ровно один раз.
+
+    Fail-open: нет pool/ошибка PG → `[]` (сверка не роняет чат)."""
+    pool = await _pool(pg)
+    if pool is None:
+        return []
+    ts = now if now is not None else datetime.datetime.now(
+        datetime.timezone.utc)
+    cutoff = ts - datetime.timedelta(seconds=max(0, int(older_than_seconds)))
+    try:
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(RESERVATION_OPEN_SQL, cutoff,
+                                    max(1, int(limit)))
+    except Exception:
+        logger.warning("[worker_budget] reserved_without_commit failed "
+                       "(fail-open, read-only)")
+        return []
+    out: list[dict] = []
+    for row in rows or ():
+        item = _reservation_row(row)
+        if item["reservation_key"]:
+            out.append(item)
+    return out
+
+
+async def reservation_state(pg, idem_key: str) -> dict | None:
+    """Точный статус одной строки журнала (read-only; None — строки нет).
+
+    Нужен восстановлению, чтобы отличить «резерв открыт» (`reserved`),
+    «доставлено, но receipt не записан» (`committed` без `delivery_failed`) и
+    «исход доставки неизвестен» (`committed` + `delivery_failed`)."""
+    key = str(idem_key or "").strip()
+    if not key:
+        return None
+    pool = await _pool(pg)
+    if pool is None:
+        return None
+    try:
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow(RESERVATION_STATE_SQL, key)
+    except Exception:
+        logger.warning("[worker_budget] reservation_state failed "
+                       "(fail-open, read-only)")
+        return None
+    item = _reservation_row(row)
+    return item if item.get("reservation_key") else None
+
+
+async def reservation_rows(pg, *, created_from, created_to,
+                           limit: int = 200) -> list[dict]:
+    """Строки журнала (reserved/committed) в окне времени — read-only.
+
+    Единственная роль — сопоставление «деньги ↔ произведённый артефакт» при
+    восстановлении (AR-C4). Ничего не пишет; неоднозначность разрешает
+    вызывающий (пропуск), а не этот запрос."""
+    pool = await _pool(pg)
+    if pool is None:
+        return []
+    try:
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(RESERVATION_WINDOW_SQL, created_from,
+                                    created_to, max(1, int(limit)))
+    except Exception:
+        logger.warning("[worker_budget] reservation_rows failed "
+                       "(fail-open, read-only)")
+        return []
+    out: list[dict] = []
+    for row in rows or ():
+        item = _reservation_row(row)
+        if item["reservation_key"]:
+            out.append(item)
+    return out
 
 
 def _freq_bucket_payload(snap) -> dict:

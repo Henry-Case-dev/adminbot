@@ -668,6 +668,21 @@ def plan_logical_send(decision, *, recheck: SendRecheck,
                            chunks=chunk_text(text, limit=limit))
 
 
+def recheck_before_delivery(*, context: RecheckContext | None = None,
+                            recheck: SendRecheck | None = None
+                            ) -> RecheckOutcome:
+    """AR-C4: существующий `SendRecheck` — непосредственно перед доставкой.
+
+    Вызывается восстановлением durable-действия (AR-C4) ровно один раз перед
+    отправкой сохранённого артефакта. Новых проверок/логики здесь нет: это
+    тот же `SendRecheck.check` на том же `RecheckContext` (K4-паритет, порядок
+    проверок и коды причин не меняются). `context=None` → проверять нечего
+    (нет условий отправки) → `proceed=True`."""
+    if context is None:
+        return RecheckOutcome(True, "")
+    return (recheck or SendRecheck()).check(context)
+
+
 def chain_allowed(*, trigger_kind, intent_row: dict | None = None,
                   new_human_event: bool = False,
                   new_result: bool = False) -> bool:

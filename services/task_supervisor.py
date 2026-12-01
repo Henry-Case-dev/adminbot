@@ -25,6 +25,7 @@ pass-through, паритет baseline). Резолв per-call, никогда н
 from __future__ import annotations
 
 import asyncio
+import datetime
 import json
 import logging
 import time
@@ -966,6 +967,24 @@ class TaskJobStore:
         row = await cursor.fetchone()
         return dict(row) if row is not None else None
 
+    async def by_coalesce_key(self, coalesce_key: str) -> dict | None:
+        """Последняя durable-строка по coalesce-ключу в ЛЮБОМ статусе (read).
+
+        Нужно восстановлению (AR-C4): partial-unique индекс дедуплицирует
+        только активные (`queued`/`running`) строки, поэтому повторный
+        `enqueue` после takeover создал бы новую строку и «забыл» уже
+        состоявшуюся попытку. Чтение по ключу без фильтра статуса закрывает
+        эту дыру: попытка, оставшаяся в `interrupted`/`cancelled`/`completed`,
+        видна до любого нового enqueue. Только чтение."""
+        key = str(coalesce_key or "")
+        if not key:
+            return None
+        cursor = await self._db.db.execute(
+            "SELECT * FROM task_jobs WHERE coalesce_key = ? "
+            "ORDER BY created_at DESC, job_id DESC LIMIT 1", (key,))
+        row = await cursor.fetchone()
+        return dict(row) if row is not None else None
+
     async def active(self) -> list[dict]:
         cursor = await self._db.db.execute(
             "SELECT * FROM task_jobs WHERE status IN (?, ?) "
@@ -1148,3 +1167,604 @@ class TaskJobStore:
         except Exception:
             return None
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# AR-C4 (§2.5; COMP-14/15/16/17/21/22) — durable сверка медиа-действий
+# ═══════════════════════════════════════════════════════════════════════════
+# Контракт: производство (AR-C3) отделено от доставки. Если процесс умер между
+# ними, артефакт уже durable (файл + `mca_media_assets`), деньги — открытая
+# строка `image_reservation`, а ledger-квитанции нет. Восстановление обязано
+# ДОСТАВИТЬ ТОТ ЖЕ артефакт (0 платных вызовов, 0 новых списаний), а при
+# неизвестном исходе отправки — честно пометить `delivery_unknown` и НЕ
+# повторять слепо (прецедент F-S5A-01/F-S5B-01: side effect не повторяется).
+#
+# Инфраструктура не создаётся: durable-строка попытки — существующий
+# `task_jobs` (kind `media.delivery`, coalesce-ключ по `asset_id`), деньги —
+# существующий `worker_budget`, квитанция — существующий `mca_bot_outputs`.
+
+MEDIA_DELIVERY_OWNER = "action.runtime"
+MEDIA_DELIVERY_KIND = "media.delivery"
+#: Исходы сверки (словарь §17.2/MCA-13; новых «статусов доставки» нет).
+REASON_MEDIA_DELIVERED = "delivered"
+REASON_ARTIFACT_NOT_DELIVERED = "artifact_not_delivered"
+REASON_RECEIPT_MISSING = "receipt_missing"
+REASON_ARTIFACT_MISSING = "artifact_missing"
+REASON_AMBIGUOUS_MONEY_LINK = "ambiguous_money_link"
+REASON_CANCELLED_BEFORE_DELIVERY = "cancelled_before_delivery"
+REASON_MODULE_DISABLED = "module_disabled"
+REASON_SCOPE_MISMATCH = "ref_out_of_scope"
+
+#: Свежий артефакт ещё принадлежит живому действию — не трогаем.
+DEFAULT_MEDIA_GRACE_SECONDS = 90
+#: Окно сверки: старее — история (не живое восстановление), новее — текущее
+#: действие. Узкое окно ограничивает и скан `mca_media_assets` (нового
+#: индекса/DDL не вводится).
+DEFAULT_MEDIA_WINDOW_SECONDS = 6 * 3600
+#: Допустимый разрыв между резервом (деньги) и артефактом (результат).
+DEFAULT_MEDIA_LINK_WINDOW_SECONDS = 1800
+
+_UNDELIVERED_ARTIFACTS_SQL = (
+    "SELECT a.asset_id, a.chat_id, a.message_key, a.created_at "
+    "FROM mca_media_assets a WHERE a.size_variant = 'artifact' "
+    "AND a.asset_kind IN ('generated', 'edited') "
+    "AND a.created_at >= ? AND a.created_at <= ? "
+    "AND NOT EXISTS (SELECT 1 FROM mca_bot_outputs o "
+    "WHERE o.chat_id = a.chat_id "
+    "AND o.content_ref = 'artifact:' || a.asset_id) "
+    "ORDER BY a.created_at LIMIT ?"
+)
+
+
+def media_delivery_key(asset_id: str) -> str:
+    """Coalesce-ключ durable-попытки доставки конкретного артефакта."""
+    token = str(asset_id or "").strip()
+    return f"media:deliver:{token}" if token else ""
+
+
+def media_delivery_payload(*, asset_id: str, chat_id: int, idem_key: str = "",
+                           correlation_id: str | None = None,
+                           user_id: int | None = None) -> str:
+    """R17-safe payload попытки (id/коды/числа, без байтов и промптов)."""
+    return json.dumps({
+        "asset_id": str(asset_id or ""),
+        "chat_id": int(chat_id or 0),
+        "idem_key": str(idem_key or ""),
+        "correlation_id": (str(correlation_id)
+                           if correlation_id is not None else None),
+        "user_id": int(user_id) if user_id else None,
+    }, ensure_ascii=False)
+
+
+async def _undelivered_artifacts(db, *, now: float, grace_seconds: int,
+                                 window_seconds: int, limit: int
+                                 ) -> list[dict]:
+    """Артефакты без ledger-квитанции в окне `[now-window, now-grace]`."""
+    if db is None or getattr(db, "db", None) is None:
+        return []
+    try:
+        cursor = await db.db.execute(
+            _UNDELIVERED_ARTIFACTS_SQL,
+            (int(now - max(0, int(window_seconds))),
+             int(now - max(0, int(grace_seconds))), max(1, int(limit))))
+        rows = await cursor.fetchall()
+    except Exception:
+        logger.debug("[ar-c4] artifact scan failed", exc_info=True)
+        return []
+    out: list[dict] = []
+    for row in rows or ():
+        item = dict(row)
+        try:
+            item["chat_id"] = int(item.get("chat_id") or 0)
+            item["created_at"] = float(item.get("created_at") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not str(item.get("asset_id") or ""):
+            continue
+        out.append(item)
+    return out
+
+
+def _reservation_ts(row: dict) -> float:
+    created = row.get("created_at")
+    try:
+        if hasattr(created, "timestamp"):
+            return float(created.timestamp())
+        return float(created or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _pair_reservation(candidate: dict, rows: list[dict], *,
+                      link_window_seconds: int) -> dict | None:
+    """Единственная денежная строка того же чата рядом с артефактом.
+
+    Выбирается БЛИЖАЙШАЯ по времени строка (резерв → провайдер → артефакт;
+    разрыв = длительность платного вызова). Неоднозначность (0 кандидатов,
+    или две строки одинаково близко) НЕ разрешается догадкой: без однозначной
+    пары сверка ничего не делает (деньги/доставка не трогаются)."""
+    chat_id = int(candidate.get("chat_id") or 0)
+    created = float(candidate.get("created_at") or 0.0)
+    window = max(1, int(link_window_seconds))
+    near = [row for row in rows
+            if int(row.get("chat_id") or 0) == chat_id
+            and abs(_reservation_ts(row) - created) <= window]
+    if not near:
+        return None
+    near.sort(key=lambda row: abs(_reservation_ts(row) - created))
+    if len(near) > 1:
+        first = abs(_reservation_ts(near[0]) - created)
+        second = abs(_reservation_ts(near[1]) - created)
+        if second - first < 1.0:
+            return None                     # ничья — пара не определена
+    return near[0]
+
+
+async def plan_media_delivery(db, *, asset_id: str, chat_id: int,
+                              idem_key: str = "",
+                              correlation_id: str | None = None,
+                              user_id: int | None = None) -> dict:
+    """Завести/прочитать durable-попытку и попытаться её захватить (fencing).
+
+    Возвращает `{"job_id", "claimed", "status", "attempt", "fencing_token",
+    "row"}`. `claimed=True` означает: попыток не было, ровно этот вызов
+    получил право на ОДНУ доставку (rowcount `mark_running` = 1). Повторный
+    вызов после падения попытки `claimed=False` — слепого повтора нет."""
+    empty = {"job_id": "", "claimed": False, "status": "", "attempt": 0,
+             "fencing_token": 0, "row": None}
+    key = media_delivery_key(asset_id)
+    if db is None or not key:
+        return empty
+    store = TaskJobStore(db)
+    row = await store.by_coalesce_key(key)
+    if row is None:
+        job_id = await store.enqueue(
+            owner=MEDIA_DELIVERY_OWNER, kind=MEDIA_DELIVERY_KIND,
+            coalesce_key=key, max_attempts=1,
+            payload=media_delivery_payload(
+                asset_id=asset_id, chat_id=chat_id, idem_key=idem_key,
+                correlation_id=correlation_id, user_id=user_id))
+        row = await store.get(job_id)
+    if row is None:
+        return empty
+    job_id = str(row.get("job_id") or "")
+    status = str(row.get("status") or "")
+    attempt = int(row.get("attempt") or 0)
+    token = int(row.get("fencing_token") or 0)
+    claimed = False
+    if status == JOB_QUEUED and attempt == 0:
+        token += 1
+        claimed = bool(await store.mark_running(job_id, fencing_token=token))
+        row = await store.get(job_id) or row
+        status = str(row.get("status") or status)
+        attempt = int(row.get("attempt") or attempt)
+    return {"job_id": job_id, "claimed": claimed, "status": status,
+            "attempt": attempt, "fencing_token": token, "row": row}
+
+
+async def cancel_media_delivery(db, *, asset_id: str = "", job_id: str = "",
+                                reason: str = REASON_CANCELLED_BEFORE_DELIVERY
+                                ) -> bool:
+    """Отменить доставку ДО отправки (cancel/revoke, COMP-16).
+
+    Пользуется существующим `TaskJobStore.cancel` (queued/running → cancelled
+    + bump fencing): устаревший доставщик теряет право записи, а сама строка
+    остаётся честным durable-следом «отменено»."""
+    if db is None:
+        return False
+    jid = str(job_id or "")
+    if not jid and asset_id:
+        store = TaskJobStore(db)
+        row = await store.by_coalesce_key(media_delivery_key(asset_id))
+        jid = str((row or {}).get("job_id") or "")
+    if not jid:
+        return False
+    return bool(await TaskJobStore(db).cancel(jid, reason_code=reason))
+
+
+async def _mark_not_delivered(db, *, job_id: str, fencing_token: int,
+                              asset_id: str, reason: str) -> bool:
+    """Терминальный след отмены: run cancelled + артефакт not-delivered.
+
+    Без новой колонки: «не доставлено» фиксируется в `result_ref`
+    (`artifact:<id>:not_delivered`) и `error_code` (причина)."""
+    if not job_id:
+        return False
+    return bool(await TaskJobStore(db).finish(
+        job_id, status=JOB_CANCELLED,
+        reason_code=REASON_ARTIFACT_NOT_DELIVERED,
+        result_ref=f"artifact:{asset_id}:not_delivered",
+        error_code=str(reason or "")[:64], recovery=True,
+        fencing_token=int(fencing_token)))
+
+
+async def _close_reservation(pg, idem_key: str, *, delivery_failed: bool
+                             ) -> bool:
+    """Ровно один commit открытого резерва (guard: только из `reserved`)."""
+    if not idem_key:
+        return False
+    from services import worker_budget
+    state = await worker_budget.reservation_state(pg, idem_key)
+    if not state or str(state.get("status") or "") != "reserved":
+        return False
+    await worker_budget.commit_image(pg, idem_key,
+                                     delivery_failed=bool(delivery_failed))
+    return True
+
+
+async def _default_media_sender(bot, chat_id: int, content: bytes,
+                                filename: str):
+    """Штатная медиа-отправка тем же egress-контуром (без caption)."""
+    from aiogram.types import BufferedInputFile
+    from services import telegram_send
+    photo = BufferedInputFile(bytes(content or b""),
+                              filename=filename or "artifact.png")
+    return await telegram_send.send_photo_with_id(bot, chat_id, photo)
+
+
+def _emit_reconciled(*, asset_id: str, chat_id: int, outcome: str,
+                     reason_code: str) -> None:
+    # reason_code здесь — словарь сверки (не §17.2), поэтому он едет в
+    # usage_json: закрытый набор MCA-13 не расширяется (никаких
+    # `unmapped:<sha>`-предупреждений на каждом проходе).
+    try:
+        from services import mca_events as me
+        me.emit_mca_event(
+            "action_delivery_reconciled", outcome=outcome,
+            component="action.runtime", stage="delivery",
+            reason_code=None, chat_id=int(chat_id or 0) or None,
+            entity_ids={"asset_id": str(asset_id or "")},
+            usage_json={"code": str(reason_code or "")})
+    except Exception:
+        return
+
+
+async def ensure_media_receipts(db, *, chat_id: int, ctx, correlation_id=None
+                                ) -> int:
+    """Дописать durable-квитанции артефактов, доставленных В ЭТОМ ходе.
+
+    Точка вызова — медиа-ветка завершения хода (AR-C4): факт подтверждённой
+    доставки известен из typed-выходов шага (`ArtifactRef` + `DeliveryReceipt`).
+    Штатную запись делает AR-C3 сразу после send; если она потерялась, сверка
+    после рестарта увидела бы «артефакт без квитанции» и могла бы отправить то
+    же изображение второй раз. Здесь дописывается РОВНО недостающая строка
+    (id/asset, без текста и байтов). Возвращает число дописанных строк."""
+    if db is None or ctx is None:
+        return 0
+    receipt = getattr(ctx, "action_delivery_receipt", None) or {}
+    try:
+        tg_id = int((receipt or {}).get("tg_message_id") or 0)
+    except (TypeError, ValueError):
+        tg_id = 0
+    if not tg_id:
+        return 0
+    bucket = getattr(ctx, "action_runtime_outputs", None)
+    if not isinstance(bucket, dict):
+        return 0
+    written = 0
+    for outputs in bucket.values():
+        for ref in (getattr(outputs, "artifacts", ()) or ()):
+            asset_id = str(getattr(ref, "ref_id", "") or "")
+            if not asset_id:
+                continue
+            content_ref = f"artifact:{asset_id}"
+            try:
+                cursor = await db.db.execute(
+                    "SELECT 1 FROM mca_bot_outputs WHERE chat_id = ? "
+                    "AND content_ref = ? LIMIT 1",
+                    (int(chat_id), content_ref))
+                exists = await cursor.fetchone()
+            except Exception:
+                logger.debug("[ar-c4] receipt lookup failed", exc_info=True)
+                continue
+            if exists is not None:
+                continue
+            try:
+                from services import bot_output_ledger
+                await bot_output_ledger.record_media_output(
+                    db, chat_id=int(chat_id), tg_message_id=tg_id,
+                    asset_id=asset_id, correlation_id=correlation_id,
+                    source_feature="image_generation")
+                written += 1
+            except Exception:
+                logger.debug("[ar-c4] receipt backfill failed", exc_info=True)
+    return written
+
+
+async def reconcile_media_deliveries(db, *, bot, pg=None,
+                                     now: float | None = None,
+                                     grace_seconds: int =
+                                     DEFAULT_MEDIA_GRACE_SECONDS,
+                                     window_seconds: int =
+                                     DEFAULT_MEDIA_WINDOW_SECONDS,
+                                     link_window_seconds: int =
+                                     DEFAULT_MEDIA_LINK_WINDOW_SECONDS,
+                                     limit: int = 50,
+                                     send=None) -> dict:
+    """Сверка «произведено, но не доставлено» (restart/uncertain/revoke).
+
+    Для каждого артефакта без ledger-квитанции:
+      * нет durable-попытки → захват (fencing) и РОВНО ОДНА доставка тех же
+        байтов, затем один commit и квитанция с реальным `tg_message_id`;
+      * попытка уже была → НИЧЕГО не отправляем: `committed` без
+        `delivery_failed` → `receipt_missing` (сообщение уже доставлено),
+        иначе `delivery_unknown`; резерв закрывается один раз;
+      * отменено (`cancelled`) → run остаётся cancelled, артефакт помечен
+        `not_delivered`, отправки нет;
+      * неоднозначная денежная пара → пропуск без действий.
+
+    Платный провайдер здесь НЕ вызывается ни на одном пути. Возвращает
+    счётчики исходов (для наблюдения/тестов)."""
+    summary = {"candidates": 0, "delivered": 0, "delivery_unknown": 0,
+               "receipt_missing": 0, "cancelled": 0, "skipped": 0,
+               "failed": 0}
+    if db is None or getattr(db, "db", None) is None:
+        return summary
+    ts = float(now if now is not None else time.time())
+    candidates = await _undelivered_artifacts(
+        db, now=ts, grace_seconds=grace_seconds,
+        window_seconds=window_seconds, limit=limit)
+    if not candidates:
+        return summary
+    from services import worker_budget
+    created_from = datetime.datetime.fromtimestamp(
+        ts - max(0, int(window_seconds)), tz=datetime.timezone.utc)
+    created_to = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
+    rows = await worker_budget.reservation_rows(
+        pg, created_from=created_from, created_to=created_to,
+        limit=max(int(limit) * 4, 50))
+    sender = send or _default_media_sender
+    store = TaskJobStore(db)
+    for candidate in candidates:
+        summary["candidates"] += 1
+        asset_id = str(candidate.get("asset_id") or "")
+        chat_id = int(candidate.get("chat_id") or 0)
+        reservation = _pair_reservation(
+            candidate, rows, link_window_seconds=link_window_seconds)
+        if reservation is None:
+            summary["skipped"] += 1
+            _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                             outcome="skipped",
+                             reason_code=REASON_AMBIGUOUS_MONEY_LINK)
+            continue
+        idem_key = str(reservation.get("reservation_key") or "")
+        if int(reservation.get("chat_id") or 0) != chat_id:
+            summary["skipped"] += 1
+            _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                             outcome="skipped",
+                             reason_code=REASON_SCOPE_MISMATCH)
+            continue
+        # Деньги — источник истины о том, состоялась ли отправка:
+        # `committed` = отправка уже подтверждена штатным AR-C3-порядком
+        # (commit идёт ДО ledger-записи) → второй отправки нет ни при каком
+        # раскладе; `reserved` = доставки ещё не было → она и есть работа.
+        money_status = str(reservation.get("status") or "")
+        if money_status == "committed":
+            outcome = await _settle_settled_money(
+                db, store=store, asset_id=asset_id, chat_id=chat_id,
+                idem_key=idem_key, reservation=reservation, pg=pg,
+                correlation_id=str(candidate.get("message_key") or "") or None)
+            summary[outcome] += 1
+            continue
+        if money_status != "reserved":
+            summary["skipped"] += 1
+            continue
+        plan = await plan_media_delivery(
+            db, asset_id=asset_id, chat_id=chat_id, idem_key=idem_key,
+            correlation_id=str(candidate.get("message_key") or "") or None)
+        if not plan.get("job_id"):
+            summary["skipped"] += 1
+            continue
+        token = int(plan.get("fencing_token") or 0)
+        job_id = str(plan.get("job_id") or "")
+        if not plan.get("claimed"):
+            outcome = await _settle_attempted(
+                db, store=store, plan=plan, reservation=reservation,
+                asset_id=asset_id, chat_id=chat_id, pg=pg)
+            summary[outcome] += 1
+            continue
+        outcome = await _deliver_once(
+            db, store=store, job_id=job_id, token=token, asset_id=asset_id,
+            chat_id=chat_id, idem_key=idem_key, reservation=reservation,
+            bot=bot, pg=pg, send=sender)
+        summary[outcome] += 1
+    return summary
+
+
+async def _settle_settled_money(db, *, store, asset_id: str, chat_id: int,
+                                idem_key: str, reservation: dict, pg,
+                                correlation_id: str | None = None) -> str:
+    """Артефакт без квитанции, но деньги уже закрыты (`committed`).
+
+    Отправка состоялась (commit штатно идёт ДО ledger-записи), поэтому
+    повторной отправки нет: фиксируется durable-след сверки —
+    `receipt_missing` (доставлено, ledger потерян) или `delivery_unknown`
+    (исход отправки был неизвестен уже при штатном commit)."""
+    plan = await plan_media_delivery(
+        db, asset_id=asset_id, chat_id=chat_id, idem_key=idem_key,
+        correlation_id=correlation_id)
+    if not plan.get("job_id"):
+        return "skipped"
+    if not plan.get("claimed"):
+        return await _settle_attempted(
+            db, store=store, plan=plan, reservation=reservation,
+            asset_id=asset_id, chat_id=chat_id, pg=pg)
+    delivery_failed = bool(reservation.get("delivery_failed"))
+    reason = (DELIVERY_UNKNOWN_REASON if delivery_failed
+              else REASON_RECEIPT_MISSING)
+    await store.finish(
+        str(plan.get("job_id") or ""), status=JOB_INTERRUPTED,
+        reason_code=reason, result_ref=f"artifact:{asset_id}", recovery=True,
+        fencing_token=int(plan.get("fencing_token") or 0))
+    _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="skipped",
+                     reason_code=reason)
+    return "delivery_unknown" if delivery_failed else "receipt_missing"
+
+
+async def _settle_attempted(db, *, store, plan: dict, reservation: dict,
+                            asset_id: str, chat_id: int, pg) -> str:
+    """Исход для артефакта, у которого попытка уже состоялась (без отправки)."""
+    status = str(plan.get("status") or "")
+    if status == JOB_CANCELLED:
+        await _mark_not_delivered(
+            db, job_id=str(plan.get("job_id") or ""),
+            fencing_token=int(plan.get("fencing_token") or 0),
+            asset_id=asset_id, reason=REASON_CANCELLED_BEFORE_DELIVERY)
+        await _close_reservation(pg, str(reservation.get("reservation_key")
+                                         or ""), delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="cancelled",
+                         reason_code=REASON_ARTIFACT_NOT_DELIVERED)
+        return "cancelled"
+    if status == JOB_COMPLETED:
+        # Доставка уже подтверждена durable-строкой; переписывать итог нечем
+        # и незачем (повторной отправки нет).
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="skipped",
+                         reason_code=REASON_RECEIPT_MISSING)
+        return "receipt_missing"
+    if status == JOB_FAILED:
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="failed",
+                         reason_code=REASON_ARTIFACT_MISSING)
+        return "failed"
+    if status == JOB_RUNNING:
+        # Попытку держит ЖИВОЙ доставщик (heartbeat свежий — иначе строка уже
+        # снята takeover'ом): сверка не вмешивается в чужую работу.
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="skipped",
+                         reason_code="attempt_in_progress")
+        return "skipped"
+    reservation_status = str(reservation.get("status") or "")
+    delivery_failed = bool(reservation.get("delivery_failed"))
+    if reservation_status == "committed" and not delivery_failed:
+        # Отправка подтверждена штатным commit, ledger-строка потеряна:
+        # второй отправки нет — это ровно одно сообщение и одно списание.
+        await store.finish(
+            str(plan.get("job_id") or ""), status=JOB_INTERRUPTED,
+            reason_code=REASON_RECEIPT_MISSING, result_ref=f"artifact:{asset_id}",
+            recovery=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="skipped",
+                         reason_code=REASON_RECEIPT_MISSING)
+        return "receipt_missing"
+    # Исход попытки неизвестен: слепого повтора нет, платный вызов не нужен.
+    await _close_reservation(pg, str(reservation.get("reservation_key") or ""),
+                             delivery_failed=True)
+    await store.finish(
+        str(plan.get("job_id") or ""), status=JOB_INTERRUPTED,
+        reason_code=DELIVERY_UNKNOWN_REASON,
+        result_ref=f"artifact:{asset_id}", recovery=True)
+    _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="skipped",
+                     reason_code=DELIVERY_UNKNOWN_REASON)
+    return "delivery_unknown"
+
+
+async def _deliver_once(db, *, store, job_id: str, token: int, asset_id: str,
+                        chat_id: int, idem_key: str, reservation: dict,
+                        bot, pg, send) -> str:
+    """Одна доставка уже произведённого артефакта (без провайдера/генерации)."""
+    from services import image_generation
+    from services import mca_intents
+
+    # 1) Право на отправку: строка не отменена/не отобрана (fencing).
+    row = await store.get(job_id)
+    if row is None or str(row.get("status") or "") != JOB_RUNNING \
+            or int(row.get("fencing_token") or 0) != int(token):
+        await _mark_not_delivered(
+            db, job_id=job_id, fencing_token=token, asset_id=asset_id,
+            reason=REASON_CANCELLED_BEFORE_DELIVERY)
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="cancelled",
+                         reason_code=REASON_ARTIFACT_NOT_DELIVERED)
+        return "cancelled"
+    # 2) Модуль мог быть выключен между производством и доставкой.
+    try:
+        module_on = bool(await image_generation.resolve_module_enabled(chat_id))
+    except Exception:
+        module_on = True
+    if not module_on:
+        await _mark_not_delivered(
+            db, job_id=job_id, fencing_token=token, asset_id=asset_id,
+            reason=REASON_MODULE_DISABLED)
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="skipped", reason_code=REASON_MODULE_DISABLED)
+        return "skipped"
+    # 3) Единый пред-отправочный слой (существующий SendRecheck).
+    outcome = mca_intents.recheck_before_delivery(
+        context=mca_intents.RecheckContext(enabled=True))
+    if not outcome.proceed:
+        await _mark_not_delivered(
+            db, job_id=job_id, fencing_token=token, asset_id=asset_id,
+            reason=str(outcome.reason_code or REASON_CANCELLED_BEFORE_DELIVERY))
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="cancelled",
+                         reason_code=str(outcome.reason_code
+                                         or REASON_CANCELLED_BEFORE_DELIVERY))
+        return "cancelled"
+    # 4) Байты ТОГО ЖЕ артефакта (платного вызова нет).
+    artifact = image_generation.load_artifact_bytes(asset_id, chat_id=chat_id)
+    if artifact is None:
+        await store.finish(job_id, status=JOB_FAILED,
+                           reason_code=REASON_ARTIFACT_MISSING,
+                           result_ref=f"artifact:{asset_id}",
+                           recovery=True, fencing_token=token)
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="failed",
+                         reason_code=REASON_ARTIFACT_MISSING)
+        return "failed"
+    # 4.5) Последняя проверка права отправки НЕПОСРЕДСТВЕННО перед send:
+    # отмена/revoke, пришедшая во время recheck, обязана остановить доставку
+    # (COMP-16) — fenced-чтение той же durable-строки.
+    row = await store.get(job_id)
+    if row is None or str(row.get("status") or "") != JOB_RUNNING \
+            or int(row.get("fencing_token") or 0) != int(token):
+        await _mark_not_delivered(
+            db, job_id=job_id, fencing_token=token, asset_id=asset_id,
+            reason=REASON_CANCELLED_BEFORE_DELIVERY)
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="cancelled",
+                         reason_code=REASON_ARTIFACT_NOT_DELIVERED)
+        return "cancelled"
+    # 5) Ровно одна отправка.
+    try:
+        message_id = await send(bot, chat_id, artifact.content,
+                                artifact.filename)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("[ar-c4] redelivery failed | chat=%s | error=%s",
+                       chat_id, type(exc).__name__)
+        await _close_reservation(pg, idem_key, delivery_failed=True)
+        await store.finish(job_id, status=JOB_INTERRUPTED,
+                           reason_code=DELIVERY_UNKNOWN_REASON,
+                           result_ref=f"artifact:{asset_id}",
+                           recovery=True, fencing_token=token)
+        _emit_reconciled(asset_id=asset_id, chat_id=chat_id,
+                         outcome="skipped",
+                         reason_code=DELIVERY_UNKNOWN_REASON)
+        return "delivery_unknown"
+    # 6) Подтверждённая отправка → один commit и квитанция.
+    await _close_reservation(pg, idem_key, delivery_failed=False)
+    receipt_id = None
+    if message_id is not None:
+        try:
+            from services import bot_output_ledger
+            receipt_id = await bot_output_ledger.record_media_output(
+                db, chat_id=chat_id, tg_message_id=int(message_id),
+                asset_id=asset_id,
+                correlation_id=str(reservation.get("reservation_key") or ""),
+                source_feature="image_recovery")
+        except Exception:      # pragma: no cover - квитанция не рвёт доставку
+            receipt_id = None
+    await store.finish(
+        job_id, status=JOB_COMPLETED, reason_code=REASON_MEDIA_DELIVERED,
+        result_ref=f"artifact:{asset_id}", recovery=True,
+        fencing_token=token)
+    _emit_reconciled(asset_id=asset_id, chat_id=chat_id, outcome="success",
+                     reason_code=REASON_MEDIA_DELIVERED)
+    logger.info("[ar-c4] artifact redelivered | chat=%s | message_id=%s | "
+                "receipt=%s", chat_id, message_id, receipt_id)
+    return "delivered"

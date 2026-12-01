@@ -5921,7 +5921,8 @@ class DirectChatService:
         # отложенный запрос, ход отвечает на ИСХОДНЫЙ вопрос (после лимитов:
         # отказ по лимиту не расходует возобновление). Намерение НЕ
         # потребляется здесь — только после доставки ответа (review F1d).
-        _resume_intent = await self._claim_resume_intent(chat_id, message)
+        _resume_intent = await self._claim_resume_intent(
+            chat_id, message, user_id=(user_id or None))
         _deferred_question = ""
         if _resume_intent is not None:
             _deferred_question = str(_resume_intent.get("question") or "")
@@ -8048,6 +8049,20 @@ class DirectChatService:
                         _log_coordinator_outcome(
                             chat_id=chat_id, action=ACTION_REPLY,
                             style=response_mode, chars=0)
+                    # ── AR-C4 (COMP-15): ход знает ФАКТ подтверждённой
+                    # медиа-доставки. Durable-квитанция артефакта обязана
+                    # существовать: иначе сверка после рестарта увидит
+                    # «артефакт без квитанции» и может отправить то же
+                    # изображение второй раз. Дописывается только недостающая
+                    # строка (id/asset); штатная запись AR-C3 не дублируется.
+                    try:
+                        from services import task_supervisor as _tasks
+                        await _tasks.ensure_media_receipts(
+                            self.db, chat_id=int(chat_id), ctx=tool_ctx,
+                            correlation_id=correlation_id)
+                    except Exception:
+                        logger.debug("[direct] media receipt ensure failed",
+                                     exc_info=True)
                     await self._complete_resume_intent(_resume_intent)
                     return
                 # (2) Генеративного пути нет: ход честно помечается молчанием,
@@ -8125,6 +8140,16 @@ class DirectChatService:
                     self._breaker.on_success()
                 # Отложенное возобновление закрывается, чтобы не сработать
                 # позже вторым ответом на уже отвеченный запрос.
+                # AR-C4 (COMP-15): доставленный артефакт оставляет durable-
+                # квитанцию (дописывается только недостающая строка).
+                try:
+                    from services import task_supervisor as _tasks
+                    await _tasks.ensure_media_receipts(
+                        self.db, chat_id=int(chat_id), ctx=tool_ctx,
+                        correlation_id=correlation_id)
+                except Exception:
+                    logger.debug("[direct] media receipt ensure failed",
+                                 exc_info=True)
                 await self._complete_resume_intent(_resume_intent)
                 return
             # ── SOUL-1 (W3, SOUL-16.4.1 + design §6): ЕДИНЫЙ проход формы —
@@ -15605,12 +15630,21 @@ class DirectChatService:
 
     MEDIA_EVIDENCE_TAG = "media_analysis"
 
-    async def _claim_resume_intent(self, chat_id, message) -> dict | None:
+    async def _claim_resume_intent(self, chat_id, message,
+                                   user_id: int | None = None) -> dict | None:
         """Отложенный запрос «просьба → изображение» для ТЕКУЩЕГО сообщения.
 
         Намерение НЕ потребляется здесь (review F1d): ход сначала доставляет
         ответ, и только потом закрывает его (`_complete_resume_intent`).
-        Безопасно: ошибка/нет БД → None (обычный ход)."""
+        Безопасно: ошибка/нет БД → None (обычный ход).
+
+        AR-C4 (COMP-22): возобновление принадлежит конкретному прогону —
+        `(chat, actor, run)`. Явно переданный `user_id` сверяется с автором
+        ожидающего намерения (durable `task_jobs.payload.user_id`): чужой
+        ответ не возобновляет и не закрывает запрос другого участника.
+        Неизвестное авторство (legacy-намерение без `user_id`) не превращается
+        в запрет — решение остаётся структурным, как в `_intent_author_conflict`.
+        Отменённый/отозванный прогон не возобновляется вовсе (COMP-16)."""
         db = getattr(self, "db", None)
         if db is None:
             return None
@@ -15629,19 +15663,75 @@ class DirectChatService:
             logger.debug("[direct] resume intent claim failed — обычный ход",
                          exc_info=True)
             return None
-        if intent is not None:
-            logger.info("[direct] deferred request resumed | chat=%s | "
-                        "trigger=%s | tg=%s", chat_id,
-                        intent.get("trigger_message_id"),
-                        intent.get("tg_message_id"))
+        if intent is None:
+            return None
+        intent_actor, intent_state = await self._resume_intent_run_facts(intent)
+        if intent_state in ("cancelled", "revoked"):
+            logger.info("[direct] resume intent run %s — не возобновляем | "
+                        "chat=%s | trigger=%s", intent_state, chat_id,
+                        intent.get("trigger_message_id"))
+            return None
+        if (user_id is not None and intent_actor is not None
+                and int(intent_actor) != int(user_id)):
+            logger.info("[direct] resume intent belongs to another actor — "
+                        "skipped | chat=%s | trigger=%s", chat_id,
+                        intent.get("trigger_message_id"))
+            return None
+        logger.info("[direct] deferred request resumed | chat=%s | "
+                    "trigger=%s | tg=%s", chat_id,
+                    intent.get("trigger_message_id"),
+                    intent.get("tg_message_id"))
         return intent
 
+    async def _resume_intent_run_facts(self, intent) -> tuple[int | None, str]:
+        """(автор, состояние) durable-прогона ожидающего намерения (AR-C4).
+
+        Только чтение существующей durable-строки `task_jobs`: автор берётся из
+        payload (`user_id`), состояние — из статуса/причины строки. Нет строки/
+        ошибка → (None, "") — структурное решение, без выдуманного запрета."""
+        db = getattr(self, "db", None)
+        job_id = str((intent or {}).get("job_id") or "")
+        if db is None or not job_id:
+            return None, ""
+        try:
+            from services.task_supervisor import (JOB_CANCELLED, JOB_INTERRUPTED,
+                                                  TaskJobStore)
+            row = await TaskJobStore(db).get(job_id)
+        except Exception:
+            return None, ""
+        if not row:
+            return None, ""
+        actor = None
+        try:
+            payload = json.loads(row.get("payload") or "{}")
+            if isinstance(payload, dict) and payload.get("user_id"):
+                actor = int(payload["user_id"])
+        except (TypeError, ValueError):
+            actor = None
+        status = str(row.get("status") or "")
+        reason = str(row.get("reason_code") or "")
+        if status == JOB_CANCELLED:
+            return actor, "cancelled"
+        if status == JOB_INTERRUPTED and reason in (
+                "artifact_not_delivered", "cancelled_before_delivery"):
+            return actor, "revoked"
+        return actor, ""
+
     async def _complete_resume_intent(self, intent) -> None:
-        """Закрыть возобновлённое намерение ПОСЛЕ доставки ответа."""
+        """Закрыть возобновлённое намерение ПОСЛЕ доставки ответа.
+
+        AR-C4 (COMP-16): отменённый/отозванный прогон закрывает намерение сам
+        (durable-след `cancelled`), поэтому ход не «потребляет» чужую отмену и
+        не выдаёт её за доставленный ответ. Остальные пути — прежние."""
         if not intent:
             return
         db = getattr(self, "db", None)
         if db is None:
+            return
+        _actor, state = await self._resume_intent_run_facts(intent)
+        if state in ("cancelled", "revoked"):
+            logger.info("[direct] resume intent run %s — не закрываем | "
+                        "job=%s", state, intent.get("job_id"))
             return
         try:
             from services import media_readiness
