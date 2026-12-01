@@ -75,3 +75,44 @@ git diff --check                                                              # 
 ```
 
 Окружение ревью: отдельный base-worktree на `307ec2535` создан и удалён после проверки; продуктовые файлы и тесты не редактировались.
+
+---
+
+## Re-review r2 — F1 corrective (2026-12-01)
+
+**Вердикт: APPROVED_FOR_RELEASE_PREPARATION.** F1 закрыт; продуктовый кандидат не менялся; новых падений относительно базы нет.
+
+- Новый HEAD (corrective + evidence): `f10878d5a341ea20f909089cd5ede5ae2725b3f2` (tree `c1f5eecb397f2b55b5abc9a058b5b4e4f4d375fb`).
+- Продуктовый tip: `e77f9b23bc812845131af98b3fbc1af35162b557` (не изменён, является предком HEAD). База: `307ec25354357c8e000f79caa5f242596db0cf8f`.
+- Corrective-only diff `d0df53cdb..f10878d5`: **19 файлов, +164/−99** — 18 test-файлов + evidence; ровно как заявлено.
+- `git diff --name-only e77f9b23 f10878d5 -- . ':(exclude)tests' ':(exclude)plans'` — **пусто**: все продуктовые пути (включая `services/`, `config/`, `tools/`, `web/`) байт-идентичны; subtree `services` совпадает (`ae35cad5da…`). Правка test/evidence-only.
+
+### Тестовые наборы (мои прогоны, `-p no:cacheprovider`)
+
+| Набор | Candidate | Base | NEW | Закрыто |
+|---|---|---|---|---|
+| 71 файл продуктового коммита | **65 failed / 2260 passed** | **113 failed / 2194 passed** | **0** | **48** |
+| 86 test-файлов `base..f10878d5` (вкл. все corrective-файлы) | 74 failed / 2616 passed | 127 failed / 2545 passed | **0** | 53 |
+| 47 prompt/registry-файлов | 30 failed / 992 passed / 1 skipped | 37 failed / 967 passed / 1 skipped | **0** | 7 |
+
+- Все **23** ранее новых test-id проходят по именам: **23 passed** (включая `test_webapp_f9`, `test_webapp_round109`, `param_catalog`, `round1025_f8`, все L1-пины).
+- Собрано тестов +18 ровно за счёт нового `tests/test_lp12b_social_selection.py`; тесты не удалялись (число `def test_` в каждом corrective-файле не изменилось). Новых `skip`/`xfail` — **0**; добавлено 58 `assert` против удалённых 46 (все удалённые заменены эквивалентными/усиленными; две легитимные точечные правки: сравнение правил 5–6 при изменившемся правиле 4 и живая дельта 275 вместо исторического литерала 267 при сохранённом `new_rows == delta`).
+- Оставшиеся падения — предсуществующие/средовые (speech i-matrix, outgoing-guard, fewshot dumps, composer parity, soul1 line-pointer, webapp UI/JS-mirror, summary_l1_clusterizer, nostalgia/download/mca20, checkup telemetry): все они есть в base-наборе, NEW=0 по ID.
+
+### Grep-контроль stale-пинов (tests/)
+
+`1c03efc3e98b` — 0; `l1-planner-delivery-scope` — 0; `REGISTRY == 674|668` — только `test_webapp_parity_smoke.py:69` (предсуществующее красное, не связано с LP-12-B); `GROUPS == 121|122` — 0; `_TAB_BY_GROUP == 119|120` — 0; `"flags": 109` — 0; `count(..._DIRECT_L1_PLANNER_RULES_P0GM)` — 0. `64a80fb8c4ff` встречается только в комментариях и в легитимном пине `PREV_DIRECT_L1_PLANNER_SC0` (`test_post_asap5_w2_tech_reasoning.py:333`). Исторический fixture round1025 (668/267) не переписывался; его `TestFrozenInvariants`-потребители остаются предсуществующими red, `test_delta_explicit` теперь проверяет живую дельту 275 и `new_rows == delta`.
+
+### Runtime/source-проверка и инструменты
+
+- Активный SHA канона = `8e6536a6226d`, `PREV_SC0` = `64a80fb8c4ff`; `FACTORY_SET_SHA256_12 == factory_set_fingerprint() == 25c48d093c8e`; label `l1-planner-social-selection`, `factory_revision = fac:8e6536a6226d(...)`; счётчики `676/123/121/23`, `flags=111`, `categorized=650` — исправленные литералы равны фактическим runtime-значениям, а не просто «проходят».
+- `py -3 tools/gen_param_registry_round1025.py --check` → `CHECK OK … 676 == REGISTRY`, EXIT 0; `compileall -q services tests` EXIT 0; `git diff --check` EXIT 0.
+
+### Замечания (не блокирующие)
+
+- Evidence заявляет для 47-файлового набора «candidate 26 failed / закрыто 11»; у меня **30 failed / закрыто 7** (NEW=0 в обоих случаях). Расхождение — средовые предсуществующие red-тесты (speech/outgoing/fewshot/composer, в base тоже красные), не регрессия; числовой overclaim в evidence стоит поправить при следующей правке документа, продукт/приёмку не блокирует.
+- Прочие non-blocking пункты r1 (незаявленные ветки `source_code`/`deep_diagnostics`, тавтологичный кейс A3, устаревшие комментарии, escape-оверхед `_fit_social_payload`, fail-open анонса) остаются как есть; замечание r1 про `test_cfg03:535` (TSV 668) закрыто попутно (теперь 676, тест зелёный).
+
+### Честные пробелы
+
+Полный `pytest tests` по-прежнему не прогонялся (оценка — по 71/86/47 наборам с контролем NEW=0); отрендеренная UI-секция настроек и production effective-state не проверялись (вне scope ревью; деплой — DevOps).
