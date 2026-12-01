@@ -94,3 +94,17 @@ py -3 tools/ui_lp12c_social_control_plane.py                                 # o
 ```
 
 Окружение ревью: временный base-worktree на `f10878d5a` создан и удалён; временный сервер и его скрипт остановлены/удалены; worktree кандидата чист.
+
+
+## 7. Повторное ревью r2 — F1 corrective
+
+**Вердикт r2: APPROVED_FOR_RELEASE_PREPARATION.**
+
+- Новый HEAD: `a5874553935e975c76f393679990b4037a587c32` (tree `8a7d0aff63c0bfb4c2b82629000b2c78270eb64e`); продуктовый коммит `9d9b29820b3c11331686af009b6d46e88feeaf80` не менялся.
+- `git diff --name-status 9d9b29820 a58745539` = ровно 6 путей: 5 test-файлов + evidence, +38/−5 (`--numstat`: evidence 33/0, каждый тест 1/1). `git diff ... -- services web` пуст; `git ls-tree -r` по `services`/`web` — 367 записей, блобы идентичны продуктовому коммиту.
+- Все 5 пинов = 360; фактический `len(mca_events.REASON_CODES)` = 360; `no_native_search`/`no_native_archive`/`board_not_allowed` присутствуют; `git grep 'REASON_CODES) == 357'` = 0; других count-пинов нет (`REASON_CODES) ==` — только эти 5×360 плюс чужой `dcs.REASON_CODES == 16`). Skip/xfail/удалений/ослаблений нет: только 5 однострочных замен.
+- Прогоны: candidate 5 файлов — **7 failed / 75 passed**; base `f10878d5a` — **7 failed / 75 passed**, имена падений совпадают, **NEW=0**. LP-12-C 28 passed; mca13 27; webapp 171; focused 105; `compileall`/`node --check`/`git diff --check`/`routes_contract --check`/registry `--check` (676) — EXIT 0.
+- Evidence-обновление корректно: перечислены те же 5 файлов, названы три реальных кода, отмечено, что `no_backend` в словарь не добавлялся, заявлены 7F/75P/NEW=0 — совпадает с измерением; overclaim нет.
+- Продуктовые блобы не менялись, поэтому подтверждения r1 (API/RBAC, проба, доски, наблюдаемость, UI; Playwright + независимый Browser Use со скриншотами) применимы без перепривязки к новому SHA.
+- Неблокирующие NB1–NB5 r1 остаются в силе и не переоткрывались.
+- Честные пробелы r1 сохраняются: live-проба 2ch.su не запускалась, полный `pytest tests` не прогонялся, деплой/SSH/effective-state вне ревью.
